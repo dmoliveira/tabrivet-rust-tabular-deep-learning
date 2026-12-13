@@ -1,9 +1,8 @@
 # Architecture and design decisions
 
-The implementation starts with one Rust crate, one public library and one
-thin executable. Each stage has a separate module and a focused test. Split
-crates only when their dependencies, build costs or public interfaces justify
-a separate release.
+The `tabrivet` crate contains the public library and a thin CLI. A separate
+Rust workspace member, `xtask`, handles repository tools. This keeps the
+download, archive and documentation dependencies out of deployed binaries.
 
 ```text
 CLI or Rust caller

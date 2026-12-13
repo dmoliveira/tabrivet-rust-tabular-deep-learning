@@ -1,3 +1,8 @@
+[workspace]
+members = ["xtask"]
+default-members = ["."]
+resolver = "3"
+
 [package]
 name = "tabrivet"
 version = "0.1.0-alpha.1"
@@ -58,6 +63,9 @@ rand_chacha = "0.10"
 
 [profile.dev]
 debug = 1
+
+[profile.dev.package.ruzstd]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

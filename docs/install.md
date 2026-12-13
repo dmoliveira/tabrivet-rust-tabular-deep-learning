@@ -2,7 +2,8 @@
 
 Install [Rust](https://rustup.rs/) 1.90 or later, Cargo and the standard
 linker for your platform. The default CPU trainer and predictor use Rust.
-Python, a C++ compiler and LibTorch are optional.
+Use `cargo xtask --help` for the Rust tools that build the manual, prepare
+data and run recovery checks.
 
 Clone the source into a directory named `tabrivet` to follow the paths
 used in the examples.
@@ -32,12 +33,11 @@ the [first classifier](quickstart.md) or [all eight examples](recipes.md).
 Use this backend for Apple MPS, compatible CUDA installations or to rerun
 the historical comparisons. It pairs [tch 0.27.0](https://crates.io/crates/tch/0.27.0)
 with [LibTorch 2.15.0](https://docs.pytorch.org/cppdocs/installing.html).
-Allow several GB. Install a C++20 toolchain, Make, curl, unzip and shasum or
-sha256sum. On macOS use Xcode Command Line Tools.
+Allow several GB and install a C++20 toolchain. On macOS use Xcode Command Line Tools.
 
 ```sh
-make bootstrap-torch
-make torch
+cargo xtask install-torch
+cargo build --release --locked --features torch
 target/release/tabrivet doctor
 ```
 
@@ -80,13 +80,14 @@ CLI and standalone predictor passed [Windows Server 2025
 tests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/49088728421/job/151000140232) with Rust 1.100.1. The standalone build
 also passed a cross-target `cargo check` for `x86_64-pc-windows-msvc` on Rust 1.90.
 For the optional LibTorch CLI, use PowerShell, a Rust
-MSVC toolchain and the Visual Studio C++ build tools. The installer verifies
-the Windows CPU archive, sets `LIBTORCH` and adds the runtime DLLs to the
-current shell's PATH. Keep the distribution and build in release mode to
+MSVC toolchain and the Visual Studio C++ build tools. The Rust installer verifies
+the Windows CPU archive. Cargo sets `LIBTORCH` from `.cargo/config.toml`.
+Add the runtime DLLs to the current shell's PATH. Keep the build in release mode to
 avoid [debug and release ABI mismatches](https://github.com/LaurentMazare/tch-rs#windows-specific-notes).
 
 ```powershell
-.\scripts\libtorch.ps1
+cargo xtask install-torch
+$env:Path = "$PWD\.deps\libtorch\lib;$env:Path"
 cargo --config scripts/windows.toml build --release --locked --features torch
 cargo --config scripts/windows.toml test --release --locked --features torch
 .\target\release\tabrivet.exe doctor --device cpu
@@ -98,7 +99,7 @@ interprets lines starting with `module` as C++20 module declarations.
 The installer qualifies the global return type as `::module` in five
 declarations and their definitions. The Cargo registry stays unchanged.
 Use `--config scripts/windows.toml` to select this copy for full builds.
-The standalone predictor needs neither the script nor the override.
+The standalone predictor needs neither the installer nor the override.
 
 ## Select a device
 
@@ -126,7 +127,7 @@ large job. Availability alone does not certify every operation.
 - If linking fails, check `LIBTORCH`, the CPU architecture and the runtime
   version. Avoid bypassing the binding's version check.
 - If libraries cannot be found after moving the checkout, rebuild there or
-  supply the appropriate shared-library path. On Windows run the installer
-  in the shell where you run the executable.
+  supply the appropriate shared-library path. On Windows add the DLL directory
+  to PATH in each new shell.
 - For a smaller batch or fewer hidden units, edit the training config.
   `make clean` removes Cargo output and preserves runs and downloaded data.

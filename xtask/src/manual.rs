@@ -1,0 +1,188 @@
+//! Apply the playbook metadata to mdBook's generated pages without forking
+//! its theme. Fail a local build on missing chapters, assets or fragments.
+use anyhow::{Context, Result, ensure};
+use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path, process::Command};
+
+const META: &str = include_str!("../../design/metadata.tsv");
+
+fn replace(html: &mut String, prefix: &str, replacement: &str) -> Result<()> {
+    let mut matches = html.match_indices(prefix);
+    let (start, _) = matches
+        .next()
+        .with_context(|| format!("missing {prefix}"))?;
+    ensure!(matches.next().is_none(), "duplicate {prefix}");
+    let end = html[start..].find('\n').context("unterminated tag")?;
+    html.replace_range(start..start + end, replacement);
+    Ok(())
+}
+
+fn head(title: &str, description: &str, base: &str, url: &str, translated: bool) -> Result<String> {
+    let mut tags = format!(
+        r#"<title>{title}</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TabRivet">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">"#
+    );
+    if !base.is_empty() {
+        write!(
+            tags,
+            r#"
+<link rel="canonical" href="{url}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{base}/assets/tabrivet.webp">
+<meta name="twitter:card" content="summary_large_image">"#
+        )?;
+        if translated {
+            for page in META.lines().map(|line| line.split('\t').next().unwrap()) {
+                let lang = match page.strip_prefix("start-") {
+                    Some(lang) => lang,
+                    None if page == "quickstart" => "en",
+                    _ => continue,
+                };
+                write!(
+                    tags,
+                    "\n<link rel=\"alternate\" hreflang=\"{lang}\" href=\"{base}/{page}.html\">"
+                )?;
+            }
+        }
+    }
+    Ok(tags)
+}
+
+fn validate(pages: &BTreeMap<String, String>) -> Result<()> {
+    let mut links = 0;
+    for (name, html) in pages {
+        for marker in [" href=\"", " src=\""] {
+            for tag in html.split(marker).skip(1) {
+                let reference = tag.split_once('"').context("unclosed link")?.0;
+                if reference.starts_with("https:")
+                    || reference.starts_with("http:")
+                    || reference.starts_with("mailto:")
+                    || reference.starts_with("data:")
+                {
+                    continue;
+                }
+                let (target, fragment) = reference.split_once('#').unwrap_or((reference, ""));
+                let path = if target.is_empty() { name } else { target };
+                ensure!(
+                    Path::new("book").join(path).is_file(),
+                    "broken link in {name}: {reference}"
+                );
+                if !fragment.is_empty() {
+                    ensure!(
+                        pages
+                            .get(path)
+                            .is_some_and(|page| page.contains(&format!(" id=\"{fragment}\""))),
+                        "missing fragment in {name}: {reference}"
+                    );
+                }
+                links += 1;
+            }
+        }
+    }
+    println!(
+        "Checked {} pages and {links} local links and assets.",
+        pages.len()
+    );
+    Ok(())
+}
+
+pub fn build() -> Result<()> {
+    let base = env::var("PAGES_BASE_URL").unwrap_or_default();
+    let base = base.trim_end_matches('/');
+    ensure!(
+        base.is_empty()
+            || (base.starts_with("https://")
+                && base.len() > 8
+                && base
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"./:_-".contains(&b))),
+        "expected an HTTPS Pages URL"
+    );
+    super::run(Command::new(super::install::mdbook()?).arg("build"))?;
+    fs::copy("theme/favicon.svg", "book/assets/mark.svg")?;
+    let mut sitemap = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
+    let mut pages = BTreeMap::new();
+    for line in META.lines() {
+        let parts = line.split('\t').collect::<Vec<_>>();
+        let [slug, title, summary] = parts[..] else {
+            anyhow::bail!("bad metadata: {line}")
+        };
+        ensure!(
+            !title.is_empty()
+                && !summary.is_empty()
+                && !line.contains(['<', '>', '&', '"'])
+                && slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'),
+            "invalid metadata: {line}"
+        );
+        let name = format!("{slug}.html");
+        let path = Path::new("book").join(&name);
+        let mut html = fs::read_to_string(&path).with_context(|| name.clone())?;
+        let url = format!("{base}/{}", if slug == "index" { "" } else { &name });
+        let lang = slug.strip_prefix("start-");
+        let tags = head(
+            title,
+            summary,
+            base,
+            &url,
+            lang.is_some() || slug == "quickstart",
+        )?;
+        replace(&mut html, "<title>", &tags)?;
+        replace(
+            &mut html,
+            "<meta name=\"description\"",
+            &format!("<meta name=\"description\" content=\"{summary}\">"),
+        )?;
+        if let Some(code) = lang {
+            html = html
+                .replacen("<html lang=\"en\"", &format!("<html lang=\"{code}\""), 1)
+                .replace(
+                    "<nav id=\"mdbook-sidebar\"",
+                    "<nav lang=\"en\" id=\"mdbook-sidebar\"",
+                );
+            if code == "ar" {
+                html = html.replace("<main>", "<main dir=\"rtl\">");
+            }
+        }
+        let menu = "<div class=\"right-buttons\">";
+        ensure!(html.contains(menu), "missing language menu in {name}");
+        html = html.replace(
+            menu,
+            &format!(
+                "{menu}\n<a class=\"tr-lang\" href=\"languages.html\" lang=\"en\">Languages</a>"
+            ),
+        );
+        fs::write(path, &html)?;
+        ensure!(
+            pages.insert(name, html).is_none(),
+            "duplicate metadata for {slug}"
+        );
+        writeln!(sitemap, "  <url><loc>{url}</loc></url>")?;
+    }
+    for entry in fs::read_dir("book")? {
+        let name = entry?.file_name();
+        let name = name.to_string_lossy();
+        if name.ends_with(".html")
+            && !matches!(name.as_ref(), "404.html" | "print.html" | "toc.html")
+        {
+            ensure!(
+                pages.contains_key(name.as_ref()),
+                "missing metadata for {name}"
+            );
+        }
+    }
+    let error = Path::new("book/404.html");
+    let html = fs::read_to_string(error)?.replace(
+        "</title>",
+        "</title>\n<meta name=\"robots\" content=\"noindex\">",
+    );
+    fs::write(error, html)?;
+    if !base.is_empty() {
+        sitemap.push_str("</urlset>\n");
+        fs::write("book/sitemap.xml", sitemap)?;
+    }
+    validate(&pages)
+}

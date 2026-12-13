@@ -54,8 +54,8 @@ in `benchmarks/README.md`. Include slowdowns and run-to-run variation.
 For the optional proof check, install [Lean](https://lean-lang.org/install/)
 with the version from `proofs/lean-toolchain` or run `make bootstrap-proof`
 on Apple Silicon or x86-64 Linux. The latter downloads a verified toolchain
-into `.deps/lean`. It requires zstd and about 4 GB of free space during
-installation. Run `make proof`. No mathlib download is needed.
+into `.deps/lean`. Allow about 4 GB of free space during installation.
+Run `cargo xtask proof` or `make proof`. No mathlib download is needed.
 `proofs/Batch.lean` states five theorems about natural-number indices.
 
 1. A positive batch advances within a nonempty remainder.
@@ -93,7 +93,8 @@ Do not describe the whole program as formally verified.
 
 ## Build the manual
 
-`make docs` builds static HTML in `book/`. The script fetches a pinned
+`cargo xtask docs` (or `make docs`) builds HTML in `book/` and checks
+local assets, page links and fragments. The Rust command fetches a pinned
 [mdBook](https://rust-lang.github.io/mdBook/) executable and verifies its
 digest on supported systems. To use a local version, set `MDBOOK` to the
 binary path. Open `book/index.html` or serve the folder with a local static

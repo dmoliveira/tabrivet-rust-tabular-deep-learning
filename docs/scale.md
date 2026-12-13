@@ -7,9 +7,9 @@ and evaluating. More threads can slow small jobs down.
 ## Native Rust replay
 
 ```sh
-make replay WIDTH=128 THREADS=1
-make replay WIDTH=128 THREADS=4
-make replay WIDTH=128 THREADS=4 ROWS=10000000
+cargo xtask replay --width 128 --threads 1
+cargo xtask replay --width 128 --threads 4
+cargo xtask replay --width 128 --threads 4 --rows 10000000
 ```
 
 Each command trains once continuously and once with a pause. Both the
@@ -110,9 +110,10 @@ make replay
 This generates about 31 MB of training data, trains twice and compares the
 verified checkpoint and model digests. The second run pauses mid-epoch after
 247 updates. The command keeps data, reports and models in a fresh
-`runs/replay.*/` directory. On macOS or Linux with the appropriate
-`/usr/bin/time`, the `.time` files include process time and memory.
-Set `ROWS` to 10000000, 100000000 or 1000000000 to use the larger fixtures.
+`runs/replay.*/` directory. The `.time.json` files record process wall
+time and, on macOS and Linux, peak RSS in bytes. Use `cargo xtask replay
+--rows N` with 2,049 through one billion rows. The generated dataset and
+three training processes use the same selected width and thread count.
 
 For a single run or another row count, use the generator directly.
 

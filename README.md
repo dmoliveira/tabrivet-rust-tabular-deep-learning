@@ -44,7 +44,7 @@ The [playbook](docs/recipes.md) fits eight models on five bundled datasets
 and writes validation predictions under `runs/playbook.*/`. Look for
 `shelf/recommend/books.csv` for the top two titles per reader. To use the
 held-out test splits after model selection, append `-- --test`. For a
-single classifier run `make demo`.
+single classifier run `cargo xtask demo`.
 
 ## Use the library
 
@@ -174,8 +174,9 @@ covers sparse inputs, Parquet, broader ranking benchmarks and distributed traini
 
 ## Build with us
 
-`make help` lists commands. Run `make check` for formatting, Clippy and
-tests. Run `make docs` and open `book/index.html` for the searchable manual.
+`tabrivet --help` lists model commands. `cargo xtask --help` lists repository
+tools, including `bike`, `replay`, `proof` and `docs`. Run `make check` for
+formatting, Clippy and tests. Run `cargo xtask docs` and open `book/index.html`.
 The [contribution guide](CONTRIBUTING.md) explains the optional Lean proofs
 and device tests.
 

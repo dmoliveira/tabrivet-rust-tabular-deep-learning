@@ -2,14 +2,14 @@
 .PHONY: help bootstrap build release test fmt lint check clean
 
 help: ## Show available targets
-	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@cargo xtask targets
 
 bootstrap: ## Fetch locked Rust dependencies
 	cargo fetch --locked
 
 .PHONY: bootstrap-torch torch test-torch
 bootstrap-torch: bootstrap ## Install the optional pinned LibTorch runtime
-	sh scripts/libtorch.sh
+	cargo xtask install-torch
 
 torch: ## Build the optional LibTorch CLI for accelerators and historical benchmarks
 	cargo build --release --locked --features torch
@@ -33,14 +33,14 @@ test-inference: ## Lint and test the standalone CPU build without LibTorch
 	cargo test --locked --no-default-features
 
 test: ## Run offline unit, property and CLI tests
-	cargo test --locked --offline
+	cargo test --locked --offline --workspace
 
 fmt: ## Format the Rust source
 	cargo fmt --all
 
 lint: ## Check formatting and reject Clippy warnings
 	cargo fmt --all -- --check
-	cargo clippy --locked --all-targets -- -D warnings
+	cargo clippy --locked --workspace --all-targets -- -D warnings
 
 check: lint test ## Run the local release checks
 
@@ -50,10 +50,10 @@ clean: ## Remove build outputs while preserving models and data
 .PHONY: bootstrap-proof proof test-mps test-cuda
 
 bootstrap-proof: ## Install the optional verified Lean toolchain in .deps/lean
-	sh scripts/lean.sh
+	cargo xtask install-lean
 
 proof: ## Check batch cursors, worker partitions and ranking indices with Lean
-	PATH="$(CURDIR)/.deps/lean/bin:$$PATH" cargo test --locked --offline --lib lean_ -- --ignored
+	cargo xtask proof
 
 test-mps: ## Test interrupted training on an Apple GPU
 	cargo test --locked --offline --features torch --test cli mps_restart -- --ignored
@@ -66,15 +66,11 @@ test-cuda: ## Test interrupted training on an NVIDIA GPU
 playbook: ## Fit all offline examples, score validation and export predictions
 	cargo run --locked --release --example playbook
 
-demo: build ## Train on the included Iris data and score the held-out rows
-	@mkdir -p runs
-	@set -e; dest=$$(mktemp -d runs/iris.XXXXXXXX); \
-	target/debug/tabrivet train examples/iris/multiclass.toml --quiet --run "$$dest/model"; \
-	target/debug/tabrivet evaluate "$$dest/model/best.safetensors" examples/iris/test.csv; \
-	target/debug/tabrivet predict "$$dest/model/best.safetensors" examples/iris/test.csv --output "$$dest/predictions.csv"
+demo: ## Train on the included Iris data and score the held-out rows
+	cargo xtask demo
 
-bike: release ## Download and verify UCI Bike Sharing, then prepare the regression example
-	sh scripts/bike.sh
+bike: ## Download and verify UCI Bike Sharing, then prepare the regression example
+	cargo xtask bike
 
 compare-quality: bike ## Reproduce only the validation scores (uv)
 	uv run --python 3.12 benchmarks/iris_reference.py
@@ -111,14 +107,13 @@ endif
 ROWS ?= 1000000
 THREADS ?= 1
 WIDTH ?= 32
-replay: release ## Compare continuous and resumed CPU training on ROWS generated examples
-	cargo build --locked --release --example scale
-	sh benchmarks/replay.sh "$(ROWS)" "$(THREADS)" "$(WIDTH)"
+replay: ## Compare continuous and resumed CPU training on ROWS generated examples
+	cargo xtask replay --rows "$(ROWS)" --threads "$(THREADS)" --width "$(WIDTH)"
 
 .PHONY: docs audit
 
 docs: ## Build the searchable local manual in book/
-	sh scripts/manual.sh
+	cargo xtask docs
 
 audit: ## Check Cargo.lock against RustSec using cargo-audit
 	PATH="$(CURDIR)/.deps/bin:$$PATH" cargo audit

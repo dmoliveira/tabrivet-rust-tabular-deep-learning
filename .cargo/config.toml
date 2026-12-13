@@ -1,2 +1,5 @@
+[alias]
+xtask = "run --locked --quiet -p xtask --"
+
 [env]
 LIBTORCH = { value = ".deps/libtorch", relative = true }
