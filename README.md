@@ -77,10 +77,11 @@ tracking. Applications can load `best.safetensors` once and use the
 
 ## 📊 What we measured
 
-- **Iris.** The binary and multiclass examples each classified 28 of 30
-  test rows correctly on the development Mac.
-- **Bike Sharing.** The median held-out RMSE was 71.03 rentals per hour
-  across three seeds. See the [comparison with XGBoost, LightGBM and
+- **Iris.** TabRivet and XGBoost trees both classified 28 of 30 test
+  rows correctly in each of the binary and multiclass tasks.
+- **Bike Sharing.** Median held-out RMSE across three seeds was 71.03
+  rentals per hour for TabRivet and 83.63 for XGBoost trees. Lower is
+  better. See the [comparison with XGBoost, LightGBM and
   CatBoost](docs/evaluation.md) for all budgets, ranges and limitations.
 - **One billion generated rows.** With eight numeric features and one
   CPU thread, a full epoch took 12 minutes 13 seconds and peaked at
@@ -88,6 +89,9 @@ tracking. Applications can load `best.safetensors` once and use the
   trained on ten million rows in a 256 MiB container. See the [workload,
   recovery checks and limitations](docs/scale.md). Run `make replay` to
   try the million-row comparison locally.
+
+Run `make compare` with uv installed to reproduce the [validation
+comparisons](benchmarks/README.md) against XGBoost decision trees.
 
 This local alpha supports numeric CSV on a single machine. We exercised
 macOS CPU and Apple Silicon MPS, plus Linux x86-64 CPU under emulation.

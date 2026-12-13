@@ -43,9 +43,27 @@ rounds and patience 50. Keep this historical test window out of further tuning.
 
 ## Offline classification example
 
-Both Iris examples correctly classified 28 of 30 held-out rows on this Mac.
-Binary log loss was 0.1553 and multiclass log loss 0.1335. Only 30 test rows
-make this a workflow check. The examples use [UCI Iris](https://archive.ics.uci.edu/dataset/53/iris)
+TabRivet and XGBoost trees each classified 28 of 30 held-out rows correctly
+on both Iris tasks for seeds 7, 41 and 42. Log loss also measures the
+probability assigned to each true label. Lower is better.
+
+| Task | TabRivet median test log loss | XGBoost median test log loss |
+| --- | ---: | ---: |
+| Binary | 0.1440 | 0.2154 |
+| Multiclass | 0.1400 | 0.2634 |
+
+Both models used the same four measurements, 90 training rows and 30
+validation rows. Validation log loss selected the best epoch or tree round.
+TabRivet had up to 50 epochs with patience 8. XGBoost 3.4.1 used
+`gbtree`, learning rate 0.05, up to 2,000 rounds and patience 50.
+These budgets differ and the test is small. Treat this as a workflow check.
+
+After `make release`, run
+`uv run --python 3.12 benchmarks/iris_reference.py --include-test`.
+The file `benchmarks/results/iris-2026-12-13.csv` records each seed,
+selected iteration, log loss, accuracy and macro F1.
+
+The examples use [UCI Iris](https://archive.ics.uci.edu/dataset/53/iris)
 by R. A. Fisher, under CC BY 4.0. See the split and attribution in the source
 directory `examples/iris/`.
 

@@ -6,6 +6,10 @@ ranking. Use the same input features, splits, seeds and scoring metrics.
 Report both results side by side and disclose training budgets. CatBoost,
 LightGBM and other baselines can be added alongside XGBoost.
 
+Use `make compare` to run both validation comparisons with uv. The target
+prepares the Bike Sharing data and leaves the held-out test sets untouched.
+Python is only needed for the optional reference estimators.
+
 ## Iris classification
 
 ```sh
@@ -55,6 +59,8 @@ does not equalize training time or perform a hyperparameter sweep.
 
 ## Native checks
 
+- [Iris scores](results/iris-2026-12-13.csv) pair both classifiers with
+  XGBoost by task, seed and split.
 - [Bike Sharing scores](results/bike-2026-12-13.csv) cover every seed,
   model, validation window and test window used above.
 - [Inference timings](results/inference-2026-12-13.csv) record one row per
