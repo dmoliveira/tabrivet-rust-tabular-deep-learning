@@ -2,7 +2,7 @@
 use crate::{
     artifact,
     config::Task,
-    data::{self, Batch, Profile},
+    data::{self, Profile},
     device::Backend,
     metrics::{self, Metrics, Prediction},
     model::Network,
@@ -64,24 +64,41 @@ impl Predictor {
         let profile = &self.profile;
         profile.model.validate_batch(&profile.schema, rows.len())?;
         let width = profile.columns.len();
-        let mut batch = Batch {
-            x: Vec::with_capacity(rows.len() * width * 2),
-            y: Vec::with_capacity(rows.len()),
-        };
-        let mut values = Vec::with_capacity(width);
-        for (i, row) in rows.iter().enumerate() {
-            let row = row.as_ref();
-            ensure!(row.len() == width, "row {} width differs from model", i + 1);
-            ensure!(
-                row.iter().flatten().all(|v| v.is_finite()),
-                "non-finite input in row {}, use None for missing values",
-                i + 1
-            );
-            values.clear();
-            values.extend(row.iter().map(|x| x.unwrap_or(f32::NAN)));
-            batch.append(profile, &values, 0.)?;
+        let mut inputs = vec![0.; rows.len() * width * 2];
+        for (i, (row, out)) in rows
+            .iter()
+            .zip(inputs.chunks_exact_mut(width * 2))
+            .enumerate()
+        {
+            self.encode(row.as_ref(), out, i + 1)?;
         }
-        self.net.logits(&batch)
+        self.net.score(&inputs, rows.len())
+    }
+
+    // Same [normalized values, missing flags] layout as CSV batches. Write
+    // straight into a zeroed model input without placeholder targets.
+    fn encode(&self, row: &[Option<f32>], out: &mut [f32], number: usize) -> Result<()> {
+        let scales = &self.profile.columns;
+        ensure!(
+            row.len() == scales.len(),
+            "row {number} width differs from model"
+        );
+        let (values, missing) = out.split_at_mut(scales.len());
+        for ((&input, scale), (value, flag)) in
+            row.iter().zip(scales).zip(values.iter_mut().zip(missing))
+        {
+            if let Some(x) = input {
+                ensure!(
+                    x.is_finite(),
+                    "non-finite input in row {number}, use None for missing values"
+                );
+                *value = scale.normalize(x);
+                ensure!(value.is_finite(), "feature overflow after normalization");
+            } else {
+                *flag = 1.;
+            }
+        }
+        Ok(())
     }
 
     pub fn evaluate(&self, path: &Path, batch_size: usize) -> Result<Metrics> {

@@ -72,10 +72,13 @@ impl Network {
         })
     }
 
-    fn forward(&self, batch: &Batch) -> Result<Tensor> {
-        let inputs = Tensor::f_from_slice(&batch.x)?
-            .f_view([batch.y.len() as i64, -1])?
-            .f_to_device(self.device)?;
+    fn forward(&self, values: &[f32], rows: usize) -> Result<Tensor> {
+        let inputs = Tensor::f_from_slice(values)?.f_view([rows as i64, -1])?;
+        let inputs = if self.device == Device::Cpu {
+            inputs
+        } else {
+            inputs.f_to_device(self.device)?
+        };
         let mut layers = self.weights.as_chunks::<2>().0.iter();
         let input = layers.next().context("missing input layer")?;
         let output = layers.next_back().context("missing output layer")?;
@@ -88,11 +91,13 @@ impl Network {
     }
 
     pub fn logits(&self, batch: &Batch) -> Result<Vec<f32>> {
+        self.score(&batch.x, batch.y.len())
+    }
+
+    pub fn score(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
         tch::no_grad(|| {
-            let tensor = self
-                .forward(batch)?
-                .f_to_device(Device::Cpu)?
-                .f_contiguous()?;
+            let tensor = self.forward(values, rows)?;
+            // tch copy_data materializes a contiguous CPU view as needed.
             let mut values = vec![0.0_f32; tensor.numel()];
             tensor.f_copy_data(&mut values, tensor.numel())?;
             ensure!(
@@ -104,7 +109,7 @@ impl Network {
     }
 
     pub fn backward(&self, profile: &Profile, batch: &Batch) -> Result<f64> {
-        let outputs = self.forward(batch)?;
+        let outputs = self.forward(&batch.x, batch.y.len())?;
         let loss = match profile.schema.task {
             Task::Regression => {
                 let labels: Vec<_> = batch
