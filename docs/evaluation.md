@@ -1,6 +1,6 @@
 # Evaluation and release evidence
 
-[Development plan](plan.md) · [Local feasibility checks](#native-runtime-checks) · [Proposed benchmark suite](#proposed-benchmark-suite)
+[Development plan](plan.md) · [Device checks](#device-and-recovery-checks) · [Scaling](scale.md) · [Proposed benchmark suite](#proposed-benchmark-suite)
 
 The first comparison evaluates the native CLI on a chronological holdout.
 The preliminary experiment below it records why we chose to compare several
@@ -49,6 +49,27 @@ make this a workflow check. The examples use [UCI Iris](https://archive.ics.uci.
 by R. A. Fisher, under CC BY 4.0. See the split and attribution in the source
 directory `examples/iris/`.
 
+## Device and recovery checks
+
+The local CLI checks used the standalone LibTorch 2.15.0 runtime,
+Rust 1.100.1 and the locked dependencies. Linux ran in an emulated
+x86-64 Debian container on an Apple M5 Pro. This verifies that particular
+environment. It does not establish native x86-64 throughput.
+
+| Check | Result |
+| --- | --- |
+| CPU on macOS and Linux, MPS on macOS | Stopping at update 7 and resuming to update 20 matched each backend's uninterrupted regression run. Both saved bundles matched in metadata and tensor bytes. |
+| CPU versus MPS, trained separately on Iris | No different predicted labels among the 30 test rows of either task. Maximum absolute probability differences were 4.1 × 10⁻⁸ for binary and 1.7 × 10⁻⁷ for multiclass. |
+| Resume on another device | A multiclass run paused after seven MPS updates, continued on CPU and classified 28 of 30 test flowers correctly. |
+| macOS training, Linux CPU scoring | The multiclass model scored 28/30 on both. The seed-7 Bike Sharing validation RMSE differed by less than 0.000001 rentals per hour. |
+| Linux CPU training, macOS scoring | The Linux Iris model scored 28/30 on both platforms. |
+
+Reproduce the process-level checks with `make test` and, on supported
+hardware, `make test-mps`. To test transfer, train with `--device mps
+--max-steps 7` and resume with `--device cpu`. Expect floating-point
+differences between backends. For warm prediction timing, see
+[in-process latency](predict.md#in-process-latency).
+
 ## Preliminary reference models on Bike Sharing
 
 **Question.** How difficult is it for a small feed-forward network to compete
@@ -74,9 +95,10 @@ and 182 epochs. **Keep the best validation checkpoint and report several seeds.*
 An unusually favorable run would have made the gap to CatBoost look much smaller.
 
 The comparison used common one-hot inputs, different default compute budgets
-and one validation window. It does not test native categorical support, establish
-a general ordering or measure the proposed Rust model. During this preliminary experiment the final holdout stayed sealed. It was
-scored only after fixing the separate comparison protocol above.
+and one validation window. It does not test native categorical support,
+establish a general ordering or measure the Rust model. During this
+preliminary experiment the final holdout stayed sealed. It was scored
+only after fixing the separate comparison protocol above.
 
 ### Reproduction record
 
@@ -114,9 +136,10 @@ XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10.
 
 ## Native runtime checks
 
-These checks used the published [tch 0.27.0 crate](https://crates.io/crates/tch/0.27.0)
-and the LibTorch shipped with PyTorch 2.15.0 on one Mac. No platform has been
-certified by these checks.
+These preliminary checks preceded CLI development. They used the published
+[tch 0.27.0 crate](https://crates.io/crates/tch/0.27.0) and the LibTorch
+shipped with PyTorch 2.15.0 on one Mac. The later CLI tests above use the
+standalone native runtime.
 
 | Check | Observed result | Consequence |
 | --- | --- | --- |

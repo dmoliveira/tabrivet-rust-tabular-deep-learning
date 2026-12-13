@@ -3,9 +3,10 @@
 **Roadmap · 13 December 2026**
 
 The local alpha implements the core of cycles 0 and 1. It also includes
-multiclass training, guided configuration and local MPS trials. The
-[measurements](evaluation.md) distinguish tested behavior from proposed work.
-Public packaging, Windows verification and the remaining cycles are open.
+multiclass training, guided configuration, warm starts, local MPS trials
+and in-process batch prediction. See the [model comparisons](evaluation.md)
+and [scaling measurements](scale.md). Public packaging, Windows and CUDA
+verification, and the remaining cycles are open.
 
 Start with a native Rust library and CLI. Rust owns the training loop and calls
 PyTorch through LibTorch. People can train, restart and predict without running
@@ -25,18 +26,26 @@ optimizer state, final predictions and metrics against the continuous run.
 Repeat the exercise after interrupting a checkpoint write. Recover the last
 complete generation and identify exactly how much work was replayed.
 
+In the local alpha the 7 + 13 test passes on the Mac CPU, Apple MPS and
+an emulated Linux x86-64 CPU. The test suite also stops a worker without
+calling its interrupt handler, simulates a failed write and checks recovery
+after corrupting the latest generation. The large CPU trial covers a
+mid-epoch restart on generated data. Storage failures on network volumes
+and accelerator changes still need broader testing.
+
 ### Why start here?
 
 - We ran native Rust tensor operations and a gradient on Apple Silicon. The
   [Rust bindings](https://github.com/LaurentMazare/tch-rs) work on this machine.
   Their [optimizer API](https://docs.rs/tch/0.27.0/tch/nn/struct.Optimizer.html)
-  lacks public optimizer save and restore methods. Resolve this before adding
-  stochastic models or more hardware.
+  lacks public optimizer save and restore methods. The alpha manages
+  AdamW moments directly and compares them with a PyTorch reference.
 - In a local validation trial on [UCI Bike Sharing](https://archive.ics.uci.edu/dataset/275/bike-sharing-dataset),
   CatBoost scored 70.27 RMSE, XGBoost 77.39, a longer-trained scikit-learn
   neural network 79.10 and LightGBM 88.48. Lower is better. We used one
   chronological split and unequal default training budgets. These are
-  reference measurements and the final three months were reserved for the separate test above.
+  reference measurements. We reserved the final three months for the
+  [separate comparison](evaluation.md#native-regression-results).
 - The [tabular ResNet study](https://arxiv.org/abs/2106.11959) and
   [TabArena](https://papers.neurips.cc/paper_files/paper/2025/hash/1697e3fb412da11dc9488249f9e7bbc9-Abstract-Datasets_and_Benchmarks_Track.html)
   give good reasons to compare several model families and compute budgets.
@@ -79,7 +88,7 @@ formats experimental until the recovery and migration tests are repeatable.
 Begin publishing the manual with the first usable CLI. Maintain a per-platform
 support table from the first release.
 
-### First reviewable changes
+### Original implementation sequence
 
 | Commit subject | Test or review |
 | --- | --- |
