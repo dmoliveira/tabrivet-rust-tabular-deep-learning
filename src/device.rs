@@ -10,7 +10,8 @@ use tch::{Cuda, Device, Kind, Tensor};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Backend {
-    /// Prefer CUDA, then MPS, then CPU.
+    #[cfg_attr(feature = "torch", doc = "Prefer CUDA, then MPS, then CPU.")]
+    #[cfg_attr(not(feature = "torch"), doc = "Use CPU in this standalone build.")]
     Auto,
     Cpu,
     /// PyTorch Metal Performance Shaders on a supported Mac.
