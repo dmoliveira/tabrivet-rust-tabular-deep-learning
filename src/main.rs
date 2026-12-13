@@ -30,7 +30,9 @@ enum Command {
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Doctor { device } => device::doctor(device)?,
-        Command::Check { config } => serde_json::to_value(Config::load(&config)?)?,
+        Command::Check { config } => {
+            serde_json::to_value(tabrivet::data::inspect(&Config::load(&config)?)?)?
+        }
     };
     println!("{}", serde_json::to_string_pretty(&result)?);
     Ok(())
