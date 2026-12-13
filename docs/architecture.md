@@ -99,9 +99,17 @@ reported training loss can be negative. Validation uses mean deviance.
 The [optimizer bindings](https://docs.rs/tch/0.27.0/tch/nn/struct.Optimizer.html)
 lack public serialization of their moments. TabRivet keeps two named tensors
 per parameter and a global update count. A reference test compares weights
-and both moments against PyTorch AdamW. There is no dropout or implicit
-random augmentation to restore. Any stochastic layer needs an explicit
-random-state design and a restart test.
+and both moments against PyTorch AdamW. Optional global gradient clipping
+follows worker reduction and precedes the moment updates.
+
+`model/regularization.rs` gives each update its own ChaCha8 stream. Each
+hidden layer and row starts at a fixed offset, independent of the shard
+boundary. Inverted dropout follows the input SiLU and each residual
+branch's SiLU, leaving the skip connection intact. The Rust trainer folds
+the mask into the stored derivative. The optional Torch trainer copies the
+same Rust-generated factors to the device. The [schedule](config.md#regularization-and-optimization)
+and masks depend on saved settings and the update count. Recovery tests
+compare both the selected weights and the complete training state.
 
 ## Extension points
 

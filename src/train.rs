@@ -6,7 +6,7 @@ use crate::{
     data::{self, Cursor, Epoch, Profile},
     device::Backend,
     metrics::{self, Metrics},
-    model::{AdamW, Tensor, Trainer},
+    model::{AdamW, Tensor, Trainer, TrainingStep},
     storage,
 };
 use anyhow::{Context, Result, ensure};
@@ -273,10 +273,8 @@ impl Session {
                 self.p.cursor,
             )?;
             while let Some((batch, next)) = epoch.next()? {
-                // The update counter is restored on resume. Each large query
-                // gets a new pair sample without an additional RNG checkpoint.
-                let pair_seed = settings.seed.wrapping_add(self.p.updates);
-                let loss = self.net.backward(&self.profile, batch, pair_seed)?;
+                let step = TrainingStep::new(&settings, self.p.updates);
+                let loss = self.net.backward(&self.profile, batch, step)?;
                 self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
                 self.p.updates += 1;
                 self.p.cursor = next;
@@ -303,6 +301,7 @@ impl Session {
                         run.export(&self)?;
                     }
                     run.log(json!({"event":"epoch","epoch":self.p.completed_epochs,"updates":self.p.updates,
+                        "learning_rate":settings.next_learning_rate(self.p.updates - 1),
                         "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}))?;
                     if opts.verbose {
                         eprintln!(
@@ -330,6 +329,7 @@ impl Session {
                     let seconds = start.elapsed().as_secs_f64();
                     let rate = processed as f64 / seconds.max(1e-9);
                     run.log(json!({"event":"checkpoint","updates":self.p.updates,
+                        "learning_rate":settings.next_learning_rate(self.p.updates - 1),
                         "epoch":self.p.completed_epochs+1,"rows_in_epoch":position,
                         "last_batch_loss":loss,"elapsed_seconds":seconds,"rows_per_second":rate}))?;
                     if opts.verbose {

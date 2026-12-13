@@ -134,6 +134,10 @@ batch_size = 64
 shuffle_batches = 16
 learning_rate = 0.003
 weight_decay = 0.01
+dropout = 0.0
+label_smoothing = 0.0
+warmup_steps = 0
+cosine_steps = 0
 patience = 5
 checkpoint_steps = 1000
 ```
@@ -141,6 +145,9 @@ checkpoint_steps = 1000
 | Change | When to try it | What to watch |
 | --- | --- | --- |
 | Lower `learning_rate` | Loss spikes or training diverges | Number of updates to reach the same score |
+| Add `clip_norm: 1.0` | A few batches have very large gradients | Training progress after clipping |
+| Try `dropout: 0.1` or a smaller network | Training improves while validation stalls | Best validation score across seeds |
+| Try `label_smoothing: 0.02` | A classifier is overconfident on mistakes | Validation log loss and Brier score |
 | Increase `width` or `blocks` | Both training and validation are weak | Model memory, latency and overfitting |
 | Increase `batch_size` | Small batches leave the accelerator idle | Peak memory and updates per epoch |
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
@@ -152,6 +159,51 @@ to turn off periodic saves within an epoch. Completed epochs and graceful
 pauses still create checkpoints. Change one setting at a time in a **new
 run**, keep the split fixed and select settings on validation scores.
 Report several seeds before drawing conclusions.
+
+## Regularization and optimization
+
+AdamW shrinks all weights and biases by a factor of `1 − learning_rate ×
+weight_decay` at each step. The default decay is `0.01`; zero turns it off.
+Early stopping keeps the best validation epoch. Rare-category pooling
+(`schema.min_frequency`) also limits what the model can memorize.
+
+Here is a **classifier** experiment. Replace the `training` section of a
+copy of `examples/cars/classifier.yaml` in the same folder:
+
+```yaml
+training:
+  epochs: 40
+  batch_size: 128
+  patience: 6
+  threads: 2
+  weight_decay: 0.01
+  dropout: 0.1
+  label_smoothing: 0.02
+  clip_norm: 1.0
+  learning_rate: 0.003
+  warmup_steps: 9
+  cosine_steps: 270
+  min_learning_rate: 0.0003
+```
+
+- **Dropout** randomly zeros a fraction of hidden activations during
+  training and rescales the rest. The allowed range is 0–0.9. Prediction,
+  embeddings and validation always use the full network.
+- **Label smoothing** mixes the label with a uniform distribution over all
+  classes. With two classes, `0.02` turns `[0, 1]` into `[0.01, 0.99]`.
+  Choose a fraction from 0 up to but excluding 1. Omit it for other tasks.
+  Validation still uses the original labels.
+- **Gradient clipping** is an optimization safeguard. `clip_norm` caps the
+  global L2 norm before AdamW. Omit it to disable clipping.
+- **Learning rate** rises linearly to `0.003` at update 9, then follows a
+  cosine curve down to `0.0003` at update 279 and stays there. Without
+  warmup the first update uses the peak. A positive `cosine_steps` enables
+  decay; its optional floor defaults to 10% of the peak. Both lengths
+  count optimizer updates, one per batch or ranking query.
+
+The log records the rate of the last update at each checkpoint and epoch.
+`resume` preserves the schedule and dropout sequence even if you extend
+the epoch limit. `train --from` starts a new schedule and optimizer.
 
 ## Local limits
 

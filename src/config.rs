@@ -197,6 +197,11 @@ impl Model {
     }
 }
 
+// Omit disabled options so default recipes retain their v1 checkpoint identity.
+fn zero<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Training {
@@ -206,8 +211,28 @@ pub struct Training {
     pub batch_size: usize,
     /// Number of batches to shuffle together per in-memory block.
     pub shuffle_batches: usize,
+    /// Peak AdamW learning rate. Constant when both schedule lengths are zero.
     pub learning_rate: f64,
+    /// Decoupled AdamW decay applied to all weights and biases.
     pub weight_decay: f64,
+    /// Probability of masking a hidden activation during training only.
+    #[serde(skip_serializing_if = "zero")]
+    pub dropout: f64,
+    /// Mix this fraction of a uniform distribution into classification labels.
+    #[serde(skip_serializing_if = "zero")]
+    pub label_smoothing: f64,
+    /// Optional global gradient L2 norm cap, applied before AdamW.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clip_norm: Option<f64>,
+    /// Updates to ramp linearly from zero to the peak rate.
+    #[serde(skip_serializing_if = "zero")]
+    pub warmup_steps: u64,
+    /// Updates after the peak to reach the final rate, then hold it.
+    #[serde(skip_serializing_if = "zero")]
+    pub cosine_steps: u64,
+    /// Cosine schedule floor. Defaults to 10% of the peak rate.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_learning_rate: Option<f64>,
     pub seed: u64,
     /// Epochs without improvement before stopping. Zero disables patience.
     pub patience: u32,
@@ -226,6 +251,12 @@ impl Default for Training {
             shuffle_batches: 16,
             learning_rate: 0.003,
             weight_decay: 0.01,
+            dropout: 0.,
+            label_smoothing: 0.,
+            clip_norm: None,
+            warmup_steps: 0,
+            cosine_steps: 0,
+            min_learning_rate: None,
             seed: 42,
             patience: 5,
             checkpoint_steps: 1000,
@@ -236,6 +267,25 @@ impl Default for Training {
 }
 
 impl Training {
+    /// Rate for the next optimizer update, given the number already committed.
+    /// A longer epoch limit on resume does not stretch the schedule.
+    pub fn next_learning_rate(&self, completed: u64) -> f64 {
+        let peak = self.warmup_steps.saturating_sub(1);
+        if completed < peak {
+            return self.learning_rate * ((completed + 1) as f64 / self.warmup_steps as f64);
+        }
+        if self.cosine_steps == 0 || completed == peak {
+            return self.learning_rate;
+        }
+        let floor = self.min_learning_rate.unwrap_or(0.1 * self.learning_rate);
+        let elapsed = completed - peak;
+        if elapsed >= self.cosine_steps {
+            return floor;
+        }
+        let t = elapsed as f64 / self.cosine_steps as f64;
+        floor + (self.learning_rate - floor) * (1. + (std::f64::consts::PI * t).cos()) * 0.5
+    }
+
     pub fn validate(&self, schema: &Schema, model: Model) -> Result<()> {
         model.validate(schema)?;
         ensure!(
@@ -255,6 +305,28 @@ impl Training {
         ensure!(
             (0.0..=1.0).contains(&self.weight_decay),
             "weight_decay must be in [0, 1]"
+        );
+        ensure!(
+            (0.0..=0.9).contains(&self.dropout),
+            "dropout must be in [0, 0.9]"
+        );
+        ensure!(
+            (0.0..1.0).contains(&self.label_smoothing)
+                && (self.label_smoothing == 0. || schema.task.is_classification()),
+            "label_smoothing must be in [0, 1) and requires a classifier"
+        );
+        ensure!(
+            self.clip_norm.is_none_or(|v| v.is_finite() && v > 0.),
+            "clip_norm must be finite and positive"
+        );
+        ensure!(
+            self.min_learning_rate
+                .is_none_or(|v| self.cosine_steps > 0 && v > 0. && v <= self.learning_rate),
+            "min_learning_rate requires cosine_steps and a rate in (0, learning_rate]"
+        );
+        ensure!(
+            self.next_learning_rate(0) as f32 > 0. && self.next_learning_rate(u64::MAX) as f32 > 0.,
+            "learning rate underflows float32"
         );
         self.validate_shuffle(2 * schema.features.len())
     }
@@ -407,6 +479,51 @@ features = ["x"]
             ..Training::default()
         };
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn rate_reaches_peak_and_holds_floor_across_epoch_extensions() {
+        let mut settings = Training {
+            learning_rate: 0.01,
+            warmup_steps: 4,
+            cosine_steps: 10,
+            min_learning_rate: Some(0.002),
+            ..Training::default()
+        };
+        for (completed, expected) in [
+            (0, 0.0025),
+            (3, 0.01),
+            (8, 0.006),
+            (13, 0.002),
+            (u64::MAX, 0.002),
+        ] {
+            assert!((settings.next_learning_rate(completed) - expected).abs() < 1e-12);
+        }
+        settings.warmup_steps = 0;
+        assert_eq!(settings.next_learning_rate(0), 0.01);
+        assert_eq!(settings.next_learning_rate(10), 0.002);
+    }
+
+    #[test]
+    fn rejects_invalid_regularization_and_schedule() -> Result<()> {
+        let mut cfg: Config = toml::from_str(SAMPLE)?;
+        for field in [
+            "dropout = -0.01",
+            "dropout = 1.0",
+            "label_smoothing = 1.0",
+            "clip_norm = 0.0",
+            "clip_norm = inf",
+            "min_learning_rate = 0.001",
+            "cosine_steps = 10\nmin_learning_rate = 0.1",
+        ] {
+            let invalid: Config = toml::from_str(&format!("{SAMPLE}\n[training]\n{field}"))?;
+            assert!(invalid.validate().is_err(), "{field}");
+        }
+        cfg.training.label_smoothing = 0.1;
+        cfg.validate()?;
+        cfg.schema.task = Task::Regression;
+        assert!(cfg.validate().is_err());
+        Ok(())
     }
 
     #[test]

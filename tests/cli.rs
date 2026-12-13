@@ -541,6 +541,57 @@ fn refuses_changed_inputs_writers_and_overwrites() -> Result<()> {
 }
 
 #[test]
+fn regularized_updates_resume_with_the_same_masks_and_schedule() -> Result<()> {
+    for task in ["binary", "multiclass"] {
+        let dir = tempfile::tempdir()?;
+        let p = dir.path();
+        let mut cfg = tabrivet::Config::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("examples/iris/{task}.toml")),
+        )?;
+        cfg.training.epochs = 4;
+        cfg.training.warmup_steps = 4;
+        cfg.training.cosine_steps = 12;
+        cfg.training.min_learning_rate = Some(0.0002);
+        cfg.training.clip_norm = Some(0.5);
+        cfg.training.dropout = 0.2;
+        cfg.training.label_smoothing = 0.05;
+        cfg.write_new(&p.join("trial.yaml"))?;
+        run(p, &["train", "trial.yaml", "--run", "full"])?;
+        run(
+            p,
+            &["train", "trial.yaml", "--run", "part", "--max-steps", "2"],
+        )?;
+        run(p, &["resume", "part", "--max-steps", "7"])?;
+        let result = run(p, &["resume", "part"])?;
+        assert_eq!(result["updates"], 24);
+        for name in ["latest.safetensors", "best.safetensors"] {
+            same_tensors(&p.join("full").join(name), &p.join("part").join(name))?;
+        }
+        let metrics = run(
+            p,
+            &[
+                "evaluate",
+                "part/best.safetensors",
+                cfg.data.validation.to_str().unwrap(),
+                "--batch-size",
+                "16",
+            ],
+        )?;
+        assert_eq!(metrics, result["best"]["metrics"]);
+        let rates = fs::read_to_string(p.join("part/metrics.jsonl"))?
+            .lines()
+            .map(serde_json::from_str::<Value>)
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .filter_map(|e| e["learning_rate"].as_f64())
+            .collect::<Vec<_>>();
+        assert_eq!(rates[0], cfg.training.learning_rate * 0.5);
+        assert_eq!(rates.last().copied(), cfg.training.min_learning_rate);
+    }
+    Ok(())
+}
+
+#[test]
 fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
@@ -1065,7 +1116,7 @@ fn large_query_sampling_replays_across_a_parallel_restart() -> Result<()> {
         r#"version: 1
 data: {train: train.csv, validation: validation.csv}
 schema: {task: ranking, target: grade, group: visit, features: [x]}
-training: {epochs: 3, shuffle_batches: 3, batch_size: 512, threads: 4}
+training: {epochs: 3, shuffle_batches: 3, batch_size: 512, threads: 4, dropout: 0.15}
 "#,
     )?;
     run(p, &["train", "rank.yaml", "--run", "full"])?;

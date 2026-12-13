@@ -1,6 +1,6 @@
 //! Safe Rust reverse-mode differentiation for the fixed residual architecture.
 //! Matrices are row-major. ndarray uses the Rust matrixmultiply kernel (no BLAS).
-use super::{Network, Pool, initialize, pool, shard};
+use super::{Network, Pool, TrainingStep, initialize, pool, shard};
 use crate::{
     config::{Task, Training},
     data::{Batch, Profile},
@@ -51,7 +51,14 @@ impl Worker {
         }
     }
 
-    fn forward(&mut self, weights: &[Tensor], x: &[f32], n: usize) {
+    fn forward(
+        &mut self,
+        weights: &[Tensor],
+        x: &[f32],
+        n: usize,
+        first_row: usize,
+        step: TrainingStep,
+    ) {
         for (i, [w, bias]) in weights.as_chunks::<2>().0.iter().enumerate() {
             let (previous, rest) = self.layers.split_at_mut(i);
             let input = previous.last().map_or(x, |a| a.values.as_slice());
@@ -79,6 +86,15 @@ impl Worker {
                     let s = 1. / (1. + (-*v).exp());
                     *v *= s;
                     *d = s + *v * (1. - s);
+                }
+                // Mask only the learned branch. Fold the same multiplier
+                // into the tape instead of retaining a separate mask.
+                if let Some(mask) = step.mask(i, first_row * width) {
+                    for ((v, d), m) in layer.values.iter_mut().zip(&mut layer.derivative).zip(mask)
+                    {
+                        *v *= m;
+                        *d *= m;
+                    }
                 }
                 if i > 0 {
                     for (v, &skip) in layer.values.iter_mut().zip(input) {
@@ -149,7 +165,7 @@ fn loss_gradient(
     y: &[f32],
     logits: &mut [f32],
     total: usize,
-    pair_seed: u64,
+    step: TrainingStep,
 ) -> Result<f64> {
     ensure!(
         logits.iter().all(|x| x.is_finite()),
@@ -195,14 +211,24 @@ fn loss_gradient(
         Task::Binary => {
             for (z, &target) in logits.iter_mut().zip(y) {
                 let x = f64::from(*z);
-                loss += x.max(0.) - x * f64::from(target) + (-x.abs()).exp().ln_1p();
-                *z = 1. / (1. + (-*z).exp()) - target;
+                let y = f64::from(target) * (1. - step.smoothing) + 0.5 * step.smoothing;
+                loss += x.max(0.) - x * y + (-x.abs()).exp().ln_1p();
+                *z = 1. / (1. + (-*z).exp()) - y as f32;
             }
         }
         Task::Multiclass => {
             for (row, &target) in logits.chunks_exact_mut(profile.schema.outputs()).zip(y) {
                 let max = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-                loss += f64::from(max) - f64::from(row[target as usize]);
+                let correct_gap = f64::from(max) - f64::from(row[target as usize]);
+                let uniform = step.smoothing / row.len() as f64;
+                loss += (1. - step.smoothing) * correct_gap;
+                if step.smoothing != 0. {
+                    loss += uniform
+                        * row
+                            .iter()
+                            .map(|&v| f64::from(max) - f64::from(v))
+                            .sum::<f64>();
+                }
                 let mut sum = 0.;
                 for z in row.iter_mut() {
                     *z = (*z - max).exp();
@@ -210,13 +236,13 @@ fn loss_gradient(
                 }
                 loss += f64::from(sum).ln();
                 for z in row.iter_mut() {
-                    *z /= sum;
+                    *z = *z / sum - uniform as f32;
                 }
-                row[target as usize] -= 1.;
+                row[target as usize] -= (1. - step.smoothing) as f32;
             }
         }
         Task::Ranking => {
-            let pairs = crate::ranking::pairs(y, pair_seed)?;
+            let pairs = crate::ranking::pairs(y, step.pair_seed)?;
             count = pairs.len();
             let scores = logits.to_vec();
             logits.fill(0.);
@@ -271,7 +297,12 @@ impl Trainer {
         Ok(self.weights.clone())
     }
 
-    pub fn backward(&mut self, profile: &Profile, batch: &Batch, pair_seed: u64) -> Result<f64> {
+    pub fn backward(
+        &mut self,
+        profile: &Profile,
+        batch: &Batch,
+        step: TrainingStep,
+    ) -> Result<f64> {
         let n = batch.y.len();
         let weights = &self.weights;
         // Avoid launching tiny jobs. Bound replicated gradients at 64 MiB,
@@ -290,8 +321,8 @@ impl Trainer {
         let active = &mut self.workers[..workers];
         if workers == 1 {
             let worker = &mut active[0];
-            worker.forward(weights, &batch.x, n);
-            worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, n, pair_seed)?;
+            worker.forward(weights, &batch.x, n, 0, step);
+            worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, n, step)?;
             worker.backprop(weights, &batch.x, n);
         } else {
             let width = profile.inputs();
@@ -302,14 +333,14 @@ impl Trainer {
                     // Only one score per row crosses this barrier.
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
-                        worker.forward(weights, inputs(&r), r.len());
+                        worker.forward(weights, inputs(&r), r.len(), r.start, step);
                         worker.loss = 0.;
                     });
                     let mut scores = Vec::with_capacity(n);
                     for worker in active.iter() {
                         scores.extend_from_slice(&worker.delta);
                     }
-                    active[0].loss = loss_gradient(profile, &batch.y, &mut scores, n, pair_seed)?;
+                    active[0].loss = loss_gradient(profile, &batch.y, &mut scores, n, step)?;
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         worker.delta.copy_from_slice(&scores[r.clone()]);
@@ -323,13 +354,13 @@ impl Trainer {
                     .try_for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         let x = inputs(&r);
-                        worker.forward(weights, x, r.len());
+                        worker.forward(weights, x, r.len(), r.start, step);
                         worker.loss = loss_gradient(
                             profile,
                             &batch.y[r.clone()],
                             &mut worker.delta,
                             n,
-                            pair_seed,
+                            step,
                         )?;
                         worker.backprop(weights, x, r.len());
                         Ok(())
@@ -364,7 +395,24 @@ impl AdamW {
 
     pub fn step(&mut self, net: &mut Trainer, settings: Training, step: u64) -> Result<()> {
         ensure!(step > 0, "optimizer steps start at one");
-        let lr = settings.learning_rate;
+        let lr = settings.next_learning_rate(step - 1);
+        if let Some(limit) = settings.clip_norm {
+            // Reduce across tensors *after* reducing across workers.
+            let gradients = &mut net.workers[0].gradients;
+            let norm = gradients
+                .iter()
+                .flatten()
+                .map(|&g| f64::from(g).powi(2))
+                .sum::<f64>()
+                .sqrt();
+            ensure!(norm.is_finite(), "non-finite gradient norm");
+            if norm > limit {
+                let factor = (limit / norm) as f32;
+                for g in gradients.iter_mut().flatten() {
+                    *g *= factor;
+                }
+            }
+        }
         let step_size = (lr / (1. - 0.9f64.powf(step as f64))) as f32;
         let correction = (1. - 0.999f64.powf(step as f64)).sqrt() as f32;
         let decay = (1. - lr * settings.weight_decay) as f32;
@@ -413,7 +461,7 @@ pub(crate) fn gradient_check() -> Result<()> {
         ..Default::default()
     };
     let mut net = Trainer::new(&profile, 42, 1)?;
-    net.backward(&profile, &batch, 0)?;
+    net.backward(&profile, &batch, TrainingStep::default())?;
     let gradients = net.workers[0].gradients.clone();
     for (i, g) in gradients.iter().enumerate() {
         for (j, &analytic) in g.iter().enumerate() {
@@ -421,7 +469,7 @@ pub(crate) fn gradient_check() -> Result<()> {
             let mut loss = |h| -> Result<f64> {
                 net.weights[i][j] = saved + h;
                 let mut scores = net.scorer().logits(&batch)?;
-                loss_gradient(&profile, &batch.y, &mut scores, 3, 0)
+                loss_gradient(&profile, &batch.y, &mut scores, 3, TrainingStep::default())
             };
             let finite_difference = (loss(0.001)? - loss(-0.001)?) / 0.002;
             net.weights[i][j] = saved;
@@ -444,6 +492,100 @@ mod tests {
     }
 
     #[test]
+    fn masked_residual_has_the_right_gradient_with_smoothed_labels() -> Result<()> {
+        use crate::{Schema, config::Model, data::Scale};
+        let scale = Scale { mean: 0., std: 1. };
+        let step = TrainingStep::new(
+            &Training {
+                dropout: 0.3,
+                label_smoothing: 0.15,
+                ..Default::default()
+            },
+            17,
+        );
+        for task in [Task::Binary, Task::Multiclass] {
+            let mut schema = Schema::new(task, "label", vec!["x".into()]);
+            if task == Task::Multiclass {
+                schema.classes = Some(3);
+            }
+            let profile = Profile {
+                schema,
+                columns: vec![scale],
+                target: scale,
+                vocabularies: vec![],
+                model: Model {
+                    width: 4,
+                    blocks: 1,
+                },
+            };
+            let k = profile.schema.classes.unwrap_or(2);
+            let batch = Batch {
+                x: vec![1., 0., -0.4, 0., 0., 1.],
+                y: vec![0., 1., (k - 1) as f32],
+                ..Default::default()
+            };
+            let mut net = Trainer::new(&profile, 12, 1)?;
+            let measured = net.backward(&profile, &batch, step)?;
+            let gradients = net.workers[0].gradients.clone();
+            // Independent soft-target cross-entropy, keeping the mask fixed
+            // on both sides of each finite difference.
+            let loss = |net: &mut Trainer| {
+                let worker = &mut net.workers[0];
+                worker.forward(&net.weights, &batch.x, 3, 0, step);
+                let mut total = 0.;
+                for (scores, &target) in worker
+                    .delta
+                    .chunks_exact(profile.schema.outputs())
+                    .zip(&batch.y)
+                {
+                    let mut binary = [0.; 2];
+                    let logits = crate::metrics::class_logits(scores, &mut binary);
+                    let sum = logits.iter().map(|&z| f64::from(z).exp()).sum::<f64>();
+                    for (i, &z) in logits.iter().enumerate() {
+                        let mass = 0.15 / k as f64 + if i == target as usize { 0.85 } else { 0. };
+                        total -= mass * (f64::from(z).exp() / sum).ln();
+                    }
+                }
+                total / 3.
+            };
+            assert!((loss(&mut net) - measured).abs() < 1e-6);
+            for (i, tensor) in gradients.iter().enumerate() {
+                for (j, &g) in tensor.iter().enumerate() {
+                    let w = net.weights[i][j];
+                    net.weights[i][j] = w + 0.001;
+                    let plus = loss(&mut net);
+                    net.weights[i][j] = w - 0.001;
+                    let minus = loss(&mut net);
+                    net.weights[i][j] = w;
+                    assert!(((plus - minus) / 0.002 - f64::from(g)).abs() < 0.001);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn clips_one_global_norm_before_updating_both_moments() -> Result<()> {
+        let mut net = Trainer::load(vec![vec![0.], vec![0.]], 1)?;
+        net.workers.push(Worker::new(&net.weights));
+        net.workers[0].gradients = vec![vec![3.], vec![-4.]];
+        let mut opt = AdamW::new(&net)?;
+        opt.step(
+            &mut net,
+            Training {
+                clip_norm: Some(1.),
+                ..Default::default()
+            },
+            1,
+        )?;
+        assert!((opt.first[0][0] - 0.06).abs() < 1e-7);
+        assert!((opt.first[1][0] + 0.08).abs() < 1e-7);
+        assert!((opt.second[0][0] - 0.00036).abs() < 1e-8);
+        assert!((opt.second[1][0] - 0.00064).abs() < 1e-8);
+        Ok(())
+    }
+
+    #[test]
     fn poisson_derivative_matches_independent_likelihood_and_total_batch_size() -> Result<()> {
         use crate::{Schema, data::Scale};
         let scale = Scale { mean: 4., std: 3. };
@@ -457,7 +599,13 @@ mod tests {
         let labels = [0., 4., 23., 1., 0.];
         let scores = [-1., 0., 2., -80., 80.];
         let mut gradients = scores;
-        loss_gradient(&profile, &labels, &mut gradients, 13, 0)?;
+        loss_gradient(
+            &profile,
+            &labels,
+            &mut gradients,
+            13,
+            TrainingStep::default(),
+        )?;
         for ((z, y), g) in scores.into_iter().zip(labels).zip(gradients) {
             let loss = |h: f64| {
                 let rate = (f64::from(z) + h).clamp(-30., 30.).exp();
@@ -495,8 +643,16 @@ mod tests {
         }
         let mut serial = Trainer::new(&profile, 13, 1)?;
         let mut parallel = Trainer::new(&profile, 13, 4)?;
-        let loss = serial.backward(&profile, &batch, 0)?;
-        assert!((loss - parallel.backward(&profile, &batch, 0)?).abs() < 1e-6);
+        let step = TrainingStep::new(
+            &Training {
+                dropout: 0.25,
+                label_smoothing: 0.1,
+                ..Default::default()
+            },
+            16,
+        );
+        let loss = serial.backward(&profile, &batch, step)?;
+        assert!((loss - parallel.backward(&profile, &batch, step)?).abs() < 1e-6);
         for (a, b) in serial.workers[0]
             .gradients
             .iter()
@@ -535,9 +691,10 @@ mod tests {
         }
         let mut serial = Trainer::new(&profile, 17, 1)?;
         let mut parallel = Trainer::new(&profile, 17, 4)?;
-        for seed in [51, 52] {
-            let reference = serial.backward(&profile, &batch, seed)?;
-            let actual = parallel.backward(&profile, &batch, seed)?;
+        for update in [9, 10] {
+            let step = TrainingStep::new(&Training::default(), update);
+            let reference = serial.backward(&profile, &batch, step)?;
+            let actual = parallel.backward(&profile, &batch, step)?;
             assert_eq!(parallel.workers.len(), 4);
             assert!((reference - actual).abs() < 1e-6);
             for (a, b) in serial.workers[0]

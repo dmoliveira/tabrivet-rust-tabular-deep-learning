@@ -3,7 +3,11 @@ use crate::data::Profile;
 use anyhow::{Result, ensure};
 use std::sync::Arc;
 
+#[cfg(feature = "train")]
+mod regularization;
 pub(crate) mod row;
+#[cfg(feature = "train")]
+pub(crate) use regularization::TrainingStep;
 #[cfg(not(feature = "torch"))]
 pub(crate) use row::RowNetwork as Network;
 #[cfg(all(feature = "train", not(feature = "torch")))]

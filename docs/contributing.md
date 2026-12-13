@@ -10,13 +10,15 @@ without touching unrelated parts of the library.
 ```sh
 cargo fetch --locked
 cargo xtask check
-cargo xtask demo
+cargo xtask guide
 cargo playbook
 cargo xtask docs
 ```
 
 Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
-checks, Clippy, unit tests, properties and process-level CLI tests. After
+checks, Clippy, unit tests, properties and process-level CLI tests.
+`cargo xtask guide` runs the commands shared by the translated quickstarts
+and checks the five CSV outputs. After
 fetching dependencies, `cargo test --locked --offline --workspace` works offline.
 For a single component:
 
@@ -94,8 +96,10 @@ rows. Rust compares 512 groups, including counts above 2³².
 gives an in-bounds rank, that better scores come first and that distinct
 IDs break ties. Rust compares the report rank and every shortlist length
 on 2,500 cases, including scores whose probabilities round to zero.
-These proofs
-cover a mathematical model. Rust integer bounds, CSV parsing, operating
+`proofs/Dropout.lean` proves that activation offsets from different layers
+cannot collide, that resuming at a shard boundary preserves the offset and
+that the addresses fit in the generator's word range. Rust compares 90
+addresses. These proofs cover a mathematical model. CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
 Do not describe the whole program as formally verified.
 

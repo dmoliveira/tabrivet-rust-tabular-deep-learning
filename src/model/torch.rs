@@ -1,6 +1,6 @@
 //! A small residual MLP. LibTorch supplies the operators and autograd.
 //! Named state lives here so the checkpoint format can outlive a backend.
-use super::initialize;
+use super::{TrainingStep, initialize};
 use crate::config::{Task, Training};
 use crate::data::{Batch, Profile};
 use anyhow::{Context, Result, ensure};
@@ -46,7 +46,7 @@ impl Network {
         })
     }
 
-    fn hidden(&self, values: &[f32], rows: usize) -> Result<Tensor> {
+    fn hidden(&self, values: &[f32], rows: usize, step: TrainingStep) -> Result<Tensor> {
         let inputs = Tensor::f_from_slice(values)?.f_view([rows as i64, -1])?;
         let inputs = if self.device == Device::Cpu {
             inputs
@@ -56,16 +56,26 @@ impl Network {
         let mut layers = self.weights.as_chunks::<2>().0.iter();
         let input = layers.next().context("missing input layer")?;
         layers.next_back().context("missing output layer")?;
-        let mut x = inputs.f_linear(&input[0], Some(&input[1]))?.f_silu()?;
-        for pair in layers {
+        let mask = |x: Tensor, layer| -> Result<Tensor> {
+            let Some(draws) = step.mask(layer, 0) else {
+                return Ok(x);
+            };
+            let values: Vec<_> = draws.take(x.numel()).collect();
+            let factors = Tensor::f_from_slice(&values)?
+                .f_view([rows as i64, -1])?
+                .f_to_device(self.device)?;
+            Ok(x.f_mul(&factors)?)
+        };
+        let mut x = mask(inputs.f_linear(&input[0], Some(&input[1]))?.f_silu()?, 0)?;
+        for (i, pair) in layers.enumerate() {
             let delta = x.f_linear(&pair[0], Some(&pair[1]))?.f_silu()?;
-            x = x.f_add(&delta)?;
+            x = x.f_add(&mask(delta, i + 1)?)?;
         }
         Ok(x)
     }
 
-    fn forward(&self, values: &[f32], rows: usize) -> Result<Tensor> {
-        let x = self.hidden(values, rows)?;
+    fn forward(&self, values: &[f32], rows: usize, step: TrainingStep) -> Result<Tensor> {
+        let x = self.hidden(values, rows, step)?;
         let output = &self.weights[self.weights.len() - 2..];
         Ok(x.f_linear(&output[0], Some(&output[1]))?)
     }
@@ -75,11 +85,11 @@ impl Network {
     }
 
     pub fn score(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
-        tch::no_grad(|| Self::copy(self.forward(values, rows)?))
+        tch::no_grad(|| Self::copy(self.forward(values, rows, TrainingStep::default())?))
     }
 
     pub fn embed(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
-        tch::no_grad(|| Self::copy(self.hidden(values, rows)?))
+        tch::no_grad(|| Self::copy(self.hidden(values, rows, TrainingStep::default())?))
     }
 
     fn copy(tensor: Tensor) -> Result<Vec<f32>> {
@@ -92,8 +102,8 @@ impl Network {
         Ok(values)
     }
 
-    pub fn backward(&self, profile: &Profile, batch: &Batch, pair_seed: u64) -> Result<f64> {
-        let outputs = self.forward(&batch.x, batch.y.len())?;
+    pub fn backward(&self, profile: &Profile, batch: &Batch, step: TrainingStep) -> Result<f64> {
+        let outputs = self.forward(&batch.x, batch.y.len(), step)?;
         let loss = match profile.schema.task {
             Task::Regression | Task::Quantile => {
                 let labels: Vec<_> = batch
@@ -122,7 +132,12 @@ impl Network {
                     .f_mean(Kind::Float)?
             }
             Task::Binary => {
-                let y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
+                let mut y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
+                if step.smoothing > 0. {
+                    y = y
+                        .f_mul_scalar(1. - step.smoothing)?
+                        .f_add_scalar(0.5 * step.smoothing)?;
+                }
                 outputs
                     .f_view([-1])?
                     .f_binary_cross_entropy_with_logits::<&Tensor>(
@@ -136,12 +151,19 @@ impl Network {
                 let y = Tensor::f_from_slice(&batch.y)?
                     .f_to_kind(Kind::Int64)?
                     .f_to_device(self.device)?;
-                outputs.f_cross_entropy_loss::<&Tensor>(&y, None, Reduction::Mean, -100, 0.)?
+                outputs.f_cross_entropy_loss::<&Tensor>(
+                    &y,
+                    None,
+                    Reduction::Mean,
+                    -100,
+                    step.smoothing,
+                )?
             }
             Task::Ranking => {
-                let (high, low): (Vec<_>, Vec<_>) = crate::ranking::pairs(&batch.y, pair_seed)?
-                    .map(|(a, b)| (a as i64, b as i64))
-                    .unzip();
+                let (high, low): (Vec<_>, Vec<_>) =
+                    crate::ranking::pairs(&batch.y, step.pair_seed)?
+                        .map(|(a, b)| (a as i64, b as i64))
+                        .unzip();
                 let select = |indices: &[i64]| -> Result<Tensor> {
                     let indices = Tensor::f_from_slice(indices)?.f_to_device(self.device)?;
                     Ok(outputs.f_index_select(0, &indices)?)
@@ -185,11 +207,25 @@ impl AdamW {
 
     pub fn step(&mut self, net: &mut Network, settings: Training, step: u64) -> Result<()> {
         ensure!(step > 0, "optimizer steps start at one");
-        let lr = settings.learning_rate;
+        let lr = settings.next_learning_rate(step - 1);
         let step_size = lr / (1. - 0.9f64.powf(step as f64));
         let correction = (1. - 0.999f64.powf(step as f64)).sqrt();
         let decay = 1. - lr * settings.weight_decay;
         tch::no_grad(|| {
+            if let Some(limit) = settings.clip_norm {
+                let norms = net
+                    .weights
+                    .iter()
+                    .map(|w| w.grad().f_norm())
+                    .collect::<tch::Result<Vec<_>>>()?;
+                let norm = Tensor::f_stack(&norms, 0)?.f_norm()?.f_double_value(&[])?;
+                ensure!(norm.is_finite(), "non-finite gradient norm");
+                if norm > limit {
+                    for w in &net.weights {
+                        let _ = w.grad().f_mul_scalar_(limit / norm)?;
+                    }
+                }
+            }
             for ((w, m), v) in net
                 .weights
                 .iter_mut()
