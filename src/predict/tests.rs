@@ -1,0 +1,137 @@
+use super::*;
+use crate::{
+    config::{Model, Schema},
+    data::{Batch, Scale},
+};
+use tch::Device;
+
+fn predictor(
+    task: Task,
+    features: usize,
+    width: usize,
+    blocks: usize,
+    classes: Option<usize>,
+) -> Result<Predictor> {
+    let profile = Profile {
+        schema: Schema {
+            task,
+            classes,
+            features: (0..features).map(|i| format!("x{i}")).collect(),
+            target: "y".into(),
+        },
+        columns: (0..features)
+            .map(|i| Scale {
+                mean: i as f64 * 0.1,
+                std: (i + 1) as f64,
+            })
+            .collect(),
+        target: Scale { mean: 19., std: 8. },
+        model: Model { width, blocks },
+    };
+    let net = Network::new(&profile, 42, Device::Cpu)?;
+    let single = row::RowNetwork::pack(&profile, &net)?;
+    Ok(Predictor {
+        profile,
+        net,
+        single,
+    })
+}
+
+fn close(left: &Prediction, right: &Prediction) {
+    match (left, right) {
+        (Prediction::Regression { prediction: a }, Prediction::Regression { prediction: b }) => {
+            assert!((a - b).abs() < 1e-4, "{a} != {b}");
+        }
+        (
+            Prediction::Classification {
+                prediction: a,
+                probabilities: p,
+            },
+            Prediction::Classification {
+                prediction: b,
+                probabilities: q,
+            },
+        ) => {
+            assert_eq!(a, b);
+            assert_eq!(p.len(), q.len());
+            for (x, y) in p.iter().zip(q) {
+                assert!((x - y).abs() < 2e-6, "{x} != {y}");
+            }
+        }
+        _ => panic!("prediction task changed"),
+    }
+}
+
+#[test]
+fn single_cpu_kernel_matches_csv_transform_and_libtorch() -> Result<()> {
+    for (task, classes) in [
+        (Task::Regression, None),
+        (Task::Binary, None),
+        (Task::Multiclass, Some(7)),
+    ] {
+        for (features, width, blocks) in [
+            (1, 1, 0),
+            (4, 32, 1),
+            (13, 23, 8),
+            (61, 64, 1),
+            (128, 128, 1),
+        ] {
+            let model = predictor(task, features, width, blocks, classes)?;
+            assert!(model.single.is_some());
+            for missing in 0..5 {
+                let row = (0..features)
+                    .map(|i| {
+                        ((i + missing) % 4 != 0 && missing != 4).then_some((i as f32 * 1.35).cos())
+                    })
+                    .collect::<Vec<_>>();
+                let raw: Vec<_> = row.iter().map(|v| v.unwrap_or(f32::NAN)).collect();
+                let mut csv = Batch::default();
+                csv.append(model.profile(), &raw, 0.)?;
+                let reference = metrics::decode(model.profile(), &model.net.logits(&csv)?);
+                let one = model.predict(&row)?;
+                close(&one, &reference);
+                assert_eq!(model.predict_batch(&[&row])?, [one]);
+                close(&model.predict_batch(&[&row, &row])?[1], &reference);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn large_cpu_models_fall_back_to_libtorch() -> Result<()> {
+    for (features, width, blocks, classes) in [
+        (129, 32, 1, 3),
+        (2, 129, 1, 3),
+        (2, 32, 1, 129),
+        (2, 128, 8, 3),
+    ] {
+        let model = predictor(Task::Multiclass, features, width, blocks, Some(classes))?;
+        assert!(model.single.is_none());
+        let row = vec![Some(0.25); features];
+        let logits = model.score(&[&row])?;
+        assert_eq!(
+            model.predict(&row)?,
+            metrics::decode(model.profile(), &logits)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn both_call_shapes_reject_invalid_rows_and_overflow() -> Result<()> {
+    let mut model = predictor(Task::Binary, 2, 16, 1, None)?;
+    let valid = &[None, Some(0.)][..];
+    for x in [f32::INFINITY, f32::NEG_INFINITY, f32::NAN] {
+        let bad = &[Some(x), None][..];
+        assert!(model.predict(bad).is_err());
+        assert!(model.predict_batch(&[valid, bad]).is_err());
+    }
+    assert!(model.predict(&[None]).is_err());
+    assert!(model.predict_batch(&[valid, &[None]]).is_err());
+    model.profile.columns[1].std = f64::MIN_POSITIVE;
+    let overflow = &[None, Some(1.)][..];
+    assert!(model.predict(overflow).is_err());
+    assert!(model.predict_batch(&[valid, overflow]).is_err());
+    Ok(())
+}

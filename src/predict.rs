@@ -1,4 +1,8 @@
 //! Reuse one loaded network for in-process or CSV inference.
+mod row;
+#[cfg(test)]
+mod tests;
+
 use crate::{
     artifact,
     config::Task,
@@ -28,15 +32,23 @@ use std::path::Path;
 pub struct Predictor {
     profile: Profile,
     net: Network,
+    single: Option<row::RowNetwork>,
 }
 
 impl Predictor {
     pub fn load(path: &Path, device: Backend) -> Result<Self> {
         let bundle = artifact::load(path)?;
-        let net = Network::load(bundle.weights, device.device()?, false)?;
+        let device = device.device()?;
+        let net = Network::load(bundle.weights, device, false)?;
+        let single = if device == tch::Device::Cpu {
+            row::RowNetwork::pack(&bundle.header.profile, &net)?
+        } else {
+            None
+        };
         Ok(Self {
             profile: bundle.header.profile,
             net,
+            single,
         })
     }
 
@@ -45,7 +57,12 @@ impl Predictor {
     }
 
     /// Supply features in profile order. None represents a missing value.
+    /// Small CPU networks use a packed single-row kernel. As with different
+    /// batch sizes, float32 reduction order can change the last few digits.
     pub fn predict(&self, values: &[Option<f32>]) -> Result<Prediction> {
+        if let Some(single) = &self.single {
+            return single.predict(self, values);
+        }
         let logits = self.score(&[values])?;
         Ok(metrics::decode(&self.profile, &logits))
     }
@@ -53,6 +70,9 @@ impl Predictor {
     /// Score a nonempty batch with one forward pass. Returns one prediction
     /// per row in input order. Split larger inputs into bounded batches.
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
+        if let [row] = rows {
+            return Ok(vec![self.predict(row.as_ref())?]);
+        }
         let logits = self.score(rows)?;
         Ok(logits
             .chunks_exact(self.profile.schema.outputs())
