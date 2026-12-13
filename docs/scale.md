@@ -1,0 +1,41 @@
+# Measure training throughput and memory
+
+The first scale fixture trains one CPU epoch on generated numeric rows.
+It exercises the full CSV reader, normalization, shuffle, autograd,
+checkpoint and evaluation paths. It cannot establish performance on a
+wide table, a categorical vocabulary, a remote object store or a cluster.
+
+## Reproduce a million-row run
+
+```sh
+make release
+cargo run --release --locked --example scale -- data/scale-1m --rows 1000000
+target/release/tabrivet train data/scale-1m/config.toml --run runs/scale-1m
+```
+
+Use new paths when changing row counts. Each generated row has eight integer
+features, one sometimes missing, and one regression target. Validation always
+uses 8,192 independently generated rows. The generator writes about 31 bytes
+per row. One billion rows require roughly 31.3 GB of temporary CSV storage.
+Check free space before generating large datasets.
+
+## What uses memory?
+
+- The decoder limits a decoded record to 1 MiB. Normalization statistics grow
+  with column count. Predictions and evaluation consume bounded batches.
+- Each numeric feature has two float32 channels. For F features, B rows per
+  batch and S batches per shuffle block, the raw shuffle payload including
+  targets and 64-bit indices is about `B × S × (8F + 12)` bytes. Add vector
+  capacity, one assembled minibatch, model tensors and native workspaces.
+- A float32 AdamW step needs weights, gradients and two moment arrays. Those
+  four arrays alone cost 16 bytes per parameter. Best-weight snapshots,
+  transient operations and serialization require additional headroom.
+- The configuration caps the estimated shuffle payload and a separate
+  activation estimate at 64 MiB each. They are budget checks. Actual process
+  memory includes LibTorch, the allocator and operating system behavior.
+
+Start on CPU with one thread, a small batch and a short shuffle block.
+Compare time to a fixed score, memory and recovery cost before scaling up.
+The per-process report excludes input checks, so use an external process
+timer as well. On macOS use `/usr/bin/time -l`. On Linux use GNU
+`/usr/bin/time -v` and convert the reported KiB to bytes.

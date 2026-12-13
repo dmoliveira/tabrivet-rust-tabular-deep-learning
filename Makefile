@@ -51,3 +51,11 @@ demo: build ## Train on the included Iris data and score the held-out rows
 
 bike: release ## Download and verify UCI Bike Sharing, then prepare the regression example
 	sh scripts/bike.sh
+
+.PHONY: docs audit
+
+docs: ## Build the searchable local manual in book/
+	sh scripts/manual.sh
+
+audit: ## Check Cargo.lock against RustSec using cargo-audit
+	cargo audit

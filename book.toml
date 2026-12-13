@@ -1,0 +1,24 @@
+[book]
+title = "TabRivet Manual"
+description = "Train, resume and evaluate tabular neural networks in Rust using PyTorch LibTorch on CPU, Apple Silicon and compatible CUDA devices."
+language = "en"
+src = "docs"
+
+[build]
+build-dir = "book"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+additional-css = ["design/manual.css"]
+no-section-label = true
+site-url = "/tabrivet/"
+smart-punctuation = true
+
+[output.html.search]
+enable = true
+limit-results = 15
+use-boolean-and = true
+
+[output.html.playground]
+runnable = false

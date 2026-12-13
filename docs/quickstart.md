@@ -1,0 +1,62 @@
+# Train your first classifier
+
+This example uses [UCI Iris](https://archive.ics.uci.edu/dataset/53/iris).
+The CSV files ship with the source. After [building the CLI](install.md),
+keep the terminal in the repository root. Commands below use the
+`tabrivet` binary on your PATH.
+
+## 1. Check the split
+
+```sh
+tabrivet check examples/iris/multiclass.toml
+```
+
+Expect 90 training rows, 30 validation rows and four numeric features.
+The command scans the files and prints the training statistics, column
+order and SHA-256 fingerprints. It does not train a model.
+
+## 2. Pause after seven updates
+
+```sh
+tabrivet train examples/iris/multiclass.toml --run runs/flowers --max-steps 7
+```
+
+You should see `"status": "paused"`, seven updates, one completed epoch
+and 16 rows consumed in epoch two. A new run always needs a fresh directory.
+This protects previous experiments.
+
+## 3. Resume and score
+
+```sh
+tabrivet resume runs/flowers
+tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv
+```
+
+The trainer checks column definitions, settings and input hashes before
+continuing. Validation selects the best epoch. The test CSV is first used
+in the evaluation command. We observed 28 correct classifications out of 30
+on one CPU setup. Small splits and hardware differences limit comparisons.
+
+## 4. Save predictions
+
+```sh
+tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv \
+  --output runs/flowers/predictions.csv
+```
+
+Output rows stay in input order. Columns are `prediction`, `probability_0`,
+`probability_1` and `probability_2`. The classes are setosa, versicolor and
+virginica respectively. Input labels are optional when predicting.
+
+## Try regression
+
+```sh
+make bike
+tabrivet train data/bike/seed-7.toml --run runs/rentals
+tabrivet evaluate runs/rentals/best.safetensors data/bike/validation.csv
+```
+
+The first command downloads the original UCI Bike Sharing archive, verifies
+it and prepares a time-based split. The [recipe](evaluation.md) explains why
+two columns give away the answer. Run `make bike` only once per checkout.
+Use the generated training files for additional experiments.

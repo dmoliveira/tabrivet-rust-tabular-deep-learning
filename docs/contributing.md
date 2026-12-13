@@ -1,0 +1,75 @@
+# Contribute and test
+
+Start with one small change that improves a user workflow. Include a
+reproduction, expected behavior and a regression test. Keep commits focused
+on a single change. A reader should be able to review or revert a change
+without touching unrelated parts of the library.
+
+## Work locally
+
+```sh
+make bootstrap
+make check
+make demo
+make docs
+```
+
+Use `make fmt` to format Rust. `make check` runs formatting checks, Clippy,
+unit tests, properties and process-level CLI tests. After fetching dependencies,
+`make test` works offline. Use `make test-mps` or `make test-cuda` on
+matching hardware. Do not count skipped device tests as passes.
+
+| Test | Failure it should catch |
+| --- | --- |
+| CSV and schema fixtures | Target leakage, malformed inputs, unexpected column order, NaN or infinity |
+| Generated batch cases | Duplicate or omitted rows, wrong shuffled order after seek, dropped tails |
+| PyTorch reference | AdamW update or moment drift |
+| Artifact mutation | Unexpected shapes, damaged bytes, truncated files or a partial write |
+| Separate CLI processes | Divergent state after 7 + 13 updates, incompatible data, competing writers |
+| Iris task fixtures | Probability or label ordering errors, incorrect split use |
+| Scale and timing runs | Memory that grows with row count or expensive replay |
+
+For a new model or metric, compare a simple reference and include a numerical
+tolerance with a reason. Use regression or classification holdouts only after
+model selection. Keep large benchmark data, user data and checkpoints out of
+pull requests.
+
+## What Lean checks
+
+Install [Lean](https://lean-lang.org/install/) with the version from
+`proofs/lean-toolchain`. Run `make proof`. No mathlib download is needed.
+`proofs/Batch.lean` states five theorems about natural-number indices.
+
+1. A positive batch advances within a nonempty remainder.
+2. A short tail contributes exactly the remaining number of rows.
+3. The next range and its remainder partition the unconsumed interval.
+4. Taking two consecutive budgets selects the same boundary as their sum.
+5. Resetting the local offset at a block boundary preserves the global count.
+
+The test executes the Lean specification and compares 2,256 cases with the
+production Rust cursor, including starting positions above 2³². These proofs
+cover a mathematical model. Rust integer bounds, CSV parsing, operating
+system I/O, native tensor kernels and optimizer behavior have separate tests.
+Do not describe the whole program as formally verified.
+
+## Dependency and release checks
+
+- Keep the application lockfile. Use `make audit` with cargo-audit installed
+  to check [RustSec](https://rustsec.org/). Audit the native runtime and its
+  notices separately. Review third-party workflow changes at pinned commits.
+- Before adding binary downloads, record the official source, architecture
+  and SHA-256. Test a fresh installation without a Python environment.
+- Publish supported-platform badges only after a real passing run. Include
+  known failures, benchmark scripts, CPU or GPU model, memory, batch size
+  and all seeds. Keep release artifacts and experimental files distinct.
+- Use a private security reporting channel for sensitive findings once one
+  is available. Avoid posting user data, credentials or raw training logs.
+
+## Build the manual
+
+`make docs` builds static HTML in `book/`. The script fetches a pinned
+[mdBook](https://rust-lang.github.io/mdBook/) executable and verifies its
+digest on supported systems. To use a local version, set `MDBOOK` to the
+binary path. Open `book/index.html` or serve the folder with a local static
+server. The Pages workflow is manual. It requires an explicitly published
+repository and Pages configured for GitHub Actions.

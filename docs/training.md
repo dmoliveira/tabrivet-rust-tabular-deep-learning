@@ -1,0 +1,73 @@
+# Train, resume and fine-tune
+
+## Choose the right operation
+
+| Intent | Command | State reused |
+| --- | --- | --- |
+| Start an independent trial | `tabrivet train config.toml --run runs/a` | Nothing |
+| Recover the same experiment | `tabrivet resume runs/a` | Weights, AdamW moments, cursor, early stopping and best weights |
+| Increase a completed epoch limit | `tabrivet resume runs/a --epochs 60` | Same state, higher total epoch limit |
+| Adapt to new examples | `tabrivet train new.toml --from runs/a/best.safetensors --run runs/b` | Weights and preprocessing, new optimizer and counters |
+
+The warm-start configuration needs the same model shape, target, task, class
+count and ordered feature names. Choose a lower learning rate if the model
+already fits well. If the distribution changes substantially, compare a fresh
+fit with a warm start on the new validation window.
+
+## Pausing work
+
+Press **Ctrl+C** during training to request a checkpoint at the next update
+boundary. For a repeatable budget add `--max-steps 100` to train or resume.
+The number counts additional updates in the current process. During the
+initial input check, interruption cancels the check. No optimizer step has
+been taken. A hard process termination can lose the updates since the most
+recent complete save.
+
+The `--epochs` option sets a total limit and can only extend it. It preserves
+early-stopping history. If patience was already exhausted, use a fresh
+fine-tuning run to train further.
+
+## Checkpoint files and recovery
+
+| File | Meaning |
+| --- | --- |
+| `config.toml` | Resolved settings and absolute local input paths |
+| `metrics.jsonl` | Structured start, checkpoint, epoch, resume and stop events |
+| `latest.safetensors` | Current weights, optimizer moments, input hashes, cursor, best state and validation history |
+| `previous.safetensors` | Prior committed training state, available after rotation |
+| `best.safetensors` | Inference bundle selected by validation score, available after epoch one |
+| `run.lock` | Local writer lock, released by the operating system when the process exits |
+
+The trainer writes temporary files in the run directory and replaces completed
+files atomically. It checks the latest file on resume. If that file is unreadable
+or corrupt, it tries the previous generation and reports `recovered_previous`.
+An incompatible config or changed input hash stops recovery. Copies on the same
+disk do not protect against disk loss. Back up the complete paused run, the input
+files and the toolchain version to a separate trusted location.
+
+Use `tabrivet inspect runs/a/latest.safetensors` to verify a file and view
+its progress. Protect run directories. Absolute paths, feature names and
+statistics can reveal information about the data.
+
+## Reproducibility
+
+For each epoch, the reader fills at most `batch_size × shuffle_batches`
+rows, shuffles the block with a deterministic local generator, then processes
+its minibatches. A saved position describes the block's starting byte, starting
+row and number of shuffled records consumed. Reopening a run seeks to that
+block and reconstructs the same permutation. This is a bounded shuffle. It
+cannot mix records from different blocks.
+
+Exact replay tests hold device, thread count, inputs and toolchain constant.
+`--device cpu` or another explicit backend can move a resumed run. Expect
+small floating-point differences across devices, thread counts or batch
+shapes. See [PyTorch reproducibility guidance](https://docs.pytorch.org/docs/2.15/notes/randomness.html).
+
+## Reading logs
+
+Standard output contains the final JSON report. Progress goes to standard
+error. Pass `--quiet` to silence routine progress. A checkpoint records the
+most recent batch loss and the rate of rows processed since training began
+in this process. Regression training loss uses normalized labels. Validation
+RMSE and MAE use the original units. The reported training interval excludes
+input preflight. Use a process timer for end-to-end runtime.
