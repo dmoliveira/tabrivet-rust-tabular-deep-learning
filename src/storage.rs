@@ -1,0 +1,66 @@
+//! Local, same-filesystem writes. A reader can see only a complete old or new file.
+use anyhow::{Context, Result, ensure};
+use std::fs::File;
+use std::io::{self, Write};
+use std::path::Path;
+use tempfile::NamedTempFile;
+
+pub(crate) fn atomic<T>(
+    path: &Path,
+    replace: bool,
+    write: impl FnOnce(&mut File) -> Result<T>,
+) -> Result<T> {
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    if !replace {
+        ensure!(
+            !path.try_exists()?,
+            "{} exists, choose a new output",
+            path.display()
+        );
+    }
+    let mut tmp = NamedTempFile::new_in(dir)
+        .with_context(|| format!("cannot create a temporary file in {}", dir.display()))?;
+    let result = write(tmp.as_file_mut())?;
+    tmp.as_file_mut().flush()?;
+    tmp.as_file().sync_all()?;
+    if replace {
+        tmp.persist(path)?;
+    } else {
+        tmp.persist_noclobber(path)?;
+    }
+    #[cfg(unix)]
+    File::open(dir)?.sync_all()?;
+    Ok(result)
+}
+
+pub(crate) fn backup(latest: &Path, previous: &Path) -> Result<()> {
+    atomic(previous, true, |file| {
+        io::copy(&mut File::open(latest)?, file)?;
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn failed_write_leaves_committed_bytes_and_no_partial_output() -> Result<()> {
+        let d = tempfile::tempdir()?;
+        let path = d.path().join("test");
+        fs::write(&path, b"committed")?;
+        let result: Result<()> = atomic(&path, true, |f| {
+            f.write_all(b"broken")?;
+            anyhow::bail!("simulated disk error")
+        });
+        assert!(result.is_err());
+        assert_eq!(fs::read(&path)?, b"committed");
+        assert_eq!(fs::read_dir(d.path())?.count(), 1);
+        assert!(atomic(&path, false, |_| Ok(())).is_err());
+        Ok(())
+    }
+}

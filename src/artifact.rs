@@ -1,0 +1,382 @@
+//! Self-contained SafeTensors bundles. The checksum detects accidental damage.
+//! Authenticity still depends on a trusted source or a separately signed release.
+use crate::{
+    config::{Task, Training},
+    data::{Cursor, Inputs, Profile},
+    device::Backend,
+    metrics::Metrics,
+    model::{self, AdamW},
+    storage,
+};
+use anyhow::{Context, Result, ensure};
+use safetensors::{
+    Dtype, SafeTensors,
+    tensor::{self, TensorView},
+};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::HashMap,
+    fs::File,
+    io::{Read, Write},
+    path::Path,
+};
+use tch::{Device, Kind, Tensor};
+
+const VERSION: u32 = 1;
+const MAX_BYTES: u64 = 40 * 1024 * 1024;
+const MAX_HEADER: u64 = 2 * 1024 * 1024;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Validation {
+    pub epoch: u32,
+    pub metrics: Metrics,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Progress {
+    pub settings: Training,
+    pub device: Backend,
+    pub inputs: Inputs,
+    pub epoch_limit: u32,
+    pub completed_epochs: u32,
+    pub updates: u64,
+    pub best: Option<Validation>,
+    pub last: Option<Metrics>,
+    pub(crate) cursor: Cursor,
+}
+
+impl Progress {
+    pub fn rows_in_epoch(&self) -> u64 {
+        self.cursor.rows()
+    }
+
+    fn validate(&self, profile: &Profile) -> Result<()> {
+        self.settings.validate(&profile.schema, profile.model)?;
+        ensure!(
+            self.device != Backend::Auto
+                && (1..=1_000_000).contains(&self.epoch_limit)
+                && self.completed_epochs <= self.epoch_limit,
+            "invalid epoch or device in checkpoint"
+        );
+        let rows = self.inputs.train.rows;
+        ensure!(
+            rows > 0 && self.inputs.validation.rows > 0,
+            "invalid input sizes"
+        );
+        let size = self.settings.batch_size as u64;
+        let block = size * self.settings.shuffle_batches as u64;
+        let consumed = self.cursor.consumed as u64;
+        let start = self.cursor.block_start;
+        ensure!(
+            start <= rows
+                && consumed <= rows - start
+                && consumed < block
+                && consumed.is_multiple_of(size)
+                && (start == rows || start.is_multiple_of(block)),
+            "invalid checkpoint cursor"
+        );
+        let position = self.rows_in_epoch();
+        ensure!(
+            (position == 0) == (self.cursor.offset == 0) && position < rows,
+            "invalid checkpoint offset"
+        );
+        let done = rows
+            .div_ceil(size)
+            .checked_mul(self.completed_epochs as u64)
+            .and_then(|n| n.checked_add(position / size));
+        ensure!(done == Some(self.updates), "checkpoint counters disagree");
+        ensure!(
+            self.best.is_some() == (self.completed_epochs > 0)
+                && self.last.is_some() == self.best.is_some(),
+            "missing validation history"
+        );
+        if let Some(best) = &self.best {
+            ensure!(
+                best.epoch > 0 && best.epoch <= self.completed_epochs,
+                "invalid best epoch"
+            );
+        }
+        for metric in self.last.iter().chain(self.best.iter().map(|v| &v.metrics)) {
+            ensure!(
+                metric.rows() == self.inputs.validation.rows
+                    && metric.score().is_finite()
+                    && metric.score() >= 0.,
+                "invalid validation metric"
+            );
+            ensure!(
+                matches!(metric, Metrics::Regression { .. })
+                    == (profile.schema.task == Task::Regression),
+                "metrics incompatible with task"
+            );
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Header {
+    pub version: u32,
+    pub profile: Profile,
+    pub progress: Option<Progress>,
+}
+
+impl Header {
+    pub(crate) fn new(profile: Profile, progress: Option<Progress>) -> Self {
+        Self {
+            version: VERSION,
+            profile,
+            progress,
+        }
+    }
+
+    fn validate(&self) -> Result<()> {
+        ensure!(
+            self.version == VERSION,
+            "unsupported model format {}",
+            self.version
+        );
+        self.profile.validate()?;
+        if let Some(progress) = &self.progress {
+            progress.validate(&self.profile)?;
+        }
+        Ok(())
+    }
+
+    fn groups(&self) -> Vec<&'static str> {
+        let mut names = vec!["model"];
+        if let Some(p) = &self.progress {
+            names.extend(["adam.first", "adam.second"]);
+            if p.best.is_some() {
+                names.push("best");
+            }
+        }
+        names
+    }
+}
+
+pub(crate) struct Loaded {
+    pub header: Header,
+    pub weights: Vec<Tensor>,
+    pub optimizer: Option<AdamW>,
+    pub best: Option<Vec<Tensor>>,
+}
+
+fn digest_start(metadata: &str) -> Sha256 {
+    let mut hash = Sha256::new();
+    hash.update(b"tabrivet-v1\0");
+    hash.update((metadata.len() as u64).to_le_bytes());
+    hash.update(metadata.as_bytes());
+    hash
+}
+
+fn digest_tensor(hash: &mut Sha256, name: &str, raw: &[u8]) -> Result<()> {
+    ensure!(
+        raw.chunks_exact(4)
+            .all(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]).is_finite()),
+        "non-finite tensor {name}"
+    );
+    hash.update((name.len() as u64).to_le_bytes());
+    hash.update(name.as_bytes());
+    hash.update((raw.len() as u64).to_le_bytes());
+    hash.update(raw);
+    Ok(())
+}
+
+pub(crate) fn save(
+    path: &Path,
+    header: &Header,
+    weights: &[Tensor],
+    optimizer: Option<&AdamW>,
+    best: Option<&[Tensor]>,
+) -> Result<()> {
+    header.validate()?;
+    let metadata = serde_json::to_string(header)?;
+    let mut hash = digest_start(&metadata);
+    let layout = model::shapes(&header.profile);
+    let mut groups = vec![weights];
+    if let Some(o) = optimizer {
+        groups.extend([o.first.as_slice(), o.second.as_slice()]);
+    }
+    if let Some(b) = best {
+        groups.push(b);
+    }
+    ensure!(
+        optimizer.is_some() == header.progress.is_some() && groups.len() == header.groups().len(),
+        "incomplete state for model format"
+    );
+    let mut owned = Vec::new();
+    for (prefix, group) in header.groups().iter().zip(groups) {
+        ensure!(layout.len() == group.len(), "incomplete tensor group");
+        for ((key, shape), value) in layout.iter().zip(group) {
+            let name = format!("{prefix}.{key}");
+            ensure!(
+                value.kind() == Kind::Float && &value.size() == shape,
+                "invalid shape for {name}"
+            );
+            let cpu = value.f_detach()?.f_to_device(Device::Cpu)?.f_contiguous()?;
+            let mut raw = vec![0; cpu.numel() * 4];
+            cpu.f_copy_data_u8(&mut raw, cpu.numel())?;
+            digest_tensor(&mut hash, &name, &raw)?;
+            owned.push((
+                name,
+                shape.iter().map(|&n| n as usize).collect::<Vec<_>>(),
+                raw,
+            ));
+        }
+    }
+    let mut views = Vec::with_capacity(owned.len());
+    for (name, shape, raw) in &owned {
+        views.push((
+            name.as_str(),
+            TensorView::new(Dtype::F32, shape.clone(), raw)?,
+        ));
+    }
+    let info = HashMap::from([
+        ("tabrivet".to_owned(), metadata),
+        ("sha256".to_owned(), hex::encode(hash.finalize())),
+    ]);
+    let bytes = tensor::serialize(views, Some(info))?;
+    ensure!(
+        bytes.len() as u64 <= MAX_BYTES,
+        "artifact exceeds local size limit"
+    );
+    storage::atomic(path, true, |file| Ok(file.write_all(&bytes)?))
+}
+
+/// Read through a single bounded buffer. Validate the architecture before creating
+/// backend tensors. A model file can never specify a command, plugin or data path.
+pub(crate) fn load(path: &Path) -> Result<Loaded> {
+    let file = File::open(path).with_context(|| format!("cannot open model {}", path.display()))?;
+    let stat = file.metadata()?;
+    ensure!(
+        stat.is_file() && (8..=MAX_BYTES).contains(&stat.len()),
+        "invalid artifact size"
+    );
+    let mut bytes = Vec::with_capacity(stat.len() as usize);
+    file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 == stat.len(), "file changed during read");
+    let header_len = u64::from_le_bytes(bytes[..8].try_into()?);
+    ensure!(header_len <= MAX_HEADER, "SafeTensors header too large");
+    let (_, metadata) = SafeTensors::read_metadata(&bytes).context("invalid SafeTensors header")?;
+    let info = metadata
+        .metadata()
+        .as_ref()
+        .context("missing model metadata")?;
+    let raw_header = info.get("tabrivet").context("not a TabRivet artifact")?;
+    let expected = info.get("sha256").context("missing artifact checksum")?;
+    let header: Header = serde_json::from_str(raw_header).context("invalid model metadata")?;
+    header.validate()?;
+    let data = SafeTensors::deserialize(&bytes)?;
+    let layout = model::shapes(&header.profile);
+    let prefixes = header.groups();
+    ensure!(
+        data.len() == layout.len() * prefixes.len(),
+        "mismatched tensor count"
+    );
+    let mut hash = digest_start(raw_header);
+    let mut groups = vec![];
+    for prefix in &prefixes {
+        let mut group = Vec::with_capacity(layout.len());
+        for (key, shape) in &layout {
+            let name = format!("{prefix}.{key}");
+            let view = data.tensor(&name)?;
+            ensure!(
+                view.dtype() == Dtype::F32
+                    && view
+                        .shape()
+                        .iter()
+                        .copied()
+                        .eq(shape.iter().map(|&n| n as usize)),
+                "invalid tensor type or shape for {name}"
+            );
+            digest_tensor(&mut hash, &name, view.data())?;
+            group.push(view.data());
+        }
+        groups.push(group);
+    }
+    ensure!(
+        hex::encode(hash.finalize()) == *expected,
+        "artifact checksum mismatch"
+    );
+    let mut tensors = groups.into_iter().map(|g| {
+        g.into_iter()
+            .zip(&layout)
+            .map(|(buf, (_, shape))| Tensor::f_from_data_size(buf, shape, Kind::Float))
+            .collect::<tch::Result<Vec<_>>>()
+    });
+    let weights = tensors.next().context("missing weights")??;
+    let optimizer = if header.progress.is_some() {
+        Some(AdamW {
+            first: tensors.next().context("missing first moment")??,
+            second: tensors.next().context("missing second moment")??,
+        })
+    } else {
+        None
+    };
+    let best = tensors.next().transpose()?;
+    Ok(Loaded {
+        header,
+        weights,
+        optimizer,
+        best,
+    })
+}
+
+pub fn inspect(path: &Path) -> Result<Header> {
+    Ok(load(path)?.header)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        config::{Model, Schema},
+        data::Scale,
+        model::Network,
+    };
+    use std::fs;
+
+    #[test]
+    fn valid_weights_reload_and_a_changed_byte_fails() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("model.safetensors");
+        let s = Scale {
+            mean: 2.5,
+            std: 1.3,
+        };
+        let schema = Schema {
+            task: Task::Regression,
+            target: "y".into(),
+            features: vec!["x".into()],
+            classes: None,
+        };
+        let profile = Profile {
+            schema,
+            model: Model::default(),
+            columns: vec![s],
+            target: s,
+        };
+        let net = Network::new(&profile, 10, Device::Cpu)?;
+        let header = Header::new(profile, None);
+        save(&path, &header, &net.weights, None, None)?;
+        let original = load(&path)?;
+        assert_eq!(original.header, header);
+        for (a, b) in net.weights.iter().zip(original.weights) {
+            assert!(a.f_equal(&b)?);
+        }
+        let mut raw = fs::read(&path)?;
+        let last = raw.len() - 1;
+        raw[last - 3] ^= 1;
+        fs::write(&path, &raw)?;
+        assert!(inspect(&path).unwrap_err().to_string().contains("checksum"));
+        for boundary in [0, 7, 8, 12, raw.len() / 2, last] {
+            fs::write(&path, &raw[..boundary])?;
+            assert!(inspect(&path).is_err());
+        }
+        Ok(())
+    }
+}
