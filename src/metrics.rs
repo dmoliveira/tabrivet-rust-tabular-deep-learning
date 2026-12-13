@@ -53,7 +53,7 @@ pub enum Prediction {
 }
 
 /// Binary logits use the equivalent two-class scores [0, logit].
-fn class_stats(logits: &[f32]) -> (usize, f64, f64) {
+fn class_stats(logits: &[f32], mut weight: impl FnMut(f64)) -> (usize, f64, f64) {
     let binary;
     let scores = if logits.len() == 1 {
         binary = [0., logits[0]];
@@ -68,17 +68,21 @@ fn class_stats(logits: &[f32]) -> (usize, f64, f64) {
         }
     }
     let max = f64::from(scores[best]);
-    let sum = scores.iter().map(|x| (f64::from(*x) - max).exp()).sum();
+    let mut sum = 0.;
+    for &x in scores {
+        let w = (f64::from(x) - max).exp();
+        weight(w);
+        sum += w;
+    }
     (best, max, sum)
 }
 
 fn softmax(logits: &[f32]) -> (Vec<f64>, usize) {
-    let (best, max, sum) = class_stats(logits);
     let mut p = Vec::with_capacity(logits.len().max(2));
-    if logits.len() == 1 {
-        p.push((-max).exp() / sum);
+    let (best, _, sum) = class_stats(logits, |w| p.push(w));
+    for value in &mut p {
+        *value /= sum;
     }
-    p.extend(logits.iter().map(|x| (f64::from(*x) - max).exp() / sum));
     (p, best)
 }
 
@@ -127,7 +131,7 @@ impl Reducer {
 
     fn add_class(&mut self, actual: usize, logits: &[f32]) {
         self.rows += 1;
-        let (best, max, sum) = class_stats(logits);
+        let (best, max, sum) = class_stats(logits, |_| {});
         let score = if logits.len() == 1 {
             if actual == 0 {
                 0.
@@ -247,5 +251,15 @@ mod tests {
         assert_eq!(p, vec![1. / 3.; 3]);
         assert_eq!(k, 0);
         Ok(())
+    }
+
+    #[test]
+    fn binary_probabilities_match_two_class_softmax() {
+        for logit in [-1000., -0.5, 0., 0.5, 1000.] {
+            let (p, label) = softmax(&[logit]);
+            assert_eq!(label, usize::from(logit > 0.));
+            assert!((p[0] + p[1] - 1.).abs() < 1e-15);
+            assert_eq!((p, label), softmax(&[0., logit]));
+        }
     }
 }
