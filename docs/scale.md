@@ -1,11 +1,43 @@
 # Measure training throughput and memory
 
-The first scale fixture trains one CPU epoch on generated numeric rows.
-It exercises the full CSV reader, normalization, shuffle, autograd,
-checkpoint and evaluation paths. It cannot establish performance on a
-wide table, a categorical vocabulary, a remote object store or a cluster.
+Start with one CPU thread. For large batches, try two or four. Measure
+the whole run: reading the file, computing statistics, training, saving
+and evaluating. More threads can slow small jobs down.
 
-## One epoch on a single CPU thread
+## Native Rust replay
+
+```sh
+make replay WIDTH=128 THREADS=1
+make replay WIDTH=128 THREADS=4
+make replay WIDTH=128 THREADS=4 ROWS=10000000
+```
+
+Each command trains once continuously and once with a pause. Both the
+best model and the checkpoint matched their uninterrupted digests in each
+of these three trials. Different thread counts can round gradients differently.
+
+| Training rows | Threads | Wall time | Peak RSS | Validation RMSE |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | 1 | 2.63 s | 17.19 MiB | 2.73040 |
+| 1,000,000 | 4 | 1.51 s | 19.45 MiB | 2.73039 |
+| 10,000,000 | 4 | 9.68 s | 20.03 MiB | 1.82649 |
+
+One continuous process per setting, measured by macOS `/usr/bin/time -l`
+on an Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, release build. Each run
+used eight generated numeric columns, 8,192 validation rows, one residual
+block, seed 42, width 128, batch size 2,048 and eight batches per block.
+Compilation and fixture generation are excluded. See the [recorded
+digests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-replay.csv).
+These observations cover a local numeric workload. They do not predict
+throughput on other machines, wide categorical tables or accelerators.
+
+Native training splits ordinary batches into contiguous shards with at
+least 64 rows per worker when parallel. An entire query stays on one
+worker. The serial reader and checkpoint writer share the run's budget.
+For scoring, pass `--threads 4 --batch-size 1024` and compare against
+one thread. On a busy server, budget threads across concurrent jobs.
+
+## Earlier LibTorch results
 
 We ran the release build at revision `bd902c7` on an Apple M5 Pro with
 64 GiB of memory, macOS 26.4.1, Rust 1.100.1 and standalone LibTorch 2.15.0.
@@ -99,16 +131,19 @@ Check free space before generating large datasets.
 
 - The decoder limits a decoded record to 1 MiB. Normalization statistics grow
   with column count. Predictions and evaluation consume bounded batches.
-- Each numeric feature has two float32 channels. For F features, B rows per
-  batch and S batches per shuffle block, the raw shuffle payload including
-  targets and 64-bit indices is about `B × S × (8F + 12)` bytes. Add vector
+- Each numeric feature has two float32 channels. Each categorical feature
+  adds one channel per frequent level plus two for missing and rare. For F
+  encoded channels, B rows per batch and S batches per shuffle block, the raw
+  shuffle payload including targets and 64-bit indices is about
+  `B × S × (4F + 12)` bytes. Add vector
   capacity, one assembled minibatch, model tensors and native workspaces.
 - A float32 AdamW step needs weights, gradients and two moment arrays. Those
   four arrays alone cost 16 bytes per parameter. Best-weight snapshots,
   transient operations and serialization require additional headroom.
 - The configuration caps the estimated shuffle payload and a separate
-  activation estimate at 64 MiB each. They are budget checks. Actual process
-  memory includes LibTorch, the allocator and operating system behavior.
+  activation estimate at 64 MiB each. The native trainer also caps replicated
+  gradients at 64 MiB. These estimates exclude derivative buffers, thread
+  stacks, allocator headroom and any optional LibTorch runtime.
 
 Start on CPU with one thread, a small batch and a short shuffle block.
 Compare time to a fixed score, memory and recovery cost before scaling up.

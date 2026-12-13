@@ -16,11 +16,10 @@ does not. The result contains one row per input row. The writer commits a
 new output only after the entire file succeeds. Existing files are never
 overwritten by `predict`.
 
-The full CLI uses one LibTorch CPU thread for `predict` and `evaluate`.
-Pass `--threads N` (1–256) to change this. To reproduce validation scores,
-match the training device, thread count and batch size. Parallel float32
-reductions can change the last digits. The standalone predictor is
-single-threaded. The Rust library leaves the host thread settings intact.
+The CLI uses one CPU thread by default. Pass `--threads N` (1–256) to
+change this. Native Rust batches keep input order across worker threads.
+To reproduce validation scores match the build, device, thread count and
+batch size. Parallel float32 reductions can change the last digits.
 
 ## Interpret the scores
 
@@ -35,7 +34,12 @@ single-threaded. The Rust library leaves the host thread settings intact.
   all configured classes, assigning zero to classes with no observations
   and no predicted positives.
 
-Validation chooses the lowest RMSE or log loss. Each metric accumulates
+- **Quantile regression** reports [pinball loss and coverage](recipes.md#estimate-a-percentile).
+- **Ranking** returns raw scores. [Order results per group](ranking.md) or
+  evaluate NDCG@10 and MRR@10.
+
+Validation chooses the lowest RMSE, log loss or pinball loss, or the
+highest NDCG@10 for ranking. Each metric accumulates
 over records, including short final batches. Score only independent data
 when comparing models for release.
 
@@ -46,26 +50,9 @@ Load a predictor once and reuse it. Supply features in the saved order. Use
 `anyhow = "1"` and `tabrivet = { path = "../tabrivet" }` to
 `[dependencies]`, adapting the source path to your checkout.
 
-For [standalone CPU deployment](install.md#standalone-cpu-prediction),
-add `default-features = false` to the TabRivet dependency. The example
-below uses the same API in either build. Only the full build needs the
-following library paths.
-
-Set `LIBTORCH` to the absolute directory that contains `include/` and
-`lib/` **before** building the application. A dependency's Cargo config
-does not configure the parent project. A development example on macOS
-can use the following commands from the parent application.
-
-```sh
-export LIBTORCH="$(cd ../tabrivet/.deps/libtorch && pwd)"
-cargo build
-DYLD_LIBRARY_PATH="$LIBTORCH/lib" target/debug/my-app
-```
-
-Substitute the name of your binary for `my-app` and point the code below
-at a model you have trained. On Linux use `LD_LIBRARY_PATH`, on Windows
-include the runtime DLL directory in `PATH`. Keep runtime paths scoped to
-the application and use a trusted library directory.
+For [prediction-only deployment](install.md#standalone-cpu-prediction),
+add `default-features = false`. Both native builds can share a predictor
+between threads. Set a private pool with `predictor.with_threads(4)?`.
 
 ```rust,ignore
 use std::path::Path;
@@ -84,18 +71,38 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
-`predict_batch` keeps the input order in both builds. Break
+For a new experiment use `fit` with the default `train` feature. Text and
+numeric values follow their own feature lists:
+
+```rust,ignore
+use tabrivet::{Config, fit};
+
+fn main() -> anyhow::Result<()> {
+    let config = Config::load("../tabrivet/examples/mpg/regression.yaml".as_ref())?;
+    let model = fit(&config, "runs/economy")?;
+    let car = [Some(4.), Some(105.), None, Some(2200.), Some(15.), Some(80.)];
+    println!("{:?}", model.predict_mixed(&car, &[Some("2")])?);
+    Ok(())
+}
+```
+
+`Config::new` and `Schema::new` also work without a config file. For
+pauses and warm starts, use `train::train` and `train::resume`. See the
+[end-to-end Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/playbook.rs).
+
+`predict_batch` keeps the input order for numeric rows. Break
 large inputs into chunks, starting at 512 rows per call. The library
 checks the batch size against the input width and model shape. A batch
 must have 1–65,536 rows and fit both [memory estimates](scale.md).
 Use `predict_csv` and `evaluate` to stream whole files.
+Use `embed_csv` and `recommend_csv` to export vectors or top-k results.
 Run `cargo doc --no-deps --open` for the local API reference.
 The alpha exposes in-process inference. The HTTP service, load tests and
 operational limits are a [later milestone](plan.md).
 
 ## In-process latency
 
-Use `make compare-quick` for single-row requests or `make compare` to
+With the [optional LibTorch setup](install.md), use `make compare-quick` for single-row requests or `make compare` to
 measure response times, throughput, model size and memory across batch
 sizes. The [interactive CPU comparison](latency.md) shows both TabRivet
 builds and XGBoost decision trees. Validation rows are prepared outside

@@ -1,0 +1,56 @@
+# Erste Schritte mit TabRivet
+
+Hier bestimmst du Blumenarten und empfiehlst Bücher. Installiere Git,
+Rust ab Version 1.90 und Cargo. Das CPU-Training läuft in Rust.
+Die Beispieldaten sind im Projekt enthalten.
+
+## 1. Daten prüfen
+
+```sh
+{{#include ../design/start.sh:check}}
+```
+
+Erwarte 90 Zeilen für das Training und 30 für die Validierung. Das Modell
+unterscheidet drei Arten anhand von vier Messwerten. Hebe die 30 Testzeilen
+für die abschließende Prüfung auf.
+
+## 2. Training unterbrechen und fortsetzen
+
+```sh
+{{#include ../design/start.sh:train}}
+```
+
+Der erste Befehl stoppt nach sieben Schritten. `resume` stellt die Gewichte
+und die Reihenfolge der Zeilen wieder her. Ändere die CSV-Dateien während
+der Pause nicht. Wähle für jeden neuen Versuch ein eigenes Verzeichnis.
+
+## 3. Modell bewerten und Vorhersagen speichern
+
+```sh
+{{#include ../design/start.sh:score}}
+```
+
+`best.safetensors` enthält das Modell mit dem niedrigsten `log_loss` auf
+den Validierungsdaten. `accuracy` ist der Anteil richtiger Vorhersagen.
+`runs/flowers/predictions.csv` enthält für jede Zeile die Klasse und drei
+Wahrscheinlichkeiten in der ursprünglichen Zeilenfolge.
+
+## 4. Bücher mit YAML empfehlen
+
+```yaml
+{{#include ../examples/shelf/recommend.yaml}}
+```
+
+`target` steht für die Relevanz, `group` für den Besuch und `categorical`
+für die Textspalten. Sortiere die Zeilen nach Besuch. Halte alle Zeilen
+eines Besuchs beim Aufteilen der Daten zusammen.
+
+```sh
+{{#include ../design/start.sh:books}}
+```
+
+In `runs/books/books.csv` stehen zwei Titel pro Person. `vectors.csv` enthält
+16 Werte pro Kandidat. Für die Vorhersage einer Zahl probiere
+`examples/mpg/regression.yaml` aus.
+
+[Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

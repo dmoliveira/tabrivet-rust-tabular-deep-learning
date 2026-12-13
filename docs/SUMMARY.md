@@ -2,16 +2,23 @@
 
 [TabRivet](index.md)
 
-# Get started
+# Start here
 
-- [Install the CLI](install.md)
-- [Train your first classifier](quickstart.md)
-- [Prepare a table](config.md)
+- [Install in Rust](install.md)
+- [First classifier](quickstart.md)
+- [Key concepts](concepts.md)
+- [Dataset recipes](recipes.md)
 
-# Train and deploy
+# Train and use a model
 
-- [Train, resume and fine-tune](training.md)
-- [Predict and evaluate](predict.md)
+- [CSV, YAML and TOML](config.md)
+- [Train, resume, fine-tune](training.md)
+- [Predict in Rust or CLI](predict.md)
+- [Rank and recommend](ranking.md)
+- [Embeddings and importance](embeddings.md)
+
+# Measure
+
 - [Measure scaling](scale.md)
 - [Compare models](evaluation.md)
 - [Benchmark inference](latency.md)
@@ -21,3 +28,17 @@
 - [Architecture](architecture.md)
 - [Contribute and test](contributing.md)
 - [Development plan](plan.md)
+
+# Translations
+
+- [Languages](languages.md)
+  - [Español](start-es.md)
+  - [Português](start-pt-BR.md)
+  - [Français](start-fr.md)
+  - [Italiano](start-it.md)
+  - [日本語](start-ja.md)
+  - [简体中文](start-zh-Hans.md)
+  - [العربية](start-ar.md)
+  - [Deutsch](start-de.md)
+  - [हिन्दी](start-hi.md)
+  - [한국어](start-ko.md)

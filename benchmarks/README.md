@@ -13,7 +13,7 @@ models. State the hardware, thread budget, caller count and batch sizes.
 
 ## Run the comparison
 
-After `make bootstrap`, install uv and use the following targets on a
+After `make bootstrap-torch`, install uv and use the following targets on a
 little-endian Mac or Linux machine with the [C++20 training toolchain](../docs/install.md).
 The benchmark-only XGBoost worker compiles in C++17 mode. The benchmark
 downloads the pinned Python reference packages, verifies an XGBoost

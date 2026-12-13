@@ -1,6 +1,6 @@
 [book]
-title = "TabRivet Manual"
-description = "Train, resume and evaluate tabular neural networks in Rust using PyTorch LibTorch on CPU, Apple Silicon and compatible CUDA devices."
+title = "TabRivet Playbook"
+description = "Train tabular neural networks in Rust. Practical CSV examples for regression, classification, ranking, recommendations and embeddings."
 language = "en"
 src = "docs"
 
@@ -11,12 +11,16 @@ build-dir = "book"
 default-theme = "light"
 preferred-dark-theme = "navy"
 additional-css = ["design/manual.css", "design/response.css"]
-additional-js = ["design/response.js"]
+additional-js = ["design/playbook.js", "design/response.js"]
 no-section-label = true
 site-url = "/tabrivet-rust-tabular-deep-learning/"
 git-repository-url = "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning"
 edit-url-template = "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/edit/main/{path}"
 smart-punctuation = true
+
+[output.html.fold]
+enable = true
+level = 0
 
 [output.html.search]
 enable = true

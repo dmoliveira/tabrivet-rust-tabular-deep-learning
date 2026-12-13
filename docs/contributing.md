@@ -11,12 +11,14 @@ without touching unrelated parts of the library.
 make bootstrap
 make check
 make demo
+make playbook
 make docs
 ```
 
 Use `make fmt` to format Rust. `make check` runs formatting checks, Clippy,
 unit tests, properties and process-level CLI tests. After fetching dependencies,
-`make test` works offline. Use `make test-mps` or `make test-cuda` on
+`make test` works offline. For optional LibTorch run `make bootstrap-torch`
+and `make test-torch`. Use `make test-mps` or `make test-cuda` on
 matching hardware. Do not count skipped device tests as passes.
 Use `make test-inference` for the CPU build without LibTorch. With uv
 installed, `make test-bench` checks the comparison calculations.
@@ -30,6 +32,8 @@ installed, `make test-bench` checks the comparison calculations.
 | Separate CLI processes | Divergent state after 7 + 13 updates, forced termination, corrupt log tails, incompatible data or competing writers |
 | Fine-tuning | Accidentally replacing fitted statistics or inheriting training history |
 | Iris task fixtures | Probability or label ordering errors, incorrect split use |
+| Ranking and recommendations | Split queries, lost rows at group boundaries, unstable ties or changing books after reload |
+| Rust trainer | Incorrect residual gradients, shard scaling or AdamW moments |
 | Independent inference fixture | A different transform, layer order, score or checksum check across builds |
 | Scale and timing runs | Memory that grows with row count or expensive replay |
 
@@ -61,7 +65,10 @@ installation. Run `make proof`. No mathlib download is needed.
 5. Resetting the local offset at a block boundary preserves the global count.
 
 The test executes the Lean specification and compares 2,256 cases with the
-production Rust cursor, including starting positions above 2³². These proofs
+production Rust cursor, including starting positions above 2³².
+`proofs/Workers.lean` proves ordered boundaries, balance, full coverage and
+non-overlap for worker ranges. Another test compares 3,717 ranges with Rust,
+including empty shards and a 65,536-row batch. These proofs
 cover a mathematical model. Rust integer bounds, CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
 Do not describe the whole program as formally verified.

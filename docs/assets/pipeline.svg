@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="250" viewBox="0 0 330 250" fill="none">
+  <defs>
+    <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#acd5c9" opacity=".2"/></pattern>
+    <g id="row" fill="currentColor">
+      <rect width="17" height="15" rx="3"/><rect x="21" width="17" height="15" rx="3" opacity=".52"/><rect x="42" width="17" height="15" rx="3" opacity=".84"/>
+    </g>
+    <g id="node"><circle r="10" fill="#0d3939" stroke="#fec28e" stroke-width="2"/><circle r="4" fill="#ffa454"/></g>
+  </defs>
+  <rect width="330" height="250" fill="url(#dots)"/>
+  <g stroke="#66bfad" stroke-width="1.6" opacity=".62">
+    <path d="M78 83C112 83 99 55 135 55M78 83C112 83 99 125 135 125M78 125C112 125 99 195 135 195M78 125H135M78 167C112 167 99 195 135 195M78 167C112 167 99 125 135 125"/>
+    <path d="M135 55L205 95 135 125 205 155 135 195M135 55L205 155M135 195L205 95"/>
+  </g>
+  <g color="#a4ead0"><use href="#row" x="18" y="75.5"/><use href="#row" x="18" y="117.5"/><use href="#row" x="18" y="159.5"/></g>
+  <g stroke="#ffa454" stroke-width="2.2" stroke-linecap="round">
+    <path d="M78 125C109 125 99 55 135 55L205 95C226 95 224 83 247 83"/>
+    <path d="M205 95C226 95 224 125 247 125M205 155C226 155 224 167 247 167" opacity=".8"/>
+  </g>
+  <use href="#node" x="135" y="55"/><use href="#node" x="135" y="125"/><use href="#node" x="135" y="195"/>
+  <use href="#node" x="205" y="95"/><use href="#node" x="205" y="155"/>
+  <g fill="#ffa454">
+    <rect x="247" y="76" width="68" height="14" rx="4"/>
+    <rect x="247" y="118" width="45" height="14" rx="4" opacity=".82"/>
+    <rect x="247" y="160" width="24" height="14" rx="4" opacity=".63"/>
+  </g>
+  <g fill="#bfdfd2" font-family="monospace" font-size="10" letter-spacing="1.3">
+    <text x="18" y="53">TABLE</text><text x="247" y="53">SCORES</text>
+  </g>
+</svg>

@@ -1,0 +1,56 @@
+# Primi passi con TabRivet
+
+Imparerai a riconoscere i fiori e a consigliare libri. Installa Git, Rust
+1.90 o una versione successiva e Cargo. L’addestramento su CPU usa Rust.
+I dati sono inclusi nel progetto.
+
+## 1. Controlla i dati
+
+```sh
+{{#include ../design/start.sh:check}}
+```
+
+Verifica che ci siano 90 righe per l’addestramento e 30 per la validazione.
+Il modello distingue tre specie usando quattro misure. Conserva le altre
+30 righe per il test finale.
+
+## 2. Sospendi e riprendi l’addestramento
+
+```sh
+{{#include ../design/start.sh:train}}
+```
+
+Il primo comando si ferma dopo sette aggiornamenti. `resume` ripristina
+i pesi e l’ordine delle righe. Non modificare i CSV durante la pausa.
+Scegli una nuova cartella per ogni esperimento.
+
+## 3. Valuta il modello e salva le previsioni
+
+```sh
+{{#include ../design/start.sh:score}}
+```
+
+`best.safetensors` contiene il modello con la `log_loss` più bassa sui dati
+di validazione. `accuracy` indica la frazione di risposte corrette.
+Apri `runs/flowers/predictions.csv`: troverai la classe e tre probabilità
+per ogni riga, nello stesso ordine dei dati originali.
+
+## 4. Consiglia libri con YAML
+
+```yaml
+{{#include ../examples/shelf/recommend.yaml}}
+```
+
+`target` indica la rilevanza, `group` identifica la visita e `categorical`
+elenca le colonne di testo. Ordina le righe per visita e tieni insieme
+tutte le righe della stessa visita quando dividi i dati.
+
+```sh
+{{#include ../design/start.sh:books}}
+```
+
+`runs/books/books.csv` contiene due titoli per lettore. `vectors.csv`
+fornisce 16 valori per candidato. Per prevedere un numero, prova
+`examples/mpg/regression.yaml`.
+
+[Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

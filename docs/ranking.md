@@ -1,0 +1,81 @@
+# Rank and recommend
+
+A ranker learns which candidate should come first. It returns a **score**
+for each row. Higher is better within a query. A negative score can win;
+it is not a probability.
+
+## Rank car options
+
+The car recipe treats each combination of price, door count and boot size
+as a query. Within that group, 36 combinations of maintenance, seats and
+safety compete. The `option` column names them.
+
+```yaml
+{{#include ../examples/cars/ranking.yaml}}
+```
+
+```sh
+tabrivet check examples/cars/ranking.yaml
+tabrivet train examples/cars/ranking.yaml --run runs/search
+tabrivet evaluate runs/search/best.safetensors examples/cars/validation.csv
+tabrivet rank runs/search/best.safetensors examples/cars/validation.csv \
+  --item option --top-k 3 -o runs/search/ranked.csv
+```
+
+Expect 24 results: three for each of eight queries. `predict` instead
+writes a single `score` column in input order. `rank` and `recommend` are
+the same operation. Output is `group,rank,item,score` with ranks starting at 1.
+
+## Prepare your own groups
+
+1. Give every row a nonempty group ID. Sort each CSV in ascending **UTF-8
+   text order** after trimming. For numbers, use `01, 02, 10` or sort
+   lexically (`1, 10, 2`). IDs can use up to 256 bytes.
+2. Use integer relevance labels from 0 to 31. Each training query needs
+   at least two different grades. Split by query and check for shared IDs.
+3. Set `batch_size` to at least the largest training query. Each update
+   uses one whole query. `shuffle_batches` sets the number of queries in
+   a shuffle block. Scoring can cross batch boundaries.
+4. At prediction time, supply one row per eligible item. Filter unavailable
+   or previously seen items first. Repeated item IDs count as separate
+   candidates. Ties keep input order. Groups shorter than k return all items.
+
+TabRivet uses [RankNet](https://www.microsoft.com/en-us/research/publication/learning-to-rank-using-gradient-descent/).
+It compares unequal grades using logistic loss on the score difference.
+Above 4,096 pairs per query, it samples evenly across the ordered pair list
+without building that list in memory.
+
+## Check the first ten results
+
+- **NDCG@10** rewards high grades near the top. At one-based position `r`,
+  add `(2^grade − 1) / log2(r + 1)` for the first ten results. Divide by
+  the best possible sum for the query. A perfect order scores 1.
+- **MRR@10** uses `1 / r` for the first positive grade, or zero if none
+  appears in the first ten. For example, a first hit at rank 2 scores 0.5.
+- Each query has the same weight. Zero-gain queries are counted in
+  `skipped_zero_gain` and left out of both averages. Evaluation needs at
+  least one positive grade. The highest mean NDCG@10 selects the model.
+
+## Recommend books
+
+The synthetic shelf data records reading preferences by visit. A reader
+can return in another visit. The model sees the reader, topic and format.
+It never sees the title or visit ID as an input.
+
+```sh
+tabrivet train examples/shelf/recommend.yaml --run runs/books
+tabrivet recommend runs/books/best.safetensors examples/shelf/candidates.csv \
+  --group reader --item title --top-k 2 -o runs/books/books.csv
+```
+
+Nine candidates become six rows. In the bundled example, Ada gets
+*Wild Flowers* first and Kai gets *City Sketches*. To serve a different
+reader, supply their candidate rows. An unknown reader has no learned
+preference yet. Compare with a popularity baseline before deploying.
+
+`--group` defaults to the saved ranking group. Override it to group by
+reader instead of visit. You can also recommend with a binary classifier
+(class 1 probability), regression or quantile model (larger prediction
+wins). Use a task where larger really means better.
+
+For recommendation by similarity, see [embeddings and cosine search](embeddings.md).

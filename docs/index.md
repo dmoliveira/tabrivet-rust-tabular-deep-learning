@@ -1,47 +1,49 @@
-<div class="cover"><img src="assets/tabrivet.webp" width="2172" height="724" alt="TabRivet. A table of cells connects to a neural network."></div>
+<section class="tr-hero" aria-labelledby="tr-title">
+<div>
+<span class="tr-label">TabRivet &nbsp; / &nbsp; Rust playbook</span>
+<h1 id="tr-title">From CSV to a<br> trained model<span>.</span></h1>
+<p>Train a tabular neural network in Rust. Pause mid-epoch, resume, then load one file in your app.</p>
+<a class="tr-cta" href="quickstart.html">First classifier <span aria-hidden="true">→</span></a>
+<a class="tr-secondary" href="predict.html#use-the-rust-api">Rust API</a>
+</div>
+<img src="assets/pipeline.svg" width="330" height="250" alt="Three rows of data flow through a network to three ranked scores.">
+</section>
 
-# Tabular deep learning in Rust
+<div class="tr-facts">
+<span>Native CPU</span><span>YAML &amp; TOML</span><span>8 offline recipes</span><a href="languages.html">11 languages</a>
+</div>
 
-Train a small neural network from a CSV file. Pause it, resume it, then take
-one file into your application. TabRivet uses PyTorch's native LibTorch
-runtime. The library and CLI share the same Rust code.
+## What do you want to do?
 
-<div class="routes">
+<div class="tr-lab" data-lab>
+<div class="tr-choices" role="group" aria-label="Choose a task"></div>
+<div class="tr-caption"><strong data-title>Iris · Classify a flower</strong><a data-link href="quickstart.html">Walkthrough →</a></div>
+<p data-intent aria-live="polite">Estimate three species probabilities from four measurements. Check log loss on 30 validation rows.</p>
 
-[**Start with Iris**<span>Train and test offline</span>](quickstart.md)
-[**Use your data**<span>Set up a TOML file</span>](config.md)
-[**Resume a run**<span>Restore a checkpoint</span>](training.md)
+```sh
+cargo run --locked --release -- train examples/iris/multiclass.toml --run runs/iris
+cargo run --locked --release -- evaluate runs/iris/best.safetensors examples/iris/validation.csv
+```
 
 </div>
 
-## First run
-
-On Apple Silicon or x86-64 Linux, clone the [GitHub repository](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning)
-and run the Iris demo. See [installation](install.md) for prerequisites
-and Windows.
+Run from the [source checkout](install.md) with Rust 1.90 or later.
+Choose a fresh run directory for each experiment. To try all eight recipes:
 
 ```sh
-git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
-cd tabrivet
-make bootstrap
-make demo
+cargo run --locked --release --example playbook
 ```
 
-The demo creates a fresh directory under `runs/`. It trains on 90 Iris
-observations, selects a model using 30 validation rows and scores a separate
-30-row test split. It also writes the three class probabilities for each row.
+## Follow the workflow
 
-## What the alpha supports
+<div class="routes">
 
-| Goal | Task | Main score |
-| --- | --- | --- |
-| Predict a number such as rental volume | `regression` | RMSE in the original units |
-| Estimate the probability of an event | `binary` | Log loss |
-| Choose from three or more classes | `multiclass` | Log loss |
+[**01 &nbsp; Prepare**<span>Choose the target, split the rows and check your YAML.</span>](config.md)
+[**02 &nbsp; Train**<span>Set a budget, pause safely and select an epoch.</span>](training.md)
+[**03 &nbsp; Deploy**<span>Check the holdout, export a CSV or load in Rust.</span>](predict.md)
 
-Inputs are numeric CSV columns with optional missing values. The
-[roadmap](plan.md) covers categorical embeddings, Arrow and Parquet,
-scikit-learn, query ranking, web serving and distributed training.
-Compare [validation and test scores](evaluation.md) and [CPU latency and
-memory](latency.md) against XGBoost trees. For deployment without LibTorch,
-build the [standalone Rust predictor](install.md#standalone-cpu-prediction).
+</div>
+
+New to tabular models? Start with [key concepts](concepts.md). For larger
+jobs, [measure time and memory](scale.md). To compare model families, read
+the [quality results](evaluation.md) and [interactive CPU benchmarks](latency.md).

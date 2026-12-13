@@ -2,9 +2,10 @@
 
 **Roadmap · 13 December 2026**
 
-The public alpha implements the core of cycles 0 and 1. It also includes
-multiclass training, guided configuration, warm starts, local MPS trials
-and standalone CPU inference. See the [model comparisons](evaluation.md),
+The public alpha implements the core of cycles 0 and 1 and parts of cycles
+2–5. The Rust CPU trainer supports mixed tables, YAML, quantiles, grouped
+RankNet, top-k recommendations, hidden embeddings and feature masking.
+The [recipes](recipes.md) list runnable examples. See the [model comparisons](evaluation.md),
 [inference benchmarks](latency.md) and [scaling measurements](scale.md).
 Public packaging, CUDA hardware verification and the
 remaining cycles are open.
@@ -14,9 +15,9 @@ same inputs and seeds, then report quality, p50, p95, p99, throughput and
 memory together. The [inference protocol](latency.md#measurement-conditions)
 defines the measurements for the current CPU builds.
 
-Start with a native Rust library and CLI. Rust owns the training loop and calls
-PyTorch through LibTorch. People can train, restart and predict without running
-Python. A Python package will give scikit-learn users access to the same engine.
+The default Rust library and CLI handle training, restart and prediction.
+LibTorch is an optional accelerator backend. Future bindings could expose
+the same Rust workflow to scikit-learn users.
 
 ## What should make someone switch?
 
@@ -118,8 +119,9 @@ support table from the first release.
 
 ## Beyond the first release
 
-After the core works, prioritize quantile regression for prediction intervals,
-count losses, calibrated classification and permutation importance. Then compare
+Next, evaluate interval calibration around the existing quantile objective,
+count losses, calibrated classification and permutation importance alongside
+the existing masking diagnostic. Then compare
 [numerical embeddings](https://arxiv.org/abs/2203.05556) and
 [TabM-style ensembles](https://arxiv.org/abs/2410.24210) against the same
 simple network. Consider a Transformer, multi-label outputs, survival analysis

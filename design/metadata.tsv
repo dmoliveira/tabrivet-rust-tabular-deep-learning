@@ -1,7 +1,11 @@
-index	TabRivet · Tabular deep learning in Rust	Train neural networks on CSV data with the TabRivet Rust CLI and PyTorch LibTorch. Classify rows, predict numeric targets and resume interrupted training.
-install	Install the native Rust CLI · TabRivet	Build TabRivet on Linux, Apple Silicon or Windows x64. Verify the PyTorch runtime, select a device or build a standalone Rust predictor without LibTorch.
+index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try eight examples for regression, classification, ranking, recommendations and embeddings.
+install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo, run the gradient check and choose an optional accelerator or inference-only build.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
-config	CSV data and training configuration · TabRivet	Set up a TOML experiment for tabular regression, binary or multiclass classification. Choose numeric features, handle missing data and tune batch size.
+config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features, missing values, labels, quantiles, ranking groups and CPU threads.
+concepts	Key concepts · TabRivet	Choose a task and split, understand training logs, and decide whether to serve scores, ranked lists or embeddings.
+recipes	Offline dataset recipes · TabRivet	Train on Iris, Wine, Auto MPG, Car Evaluation and synthetic book preferences with eight runnable configurations.
+ranking	Rank and recommend · TabRivet	Prepare sorted queries for RankNet, read NDCG and reciprocal rank, then recommend top titles for each reader.
+embeddings	Embeddings and feature importance · TabRivet	Export row vectors, find neighbors with cosine similarity and measure the effect of masking each input on validation loss.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.
 predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model for prediction in Rust or score a CSV in batches. Understand regression and classification metrics and measure inference latency.
 scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.
@@ -9,4 +13,15 @@ evaluation	Compare tabular models on Bike Sharing · TabRivet	Compare a Rust neu
 latency	CPU inference benchmarks vs XGBoost · TabRivet	Compare Rust neural networks and XGBoost decision trees by p50, p95 and p99 latency, throughput, model size and memory on Iris and Bike Sharing.
 architecture	Rust and LibTorch architecture · TabRivet	Explore the training loop, residual network, streaming input reader and SafeTensors model format. Find the Rust modules to extend for a new task.
 contributing	Contribute and test with Rust and Lean · TabRivet	Run the Rust unit, property and CLI tests, check batch boundaries with Lean 4 and verify a change to TabRivet on CPU or a supported accelerator.
-plan	Tabular machine learning roadmap · TabRivet	Review the plan for categorical embeddings, scikit-learn estimators, Parquet, learning to rank, web inference and cloud training in TabRivet.
+plan	Tabular machine learning roadmap · TabRivet	Review the status of Rust training, ranking and embeddings and plans for larger data, more benchmarks and deployment.
+languages	Playbook languages · TabRivet	Choose a translated quickstart. Train, resume, check a model and recommend books using the bundled CSVs.
+start-es	Primeros pasos · TabRivet	Entrena un clasificador en Rust, reanuda el entrenamiento y recomienda libros con datos CSV y una configuración YAML.
+start-pt-BR	Primeiros passos · TabRivet	Treine um classificador em Rust, retome o treino e recomende livros usando dados CSV e um arquivo YAML.
+start-fr	Premiers pas · TabRivet	Entraînez un modèle en Rust, reprenez le calcul et recommandez des livres avec des fichiers CSV et YAML.
+start-it	Primi passi · TabRivet	Addestra un classificatore in Rust, riprendi il lavoro e consiglia libri con dati CSV e un file YAML.
+start-ja	はじめに · TabRivet	Rust で分類モデルを学習し、中断と再開を試してから、CSV と YAML で本を推薦します。
+start-zh-Hans	快速入门 · TabRivet	使用 Rust 训练分类模型，暂停并恢复训练，再用 CSV 数据和 YAML 配置推荐图书。
+start-ar	البدء مع TabRivet	درّب نموذج تصنيف بلغة Rust واستأنف التدريب وقدّم توصيات بالكتب باستخدام ملفات CSV وYAML.
+start-de	Erste Schritte · TabRivet	Ein Modell in Rust trainieren, das Training fortsetzen und mit CSV und YAML Bücher empfehlen.
+start-hi	शुरुआत करें · TabRivet	Rust में वर्गीकरण मॉडल का प्रशिक्षण रोकें और फिर से शुरू करें। CSV और YAML से किताबों के सुझाव तैयार करें।
+start-ko	시작하기 · TabRivet	Rust로 분류 모델을 학습하고 중단된 학습을 재개한 뒤 CSV와 YAML로 책을 추천합니다.

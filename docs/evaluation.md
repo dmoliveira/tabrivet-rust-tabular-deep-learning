@@ -2,7 +2,9 @@
 
 [Inference benchmarks](latency.md) · [Device checks](#device-and-recovery-checks) · [Scaling](scale.md) · [Proposed benchmark suite](#proposed-benchmark-suite)
 
-The first comparison evaluates the native CLI on a chronological holdout.
+The historical tables below use the **LibTorch trainer**. For the current
+Rust CPU engine see the [native replay](scale.md) and [example runs](recipes.md).
+The first comparison evaluates the CLI on a chronological holdout.
 Use `make compare` to fit the validation-selected models and measure CPU
 response times against XGBoost. The [interactive comparison](latency.md)
 uses the same task definitions, seeds, inputs and training budgets. Keep
@@ -32,8 +34,9 @@ To reproduce the comparison from the repository root, use the optional
 reference environment. The native CLI itself does not require Python.
 
 ```sh
-make bootstrap
+make bootstrap-torch
 make bike
+make torch
 uv run --python 3.12 benchmarks/bike_reference.py --include-test
 ```
 
@@ -60,7 +63,7 @@ TabRivet had up to 50 epochs with patience 8. XGBoost 3.4.1 used
 `gbtree`, learning rate 0.05, up to 2,000 rounds and patience 50.
 These budgets differ and the test is small. Treat this as a workflow check.
 
-After `make release`, run
+After `make torch`, run
 `uv run --python 3.12 benchmarks/iris_reference.py --include-test`.
 The file `benchmarks/results/iris-2026-12-13.csv` records each seed,
 selected iteration, log loss, accuracy and macro F1.

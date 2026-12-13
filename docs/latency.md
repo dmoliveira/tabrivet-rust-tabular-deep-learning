@@ -10,7 +10,8 @@ see how the choice affects latency, throughput and memory.
 --></template>
 </div>
 
-Both TabRivet builds use the same weights. **TabRivet** is the full CLI
+These historical measurements predate the default Rust trainer.
+Both TabRivet builds use the same weights. **TabRivet** is the CLI
 and library with LibTorch. **Standalone Rust** uses the
 [CPU-only build](install.md#standalone-cpu-prediction). **Previous Rust
 build** measures the original implementation on the same files. See
@@ -93,7 +94,7 @@ From a source checkout with the training prerequisites and uv installed,
 run the comparison in a quiet environment.
 
 ```sh
-make bootstrap
+make bootstrap-torch
 make compare
 ```
 

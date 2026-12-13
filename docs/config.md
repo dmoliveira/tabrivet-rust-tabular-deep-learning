@@ -1,24 +1,38 @@
-# Prepare a CSV table and TOML config
+# Prepare a table with YAML or TOML
+
+Use `.yaml` or `.yml` for YAML and `.toml` for TOML. The same schema,
+defaults and checks apply. Unknown keys fail early.
 
 ## Create the config
 
 Use guided prompts or pass all settings from a script.
 
 ```sh
-tabrivet init experiment.toml --interactive
+tabrivet init experiment.yaml --interactive
 ```
 
 ```sh
-tabrivet init price.toml --task regression --train train.csv \
+tabrivet init price.yaml --task regression --train train.csv \
   --validation validation.csv --features length,width,height --target price
-tabrivet check price.toml
+tabrivet check price.yaml
 ```
 
 Both commands create ordinary files for review. Paths are relative to the
-TOML file. The `check` command reads data. The `init` command can run before
+config file. The `check` command reads data. The `init` command can run before
 the CSV files exist. Existing configs are protected from overwrite.
 
 ## A minimal experiment
+
+```yaml
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: regression
+  target: price
+  features: [length, width, height]
+```
+
+The equivalent TOML:
 
 ```toml
 version = 1
@@ -45,20 +59,41 @@ width,length,height,price
 - Columns are matched by name. Extra columns are ignored. The target cannot
   appear in the feature list. Check for indirect leakage such as IDs or
   totals calculated after the outcome.
-- Features must be numeric. A blank cell, `NA` or `null` is missing. Training
+- Put numeric columns in `features`. A blank cell, `NA` or `null` is missing. Training
   computes a mean and population standard deviation over observed values per
   feature. Constant columns use a scale of one. A completely missing training
   column is rejected.
 - A missing feature maps to zero after normalization. A second input channel
   per column records missingness. Holdout and prediction statistics never
   change the fitted transform.
-- Use finite numeric labels for regression, 0 or 1 for binary and contiguous
+- Use finite numeric labels for regression or quantiles, 0 or 1 for binary and contiguous
   integer IDs from zero for multiclass. Only multiclass needs `classes = 3`
   or another count from 3 through 256 under `[schema]`. Every class must
   occur in the training split. Labels cannot be missing during evaluation.
 - Keep the two input files immutable. Identical training and validation files
   fail validation. Partial row overlap, entity leakage and time leakage
   require your own split checks.
+
+## Categories and task settings
+
+```yaml
+{{#include ../examples/shelf/recommend.yaml}}
+```
+
+- Put text or code columns in `categorical`. Omit `features` for an all-text
+  table. The two lists, group and target must be disjoint. Use
+  `--categorical reader,topic,format --features ''` with `init`.
+- Values are trimmed and case-sensitive. Empty, `NA` and `null` are missing.
+  Only training rows create levels. With `min_frequency: 2`, singletons
+  share the rare channel. The default is 1. Missing has its own channel;
+  an unseen value activates none. Each active channel selects one learned
+  vector in the input layer.
+- `task: ranking` requires `group` and sorted rows. Use `--group visit`
+  with `init`. See [query rules](ranking.md#prepare-your-own-groups).
+- `task: quantile` requires `quantile` strictly between 0 and 1, such as
+  `0.9`. Use `--task quantile --quantile 0.9` with `init`.
+- `task: multiclass` requires `classes`. For example, `classes: 4`
+  accepts 0, 1, 2 and 3. Use `--task multiclass --classes 4` with `init`.
 
 ## Tuning defaults
 
@@ -88,7 +123,7 @@ checkpoint_steps = 1000
 | Increase `width` or `blocks` | Both training and validation are weak | Model memory, latency and overfitting |
 | Increase `batch_size` | Small batches leave the accelerator idle | Peak memory and updates per epoch |
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
-| Change `threads` | CPU training is slow | Oversubscription and process-wide LibTorch settings |
+| Change `threads` | Large batches run slowly | Wall time and memory per job. Start with 1, then try 2 and 4. |
 | Lower `checkpoint_steps` | Preemption is likely | Write time, storage and maximum replay |
 
 Use `patience = 0` to disable early stopping. Use `checkpoint_steps = 0`
@@ -99,9 +134,12 @@ Report several seeds before drawing conclusions.
 
 ## Local limits
 
-Currently the CLI accepts 1–1,024 numeric features, up to 4,096 CSV fields
+Currently the CLI accepts 1–1,024 total features, up to 4,096 CSV fields
 and 1 MiB of decoded data per record. Feature names are trimmed and limited
 to 256 bytes. Models support 1–1,024 hidden units, 0–8 residual blocks and up
 to two million parameters. Configuration validation checks the shuffle and
 activation sizes before starting training. The [scaling notes](scale.md)
-explain what contributes to process memory.
+explain what contributes to process memory. The combined vocabulary accepts
+4,096 distinct levels and 256 KiB of text before pooling, with up to 256
+bytes per value. `check` validates the dense input size again after fitting.
+Avoid raw high-cardinality IDs. The saved model contains category names.

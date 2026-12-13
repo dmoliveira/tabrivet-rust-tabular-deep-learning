@@ -5,41 +5,73 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-2024-b44c29?style=flat-square)](Cargo.toml)
-[![PyTorch LibTorch 2.15.0](https://img.shields.io/badge/LibTorch-2.15.0-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 batch proofs](https://img.shields.io/badge/Lean%204-batch%20proofs-315778?style=flat-square)](proofs/Batch.lean)
+[![Native Rust CPU](https://img.shields.io/badge/CPU-native%20Rust-116e65?style=flat-square)](docs/install.md)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-batches%20%26%20workers-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
-**Train a neural network from a CSV. Stop mid-epoch. Resume from the same
-batch order.** TabRivet is a native Rust CLI and library for classification
-and regression on tabular data. It uses PyTorch’s LibTorch runtime and
-requires no Python interpreter for training or prediction.
+**Train and serve tabular neural networks in Rust.** Predict a number,
+classify rows, rank search results, recommend items or export embeddings.
+The default CPU build needs Rust and a platform linker. It streams CSV,
+learns from numeric and categorical columns, and can restart mid-epoch.
+Use [YAML or TOML](docs/config.md) and the same SafeTensors file in the CLI
+and your Rust application.
 
 [Manual](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/) · [Configuration](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/config.html) · [Model quality](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/evaluation.html) · [Inference benchmarks](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html) · [Roadmap](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/plan.html) · [Contribute](CONTRIBUTING.md)
 
-## 🚀 Run your first classifier
+[Español][es] · [Português][pt] · [Français][fr] · [Italiano][it] · [日本語][ja] · [简体中文][zh] · [العربية][ar] · [Deutsch][de] · [हिन्दी][hi] · [한국어][ko]
 
-On Apple Silicon or x86-64 Linux, install Rust, a C++20 toolchain and
-the [build prerequisites](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/install.html). Windows users can
-follow the [PowerShell instructions](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/install.html#windows-x64).
+[es]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-es.html
+[pt]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-pt-BR.html
+[fr]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-fr.html
+[it]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-it.html
+[ja]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-ja.html
+[zh]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-zh-Hans.html
+[ar]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-ar.html
+[de]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-de.html
+[hi]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-hi.html
+[ko]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-ko.html
 
-On macOS or Linux, run
+## Run eight examples
+
+Install [Rust](https://rustup.rs/) 1.90 or later. From a terminal:
 
 ```sh
 git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
 cd tabrivet
-make bootstrap
-make demo
+cargo run --locked --release --example playbook
 ```
 
-`make bootstrap` fetches the pinned LibTorch runtime and Rust dependencies.
-The demo uses the included [Iris dataset](examples/iris/README.md). It
-trains on 90 rows, selects an epoch on 30 validation rows and scores 30
-held-out examples. Look under `runs/iris.*/` for a model, logs and a CSV
-with a probability for each flower species.
+The [playbook](docs/recipes.md) fits eight models on five bundled datasets
+and writes validation predictions under `runs/playbook.*/`. Look for
+`shelf/recommend/books.csv` for the top two titles per reader. To use the
+held-out test splits after model selection, append `-- --test`. For a
+single classifier run `make demo`.
+
+## Use the library
+
+Add `tabrivet = { path = "../tabrivet" }` and `anyhow = "1"` under
+`[dependencies]` in a neighboring Rust project. Run this once with a new
+directory:
+
+```rust
+use tabrivet::{Config, fit};
+
+fn main() -> anyhow::Result<()> {
+    let config = Config::load("../tabrivet/examples/shelf/recommend.yaml".as_ref())?;
+    let model = fit(&config, "runs/books")?;
+    let row = [Some("Ada"), Some("science"), Some("print")];
+    println!("{:?}", model.predict_mixed(&[], &row)?);
+    println!("{:?}", model.embed_mixed(&[], &row)?);
+    Ok(())
+}
+```
+
+For repeated requests [load the best model](docs/predict.md#use-the-rust-api)
+once. See [cosine search](examples/neighbors.rs) and [grouped ranking](docs/ranking.md).
 
 ## Try a checkpoint
 
 ```sh
-make release
+cargo build --release --locked
 export PATH="$PWD/target/release:$PATH"
 
 tabrivet doctor --device cpu
@@ -61,30 +93,34 @@ update boundary. For [fine-tuning](docs/training.md), start a new run with
 ## Bring your own table
 
 ```sh
-tabrivet init experiment.toml --interactive
-tabrivet check experiment.toml
-tabrivet train experiment.toml --run runs/first
+tabrivet init experiment.yaml --interactive
+tabrivet check experiment.yaml
+tabrivet train experiment.yaml --run runs/first
 ```
 
-Choose named numeric columns, a target and separate training and validation
-files. Tune the residual network, learning rate, batch size and early stopping
-in [TOML](docs/config.md). Missing features get a learned signal through a
-separate indicator. Only training rows determine normalization.
+Choose features, a target and separate training and validation files.
+Only training rows determine normalization and category IDs. Check
+[input importance](docs/embeddings.md) on validation data.
 
 | Task | Output | Evaluation |
 | --- | --- | --- |
 | Regression | A prediction in the target’s original units | RMSE, MAE, R² |
+| Quantile | A conditional percentile | Pinball loss, coverage |
 | Binary classification | Class and two probabilities | Log loss, accuracy, macro F1 |
 | Multiclass classification | Class and one probability per class | Log loss, accuracy, macro F1 |
+| Ranking | Score per row and optional top-k per group | NDCG@10, MRR@10 |
 
 Use JSON on standard output for scripts and `metrics.jsonl` for experiment
 tracking. Applications can load `best.safetensors` once and use the
 [Rust prediction API](docs/predict.md) for single rows, batches or files.
 For a smaller deployment, run `make inference` to build
-`target/inference/tabrivet`. The [standalone CPU predictor](docs/install.md#standalone-cpu-prediction)
-loads the same model files without LibTorch.
+`target/inference/tabrivet`. Enable [optional LibTorch](docs/install.md)
+for Apple MPS or compatible CUDA installations.
 
-## 📊 What we measured
+## What we measured
+
+The comparisons below used the earlier **LibTorch trainer**. See the
+[native CPU replay](docs/scale.md) for the Rust training engine.
 
 - **Iris.** TabRivet and XGBoost trees both classified 28 of 30 test
   rows correctly in each of the binary and multiclass tasks.
@@ -117,17 +153,16 @@ standalone Rust used 4.3 MiB. The full build had the highest throughput
 at 512 rows per request. Explore the [interactive XGBoost comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html)
 to change the task, batch size and metric.
 
-With uv installed, run `make compare-quick` for single rows or
+After `make bootstrap-torch`, with uv installed, run `make compare-quick` for single rows or
 `make compare` for all sizes. Open `runs/compare.*/report.html` for
 an offline interactive report. The [benchmark protocol](benchmarks/README.md)
 explains how to compare a change against a saved build and XGBoost.
 
-This alpha supports numeric CSV on a single machine. [CPU tests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
+This alpha supports mixed CSV on a single machine. [CPU tests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 cover Linux x86-64, Apple Silicon and Windows x64. We also tested training
 and recovery on an Apple GPU. CUDA still needs hardware verification.
 The [development plan](docs/plan.md)
-covers categorical features, Parquet, scikit-learn estimators, learning to
-rank, HTTP inference and distributed training.
+covers sparse inputs, Parquet, broader ranking benchmarks and distributed training.
 
 ## Build with us
 
@@ -137,5 +172,4 @@ The [contribution guide](CONTRIBUTING.md) explains the optional Lean proofs
 and device tests.
 
 The code license is still undecided. Dataset credits and terms are
-documented separately for
-[Iris](examples/iris/README.md) and [Bike Sharing](docs/evaluation.md).
+documented in the [dataset notes](examples/README.md).

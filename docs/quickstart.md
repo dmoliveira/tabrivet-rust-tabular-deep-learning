@@ -1,5 +1,7 @@
 # Train your first classifier
 
+[Read this guide in another language](languages.md)
+
 This example uses [UCI Iris](https://archive.ics.uci.edu/dataset/53/iris).
 The CSV files ship with the source. After [building the CLI](install.md),
 keep the terminal in the repository root. Commands below use the
@@ -47,6 +49,18 @@ tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv \
 Output rows stay in input order. Columns are `prediction`, `probability_0`,
 `probability_1` and `probability_2`. The classes are setosa, versicolor and
 virginica respectively. Input labels are optional when predicting.
+
+## Recommend two books per reader
+
+The YAML recipe learns readers’ preferences from earlier visits and scores
+new candidates. Open `runs/books/books.csv` for six recommendations and
+`vectors.csv` for a learned representation of each candidate.
+
+```sh
+{{#include ../design/start.sh:books}}
+```
+
+See [ranking and recommendations](ranking.md) for the query format and metrics.
 
 ## Try regression
 

@@ -9,8 +9,9 @@
 | Increase a completed epoch limit | `tabrivet resume runs/a --epochs 60` | Same state, higher total epoch limit |
 | Adapt to new examples | `tabrivet train new.toml --from runs/a/best.safetensors --run runs/b` | Weights and preprocessing, new optimizer and counters |
 
-The warm-start configuration needs the same model shape, target, task, class
-count and ordered feature names. Choose a lower learning rate if the model
+The warm-start configuration needs the same model shape and schema, including
+category settings, group and quantile. It reuses the original vocabulary.
+Choose a lower learning rate if the model
 already fits well. If the distribution changes substantially, compare a fresh
 fit with a warm start on the new validation window.
 
@@ -33,7 +34,7 @@ fine-tuning run to train further.
 
 | File | Meaning |
 | --- | --- |
-| `config.toml` | Resolved settings and absolute local input paths |
+| `config.toml` | Resolved settings and absolute local input paths, also for YAML experiments |
 | `metrics.jsonl` | Structured start, checkpoint, epoch, resume and stop events |
 | `latest.safetensors` | Current weights, optimizer moments, input hashes, cursor, best state and validation history |
 | `previous.safetensors` | Prior committed training state, available after rotation |
@@ -61,9 +62,11 @@ rows, shuffles the block with a deterministic local generator, then processes
 its minibatches. A saved position describes the block's starting byte, starting
 row and number of shuffled records consumed. Reopening a run seeks to that
 block and reconstructs the same permutation. This is a bounded shuffle. It
-cannot mix records from different blocks.
+cannot mix records from different blocks. [Rankers](ranking.md) shuffle
+complete queries instead of rows. The next offset excludes any row read
+ahead for the following query.
 
-Exact replay tests hold device, thread count, inputs and toolchain constant.
+Exact replay tests hold engine, device, thread count, inputs and toolchain constant.
 `--device cpu` or another explicit backend can move a resumed run. Expect
 small floating-point differences across devices, thread counts or batch
 shapes. See [PyTorch reproducibility guidance](https://docs.pytorch.org/docs/2.15/notes/randomness.html).

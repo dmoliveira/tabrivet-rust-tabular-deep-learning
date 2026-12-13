@@ -8,7 +8,7 @@ a separate release.
 ```text
 CLI or Rust caller
   │
-  ├─ config ── data ── bounded numeric batches
+   ├─ config ── data ── bounded mixed batches or whole queries
   │               │                │
   │          fitted profile        ▼
   │               │        residual MLP + AdamW
@@ -24,23 +24,31 @@ CLI or Rust caller
 | `main.rs`, `wizard.rs` | Clap arguments, interactive config creation, signal handler, JSON output |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/` | Decode CSV and fit transforms. `epoch.rs` verifies training inputs and reconstructs shuffled batches |
-| `model.rs`, `model/torch.rs` | Define tensor shapes, initialize weights, run LibTorch autograd and update AdamW moments |
+| `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |
+| `model/torch.rs` | Optional backend using LibTorch operators and autograd |
 | `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `predict.rs` | Share metrics and prediction code between the CLI and Rust callers |
+| `ranking.rs` | Sample ordered pairs, score whole queries, select top-k and scan embeddings |
 
-## Why Rust and LibTorch?
+## CPU training in Rust
 
-The native CLI was the first requirement. [tch](https://github.com/LaurentMazare/tch-rs)
-lets us call PyTorch's tensor operators and autograd from Rust. This costs
-binary compatibility work on every platform. Pinning the two versions,
-checking download hashes and testing a real backward pass are part of
-the build. A future Python wheel should wrap the same library through
-[PyO3](https://pyo3.rs/main/) and [maturin](https://www.maturin.rs/).
-A second training engine would double the number of recovery paths to test.
+The default `train` feature uses `ndarray` with Rust matrix multiplication.
+Each worker reuses a buffer of layer activations, derivatives and gradients.
+The backward pass adds the incoming derivative along each residual connection.
+`tabrivet doctor` checks every parameter of a tiny model against finite
+differences computed with the separate prediction kernel.
 
-LibTorch thread settings are process-wide. Applications should set an explicit
+An isolated Rayon pool divides ordinary batches across at most `threads`
+workers. Each shard uses the full batch denominator. Gradients merge in
+shard order, then one optimizer step updates the weights. Ranking keeps
+one complete query per update. The two trainers share initialization,
+shuffling, recovery, fitted profiles, metrics and artifact layout.
+
+The optional `torch` feature selects [tch](https://github.com/LaurentMazare/tch-rs)
+and LibTorch for CPU or accelerator training. LibTorch thread settings are
+process-wide. Applications should set an explicit
 thread budget and avoid changing it from concurrent training jobs. Keep
 different jobs in separate processes when they need different settings.
 
@@ -51,14 +59,14 @@ predictor. A checkpoint has extra optimizer and recovery state. Inference
 reads the current model weights and skips creating tensors for the other
 groups. Use `best.safetensors` for the validation-selected model.
 
-With the default `torch` feature, compact models on CPU also cache a
+With the optional `torch` feature, compact models on CPU also cache a
 transposed copy for single-row Rust calls. The cache is limited to 65,536
-float32 parameters (256 KiB), 128 input columns, 128 hidden units and 128
+float32 parameters (256 KiB), 256 encoded inputs, 128 hidden units and 128
 outputs. A nonqualifying model uses LibTorch. Multi-row batches, CSV jobs,
 training and accelerator calls continue through LibTorch.
 
-The [standalone CPU build](install.md#standalone-cpu-prediction) omits
-LibTorch and uses the packed Rust network for every model within the normal
+The default Rust build and [inference-only build](install.md#standalone-cpu-prediction)
+use the packed Rust network for every model within the normal
 schema and parameter limits. It reuses two hidden buffers across a batch.
 Tests compare both kernels with an independent fixed model and a range of
 depths, widths, missing values and output shapes. Different float32 reduction
@@ -66,12 +74,15 @@ orders can affect the last digits or a class decision near a tie.
 
 ## Model and optimizer
 
-Each input has one standardized value and one missingness indicator. The
+Each numeric input has one standardized value and one missingness indicator.
+Each text column uses a bounded training vocabulary and a dense one-hot
+representation. Its input weights act as learned vectors. The
 network uses a linear projection and SiLU, followed by zero or more residual
 blocks and one output layer. Each block adds a learned linear transformation
 with SiLU activation to its input. Regression minimizes mean squared error
 on standardized labels. Binary classification uses a stable loss on logits.
-Multiclass training uses cross-entropy. A local seeded generator initializes
+Multiclass training uses cross-entropy, quantiles use pinball loss and
+ranking uses pairwise logistic loss. A local seeded generator initializes
 weights on CPU before transferring tensors to the chosen backend.
 
 The [optimizer bindings](https://docs.rs/tch/0.27.0/tch/nn/struct.Optimizer.html)
@@ -90,14 +101,10 @@ categories, reserve distinct missing, rare and unseen IDs and cap vocabulary
 growth. For a network-backed store, pin immutable versions of every shard.
 
 **Another task.** Add a shape contract, target validation, loss, prediction
-decoding, selection metric and a hand-calculated fixture. For ranking, use
-a separate query ID and ordered relevance labels. Keep groups intact across
-splits, shuffles, batch boundaries and workers. Begin with
-[RankNet](https://www.microsoft.com/en-us/research/publication/learning-to-rank-using-gradient-descent/)
-and a bounded sample of unequal-relevance pairs. Evaluate macro NDCG@10.
-Define stable ties, gain, discount and the treatment of zero ideal gain in
-the recipe. Report skipped groups. Keep the ranking API explicit about
-groups, as in the [LightGBM ranker](https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.LGBMRanker.html).
+decoding, selection metric and a hand-calculated fixture. The [ranking
+recipe](ranking.md) shows how to define ties, gain, discount and skipped
+groups. Its query column is explicit, as in the
+[LightGBM ranker](https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.LGBMRanker.html).
 
 **Another estimator interface.** Require `fit`, `predict`, `get_params`,
 `set_params`, clone behavior and training-only fitted attributes. A classifier

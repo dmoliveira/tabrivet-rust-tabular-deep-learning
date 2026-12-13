@@ -3,6 +3,7 @@
 set -eu
 base=${PAGES_BASE_URL:-}
 base=${base%/}
+cp theme/favicon.svg book/assets/mark.svg
 if [ -n "$base" ]; then
     case "$base" in
         *[!a-zA-Z0-9./:_-]*)
@@ -22,11 +23,29 @@ for page in book/*.html; do
     url="$base/$path"
     awk -F '\t' -v slug="$slug" -v url="$url" -v base="$base" '
         NR == FNR {
+            if ($1 ~ /^start-[a-zA-Z-]+$/) {
+                languages[++count] = substr($1, 7)
+                if ($1 == slug) lang = substr($1, 7)
+            }
             if ($1 == slug) {
                 if (NF != 3 || $0 ~ /[<>&"]/ || title) exit 1
                 title = $2
                 summary = $3
             }
+            next
+        }
+        /<html lang="en"/ && lang {
+            sub(/lang="en"/, "lang=\"" lang "\"")
+        }
+        /<main>/ && lang == "ar" {
+            sub(/<main>/, "<main dir=\"rtl\">")
+        }
+        /<nav id="mdbook-sidebar"/ && lang {
+            sub(/<nav /, "<nav lang=\"en\" ")
+        }
+        /<div class="right-buttons">/ && slug != "404" && slug != "print" {
+            print
+            print "<a class=\"tr-lang\" href=\"languages.html\" lang=\"en\">Languages</a>"
             next
         }
         /<title>/ {
@@ -44,6 +63,13 @@ for page in book/*.html; do
             print "<meta property=\"og:description\" content=\"" summary "\">"
             if (base) {
                 print "<link rel=\"canonical\" href=\"" url "\">"
+                if (lang || slug == "quickstart") {
+                    print "<link rel=\"alternate\" hreflang=\"en\" href=\"" base "/quickstart.html\">"
+                    for (i = 1; i <= count; i++) {
+                        code = languages[i]
+                        print "<link rel=\"alternate\" hreflang=\"" code "\" href=\"" base "/start-" code ".html\">"
+                    }
+                }
                 print "<meta property=\"og:url\" content=\"" url "\">"
                 print "<meta property=\"og:image\" content=\"" base "/assets/tabrivet.webp\">"
                 print "<meta name=\"twitter:card\" content=\"summary_large_image\">"

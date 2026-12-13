@@ -1,0 +1,22 @@
+# Choose a language
+
+Each guide takes you from a source checkout to a trained classifier,
+a restart, predictions and a personalized reading list. The reference
+chapters and CLI messages are in English.
+
+<nav class="tr-languages" aria-label="Quickstart languages">
+<a href="quickstart.html" lang="en">English</a>
+<a href="start-es.html" lang="es">Español</a>
+<a href="start-pt-BR.html" lang="pt-BR">Português</a>
+<a href="start-fr.html" lang="fr">Français</a>
+<a href="start-it.html" lang="it">Italiano</a>
+<a href="start-ja.html" lang="ja">日本語</a>
+<a href="start-zh-Hans.html" lang="zh-Hans">简体中文</a>
+<a href="start-ar.html" lang="ar" dir="rtl">العربية</a>
+<a href="start-de.html" lang="de">Deutsch</a>
+<a href="start-hi.html" lang="hi">हिन्दी</a>
+<a href="start-ko.html" lang="ko">한국어</a>
+</nav>
+
+To improve a translation, use the edit link on that page. Keep the
+commands, column names and YAML keys as written so the examples still run.
