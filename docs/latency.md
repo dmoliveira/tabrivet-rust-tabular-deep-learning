@@ -115,8 +115,8 @@ protocol in `benchmarks/README.md`.
 ### Measurement conditions
 
 - The December 13, 2026 run used an Apple M5 Pro, macOS 26.4.1, Rust
-  1.100.1, LibTorch 2.15.0 and XGBoost 3.4.1. The candidate was `dee81ef`,
-  the original timing worker was `adb6f81`. Both were release builds.
+  1.100.1, LibTorch 2.15.0 and XGBoost 3.4.1. The candidate was `819c83d`,
+  the original timing worker was `143a0bd`. Both were release builds.
 - Every task used three training seeds and three timing trials with
   alternating process order, one CPU compute thread and one caller.
   The 324 fresh processes measured 2,916,000 requests. Each process

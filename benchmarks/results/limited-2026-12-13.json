@@ -1,5 +1,5 @@
 {
-  "revision": "504eea16e7abafcb76d520dd7de47c6343056308",
+  "revision": "bd902c7144187d7157f58583d157bb4386d64b85",
   "platform": "Linux x86-64 under emulation on Apple M5 Pro",
   "build": "debug",
   "libtorch": "2.15.0+cpu",

@@ -7,7 +7,7 @@ wide table, a categorical vocabulary, a remote object store or a cluster.
 
 ## One epoch on a single CPU thread
 
-We ran the release build at revision `504eea1` on an Apple M5 Pro with
+We ran the release build at revision `bd902c7` on an Apple M5 Pro with
 64 GiB of memory, macOS 26.4.1, Rust 1.100.1 and standalone LibTorch 2.15.0.
 Each input size had one continuous run with this build. All four used
 eight numeric features, width 32, one residual block, AdamW, batches of
@@ -35,7 +35,7 @@ comparison](evaluation.md) to understand how a model performs on rental data.
 
 ## Recovery checks
 
-We repeated the billion-row run with the same release binary at `504eea1`.
+We repeated the billion-row run with the same release binary at `bd902c7`.
 After 244,141 updates the trainer saved a checkpoint and exited. The cursor
 described a shuffle block starting at byte 15,616,219,647, with 10,240
 shuffled rows already consumed in that block. The new process verified the
@@ -55,10 +55,10 @@ pausing the million-row trial at update 247.
 
 ### Earlier builds
 
-An earlier billion-row trial at `81d7648` paused at update 50,003 after
+An earlier billion-row trial at `b7bc172` paused at update 50,003 after
 102,406,144 rows. The new process verified both input fingerprints and
 finished the remaining 897,593,856 rows. We compared its final model and
-checkpoint to a continuous run at `3c4699c`, which combined input hashing
+checkpoint to a continuous run at `9ffca62`, which combined input hashing
 with the statistics scan. Both bundles matched in parsed metadata and
 tensor bytes, including AdamW moments and the validation-selected weights.
 The smaller workloads also produced identical final states across these
