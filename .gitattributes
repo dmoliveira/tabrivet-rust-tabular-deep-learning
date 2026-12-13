@@ -1,0 +1,4 @@
+# Preserve line endings for hashed CSV inputs and cross-platform shell recipes.
+* text=auto eol=lf
+*.webp binary
+*.safetensors binary
