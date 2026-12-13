@@ -1,4 +1,46 @@
-//! Native tools for training and using tabular neural networks.
+//! Train, resume and evaluate tabular neural networks using Rust and LibTorch.
+//!
+//! # Start a run and recover its best model
+//!
+//! This example uses the small CSV files in the source checkout. Each run
+//! owns a fresh directory. A checkpoint records the exact next batch along
+//! with the model, optimizer state, validation history and input hashes.
+//!
+//! ```no_run
+//! use anyhow::{Context, Result};
+//! use std::path::Path;
+//! use tabrivet::{
+//!     Predictor, config::Config, device::Backend,
+//!     train::{self, Options, Status},
+//! };
+//!
+//! fn main() -> Result<()> {
+//!     let config = Config::load(Path::new("examples/iris/multiclass.toml"))?;
+//!     let run = Path::new("runs/flowers");
+//!     let opts = Options { max_steps: Some(7), ..Default::default() };
+//!     let paused = train::train(&config, run, None, opts)?;
+//!     assert_eq!(paused.status, Status::Paused);
+//!
+//!     let report = train::resume(run, None, Options::default())?;
+//!     let best = report.best_model.context("no validation result yet")?;
+//!     let model = Predictor::load(&best, Backend::Cpu)?;
+//!     let scores = model.evaluate(Path::new("examples/iris/test.csv"), 512)?;
+//!     println!("{scores:?}");
+//!     Ok(())
+//! }
+//! ```
+//!
+//! # Choose an entry point
+//!
+//! - [`config::Config::load`] resolves CSV paths against the TOML file.
+//! - [`data::inspect`] validates both inputs and fits a training profile.
+//!   [`train::train`] performs this scan automatically.
+//! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
+//! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
+//!
+//! Inputs must remain immutable throughout each run. Pass trusted local
+//! paths. Training sets the LibTorch thread count process-wide, so use
+//! separate processes for jobs with different CPU budgets.
 
 pub mod artifact;
 pub mod config;

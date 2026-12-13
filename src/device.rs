@@ -1,3 +1,4 @@
+//! Discover and probe compute devices. Explicit requests never silently fall back.
 use anyhow::{Result, bail, ensure};
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
@@ -6,9 +7,12 @@ use tch::{Cuda, Device, Kind, Tensor};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Backend {
+    /// Prefer CUDA, then MPS, then CPU.
     Auto,
     Cpu,
+    /// PyTorch Metal Performance Shaders on a supported Mac.
     Mps,
+    /// First visible CUDA device.
     Cuda,
 }
 

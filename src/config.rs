@@ -1,3 +1,4 @@
+//! Versioned TOML experiment definitions. Unknown fields are errors.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -14,9 +15,13 @@ const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
+/// Prediction objective and interpretation of the target column.
 pub enum Task {
+    /// A finite continuous value in the input table's units.
     Regression,
+    /// Class zero or one, represented by one output logit.
     Binary,
+    /// Contiguous label IDs from zero to the declared class count minus one.
     Multiclass,
 }
 
@@ -31,6 +36,7 @@ pub struct Schema {
 }
 
 impl Schema {
+    /// Raw neural output width. A binary output expands to two probabilities.
     pub fn outputs(&self) -> usize {
         self.classes.unwrap_or(1)
     }
@@ -130,15 +136,21 @@ impl Model {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Training {
+    /// Total passes over the training data before stopping.
     pub epochs: u32,
+    /// Rows per optimizer update, except the final partial batch.
     pub batch_size: usize,
+    /// Number of batches to shuffle together per in-memory block.
     pub shuffle_batches: usize,
     pub learning_rate: f64,
     pub weight_decay: f64,
     pub seed: u64,
+    /// Epochs without improvement before stopping. Zero disables patience.
     pub patience: u32,
+    /// Updates between mid-epoch checkpoints. Zero keeps epoch and pause saves.
     pub checkpoint_steps: u64,
     pub device: Backend,
+    /// Process-wide LibTorch intra-operation CPU thread count.
     pub threads: usize,
 }
 
@@ -213,6 +225,8 @@ impl Config {
         crate::storage::atomic(path, false, |f| Ok(f.write_all(content.as_bytes())?))
     }
 
+    /// Read a versioned file, reject invalid budgets and resolve data paths.
+    /// To check the contents of the CSV files use [`crate::data::inspect`].
     pub fn load(path: &Path) -> Result<Self> {
         let path = path
             .canonicalize()

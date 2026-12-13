@@ -21,12 +21,17 @@ use std::{
 };
 use tch::Tensor;
 
+/// Invocation controls. These do not modify the stored training recipe.
 #[derive(Default)]
 pub struct Options<'a> {
+    /// Override the configured device or the device recorded in a checkpoint.
     pub device: Option<Backend>,
     /// Maximum additional optimizer updates in this invocation.
     pub max_steps: Option<u64>,
+    /// Set from another thread to request a pause at an update boundary.
+    /// An interrupt during preflight cancels the scan before training begins.
     pub interrupt: Option<&'a AtomicBool>,
+    /// Also print training progress to standard error.
     pub verbose: bool,
 }
 
@@ -55,6 +60,7 @@ pub enum Status {
     Paused,
 }
 
+/// Final state of one invocation. Counts cover the whole run unless labeled.
 #[derive(Debug, Serialize)]
 pub struct Report {
     pub status: Status,
@@ -64,10 +70,14 @@ pub struct Report {
     pub rows_in_epoch: u64,
     pub best: Option<Validation>,
     pub last: Option<Metrics>,
+    /// Available after the first complete epoch and validation pass.
     pub best_model: Option<PathBuf>,
     pub checkpoint: PathBuf,
+    /// True after recovering from the previous generation of the checkpoint.
     pub recovered_previous: bool,
+    /// Training rows processed since this invocation began.
     pub rows_this_invocation: u64,
+    /// Training, validation and checkpoint time, excluding input preflight.
     pub elapsed_seconds: f64,
 }
 
