@@ -12,6 +12,7 @@ import json
 import os
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
@@ -21,6 +22,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from catboost import CatBoostRegressor
+from pairs import export_pair
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
 from threadpoolctl import threadpool_limits
 from xgboost import XGBRegressor
@@ -39,7 +41,7 @@ def table(split):
 
 def fit_references(train, val, seed):
     x, y = train
-    common = dict(learning_rate=0.05, n_estimators=2000, n_jobs=1, random_state=seed)
+    common = {"learning_rate": 0.05, "n_estimators": 2000, "n_jobs": 1, "random_state": seed}
     xgb = XGBRegressor(**common, booster="gbtree", early_stopping_rounds=50, eval_metric="rmse")
     xgb.fit(x, y, eval_set=[val], verbose=False)
     gbm = lgb.LGBMRegressor(**common, verbosity=-1, metric="rmse")
@@ -67,6 +69,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-test", action="store_true", help="Score the frozen test split too")
     parser.add_argument("--cli", default="target/release/tabrivet")
+    parser.add_argument("--export-pairs", type=Path, help="Keep validation models for native timing")
     args = parser.parse_args()
     train, val = table("train"), table("validation")
     assert len(train[1]) == 13003 and len(val[1]) == 2208
@@ -80,14 +83,23 @@ def main():
             references = fit_references(train, val, seed)
             for split in (["validation", "test"] if args.include_test else ["validation"]):
                 x, y = val if split == "validation" else table("test")
+                predictions = {}
                 for name, (step, estimator) in references.items():
-                    measure(name, seed, split, step, y, estimator.predict(x).astype(np.float64))
+                    predictions[name] = estimator.predict(x).astype(np.float64)
+                    measure(name, seed, split, step, y, predictions[name])
                 out = run / f"{split}.csv"
                 subprocess.run([
                     args.cli, "predict", run / "best.safetensors", DATA / f"{split}.csv",
                     "--output", out, "--batch-size", "128",
                 ], check=True, stdout=subprocess.DEVNULL)
-                measure("TabRivet", seed, split, epoch, y, pd.read_csv(out)["prediction"].to_numpy())
+                neural = pd.read_csv(out)["prediction"].to_numpy()
+                measure("TabRivet", seed, split, epoch, y, neural)
+                if split == "validation" and args.export_pairs:
+                    config = tomllib.loads((DATA / f"seed-{seed}.toml").read_text())
+                    if list(x.columns) != config["schema"]["features"]:
+                        raise ValueError("Feature order differs between predictors")
+                    export_pair(args.export_pairs, "regression", seed, run, epoch,
+                                references["XGBoost"][1], x, neural, predictions["XGBoost"])
 
 
 if __name__ == "__main__":

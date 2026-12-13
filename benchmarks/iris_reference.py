@@ -20,6 +20,7 @@ from pathlib import Path
 os.environ["OMP_NUM_THREADS"] = "1"
 
 import numpy as np
+from pairs import export_pair
 from sklearn.metrics import accuracy_score, f1_score, log_loss
 from threadpoolctl import threadpool_limits
 from xgboost import XGBClassifier
@@ -78,6 +79,8 @@ def compare(task, args, work, writer):
                 trees.classes_, np.arange(tree.shape[1])
             ):
                 raise ValueError("Class columns do not match")
+            if split == "validation" and args.export_pairs:
+                export_pair(args.export_pairs, task, seed, run, epoch, trees, features, neural, tree)
             for name, step, p in (
                 ("TabRivet", epoch, neural),
                 ("XGBoost", trees.best_iteration + 1, tree),
@@ -89,6 +92,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-test", action="store_true", help="Also score the frozen test split")
     parser.add_argument("--cli", default="target/release/tabrivet")
+    parser.add_argument("--export-pairs", type=Path, help="Keep validation models for native timing")
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["task", "seed", "split", "model", "selected_round_or_epoch",
