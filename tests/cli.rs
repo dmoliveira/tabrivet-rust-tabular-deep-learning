@@ -318,7 +318,10 @@ fn refuses_changed_inputs_writers_and_overwrites() -> Result<()> {
         "already exists",
     )?;
     let model = "run/best.safetensors";
-    assert!(artifact::inspect(&p.join(model))?.progress.is_none());
+    assert!(artifact::inspect(&p.join(model))?.header.progress.is_none());
+    let info = run(p, &["inspect", model])?;
+    assert_eq!(info["content_sha256"].as_str().unwrap().len(), 64);
+    assert_eq!(info["profile"]["schema"]["task"], "regression");
     reject(
         p,
         &["predict", model, "tables/val.csv", "-o", "tables/train.csv"],

@@ -46,8 +46,11 @@ disk do not protect against disk loss. Back up the complete paused run, the inpu
 files and the toolchain version to a separate trusted location.
 
 Use `tabrivet inspect runs/a/latest.safetensors` to verify a file and view
-its progress. Protect run directories. Absolute paths, feature names and
-statistics can reveal information about the data.
+its progress. Compare `content_sha256` across runs to check whether the
+TabRivet header and all named tensor bytes match. SafeTensors may order its
+metadata keys differently, so a whole-file checksum can differ. Protect
+run directories. Absolute paths, feature names and statistics can reveal
+information about the data.
 
 ## Reproducibility
 

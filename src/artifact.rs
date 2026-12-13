@@ -160,6 +160,7 @@ impl Header {
 
 pub(crate) struct Loaded {
     pub header: Header,
+    content_sha256: String,
     pub weights: Vec<Tensor>,
     pub optimizer: Option<AdamW>,
     pub best: Option<Vec<Tensor>>,
@@ -300,10 +301,8 @@ pub(crate) fn load(path: &Path) -> Result<Loaded> {
         }
         groups.push(group);
     }
-    ensure!(
-        hex::encode(hash.finalize()) == *expected,
-        "artifact checksum mismatch"
-    );
+    let content_sha256 = hex::encode(hash.finalize());
+    ensure!(content_sha256 == *expected, "artifact checksum mismatch");
     let mut tensors = groups.into_iter().map(|g| {
         g.into_iter()
             .zip(&layout)
@@ -322,14 +321,28 @@ pub(crate) fn load(path: &Path) -> Result<Loaded> {
     let best = tensors.next().transpose()?;
     Ok(Loaded {
         header,
+        content_sha256,
         weights,
         optimizer,
         best,
     })
 }
 
-pub fn inspect(path: &Path) -> Result<Header> {
-    Ok(load(path)?.header)
+/// Verified artifact identity. The digest covers the TabRivet header and
+/// each named tensor in schema order, independent of container key order.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Inspection {
+    #[serde(flatten)]
+    pub header: Header,
+    pub content_sha256: String,
+}
+
+pub fn inspect(path: &Path) -> Result<Inspection> {
+    let loaded = load(path)?;
+    Ok(Inspection {
+        header: loaded.header,
+        content_sha256: loaded.content_sha256,
+    })
 }
 
 #[cfg(test)]
