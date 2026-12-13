@@ -6,6 +6,10 @@ rust-version = "1.90"
 description = "Train, resume and deploy tabular neural networks from a native Rust CLI using LibTorch"
 publish = false
 
+[[example]]
+name = "response"
+path = "benchmarks/native/tabrivet.rs"
+
 [dependencies]
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }

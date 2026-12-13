@@ -43,7 +43,7 @@ test-mps: ## Test interrupted training on an Apple GPU
 test-cuda: ## Test interrupted training on an NVIDIA GPU
 	cargo test --locked --offline --test cli cuda_restart -- --ignored
 
-.PHONY: demo bike replay compare
+.PHONY: demo bike replay compare compare-quick compare-quality test-bench response
 
 demo: build ## Train on the included Iris data and score the held-out rows
 	@mkdir -p runs
@@ -55,9 +55,21 @@ demo: build ## Train on the included Iris data and score the held-out rows
 bike: release ## Download and verify UCI Bike Sharing, then prepare the regression example
 	sh scripts/bike.sh
 
-compare: bike ## Compare validation scores against XGBoost trees on Iris and Bike Sharing (uv)
+compare-quality: bike ## Reproduce only the validation scores (uv)
 	uv run --python 3.12 benchmarks/iris_reference.py
 	uv run --python 3.12 benchmarks/bike_reference.py
+
+response: release
+	cargo build --locked --release --example response
+
+test-bench: ## Test benchmark statistics and prediction checks (uv)
+	uv run --python 3.12 benchmarks/test_latency.py
+
+compare-quick: bike response test-bench ## Compare quality and single-row CPU latency with XGBoost trees
+	uv run --python 3.12 benchmarks/paired_latency.py
+
+compare: bike response test-bench ## Compare quality, latency and throughput across batches (uv)
+	uv run --python 3.12 benchmarks/paired_latency.py --trials 3 --batches 1x20000 32x5000 512x2000
 
 ROWS ?= 1000000
 replay: release ## Compare continuous and resumed CPU training on ROWS generated examples
