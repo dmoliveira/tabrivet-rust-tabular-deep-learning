@@ -27,3 +27,13 @@ for new validation windows or a different independent benchmark. This protocol
 does not equalize training time or perform a hyperparameter sweep.
 
 [Source, attribution and splits](../docs/evaluation.md)
+
+## Native checks
+
+- [Bike Sharing scores](results/bike-2026-12-13.csv) cover every seed,
+  model, validation window and test window used above.
+- [Inference timings](results/inference-2026-12-13.csv) record one row per
+  process and batch size. Run the [latency example](../docs/predict.md#in-process-latency)
+  three times, starting a fresh process each time. On macOS use
+  `/usr/bin/time -l target/release/examples/latency MODEL --iterations 20000`
+  to record peak process memory separately from the Rust timings.

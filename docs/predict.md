@@ -65,6 +65,36 @@ Run `cargo doc --no-deps --open` for the local API reference.
 The alpha exposes in-process inference. The HTTP service, load tests and
 operational limits are a [later milestone](plan.md).
 
+## In-process latency
+
+After the [Iris walkthrough](quickstart.md), time the loaded classifier.
+
+```sh
+cargo run --release --locked --example latency -- \
+  runs/flowers/best.safetensors --iterations 20000
+```
+
+These are median results from three processes on an Apple M5 Pro, macOS
+26.4.1, Rust 1.100.1 and LibTorch 2.15.0, revision `e4db722`. The release
+build used one CPU thread, one caller, four features, width 32 and one
+residual block. Each size had 25 warmups and 20,000 measured calls.
+Percentiles describe **microseconds per call**, including preprocessing,
+the forward pass and decoding probabilities. Throughput counts rows.
+
+| Rows per call | p50 µs | p95 µs | p99 µs | Rows/s |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2.88 | 3.13 | 3.29 | 339,978 |
+| 32 | 9.13 | 9.50 | 11.21 | 3,443,379 |
+| 512 | 54.00 | 56.17 | 64.21 | 9,383,478 |
+
+Across the three processes, model loading took 117–1,342 µs and the first
+prediction took 159–169 µs. Peak process RSS was 95.4 MiB. The benchmark
+reuses synthetic inputs derived from the model's fitted statistics. These
+short measurements exclude program startup, device selection, input
+generation, file parsing, queuing, concurrency and network overhead. It
+measures one small, warm model. A service needs its own load test.
+See `benchmarks/results/inference-2026-12-13.csv` for all measurements.
+
 ## Loading safely
 
 Use files from trusted sources. TabRivet limits artifact and header sizes,

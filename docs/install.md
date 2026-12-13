@@ -57,7 +57,7 @@ The JSON output reports the selected training backend.
 
 | Backend | Behavior | Local evidence |
 | --- | --- | --- |
-| `cpu` | Baseline. Useful on small tables and low-memory machines. | macOS arm64 and Linux x86-64 CPU checks |
+| `cpu` | Baseline. Useful on small tables and low-memory machines. | macOS arm64 and emulated Linux x86-64 CPU checks |
 | `mps` | PyTorch Metal backend for supported Apple Silicon systems | Gradient and training recovery tests on one Mac |
 | `cuda` | First visible NVIDIA GPU | Requires a CUDA-enabled LibTorch build. Hardware tests pending. |
 | `auto` | Prefer CUDA, then MPS, then CPU | Explicit unsupported device requests fail. |
