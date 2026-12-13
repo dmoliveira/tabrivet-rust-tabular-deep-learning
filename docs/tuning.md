@@ -27,6 +27,8 @@ Native Rust CPU, 1,152 training rows, 288 validation rows. The last column
 is the population standard deviation of three scores, a measure of seed
 variation on **this split**.
 
+![Three fits per setting. Width 32 with zero dropout has the lowest mean validation loss and the widest spread.](assets/validation-grid.svg)
+
 | Trial | Width | Dropout | Mean log loss ↓ | Std. dev. |
 | ---: | ---: | ---: | ---: | ---: |
 | **3** | **32** | **0** | **0.0977** | **0.0110** |
@@ -37,6 +39,9 @@ variation on **this split**.
 Here dropout reduced the spread but increased the average loss at both
 widths. The winning trial scored 0.1098, 0.1001 and 0.0831. Taking just
 the best of those would overstate what to expect.
+
+Run `cargo notebooks tuning` to [inspect the individual fits](notebooks.md)
+and the winning model’s probability errors.
 
 - **`report.json`** records input fingerprints, resolved parameters,
   per-seed scores, best epochs and paths. It sorts trials by the average

@@ -2,15 +2,28 @@
 
 **Roadmap · 14 December 2026**
 
-The public alpha implements the core of cycles 0 and 1 and parts of cycles
-2–5. The Rust CPU trainer supports mixed tables, YAML, quantiles, Poisson counts, grouped
-RankNet, top-k recommendations, hidden embeddings, [permutation importance](embeddings.md#shuffle-one-feature-at-a-time),
-[classifier reports](classification.md) and
-[split-conformal intervals and class sets](calibration.md).
-The [recipes](recipes.md) list runnable examples. See the [model comparisons](evaluation.md),
-[inference benchmarks](latency.md) and [scaling measurements](scale.md).
-Public packaging, CUDA hardware verification and the
-remaining cycles are open.
+The public alpha covers six supervised objectives on one machine. Start
+with the [seven Rust notebooks](notebooks.md) or [ten datasets](recipes.md).
+The strongest evidence is for local training, evaluation and recovery.
+Ranking now includes real ratings, but the test split has only 28 diners.
+
+## Coverage and gaps
+
+| Area | Available now | Next improvement |
+| --- | --- | --- |
+| Classification | [Binary and multiclass reports](classification.md), top-k, ROC AUC, AP, class sets | Add row and class weights, threshold selection on validation and probability recalibration. Measure on imbalanced data. |
+| Regression | Continuous values, quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add robust losses for outliers, Poisson exposure offsets and rolling time splits. |
+| Ranking | [RankNet and NDCG@10](ranking.md) on diner ratings, constructed car queries and synthetic visits | Test larger search logs, new-item splits, recall at k and position-weighted losses. |
+| Retrieval | Hidden vectors, [exact cosine search](embeddings.md#find-similar-rows) and top-k recommendations | Benchmark recall and latency against an approximate index. Evaluate retrieval separately from re-ranking. |
+| Tuning | [Paired seeds](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
+| Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time) with within-query shuffles | Add grouped shuffles for correlated features and per-row explanations with stability checks. |
+| Data and scale | Streaming CSV, bounded category vocabularies, CPU threads and [checkpoint replay](scale.md) | Add Parquet projection, sparse inputs and shard-aware resume. Verify CUDA on hardware. |
+| Deployment | [Rust batch and single-row inference](predict.md), checksummed bundles and an inference-only build | Publish a compatibility policy, monitor input drift and measure service-level tail latency. |
+
+For a first contribution, start with **sample weights** or **validation
+splits**. Both affect many tasks. Specify how weighted means and missing
+classes behave before adding optimizer or CLI options. For splits, test
+that neither a customer nor a query crosses folds.
 
 Keep XGBoost boosted decision trees in each model comparison. Use the
 same inputs and seeds, then report quality, p50, p95, p99, throughput and
@@ -18,8 +31,7 @@ memory together. The [inference protocol](latency.md#measurement-conditions)
 defines the measurements for the current CPU builds.
 
 The default Rust library and CLI handle training, restart and prediction.
-LibTorch is an optional accelerator backend. Future bindings could expose
-the same Rust workflow to scikit-learn users.
+LibTorch is an optional accelerator backend.
 
 ## What should make someone switch?
 
@@ -86,7 +98,7 @@ numbers describe proposed acceptance tests.
 | --- | --- | --- |
 | **0 · Native runtime** | Inspect the runtime, validate TOML and run a tiny numeric regression on CPU. | A fresh process loads the correct LibTorch, reports device errors cleanly, passes the 7 + 13 test and rejects a corrupt artifact. No Python interpreter is involved at runtime. |
 | **1 · First useful CLI** | Train, evaluate, resume and predict on CSV for binary classification and regression. JSON logs, early stopping, best and latest state, an offline example and a real dataset recipe. | A clean install beats a constant predictor on fixed fixtures, handles missing numbers and produces matching predictions after reload. Verify Linux, macOS and Windows CPU separately. |
-| **2 · Mixed tables and Python** | Add multiclass output, categorical embeddings, sample weights, guided config creation, tuning and fine-tuning. Ship PyO3 wheels with classifier and regressor adapters. | Train-only transforms pass leakage tests. Clone, pipeline, cross-validation and parameter search work. CLI and Python agree on probabilities, label order and missing values. |
+| **2 · Mixed tables and experiments** | Support multiclass output, categorical embeddings, sample weights, guided config creation, tuning and fine-tuning. | Train-only transforms pass leakage tests. Cross-validation and parameter search work. CLI and Rust agree on probabilities, label order and missing values. |
 | **3 · Larger data and GPUs** | Stream Arrow and Parquet, cap prefetch and vocabulary memory, resume within an epoch and select CPU, CUDA or Apple MPS. | On a fixed schema, increase a scan from 1M to 10M rows without proportional RAM growth. Train and restart on HIGGS. Publish throughput, memory and tolerances for each tested device. |
 | **4 · Learning to rank** | Train a query-aware pairwise scorer, predict scores and order results per query. | No query crosses splits or workers. Verify tie handling and NDCG@10 on hand-worked examples and a fixed Microsoft ranking fold. |
 | **5 · Production inference** | Load a validated model directly in Rust, in a batch job or through a bounded HTTP service. | Batch, web and CLI predictions agree. Publish cold start and p50/p95/p99 by batch size, reject overload and demonstrate a rollback. |

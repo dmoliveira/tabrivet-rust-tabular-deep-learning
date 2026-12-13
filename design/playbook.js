@@ -7,7 +7,25 @@
   const code = lab.querySelector("pre code");
   const title = lab.querySelector("[data-title]");
   const intent = lab.querySelector("[data-intent]");
+  const reading = lab.querySelector("[data-reading]");
   const link = lab.querySelector("[data-link]");
+  const observations = {
+    iris: reading.textContent,
+    economy: "RMSE of 4.17 mpg on 58 newer cars, compared with 11.86 mpg for the training mean.",
+    days: "Mean deviance of 105.49. MAE is about 654 rentals per day.",
+    upper: "The fraction of validation targets below the fitted 90th percentile, reported as coverage.",
+    rings: "A cutoff of about 3.35 rings from 620 calibration rows.",
+    notes: "A cutoff from 189 labeled calibration rows. Check for empty sets on new data.",
+    search: "24 rows in ranked.csv: three options for each of eight constructed queries.",
+    dining: "NDCG@10 of 0.8557 across 23 eligible diners. Five groups had zero gain.",
+    books: "Wild Flowers first for Ada and City Sketches first for Kai.",
+    wine: "35 rows of 16 numbers, in the original CSV order.",
+    letters: "Three pairs of class IDs and probabilities per row, out of 26 possible classes.",
+    fuel: "Shuffling weight increased validation RMSE by 3.22 mpg on average.",
+    similar: "Tides and Flight both match the query. Ties preserve catalog order.",
+    grid: "Four settings × three seeds. Width 32 without dropout had the lowest mean log loss.",
+    paused: "Seven updates put the cursor 16 rows into the second epoch.",
+  };
   const recipes = [
     ["Classify", title.textContent, intent.textContent, "quickstart.html", "iris/multiclass.toml", "iris"],
     ["Predict", "Auto MPG · Estimate fuel economy",
@@ -25,7 +43,10 @@
     ["Class sets", "Banknote · Allow more than one answer",
       "Use a separate split to set the class cutoff. The walkthrough shows how to handle an empty set.",
       "calibration.html#predict-a-set-of-classes", "banknote/classifier.yaml", "notes", "calibrate", "--coverage 90 -o runs/notes/set.json"],
-    ["Rank", "Car Evaluation · Order search results",
+    ["Rank", "Restaurants · Rank rated venues",
+      "Evaluate preferences for new diners, keeping each person’s ratings in a single split.",
+      "ranking.html#rank-restaurants-for-new-diners", "restaurants/ranking.yaml", "dining"],
+    ["Search", "Car Evaluation · Order search results",
       "Learn from cars in the same query. Save the top three options per query in ranked.csv.",
       "ranking.html", "cars/ranking.yaml", "search", "rank", "--item option --top-k 3 -o runs/search/ranked.csv"],
     ["Recommend", "Bookshelf · Pick two titles per reader",
@@ -47,6 +68,12 @@
       "Compare one query with a catalog by embedding cosine similarity. Check the two closest titles.",
       "embeddings.html#find-similar-rows", "shelf/recommend.yaml", "similar", "neighbors",
       "--query examples/shelf/query.csv --item title --top-k 2"],
+    ["Tune", "Car Evaluation · Does dropout help?",
+      "Compare validation log loss for two widths and two dropout rates using the same three seeds.",
+      "tuning.html", "cars/classifier.yaml", "grid", "tune"],
+    ["Resume", "Iris · Recover a paused fit",
+      "Pause in the middle of an epoch. Restore the optimizer, weights and next input position.",
+      "training.html#pausing-work", "iris/multiclass.toml", "paused", "resume"],
   ];
   for (const [label, name, description, href, file, run, verb = "evaluate", args = ""] of recipes) {
     const button = document.createElement("button");
@@ -58,10 +85,20 @@
       title.textContent = name;
       link.href = href;
       intent.textContent = description;
+      reading.textContent = observations[run];
+      const command = "cargo tabrivet";
+      if (verb === "tune") {
+        code.textContent = `${command} tune examples/${file} --grid examples/cars/grid.yaml --run runs/${run}\n`;
+        return;
+      }
+      const train = `${command} train examples/${file} --run runs/${run}`;
+      if (verb === "resume") {
+        code.textContent = `${train} --max-steps 7\n${command} resume runs/${run}\n`;
+        return;
+      }
       const csv = { recommend: "candidates", calibrate: "calibration", neighbors: "catalog" }[verb] || "validation";
       const input = `examples/${file.split("/")[0]}/${csv}.csv`;
-      const command = "cargo tabrivet";
-      code.textContent = `${command} train examples/${file} --run runs/${run}\n` +
+      code.textContent = `${train}\n` +
         `${command} ${verb} runs/${run}/best.safetensors ${input}${args ? ` ${args}` : ""}\n`;
     });
     choices.append(button);

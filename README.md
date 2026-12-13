@@ -1,22 +1,30 @@
-![TabRivet connects a table of data to a neural network](docs/assets/tabrivet.webp)
+<p align="center">
+  <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/"><img src="docs/assets/tabrivet.webp" width="100%" alt="TabRivet — tabular neural networks in Rust"></a>
+</p>
 
-# TabRivet · Tabular deep learning in Rust
+<h1 align="center">Tabular machine learning in Rust</h1>
+
+<p align="center">
+  <strong><a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/">Playbook</a></strong> ·
+  <strong><a href="notebooks/">Rust notebooks</a></strong> ·
+  <strong><a href="docs/recipes.md">Dataset recipes</a></strong> ·
+  <strong><a href="docs/predict.md#use-the-rust-api">Rust API</a></strong> ·
+  <strong><a href="docs/tuning.md">Tuning</a></strong> ·
+  <strong><a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html">Benchmarks</a></strong>
+</p>
 
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
-[![Rust edition 2024](https://img.shields.io/badge/Rust-2024-b44c29?style=flat-square)](Cargo.toml)
-[![Native Rust CPU](https://img.shields.io/badge/CPU-native%20Rust-116e65?style=flat-square)](docs/install.md)
+[![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
 [![Lean 4 proofs](https://img.shields.io/badge/Lean%204-8%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
-**Train and serve tabular neural networks in Rust.** Predict a number,
-classify rows, rank search results, recommend items or export embeddings.
-The default CPU build needs Rust and a platform linker. It streams CSV,
-learns from numeric and categorical columns, and can restart mid-epoch.
-Use [YAML or TOML](docs/config.md) and the same SafeTensors file in the CLI
-and your Rust application.
+**TabRivet** trains residual neural networks on numeric and categorical CSV
+columns. Predict a value, estimate uncertainty, classify rows, rank items
+or search embeddings. The native Rust CPU trainer streams batches, learns
+preprocessing from training rows and resumes mid-epoch. Deploy the same
+SafeTensors file in a CLI job or Rust application.
 
-[Manual](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/) · [Configuration](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/config.html) · [Model quality](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/evaluation.html) · [Inference benchmarks](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html) · [Roadmap](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/plan.html) · [Contribute](CONTRIBUTING.md)
-
+**Quickstarts** · [English](docs/quickstart.md) ·
 [Español][es] · [Português][pt] · [Français][fr] · [Italiano][it] · [日本語][ja] · [简体中文][zh] · [العربية][ar] · [Deutsch][de] · [हिन्दी][hi] · [한국어][ko] · [Bahasa Indonesia][id] · [Türkçe][tr]
 
 [es]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-es.html
@@ -32,26 +40,53 @@ and your Rust application.
 [id]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-id.html
 [tr]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-tr.html
 
-## Run the examples
+## Start with a real question
 
-Install [Rust](https://rustup.rs/) 1.90 or later. From a terminal:
+Install [Rust](https://rustup.rs/) 1.90+ and your platform’s linker.
+The data is included. From a terminal:
 
 ```sh
 git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
 cd tabrivet
-cargo playbook
+cargo notebooks regression
 ```
 
-The [playbook](docs/recipes.md) fits fifteen models on ten bundled datasets
-and writes validation predictions under `runs/playbook.*/`. Look for
-`shelf/recommend/books.csv` for the top two titles per reader,
-`letters/classifier/shortlist.csv` for three guesses per letter and
-`abalone/regression/regions.csv` for [prediction intervals](docs/calibration.md). To use the
-held-out test splits after model selection, run `cargo playbook --test`. For a
-single classifier run `cargo xtask demo`. To follow the translated quickstarts
-in one command, run `cargo xtask guide`. It pauses and resumes training,
-checks the predictions, recommends books and measures interval coverage.
-Open `runs/guide.*/` for each step’s JSON report and the five CSV outputs.
+**Can we predict fuel economy for newer cars?** This trains on 1970–78
+models and checks 58 cars from 1979–80. On the native CPU run, predicting
+the training mean gave **11.86 mpg RMSE**. The network scored **4.17 mpg**.
+Shuffling weight increased error by **3.22 mpg** on average.
+
+| Open a Rust notebook | What you’ll learn | Run from the checkout |
+| --- | --- | --- |
+| [01 · Classification](notebooks/classification.ipynb) | Read an Iris confusion matrix and shortlist species | `cargo notebooks classification` |
+| [02 · Regression](notebooks/regression.ipynb) | Handle missing horsepower and measure feature importance | `cargo notebooks regression` |
+| [03 · Counts](notebooks/counts.ipynb) | Predict daily bike rentals across seasons | `cargo notebooks counts` |
+| [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
+| [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against a venue baseline | `cargo notebooks ranking` |
+| [06 · Retrieval](notebooks/retrieval.ipynb) | Recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
+| [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
+
+Run all seven with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+with Evcxr. The Cargo route needs no notebook server.
+
+<details>
+<summary><strong>Run all 14 recipes on 10 datasets</strong> · model files, CSVs and reports</summary>
+
+`cargo playbook` fits 15 models and reports validation scores. Open the new
+`runs/playbook.*/` folder:
+
+| File | Look for |
+| --- | --- |
+| `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
+| `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
+| `shelf/recommend/books.csv` | Two titles per reader |
+| `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
+
+Use `cargo playbook --test` after model selection. For a single classifier
+run `cargo xtask demo`. Run `cargo xtask guide` to execute the multilingual
+quickstarts and check five CSV outputs.
+
+</details>
 
 ## Use the library
 
@@ -75,7 +110,20 @@ fn main() -> anyhow::Result<()> {
 For repeated requests [load the best model](docs/predict.md#use-the-rust-api)
 once. See [cosine search](examples/neighbors.rs) and [grouped ranking](docs/ranking.md).
 
-## Try a checkpoint
+## Bring your own table
+
+```sh
+cargo tabrivet init experiment.yaml --interactive
+cargo tabrivet check experiment.yaml
+cargo tabrivet train experiment.yaml --run runs/first
+```
+
+Choose the target, features and separate training and validation files.
+Use [YAML or TOML](docs/config.md). Only training rows determine numeric
+scales and category IDs. Keep calibration and test rows separate.
+
+<details>
+<summary><strong>Pause, resume and deploy</strong> · try an Iris checkpoint</summary>
 
 ```sh
 cargo tabrivet doctor --device cpu
@@ -94,19 +142,26 @@ fresh run directory. Press **Ctrl+C** during training to checkpoint at an
 update boundary. For [fine-tuning](docs/training.md), start a new run with
 `train --from` and a compatible configuration.
 
-## Bring your own table
+</details>
+
+## Tune with evidence
+
+Start with [AdamW weight decay and early stopping](docs/config.md#regularization-and-optimization).
+Try dropout, classifier label smoothing, global gradient clipping, linear
+warmup and cosine decay when the validation results warrant it.
 
 ```sh
-cargo tabrivet init experiment.yaml --interactive
-cargo tabrivet check experiment.yaml
-cargo tabrivet train experiment.yaml --run runs/first
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/grid.yaml --run runs/grades-grid
 ```
 
-Choose features, a target and separate training and validation files.
-Only training rows determine normalization and category IDs. Check
-[input importance](docs/embeddings.md#shuffle-one-feature-at-a-time) on
-validation data. Use `importance` to mask inputs or `importance --permutations 10`
-to shuffle one feature at a time.
+![Car Evaluation validation log loss: three seeds per setting. Width 32 without dropout had the best mean, 0.0977.](docs/assets/validation-grid.svg)
+
+On Car Evaluation, 10% dropout reduced variation but raised mean loss.
+The [grid search](docs/tuning.md) writes `report.json` and a reusable
+`selected.yaml`. It compares settings on validation and keeps the first
+declared seed of the winning trial.
+
+## Choose an objective
 
 | Task | Output | Evaluation |
 | --- | --- | --- |
@@ -135,17 +190,30 @@ For a smaller deployment, run `cargo build --locked --profile inference --no-def
 `target/inference/tabrivet`. Enable [optional LibTorch](docs/install.md)
 for Apple MPS or compatible CUDA installations.
 
+See the [coverage and gaps](docs/plan.md#coverage-and-gaps) for sample
+weights, cross-validation, probability calibration, Parquet and larger
+ranking benchmarks.
+
 ## What we measured
 
-The [Rust CPU replay](docs/scale.md) trained on 100 million generated rows
-in 86.93 s with 20.34 MiB peak RSS on an Apple M5 Pro. The resumed model
-and checkpoint matched the uninterrupted digests at four threads.
+| Native Rust CPU experiment | Result | Scope |
+| --- | --- | --- |
+| [Letter Recognition](docs/classification.md#shortlist-three-letters) | 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
+| [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | 600/664 covered · mean width 5.77 rings | Abalone test split, 90% target |
+| [Restaurant ranking](docs/ranking.md#rank-restaurants-for-new-diners) | 0.8481 NDCG@10 | 26 eligible test diners; two zero-gain groups skipped |
+| [Training replay](docs/scale.md) | 100M rows · 86.93 s · 20.34 MiB peak RSS | Generated data, four Apple M5 Pro threads; resumed digests matched |
 
-The [native Rust comparison](docs/latency.md#native-rust-and-xgboost)
-includes XGBoost validation quality, inference latency, throughput, memory
-and model size. Verify the saved measurements with `cargo xtask verify`.
+In the [native CPU comparison](docs/latency.md#native-rust-and-xgboost),
+TabRivet had lower single-row p99 latency on three workloads. XGBoost
+handled more binary Iris rows at batch 512 (4.85M vs 4.47M rows/s).
+Check the records with `cargo xtask verify`, or run
+`cargo xtask compare --task binary` for an offline report. The default
+uses archived XGBoost quality scores. Pass `--xgboost PATH` to fit and
+time the official 3.4.1 shared library in a separate process.
+See the [benchmark protocol](benchmarks/README.md).
 
-### Earlier LibTorch results
+<details>
+<summary><strong>Earlier LibTorch results</strong> · held-out quality, scale and latency</summary>
 
 - **Iris.** TabRivet and XGBoost trees both classified 28 of 30 test
   rows correctly in each of the binary and multiclass tasks.
@@ -178,17 +246,11 @@ standalone Rust used 4.3 MiB. The full build had the highest throughput
 at 512 rows per request. Explore the [interactive XGBoost comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html)
 to change the task, batch size and metric.
 
-For a local Rust run, use `cargo xtask compare --task binary`.
-Open `runs/compare.*/report.html` for an offline interactive report.
-The default uses archived XGBoost quality scores. Pass `--xgboost PATH`
-to fit and time the official 3.4.1 shared library in a separate process.
-See the [benchmark protocol](benchmarks/README.md) for all three tasks.
+</details>
 
 This alpha supports mixed CSV on a single machine. [CPU tests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 cover Linux x86-64, Apple Silicon and Windows x64. We also tested training
 and recovery on an Apple GPU. CUDA still needs hardware verification.
-The [development plan](docs/plan.md)
-covers sparse inputs, Parquet, broader ranking benchmarks and distributed training.
 
 ## Build with us
 

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 326" width="900" height="326" role="img" aria-labelledby="title description">
+  <title id="title">Car Evaluation · validation log loss</title>
+  <desc id="description">Each circle is a fit, each diamond the average across seeds 7, 42 and 123. Width 32 with no dropout has the lowest mean but the largest spread. Lower loss is better.</desc>
+  <defs>
+    <g id="seed"><circle r="5.5" fill="#127569" stroke="#f4faf7" stroke-width="1.6"/></g>
+    <g id="mean"><path d="M0-8 8 0 0 8-8 0Z" fill="#cb5722" stroke="#f4faf7" stroke-width="1.5"/></g>
+  </defs>
+  <rect width="900" height="326" rx="18" fill="#f2f8f5"/>
+  <rect x="16" y="95" width="868" height="48" rx="9" fill="#d9eee5"/>
+  <g font-family="system-ui, sans-serif" fill="#173f3e">
+    <text x="33" y="44" font-size="23" font-weight="700">Validation log loss</text>
+    <text x="264" y="43" font-size="16" fill="#446b65">← lower is better</text>
+    <use href="#seed" x="622" y="37"/><text x="637" y="43" font-size="16">One seed</text>
+    <use href="#mean" x="756" y="37"/><text x="773" y="43" font-size="16">Mean</text>
+    <g font-family="ui-monospace, monospace" font-size="14" fill="#486861" letter-spacing="1">
+      <text x="34" y="81">WIDTH</text><text x="119" y="81">DROPOUT</text>
+      <text x="798" y="81">MEAN</text>
+    </g>
+    <path stroke="#bed7cf" stroke-dasharray="4 5" d="M240 94V287M310 94V287M380 94V287M450 94V287M520 94V287M590 94V287M660 94V287M730 94V287"/>
+    <g text-anchor="middle" fill="#486861" font-family="ui-monospace, monospace" font-size="15">
+      <text x="240" y="307">.08</text><text x="310" y="307">.09</text><text x="380" y="307">.10</text><text x="450" y="307">.11</text>
+      <text x="520" y="307">.12</text><text x="590" y="307">.13</text><text x="660" y="307">.14</text><text x="730" y="307">.15</text>
+    </g>
+    <g font-family="ui-monospace, monospace" font-size="19" text-anchor="middle">
+      <g font-weight="700"><text x="58" y="126">32</text><text x="149" y="126">0%</text><text x="817" y="126">0.0977</text></g>
+      <text x="58" y="174">32</text><text x="149" y="174">10%</text><text x="817" y="174">0.1134</text>
+      <text x="58" y="222">16</text><text x="149" y="222">0%</text><text x="817" y="222">0.1248</text>
+      <text x="58" y="270">16</text><text x="149" y="270">10%</text><text x="817" y="270">0.1400</text>
+    </g>
+  </g>
+  <path d="M262 119H448M450 167H494M525 215H603M649 263H666" stroke="#85b4a7" stroke-width="3" stroke-linecap="round"/>
+  <use href="#seed" x="448.5" y="109"/><use href="#seed" x="380.5" y="119"/><use href="#seed" x="262" y="129"/><use href="#mean" x="363.7" y="119"/>
+  <use href="#seed" x="476.1" y="157"/><use href="#seed" x="494.3" y="167"/><use href="#seed" x="450.4" y="177"/><use href="#mean" x="473.6" y="167"/>
+  <use href="#seed" x="525.4" y="205"/><use href="#seed" x="603.4" y="215"/><use href="#seed" x="532.2" y="225"/><use href="#mean" x="553.7" y="215"/>
+  <use href="#seed" x="665.7" y="253"/><use href="#seed" x="665.2" y="273"/><use href="#seed" x="649.5" y="263"/><use href="#mean" x="660.1" y="263"/>
+</svg>
