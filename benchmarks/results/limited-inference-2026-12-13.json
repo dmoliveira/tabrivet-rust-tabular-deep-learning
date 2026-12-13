@@ -1,0 +1,122 @@
+{
+  "host": "macOS-26.4.1-arm64-arm-64bit",
+  "image": "rust@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc",
+  "platform": "linux/amd64",
+  "memory_limit_bytes": 67108864,
+  "swap_bytes": 0,
+  "cpus": 1,
+  "dataset": "Bike Sharing",
+  "split": "validation",
+  "xgboost": "3.4.1",
+  "batch": 512,
+  "calls": 2000,
+  "warmup": 50,
+  "workers_sha256": {
+    "Standalone": "eb1a4559d7e15efb4552d44f7b574ff811681a1b4d71f0893a2409f9c63401e2",
+    "XGBoost": "b0e4ff5042aa8bb9a8a6b6be1da19fe5fb57ff86944d1d29fc5b2a70ca3b4701"
+  },
+  "results": [
+    {
+      "seed": 7,
+      "model": "Standalone",
+      "peak_cgroup_bytes": 14225408,
+      "model_sha256": "2c549b298a6bac6185444ee12eb2df375d72b921e87b79365b607d57935b783c",
+      "input_sha256": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "max_abs_error": 0.00022999664156486688
+    },
+    {
+      "seed": 7,
+      "model": "XGBoost",
+      "peak_cgroup_bytes": 49893376,
+      "model_sha256": "c8c5bafada5a798a0fb54fc2acd49ad025aa0c2931b645054dbaf866abe3442f",
+      "input_sha256": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "seed": 41,
+      "model": "Standalone",
+      "peak_cgroup_bytes": 13627392,
+      "model_sha256": "472aa78890f74ed4e6d7fc561fc8b254199233879e1fe4b040d96b9f5a3a422b",
+      "input_sha256": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "max_abs_error": 0.00019166386789493117
+    },
+    {
+      "seed": 41,
+      "model": "XGBoost",
+      "peak_cgroup_bytes": 48803840,
+      "model_sha256": "c8c5bafada5a798a0fb54fc2acd49ad025aa0c2931b645054dbaf866abe3442f",
+      "input_sha256": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "max_abs_error": 0.0
+    },
+    {
+      "seed": 2026,
+      "model": "Standalone",
+      "peak_cgroup_bytes": 12865536,
+      "model_sha256": "4ae010a7a3a9481907e3f7537d33dd704922d1dc2f52e99f8dd577e0de8b5010",
+      "input_sha256": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "max_abs_error": 0.00019166386789493117
+    },
+    {
+      "seed": 2026,
+      "model": "XGBoost",
+      "peak_cgroup_bytes": 49364992,
+      "model_sha256": "c8c5bafada5a798a0fb54fc2acd49ad025aa0c2931b645054dbaf866abe3442f",
+      "input_sha256": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "max_abs_error": 0.0
+    }
+  ]
+}

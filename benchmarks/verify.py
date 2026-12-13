@@ -62,6 +62,32 @@ def verify_samples(path, records):
                 raise ValueError("Raw timings disagree with the saved measurements")
 
 
+def verify_memory(meta, memory):
+    """The capped Linux run must use the same regression models and inputs."""
+    pairs = {p["seed"]: p["sha256"] for p in meta["pairs"] if p["task"] == "regression"}
+    artifacts = {"Standalone": "best.safetensors", "XGBoost": "trees.ubj"}
+    required = set(itertools.product(pairs, artifacts))
+    if (not required or memory["split"] != "validation" or memory["xgboost"] != meta["xgboost"]
+            or memory["cpus"] != 1 or memory["memory_limit_bytes"] != 64 * 2**20
+            or memory["swap_bytes"] != 0 or memory["batch"] != 512 or memory["calls"] != 2000
+            or memory["warmup"] != meta["warmup"]):
+        raise ValueError("Unexpected capped inference settings")
+    for record in memory["results"]:
+        seed, model = key = (record["seed"], record["model"])
+        if key not in required:
+            raise ValueError(f"Duplicate or unexpected memory result for {key}")
+        required.remove(key)
+        events = record["memory_events"]
+        if (record["model_sha256"] != pairs[seed][artifacts[model]]
+                or record["input_sha256"] != pairs[seed]["input.f32"]
+                or not 0 <= record["max_abs_error"] <= 1e-3
+                or not 0 < record["peak_cgroup_bytes"] <= memory["memory_limit_bytes"]
+                or events["oom"] or events["oom_kill"]):
+            raise ValueError(f"Mismatched or failed memory result for {key}")
+    if required:
+        raise ValueError(f"Missing {len(required)} memory results")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", nargs="?", type=Path, help="Run folder or checked-in manifest file")
@@ -74,10 +100,16 @@ def main():
         manifest, timings = run, run.with_suffix(".csv")
         summary = run.with_name(run.stem + "-summary.csv")
     records = read_csv(timings)
-    if verify_processes(json.loads(manifest.read_text()), records) != read_csv(summary):
+    meta = json.loads(manifest.read_text())
+    if verify_processes(meta, records) != read_csv(summary):
         raise ValueError("Summary does not reproduce from process records")
     if run.is_dir():
         verify_samples(run / "samples.jsonl.gz", records)
+    elif manifest.name.startswith("response-"):
+        memory = manifest.with_name(manifest.name.replace("response-", "limited-inference-", 1))
+        if memory.exists():
+            verify_memory(meta, json.loads(memory.read_text()))
+            print(f"Verified paired Linux memory results in {memory.name}")
     calls = sum(r["calls"] for r in records)
     rows = sum(r["calls"] * r["batch"] for r in records)
     print(f"Verified {len(records):,} processes reporting {calls:,} timed calls and {rows:,} rows")

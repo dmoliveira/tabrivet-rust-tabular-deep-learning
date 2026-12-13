@@ -84,6 +84,14 @@ PREVIOUS_RESPONSE ?=
 compare: bike response test-bench ## Compare quality, latency and throughput across batches (uv)
 	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000 $(if $(PREVIOUS_RESPONSE),--previous "$(PREVIOUS_RESPONSE)")
 
+.PHONY: compare-memory
+compare-memory: ## Test paired inference in 64 MiB on Linux with PAIRS=... (uv, Docker)
+	@test -n "$(PAIRS)" || { echo 'Set PAIRS to the pairs/ folder from make compare.' >&2; exit 2; }
+ifeq ($(strip $(LINUX_WORKERS)),)
+	@cargo build --locked --profile inference --no-default-features --example response
+endif
+	@uv run --python 3.12 benchmarks/limited_inference.py "$(PAIRS)" $(if $(LINUX_WORKERS),--prebuilt "$(LINUX_WORKERS)")
+
 ROWS ?= 1000000
 replay: release ## Compare continuous and resumed CPU training on ROWS generated examples
 	cargo build --locked --release --example scale

@@ -10,7 +10,7 @@ import numpy as np
 from latency_stats import aggregate, summarize
 from paired_latency import check_predictions, configuration
 from report import quality_table
-from verify import verify_processes
+from verify import verify_memory, verify_processes
 
 
 def record(name, seed, duration):
@@ -101,6 +101,24 @@ class Measurements(unittest.TestCase):
         for bad in ([np.inf], [np.nan], []):
             with self.assertRaises(ValueError):
                 check_predictions(bad, expected, 0)
+
+    def test_capped_inference_requires_the_timed_pair_and_no_oom(self):
+        hashes = {"input.f32": "data", "best.safetensors": "net", "trees.ubj": "trees"}
+        meta = {"pairs": [{"task": "regression", "seed": 7, "sha256": hashes}],
+                "xgboost": "3", "warmup": 50}
+        memory = {"split": "validation", "xgboost": "3", "cpus": 1, "swap_bytes": 0,
+                  "memory_limit_bytes": 64 * 2**20, "batch": 512, "calls": 2000, "warmup": 50}
+        rows = [{"seed": 7, "model": model, "model_sha256": digest, "input_sha256": "data",
+                 "peak_cgroup_bytes": 50000, "max_abs_error": 0,
+                 "memory_events": {"oom": 0, "oom_kill": 0}}
+                for model, digest in [("Standalone", "net"), ("XGBoost", "trees")]]
+        verify_memory(meta, {**memory, "results": rows})
+        for update in ({"model_sha256": "old"}, {"input_sha256": "wrong"},
+                       {"memory_events": {"oom": 1, "oom_kill": 0}}, {"peak_cgroup_bytes": 2**27}):
+            with self.assertRaises(ValueError):
+                verify_memory(meta, {**memory, "results": [rows[0], {**rows[1], **update}]})
+        with self.assertRaises(ValueError):
+            verify_memory(meta, {**memory, "results": rows[:1]})
 
 
 if __name__ == "__main__":
