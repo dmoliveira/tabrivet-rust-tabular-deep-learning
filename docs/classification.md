@@ -40,6 +40,61 @@ Precision or recall is `null` when its denominator is zero.
 `balanced_accuracy` averages recall over classes present in the CSV.
 It gives a rare class the same weight as a common one.
 
+## Shortlist three letters
+
+Suppose a reader can choose between three suggestions. How often is the
+right answer on that list? The Letter Recognition example uses 16 shape
+measurements per printed capital letter. IDs run from **A = 0** to **Z = 25**.
+
+```sh
+cargo tabrivet train examples/letters/classifier.yaml --run runs/letters
+cargo tabrivet evaluate runs/letters/best.safetensors examples/letters/validation.csv --detailed
+cargo tabrivet predict runs/letters/best.safetensors examples/letters/validation.csv \
+  --top-k 3 -o runs/letters/shortlist.csv
+```
+
+In `top_k_accuracy`, `hits` counts how many rows have the correct class
+among the first `k` guesses. Pick a list length on validation rows. In one
+Rust CPU run, 1,823 of 1,891 validation letters were correct on the first
+guess. A list of three contained 1,879 correct labels.
+
+<figure class="tr-shortlist">
+<figcaption>Letter Recognition · test row 12 · true letter U</figcaption>
+<ol>
+<li><strong>N</strong><span>First guess</span>97.73%</li>
+<li class="correct"><strong>U</strong><span>Correct · rank 2</span>1.27%</li>
+<li><strong>D</strong><span>Third guess</span>0.56%</li>
+</ol>
+</figure>
+
+The first CSV pair is `class_rank_1,probability_rank_1`. The next pair is
+rank 2, and so on. Probabilities still refer to **all 26 letters**. The
+list keeps the original scores and breaks ties by smaller class ID.
+
+With seed 42, epoch 25 had the lowest validation log loss. On 3,010
+held-out rows the first guess was correct 2,885 times (95.85%). Three
+guesses included the answer 2,995 times (99.50%). This measures how often
+the answer is available, not how often a reader will choose it.
+
+`predict --top-k` always gives exactly `k` guesses. For a list that
+can be empty or change length with the input, use [class sets](calibration.md#predict-a-set-of-classes).
+
+```rust,ignore
+use tabrivet::{Backend, Predictor, Row};
+
+fn main() -> anyhow::Result<()> {
+    let model = Predictor::load("runs/letters/best.safetensors".as_ref(), Backend::Cpu)?;
+    let x = [3., 6., 4., 5., 4., 6., 7., 5., 4., 6., 5., 9., 4., 8., 1., 8.].map(Some);
+    for guess in model.top_classes(Row::new(&x, &[]), 3)? {
+        let letter = char::from(b'A' + guess.class as u8);
+        println!("{letter}: {:.2}%", guess.probability * 100.);
+    }
+    Ok(())
+}
+```
+
+Use `top_classes_batch` for several rows or `top_classes_csv` for a file.
+
 ## Check the order of binary scores
 
 ```sh

@@ -48,6 +48,8 @@ when comparing models for release.
 For a [classifier report](classification.md), pass `evaluate --detailed`
 or call `Predictor::classification_report`. The report adds per-class
 errors, confidence bands, Brier score and binary ROC AUC and average precision.
+It also measures [top-k accuracy](classification.md#shortlist-three-letters)
+for every list length. Export a fixed shortlist with `predict --top-k 3`.
 
 Need to show uncertainty? Fit a cutoff with `calibrate`, then pass
 `--calibration file.json` to `predict` for [intervals or class sets](calibration.md).

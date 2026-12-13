@@ -28,6 +28,7 @@ fn main() -> Result<()> {
         "iris/binary.toml",
         "iris/multiclass.toml",
         "wine/classifier.yaml",
+        "letters/classifier.yaml",
         "mpg/regression.yaml",
         "mpg/quantile.yaml",
         "bikes/poisson.yaml",
@@ -46,6 +47,13 @@ fn main() -> Result<()> {
         let model = fit(&Config::load(&path)?, &run)?;
         let metrics = if model.profile().schema.task.is_classification() {
             let report = model.classification_report(&input, 256)?;
+            if recipe == "letters/classifier.yaml" {
+                model.top_classes_csv(&input, &run.join("shortlist.csv"), 256, 3)?;
+                println!(
+                    "  Letters top 3: {}",
+                    serde_json::to_string(&report.top_k_accuracy[2])?
+                );
+            }
             fs::write(
                 run.join("classification.json"),
                 serde_json::to_vec_pretty(&report)?,
@@ -57,7 +65,10 @@ fn main() -> Result<()> {
         println!("{recipe}: {}", serde_json::to_string(&metrics)?);
         model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
         match recipe {
-            "abalone/regression.yaml" | "banknote/classifier.yaml" | "abalone/upper.yaml" => {
+            "abalone/regression.yaml"
+            | "banknote/classifier.yaml"
+            | "letters/classifier.yaml"
+            | "abalone/upper.yaml" => {
                 let split = dir.join("calibration.csv");
                 let lower;
                 let cutoff;

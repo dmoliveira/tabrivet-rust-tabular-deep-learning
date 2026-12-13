@@ -53,4 +53,7 @@ several scored rows. An **embedding** is a vector learned before the final
 prediction layer. Use it to find similar rows, then check whether people
 actually prefer those results.
 
+To suggest several labels for one row, use a [class shortlist](classification.md#shortlist-three-letters).
+To compare many rows for one visitor, use a [ranker](ranking.md).
+
 Start with the [dataset recipes](recipes.md) or [configure a new table](config.md).

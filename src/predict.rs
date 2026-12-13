@@ -1,8 +1,10 @@
 //! Reuse one loaded network for in-process or CSV inference.
 mod benchmark;
 mod calibration;
+mod shortlist;
 pub use benchmark::Benchmark;
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
+pub use shortlist::ClassScore;
 
 #[cfg(all(test, feature = "torch"))]
 mod tests;

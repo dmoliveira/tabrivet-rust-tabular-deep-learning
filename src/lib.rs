@@ -60,10 +60,10 @@ pub use config::{Config, Schema, Task};
 pub use device::Backend;
 pub use metrics::{
     ClassMetrics, ClassificationReport, ConfidenceBin, Metrics, PermutationEffect,
-    PermutationImportance, PermutationOptions, Prediction,
+    PermutationImportance, PermutationOptions, Prediction, TopKAccuracy,
 };
 pub use predict::{
-    Benchmark, Calibrated, Calibration, Coverage, Embeddings, Predictor, Region, Row,
+    Benchmark, Calibrated, Calibration, ClassScore, Coverage, Embeddings, Predictor, Region, Row,
 };
 #[cfg(feature = "train")]
 pub use train::fit;

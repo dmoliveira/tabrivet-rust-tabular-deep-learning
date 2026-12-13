@@ -214,6 +214,13 @@ body, .menu-title, .sidebar, .content {
 .content .tr-matrix .hit { font-weight: 750; color: var(--bg); background: var(--tr-accent); }
 .content .tr-matrix .miss { font-weight: 750; color: var(--tr-copper); background: color-mix(in srgb, var(--tr-copper) 11%, var(--bg)); }
 .tr-matrix figcaption { text-align: center; color: var(--tr-muted); font-size: 1.42rem; line-height: 1.5; }
+.tr-shortlist { margin: 1.6em auto; max-width: 620px; text-align: center; }
+.tr-shortlist figcaption { color: var(--tr-muted); font-size: 1.45rem; }
+.tr-shortlist ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55em; list-style: none; padding: 0; margin-top: .7em; }
+.tr-shortlist li { display: grid; grid-template-rows: auto 1fr auto; padding: .7em .2em; border: 1px solid var(--tr-rule); border-radius: 10px; font-variant-numeric: tabular-nums; }
+.tr-shortlist strong { font-size: 2.65rem; }
+.tr-shortlist span { font-size: 1.25rem; color: var(--tr-muted); margin-bottom: .35em; }
+.tr-shortlist .correct { color: var(--tr-accent); background: var(--tr-surface); border-color: currentColor; font-weight: 650; }
 @media (max-width: 740px) {
   .content .tr-hero { grid-template-columns: 1fr; }
   .tr-hero img { display: none; }

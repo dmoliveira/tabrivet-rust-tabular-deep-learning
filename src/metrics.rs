@@ -11,7 +11,7 @@ use anyhow::{Result, ensure};
 pub(crate) use permutation::permutation_importance;
 pub use permutation::{PermutationEffect, PermutationImportance, PermutationOptions};
 pub(crate) use report::classification_report;
-pub use report::{ClassMetrics, ClassificationReport, ConfidenceBin};
+pub use report::{ClassMetrics, ClassificationReport, ConfidenceBin, TopKAccuracy};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -89,14 +89,27 @@ pub enum Prediction {
 }
 
 /// Binary logits use the equivalent two-class scores [0, logit].
-fn class_stats(logits: &[f32], mut weight: impl FnMut(f64)) -> (usize, f64, f64) {
-    let binary;
-    let scores = if logits.len() == 1 {
-        binary = [0., logits[0]];
-        &binary[..]
+pub(crate) fn class_logits<'a>(logits: &'a [f32], binary: &'a mut [f32; 2]) -> &'a [f32] {
+    if let [z] = logits {
+        *binary = [0., *z];
+        binary
     } else {
         logits
-    };
+    }
+}
+
+/// The model checks finiteness. Compare before softmax, including at the
+/// tails where distinct logits may round to the same probability.
+pub(crate) fn class_order(scores: &[f32], a: usize, b: usize) -> std::cmp::Ordering {
+    scores[b]
+        .partial_cmp(&scores[a])
+        .expect("finite logit")
+        .then(a.cmp(&b))
+}
+
+pub(crate) fn class_stats(logits: &[f32], mut weight: impl FnMut(f64)) -> (usize, f64, f64) {
+    let mut binary = [0.; 2];
+    let scores = class_logits(logits, &mut binary);
     let mut best = 0;
     for i in 1..scores.len() {
         if scores[i] > scores[best] {

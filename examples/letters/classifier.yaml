@@ -1,0 +1,25 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: multiclass
+  target: class
+  classes: 26
+  features:
+    - x_box
+    - y_box
+    - width
+    - height
+    - on_pixels
+    - x_mean
+    - y_mean
+    - x_var
+    - y_var
+    - xy
+    - xxy
+    - xyy
+    - x_edge
+    - x_edge_y
+    - y_edge
+    - y_edge_x
+model: {width: 96, blocks: 2}
+training: {epochs: 40, patience: 6, batch_size: 256, threads: 2, seed: 42}

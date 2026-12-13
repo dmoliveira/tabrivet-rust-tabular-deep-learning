@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The six adapted UCI tables below are available under
+on `test.csv`. The seven adapted UCI tables below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -48,6 +48,25 @@ Read the first eight digest bytes as a big-endian integer modulo 100:
 0–59 train, 60–69 validation, 70–84 calibration, 85–99 test. Identical
 inputs stay together, even when labels differ. These are demonstrations
 of [intervals and class sets](../docs/calibration.md) on small tables.
+
+## Recognize a letter
+
+D. Slate, [Letter Recognition](https://doi.org/10.24432/C5ZP40) (1991),
+UCI [archive](https://archive.ics.uci.edu/static/public/59/letter+recognition.zip),
+CC BY 4.0. We added headers, mapped A–Z to 0–25 and kept all 16 shape
+measurements. Each original row describes a distorted capital letter.
+Hash the 16 unsigned feature bytes with SHA-256, then use the same
+four-way split rule above. We keep identical inputs together instead of
+using the original 16,000/4,000 split. This gives 12,136 training, 1,891
+validation, 2,963 calibration and 3,010 test examples.
+
+```sh
+cargo xtask letters examples
+```
+
+This verifies the ZIP digest and all four CSVs. Set `LETTERS_ARCHIVE` to
+use a local ZIP. Omit `examples` to rebuild under `data/recognition/letters`.
+Try the [three-letter shortlist](../docs/classification.md#shortlist-three-letters).
 
 ## Daily rental counts
 

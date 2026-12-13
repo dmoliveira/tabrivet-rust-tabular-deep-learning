@@ -66,26 +66,76 @@ pub fn prepare(root: &Path) -> Result<()> {
             "unexpected {} row count",
             table.name
         );
-        rows.sort_by_key(|r| r.0);
-        let mut splits: [String; 4] = std::array::from_fn(|_| format!("{}\n", table.header));
-        for (key, line) in rows {
-            let split = match u64::from_be_bytes(key[..8].try_into()?) % 100 {
-                0..60 => 0,
-                60..70 => 1,
-                70..85 => 2,
-                _ => 3,
-            };
-            splits[split].push_str(line);
-            splits[split].push('\n');
-        }
-        save(
-            root,
-            table.name,
-            ["train", "validation", "calibration", "test"],
-            splits,
-        )?;
+        four_splits(root, table.name, table.header, rows)?;
     }
     Ok(())
+}
+
+pub fn letters(root: &Path) -> Result<()> {
+    let file = super::install::archive(
+        "https://archive.ics.uci.edu/static/public/59/letter+recognition.zip",
+        "LETTERS_ARCHIVE",
+        "3b5f07a334697b6cace4fbae22940393a18fee596e73f68d97ce5973d52dc60f",
+    )?;
+    let mut zip = zip::ZipArchive::new(file)?;
+    let mut data = String::new();
+    zip.by_name("letter-recognition.data")?
+        .read_to_string(&mut data)?;
+    let mut rows = Vec::with_capacity(20_000);
+    for line in data.lines().map(str::trim).filter(|s| !s.is_empty()) {
+        let (letter, values) = line.split_once(',').context("missing letter")?;
+        let [label] = letter.as_bytes() else {
+            anyhow::bail!("invalid letter")
+        };
+        ensure!(label.is_ascii_uppercase(), "invalid label");
+        // Canonical 16-byte vector: keep identical shape features together,
+        // including any collisions between different printed letters.
+        let mut features = [0_u8; 16];
+        let mut fields = values.split(',');
+        for x in &mut features {
+            *x = fields.next().context("missing shape feature")?.parse()?;
+            ensure!(*x <= 15, "invalid shape feature");
+        }
+        ensure!(fields.next().is_none(), "extra shape feature");
+        rows.push((
+            Sha256::digest(features).into(),
+            format!("{},{values}", label - b'A'),
+        ));
+    }
+    ensure!(rows.len() == 20_000, "unexpected letter count");
+    fs::create_dir_all(root)?;
+    four_splits(
+        root,
+        "letters",
+        "class,x_box,y_box,width,height,on_pixels,x_mean,y_mean,x_var,y_var,xy,xxy,xyy,x_edge,x_edge_y,y_edge,y_edge_x",
+        rows,
+    )
+}
+
+fn four_splits(
+    root: &Path,
+    table: &str,
+    header: &str,
+    mut rows: Vec<([u8; 32], impl AsRef<str>)>,
+) -> Result<()> {
+    rows.sort_by_key(|r| r.0);
+    let mut splits: [String; 4] = std::array::from_fn(|_| format!("{header}\n"));
+    for (key, line) in rows {
+        let split = match u64::from_be_bytes(key[..8].try_into()?) % 100 {
+            0..60 => 0,
+            60..70 => 1,
+            70..85 => 2,
+            _ => 3,
+        };
+        splits[split].push_str(line.as_ref());
+        splits[split].push('\n');
+    }
+    save(
+        root,
+        table,
+        ["train", "validation", "calibration", "test"],
+        splits,
+    )
 }
 
 fn save<const N: usize>(

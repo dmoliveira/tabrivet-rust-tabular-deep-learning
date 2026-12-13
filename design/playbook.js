@@ -35,6 +35,18 @@
     ["Embed", "Wine · Turn rows into vectors",
       "Train on 13 chemical measurements. Export a 16-dimensional embedding per validation row.",
       "embeddings.html", "wine/classifier.yaml", "wine", "embed", "-o runs/wine/vectors.csv"],
+    ["Shortlist", "Letters · Suggest three labels",
+      "Choose from 26 printed letters. Write the three most likely class IDs and their original probabilities.",
+      "classification.html#shortlist-three-letters", "letters/classifier.yaml", "letters", "predict",
+      "--top-k 3 -o runs/letters/shortlist.csv"],
+    ["Explain", "Auto MPG · Shuffle one feature",
+      "Shuffle each measurement ten times. See how much the validation error rises and how much it varies.",
+      "embeddings.html#shuffle-one-feature-at-a-time", "mpg/regression.yaml", "fuel", "importance",
+      "--permutations 10 --seed 42"],
+    ["Neighbors", "Bookshelf · Find similar items",
+      "Compare one query with a catalog by embedding cosine similarity. Check the two closest titles.",
+      "embeddings.html#find-similar-rows", "shelf/recommend.yaml", "similar", "neighbors",
+      "--query examples/shelf/query.csv --item title --top-k 2"],
   ];
   for (const [label, name, description, href, file, run, verb = "evaluate", args = ""] of recipes) {
     const button = document.createElement("button");
@@ -46,7 +58,7 @@
       title.textContent = name;
       link.href = href;
       intent.textContent = description;
-      const csv = { recommend: "candidates", calibrate: "calibration" }[verb] || "validation";
+      const csv = { recommend: "candidates", calibrate: "calibration", neighbors: "catalog" }[verb] || "validation";
       const input = `examples/${file.split("/")[0]}/${csv}.csv`;
       const command = "cargo tabrivet";
       code.textContent = `${command} train examples/${file} --run runs/${run}\n` +

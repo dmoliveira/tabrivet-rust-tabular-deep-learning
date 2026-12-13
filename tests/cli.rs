@@ -555,6 +555,8 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         let matrix: Vec<Vec<u64>> = serde_json::from_value(report["confusion_matrix"].clone())?;
         assert_eq!(matrix.len(), k);
         assert_eq!(matrix.iter().flatten().sum::<u64>(), 30);
+        assert_eq!(report["top_k_accuracy"][0]["accuracy"], stats["accuracy"]);
+        assert_eq!(report["top_k_accuracy"][k - 1]["hits"], 30);
         for (i, row) in matrix.iter().enumerate() {
             assert_eq!(row.len(), k);
             assert_eq!(report["per_class"][i]["support"], row.iter().sum::<u64>());
@@ -579,8 +581,27 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
             [Some(5.), Some(3.3), Some(1.), Some(0.3)],
             [Some(6.), None, Some(6.), Some(1.6)],
         ];
-        let batch = Predictor::load(&p.join(m), Backend::Cpu)?.predict_batch(&rows)?;
+        let model = Predictor::load(&p.join(m), Backend::Cpu)?;
+        let batch = model.predict_batch(&rows)?;
         assert_eq!(batch.len(), 2);
+        let row_views = rows.each_ref().map(|x| tabrivet::Row::new(x, &[]));
+        let lists = model.top_classes_batch(&row_views, 2)?;
+        let short = format!("{task}-short.csv");
+        run(
+            p,
+            &["predict", m, "unlabeled.csv", "--top-k", "2", "-o", &short],
+        )?;
+        let mut ranked = csv::Reader::from_path(p.join(short))?;
+        assert_eq!(
+            ranked.headers()?.iter().collect::<Vec<_>>(),
+            [
+                "class_rank_1",
+                "probability_rank_1",
+                "class_rank_2",
+                "probability_rank_2"
+            ]
+        );
+        let mut ranked = ranked.records();
         for (i, record) in csv.records().enumerate() {
             let r = record?;
             let probabilities = r
@@ -590,6 +611,15 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
                 .collect::<Result<Vec<_>, _>>()?;
             assert!(probabilities.iter().all(|p| (0.0..=1.0).contains(p)));
             assert!((probabilities.iter().sum::<f64>() - 1.).abs() < 1e-12);
+            let short = ranked.next().unwrap()?;
+            let ids = tabrivet::ranking::top_k(&probabilities, 2)?;
+            assert_eq!(model.top_classes(row_views[i], 1)?[0].class, ids[0]);
+            for (j, &id) in ids.iter().enumerate() {
+                assert_eq!(short[2 * j].parse::<usize>()?, id);
+                assert_eq!(short[2 * j + 1].parse::<f64>()?, probabilities[id]);
+                assert_eq!(lists[i][j].class, id);
+                assert_eq!(lists[i][j].probability, probabilities[id]);
+            }
             assert_eq!(
                 batch[i],
                 Prediction::Classification {
@@ -598,6 +628,22 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
                 }
             );
         }
+        assert!(ranked.next().is_none());
+        assert!(model.top_classes(row_views[0], 0).is_err());
+        reject(
+            p,
+            &[
+                "predict",
+                m,
+                "unlabeled.csv",
+                "--top-k",
+                "4",
+                "-o",
+                "bad.csv",
+            ],
+            "top-k must be",
+        )?;
+        assert!(!p.join("bad.csv").exists());
     }
     Ok(())
 }

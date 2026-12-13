@@ -30,6 +30,14 @@ pub struct ConfidenceBin {
     pub accuracy: f64,
 }
 
+/// How often the correct class appears in the first `k` guesses.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct TopKAccuracy {
+    pub k: usize,
+    pub hits: u64,
+    pub accuracy: f64,
+}
+
 /// Summary, class errors, probability diagnostics and binary ranking quality.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ClassificationReport {
@@ -44,6 +52,9 @@ pub struct ClassificationReport {
     pub expected_calibration_error: f64,
     pub confidence_bins: Vec<ConfidenceBin>,
     pub per_class: Vec<ClassMetrics>,
+    /// Cumulative hits for k = 1 through the number of classes. Equal
+    /// logits prefer smaller class IDs, matching `Predictor::top_classes`.
+    pub top_k_accuracy: Vec<TopKAccuracy>,
     /// Actual labels index rows; predicted labels index columns.
     pub confusion_matrix: Vec<Vec<u64>>,
     /// Defined for binary data with both labels; ties get half credit.
@@ -62,6 +73,7 @@ struct Band {
 struct Report {
     summary: Reducer,
     confusion: Vec<Vec<u64>>,
+    ranks: Vec<u64>,
     bands: [Band; 10],
     brier: f64,
     weights: Vec<f64>,
@@ -76,6 +88,7 @@ impl Report {
                 ..Default::default()
             },
             confusion: vec![vec![0; classes]; classes],
+            ranks: vec![0; classes],
             bands: Default::default(),
             brier: 0.,
             weights: Vec::with_capacity(classes),
@@ -89,6 +102,18 @@ impl Report {
             .summary
             .add_class(actual, logits, |w| self.weights.push(w));
         self.confusion[actual][best] += 1;
+        // The position of the true label gives hits for every k. Skip the
+        // extra scan for correct predictions and never sort the whole row.
+        let rank = if actual == best {
+            0
+        } else {
+            let mut binary = [0.; 2];
+            let scores = super::class_logits(logits, &mut binary);
+            (0..scores.len())
+                .filter(|&i| super::class_order(scores, i, actual).is_lt())
+                .count()
+        };
+        self.ranks[rank] += 1;
         // The winning class has shifted softmax weight exp(0) = 1.
         let confidence = 1. / sum;
         let index = ((confidence * 10.) as usize).min(9);
@@ -150,8 +175,23 @@ impl Report {
             Some(scores) => scores.finish()?,
             None => (None, None),
         };
+        let mut hits = 0;
+        let top_k_accuracy = self
+            .ranks
+            .into_iter()
+            .enumerate()
+            .map(|(i, count)| {
+                hits += count;
+                TopKAccuracy {
+                    k: i + 1,
+                    hits,
+                    accuracy: hits as f64 / n,
+                }
+            })
+            .collect();
         Ok(ClassificationReport {
             metrics,
+            top_k_accuracy,
             balanced_accuracy: recall_sum / f64::from(present),
             brier_score: self.brier / n,
             expected_calibration_error: gap / n,
@@ -201,6 +241,8 @@ mod tests {
         }
         let r = report.finish()?;
         assert_eq!(r.confusion_matrix, [[1, 0], [2, 1]]);
+        assert_eq!(r.top_k_accuracy[0].hits, 2);
+        assert_eq!(r.top_k_accuracy[1].accuracy, 1.);
         assert_eq!(r.roc_auc, Some(0.5));
         assert_eq!(r.average_precision, Some((1. + 2. / 3. + 0.75) / 3.));
         assert_eq!(r.brier_score, 0.375);
@@ -219,6 +261,8 @@ mod tests {
         report.add(2, &[0., 0., 1000.])?;
         let r = report.finish()?;
         assert_eq!(r.confusion_matrix, [[0, 0, 0], [1, 0, 0], [0, 0, 1]]);
+        assert_eq!(r.top_k_accuracy[0].accuracy, 0.5);
+        assert_eq!(r.top_k_accuracy[1].hits, 2);
         assert_eq!(r.balanced_accuracy, 0.5);
         assert_eq!(r.per_class[0].recall, None);
         assert_eq!(r.per_class[1].precision, None);

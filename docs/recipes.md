@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Eight datasets ship with the source. Run these commands from the repository
+Nine datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -28,7 +28,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `cars/ranking.yaml` | [Order options within a search](ranking.md) | 32 / 8 / 8 queries |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
 
-Three more recipes reserve a separate labeled split for calibration.
+Four more recipes reserve a separate labeled split for calibration.
 They also write `calibration.json` and `regions.csv`. With `--test` you
 get a coverage report for each.
 
@@ -37,9 +37,12 @@ get a coverage report for each.
 | `abalone/regression.yaml` | [Predict a range of ring counts](calibration.md) | 2,440 / 453 / 620 / 664 |
 | `abalone/lower.yaml` + `abalone/upper.yaml` | [Vary interval width by row](calibration.md#vary-the-width-by-row) | 2,440 / 453 / 620 / 664 |
 | `banknote/classifier.yaml` | [Find plausible classes](calibration.md#predict-a-set-of-classes) | 829 / 151 / 189 / 203 |
+| `letters/classifier.yaml` | [Shortlist three letters out of 26](classification.md#shortlist-three-letters) | 12,136 / 1,891 / 2,963 / 3,010 |
 
 The paired recipe saves the shared calibration and interval files under
 `abalone/upper/`. Keep both model files to score new rows.
+The letter classifier also writes `shortlist.csv`. Compare the fixed three
+guesses with the variable number of labels in `regions.csv`.
 
 ## Predict a number
 

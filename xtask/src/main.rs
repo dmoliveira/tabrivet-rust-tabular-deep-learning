@@ -45,6 +45,11 @@ enum Action {
         #[arg(default_value = "data/calibration")]
         directory: PathBuf,
     },
+    /// Rebuild or verify the four UCI Letter Recognition splits.
+    Letters {
+        #[arg(default_value = "data/recognition")]
+        directory: PathBuf,
+    },
     /// Prepare or verify chronological daily rental counts for Poisson regression.
     DailyBikes {
         #[arg(default_value = "data/daily")]
@@ -232,6 +237,7 @@ fn main() -> Result<()> {
         Action::Demo => demo(),
         Action::Bike { directory } => install::bike(&directory),
         Action::CalibrationData { directory } => datasets::prepare(&directory),
+        Action::Letters { directory } => datasets::letters(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Compare(args) => compare::run(args),

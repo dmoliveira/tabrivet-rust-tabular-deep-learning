@@ -29,7 +29,11 @@ pub fn sha256(mut input: impl Read) -> Result<String> {
 }
 
 fn verify(input: impl Read, digest: &str) -> Result<()> {
-    ensure!(sha256(input)? == digest, "SHA-256 mismatch");
+    let actual = sha256(input)?;
+    ensure!(
+        actual == digest,
+        "SHA-256 mismatch: expected {digest}, got {actual}"
+    );
     Ok(())
 }
 

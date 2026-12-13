@@ -117,6 +117,7 @@ One native CPU run with the bundled settings, seed 42 and a 90% target:
 | Abalone · fixed width | 603 / 664 | 90.81% | Mean width 6.70 rings |
 | Abalone · paired quantiles | 600 / 664 | 90.36% | Mean width 5.77 rings |
 | Banknote | 187 / 203 | 92.12% | 187 singletons, 16 empty sets |
+| [Letters](classification.md#shortlist-three-letters) | 2,718 / 3,010 | 90.30% | 2,750 singletons, 260 empty sets |
 
 On Abalone the paired intervals were narrower on average and missed three
 more rows. Serving them takes two forward passes per batch.

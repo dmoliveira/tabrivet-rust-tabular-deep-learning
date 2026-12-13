@@ -40,9 +40,10 @@ cd tabrivet
 cargo playbook
 ```
 
-The [playbook](docs/recipes.md) fits thirteen models on eight bundled datasets
+The [playbook](docs/recipes.md) fits fourteen models on nine bundled datasets
 and writes validation predictions under `runs/playbook.*/`. Look for
-`shelf/recommend/books.csv` for the top two titles per reader and
+`shelf/recommend/books.csv` for the top two titles per reader,
+`letters/classifier/shortlist.csv` for three guesses per letter and
 `abalone/regression/regions.csv` for [prediction intervals](docs/calibration.md). To use the
 held-out test splits after model selection, run `cargo playbook --test`. For a
 single classifier run `cargo xtask demo`.
@@ -112,8 +113,9 @@ to shuffle one feature at a time.
 | Ranking | Score per row and optional top-k per group | NDCG@10, MRR@10 |
 
 `evaluate --detailed` adds a [classifier report](docs/classification.md)
-with a confusion matrix, per-class scores, Brier score and confidence bands.
+with a confusion matrix, per-class scores, top-k accuracy, Brier score and confidence bands.
 Binary reports also include exact ROC AUC and average precision.
+Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification.md#shortlist-three-letters).
 
 For a range of values or a set of likely classes, use `calibrate` on a
 separate labeled split. Pass the saved JSON to `predict --calibration`

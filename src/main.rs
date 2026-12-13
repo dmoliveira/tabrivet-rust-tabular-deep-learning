@@ -219,6 +219,9 @@ enum Command {
         scoring: Scoring,
         #[command(flatten)]
         regions: Regions,
+        /// Classifier only: write the k highest-scoring class IDs and their probabilities.
+        #[arg(long, conflicts_with = "calibration")]
+        top_k: Option<usize>,
         /// Output CSV, must not exist.
         #[arg(long, short)]
         output: PathBuf,
@@ -380,12 +383,15 @@ fn main() -> Result<()> {
             scoring: s,
             output,
             regions,
+            top_k,
         } => {
             let predictor = s.predictor()?;
             let rows = if let Some(path) = &regions.calibration {
                 regions.apply(&s, &predictor, path, |view| {
                     view.predict_csv(&s.input, &output, s.batch_size)
                 })?
+            } else if let Some(k) = top_k {
+                predictor.top_classes_csv(&s.input, &output, s.batch_size, k)?
             } else {
                 predictor.predict_csv(&s.input, &output, s.batch_size)?
             };
