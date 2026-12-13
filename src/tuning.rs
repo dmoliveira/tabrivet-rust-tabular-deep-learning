@@ -29,6 +29,8 @@ pub struct Grid {
     pub weight_decay: Option<Vec<f64>>,
     pub dropout: Option<Vec<f64>>,
     pub label_smoothing: Option<Vec<f64>>,
+    /// Each entry is a full weight vector, in class ID order.
+    pub class_weights: Option<Vec<Vec<f32>>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -75,7 +77,7 @@ fn distinct<T: PartialEq>(name: &str, axis: &[T]) -> Result<()> {
 
 type Settings = (Model, Training);
 
-fn expand<T: Copy + PartialEq>(
+fn expand<T: Clone + PartialEq>(
     trials: &mut Vec<Settings>,
     seeds: usize,
     name: &str,
@@ -89,9 +91,9 @@ fn expand<T: Copy + PartialEq>(
         "grid exceeds {MAX_FITS} fits"
     );
     for base in std::mem::take(trials) {
-        for &value in axis {
-            let mut candidate = base;
-            set(&mut candidate, value);
+        for value in axis {
+            let mut candidate = base.clone();
+            set(&mut candidate, value.clone());
             trials.push(candidate);
         }
     }
@@ -107,8 +109,16 @@ impl Grid {
     fn candidates(&self, config: &Config, seeds: &[u64]) -> Result<Vec<Settings>> {
         config.validate()?;
         distinct("seeds", seeds)?;
+        // Reject oversized vectors before copying them across other axes.
+        if let Some(axis) = &self.class_weights {
+            ensure!(
+                axis.iter()
+                    .all(|w| w.len() == config.schema.classes.unwrap_or(2)),
+                "class_weights requires one weight per class ID"
+            );
+        }
         let n = seeds.len();
-        let mut trials = vec![(config.model, config.training)];
+        let mut trials = vec![(config.model, config.training.clone())];
         expand(&mut trials, n, "width", self.width.as_deref(), |v, x| {
             v.0.width = x
         })?;
@@ -150,6 +160,13 @@ impl Grid {
             self.label_smoothing.as_deref(),
             |v, x| v.1.label_smoothing = x,
         )?;
+        expand(
+            &mut trials,
+            n,
+            "class_weights",
+            self.class_weights.as_deref(),
+            |v, x| v.1.class_weights = Some(x),
+        )?;
         ensure!(
             trials.len() * n > 1,
             "provide at least two settings or seeds"
@@ -186,7 +203,7 @@ impl Grid {
         for (i, (model, mut training)) in candidates.into_iter().enumerate() {
             let number = i + 1;
             config.model = model;
-            config.training = training;
+            config.training.clone_from(&training);
             let mut runs = Vec::with_capacity(seeds.len());
             for &seed in seeds {
                 config.training.seed = seed;
@@ -237,7 +254,7 @@ impl Grid {
         leaderboard.sort_by(|a, b| a.mean_score.total_cmp(&b.mean_score));
         let winner = &leaderboard[0];
         config.model = winner.model;
-        config.training = winner.training;
+        config.training.clone_from(&winner.training);
         let report = TuningReport {
             inputs: inputs.context("empty tuning grid")?,
             metric: match config.schema.task {

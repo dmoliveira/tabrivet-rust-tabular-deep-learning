@@ -5,9 +5,10 @@ use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 #[derive(Clone, Copy, Default)]
-pub(crate) struct TrainingStep {
+pub(crate) struct TrainingStep<'a> {
     pub(super) pair_seed: u64,
     pub(super) smoothing: f64,
+    pub(super) class_weights: Option<&'a [f32]>,
     dropout: Option<Dropout>,
 }
 
@@ -23,8 +24,8 @@ fn word(layer: usize, offset: usize) -> u128 {
     ((layer as u128) << 32) + offset as u128
 }
 
-impl TrainingStep {
-    pub(crate) fn new(settings: &Training, completed: u64) -> Self {
+impl<'a> TrainingStep<'a> {
+    pub(crate) fn new(settings: &'a Training, completed: u64) -> Self {
         let dropout = (settings.dropout > 0.).then(|| {
             let range = 4294967296.;
             let threshold = (settings.dropout * range) as u32;
@@ -38,8 +39,21 @@ impl TrainingStep {
         Self {
             pair_seed: settings.seed.wrapping_add(completed),
             smoothing: settings.label_smoothing,
+            class_weights: settings.class_weights.as_deref(),
             dropout,
         }
+    }
+
+    /// Weight the whole smoothed loss according to the original label.
+    pub(super) fn weight(self, target: f32) -> f32 {
+        self.class_weights.map_or(1., |w| w[target as usize])
+    }
+
+    /// Use one denominator across all workers, including a short final shard.
+    pub(super) fn total_weight(self, targets: &[f32]) -> f64 {
+        self.class_weights.map_or(targets.len() as f64, |w| {
+            targets.iter().map(|&y| f64::from(w[y as usize])).sum()
+        })
     }
 
     /// Each layer has at most 2^24 activations. Reserve 2^32 words per

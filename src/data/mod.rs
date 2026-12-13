@@ -89,7 +89,7 @@ impl Profile {
         Ok(())
     }
 
-    pub(crate) fn validate_training(&self, settings: Training) -> Result<()> {
+    pub(crate) fn validate_training(&self, settings: &Training) -> Result<()> {
         settings.validate(&self.schema, self.model)?;
         self.validate_batch(settings.batch_size)?;
         settings.validate_shuffle(self.inputs())
@@ -176,7 +176,7 @@ pub(crate) fn inspect_with(
             "warm-start schema or model differs"
         );
         profile.validate()?;
-        profile.validate_training(config.training)?;
+        profile.validate_training(&config.training)?;
     }
     progress("training", 0)?;
     let schema = &config.schema;
@@ -280,7 +280,7 @@ pub(crate) fn inspect_with(
             vocabularies: counts.finish(schema.min_frequency.unwrap_or(1)),
         };
         profile.validate()?;
-        profile.validate_training(config.training)?;
+        profile.validate_training(&config.training)?;
         profile
     };
     progress("validation", 0)?;

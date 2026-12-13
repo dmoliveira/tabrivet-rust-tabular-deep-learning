@@ -69,7 +69,7 @@ impl Cursor {
 pub(crate) struct Epoch<'a> {
     rows: Rows<'a>,
     profile: &'a Profile,
-    settings: Training,
+    settings: &'a Training,
     number: u32,
     cursor: Cursor,
     block: Batch,
@@ -83,7 +83,7 @@ impl<'a> Epoch<'a> {
     pub fn new(
         path: &Path,
         profile: &'a Profile,
-        settings: Training,
+        settings: &'a Training,
         number: u32,
         cursor: Cursor,
     ) -> Result<Self> {

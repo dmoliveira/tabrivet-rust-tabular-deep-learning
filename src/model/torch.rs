@@ -104,6 +104,13 @@ impl Network {
 
     pub fn backward(&self, profile: &Profile, batch: &Batch, step: TrainingStep) -> Result<f64> {
         let outputs = self.forward(&batch.x, batch.y.len(), step)?;
+        // Apply true-label weights to the whole row, including smoothing.
+        // Torch's class argument instead weights each smoothed target term.
+        let reduction = if step.class_weights.is_some() {
+            Reduction::None
+        } else {
+            Reduction::Mean
+        };
         let loss = match profile.schema.task {
             Task::Regression | Task::Quantile => {
                 let labels: Vec<_> = batch
@@ -140,12 +147,7 @@ impl Network {
                 }
                 outputs
                     .f_view([-1])?
-                    .f_binary_cross_entropy_with_logits::<&Tensor>(
-                        &y,
-                        None,
-                        None,
-                        Reduction::Mean,
-                    )?
+                    .f_binary_cross_entropy_with_logits::<&Tensor>(&y, None, None, reduction)?
             }
             Task::Multiclass => {
                 let y = Tensor::f_from_slice(&batch.y)?
@@ -154,7 +156,7 @@ impl Network {
                 outputs.f_cross_entropy_loss::<&Tensor>(
                     &y,
                     None,
-                    Reduction::Mean,
+                    reduction,
                     -100,
                     step.smoothing,
                 )?
@@ -173,6 +175,15 @@ impl Network {
                     .f_softplus()?
                     .f_mean(Kind::Float)?
             }
+        };
+        let loss = if step.class_weights.is_some() {
+            let weights: Vec<_> = batch.y.iter().map(|&y| step.weight(y)).collect();
+            let weights = Tensor::f_from_slice(&weights)?.f_to_device(self.device)?;
+            loss.f_mul(&weights)?
+                .f_sum(Kind::Float)?
+                .f_div_scalar(step.total_weight(&batch.y))?
+        } else {
+            loss
         };
         let value = loss.f_double_value(&[])?;
         ensure!(
@@ -205,7 +216,7 @@ impl AdamW {
         })
     }
 
-    pub fn step(&mut self, net: &mut Network, settings: Training, step: u64) -> Result<()> {
+    pub fn step(&mut self, net: &mut Network, settings: &Training, step: u64) -> Result<()> {
         ensure!(step > 0, "optimizer steps start at one");
         let lr = settings.next_learning_rate(step - 1);
         let step_size = lr / (1. - 0.9f64.powf(step as f64));
@@ -264,7 +275,7 @@ mod tests {
             let x = i as f32;
             let grad = Tensor::f_from_slice(&[x * 0.2 - 1., 0.5 - x * 0.001, 0.])?;
             net.weights[0].f_dot(&grad)?.f_backward()?;
-            opt.step(&mut net, Training::default(), i)?;
+            opt.step(&mut net, &Training::default(), i)?;
         }
         // Captured with torch.optim.AdamW(foreach=False, lr=.003, weight_decay=.01).
         for (tensor, reference) in [

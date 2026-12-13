@@ -148,6 +148,7 @@ checkpoint_steps = 1000
 | Add `clip_norm: 1.0` | A few batches have very large gradients | Training progress after clipping |
 | Try `dropout: 0.1` or a smaller network | Training improves while validation stalls | Best validation score across seeds |
 | Try `label_smoothing: 0.02` | A classifier is overconfident on mistakes | Validation log loss and Brier score |
+| Compare `class_weights: [1, 4]` with equal weights | A binary classifier misses rare positives | Recall, false alarms and probability error on unweighted validation rows |
 | Increase `width` or `blocks` | Both training and validation are weak | Model memory, latency and overfitting |
 | Increase `batch_size` | Small batches leave the accelerator idle | Peak memory and updates per epoch |
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
@@ -194,6 +195,13 @@ training:
   classes. With two classes, `0.02` turns `[0, 1]` into `[0.01, 0.99]`.
   Choose a fraction from 0 up to but excluding 1. Omit it for other tasks.
   Validation still uses the original labels.
+- **Class weights** change training only. Supply one value from `0.000001`
+  to `1000000` per class, in ID order. For example, `[1, 1, 3]` gives
+  class 2 three times the weight of either other class. Each row’s original
+  label sets its weight, even with smoothing. Divide the weighted loss by
+  the sum of weights across the whole batch. This has no effect in a
+  single-class batch. Weights can change probability estimates; compare
+  [precision, recall and Brier score](classification.md) before using them.
 - **Gradient clipping** is an optimization safeguard. `clip_norm` caps the
   global L2 norm before AdamW. Omit it to disable clipping.
 - **Learning rate** rises linearly to `0.003` at update 9, then follows a

@@ -633,6 +633,11 @@ fn regularized_updates_resume_with_the_same_masks_and_schedule() -> Result<()> {
         cfg.training.clip_norm = Some(0.5);
         cfg.training.dropout = 0.2;
         cfg.training.label_smoothing = 0.05;
+        cfg.training.class_weights = Some(if task == "binary" {
+            vec![1., 4.]
+        } else {
+            vec![1., 2., 4.]
+        });
         cfg.write_new(&p.join("trial.yaml"))?;
         run(p, &["train", "trial.yaml", "--run", "full"])?;
         run(

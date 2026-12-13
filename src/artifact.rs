@@ -55,7 +55,7 @@ impl Progress {
     }
 
     pub(crate) fn validate(&self, profile: &Profile) -> Result<()> {
-        profile.validate_training(self.settings)?;
+        profile.validate_training(&self.settings)?;
         ensure!(
             self.device != Backend::Auto
                 && (self.settings.epochs..=1_000_000).contains(&self.epoch_limit)

@@ -262,7 +262,7 @@ impl Session {
         let first_step = self.p.updates;
         let mut processed = 0u64;
         let total = self.p.inputs.train.rows;
-        let settings = self.p.settings;
+        let settings = &config.training;
         let status = 'training: loop {
             if let Some(status) = self.status() {
                 break status;
@@ -275,7 +275,7 @@ impl Session {
                 self.p.cursor,
             )?;
             while let Some((batch, next)) = epoch.next()? {
-                let step = TrainingStep::new(&settings, self.p.updates);
+                let step = TrainingStep::new(settings, self.p.updates);
                 let loss = self.net.backward(&self.profile, batch, step)?;
                 self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
                 self.p.updates += 1;
@@ -444,7 +444,7 @@ pub fn train(
     };
     let opt = AdamW::new(&net)?;
     let p = Progress {
-        settings: config.training,
+        settings: config.training.clone(),
         device,
         inputs: scan.inputs,
         epoch_limit: config.training.epochs,

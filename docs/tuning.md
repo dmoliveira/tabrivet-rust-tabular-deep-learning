@@ -66,7 +66,10 @@ cargo tabrivet evaluate runs/grades-final/best.safetensors examples/cars/test.cs
 Start with two or three values for **one** parameter and the same seeds.
 Keep the data, task and validation rule fixed. The grid accepts YAML or
 TOML arrays for `width`, `blocks`, `batch_size`, `learning_rate`,
-`weight_decay`, `dropout` and `label_smoothing` (classifiers only).
+`weight_decay` and `dropout`. For classifiers, also try `label_smoothing`
+and `class_weights`. Each weight setting is a list in class ID order:
+`class_weights: [[1, 1], [1, 4]]` compares equal weights with extra
+emphasis on class 1. Validation log loss stays unweighted.
 Omitted axes inherit the base recipe. Each list must be nonempty and
 distinct. Multiply list lengths, including seeds: allow **2–256 fits**.
 Omit `seeds` to use the base seed.

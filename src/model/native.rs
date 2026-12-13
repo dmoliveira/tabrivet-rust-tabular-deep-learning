@@ -164,7 +164,7 @@ fn loss_gradient(
     profile: &Profile,
     y: &[f32],
     logits: &mut [f32],
-    total: usize,
+    total: f64,
     step: TrainingStep,
 ) -> Result<f64> {
     ensure!(
@@ -172,7 +172,7 @@ fn loss_gradient(
         "non-finite logits, reduce learning_rate"
     );
     let mut loss = 0.;
-    let mut count = total;
+    let mut denominator = total;
     match profile.schema.task {
         Task::Regression | Task::Quantile => {
             for (z, &target) in logits.iter_mut().zip(y) {
@@ -212,8 +212,9 @@ fn loss_gradient(
             for (z, &target) in logits.iter_mut().zip(y) {
                 let x = f64::from(*z);
                 let y = f64::from(target) * (1. - step.smoothing) + 0.5 * step.smoothing;
-                loss += x.max(0.) - x * y + (-x.abs()).exp().ln_1p();
-                *z = 1. / (1. + (-*z).exp()) - y as f32;
+                let weight = step.weight(target);
+                loss += f64::from(weight) * (x.max(0.) - x * y + (-x.abs()).exp().ln_1p());
+                *z = weight * (1. / (1. + (-*z).exp()) - y as f32);
             }
         }
         Task::Multiclass => {
@@ -221,9 +222,11 @@ fn loss_gradient(
                 let max = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
                 let correct_gap = f64::from(max) - f64::from(row[target as usize]);
                 let uniform = step.smoothing / row.len() as f64;
-                loss += (1. - step.smoothing) * correct_gap;
+                let weight = step.weight(target);
+                loss += f64::from(weight) * ((1. - step.smoothing) * correct_gap);
                 if step.smoothing != 0. {
-                    loss += uniform
+                    loss += f64::from(weight)
+                        * uniform
                         * row
                             .iter()
                             .map(|&v| f64::from(max) - f64::from(v))
@@ -234,16 +237,16 @@ fn loss_gradient(
                     *z = (*z - max).exp();
                     sum += *z;
                 }
-                loss += f64::from(sum).ln();
+                loss += f64::from(weight) * f64::from(sum).ln();
                 for z in row.iter_mut() {
-                    *z = *z / sum - uniform as f32;
+                    *z = weight * (*z / sum - uniform as f32);
                 }
-                row[target as usize] -= (1. - step.smoothing) as f32;
+                row[target as usize] -= weight * (1. - step.smoothing) as f32;
             }
         }
         Task::Ranking => {
             let pairs = crate::ranking::pairs(y, step.pair_seed)?;
-            count = pairs.len();
+            denominator = pairs.len() as f64;
             let scores = logits.to_vec();
             logits.fill(0.);
             for (high, low) in pairs {
@@ -259,11 +262,11 @@ fn loss_gradient(
         loss.is_finite(),
         "non-finite loss, check training labels and learning_rate"
     );
-    let scale = 1. / count as f32;
+    let scale = 1. / denominator as f32;
     for z in logits {
         *z *= scale;
     }
-    Ok(loss / count as f64)
+    Ok(loss / denominator)
 }
 
 pub(crate) struct Trainer {
@@ -304,6 +307,7 @@ impl Trainer {
         step: TrainingStep,
     ) -> Result<f64> {
         let n = batch.y.len();
+        let total = step.total_weight(&batch.y);
         let weights = &self.weights;
         // Avoid launching tiny jobs. Bound replicated gradients at 64 MiB,
         // independent of the configured thread count.
@@ -322,7 +326,7 @@ impl Trainer {
         if workers == 1 {
             let worker = &mut active[0];
             worker.forward(weights, &batch.x, n, 0, step);
-            worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, n, step)?;
+            worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, total, step)?;
             worker.backprop(weights, &batch.x, n);
         } else {
             let width = profile.inputs();
@@ -340,7 +344,7 @@ impl Trainer {
                     for worker in active.iter() {
                         scores.extend_from_slice(&worker.delta);
                     }
-                    active[0].loss = loss_gradient(profile, &batch.y, &mut scores, n, step)?;
+                    active[0].loss = loss_gradient(profile, &batch.y, &mut scores, total, step)?;
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         worker.delta.copy_from_slice(&scores[r.clone()]);
@@ -359,7 +363,7 @@ impl Trainer {
                             profile,
                             &batch.y[r.clone()],
                             &mut worker.delta,
-                            n,
+                            total,
                             step,
                         )?;
                         worker.backprop(weights, x, r.len());
@@ -393,7 +397,7 @@ impl AdamW {
         })
     }
 
-    pub fn step(&mut self, net: &mut Trainer, settings: Training, step: u64) -> Result<()> {
+    pub fn step(&mut self, net: &mut Trainer, settings: &Training, step: u64) -> Result<()> {
         ensure!(step > 0, "optimizer steps start at one");
         let lr = settings.next_learning_rate(step - 1);
         if let Some(limit) = settings.clip_norm {
@@ -469,7 +473,7 @@ pub(crate) fn gradient_check() -> Result<()> {
             let mut loss = |h| -> Result<f64> {
                 net.weights[i][j] = saved + h;
                 let mut scores = net.scorer().logits(&batch)?;
-                loss_gradient(&profile, &batch.y, &mut scores, 3, TrainingStep::default())
+                loss_gradient(&profile, &batch.y, &mut scores, 3., TrainingStep::default())
             };
             let finite_difference = (loss(0.001)? - loss(-0.001)?) / 0.002;
             net.weights[i][j] = saved;
@@ -495,14 +499,6 @@ mod tests {
     fn masked_residual_has_the_right_gradient_with_smoothed_labels() -> Result<()> {
         use crate::{Schema, config::Model, data::Scale};
         let scale = Scale { mean: 0., std: 1. };
-        let step = TrainingStep::new(
-            &Training {
-                dropout: 0.3,
-                label_smoothing: 0.15,
-                ..Default::default()
-            },
-            17,
-        );
         for task in [Task::Binary, Task::Multiclass] {
             let mut schema = Schema::new(task, "label", vec!["x".into()]);
             if task == Task::Multiclass {
@@ -519,6 +515,14 @@ mod tests {
                 },
             };
             let k = profile.schema.classes.unwrap_or(2);
+            let weights = [0.5, 2., 3.];
+            let settings = Training {
+                dropout: 0.3,
+                label_smoothing: 0.15,
+                class_weights: Some(weights[..k].to_vec()),
+                ..Default::default()
+            };
+            let step = TrainingStep::new(&settings, 17);
             let batch = Batch {
                 x: vec![1., 0., -0.4, 0., 0., 1.],
                 y: vec![0., 1., (k - 1) as f32],
@@ -543,10 +547,12 @@ mod tests {
                     let sum = logits.iter().map(|&z| f64::from(z).exp()).sum::<f64>();
                     for (i, &z) in logits.iter().enumerate() {
                         let mass = 0.15 / k as f64 + if i == target as usize { 0.85 } else { 0. };
-                        total -= mass * (f64::from(z).exp() / sum).ln();
+                        total -= f64::from(weights[target as usize])
+                            * mass
+                            * (f64::from(z).exp() / sum).ln();
                     }
                 }
-                total / 3.
+                total / f64::from(weights[0] + weights[1] + weights[k - 1])
             };
             assert!((loss(&mut net) - measured).abs() < 1e-6);
             for (i, tensor) in gradients.iter().enumerate() {
@@ -572,7 +578,7 @@ mod tests {
         let mut opt = AdamW::new(&net)?;
         opt.step(
             &mut net,
-            Training {
+            &Training {
                 clip_norm: Some(1.),
                 ..Default::default()
             },
@@ -603,7 +609,7 @@ mod tests {
             &profile,
             &labels,
             &mut gradients,
-            13,
+            13.,
             TrainingStep::default(),
         )?;
         for ((z, y), g) in scores.into_iter().zip(labels).zip(gradients) {
@@ -643,14 +649,13 @@ mod tests {
         }
         let mut serial = Trainer::new(&profile, 13, 1)?;
         let mut parallel = Trainer::new(&profile, 13, 4)?;
-        let step = TrainingStep::new(
-            &Training {
-                dropout: 0.25,
-                label_smoothing: 0.1,
-                ..Default::default()
-            },
-            16,
-        );
+        let settings = Training {
+            dropout: 0.25,
+            label_smoothing: 0.1,
+            class_weights: Some(vec![0.5, 1., 7.]),
+            ..Default::default()
+        };
+        let step = TrainingStep::new(&settings, 16);
         let loss = serial.backward(&profile, &batch, step)?;
         assert!((loss - parallel.backward(&profile, &batch, step)?).abs() < 1e-6);
         for (a, b) in serial.workers[0]
@@ -692,7 +697,8 @@ mod tests {
         let mut serial = Trainer::new(&profile, 17, 1)?;
         let mut parallel = Trainer::new(&profile, 17, 4)?;
         for update in [9, 10] {
-            let step = TrainingStep::new(&Training::default(), update);
+            let settings = Training::default();
+            let step = TrainingStep::new(&settings, update);
             let reference = serial.backward(&profile, &batch, step)?;
             let actual = parallel.backward(&profile, &batch, step)?;
             assert_eq!(parallel.workers.len(), 4);
@@ -717,7 +723,7 @@ mod tests {
         for i in 1..=10 {
             let x = i as f32;
             net.workers[0].gradients[0] = vec![x * 0.2 - 1., 0.5 - x * 0.001, 0.];
-            optimizer.step(&mut net, Training::default(), i)?;
+            optimizer.step(&mut net, &Training::default(), i)?;
         }
         // Same independent PyTorch reference as the optional backend test.
         for (tensor, reference) in [

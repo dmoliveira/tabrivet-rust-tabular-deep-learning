@@ -202,7 +202,7 @@ fn zero<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Training {
     /// Total passes over the training data before stopping.
@@ -221,6 +221,10 @@ pub struct Training {
     /// Mix this fraction of a uniform distribution into classification labels.
     #[serde(skip_serializing_if = "zero")]
     pub label_smoothing: f64,
+    /// Relative loss weights in class ID order. Each batch divides by the
+    /// sum of its true-label weights. Validation is always unweighted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub class_weights: Option<Vec<f32>>,
     /// Optional global gradient L2 norm cap, applied before AdamW.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clip_norm: Option<f64>,
@@ -253,6 +257,7 @@ impl Default for Training {
             weight_decay: 0.01,
             dropout: 0.,
             label_smoothing: 0.,
+            class_weights: None,
             clip_norm: None,
             warmup_steps: 0,
             cosine_steps: 0,
@@ -315,6 +320,14 @@ impl Training {
                 && (self.label_smoothing == 0. || schema.task.is_classification()),
             "label_smoothing must be in [0, 1) and requires a classifier"
         );
+        if let Some(weights) = &self.class_weights {
+            ensure!(
+                schema.task.is_classification()
+                    && weights.len() == schema.classes.unwrap_or(2)
+                    && weights.iter().all(|w| (1e-6..=1e6).contains(w)),
+                "class_weights requires a classifier and one weight in [1e-6, 1e6] per class ID"
+            );
+        }
         ensure!(
             self.clip_norm.is_none_or(|v| v.is_finite() && v > 0.),
             "clip_norm must be finite and positive"
@@ -514,6 +527,10 @@ features = ["x"]
             "dropout = -0.01",
             "dropout = 1.0",
             "label_smoothing = 1.0",
+            "class_weights = []",
+            "class_weights = [1.0, 0.0]",
+            "class_weights = [1.0, 2.0, 3.0]",
+            "class_weights = [nan, 1.0]",
             "clip_norm = 0.0",
             "clip_norm = inf",
             "min_learning_rate = 0.001",
@@ -522,9 +539,12 @@ features = ["x"]
             let invalid: Config = toml::from_str(&format!("{SAMPLE}\n[training]\n{field}"))?;
             assert!(invalid.validate().is_err(), "{field}");
         }
-        cfg.training.label_smoothing = 0.1;
+        cfg.training.class_weights = Some(vec![1., 4.]);
         cfg.validate()?;
         cfg.schema.task = Task::Regression;
+        assert!(cfg.validate().is_err());
+        cfg.training.class_weights = None;
+        cfg.training.label_smoothing = 0.1;
         assert!(cfg.validate().is_err());
         Ok(())
     }

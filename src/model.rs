@@ -91,6 +91,52 @@ fn initialize(profile: &Profile, seed: u64) -> impl Iterator<Item = (Vec<i64>, V
     })
 }
 
+#[cfg(all(test, feature = "train"))]
+#[test]
+fn weighting_smoothed_examples_matches_repeating_rows() -> Result<()> {
+    use crate::{
+        Schema, Task,
+        config::Training,
+        data::{Batch, Scale},
+    };
+    let scale = Scale { mean: 0., std: 1. };
+    for task in [Task::Binary, Task::Multiclass] {
+        let mut schema = Schema::new(task, "label", vec!["x".into()]);
+        schema.classes = (task == Task::Multiclass).then_some(3);
+        let weights = [1., 5., 2.][..schema.classes.unwrap_or(2)].to_vec();
+        let profile = Profile {
+            schema,
+            columns: vec![scale],
+            target: scale,
+            vocabularies: vec![],
+            model: Default::default(),
+        };
+        let mut original = Batch::default();
+        let mut expanded = Batch::default();
+        for (label, &count) in weights.iter().enumerate() {
+            let x = [label as f32 - 0.5];
+            original.append(&profile, &x, label as f32)?;
+            for _ in 0..count as usize {
+                expanded.append(&profile, &x, label as f32)?;
+            }
+        }
+        let loss = |batch: &Batch, class_weights| {
+            #[cfg(feature = "torch")]
+            let net = Trainer::new(&profile, 7, tch::Device::Cpu)?;
+            #[cfg(not(feature = "torch"))]
+            let mut net = Trainer::new(&profile, 7, 1)?;
+            let settings = Training {
+                class_weights,
+                label_smoothing: 0.1,
+                ..Default::default()
+            };
+            net.backward(&profile, batch, TrainingStep::new(&settings, 0))
+        };
+        assert!((loss(&original, Some(weights))? - loss(&expanded, None)?).abs() < 1e-6);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 #[test]
 #[ignore = "requires the pinned Lean toolchain"]
