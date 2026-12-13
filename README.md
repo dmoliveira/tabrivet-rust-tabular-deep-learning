@@ -128,8 +128,8 @@ for Apple MPS or compatible CUDA installations.
 
 ## What we measured
 
-The [Rust CPU replay](docs/scale.md) trained on ten million generated rows
-in 9.68 s with 20.03 MiB peak RSS on an Apple M5 Pro. The resumed model
+The [Rust CPU replay](docs/scale.md) trained on 100 million generated rows
+in 86.93 s with 20.34 MiB peak RSS on an Apple M5 Pro. The resumed model
 and checkpoint matched the uninterrupted digests at four threads.
 
 The [native Rust comparison](docs/latency.md#native-rust-and-xgboost)

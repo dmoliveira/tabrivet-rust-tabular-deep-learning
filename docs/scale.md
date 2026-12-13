@@ -10,26 +10,37 @@ and evaluating. More threads can slow small jobs down.
 cargo xtask replay --width 128 --threads 1
 cargo xtask replay --width 128 --threads 4
 cargo xtask replay --width 128 --threads 4 --rows 10000000
+cargo xtask replay --width 128 --threads 4 --rows 100000000
 ```
 
 Each command trains once continuously and once with a pause. Both the
 best model and the checkpoint matched their uninterrupted digests in each
-of these three trials. Different thread counts can round gradients differently.
+of these four trials. Different thread counts can round gradients differently.
 
 | Training rows | Threads | Wall time | Peak RSS | Validation RMSE |
 | ---: | ---: | ---: | ---: | ---: |
 | 1,000,000 | 1 | 2.63 s | 17.19 MiB | 2.73040 |
 | 1,000,000 | 4 | 1.51 s | 19.45 MiB | 2.73039 |
 | 10,000,000 | 4 | 9.68 s | 20.03 MiB | 1.82649 |
+| 100,000,000 | 4 | 86.93 s | 20.34 MiB | 1.14668 |
 
-One continuous process per setting, measured by macOS `/usr/bin/time -l`
-on an Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, release build. Each run
+One continuous process per setting on an Apple M5 Pro, macOS 26.4.1,
+Rust 1.100.1, release build. The first three runs used `/usr/bin/time -l`.
+For 100 million rows the Rust supervisor timed the child process and read
+peak RSS from `getrusage`. Both methods include startup, the full statistics
+scan, training, checkpoints, validation and model export. Each run
 used eight generated numeric columns, 8,192 validation rows, one residual
 block, seed 42, width 128, batch size 2,048 and eight batches per block.
 Compilation and fixture generation are excluded. See the [recorded
 digests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-replay.csv).
 These observations cover a local numeric workload. They do not predict
 throughput on other machines, wide categorical tables or accelerators.
+
+The 100-million-row replay stopped at update 24,413, after 49,997,824
+rows. The next process verified the data and trained on the remaining
+50,002,176 rows. Both paths finished at update 48,829. The pause and
+resume processes took 59.34 s and 41.09 s respectively. Budget at least
+3.2 GB of free space for the generated training CSV.
 
 Native training splits batches into contiguous shards with at least 64
 rows per worker when parallel. Large ranking queries share one loss
