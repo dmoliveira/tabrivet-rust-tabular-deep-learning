@@ -36,7 +36,7 @@ pub(crate) fn atomic<T>(
     Ok(result)
 }
 
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 pub(crate) fn backup(latest: &Path, previous: &Path) -> Result<()> {
     atomic(previous, true, |file| {
         std::io::copy(&mut File::open(latest)?, file)?;

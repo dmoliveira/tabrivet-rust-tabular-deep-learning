@@ -7,19 +7,22 @@ use crate::{
     metrics::Metrics,
     model,
 };
-#[cfg(feature = "torch")]
-use crate::{model::AdamW, storage};
+#[cfg(feature = "train")]
+use crate::{
+    model::{AdamW, Tensor},
+    storage,
+};
 use anyhow::{Context, Result, ensure};
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 use safetensors::tensor::{self, TensorView};
 use safetensors::{Dtype, SafeTensors};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 use std::{collections::HashMap, io::Write};
 use std::{fs::File, io::Read, path::Path};
 #[cfg(feature = "torch")]
-use tch::{Device, Kind, Tensor};
+use tch::{Device, Kind};
 
 const VERSION: u32 = 1;
 const MAX_BYTES: u64 = 40 * 1024 * 1024;
@@ -52,7 +55,7 @@ impl Progress {
     }
 
     fn validate(&self, profile: &Profile) -> Result<()> {
-        self.settings.validate(&profile.schema, profile.model)?;
+        profile.validate_training(self.settings)?;
         ensure!(
             self.device != Backend::Auto
                 && (1..=1_000_000).contains(&self.epoch_limit)
@@ -69,11 +72,7 @@ impl Progress {
         let consumed = self.cursor.consumed as u64;
         let start = self.cursor.block_start;
         ensure!(
-            start <= rows
-                && consumed <= rows - start
-                && consumed < block
-                && consumed.is_multiple_of(size)
-                && (start == rows || start.is_multiple_of(block)),
+            start <= rows && consumed <= rows - start && consumed < block,
             "invalid checkpoint cursor"
         );
         let position = self.rows_in_epoch();
@@ -81,11 +80,35 @@ impl Progress {
             (position == 0) == (self.cursor.offset == 0) && position < rows,
             "invalid checkpoint offset"
         );
-        let done = rows
-            .div_ceil(size)
-            .checked_mul(self.completed_epochs as u64)
-            .and_then(|n| n.checked_add(position / size));
-        ensure!(done == Some(self.updates), "checkpoint counters disagree");
+        if profile.schema.task == Task::Ranking {
+            let groups = self.inputs.train.groups.context("missing query count")?;
+            let done = groups
+                .checked_mul(self.completed_epochs.into())
+                .and_then(|n| self.updates.checked_sub(n))
+                .context("invalid ranking update count")?;
+            ensure!(
+                done < groups && groups <= rows / 2,
+                "invalid ranking group count"
+            );
+            let local = done % self.settings.shuffle_batches as u64;
+            let fits = |n: u64, r: u64| n * 2 <= r && r <= n.saturating_mul(size);
+            ensure!(
+                fits(local, consumed)
+                    && fits(done - local, start)
+                    && fits(groups - done, rows - position),
+                "invalid ranking group cursor"
+            );
+        } else {
+            ensure!(
+                consumed.is_multiple_of(size) && start.is_multiple_of(block),
+                "invalid checkpoint cursor"
+            );
+            let done = rows
+                .div_ceil(size)
+                .checked_mul(self.completed_epochs as u64)
+                .and_then(|n| n.checked_add(position / size));
+            ensure!(done == Some(self.updates), "checkpoint counters disagree");
+        }
         ensure!(
             self.best.is_some() == (self.completed_epochs > 0)
                 && self.last.is_some() == self.best.is_some(),
@@ -105,8 +128,15 @@ impl Progress {
                 "invalid validation metric"
             );
             ensure!(
-                matches!(metric, Metrics::Regression { .. })
-                    == (profile.schema.task == Task::Regression),
+                match metric {
+                    Metrics::Regression { .. } => profile.schema.task == Task::Regression,
+                    Metrics::Quantile { quantile, .. } =>
+                        profile.schema.quantile == Some(*quantile),
+                    Metrics::Classification { .. } => profile.schema.task.is_classification(),
+                    Metrics::Ranking { groups, .. } =>
+                        profile.schema.task == Task::Ranking
+                            && Some(*groups) == self.inputs.validation.groups,
+                },
                 "metrics incompatible with task"
             );
         }
@@ -123,7 +153,7 @@ pub struct Header {
 }
 
 impl Header {
-    #[cfg(feature = "torch")]
+    #[cfg(feature = "train")]
     pub(crate) fn new(profile: Profile, progress: Option<Progress>) -> Self {
         Self {
             version: VERSION,
@@ -157,7 +187,7 @@ impl Header {
     }
 }
 
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 pub(crate) struct Loaded {
     pub header: Header,
     pub weights: Vec<Tensor>,
@@ -188,7 +218,7 @@ fn digest_tensor(hash: &mut Sha256, name: &str, raw: &[u8]) -> Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 pub(crate) fn save(
     path: &Path,
     header: &Header,
@@ -216,13 +246,19 @@ pub(crate) fn save(
         ensure!(layout.len() == group.len(), "incomplete tensor group");
         for ((key, shape), value) in layout.iter().zip(group) {
             let name = format!("{prefix}.{key}");
-            ensure!(
-                value.kind() == Kind::Float && &value.size() == shape,
-                "invalid shape for {name}"
-            );
-            let cpu = value.f_detach()?.f_to_device(Device::Cpu)?.f_contiguous()?;
-            let mut raw = vec![0; cpu.numel() * 4];
-            cpu.f_copy_data_u8(&mut raw, cpu.numel())?;
+            #[cfg(feature = "torch")]
+            let raw = {
+                ensure!(
+                    value.kind() == Kind::Float && &value.size() == shape,
+                    "invalid shape for {name}"
+                );
+                let cpu = value.f_detach()?.f_to_device(Device::Cpu)?.f_contiguous()?;
+                let mut raw = vec![0; cpu.numel() * 4];
+                cpu.f_copy_data_u8(&mut raw, cpu.numel())?;
+                raw
+            };
+            #[cfg(not(feature = "torch"))]
+            let raw: Vec<u8> = value.iter().flat_map(|v| v.to_le_bytes()).collect();
             digest_tensor(&mut hash, &name, &raw)?;
             owned.push((
                 name,
@@ -243,6 +279,10 @@ pub(crate) fn save(
         ("sha256".to_owned(), hex::encode(hash.finalize())),
     ]);
     let bytes = tensor::serialize(views, Some(info))?;
+    ensure!(
+        u64::from_le_bytes(bytes[..8].try_into()?) <= MAX_HEADER,
+        "SafeTensors header too large, reduce vocabulary or column names"
+    );
     ensure!(
         bytes.len() as u64 <= MAX_BYTES,
         "artifact exceeds local size limit"
@@ -335,7 +375,22 @@ fn make_tensors(profile: &Profile, group: &[&[u8]]) -> Result<Vec<Tensor>> {
         .collect()
 }
 
-#[cfg(feature = "torch")]
+#[cfg(all(feature = "train", not(feature = "torch")))]
+fn make_tensors(_: &Profile, group: &[&[u8]]) -> Result<Vec<Tensor>> {
+    Ok(group
+        .iter()
+        .map(|buf| {
+            buf.as_chunks::<4>()
+                .0
+                .iter()
+                .copied()
+                .map(f32::from_le_bytes)
+                .collect()
+        })
+        .collect())
+}
+
+#[cfg(feature = "train")]
 pub(crate) fn load(path: &Path) -> Result<Loaded> {
     with_verified(path, |state| {
         let Verified { header, groups, .. } = state;
@@ -395,17 +450,13 @@ mod tests {
             mean: 2.5,
             std: 1.3,
         };
-        let schema = Schema {
-            task: Task::Regression,
-            target: "y".into(),
-            features: vec!["x".into()],
-            classes: None,
-        };
+        let schema = Schema::new(Task::Regression, "y", vec!["x".into()]);
         let profile = Profile {
             schema,
             model: Model::default(),
             columns: vec![s],
             target: s,
+            vocabularies: vec![],
         };
         let net = Network::new(&profile, 10, Device::Cpu)?;
         let header = Header::new(profile, None);

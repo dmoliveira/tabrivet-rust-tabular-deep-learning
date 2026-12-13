@@ -1,0 +1,470 @@
+//! Safe Rust reverse-mode differentiation for the fixed residual architecture.
+//! Matrices are row-major. ndarray uses the Rust matrixmultiply kernel (no BLAS).
+use super::{Network, Pool, initialize, pool, shard};
+use crate::{
+    config::{Task, Training},
+    data::{Batch, Profile},
+};
+use anyhow::{Result, ensure};
+use ndarray::{ArrayView2, ArrayViewMut2, linalg::general_mat_mul};
+use rayon::prelude::*;
+
+pub(crate) type Tensor = Vec<f32>;
+
+fn matrix(values: &[f32], rows: usize) -> ArrayView2<'_, f32> {
+    ArrayView2::from_shape((rows, values.len() / rows), values).expect("validated matrix")
+}
+
+fn matrix_mut(values: &mut [f32], rows: usize) -> ArrayViewMut2<'_, f32> {
+    ArrayViewMut2::from_shape((rows, values.len() / rows), values).expect("validated matrix")
+}
+
+fn zeros(weights: &[Tensor]) -> Vec<Tensor> {
+    weights.iter().map(|t| vec![0.; t.len()]).collect()
+}
+
+#[derive(Default)]
+struct Activation {
+    values: Tensor,
+    derivative: Tensor,
+}
+
+/// Each shard owns its gradient and reuses its activation tape across updates.
+struct Worker {
+    layers: Vec<Activation>,
+    delta: Tensor,
+    incoming: Tensor,
+    gradients: Vec<Tensor>,
+    loss: f64,
+}
+
+impl Worker {
+    fn new(weights: &[Tensor]) -> Self {
+        Self {
+            layers: (1..weights.len() / 2)
+                .map(|_| Activation::default())
+                .collect(),
+            delta: vec![],
+            incoming: vec![],
+            gradients: zeros(weights),
+            loss: 0.,
+        }
+    }
+
+    fn forward(&mut self, weights: &[Tensor], x: &[f32], n: usize) {
+        for (i, [w, bias]) in weights.as_chunks::<2>().0.iter().enumerate() {
+            let (previous, rest) = self.layers.split_at_mut(i);
+            let input = previous.last().map_or(x, |a| a.values.as_slice());
+            let width = bias.len();
+            let output = match rest.first_mut() {
+                Some(layer) => &mut layer.values,
+                None => &mut self.delta,
+            };
+            output.resize(n * width, 0.);
+            general_mat_mul(
+                1.,
+                &matrix(input, n),
+                &matrix(w, width).t(),
+                0.,
+                &mut matrix_mut(output, n),
+            );
+            for row in output.chunks_exact_mut(width) {
+                for (v, b) in row.iter_mut().zip(bias) {
+                    *v += b;
+                }
+            }
+            if let Some(layer) = rest.first_mut() {
+                layer.derivative.resize(n * width, 0.);
+                for (v, d) in layer.values.iter_mut().zip(&mut layer.derivative) {
+                    let s = 1. / (1. + (-*v).exp());
+                    *v *= s;
+                    *d = s + *v * (1. - s);
+                }
+                if i > 0 {
+                    for (v, &skip) in layer.values.iter_mut().zip(input) {
+                        *v += skip;
+                    }
+                }
+            }
+        }
+    }
+
+    fn backward(
+        &mut self,
+        weights: &[Tensor],
+        profile: &Profile,
+        x: &[f32],
+        y: &[f32],
+        total: usize,
+    ) -> Result<()> {
+        let n = y.len();
+        self.forward(weights, x, n);
+        self.loss = loss_gradient(profile, y, &mut self.delta, total)?;
+        for (i, [w, bias]) in weights.as_chunks::<2>().0.iter().enumerate().rev() {
+            let width = bias.len();
+            let input = if i == 0 {
+                x
+            } else {
+                &self.layers[i - 1].values
+            };
+            let residual = i < self.layers.len();
+            if residual {
+                self.delta.resize(n * width, 0.);
+                for ((dz, &dh), &d) in self
+                    .delta
+                    .iter_mut()
+                    .zip(&self.incoming)
+                    .zip(&self.layers[i].derivative)
+                {
+                    *dz = dh * d;
+                }
+            }
+            let [dw, db] = &mut self.gradients.as_chunks_mut::<2>().0[i];
+            let dz = matrix(&self.delta, n);
+            general_mat_mul(
+                1.,
+                &dz.t(),
+                &matrix(input, n),
+                0.,
+                &mut matrix_mut(dw, width),
+            );
+            db.fill(0.);
+            for row in self.delta.chunks_exact(width) {
+                for (g, dy) in db.iter_mut().zip(row) {
+                    *g += dy;
+                }
+            }
+            if i > 0 {
+                // A residual connection contributes the incoming derivative
+                // unchanged. GEMM's beta adds it without a separate copy.
+                self.incoming.resize(input.len(), 0.);
+                general_mat_mul(
+                    1.,
+                    &dz,
+                    &matrix(w, width),
+                    f32::from(residual),
+                    &mut matrix_mut(&mut self.incoming, n),
+                );
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Replace logits with d(loss)/d(logit). Shards share one global denominator,
+/// so the final short shard has the same per-row weight as the others.
+fn loss_gradient(profile: &Profile, y: &[f32], logits: &mut [f32], total: usize) -> Result<f64> {
+    ensure!(
+        logits.iter().all(|x| x.is_finite()),
+        "non-finite logits, reduce learning_rate"
+    );
+    let mut loss = 0.;
+    let mut count = total;
+    match profile.schema.task {
+        Task::Regression | Task::Quantile => {
+            for (z, &target) in logits.iter_mut().zip(y) {
+                let error = f64::from(*z) - f64::from(profile.target.normalize(target));
+                if let Some(q) = profile.schema.quantile {
+                    let slope = if error > 0. {
+                        1. - q
+                    } else if error < 0. {
+                        -q
+                    } else {
+                        0.
+                    };
+                    loss += error * slope;
+                    *z = slope as f32;
+                } else {
+                    loss += error * error;
+                    *z = (2. * error) as f32;
+                }
+            }
+        }
+        Task::Binary => {
+            for (z, &target) in logits.iter_mut().zip(y) {
+                let x = f64::from(*z);
+                loss += x.max(0.) - x * f64::from(target) + (-x.abs()).exp().ln_1p();
+                *z = 1. / (1. + (-*z).exp()) - target;
+            }
+        }
+        Task::Multiclass => {
+            for (row, &target) in logits.chunks_exact_mut(profile.schema.outputs()).zip(y) {
+                let max = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                loss += f64::from(max) - f64::from(row[target as usize]);
+                let mut sum = 0.;
+                for z in row.iter_mut() {
+                    *z = (*z - max).exp();
+                    sum += *z;
+                }
+                loss += f64::from(sum).ln();
+                for z in row.iter_mut() {
+                    *z /= sum;
+                }
+                row[target as usize] -= 1.;
+            }
+        }
+        Task::Ranking => {
+            let pairs = crate::ranking::pairs(y)?;
+            count = pairs.len();
+            let scores = logits.to_vec();
+            logits.fill(0.);
+            for (high, low) in pairs {
+                let diff = f64::from(scores[low]) - f64::from(scores[high]);
+                loss += diff.max(0.) + (-diff.abs()).exp().ln_1p();
+                let g = (1. / (1. + (-diff).exp())) as f32;
+                logits[high] -= g;
+                logits[low] += g;
+            }
+        }
+    }
+    ensure!(
+        loss.is_finite(),
+        "non-finite loss, check training labels and learning_rate"
+    );
+    let scale = 1. / count as f32;
+    for z in logits {
+        *z *= scale;
+    }
+    Ok(loss / count as f64)
+}
+
+pub(crate) struct Trainer {
+    pub weights: Vec<Tensor>,
+    workers: Vec<Worker>,
+    pool: Pool,
+}
+
+impl Trainer {
+    pub fn new(profile: &Profile, seed: u64, threads: usize) -> Result<Self> {
+        profile.validate()?;
+        let weights = initialize(profile, seed)
+            .map(|(_, values)| values)
+            .collect();
+        Self::load(weights, threads)
+    }
+
+    pub fn load(weights: Vec<Tensor>, threads: usize) -> Result<Self> {
+        Ok(Self {
+            weights,
+            workers: vec![],
+            pool: pool(threads)?,
+        })
+    }
+
+    pub fn scorer(&self) -> Network {
+        Network::from_weights(&self.weights, self.pool.clone())
+    }
+
+    pub fn snapshot(&self) -> Result<Vec<Tensor>> {
+        Ok(self.weights.clone())
+    }
+
+    pub fn backward(&mut self, profile: &Profile, batch: &Batch) -> Result<f64> {
+        let n = batch.y.len();
+        let weights = &self.weights;
+        // Avoid launching tiny jobs. Bound replicated gradients at 64 MiB,
+        // independent of the configured thread count. Never split a query.
+        let parameters: usize = weights.iter().map(Vec::len).sum();
+        let workers = if profile.schema.group.is_some() {
+            1
+        } else {
+            self.pool
+                .as_ref()
+                .map_or(1, |p| p.current_num_threads())
+                .min(n / 64)
+                .min((64 << 20) / (4 * parameters))
+                .max(1)
+        };
+        while self.workers.len() < workers {
+            self.workers.push(Worker::new(weights));
+        }
+        let active = &mut self.workers[..workers];
+        if workers == 1 {
+            active[0].backward(weights, profile, &batch.x, &batch.y, n)?;
+        } else {
+            let width = profile.inputs();
+            self.pool.as_ref().expect("parallel budget").install(|| {
+                active
+                    .par_iter_mut()
+                    .enumerate()
+                    .try_for_each(|(i, worker)| {
+                        let slice = shard(n, workers, i);
+                        worker.backward(
+                            weights,
+                            profile,
+                            &batch.x[slice.start * width..slice.end * width],
+                            &batch.y[slice],
+                            n,
+                        )
+                    })
+            })?;
+            // Fixed merge order: scheduling cannot change a resumed run.
+            let (first, rest) = active.split_first_mut().expect("one or more workers");
+            for worker in rest {
+                for (sum, part) in first.gradients.iter_mut().zip(&worker.gradients) {
+                    for (a, b) in sum.iter_mut().zip(part) {
+                        *a += b;
+                    }
+                }
+            }
+        }
+        Ok(active.iter().map(|w| w.loss).sum())
+    }
+}
+
+pub(crate) struct AdamW {
+    pub first: Vec<Tensor>,
+    pub second: Vec<Tensor>,
+}
+
+impl AdamW {
+    pub fn new(net: &Trainer) -> Result<Self> {
+        Ok(Self {
+            first: zeros(&net.weights),
+            second: zeros(&net.weights),
+        })
+    }
+
+    pub fn step(&mut self, net: &mut Trainer, settings: Training, step: u64) -> Result<()> {
+        ensure!(step > 0, "optimizer steps start at one");
+        let lr = settings.learning_rate;
+        let step_size = (lr / (1. - 0.9f64.powf(step as f64))) as f32;
+        let correction = (1. - 0.999f64.powf(step as f64)).sqrt() as f32;
+        let decay = (1. - lr * settings.weight_decay) as f32;
+        for (((w, g), m), v) in net
+            .weights
+            .iter_mut()
+            .zip(&net.workers[0].gradients)
+            .zip(&mut self.first)
+            .zip(&mut self.second)
+        {
+            for (((weight, &grad), mean), variance) in w.iter_mut().zip(g).zip(m).zip(v.iter_mut())
+            {
+                *mean += 0.1 * (grad - *mean);
+                *variance = 0.999 * *variance + 0.001 * grad * grad;
+                *weight =
+                    *weight * decay - step_size * (*mean / (variance.sqrt() / correction + 1e-8));
+            }
+            ensure!(
+                v.iter().all(|x| x.is_finite()) && w.iter().all(|x| x.is_finite()),
+                "non-finite update; check feature scale and learning_rate"
+            );
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn gradient_check() -> Result<()> {
+    use crate::{
+        config::{Model, Schema},
+        data::Scale,
+    };
+    let scale = Scale { mean: 0., std: 1. };
+    let profile = Profile {
+        schema: Schema::new(Task::Regression, "y", vec!["x".into()]),
+        columns: vec![scale],
+        target: scale,
+        vocabularies: vec![],
+        model: Model {
+            width: 3,
+            blocks: 1,
+        },
+    };
+    let batch = Batch {
+        x: vec![-1., 0., 0., 1., 1., 0.],
+        y: vec![0., 0.25, 1.],
+        ..Default::default()
+    };
+    let mut net = Trainer::new(&profile, 42, 1)?;
+    net.backward(&profile, &batch)?;
+    let gradients = net.workers[0].gradients.clone();
+    for (i, g) in gradients.iter().enumerate() {
+        for (j, &analytic) in g.iter().enumerate() {
+            let saved = net.weights[i][j];
+            let mut loss = |h| -> Result<f64> {
+                net.weights[i][j] = saved + h;
+                let mut scores = net.scorer().logits(&batch)?;
+                loss_gradient(&profile, &batch.y, &mut scores, 3)
+            };
+            let finite_difference = (loss(0.001)? - loss(-0.001)?) / 0.002;
+            net.weights[i][j] = saved;
+            ensure!(
+                (finite_difference - f64::from(analytic)).abs() < 0.001,
+                "gradient self-check failed"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn residual_gradients_match_finite_differences() -> Result<()> {
+        gradient_check()
+    }
+
+    #[test]
+    fn uneven_parallel_shards_match_the_single_batch_gradient() -> Result<()> {
+        use crate::{
+            config::{Model, Schema},
+            data::Scale,
+        };
+        let scale = Scale { mean: 0., std: 1. };
+        let profile = Profile {
+            schema: Schema {
+                classes: Some(3),
+                ..Schema::new(Task::Multiclass, "label", vec!["x".into()])
+            },
+            columns: vec![scale],
+            target: scale,
+            vocabularies: vec![],
+            model: Model {
+                width: 13,
+                blocks: 2,
+            },
+        };
+        let mut batch = Batch::default();
+        for i in 0..257 {
+            batch.append(&profile, &[(i as f32).sin()], (i % 3) as f32)?;
+        }
+        let mut serial = Trainer::new(&profile, 13, 1)?;
+        let mut parallel = Trainer::new(&profile, 13, 4)?;
+        let loss = serial.backward(&profile, &batch)?;
+        assert!((loss - parallel.backward(&profile, &batch)?).abs() < 1e-6);
+        for (a, b) in serial.workers[0]
+            .gradients
+            .iter()
+            .flatten()
+            .zip(parallel.workers[0].gradients.iter().flatten())
+        {
+            assert!((a - b).abs() < 1e-6);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn native_adamw_matches_reference_after_ten_updates() -> Result<()> {
+        let mut net = Trainer::load(vec![vec![0.25, -0.5, 4.]], 1)?;
+        net.workers.push(Worker::new(&net.weights));
+        let mut optimizer = AdamW::new(&net)?;
+        for i in 1..=10 {
+            let x = i as f32;
+            net.workers[0].gradients[0] = vec![x * 0.2 - 1., 0.5 - x * 0.001, 0.];
+            optimizer.step(&mut net, Training::default(), i)?;
+        }
+        // Same independent PyTorch reference as the optional backend test.
+        for (tensor, reference) in [
+            (&net.weights[0], [0.263591945, -0.529826224, 3.998800755]),
+            (&optimizer.first[0], [0.176299632, 0.321522683, 0.]),
+            (&optimizer.second[0], [0.003388038, 0.002434329, 0.]),
+        ] {
+            for (&value, expected) in tensor.iter().zip(reference) {
+                assert!((f64::from(value) - expected).abs() < 1e-6);
+            }
+        }
+        Ok(())
+    }
+}

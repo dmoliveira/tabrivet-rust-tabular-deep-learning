@@ -1,4 +1,4 @@
-//! Versioned TOML experiment definitions. Unknown fields are errors.
+//! Versioned YAML and TOML experiments. Unknown fields are errors.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -10,8 +10,8 @@ use crate::device::Backend;
 
 pub const FORMAT: u32 = 1;
 pub const MAX_FEATURES: usize = 1024;
-const MAX_PARAMETERS: usize = 2_000_000;
-const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MAX_PARAMETERS: usize = 2_000_000;
+pub(crate) const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
@@ -19,10 +19,20 @@ const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
 pub enum Task {
     /// A finite continuous value in the input table's units.
     Regression,
+    /// A conditional quantile of a continuous target, trained with pinball loss.
+    Quantile,
     /// Class zero or one, represented by one output logit.
     Binary,
     /// Contiguous label IDs from zero to the declared class count minus one.
     Multiclass,
+    /// Pairwise relevance within a query, selected by macro NDCG@10.
+    Ranking,
+}
+
+impl Task {
+    pub fn is_classification(self) -> bool {
+        matches!(self, Self::Binary | Self::Multiclass)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,12 +40,40 @@ pub enum Task {
 pub struct Schema {
     pub task: Task,
     pub target: String,
+    #[serde(default)]
     pub features: Vec<String>,
     /// Required only for contiguous, zero-based multiclass targets.
     pub classes: Option<usize>,
+    /// Text columns whose vocabularies are fitted on the training split only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub categorical: Vec<String>,
+    /// Pool categories seen fewer times than this threshold (default 1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_frequency: Option<u32>,
+    /// Sorted query identifier. Never fed into the model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// Probability in (0,1), required only for quantile regression.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quantile: Option<f64>,
 }
 
 impl Schema {
+    /// Start with named numeric columns. Add categorical columns or task options
+    /// before passing this schema to [`Config::new`].
+    pub fn new(task: Task, target: impl Into<String>, features: Vec<String>) -> Self {
+        Self {
+            task,
+            target: target.into(),
+            features,
+            classes: None,
+            categorical: Vec::new(),
+            min_frequency: None,
+            group: None,
+            quantile: None,
+        }
+    }
+
     /// Raw neural output width. A binary output expands to two probabilities.
     pub fn outputs(&self) -> usize {
         self.classes.unwrap_or(1)
@@ -53,11 +91,33 @@ impl Schema {
             ),
         }
         ensure!(
-            (1..=MAX_FEATURES).contains(&self.features.len()),
+            (self.task == Task::Ranking) == self.group.is_some(),
+            "group is required only for ranking"
+        );
+        ensure!(
+            match (self.task, self.quantile) {
+                (Task::Quantile, Some(q)) => q > 0. && q < 1.,
+                (Task::Quantile, None) | (_, Some(_)) => false,
+                _ => true,
+            },
+            "quantile requires a probability in (0, 1) and task = quantile"
+        );
+        if let Some(n) = self.min_frequency {
+            ensure!(
+                n > 0 && !self.categorical.is_empty(),
+                "min_frequency needs categorical features and a positive count"
+            );
+        }
+        ensure!(
+            (1..=MAX_FEATURES).contains(&(self.features.len() + self.categorical.len())),
             "provide 1 to {MAX_FEATURES} feature names"
         );
         let mut seen = HashSet::new();
-        for name in std::iter::once(&self.target).chain(&self.features) {
+        for name in std::iter::once(&self.target)
+            .chain(&self.group)
+            .chain(&self.features)
+            .chain(&self.categorical)
+        {
             ensure!(
                 !name.is_empty()
                     && name.len() <= 256
@@ -105,10 +165,12 @@ impl Model {
             (1..=1024).contains(&w) && self.blocks <= 8,
             "model width must be 1..1024 and blocks 0..8"
         );
-        // Each numeric column has a value channel and a missingness indicator.
-        let params = (2 * schema.features.len() + 1) * w
-            + self.blocks * (w + 1) * w
-            + (w + 1) * schema.outputs();
+        self.validate_inputs(schema, 2 * schema.features.len())
+    }
+
+    pub(crate) fn validate_inputs(&self, schema: &Schema, inputs: usize) -> Result<()> {
+        let w = self.width;
+        let params = (inputs + 1) * w + self.blocks * (w + 1) * w + (w + 1) * schema.outputs();
         ensure!(
             params <= MAX_PARAMETERS,
             "model exceeds the {MAX_PARAMETERS} parameter limit, reduce width or blocks"
@@ -138,7 +200,7 @@ impl Model {
 pub struct Training {
     /// Total passes over the training data before stopping.
     pub epochs: u32,
-    /// Rows per optimizer update, except the final partial batch.
+    /// Rows per update, or the maximum size of one ranking query.
     pub batch_size: usize,
     /// Number of batches to shuffle together per in-memory block.
     pub shuffle_batches: usize,
@@ -150,7 +212,7 @@ pub struct Training {
     /// Updates between mid-epoch checkpoints. Zero keeps epoch and pause saves.
     pub checkpoint_steps: u64,
     pub device: Backend,
-    /// Process-wide LibTorch intra-operation CPU thread count.
+    /// CPU compute budget for this run (process-wide with the torch feature).
     pub threads: usize,
 }
 
@@ -192,10 +254,11 @@ impl Training {
             (0.0..=1.0).contains(&self.weight_decay),
             "weight_decay must be in [0, 1]"
         );
-        let bytes = self.batch_size as u64
-            * self.shuffle_batches as u64
-            * (2 * schema.features.len() as u64 + 3)
-            * 4;
+        self.validate_shuffle(2 * schema.features.len())
+    }
+
+    pub(crate) fn validate_shuffle(&self, inputs: usize) -> Result<()> {
+        let bytes = self.batch_size as u64 * self.shuffle_batches as u64 * (inputs as u64 + 3) * 4;
         ensure!(
             bytes <= MAX_BATCH_BYTES as u64,
             "shuffle buffer exceeds 64 MiB, reduce batch_size or shuffle_batches"
@@ -217,11 +280,29 @@ pub struct Config {
 }
 
 impl Config {
+    /// Build an experiment in Rust using the same defaults as a minimal YAML file.
+    pub fn new(schema: Schema, train: impl Into<PathBuf>, validation: impl Into<PathBuf>) -> Self {
+        Self {
+            version: FORMAT,
+            schema,
+            data: Data {
+                train: train.into(),
+                validation: validation.into(),
+            },
+            model: Model::default(),
+            training: Training::default(),
+        }
+    }
+
     /// Save an editable template without overwriting any existing file.
     pub fn write_new(&self, path: &Path) -> Result<()> {
         use std::io::Write;
         self.validate()?;
-        let content = toml::to_string_pretty(self)?;
+        let content = if yaml(path) {
+            serde_saphyr::to_string(self)?
+        } else {
+            toml::to_string_pretty(self)?
+        };
         crate::storage::atomic(path, false, |f| Ok(f.write_all(content.as_bytes())?))
     }
 
@@ -240,8 +321,13 @@ impl Config {
             .take(LIMIT + 1)
             .read_to_string(&mut content)?;
         ensure!(content.len() as u64 <= LIMIT, "config exceeds 1 MiB");
-        let mut config: Self = toml::from_str(&content)
-            .with_context(|| format!("invalid TOML in {}", path.display()))?;
+        let mut config: Self = if yaml(&path) {
+            serde_saphyr::from_str(&content)
+                .with_context(|| format!("invalid YAML in {}", path.display()))?
+        } else {
+            toml::from_str(&content)
+                .with_context(|| format!("invalid TOML in {}", path.display()))?
+        };
         config.validate()?;
         let base = path.parent().context("expected a config file")?;
         for input in [&mut config.data.train, &mut config.data.validation] {
@@ -271,6 +357,12 @@ impl Config {
         );
         self.training.validate(&self.schema, self.model)
     }
+}
+
+fn yaml(path: &Path) -> bool {
+    path.extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("yaml") || ext.eq_ignore_ascii_case("yml"))
 }
 
 #[cfg(test)]

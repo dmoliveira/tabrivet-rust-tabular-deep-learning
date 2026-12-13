@@ -1,0 +1,10 @@
+visit,reader,title,topic,format,relevance
+13,Ada,After Noon,fiction,print,0
+13,Ada,The Atom,science,print,3
+13,Ada,Canvas,art,audio,1
+14,Kai,Canvas,art,audio,3
+14,Kai,The Atom,science,print,0
+14,Kai,After Noon,fiction,print,1
+15,Mei,The Atom,science,print,1
+15,Mei,Canvas,art,audio,0
+15,Mei,After Noon,fiction,print,2

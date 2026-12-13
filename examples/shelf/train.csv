@@ -1,0 +1,41 @@
+visit,reader,title,topic,format,relevance
+01,Ada,Orbits,science,print,3
+01,Ada,Mosaic,art,audio,1
+01,Ada,A New Leaf,fiction,print,0
+02,Kai,Orbits,science,print,0
+02,Kai,Mosaic,art,audio,3
+02,Kai,A New Leaf,fiction,print,1
+02,Kai,North Shore,art,print,2
+03,Mei,Moons,science,audio,1
+03,Mei,Nightingale,fiction,audio,3
+03,Mei,North Shore,art,print,0
+04,Ada,First Light,science,audio,2
+04,Ada,North Shore,art,print,1
+04,Ada,Nightingale,fiction,audio,0
+04,Ada,Small Stars,science,print,3
+05,Kai,First Light,science,audio,0
+05,Kai,A Blue Hill,art,print,2
+05,Kai,Paper Boats,fiction,print,1
+06,Mei,Paper Boats,fiction,print,2
+06,Mei,Small Stars,science,print,1
+06,Mei,A Blue Hill,art,print,0
+06,Mei,Bonfire,fiction,audio,3
+07,Ada,Pigment,art,print,1
+07,Ada,Moons,science,audio,2
+07,Ada,Bonfire,fiction,audio,0
+08,Kai,Pigment,art,print,2
+08,Kai,Moons,science,audio,0
+08,Kai,Bonfire,fiction,audio,1
+08,Kai,Lines,art,audio,3
+09,Mei,Lines,art,audio,0
+09,Mei,Orbits,science,print,1
+09,Mei,A New Leaf,fiction,print,2
+10,Ada,Folds,art,braille,1
+10,Ada,Ice Caps,science,print,3
+10,Ada,Paper Boats,fiction,print,0
+11,Kai,Ice Caps,science,print,0
+11,Kai,A Quiet Day,fiction,audio,1
+11,Kai,Shapes,art,audio,3
+12,Mei,Mosaic,art,audio,0
+12,Mei,First Light,science,audio,1
+12,Mei,A Quiet Day,fiction,audio,3

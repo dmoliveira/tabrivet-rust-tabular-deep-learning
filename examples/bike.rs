@@ -110,12 +110,7 @@ fn main() -> Result<()> {
                 train: "train.csv".into(),
                 validation: "validation.csv".into(),
             },
-            schema: Schema {
-                task: Task::Regression,
-                target: "cnt".into(),
-                features: features.clone(),
-                classes: None,
-            },
+            schema: Schema::new(Task::Regression, "cnt", features.clone()),
             model: Model {
                 width: 64,
                 blocks: 1,

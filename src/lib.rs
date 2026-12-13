@@ -1,4 +1,4 @@
-//! Train, resume and evaluate tabular neural networks using Rust and LibTorch.
+//! Train, resume and evaluate tabular neural networks in Rust.
 //!
 //! # Start a run and recover its best model
 //!
@@ -7,9 +7,9 @@
 //! with the model, optimizer state, validation history and input hashes.
 //!
 //! ```no_run
-//! # #[cfg(not(feature = "torch"))]
+//! # #[cfg(not(feature = "train"))]
 //! # fn main() {}
-//! # #[cfg(feature = "torch")]
+//! # #[cfg(feature = "train")]
 //! fn main() -> anyhow::Result<()> {
 //!     use anyhow::Context;
 //!     use std::path::Path;
@@ -35,15 +35,15 @@
 //!
 //! # Choose an entry point
 //!
-//! - [`config::Config::load`] resolves CSV paths against the TOML file.
+//! - [`config::Config::load`] resolves CSV paths against the YAML or TOML file.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
-//!   With the default `torch` feature, training runs this scan automatically.
+//!   With the default `train` feature, training runs this scan automatically.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
-//! paths. Training sets the LibTorch thread count process-wide, so use
-//! separate processes for jobs with different CPU budgets.
+//! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`
+//! feature instead sets the LibTorch thread count process-wide during training.
 
 pub mod artifact;
 pub mod config;
@@ -52,7 +52,13 @@ pub mod device;
 pub mod metrics;
 mod model;
 mod predict;
+pub mod ranking;
 mod storage;
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 pub mod train;
+pub use config::{Config, Schema, Task};
+pub use device::Backend;
+pub use metrics::{Metrics, Prediction};
 pub use predict::Predictor;
+#[cfg(feature = "train")]
+pub use train::fit;

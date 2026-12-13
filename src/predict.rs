@@ -9,6 +9,7 @@ use crate::{
     device::Backend,
     metrics::{self, Metrics, Prediction},
     model::{Network, row},
+    ranking::TopK,
     storage,
 };
 use anyhow::{Result, ensure};
@@ -70,10 +71,26 @@ impl Predictor {
         &self.profile
     }
 
+    /// Set an isolated native CPU thread budget. Single-row calls stay serial.
+    #[cfg(not(feature = "torch"))]
+    pub fn with_threads(mut self, threads: usize) -> Result<Self> {
+        self.net.pool = crate::model::pool(threads)?;
+        Ok(self)
+    }
+
     /// Supply features in profile order. None represents a missing value.
     /// Small CPU networks use a packed single-row kernel. As with different
     /// batch sizes, float32 reduction order can change the last few digits.
     pub fn predict(&self, values: &[Option<f32>]) -> Result<Prediction> {
+        self.predict_mixed(values, &[])
+    }
+
+    /// Score numeric and text columns in their respective schema order.
+    pub fn predict_mixed(
+        &self,
+        values: &[Option<f32>],
+        categories: &[Option<&str>],
+    ) -> Result<Prediction> {
         #[cfg(feature = "torch")]
         let single = self.single.as_ref();
         #[cfg(not(feature = "torch"))]
@@ -81,8 +98,8 @@ impl Predictor {
         if let Some(single) = single {
             let width = self.profile.model.width;
             let mut encoded = [0.; 2 * row::MAX_FEATURES];
-            let input = &mut encoded[..2 * self.profile.columns.len()];
-            self.encode(values, input, 1)?;
+            let input = &mut encoded[..self.profile.inputs()];
+            self.encode(values, categories, input, 1)?;
             let mut raw = [0.; row::MAX_WIDTH];
             let logits = &mut raw[..self.profile.schema.outputs()];
             single.forward(
@@ -93,7 +110,9 @@ impl Predictor {
             )?;
             return Ok(metrics::decode(&self.profile, logits));
         }
-        let logits = self.score(&[values])?;
+        let mut input = vec![0.; self.profile.inputs()];
+        self.encode(values, categories, &mut input, 1)?;
+        let logits = self.net.score(&input, 1)?;
         Ok(metrics::decode(&self.profile, &logits))
     }
 
@@ -112,28 +131,37 @@ impl Predictor {
 
     fn score(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<f32>> {
         let profile = &self.profile;
-        profile.model.validate_batch(&profile.schema, rows.len())?;
-        let width = profile.columns.len();
-        let mut inputs = vec![0.; rows.len() * width * 2];
-        for (i, (row, out)) in rows
-            .iter()
-            .zip(inputs.chunks_exact_mut(width * 2))
-            .enumerate()
-        {
-            self.encode(row.as_ref(), out, i + 1)?;
+        profile.validate_batch(rows.len())?;
+        let width = profile.inputs();
+        let mut inputs = vec![0.; rows.len() * width];
+        for (i, (row, out)) in rows.iter().zip(inputs.chunks_exact_mut(width)).enumerate() {
+            self.encode(row.as_ref(), &[], out, i + 1)?;
         }
         self.net.score(&inputs, rows.len())
     }
 
     // Same [normalized values, missing flags] layout as CSV batches. Write
     // straight into a zeroed model input without placeholder targets.
-    fn encode(&self, row: &[Option<f32>], out: &mut [f32], number: usize) -> Result<()> {
+    fn encode(
+        &self,
+        row: &[Option<f32>],
+        categories: &[Option<&str>],
+        out: &mut [f32],
+        number: usize,
+    ) -> Result<()> {
         let scales = &self.profile.columns;
         ensure!(
             row.len() == scales.len(),
             "row {number} width differs from model"
         );
-        let (values, missing) = out.split_at_mut(scales.len());
+        ensure!(
+            categories.len() == self.profile.vocabularies.len(),
+            "row {number} category count differs from model; use predict_mixed for text columns"
+        );
+        let (numeric, levels) = out.split_at_mut(2 * scales.len());
+        self.profile
+            .encode_categories(categories.iter().copied(), levels);
+        let (values, missing) = numeric.split_at_mut(scales.len());
         for ((&input, scale), (value, flag)) in
             row.iter().zip(scales).zip(values.iter_mut().zip(missing))
         {
@@ -155,12 +183,116 @@ impl Predictor {
         metrics::evaluate(&self.net, &self.profile, path, batch_size)
     }
 
+    /// Evaluate the change in validation loss when each numeric input is
+    /// replaced by its training mean or each category by an unseen level.
+    pub fn importance(&self, path: &Path, batch_size: usize) -> Result<metrics::Importance> {
+        metrics::importance(&self.net, &self.profile, path, batch_size)
+    }
+
+    /// Last hidden layer, before the output head. Compare embeddings only
+    /// within one fitted model.
+    pub fn embed(&self, row: &[Option<f32>]) -> Result<Vec<f32>> {
+        self.embed_mixed(row, &[])
+    }
+
+    pub fn embed_mixed(
+        &self,
+        row: &[Option<f32>],
+        categories: &[Option<&str>],
+    ) -> Result<Vec<f32>> {
+        let mut input = vec![0.; self.profile.inputs()];
+        self.encode(row, categories, &mut input, 1)?;
+        self.net.embed(&input, 1)
+    }
+
+    /// Stream one embedding per input row to a new CSV.
+    pub fn embed_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
+        let width = self.profile.model.width;
+        storage::atomic(output, false, |file| {
+            let mut writer = csv::Writer::from_writer(file);
+            writer.write_record((0..width).map(|i| format!("embedding_{i}")))?;
+            let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
+                let vectors = self.net.embed(&batch.x, batch.y.len())?;
+                for row in vectors.chunks_exact(width) {
+                    writer.serialize(row)?;
+                }
+                Ok(())
+            })?;
+            writer.flush()?;
+            Ok(rows)
+        })
+    }
+
+    /// Select the highest scoring k candidates for each sorted group. Uses
+    /// the rank score, continuous prediction or binary probability of class 1.
+    /// Ties preserve input order. Returns the number of output records.
+    pub fn recommend_csv(
+        &self,
+        input: &Path,
+        output: &Path,
+        batch_size: usize,
+        group: &str,
+        item: &str,
+        k: usize,
+    ) -> Result<u64> {
+        ensure!(
+            self.profile.schema.task != Task::Multiclass,
+            "recommend requires a scalar score or binary classifier"
+        );
+        let mut top = TopK::<String>::new(k)?;
+        storage::atomic(output, false, |file| {
+            let mut writer = csv::Writer::from_writer(file);
+            writer.write_record(["group", "rank", "item", "score"])?;
+            let mut written = 0;
+            let mut current = String::new();
+            let mut flush = |group: &str, top: &mut TopK<String>| -> Result<()> {
+                for (i, entry) in top.take().into_iter().enumerate() {
+                    writer.serialize((group, i + 1, entry.value, entry.score))?;
+                    written += 1;
+                }
+                Ok(())
+            };
+            data::read_batches(
+                input,
+                &self.profile,
+                false,
+                batch_size,
+                Some((group, item)),
+                |batch| {
+                    for ((group, item), logit) in batch.keys.iter().zip(self.net.logits(batch)?) {
+                        if *group != current {
+                            flush(&current, &mut top)?;
+                            current.clone_from(group);
+                        }
+                        let score = match self.profile.schema.task {
+                            Task::Binary => 1. / (1. + (-f64::from(logit)).exp()),
+                            Task::Ranking => f64::from(logit),
+                            _ => self.profile.target.restore(logit),
+                        };
+                        top.add(score, item.clone())?;
+                    }
+                    Ok(())
+                },
+            )?;
+            flush(&current, &mut top)?;
+            writer.flush()?;
+            Ok(written)
+        })
+    }
+
     /// Write predictions in input order. Refuse to overwrite an existing path.
     pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
         storage::atomic(output, false, |file| {
             let mut writer = csv::Writer::from_writer(file);
-            let mut headers = vec!["prediction".to_string()];
-            if self.profile.schema.task != Task::Regression {
+            let mut headers = vec![
+                if self.profile.schema.task == Task::Ranking {
+                    "score"
+                } else {
+                    "prediction"
+                }
+                .to_string(),
+            ];
+            if self.profile.schema.task.is_classification() {
                 headers.extend(
                     (0..self.profile.schema.classes.unwrap_or(2))
                         .map(|i| format!("probability_{i}")),
@@ -171,7 +303,10 @@ impl Predictor {
                 let raw = self.net.logits(batch)?;
                 for logits in raw.chunks_exact(self.profile.schema.outputs()) {
                     match metrics::decode(&self.profile, logits) {
-                        Prediction::Regression { prediction } => writer.serialize((prediction,))?,
+                        Prediction::Regression { prediction }
+                        | Prediction::Ranking { score: prediction } => {
+                            writer.serialize((prediction,))?
+                        }
                         Prediction::Classification {
                             prediction,
                             probabilities,

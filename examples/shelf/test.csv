@@ -1,0 +1,10 @@
+visit,reader,title,topic,format,relevance
+16,Ada,Half Moon,fiction,audio,0
+16,Ada,Ink,art,print,1
+16,Ada,Ocean Floor,science,audio,2
+17,Kai,Half Moon,fiction,audio,1
+17,Kai,Ink,art,print,2
+17,Kai,Ocean Floor,science,audio,0
+18,Mei,Half Moon,fiction,audio,3
+18,Mei,Ink,art,print,0
+18,Mei,Ocean Floor,science,audio,1

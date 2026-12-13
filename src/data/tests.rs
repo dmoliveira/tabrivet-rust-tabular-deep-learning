@@ -13,12 +13,7 @@ fn example(dir: &Path, rows: impl AsRef<[u8]>) -> Config {
     Config {
         version: FORMAT,
         data,
-        schema: Schema {
-            task: Task::Regression,
-            features: vec!["x".into()],
-            target: "y".into(),
-            classes: None,
-        },
+        schema: Schema::new(Task::Regression, "y", vec!["x".into()]),
         model: Model::default(),
         training: Training::default(),
     }
@@ -80,6 +75,59 @@ fn field_across_buffers_keeps_offsets() -> Result<()> {
     scan.inputs.verify(&c, |_| Ok(()))?;
     assert_eq!(scan.inputs.train.rows, 2);
     assert_eq!(scan.profile.columns[0].mean, 2.5);
+    Ok(())
+}
+
+#[test]
+fn categorical_levels_are_training_only_and_encoded_as_one_projection() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,city,y\n1,Lima,1\n2,Lima,2\n3,東京,3\n4,,4\n");
+    c.schema.categorical.push("city".into());
+    c.schema.min_frequency = Some(2);
+    fs::write(&c.data.validation, "city,x,y\nOther,3,2\n東京,2,4\n,1,1\n")?;
+    let p = inspect(&c)?.profile;
+    let vocab = &p.vocabularies[0];
+    assert_eq!(vocab.id(Some("Other")), None);
+    assert_eq!(vocab.id(Some("東京")), Some(1));
+    assert_eq!(vocab.id(Some("Lima")), Some(2));
+    assert_eq!(vocab.id(None), Some(0));
+    let mut encoded = vec![];
+    batches(&c.data.validation, &p, true, 2, |batch| {
+        for row in batch.x.chunks_exact(p.inputs()) {
+            encoded.push(row[2..].to_vec());
+        }
+        Ok(())
+    })?;
+    assert_eq!(encoded, [[0., 0., 0.], [0., 1., 0.], [1., 0., 0.]]);
+    c.schema.categorical.push("y".into());
+    assert!(c.validate().is_err());
+    Ok(())
+}
+
+#[test]
+fn sorted_query_merge_rejects_leakage_no_signal_and_oversized_groups() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "q,x,y\nb,1,0\nb,3,1\nd,4,2\nd,6,3\n");
+    c.schema.task = Task::Ranking;
+    c.schema.group = Some("q".into());
+    for bad in [
+        "a,1,1\nc,2,2\nd,1,3\n", // late shared ID
+        "c,1,1\na,1,0\n",
+        ",1,1\n",
+        "z,1,0\n",
+        "a,1,1.5\n",
+        "a,1,32\n",
+    ] {
+        fs::write(&c.data.validation, format!("q,x,y\n{bad}"))?;
+        assert!(inspect(&c).is_err(), "{bad}");
+    }
+    fs::write(&c.data.validation, "q,x,y\na,1,1\nc,2,0\ne,3,1\n")?;
+    assert_eq!(inspect(&c)?.inputs.validation.groups, Some(3));
+    c.training.batch_size = 1;
+    assert!(inspect(&c).is_err());
+    c.training.batch_size = 5;
+    fs::write(&c.data.train, "q,x,y\nb,1,1\nb,3,1\n")?;
+    assert!(inspect(&c).is_err());
     Ok(())
 }
 

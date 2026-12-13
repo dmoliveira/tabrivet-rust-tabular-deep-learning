@@ -1,4 +1,4 @@
-//! Generate an ordinary editable TOML file. The guided form needs no TUI runtime.
+//! Generate an ordinary editable config. The guided form needs no TUI runtime.
 use anyhow::{Result, ensure};
 use clap::{Args, ValueEnum};
 use serde_json::{Value, json};
@@ -10,7 +10,7 @@ use tabrivet::config::{Config, Data, FORMAT, Schema, Task};
 
 #[derive(Args)]
 pub struct Init {
-    /// New TOML file. CSV paths are relative to this file.
+    /// New .yaml, .yml or .toml file. CSV paths are relative to this file.
     #[arg(default_value = "tabrivet.toml")]
     path: PathBuf,
     /// Prompt for each field. Press Enter to keep a suggested value.
@@ -30,6 +30,15 @@ pub struct Init {
     /// Number of classes for a multiclass task.
     #[arg(long)]
     classes: Option<usize>,
+    /// Comma-separated text features. Use --features '' for text-only data.
+    #[arg(long, value_delimiter = ',')]
+    categorical: Vec<String>,
+    /// Query column for ranking.
+    #[arg(long)]
+    group: Option<String>,
+    /// Probability for a quantile model.
+    #[arg(long)]
+    quantile: Option<f64>,
 }
 
 impl Init {
@@ -53,31 +62,51 @@ impl Init {
             })
         };
         let task = field(
-            "Task (regression, binary, multiclass)",
+            "Task (regression, quantile, binary, multiclass, ranking)",
             self.task.to_possible_value().unwrap().get_name(),
         )?;
         let task = Task::from_str(&task, true).map_err(anyhow::Error::msg)?;
         let train = field("Training CSV", &self.train)?.into();
         let validation = field("Validation CSV", &self.validation)?.into();
         let target = field("Target column", &self.target)?;
-        let features = field("Numeric feature names, comma separated", &self.features)?
-            .split(',')
-            .map(|s| s.trim().to_owned())
-            .collect();
+        let names = field("Numeric feature names, comma separated", &self.features)?;
+        let features = if names.is_empty() {
+            vec![]
+        } else {
+            names.split(',').map(|s| s.trim().to_owned()).collect()
+        };
         let classes = if task == Task::Multiclass {
             let n = self.classes.unwrap_or(3);
             Some(field("Number of classes", &n.to_string())?.parse()?)
         } else {
             self.classes
         };
+        let group = if task == Task::Ranking {
+            Some(field(
+                "Query column",
+                self.group.as_deref().unwrap_or("query"),
+            )?)
+        } else {
+            self.group
+        };
+        let quantile = if task == Task::Quantile {
+            Some(field("Quantile", &self.quantile.unwrap_or(0.9).to_string())?.parse()?)
+        } else {
+            self.quantile
+        };
         let config = Config {
             version: FORMAT,
             data: Data { train, validation },
             schema: Schema {
-                task,
-                features,
-                target,
                 classes,
+                group,
+                quantile,
+                categorical: self
+                    .categorical
+                    .into_iter()
+                    .map(|v| v.trim().to_owned())
+                    .collect(),
+                ..Schema::new(task, target, features)
             },
             model: Default::default(),
             training: Default::default(),

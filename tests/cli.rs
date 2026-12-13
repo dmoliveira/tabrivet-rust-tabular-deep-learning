@@ -1,4 +1,4 @@
-#![cfg(feature = "torch")]
+#![cfg(feature = "train")]
 
 //! Exercise the installed interface via fresh processes, including actual crash recovery.
 use anyhow::{Context, Result};
@@ -245,12 +245,14 @@ fn scoring_matches_training_despite_ambient_thread_settings() -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "torch")]
 #[test]
 #[ignore = "requires a working Apple MPS runtime"]
 fn mps_restart() -> Result<()> {
     compare_restart("mps")
 }
 
+#[cfg(feature = "torch")]
 #[test]
 #[ignore = "requires a CUDA-enabled LibTorch installation and GPU"]
 fn cuda_restart() -> Result<()> {
@@ -586,5 +588,173 @@ fn guided_init_produces_an_editable_and_checked_template() -> Result<()> {
         &["init", "new.toml", "--task", "multiclass", "--classes", "5"],
     )?;
     assert!(fs::read_to_string(p.join("new.toml"))?.contains("classes = 5"));
+    Ok(())
+}
+
+#[test]
+fn yaml_round_trip_and_strict_errors() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    run(
+        p,
+        &[
+            "init",
+            "tables/experiment.yml",
+            "--target",
+            "y",
+            "--features",
+            "x,x2",
+            "--validation",
+            "val.csv",
+        ],
+    )?;
+    assert_eq!(
+        run(p, &["check", "tables/experiment.yml"])?["inputs"]["train"]["rows"],
+        40
+    );
+    let text = fs::read_to_string(p.join("tables/experiment.yml"))?;
+    for extra in ["version: 1", "trianing: {}", "schema: {}"] {
+        fs::write(p.join("bad.yaml"), format!("{text}\n{extra}\n"))?;
+        reject(p, &["check", "bad.yaml"], "invalid YAML")?;
+    }
+    Ok(())
+}
+
+#[test]
+fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let shelf = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/shelf");
+    let config = shelf.join("recommend.yaml");
+    let recipe = config.to_str().unwrap();
+    let full = run(p, &["train", recipe, "--run", "full"])?;
+    assert!(full["best"]["metrics"]["ndcg_at_10"].as_f64().unwrap() > 0.9);
+    // Visit lengths vary. Pause at a block boundary, then inside the next block.
+    let first = run(p, &["train", recipe, "--run", "split", "--max-steps", "5"])?;
+    assert_eq!(first["rows_in_epoch"], 17);
+    run(p, &["resume", "split", "--max-steps", "2"])?;
+    run(p, &["resume", "split"])?;
+    for name in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&p.join("full").join(name), &p.join("split").join(name))?;
+    }
+    let model = "split/best.safetensors";
+    let val = shelf.join("validation.csv");
+    let stats = run(
+        p,
+        &[
+            "evaluate",
+            model,
+            val.to_str().unwrap(),
+            "--batch-size",
+            "2",
+        ],
+    )?;
+    assert_eq!(stats, full["best"]["metrics"]);
+    let candidates = shelf.join("candidates.csv");
+    let result = run(
+        p,
+        &[
+            "recommend",
+            model,
+            candidates.to_str().unwrap(),
+            "--group",
+            "reader",
+            "--item",
+            "title",
+            "--batch-size",
+            "2",
+            "--top-k",
+            "1",
+            "-o",
+            "books.csv",
+        ],
+    )?;
+    assert_eq!(result["rows"], 3);
+    let csv = fs::read_to_string(p.join("books.csv"))?;
+    for line in [
+        "Ada,1,Wild Flowers,",
+        "Kai,1,City Sketches,",
+        "Mei,1,Distant Shores,",
+    ] {
+        assert!(csv.contains(line), "{csv}");
+    }
+    let output = run(
+        p,
+        &[
+            "embed",
+            model,
+            candidates.to_str().unwrap(),
+            "-o",
+            "vectors.csv",
+        ],
+    )?;
+    assert_eq!(output["dimensions"], 16);
+    assert_eq!(output["rows"], 9);
+    let predictor = Predictor::load(&p.join(model), Backend::Cpu)?;
+    let vector = predictor.embed_mixed(&[], &[Some("Ada"), Some("science"), Some("print")])?;
+    let first = csv::Reader::from_path(p.join("vectors.csv"))?
+        .records()
+        .next()
+        .unwrap()?;
+    assert_eq!(first.len(), vector.len());
+    for (value, column) in vector.iter().zip(&first) {
+        assert!((*value - column.parse::<f32>()?).abs() < 1e-5);
+    }
+    let report = run(
+        p,
+        &[
+            "importance",
+            model,
+            val.to_str().unwrap(),
+            "--batch-size",
+            "2",
+        ],
+    )?;
+    assert_eq!(report["baseline"], stats);
+    assert_eq!(report["features"].as_array().unwrap().len(), 3);
+    assert!(report["features"][0]["loss_increase"].as_f64().unwrap() > 0.);
+    Ok(())
+}
+
+#[test]
+fn quantile_coverage_and_pinball_are_in_original_units() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let mpg = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/mpg");
+    let config = mpg.join("quantile.yaml");
+    run(p, &["train", config.to_str().unwrap(), "--run", "model"])?;
+    let model = Predictor::load(&p.join("model/best.safetensors"), Backend::Cpu)?;
+    let val = mpg.join("validation.csv");
+    let summary = model.evaluate(&val, 13)?;
+    let tabrivet::Metrics::Quantile {
+        quantile,
+        pinball,
+        coverage,
+        rows,
+    } = summary
+    else {
+        unreachable!()
+    };
+    assert_eq!((quantile, rows), (0.9, 58));
+    let output = p.join("predictions.csv");
+    model.predict_csv(&val, &output, 13)?;
+    let mut errors = vec![];
+    for (actual, predicted) in csv::Reader::from_path(val)?
+        .records()
+        .zip(csv::Reader::from_path(output)?.records())
+    {
+        errors.push(actual?[0].parse::<f32>()? as f64 - predicted?[0].parse::<f64>()?);
+    }
+    let expected = errors
+        .iter()
+        .map(|&e| if e > 0. { 0.9 * e } else { -0.1 * e })
+        .sum::<f64>()
+        / rows as f64;
+    assert!((pinball - expected).abs() < 1e-10);
+    assert_eq!(
+        coverage,
+        errors.iter().filter(|&&e| e <= 0.).count() as f64 / rows as f64
+    );
     Ok(())
 }

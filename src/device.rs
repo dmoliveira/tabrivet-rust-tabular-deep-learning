@@ -27,9 +27,21 @@ impl Backend {
     pub fn resolve(self) -> Result<Self> {
         match self {
             Self::Cpu | Self::Auto => Ok(Self::Cpu),
-            _ => bail!("this prediction-only build supports CPU devices only"),
+            _ => bail!("this native Rust build supports CPU devices only"),
         }
     }
+}
+
+#[cfg(all(feature = "train", not(feature = "torch")))]
+pub fn doctor(request: Backend) -> Result<serde_json::Value> {
+    let backend = request.resolve()?;
+    crate::model::gradient_check()?;
+    Ok(serde_json::json!({
+        "tabrivet": env!("CARGO_PKG_VERSION"), "engine": "rust",
+        "os": std::env::consts::OS, "arch": std::env::consts::ARCH,
+        "selected": backend, "cpu": true, "cuda": false, "mps": false,
+        "gradient_check": "passed"
+    }))
 }
 
 #[cfg(feature = "torch")]
@@ -73,7 +85,7 @@ pub fn doctor(request: Backend) -> Result<serde_json::Value> {
         "matrix or gradient self-check failed"
     );
     Ok(serde_json::json!({
-        "tabrivet": env!("CARGO_PKG_VERSION"), "libtorch_target": "2.15.0",
+        "tabrivet": env!("CARGO_PKG_VERSION"), "engine": "torch", "libtorch_target": "2.15.0",
         "os": std::env::consts::OS, "arch": std::env::consts::ARCH,
         "selected": backend, "cpu": true, "cuda": Cuda::is_available(),
         "mps": tch::utils::has_mps(), "gradient_check": "passed"

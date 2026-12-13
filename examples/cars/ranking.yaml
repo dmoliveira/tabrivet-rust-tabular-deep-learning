@@ -1,0 +1,12 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: ranking
+  target: grade
+  group: query
+  categorical: [price, maintenance, doors, seats, boot, safety]
+training:
+  batch_size: 48  # One whole query (36 cars) must fit.
+  shuffle_batches: 8
+  epochs: 16
+  patience: 4

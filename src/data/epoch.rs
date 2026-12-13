@@ -74,6 +74,8 @@ pub(crate) struct Epoch<'a> {
     cursor: Cursor,
     block: Batch,
     order: Vec<usize>,
+    groups: Vec<std::ops::Range<usize>>,
+    group_index: usize,
     batch: Batch,
 }
 
@@ -97,39 +99,86 @@ impl<'a> Epoch<'a> {
             cursor,
             block: Batch::default(),
             order: vec![],
+            groups: vec![],
+            group_index: 0,
             batch: Batch::default(),
         })
     }
 
-    pub fn next(&mut self) -> Result<Option<(&Batch, Cursor)>> {
-        let size = self.settings.batch_size;
-        if self.order.is_empty() {
-            self.cursor.offset = self.rows.position();
-            self.block.clear();
-            for _ in 0..(size * self.settings.shuffle_batches) {
-                let Some((values, y)) = self.rows.next()? else {
+    fn read_block(&mut self) -> Result<()> {
+        let settings = self.settings;
+        self.cursor.offset = self.rows.position();
+        self.block.clear();
+        self.groups.clear();
+        let grouped = self.profile.schema.group.is_some();
+        while grouped || self.block.y.len() < settings.batch_size * settings.shuffle_batches {
+            let Some(row) = self.rows.next()? else { break };
+            if row.new_group {
+                if self.groups.len() == settings.shuffle_batches {
+                    self.rows.defer_group();
                     break;
-                };
-                self.block.append(self.profile, values, y)?;
+                }
+                let start = self.block.y.len();
+                self.groups.push(start..start);
             }
-            if self.block.y.is_empty() {
-                return Ok(None);
+            if let Some(group) = self.groups.last_mut() {
+                group.end += 1;
+                ensure!(
+                    group.len() <= settings.batch_size,
+                    "training group exceeds batch_size"
+                );
             }
+            self.block.append_record(self.profile, &row)?;
+        }
+        if self.block.y.is_empty() {
+            return Ok(());
+        }
+        ensure!(
+            self.cursor.consumed < self.block.y.len(),
+            "invalid checkpoint block position"
+        );
+        let mut rng = ChaCha8Rng::seed_from_u64(settings.seed);
+        rng.set_stream(u64::from(self.number));
+        rng.set_word_pos(u128::from(self.cursor.block_start) << 10);
+        if grouped {
+            self.groups.shuffle(&mut rng);
+            self.group_index = 0;
+            for group in &self.groups {
+                if self.order.len() < self.cursor.consumed {
+                    ensure!(
+                        self.order.len() + group.len() <= self.cursor.consumed,
+                        "checkpoint splits a query group"
+                    );
+                    self.group_index += 1;
+                }
+                self.order.extend(group.clone());
+            }
+        } else {
             self.order.extend(0..self.block.y.len());
-            ensure!(
-                self.cursor.consumed < self.order.len(),
-                "invalid checkpoint block position"
-            );
-            let mut rng = ChaCha8Rng::seed_from_u64(self.settings.seed);
-            rng.set_stream(u64::from(self.number));
-            rng.set_word_pos(u128::from(self.cursor.block_start) << 10);
             self.order.shuffle(&mut rng);
         }
+        Ok(())
+    }
+
+    pub fn next(&mut self) -> Result<Option<(&Batch, Cursor)>> {
+        if self.order.is_empty() {
+            self.read_block()?;
+            if self.order.is_empty() {
+                return Ok(None);
+            }
+        }
+        let size = if self.groups.is_empty() {
+            self.settings.batch_size
+        } else {
+            let n = self.groups[self.group_index].len();
+            self.group_index += 1;
+            n
+        };
         let (end, next) = self
             .cursor
             .advance(size, self.order.len(), self.rows.position());
         self.batch.clear();
-        let width = self.profile.columns.len() * 2;
+        let width = self.profile.inputs();
         for &row in &self.order[self.cursor.consumed..end] {
             self.batch
                 .x

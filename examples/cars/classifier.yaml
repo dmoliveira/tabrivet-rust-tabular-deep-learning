@@ -1,0 +1,8 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: multiclass
+  target: grade
+  classes: 4
+  categorical: [price, maintenance, doors, seats, boot, safety]
+training: {batch_size: 128, threads: 2, epochs: 40, patience: 6}

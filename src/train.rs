@@ -6,7 +6,7 @@ use crate::{
     data::{self, Cursor, Epoch, Profile},
     device::Backend,
     metrics::{self, Metrics},
-    model::{AdamW, Network},
+    model::{AdamW, Tensor, Trainer},
     storage,
 };
 use anyhow::{Context, Result, ensure};
@@ -19,7 +19,6 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::Instant,
 };
-use tch::Tensor;
 
 /// Invocation controls. These do not modify the stored training recipe.
 #[derive(Default)]
@@ -198,7 +197,7 @@ impl<'a> Run<'a> {
 
 struct Session {
     profile: Profile,
-    net: Network,
+    net: Trainer,
     opt: AdamW,
     best: Option<Vec<Tensor>>,
     p: Progress,
@@ -223,8 +222,11 @@ impl Session {
     }
 
     fn validate(&mut self, path: &Path) -> Result<bool> {
-        let metrics =
-            metrics::evaluate(&self.net, &self.profile, path, self.p.settings.batch_size)?;
+        #[cfg(feature = "torch")]
+        let net = &self.net;
+        #[cfg(not(feature = "torch"))]
+        let net = &self.net.scorer();
+        let metrics = metrics::evaluate(net, &self.profile, path, self.p.settings.batch_size)?;
         ensure!(
             metrics.rows() == self.p.inputs.validation.rows,
             "validation row count changed during training"
@@ -363,6 +365,26 @@ impl Session {
     }
 }
 
+/// Fit a CSV experiment and load the best model on CPU for immediate use.
+/// Use [`train`] for warm starts, interruption, device overrides and reporting.
+///
+/// ```no_run
+/// use tabrivet::{Config, fit};
+/// # fn main() -> anyhow::Result<()> {
+/// let config = Config::load("examples/mpg/regression.yaml".as_ref())?;
+/// let model = fit(&config, "runs/economy")?;
+/// let row = [Some(4.), Some(105.), None, Some(2200.), Some(15.), Some(80.)];
+/// println!("{:?}", model.predict_mixed(&row, &[Some("2")])?);
+/// # Ok(()) }
+/// ```
+pub fn fit(config: &Config, run: impl AsRef<Path>) -> Result<crate::Predictor> {
+    let report = train(config, run.as_ref(), None, Options::default())?;
+    let best = report
+        .best_model
+        .context("missing validation-selected model")?;
+    crate::Predictor::load(&best, Backend::Cpu)
+}
+
 /// Start a new run. Warm starts reuse the original preprocessing and weights,
 /// intentionally resetting counters and optimizer state.
 pub fn train(
@@ -378,7 +400,10 @@ pub fn train(
         "run already exists, resume it or choose a new directory"
     );
     let device = opts.device.unwrap_or(config.training.device).resolve()?;
+    #[cfg(feature = "torch")]
     let backend = device.device()?;
+    #[cfg(not(feature = "torch"))]
+    let backend = config.training.threads;
     // Reject an incompatible warm start before a potentially multi-GB scan.
     let initial = from
         .map(artifact::load)
@@ -389,7 +414,9 @@ pub fn train(
             profile.schema == config.schema && profile.model == config.model,
             "warm-start schema or model differs"
         );
+        profile.validate_training(config.training)?;
     }
+    #[cfg(feature = "torch")]
     tch::set_num_threads(config.training.threads as i32);
     let scan = data::inspect_with(config, |split, rows| {
         opts.check_interrupt()?;
@@ -406,9 +433,13 @@ pub fn train(
         );
     }
     let (profile, net) = if let Some((profile, weights)) = initial {
-        (profile, Network::load(weights, backend, true)?)
+        #[cfg(feature = "torch")]
+        let net = Trainer::load(weights, backend, true)?;
+        #[cfg(not(feature = "torch"))]
+        let net = Trainer::load(weights, backend)?;
+        (profile, net)
     } else {
-        let net = Network::new(&scan.profile, config.training.seed, backend)?;
+        let net = Trainer::new(&scan.profile, config.training.seed, backend)?;
         (scan.profile, net)
     };
     let opt = AdamW::new(&net)?;
@@ -478,6 +509,7 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
         p.epoch_limit = limit;
     }
     p.device = opts.device.unwrap_or(p.device).resolve()?;
+    #[cfg(feature = "torch")]
     let device = p.device.device()?;
     p.inputs.verify(&config, |bytes| {
         opts.check_interrupt()?;
@@ -487,12 +519,19 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
         Ok(())
     })?;
     opts.check_interrupt()?;
-    tch::set_num_threads(p.settings.threads as i32);
-    let net = Network::load(saved.weights, device, true)?;
-    let mut opt = saved.optimizer.context("missing optimizer moments")?;
-    for t in opt.first.iter_mut().chain(&mut opt.second) {
-        *t = t.f_to_device(device)?;
-    }
+    let opt = saved.optimizer.context("missing optimizer moments")?;
+    #[cfg(feature = "torch")]
+    let (net, opt) = {
+        tch::set_num_threads(p.settings.threads as i32);
+        let net = Trainer::load(saved.weights, device, true)?;
+        let mut opt = opt;
+        for t in opt.first.iter_mut().chain(&mut opt.second) {
+            *t = t.f_to_device(device)?;
+        }
+        (net, opt)
+    };
+    #[cfg(not(feature = "torch"))]
+    let net = Trainer::load(saved.weights, p.settings.threads)?;
     let state = Session {
         profile,
         net,

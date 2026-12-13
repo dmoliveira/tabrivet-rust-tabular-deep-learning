@@ -1,5 +1,5 @@
 //! Bounded CSV decoder. The decoded record and the field index are reused.
-use super::{Dataset, Schema};
+use super::{Dataset, Schema, categories::missing};
 use crate::config::Task;
 use anyhow::{Context, Result, bail, ensure};
 use csv_core::{ReadRecordResult, Reader};
@@ -93,30 +93,66 @@ pub(super) struct Rows<'a> {
     schema: &'a Schema,
     width: usize,
     columns: Vec<usize>,
+    categorical: Vec<usize>,
+    group: Option<usize>,
+    item: Option<usize>,
+    last_group: String,
+    groups: u64,
+    has_positive: bool,
+    previous_offset: u64,
+    deferred: bool,
     target: Option<usize>,
     values: Vec<f32>,
     pub(super) count: u64,
 }
 
+pub(super) struct Record<'a> {
+    pub values: &'a [f32],
+    pub label: f32,
+    pub group: &'a str,
+    pub item: &'a str,
+    pub new_group: bool,
+    decoder: &'a Decoder,
+    categorical: &'a [usize],
+}
+
+impl Record<'_> {
+    pub fn categories(&self) -> impl Iterator<Item = &str> {
+        self.categorical.iter().map(|&i| self.decoder.field(i))
+    }
+}
+
 impl<'a> Rows<'a> {
+    #[cfg(any(feature = "train", test))]
     pub(super) fn open(path: &Path, schema: &'a Schema, labeled: bool) -> Result<Self> {
-        Self::create(path, schema, labeled, false)
+        Self::create(path, schema, labeled, false, None)
     }
 
     pub(super) fn scan(path: &Path, schema: &'a Schema) -> Result<Self> {
-        Self::create(path, schema, true, true)
+        Self::create(path, schema, true, true, None)
     }
 
     pub(super) fn dataset(self) -> Result<Dataset> {
+        ensure!(
+            self.group.is_none() || self.has_positive,
+            "ranking evaluation needs at least one positive relevance"
+        );
         let source = self.decoder.file.into_inner();
         let hash = source.digest.context("missing scan digest")?;
         Ok(Dataset {
             rows: self.count,
+            groups: self.group.map(|_| self.groups),
             sha256: hex::encode(hash.finalize()),
         })
     }
 
-    fn create(path: &Path, schema: &'a Schema, labeled: bool, hash: bool) -> Result<Self> {
+    pub(super) fn create(
+        path: &Path,
+        schema: &'a Schema,
+        labeled: bool,
+        hash: bool,
+        keys: Option<(&str, &str)>,
+    ) -> Result<Self> {
         let file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
         ensure!(file.metadata()?.is_file(), "expected a regular CSV file");
         let mut decoder = Decoder {
@@ -158,6 +194,19 @@ impl<'a> Rows<'a> {
             .iter()
             .map(|s| lookup(s))
             .collect::<Result<Vec<_>>>()?;
+        let categorical = schema
+            .categorical
+            .iter()
+            .map(|s| lookup(s))
+            .collect::<Result<_>>()?;
+        let (group, item) = if let Some((group, item)) = keys {
+            ensure!(group != item, "group and item must be different columns");
+            (Some(lookup(group)?), Some(lookup(item)?))
+        } else if labeled {
+            (schema.group.as_deref().map(lookup).transpose()?, None)
+        } else {
+            (None, None)
+        };
         let target = if labeled {
             Some(lookup(&schema.target)?)
         } else {
@@ -169,17 +218,37 @@ impl<'a> Rows<'a> {
             width,
             target,
             columns,
+            categorical,
+            group,
+            item,
+            last_group: String::new(),
+            groups: 0,
+            has_positive: false,
+            previous_offset: 0,
+            deferred: false,
             values: vec![0.; schema.features.len()],
             count: 0,
         })
     }
 
-    #[cfg(any(feature = "torch", test))]
+    #[cfg(any(feature = "train", test))]
     pub(super) fn position(&self) -> u64 {
-        self.decoder.offset
+        if self.deferred {
+            self.previous_offset
+        } else {
+            self.decoder.offset
+        }
     }
 
-    #[cfg(any(feature = "torch", test))]
+    // Keep one decoded record for the next shuffle block, without committing
+    // its byte offset. The next call must still see a group boundary.
+    #[cfg(any(feature = "train", test))]
+    pub(super) fn defer_group(&mut self) {
+        self.deferred = true;
+        self.count -= 1;
+    }
+
+    #[cfg(any(feature = "train", test))]
     pub(super) fn seek(&mut self, offset: u64, count: u64) -> Result<()> {
         ensure!(
             offset >= self.position()
@@ -193,23 +262,48 @@ impl<'a> Rows<'a> {
         Ok(())
     }
 
-    pub(super) fn next(&mut self) -> Result<Option<(&[f32], f32)>> {
-        let Some(width) = self.decoder.read()? else {
-            return Ok(None);
-        };
+    pub(super) fn current_group(&self) -> &str {
+        &self.last_group
+    }
+
+    pub(super) fn next(&mut self) -> Result<Option<Record<'_>>> {
+        let deferred = std::mem::take(&mut self.deferred);
+        if !deferred {
+            self.previous_offset = self.decoder.offset;
+            let Some(width) = self.decoder.read()? else {
+                return Ok(None);
+            };
+            ensure!(
+                width == self.width,
+                "data row {}: expected {} columns, got {width}",
+                self.count + 1,
+                self.width
+            );
+        }
         self.count += 1;
         let row = self.count;
-        ensure!(
-            width == self.width,
-            "data row {row}: expected {} columns, got {width}",
-            self.width
-        );
+        let mut new_group = deferred;
+        if let Some(i) = self.group {
+            let group = key(self.decoder.field(i), row)?;
+            ensure!(
+                group >= self.last_group.as_str(),
+                "data row {row}: group IDs must be sorted in ascending UTF-8 order"
+            );
+            if group != self.last_group {
+                self.last_group.clear();
+                self.last_group.push_str(group);
+                self.groups += 1;
+                new_group = true;
+            }
+        }
+        let item = if let Some(i) = self.item {
+            key(self.decoder.field(i), row)?
+        } else {
+            ""
+        };
         for (i, col) in self.columns.iter().enumerate() {
             let text = self.decoder.field(*col);
-            self.values[i] = if text.is_empty()
-                || text.eq_ignore_ascii_case("NA")
-                || text.eq_ignore_ascii_case("null")
-            {
+            self.values[i] = if missing(text) {
                 f32::NAN
             } else {
                 finite(text, row, &self.schema.features[i])?
@@ -218,7 +312,16 @@ impl<'a> Rows<'a> {
         let label = if let Some(col) = self.target {
             let text = self.decoder.field(col);
             match self.schema.task {
-                Task::Regression => finite(text, row, &self.schema.target)?,
+                Task::Regression | Task::Quantile => finite(text, row, &self.schema.target)?,
+                Task::Ranking => {
+                    let value = text.parse::<f64>().unwrap_or(f64::NAN);
+                    ensure!(
+                        (0.0..=31.).contains(&value) && value.fract() == 0.,
+                        "data row {row}: expected integer relevance 0..31"
+                    );
+                    self.has_positive |= value > 0.;
+                    value as f32
+                }
                 Task::Binary | Task::Multiclass => {
                     let classes = self.schema.classes.unwrap_or(2);
                     let value = text.parse::<f64>().unwrap_or(f64::NAN);
@@ -234,8 +337,24 @@ impl<'a> Rows<'a> {
         } else {
             0.
         };
-        Ok(Some((&self.values, label)))
+        Ok(Some(Record {
+            values: &self.values,
+            label,
+            group: &self.last_group,
+            item,
+            new_group,
+            decoder: &self.decoder,
+            categorical: &self.categorical,
+        }))
     }
+}
+
+fn key(value: &str, row: u64) -> Result<&str> {
+    ensure!(
+        !value.is_empty() && value.len() <= 256 && !value.contains(char::is_control),
+        "data row {row}: group and item IDs must be nonempty and at most 256 bytes"
+    );
+    Ok(value)
 }
 
 fn finite(text: &str, row: u64, name: &str) -> Result<f32> {

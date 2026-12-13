@@ -1,16 +1,18 @@
 //! Training-only statistics, streaming batches and deterministic block shuffling.
+mod categories;
 mod csv;
 #[cfg(test)]
 mod tests;
 
-#[cfg(any(feature = "torch", test))]
+#[cfg(any(feature = "train", test))]
 mod epoch;
-#[cfg(any(feature = "torch", test))]
+#[cfg(any(feature = "train", test))]
 pub(crate) use epoch::Epoch;
 
-use crate::config::{Config, Model, Schema, Task};
+use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, Task, Training};
 use anyhow::{Context, Result, ensure};
-use csv::Rows;
+pub use categories::Vocabulary;
+use csv::{Record, Rows};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -59,7 +61,7 @@ impl Scale {
     }
 }
 
-/// Complete prediction schema. No local paths or training examples are stored.
+/// Complete prediction schema, including any fitted categorical levels.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
@@ -67,15 +69,57 @@ pub struct Profile {
     pub model: Model,
     pub columns: Vec<Scale>,
     pub target: Scale,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vocabularies: Vec<Vocabulary>,
 }
 
 impl Profile {
+    /// Number of float32 channels after fitting the input transformation.
+    pub fn inputs(&self) -> usize {
+        2 * self.columns.len() + self.vocabularies.iter().map(|v| v.width).sum::<usize>()
+    }
+
+    pub(crate) fn validate_batch(&self, size: usize) -> Result<()> {
+        self.model.validate_batch(&self.schema, size)?;
+        ensure!(
+            size * (self.inputs() + 1) <= MAX_BATCH_BYTES / 4,
+            "encoded batch exceeds 64 MiB, reduce batch_size"
+        );
+        Ok(())
+    }
+
+    pub(crate) fn validate_training(&self, settings: Training) -> Result<()> {
+        settings.validate(&self.schema, self.model)?;
+        self.validate_batch(settings.batch_size)?;
+        settings.validate_shuffle(self.inputs())
+    }
+
+    pub(crate) fn encode_categories<'a>(
+        &self,
+        values: impl Iterator<Item = Option<&'a str>>,
+        out: &mut [f32],
+    ) {
+        let mut offset = 0;
+        for (vocab, value) in self.vocabularies.iter().zip(values) {
+            if let Some(id) = vocab.id(value) {
+                out[offset + id] = 1.;
+            }
+            offset += vocab.width;
+        }
+    }
+
     pub(crate) fn validate(&self) -> Result<()> {
         self.model.validate(&self.schema)?;
         ensure!(
             self.columns.len() == self.schema.features.len(),
             "mismatched normalization schema"
         );
+        ensure!(
+            self.vocabularies.len() == self.schema.categorical.len(),
+            "mismatched categorical schema"
+        );
+        Vocabulary::validate_all(&self.vocabularies)?;
+        self.model.validate_inputs(&self.schema, self.inputs())?;
         for s in self.columns.iter().chain([&self.target]) {
             ensure!(
                 s.mean.is_finite() && s.std.is_finite() && s.std > 0.,
@@ -90,6 +134,8 @@ impl Profile {
 #[serde(deny_unknown_fields)]
 pub struct Dataset {
     pub rows: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub groups: Option<u64>,
     pub sha256: String,
 }
 
@@ -119,24 +165,63 @@ pub(crate) fn inspect_with(
     progress("training", 0)?;
     let schema = &config.schema;
     let mut stats = vec![Moments::default(); schema.features.len()];
+    let mut counts = categories::Counts::new(schema.categorical.len());
     let mut target = Moments::default();
     let mut seen = vec![false; schema.classes.unwrap_or(2)];
     let mut rows = Rows::scan(&config.data.train, schema).context("training header")?;
-    while let Some((values, label)) = rows.next().context("training CSV")? {
-        for (moment, &x) in stats.iter_mut().zip(values) {
+    let mut validation_rows =
+        Rows::scan(&config.data.validation, schema).context("validation header")?;
+    // A merge of two sorted streams catches shared queries with O(1) keys.
+    let mut validation_available =
+        schema.group.is_some() && validation_rows.next().context("validation CSV")?.is_some();
+    let mut group_len = 0;
+    let mut relevance = 0u32;
+    while let Some(row) = rows.next().context("training CSV")? {
+        if row.new_group {
+            ensure!(
+                group_len == 0 || relevance.count_ones() >= 2,
+                "each training group needs at least two relevance levels"
+            );
+            group_len = 0;
+            relevance = 0;
+            while validation_available && validation_rows.current_group() < row.group {
+                validation_available = validation_rows.next().context("validation CSV")?.is_some();
+                if validation_rows.count.is_multiple_of(65536) {
+                    progress("validation", validation_rows.count)?;
+                }
+            }
+            ensure!(
+                !validation_available || validation_rows.current_group() != row.group,
+                "a query group appears in both training and validation"
+            );
+        }
+        if schema.group.is_some() {
+            group_len += 1;
+            ensure!(
+                group_len <= config.training.batch_size,
+                "training group exceeds batch_size"
+            );
+            relevance |= 1 << row.label as u32;
+        }
+        for (moment, &x) in stats.iter_mut().zip(row.values) {
             moment.add(x);
         }
-        if schema.task != Task::Regression {
-            seen[label as usize] = true;
+        counts.observe(row.categories())?;
+        if schema.task.is_classification() {
+            seen[row.label as usize] = true;
         }
-        target.add(label);
+        target.add(row.label);
         if rows.count.is_multiple_of(65536) {
             progress("training", rows.count)?;
         }
     }
     ensure!(rows.count > 0, "empty training data");
     ensure!(
-        schema.task == Task::Regression || seen.iter().all(|x| *x),
+        group_len == 0 || relevance.count_ones() >= 2,
+        "each training group needs at least two relevance levels"
+    );
+    ensure!(
+        !schema.task.is_classification() || seen.iter().all(|x| *x),
         "every declared class must occur in training"
     );
     let train = rows.dataset()?;
@@ -145,7 +230,7 @@ pub(crate) fn inspect_with(
         .zip(&schema.features)
         .map(|(s, n)| s.finish(n))
         .collect::<Result<Vec<_>>>()?;
-    let target = if schema.task == Task::Regression {
+    let target = if matches!(schema.task, Task::Regression | Task::Quantile) {
         target.finish(&schema.target)?
     } else {
         Scale { mean: 0., std: 1. }
@@ -155,12 +240,14 @@ pub(crate) fn inspect_with(
         model: config.model,
         columns,
         target,
+        vocabularies: counts.finish(schema.min_frequency.unwrap_or(1)),
     };
     profile.validate()?;
+    profile.validate_training(config.training)?;
     progress("validation", 0)?;
-    let mut validation_rows =
-        Rows::scan(&config.data.validation, schema).context("validation header")?;
-    while validation_rows.next().context("validation CSV")?.is_some() {
+    while (schema.group.is_none() || validation_available)
+        && validation_rows.next().context("validation CSV")?.is_some()
+    {
         if validation_rows.count.is_multiple_of(65536) {
             progress("validation", validation_rows.count)?;
         }
@@ -197,12 +284,16 @@ impl Cursor {
 pub(crate) struct Batch {
     pub x: Vec<f32>,
     pub y: Vec<f32>,
+    pub new_group: Vec<bool>,
+    pub keys: Vec<(String, String)>,
 }
 
 impl Batch {
     fn clear(&mut self) {
         self.x.clear();
         self.y.clear();
+        self.new_group.clear();
+        self.keys.clear();
     }
 
     pub(crate) fn append(&mut self, profile: &Profile, values: &[f32], target: f32) -> Result<()> {
@@ -215,6 +306,17 @@ impl Batch {
         self.y.push(target);
         Ok(())
     }
+
+    fn append_record(&mut self, profile: &Profile, row: &Record<'_>) -> Result<()> {
+        self.append(profile, row.values, row.label)?;
+        if !profile.vocabularies.is_empty() {
+            let start = self.x.len();
+            self.x
+                .resize(start + profile.inputs() - profile.columns.len() * 2, 0.);
+            profile.encode_categories(row.categories().map(Some), &mut self.x[start..]);
+        }
+        Ok(())
+    }
 }
 
 pub(crate) fn batches(
@@ -222,13 +324,29 @@ pub(crate) fn batches(
     profile: &Profile,
     labeled: bool,
     size: usize,
+    consume: impl FnMut(&Batch) -> Result<()>,
+) -> Result<u64> {
+    read_batches(path, profile, labeled, size, None, consume)
+}
+
+pub(crate) fn read_batches(
+    path: &Path,
+    profile: &Profile,
+    labeled: bool,
+    size: usize,
+    keys: Option<(&str, &str)>,
     mut consume: impl FnMut(&Batch) -> Result<()>,
 ) -> Result<u64> {
-    profile.model.validate_batch(&profile.schema, size)?;
-    let mut rows = Rows::open(path, &profile.schema, labeled)?;
+    profile.validate_batch(size)?;
+    let mut rows = Rows::create(path, &profile.schema, labeled, false, keys)?;
     let mut batch = Batch::default();
-    while let Some((values, y)) = rows.next()? {
-        batch.append(profile, values, y)?;
+    while let Some(row) = rows.next()? {
+        batch.append_record(profile, &row)?;
+        if keys.is_some() {
+            batch.keys.push((row.group.to_owned(), row.item.to_owned()));
+        } else if labeled && profile.schema.group.is_some() {
+            batch.new_group.push(row.new_group);
+        }
         if batch.y.len() == size {
             consume(&batch)?;
             batch.clear();

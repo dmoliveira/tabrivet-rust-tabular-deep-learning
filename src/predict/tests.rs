@@ -14,11 +14,10 @@ fn predictor(
 ) -> Result<Predictor> {
     let profile = Profile {
         schema: Schema {
-            task,
             classes,
-            features: (0..features).map(|i| format!("x{i}")).collect(),
-            target: "y".into(),
+            ..Schema::new(task, "y", (0..features).map(|i| format!("x{i}")).collect())
         },
+        vocabularies: vec![],
         columns: (0..features)
             .map(|i| Scale {
                 mean: i as f64 * 0.1,

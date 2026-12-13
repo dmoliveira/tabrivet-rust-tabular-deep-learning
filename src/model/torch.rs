@@ -1,11 +1,9 @@
 //! A small residual MLP. LibTorch supplies the operators and autograd.
 //! Named state lives here so the checkpoint format can outlive a backend.
-use super::shapes;
+use super::initialize;
 use crate::config::{Task, Training};
 use crate::data::{Batch, Profile};
 use anyhow::{Context, Result, ensure};
-use rand::{RngExt, SeedableRng};
-use rand_chacha::ChaCha8Rng;
 use tch::{Device, Kind, Reduction, Tensor};
 
 pub(crate) struct Network {
@@ -17,19 +15,9 @@ impl Network {
     pub fn new(profile: &Profile, seed: u64, device: Device) -> Result<Self> {
         profile.validate()?;
         // Initialize on the host with a local RNG, independent of LibTorch's global state.
-        let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let mut weights = vec![];
-        for (_, shape) in shapes(profile) {
-            let value = if shape.len() == 1 {
-                Tensor::f_zeros(&shape, (Kind::Float, Device::Cpu))?
-            } else {
-                let scale = (6.0 / (shape[0] + shape[1]) as f32).sqrt();
-                let values: Vec<_> = (0..shape[0] * shape[1])
-                    .map(|_| rng.random_range(-scale..scale))
-                    .collect();
-                Tensor::f_from_slice(&values)?.f_view(shape.as_slice())?
-            };
-            weights.push(value);
+        for (shape, values) in initialize(profile, seed) {
+            weights.push(Tensor::f_from_slice(&values)?.f_view(shape.as_slice())?);
         }
         Self::load(weights, device, true)
     }
@@ -58,7 +46,7 @@ impl Network {
         })
     }
 
-    fn forward(&self, values: &[f32], rows: usize) -> Result<Tensor> {
+    fn hidden(&self, values: &[f32], rows: usize) -> Result<Tensor> {
         let inputs = Tensor::f_from_slice(values)?.f_view([rows as i64, -1])?;
         let inputs = if self.device == Device::Cpu {
             inputs
@@ -67,12 +55,18 @@ impl Network {
         };
         let mut layers = self.weights.as_chunks::<2>().0.iter();
         let input = layers.next().context("missing input layer")?;
-        let output = layers.next_back().context("missing output layer")?;
+        layers.next_back().context("missing output layer")?;
         let mut x = inputs.f_linear(&input[0], Some(&input[1]))?.f_silu()?;
         for pair in layers {
             let delta = x.f_linear(&pair[0], Some(&pair[1]))?.f_silu()?;
             x = x.f_add(&delta)?;
         }
+        Ok(x)
+    }
+
+    fn forward(&self, values: &[f32], rows: usize) -> Result<Tensor> {
+        let x = self.hidden(values, rows)?;
+        let output = &self.weights[self.weights.len() - 2..];
         Ok(x.f_linear(&output[0], Some(&output[1]))?)
     }
 
@@ -81,30 +75,42 @@ impl Network {
     }
 
     pub fn score(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
-        tch::no_grad(|| {
-            let tensor = self.forward(values, rows)?;
-            // tch copy_data materializes a contiguous CPU view as needed.
-            let mut values = vec![0.0_f32; tensor.numel()];
-            tensor.f_copy_data(&mut values, tensor.numel())?;
-            ensure!(
-                values.iter().all(|v| v.is_finite()),
-                "non-finite model output, check feature scale and learning rate"
-            );
-            Ok(values)
-        })
+        tch::no_grad(|| Self::copy(self.forward(values, rows)?))
+    }
+
+    pub fn embed(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
+        tch::no_grad(|| Self::copy(self.hidden(values, rows)?))
+    }
+
+    fn copy(tensor: Tensor) -> Result<Vec<f32>> {
+        let mut values = vec![0.0_f32; tensor.numel()];
+        tensor.f_copy_data(&mut values, tensor.numel())?;
+        ensure!(
+            values.iter().all(|v| v.is_finite()),
+            "non-finite model output, check feature scale and learning rate"
+        );
+        Ok(values)
     }
 
     pub fn backward(&self, profile: &Profile, batch: &Batch) -> Result<f64> {
         let outputs = self.forward(&batch.x, batch.y.len())?;
         let loss = match profile.schema.task {
-            Task::Regression => {
+            Task::Regression | Task::Quantile => {
                 let labels: Vec<_> = batch
                     .y
                     .iter()
                     .map(|&v| profile.target.normalize(v))
                     .collect();
                 let y = Tensor::f_from_slice(&labels)?.f_to_device(self.device)?;
-                outputs.f_view([-1])?.f_mse_loss(&y, Reduction::Mean)?
+                let scores = outputs.f_view([-1])?;
+                if let Some(q) = profile.schema.quantile {
+                    let e = y.f_sub(&scores)?;
+                    e.f_mul_scalar(q)?
+                        .f_maximum(&e.f_mul_scalar(q - 1.)?)?
+                        .f_mean(Kind::Float)?
+                } else {
+                    scores.f_mse_loss(&y, Reduction::Mean)?
+                }
             }
             Task::Binary => {
                 let y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
@@ -122,6 +128,19 @@ impl Network {
                     .f_to_kind(Kind::Int64)?
                     .f_to_device(self.device)?;
                 outputs.f_cross_entropy_loss::<&Tensor>(&y, None, Reduction::Mean, -100, 0.)?
+            }
+            Task::Ranking => {
+                let (high, low): (Vec<_>, Vec<_>) = crate::ranking::pairs(&batch.y)?
+                    .map(|(a, b)| (a as i64, b as i64))
+                    .unzip();
+                let select = |indices: &[i64]| -> Result<Tensor> {
+                    let indices = Tensor::f_from_slice(indices)?.f_to_device(self.device)?;
+                    Ok(outputs.f_index_select(0, &indices)?)
+                };
+                select(&low)?
+                    .f_sub(&select(&high)?)?
+                    .f_softplus()?
+                    .f_mean(Kind::Float)?
             }
         };
         let value = loss.f_double_value(&[])?;

@@ -3,13 +3,13 @@ use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 use serde_json::json;
 use std::path::PathBuf;
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{Predictor, artifact, config::Config, data, device::Backend};
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 use tabrivet::{
     device,
     train::{self, Options},
@@ -18,14 +18,14 @@ use tabrivet::{
 #[derive(Parser)]
 #[command(name = "tabrivet", version)]
 #[cfg_attr(
-    not(feature = "torch"),
+    not(feature = "train"),
     command(about = "Verify, evaluate and predict with tabular neural networks on CPU")
 )]
 #[cfg_attr(
-    feature = "torch",
+    feature = "train",
     command(
-        about = "Train and apply tabular neural networks in native Rust with LibTorch",
-        long_about = "Train, resume and evaluate neural networks on numeric CSV files.\nResults go to stdout as JSON. Training progress goes to stderr."
+        about = "Train and apply tabular neural networks in Rust",
+        long_about = "Train, resume and evaluate neural networks on CSV files with YAML or TOML.\nResults go to stdout as JSON. Training progress goes to stderr."
     )
 )]
 struct Cli {
@@ -33,7 +33,7 @@ struct Cli {
     command: Command,
 }
 
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 #[derive(Args)]
 struct RunArgs {
     /// Override the configured device.
@@ -47,7 +47,7 @@ struct RunArgs {
     quiet: bool,
 }
 
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 impl RunArgs {
     fn options<'a>(&self, stop: &'a AtomicBool) -> Options<'a> {
         Options {
@@ -69,8 +69,7 @@ struct Scoring {
     device: Backend,
     #[arg(long, default_value_t = 512)]
     batch_size: usize,
-    /// LibTorch CPU compute threads. Match training for repeatable evaluation.
-    #[cfg(feature = "torch")]
+    /// CPU compute threads. Match training for repeatable evaluation.
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(i32).range(1..=256))]
     threads: i32,
 }
@@ -80,25 +79,29 @@ impl Scoring {
         // A fresh scoring process would otherwise inherit the host's thread count.
         // Keep process-wide settings out of library calls.
         #[cfg(feature = "torch")]
-        tch::set_num_threads(self.threads);
-        Predictor::load(&self.model, self.device)
+        {
+            tch::set_num_threads(self.threads);
+            Predictor::load(&self.model, self.device)
+        }
+        #[cfg(not(feature = "torch"))]
+        Predictor::load(&self.model, self.device)?.with_threads(self.threads as usize)
     }
 }
 
 #[derive(Subcommand)]
 enum Command {
-    /// Create a TOML template, optionally with guided prompts.
+    /// Create a YAML or TOML template, optionally with guided prompts.
     Init(wizard::Init),
     /// Probe the selected runtime with a forward and backward pass.
-    #[cfg(feature = "torch")]
+    #[cfg(feature = "train")]
     Doctor {
         #[arg(long, value_enum, default_value = "auto")]
         device: Backend,
     },
-    /// Validate the TOML config and both CSV files without training.
+    /// Validate the YAML or TOML config and both CSV files without training.
     Check { config: PathBuf },
-    /// Start a new run with a TOML config.
-    #[cfg(feature = "torch")]
+    /// Start a new run with a YAML or TOML config.
+    #[cfg(feature = "train")]
     Train {
         config: PathBuf,
         /// New output directory for model, checkpoints and logs.
@@ -111,7 +114,7 @@ enum Command {
         options: RunArgs,
     },
     /// Continue a run using its saved optimizer, data order and counters.
-    #[cfg(feature = "torch")]
+    #[cfg(feature = "train")]
     Resume {
         run: PathBuf,
         /// Extend the total epoch limit.
@@ -122,6 +125,8 @@ enum Command {
     },
     /// Score a labeled CSV in bounded batches.
     Evaluate(Scoring),
+    /// Measure the validation loss change when each input is masked.
+    Importance(Scoring),
     /// Write a new CSV of predictions in input order.
     Predict {
         #[command(flatten)]
@@ -130,11 +135,34 @@ enum Command {
         #[arg(long, short)]
         output: PathBuf,
     },
+    /// Write last-hidden-layer embeddings in input order.
+    Embed {
+        #[command(flatten)]
+        scoring: Scoring,
+        #[arg(long, short)]
+        output: PathBuf,
+    },
+    /// Rank candidate items within each sorted query or user group.
+    #[command(visible_alias = "rank")]
+    Recommend {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// Group column. Defaults to the fitted ranking query column.
+        #[arg(long)]
+        group: Option<String>,
+        /// Column identifying each candidate.
+        #[arg(long)]
+        item: String,
+        #[arg(long, default_value_t = 10)]
+        top_k: usize,
+        #[arg(long, short)]
+        output: PathBuf,
+    },
     /// Verify an artifact and display its profile and any training state.
     Inspect { model: PathBuf },
 }
 
-#[cfg(feature = "torch")]
+#[cfg(feature = "train")]
 fn interrupt_flag() -> Result<Arc<AtomicBool>> {
     let stop = Arc::new(AtomicBool::new(false));
     let signal = Arc::clone(&stop);
@@ -145,10 +173,10 @@ fn interrupt_flag() -> Result<Arc<AtomicBool>> {
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Init(options) => options.write()?,
-        #[cfg(feature = "torch")]
+        #[cfg(feature = "train")]
         Command::Doctor { device } => device::doctor(device)?,
         Command::Check { config } => serde_json::to_value(data::inspect(&Config::load(&config)?)?)?,
-        #[cfg(feature = "torch")]
+        #[cfg(feature = "train")]
         Command::Train {
             config,
             run,
@@ -163,7 +191,7 @@ fn main() -> Result<()> {
                 options.options(&stop),
             )?)?
         }
-        #[cfg(feature = "torch")]
+        #[cfg(feature = "train")]
         Command::Resume {
             run,
             epochs,
@@ -177,9 +205,33 @@ fn main() -> Result<()> {
             let predictor = s.predictor()?;
             serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
         }
+        Command::Importance(s) => {
+            serde_json::to_value(s.predictor()?.importance(&s.input, s.batch_size)?)?
+        }
         Command::Predict { scoring: s, output } => {
             let predictor = s.predictor()?;
             let rows = predictor.predict_csv(&s.input, &output, s.batch_size)?;
+            json!({"rows":rows,"output":output})
+        }
+        Command::Embed { scoring: s, output } => {
+            let predictor = s.predictor()?;
+            let rows = predictor.embed_csv(&s.input, &output, s.batch_size)?;
+            json!({"rows":rows,"dimensions":predictor.profile().model.width,"output":output})
+        }
+        Command::Recommend {
+            scoring: s,
+            group,
+            item,
+            top_k,
+            output,
+        } => {
+            let predictor = s.predictor()?;
+            let group = group
+                .as_deref()
+                .or(predictor.profile().schema.group.as_deref())
+                .ok_or_else(|| anyhow::anyhow!("provide --group for a non-ranking model"))?;
+            let rows =
+                predictor.recommend_csv(&s.input, &output, s.batch_size, group, &item, top_k)?;
             json!({"rows":rows,"output":output})
         }
     };

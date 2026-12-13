@@ -4,9 +4,19 @@
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-bootstrap: ## Install pinned LibTorch locally and fetch locked Rust dependencies
-	sh scripts/libtorch.sh
+bootstrap: ## Fetch locked Rust dependencies
 	cargo fetch --locked
+
+.PHONY: bootstrap-torch torch test-torch
+bootstrap-torch: bootstrap ## Install the optional pinned LibTorch runtime
+	sh scripts/libtorch.sh
+
+torch: ## Build the optional LibTorch CLI for accelerators and historical benchmarks
+	cargo build --release --locked --features torch
+
+test-torch: ## Lint and test the optional LibTorch backend
+	cargo clippy --locked --all-targets --features torch -- -D warnings
+	cargo test --locked --offline --features torch
 
 build: ## Build the development CLI
 	cargo build --locked
@@ -42,16 +52,19 @@ clean: ## Remove build outputs while preserving models and data
 bootstrap-proof: ## Install the optional verified Lean toolchain in .deps/lean
 	sh scripts/lean.sh
 
-proof: ## Check Lean proofs and compare the Rust batch cursor with Lean
-	PATH="$(CURDIR)/.deps/lean/bin:$$PATH" cargo test --locked --offline --lib lean_cursor_spec_matches_rust -- --ignored
+proof: ## Compare the Rust batch cursor and worker partitions with Lean proofs
+	PATH="$(CURDIR)/.deps/lean/bin:$$PATH" cargo test --locked --offline --lib lean_ -- --ignored
 
 test-mps: ## Test interrupted training on an Apple GPU
-	cargo test --locked --offline --test cli mps_restart -- --ignored
+	cargo test --locked --offline --features torch --test cli mps_restart -- --ignored
 
 test-cuda: ## Test interrupted training on an NVIDIA GPU
-	cargo test --locked --offline --test cli cuda_restart -- --ignored
+	cargo test --locked --offline --features torch --test cli cuda_restart -- --ignored
 
-.PHONY: demo bike replay compare compare-quick compare-quality test-bench response verify-bench
+.PHONY: demo playbook bike replay compare compare-quick compare-quality test-bench response verify-bench
+
+playbook: ## Fit all offline examples, score validation and export predictions
+	cargo run --locked --release --example playbook
 
 demo: build ## Train on the included Iris data and score the held-out rows
 	@mkdir -p runs
@@ -67,8 +80,8 @@ compare-quality: bike ## Reproduce only the validation scores (uv)
 	uv run --python 3.12 benchmarks/iris_reference.py
 	uv run --python 3.12 benchmarks/bike_reference.py
 
-response: release
-	cargo build --locked --release --example response
+response: torch
+	cargo build --locked --release --features torch --example response
 	cargo build --locked --profile inference --no-default-features --example response
 
 test-bench: ## Test benchmark statistics and prediction checks (uv)
@@ -96,9 +109,11 @@ endif
 	@uv run --python 3.12 benchmarks/limited_inference.py "$(PAIRS)" $(if $(LINUX_WORKERS),--prebuilt "$(LINUX_WORKERS)")
 
 ROWS ?= 1000000
+THREADS ?= 1
+WIDTH ?= 32
 replay: release ## Compare continuous and resumed CPU training on ROWS generated examples
 	cargo build --locked --release --example scale
-	sh benchmarks/replay.sh "$(ROWS)"
+	sh benchmarks/replay.sh "$(ROWS)" "$(THREADS)" "$(WIDTH)"
 
 .PHONY: docs audit
 

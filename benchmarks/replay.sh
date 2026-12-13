@@ -20,7 +20,7 @@ if [ "$free_kib" -lt "$((rows / 32 + 131072))" ]; then
 fi
 out=$(mktemp -d runs/replay.XXXXXXXX)
 echo "Recording $rows training rows and two runs in $out"
-target/release/examples/scale "$out/table" --rows "$rows"
+target/release/examples/scale "$out/table" --rows "$rows" --threads "${2:-1}" --width "${3:-32}"
 run_timed() {
     label=$1
     shift

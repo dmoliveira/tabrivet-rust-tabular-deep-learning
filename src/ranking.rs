@@ -1,0 +1,283 @@
+//! Query-local ranking and bounded, stable top-k retrieval.
+use crate::metrics::Metrics;
+use anyhow::{Result, ensure};
+use std::{cmp::Ordering, collections::BinaryHeap, mem};
+
+/// Enumerate every unequal pair in small queries. In larger ones, sample the
+/// midpoint of each of 4096 equal slices of the pair space, without materializing
+/// a quadratic list. Each relevance level pairs with the entire lower prefix.
+#[cfg(feature = "train")]
+pub(crate) fn pairs(
+    labels: &[f32],
+) -> Result<impl ExactSizeIterator<Item = (usize, usize)> + use<>> {
+    let mut order: Vec<_> = (0..labels.len()).collect();
+    order.sort_by_key(|&i| labels[i] as u8);
+    let mut strata = vec![];
+    let mut total = 0u64;
+    let mut start = 0;
+    for end in 1..=order.len() {
+        if end == order.len() || labels[order[start]] != labels[order[end]] {
+            if start > 0 {
+                strata.push((total, start));
+                total += (end - start) as u64 * start as u64;
+            }
+            start = end;
+        }
+    }
+    ensure!(
+        total > 0,
+        "ranking needs two different relevance levels per training query"
+    );
+    let count = total.min(4096) as usize;
+    Ok((0..count).map(move |i| {
+        let offset = (2 * i as u64 + 1) * total / (2 * count as u64);
+        let (base, prefix) = strata[strata.partition_point(|&(n, _)| n <= offset) - 1];
+        let index = (offset - base) as usize;
+        (order[prefix + index / prefix], order[index % prefix])
+    }))
+}
+
+pub(crate) struct Entry<T> {
+    pub score: f64,
+    pub index: u64,
+    pub value: T,
+}
+
+// Keep the worst retained result at the root. Equal scores prefer earlier
+// rows, including when one score is -0.0. Scores are finite on insertion.
+impl<T> Ord for Entry<T> {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .score
+            .partial_cmp(&self.score)
+            .expect("finite score")
+            .then_with(|| self.index.cmp(&other.index))
+    }
+}
+
+impl<T> PartialOrd for Entry<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl<T> PartialEq for Entry<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+impl<T> Eq for Entry<T> {}
+
+pub(crate) struct TopK<T> {
+    k: usize,
+    rows: u64,
+    heap: BinaryHeap<Entry<T>>,
+}
+
+impl<T> TopK<T> {
+    pub fn new(k: usize) -> Result<Self> {
+        ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
+        Ok(Self {
+            k,
+            rows: 0,
+            heap: BinaryHeap::new(),
+        })
+    }
+
+    pub fn add(&mut self, score: f64, value: T) -> Result<()> {
+        ensure!(score.is_finite(), "non-finite ranking score");
+        let entry = Entry {
+            score,
+            index: self.rows,
+            value,
+        };
+        self.rows += 1;
+        if self.heap.len() < self.k {
+            self.heap.push(entry);
+        } else if let Some(mut worst) = self.heap.peek_mut()
+            && entry < *worst
+        {
+            *worst = entry;
+        }
+        Ok(())
+    }
+
+    pub fn take(&mut self) -> Vec<Entry<T>> {
+        self.rows = 0;
+        mem::take(&mut self.heap).into_sorted_vec()
+    }
+}
+
+/// Return zero-based indices, best first, retaining only k scores in memory.
+/// Equal scores preserve input order.
+///
+/// ```
+/// assert_eq!(tabrivet::ranking::top_k(&[1., 5., 5., 2.], 2).unwrap(), [1, 2]);
+/// ```
+pub fn top_k(scores: &[f64], k: usize) -> Result<Vec<usize>> {
+    let mut top = TopK::new(k)?;
+    for &score in scores {
+        top.add(score, ())?;
+    }
+    Ok(top.take().into_iter().map(|e| e.index as usize).collect())
+}
+
+/// Find the most similar nonzero embeddings by cosine. Accepts an iterator
+/// so a caller can scan a catalog in batches. Returns (index, similarity).
+pub fn neighbors(
+    query: &[f32],
+    catalog: impl IntoIterator<Item = impl AsRef<[f32]>>,
+    k: usize,
+) -> Result<Vec<(u64, f64)>> {
+    let mut top = TopK::new(k)?;
+    let norm = |v: &[f32]| v.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>().sqrt();
+    let scale = norm(query);
+    ensure!(
+        scale.is_finite() && scale > 0.,
+        "expected a finite, nonzero query"
+    );
+    for item in catalog {
+        let vector = item.as_ref();
+        ensure!(vector.len() == query.len(), "embedding width mismatch");
+        let n = norm(vector);
+        ensure!(
+            n.is_finite() && n > 0.,
+            "expected a finite, nonzero embedding"
+        );
+        let dot: f64 = vector
+            .iter()
+            .zip(query)
+            .map(|(&a, &b)| f64::from(a) * f64::from(b))
+            .sum();
+        top.add((dot / (n * scale)).clamp(-1., 1.), ())?;
+    }
+    Ok(top.take().into_iter().map(|e| (e.index, e.score)).collect())
+}
+
+pub(crate) struct RankMetrics {
+    predicted: TopK<f32>,
+    ideal: TopK<f32>,
+    rows: u64,
+    groups: u64,
+    skipped: u64,
+    ndcg: f64,
+    mrr: f64,
+}
+
+impl RankMetrics {
+    pub fn new() -> Result<Self> {
+        Ok(Self {
+            predicted: TopK::new(10)?,
+            ideal: TopK::new(10)?,
+            rows: 0,
+            groups: 0,
+            skipped: 0,
+            ndcg: 0.,
+            mrr: 0.,
+        })
+    }
+
+    pub fn add(&mut self, new_group: bool, label: f32, score: f32) -> Result<()> {
+        if new_group && self.rows != 0 {
+            self.flush();
+        }
+        self.rows += 1;
+        self.predicted.add(score.into(), label)?;
+        self.ideal.add(label.into(), label)
+    }
+
+    fn flush(&mut self) {
+        let dcg = |entries: &[Entry<f32>]| {
+            entries
+                .iter()
+                .enumerate()
+                .map(|(i, e)| (2f64.powi(e.value as i32) - 1.) / ((i + 2) as f64).log2())
+                .sum::<f64>()
+        };
+        let predicted = self.predicted.take();
+        let ideal = dcg(&self.ideal.take());
+        self.groups += 1;
+        if ideal == 0. {
+            self.skipped += 1;
+        } else {
+            self.ndcg += (dcg(&predicted) / ideal).min(1.);
+            if let Some(i) = predicted.iter().position(|p| p.value > 0.) {
+                self.mrr += 1. / (i + 1) as f64;
+            }
+        }
+    }
+
+    pub fn finish(mut self) -> Result<Metrics> {
+        self.flush();
+        let evaluated = (self.groups - self.skipped) as f64;
+        ensure!(
+            evaluated > 0.,
+            "ranking evaluation needs at least one positive relevance"
+        );
+        Ok(Metrics::Ranking {
+            rows: self.rows,
+            groups: self.groups,
+            skipped_zero_gain: self.skipped,
+            ndcg_at_10: self.ndcg / evaluated,
+            mrr_at_10: self.mrr / evaluated,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hand_worked_groups_ties_and_zero_gain() -> Result<()> {
+        let mut report = RankMetrics::new()?;
+        // Tied scores keep the irrelevant row first. DCG = 3/log2(3).
+        report.add(true, 0., 0.5)?;
+        report.add(false, 2., 0.5)?;
+        report.add(true, 0., 10.)?;
+        report.add(true, 1., 2.)?;
+        let Metrics::Ranking {
+            rows,
+            groups,
+            skipped_zero_gain,
+            ndcg_at_10,
+            mrr_at_10,
+        } = report.finish()?
+        else {
+            unreachable!()
+        };
+        assert_eq!((rows, groups, skipped_zero_gain), (4, 3, 1));
+        assert!((ndcg_at_10 - (1. + 1. / 3f64.log2()) / 2.).abs() < 1e-12);
+        assert_eq!(mrr_at_10, 0.75);
+        Ok(())
+    }
+
+    #[test]
+    fn retrieval_handles_ties_outliers_and_bad_dimensions() -> Result<()> {
+        assert_eq!(top_k(&[0., -0., -20., 1., 0.], 3)?, [3, 0, 1]);
+        assert!(top_k(&[f64::NAN], 1).is_err());
+        assert!(top_k(&[0.], 0).is_err());
+        let results = neighbors(&[1., 0.], [[-1., 0.], [4., 0.], [0., 1.]], 2)?;
+        assert_eq!(results, [(1, 1.), (2, 0.)]);
+        assert!(neighbors(&[1.], [[1., 2.]], 1).is_err());
+        assert!(neighbors(&[1.], [[0.]], 1).is_err());
+        Ok(())
+    }
+
+    #[cfg(feature = "train")]
+    #[test]
+    fn only_distinct_within_query_pairs_are_selected_with_a_hard_cap() -> Result<()> {
+        use std::collections::BTreeSet;
+        let labels = [2., 1., 0., 2., 1.];
+        let all = (0..labels.len())
+            .flat_map(|i| (0..labels.len()).map(move |j| (i, j)))
+            .filter(|&(i, j)| labels[i] > labels[j])
+            .collect::<BTreeSet<_>>();
+        assert_eq!(pairs(&labels)?.collect::<BTreeSet<_>>(), all);
+        assert!(pairs(&[1., 1.]).is_err());
+        let large: Vec<_> = (0..65_536).map(|i| (i % 32) as f32).collect();
+        let selected = pairs(&large)?.collect::<BTreeSet<_>>();
+        assert_eq!(selected.len(), 4096);
+        assert!(selected.iter().all(|&(i, j)| large[i] > large[j]));
+        Ok(())
+    }
+}

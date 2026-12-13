@@ -120,6 +120,7 @@ fn main() -> Result<()> {
         ensure!(reply.rows().len() == batch, "unexpected output rows");
         for row in reply.rows().iter().take(rows - start) {
             match row {
+                Prediction::Ranking { .. } => anyhow::bail!("ranking requires a grouped benchmark"),
                 Prediction::Regression { prediction } => {
                     ensure!(classes == 0, "expected classification");
                     predictions.push(*prediction);

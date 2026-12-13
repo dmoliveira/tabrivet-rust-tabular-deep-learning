@@ -15,6 +15,10 @@ struct Args {
     destination: PathBuf,
     #[arg(long, default_value_t = 1_000_000)]
     rows: u64,
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..=256))]
+    threads: u32,
+    #[arg(long, default_value_t = 32, value_parser = clap::value_parser!(u32).range(1..=1024))]
+    width: u32,
 }
 
 fn write_csv(file: File, seed: u64, rows: u64) -> Result<()> {
@@ -46,7 +50,8 @@ fn main() -> Result<()> {
     write_csv(File::create_new(dir.join("validation.csv"))?, 71, 8192)?;
     fs::write(
         dir.join("config.toml"),
-        r#"version = 1
+        format!(
+            r#"version = 1
 
 [data]
 train = "train.csv"
@@ -58,17 +63,19 @@ target = "y"
 features = ["a", "b", "c", "d", "e", "f", "g", "h"]
 
 [model]
-width = 32
+width = {}
 blocks = 1
 
 [training]
-threads = 1
+threads = {}
 device = "cpu"
 epochs = 1
 batch_size = 2048
 shuffle_batches = 8
 checkpoint_steps = 1000
 "#,
+            args.width, args.threads
+        ),
     )?;
     println!("Wrote {} training rows to {}", args.rows, dir.display());
     Ok(())

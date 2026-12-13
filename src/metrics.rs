@@ -17,6 +17,19 @@ pub enum Metrics {
         mae: f64,
         r2: Option<f64>,
     },
+    Quantile {
+        rows: u64,
+        quantile: f64,
+        pinball: f64,
+        coverage: f64,
+    },
+    Ranking {
+        rows: u64,
+        groups: u64,
+        skipped_zero_gain: u64,
+        ndcg_at_10: f64,
+        mrr_at_10: f64,
+    },
     Classification {
         rows: u64,
         log_loss: f64,
@@ -29,13 +42,18 @@ impl Metrics {
     pub fn score(&self) -> f64 {
         match *self {
             Self::Regression { rmse, .. } => rmse,
+            Self::Quantile { pinball, .. } => pinball,
+            Self::Ranking { ndcg_at_10, .. } => 1. - ndcg_at_10,
             Self::Classification { log_loss, .. } => log_loss,
         }
     }
 
     pub fn rows(&self) -> u64 {
         match *self {
-            Self::Regression { rows, .. } | Self::Classification { rows, .. } => rows,
+            Self::Regression { rows, .. }
+            | Self::Quantile { rows, .. }
+            | Self::Ranking { rows, .. }
+            | Self::Classification { rows, .. } => rows,
         }
     }
 }
@@ -43,6 +61,9 @@ impl Metrics {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum Prediction {
+    Ranking {
+        score: f64,
+    },
     Regression {
         prediction: f64,
     },
@@ -88,8 +109,11 @@ fn softmax(logits: &[f32]) -> (Vec<f64>, usize) {
 
 pub(crate) fn decode(profile: &Profile, logits: &[f32]) -> Prediction {
     match profile.schema.task {
-        Task::Regression => Prediction::Regression {
+        Task::Regression | Task::Quantile => Prediction::Regression {
             prediction: profile.target.restore(logits[0]),
+        },
+        Task::Ranking => Prediction::Ranking {
+            score: logits[0].into(),
         },
         _ => {
             let (probabilities, prediction) = softmax(logits);
@@ -178,34 +202,183 @@ impl Reducer {
     }
 }
 
+enum Accumulator {
+    Standard(Reducer),
+    Quantile {
+        quantile: f64,
+        rows: u64,
+        loss: f64,
+        covered: u64,
+    },
+    Ranking(crate::ranking::RankMetrics),
+}
+
+impl Accumulator {
+    fn new(profile: &Profile) -> Result<Self> {
+        if profile.schema.task == Task::Ranking {
+            return Ok(Self::Ranking(crate::ranking::RankMetrics::new()?));
+        }
+        if let Some(quantile) = profile.schema.quantile {
+            return Ok(Self::Quantile {
+                quantile,
+                rows: 0,
+                loss: 0.,
+                covered: 0,
+            });
+        }
+        let mut stats = Reducer::default();
+        if profile.schema.task.is_classification() {
+            stats
+                .classes
+                .resize_with(profile.schema.classes.unwrap_or(2), Class::default);
+        }
+        Ok(Self::Standard(stats))
+    }
+
+    fn add(&mut self, profile: &Profile, batch: &data::Batch, outputs: &[f32]) -> Result<()> {
+        match self {
+            Self::Ranking(stats) => {
+                for ((&new, &y), &score) in batch.new_group.iter().zip(&batch.y).zip(outputs) {
+                    stats.add(new, y, score)?;
+                }
+            }
+            Self::Quantile {
+                quantile,
+                rows,
+                loss,
+                covered,
+            } => {
+                *rows += batch.y.len() as u64;
+                for (&y, &score) in batch.y.iter().zip(outputs) {
+                    let err = f64::from(y) - profile.target.restore(score);
+                    *covered += u64::from(err <= 0.);
+                    *loss += (*quantile * err).max((*quantile - 1.) * err);
+                }
+            }
+            Self::Standard(stats) => {
+                for (&y, logits) in batch
+                    .y
+                    .iter()
+                    .zip(outputs.chunks_exact(profile.schema.outputs()))
+                {
+                    if profile.schema.task == Task::Regression {
+                        stats.add_regression(f64::from(y), profile.target.restore(logits[0]));
+                    } else {
+                        stats.add_class(y as usize, logits);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn finish(self) -> Result<Metrics> {
+        match self {
+            Self::Standard(stats) => stats.finish(),
+            Self::Ranking(stats) => stats.finish(),
+            Self::Quantile {
+                quantile,
+                rows,
+                loss,
+                covered,
+            } => {
+                ensure!(
+                    rows > 0 && loss.is_finite(),
+                    "empty or non-finite quantile evaluation"
+                );
+                Ok(Metrics::Quantile {
+                    rows,
+                    quantile,
+                    pinball: loss / rows as f64,
+                    coverage: covered as f64 / rows as f64,
+                })
+            }
+        }
+    }
+}
+
 pub(crate) fn evaluate(
     net: &Network,
     profile: &Profile,
     path: &Path,
     size: usize,
 ) -> Result<Metrics> {
-    let mut stats = Reducer::default();
-    if profile.schema.task != Task::Regression {
-        stats
-            .classes
-            .resize_with(profile.schema.classes.unwrap_or(2), Class::default);
-    }
+    let mut stats = Accumulator::new(profile)?;
     data::batches(path, profile, true, size, |batch| {
-        let outputs = net.logits(batch)?;
-        for (&y, logits) in batch
-            .y
-            .iter()
-            .zip(outputs.chunks_exact(profile.schema.outputs()))
-        {
-            if profile.schema.task == Task::Regression {
-                stats.add_regression(f64::from(y), profile.target.restore(logits[0]));
+        stats.add(profile, batch, &net.logits(batch)?)
+    })?;
+    stats.finish()
+}
+
+/// Validation sensitivity to removing one feature at a time.
+#[derive(Debug, Serialize)]
+pub struct Importance {
+    pub baseline: Metrics,
+    /// Sorted by decreasing change in the loss used to select a checkpoint.
+    pub features: Vec<Effect>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Effect {
+    pub feature: String,
+    /// Positive when masking this input made the score worse.
+    pub loss_increase: f64,
+}
+
+pub(crate) fn importance(
+    net: &Network,
+    profile: &Profile,
+    path: &Path,
+    size: usize,
+) -> Result<Importance> {
+    let mut baseline = Accumulator::new(profile)?;
+    let numeric = profile.columns.len();
+    let width = profile.inputs();
+    let names = profile
+        .schema
+        .features
+        .iter()
+        .chain(&profile.schema.categorical);
+    let mut effects = names
+        .map(|name| Ok((name, Accumulator::new(profile)?)))
+        .collect::<Result<Vec<_>>>()?;
+    let mut masked = vec![];
+    // One disk pass, one reusable extra input batch. Mask all channels of a
+    // feature together, preserving the order and boundaries of ranking groups.
+    data::batches(path, profile, true, size, |batch| {
+        baseline.add(profile, batch, &net.logits(batch)?)?;
+        let mut offset = 2 * numeric;
+        for (i, (_, stats)) in effects.iter_mut().enumerate() {
+            masked.clone_from(&batch.x);
+            if i < numeric {
+                for row in masked.chunks_exact_mut(width) {
+                    row[i] = 0.;
+                    row[i + numeric] = 0.;
+                }
             } else {
-                stats.add_class(y as usize, logits);
+                let end = offset + profile.vocabularies[i - numeric].width;
+                for row in masked.chunks_exact_mut(width) {
+                    row[offset..end].fill(0.);
+                }
+                offset = end;
             }
+            stats.add(profile, batch, &net.score(&masked, batch.y.len())?)?;
         }
         Ok(())
     })?;
-    stats.finish()
+    let baseline = baseline.finish()?;
+    let mut features = effects
+        .into_iter()
+        .map(|(name, stats)| {
+            let loss_increase = stats.finish()?.score() - baseline.score();
+            Ok(Effect {
+                feature: name.clone(),
+                loss_increase,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    features.sort_by(|a, b| b.loss_increase.total_cmp(&a.loss_increase));
+    Ok(Importance { baseline, features })
 }
 
 #[cfg(test)]

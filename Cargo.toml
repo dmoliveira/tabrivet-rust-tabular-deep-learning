@@ -3,20 +3,29 @@ name = "tabrivet"
 version = "0.1.0-alpha.1"
 edition = "2024"
 rust-version = "1.90"
-description = "Train, resume and deploy tabular neural networks from a native Rust CLI using LibTorch"
+description = "Train, resume and deploy tabular neural networks for regression, classification and ranking in Rust"
 repository = "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning"
 documentation = "https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/"
-keywords = ["tabular-data", "deep-learning", "pytorch", "classification", "regression"]
+keywords = ["tabular-data", "deep-learning", "ranking", "classification", "regression"]
 categories = ["science", "command-line-utilities"]
 publish = false
 
 [features]
-default = ["torch"]
-torch = ["dep:tch", "dep:ctrlc", "dep:rand", "dep:rand_chacha"]
+default = ["train"]
+train = ["dep:ctrlc", "dep:rand", "dep:rand_chacha", "dep:ndarray"]
+torch = ["train", "dep:tch"]
 
 [[example]]
 name = "response"
 path = "benchmarks/native/tabrivet.rs"
+
+[[example]]
+name = "playbook"
+required-features = ["train"]
+
+[[example]]
+name = "neighbors"
+required-features = ["train"]
 
 [dependencies]
 anyhow = "1"
@@ -25,10 +34,13 @@ csv = "1.4"
 csv-core = "0.1.13"
 ctrlc = { version = "3", features = ["termination"], optional = true }
 hex = "0.4"
+ndarray = { version = "0.16", optional = true }
 rand = { version = "0.10", optional = true }
 rand_chacha = { version = "0.10", optional = true }
+rayon = "1.12"
 safetensors = "0.8"
 serde = { version = "1", features = ["derive"] }
+serde-saphyr = { version = "3", default-features = false, features = ["serialize", "deserialize"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
 tch = { version = "=0.27.0", optional = true }

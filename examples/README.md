@@ -1,0 +1,34 @@
+# Example data
+
+The small CSV splits are included. Run the [recipes](../docs/recipes.md)
+from the repository root. Select a model with `validation.csv`, then evaluate
+on `test.csv`. The three adapted UCI tables below are available under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
+UCI do not endorse these examples.
+
+| Folder | Credit and original archive | Train / validation / test | Changes |
+| --- | --- | --- | --- |
+| `wine` | S. Aeberhard and M. Forina, [Wine](https://doi.org/10.24432/C5PC7J) (1992), UCI [archive](https://archive.ics.uci.edu/static/public/109/wine.zip) | 109 / 35 / 34 | Add a header; subtract one from the cultivar ID. Sort by SHA-256 of the original line. Within each class, assign three of each five rows to train, one to validation, one to test. |
+| `mpg` | R. Quinlan, [Auto MPG](https://doi.org/10.24432/C5859H) (1993), UCI [archive](https://archive.ics.uci.edu/static/public/9/auto+mpg.zip) | 280 / 58 / 60 | Add a header; drop names, keep missing horsepower as blank. Split by model year: 1970–78, 1979–80, 1981–82. |
+| `cars` | M. Bohanec, [Car Evaluation](https://doi.org/10.24432/C5JP48) (1988), UCI [archive](https://archive.ics.uci.edu/static/public/19/car+evaluation.zip) | 1,152 / 288 / 288 | Add a header. Map unacc, acc, good, vgood to 0–3. Group by price, doors and boot. Sort query keys by SHA-256; allocate 32, 8 and 8 complete groups. Sort each split by query and option. |
+
+The car grades come from a decision rule. The search queries are our
+example construction, not observed user choices. Each option combines
+maintenance, seating and safety. To reproduce the splits, extract the three
+archives in one folder, then run:
+
+```sh
+cargo run --locked --example prepare -- path/to/extracted data/rebuilt
+```
+
+[`prepare.rs`](prepare.rs) verifies each source table by SHA-256 before
+writing any CSV. Compare the generated files with the corresponding splits
+under `examples/`. Existing files are protected.
+
+`shelf` is an original synthetic recommendation exercise. Three fictional
+readers rate topics and formats on separate visits. Titles and visits are
+identifiers, never features. Candidates contain new titles for each reader.
+The small split tests mechanics, not recommendation quality in production.
+
+See separate notes for [Iris](iris/README.md), [Bike Sharing](../docs/evaluation.md)
+and the [generated scaling fixture](../docs/scale.md).

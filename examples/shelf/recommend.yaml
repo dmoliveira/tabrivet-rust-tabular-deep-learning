@@ -1,0 +1,16 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: ranking
+  group: visit
+  target: relevance
+  categorical: [reader, topic, format]
+  min_frequency: 2
+model: {width: 16, blocks: 1}
+training:
+  seed: 7
+  batch_size: 8
+  shuffle_batches: 5
+  learning_rate: 0.012
+  epochs: 30
+  patience: 8

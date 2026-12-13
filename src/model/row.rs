@@ -1,5 +1,4 @@
-//! Inference on frozen float32 weights. The full build uses this kernel
-//! for small CPU requests. The inference-only build reuses it across rows.
+//! Inference on frozen float32 weights, with separate scratch space per shard.
 use crate::{artifact::Verified, data::Profile};
 use anyhow::{Result, ensure};
 
@@ -23,12 +22,22 @@ impl Layer {
             .iter()
             .map(|&b| f32::from_le_bytes(b))
             .collect();
-        let values = weights.as_chunks::<4>().0;
-        let inputs = values.len() / bias.len();
+        Self::transpose(
+            bias,
+            weights
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .copied()
+                .map(f32::from_le_bytes),
+        )
+    }
+
+    fn transpose(bias: Vec<f32>, mut values: impl ExactSizeIterator<Item = f32>) -> Self {
         let mut columns = vec![0.; values.len()];
-        for (i, row) in values.chunks_exact(inputs).enumerate() {
-            for (column, &bytes) in columns.chunks_exact_mut(bias.len()).zip(row) {
-                column[i] = f32::from_le_bytes(bytes);
+        for i in 0..bias.len() {
+            for column in columns.chunks_exact_mut(bias.len()) {
+                column[i] = values.next().expect("validated layer shape");
             }
         }
         Self {
@@ -61,11 +70,13 @@ fn silu(x: f32) -> f32 {
 
 pub(crate) struct RowNetwork {
     layers: Vec<Layer>,
+    #[cfg(not(feature = "torch"))]
+    pub pool: super::Pool,
 }
 
 impl RowNetwork {
     pub fn compact(profile: &Profile) -> bool {
-        profile.columns.len() <= MAX_FEATURES
+        profile.inputs() <= MAX_FEATURES * 2
             && profile.model.width <= MAX_WIDTH
             && profile.schema.outputs() <= MAX_WIDTH
     }
@@ -85,7 +96,22 @@ impl RowNetwork {
             .iter()
             .map(Layer::pack)
             .collect();
-        Self { layers }
+        Self {
+            layers,
+            #[cfg(not(feature = "torch"))]
+            pool: None,
+        }
+    }
+
+    #[cfg(all(feature = "train", not(feature = "torch")))]
+    pub fn from_weights(weights: &[super::Tensor], pool: super::Pool) -> Self {
+        let layers = weights
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|[w, b]| Layer::transpose(b.clone(), w.iter().copied()))
+            .collect();
+        Self { layers, pool }
     }
 
     pub fn forward(
@@ -95,6 +121,16 @@ impl RowNetwork {
         delta: &mut [f32],
         logits: &mut [f32],
     ) -> Result<()> {
+        self.hidden(input, x, delta);
+        self.layers[self.layers.len() - 1].linear(x, logits);
+        ensure!(
+            logits.iter().all(|v| v.is_finite()),
+            "non-finite model output, check feature scale and learning rate"
+        );
+        Ok(())
+    }
+
+    fn hidden(&self, input: &[f32], x: &mut [f32], delta: &mut [f32]) {
         self.layers[0].linear(input, x);
         for value in &mut *x {
             *value = silu(*value);
@@ -106,27 +142,64 @@ impl RowNetwork {
                 *value += silu(d);
             }
         }
-        self.layers[last].linear(x, logits);
-        ensure!(
-            logits.iter().all(|v| v.is_finite()),
-            "non-finite model output, check feature scale and learning rate"
-        );
-        Ok(())
     }
 
     #[cfg(any(not(feature = "torch"), test))]
     pub fn score(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
+        self.run(values, rows, false)
+    }
+
+    #[cfg(not(feature = "torch"))]
+    pub fn embed(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
+        self.run(values, rows, true)
+    }
+
+    #[cfg(any(not(feature = "torch"), test))]
+    fn run(&self, values: &[f32], rows: usize, embed: bool) -> Result<Vec<f32>> {
         let width = self.layers[0].bias.len();
-        let outputs = self.layers[self.layers.len() - 1].bias.len();
-        let mut hidden = vec![0.; width];
-        let mut delta = vec![0.; width];
+        let inputs = values.len() / rows;
+        let outputs = if embed {
+            width
+        } else {
+            self.layers[self.layers.len() - 1].bias.len()
+        };
         let mut result = vec![0.; outputs * rows];
-        for (row, logits) in values
-            .chunks_exact(values.len() / rows)
-            .zip(result.chunks_exact_mut(outputs))
+        let process = |(inputs_slice, out): (&[f32], &mut [f32])| -> Result<()> {
+            let mut hidden = vec![0.; width];
+            let mut delta = vec![0.; width];
+            for (row, dst) in inputs_slice
+                .chunks_exact(inputs)
+                .zip(out.chunks_exact_mut(outputs))
+            {
+                if embed {
+                    self.hidden(row, dst, &mut delta);
+                    ensure!(
+                        dst.iter().all(|x| x.is_finite()),
+                        "non-finite row embedding"
+                    );
+                } else {
+                    self.forward(row, &mut hidden, &mut delta, dst)?;
+                }
+            }
+            Ok(())
+        };
+        #[cfg(not(feature = "torch"))]
+        if let Some(pool) = &self.pool
+            && rows >= 64
         {
-            self.forward(row, &mut hidden, &mut delta, logits)?;
+            use rayon::prelude::*;
+            let size = super::shard(rows, pool.current_num_threads(), 0)
+                .len()
+                .max(32);
+            pool.install(|| {
+                values
+                    .par_chunks(size * inputs)
+                    .zip(result.par_chunks_mut(size * outputs))
+                    .try_for_each(process)
+            })?;
+            return Ok(result);
         }
+        process((values, &mut result))?;
         Ok(result)
     }
 

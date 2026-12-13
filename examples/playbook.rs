@@ -1,0 +1,66 @@
+//! Run every bundled task with a fresh output directory. No data download.
+use anyhow::Result;
+use clap::Parser;
+use std::{fs, path::Path};
+use tabrivet::{Config, fit};
+
+#[derive(Parser)]
+struct Args {
+    /// Score the test splits instead of validation. Use after model selection.
+    #[arg(long)]
+    test: bool,
+}
+
+fn main() -> Result<()> {
+    let args = Args::parse();
+    let split = if args.test {
+        "test.csv"
+    } else {
+        "validation.csv"
+    };
+    fs::create_dir_all("runs")?;
+    let out = tempfile::Builder::new()
+        .prefix("playbook.")
+        .tempdir_in("runs")?
+        .keep();
+    println!("Scoring {split}. Models and CSVs: {}", out.display());
+    for recipe in [
+        "iris/binary.toml",
+        "iris/multiclass.toml",
+        "wine/classifier.yaml",
+        "mpg/regression.yaml",
+        "mpg/quantile.yaml",
+        "cars/classifier.yaml",
+        "cars/ranking.yaml",
+        "shelf/recommend.yaml",
+    ] {
+        let path = Path::new("examples").join(recipe);
+        let dir = path.parent().unwrap();
+        let input = dir.join(split);
+        let run = out.join(Path::new(recipe).with_extension(""));
+        let model = fit(&Config::load(&path)?, &run)?;
+        let metrics = model.evaluate(&input, 256)?;
+        println!("{recipe}: {}", serde_json::to_string(&metrics)?);
+        model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
+        match recipe {
+            "wine/classifier.yaml" => {
+                model.embed_csv(&input, &run.join("embeddings.csv"), 256)?;
+            }
+            "cars/ranking.yaml" => {
+                model.recommend_csv(&input, &run.join("ranked.csv"), 256, "query", "option", 3)?;
+            }
+            "shelf/recommend.yaml" => {
+                model.recommend_csv(
+                    &dir.join("candidates.csv"),
+                    &run.join("books.csv"),
+                    256,
+                    "reader",
+                    "title",
+                    2,
+                )?;
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
