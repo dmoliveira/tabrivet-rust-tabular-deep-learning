@@ -219,6 +219,117 @@ fn cuda_restart() -> Result<()> {
 }
 
 #[test]
+fn killed_process_resumes_from_the_last_committed_update() -> Result<()> {
+    use std::{
+        io::{BufRead, BufReader},
+        process::Stdio,
+    };
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let config = p.join("tables/reg.toml");
+    fs::write(
+        &config,
+        fs::read_to_string(&config)?.replace("epochs = 4", "epochs = 1000"),
+    )?;
+    let mut worker = Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+        .current_dir(p)
+        .args(["train", "tables/reg.toml", "--run", "interrupted"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let stderr = worker.stderr.take().context("missing child stderr")?;
+    let mut progress = BufReader::new(stderr).lines();
+    let saved = progress.any(|line| line.is_ok_and(|line| line.starts_with("saved update ")));
+    // Kill the child we own without invoking its graceful interrupt handler.
+    let killed = worker.kill();
+    let status = worker.wait()?;
+    killed?;
+    assert!(saved && !status.success());
+    let previous = run(p, &["inspect", "interrupted/latest.safetensors"])?;
+    let committed = previous["progress"]["updates"]
+        .as_u64()
+        .context("missing step")?;
+    assert!(committed >= 4);
+    let resumed = run(p, &["resume", "interrupted", "--max-steps", "13"])?;
+    assert_eq!(resumed["updates"], committed + 13);
+    let steps = (committed + 13).to_string();
+    run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "reference",
+            "--max-steps",
+            &steps,
+        ],
+    )?;
+    for name in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(
+            &p.join("reference").join(name),
+            &p.join("interrupted").join(name),
+        )?;
+    }
+    Ok(())
+}
+
+#[test]
+fn fine_tuning_reuses_fitted_transforms_and_starts_a_new_history() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    run(p, &["train", "tables/reg.toml", "--run", "source"])?;
+    let model = "source/best.safetensors";
+    let original = run(p, &["inspect", model])?;
+    let source = fs::read(p.join(model))?;
+    fs::write(p.join("tables/train.csv"), "x,x2,y\n50,1,149\n55,0,166\n")?;
+    let config = p.join("tables/reg.toml");
+    let settings = format!("{}\nlearning_rate = 0.0001\n", fs::read_to_string(&config)?);
+    fs::write(&config, &settings)?;
+    let fresh = run(p, &["check", "tables/reg.toml"])?;
+    assert_ne!(fresh["profile"]["columns"], original["profile"]["columns"]);
+    run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "adapted",
+            "--from",
+            model,
+            "--max-steps",
+            "1",
+        ],
+    )?;
+    let warm = run(p, &["inspect", "adapted/latest.safetensors"])?;
+    assert_eq!(warm["profile"], original["profile"]);
+    assert_eq!(warm["progress"]["settings"]["learning_rate"], 0.0001);
+    assert_eq!(warm["progress"]["inputs"], fresh["inputs"]);
+    assert_eq!(warm["progress"]["updates"], 1);
+    assert_eq!(warm["progress"]["completed_epochs"], 1);
+    fs::write(
+        &config,
+        settings.replace("[training]", "[model]\nwidth = 8\n[training]"),
+    )?;
+    reject(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "incompatible",
+            "--from",
+            model,
+        ],
+        "warm-start schema or model differs",
+    )?;
+    assert!(!p.join("incompatible").exists());
+    assert_eq!(source, fs::read(p.join(model))?);
+    Ok(())
+}
+
+#[test]
 fn corrupt_latest_falls_back_without_losing_the_backup() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
