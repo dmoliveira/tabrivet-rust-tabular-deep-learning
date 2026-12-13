@@ -1,0 +1,41 @@
+# TabRivet · Rust notebooks
+
+Run a lesson with `cargo notebooks ranking` from the checkout. Run all
+seven with `cargo notebooks`. Each lesson trains on the included CSVs,
+prints its results and saves models under a fresh `runs/lab.*/`.
+Cargo uses the repository lockfile. No notebook server is required.
+
+| Notebook | Question | Cargo argument |
+| --- | --- | --- |
+| [01 · Classification](classification.ipynb) | How often does a second guess fix an Iris mistake? | `classification` |
+| [02 · Regression](regression.ipynb) | Can we beat a training-mean baseline on newer cars? | `regression` |
+| [03 · Counts](counts.ipynb) | Does daily rental error change with the season? | `counts` |
+| [04 · Intervals](intervals.ipynb) | Can we keep coverage with narrower intervals? | `intervals` |
+| [05 · Ranking](ranking.ipynb) | How does RankNet compare with venue averages for new diners? | `ranking` |
+| [06 · Retrieval](retrieval.ipynb) | Which books score highest? Which have similar embeddings? | `retrieval` |
+| [07 · Tuning](tuning.ipynb) | Does dropout help across three paired seeds? | `tuning` |
+
+## Work cell by cell
+
+Use a Jupyter-compatible editor with the [Evcxr Rust kernel](https://github.com/evcxr/evcxr/tree/main/evcxr_jupyter).
+For Evcxr 0.23.0 use Rust 1.98 or newer:
+
+```sh
+cargo install --locked evcxr_jupyter --version 0.23.0
+evcxr_jupyter --install
+```
+
+Open an `.ipynb` from this folder, choose **Rust**, and set the kernel's
+working directory to `notebooks/`. The first cell compiles the local
+library from `..` and can take a few minutes. Run the cells in order.
+Rerun the output-folder cell before repeating a fit or writing a CSV.
+Interactive dependencies resolve separately from the Cargo lockfile.
+
+## Edit a lesson
+
+The [Rust sources](src/) are the canonical lessons. A paragraph of `//`
+comments becomes Markdown. Separate cells with a blank line. Format with
+`cargo fmt --all`, then run `cargo notebooks --write` to regenerate the
+clean notebooks. This replaces edits in the `.ipynb` files. CI runs
+`cargo notebooks --check` to compare each notebook and execute the
+compiled lessons. See [data credits and split rules](../examples/README.md).

@@ -59,6 +59,9 @@
 لضبط عرض نطاق التنبؤ حسب خصائص كل صدفة، استخدم `--upper-model`
 للجمع بين [نموذجين لتقدير المئينات](calibration.md#vary-the-width-by-row).
 
+شغّل `cargo notebooks classification` لعرض أخطاء التصنيف لكل نوع من الزهور.
+تتيح لك [دفاتر Rust](notebooks.md) أيضًا [مقارنة الإعدادات](tuning.md) باستخدام البذور العشوائية نفسها من دون استخدام بيانات الاختبار.
+
 [نطاقات التنبؤ ومجموعات الفئات](calibration.md) · [أمثلة أخرى](recipes.md) · [الإعدادات](config.md) · [اللغات](languages.md)
 
 </div>

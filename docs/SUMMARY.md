@@ -6,6 +6,7 @@
 
 - [Install in Rust](install.md)
 - [First classifier](quickstart.md)
+- [Rust notebooks](notebooks.md)
 - [Key concepts](concepts.md)
 - [Dataset recipes](recipes.md)
 

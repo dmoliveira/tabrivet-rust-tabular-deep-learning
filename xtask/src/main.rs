@@ -237,7 +237,7 @@ fn main() -> Result<()> {
         Action::Audit => run(with_path(Path::new(".deps/bin"))?.arg("audit")),
         Action::Targets => {
             println!(
-                "cargo tabrivet --help   Run the native CLI\ncargo playbook          Fit all bundled recipes\n"
+                "cargo tabrivet --help   Run the native CLI\ncargo playbook          Fit all bundled recipes\ncargo notebooks         Run all Rust notebooks\n"
             );
             Ok(Args::command().bin_name("cargo xtask").print_help()?)
         }

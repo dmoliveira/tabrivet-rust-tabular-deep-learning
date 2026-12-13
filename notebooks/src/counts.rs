@@ -1,0 +1,42 @@
+pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
+    // # 03 · How many bikes will be rented?
+    //
+    // **Daily Bike Sharing · Poisson counts and time splits** · Use the Rust kernel in `notebooks/` or `cargo notebooks counts`. Re-run setup before refitting.
+
+    // ## Check what is known at prediction time
+    // The target `cnt` equals casual plus registered rentals. Neither component can be an input. This retrospective example uses observed weather, so it measures estimation given weather, not a future forecast.
+
+    use tabrivet::{Config, Metrics, Prediction, fit};
+    let config = Config::load("../examples/bikes/poisson.yaml".as_ref())?;
+    println!("Weather: {:?}", config.schema.features);
+    println!("Calendar and conditions: {:?}", config.schema.categorical);
+    let model = fit(&config, run.join("rentals"))?;
+
+    // ## Estimate the first validation day
+    // Supply scaled weather readings and the calendar codes as in the CSV. A Poisson model returns a positive **expected** count. Retain decimals until presentation.
+
+    let weather = [0.815833, 0.750629, 0.51875, 0.168529].map(Some);
+    let context = ["3", "1", "7", "0", "0", "0", "1"].map(Some);
+    if let Prediction::Regression { prediction } = model.predict_mixed(&weather, &context)? {
+        println!("July 1, 2012 · expected {prediction:.1} · observed 5531");
+        assert!(prediction > 0.);
+    }
+
+    // ## Compare two consecutive quarters
+    // The training period ends in June 2012. Select by validation deviance in July–September, then freeze the recipe before evaluating October–December. MAE is in rentals per day.
+
+    let test = std::path::PathBuf::from("../examples/bikes/test.csv");
+    for (name, path) in [("Validation", &config.data.validation), ("Test", &test)] {
+        let scores = model.evaluate(path, 64)?;
+        assert_eq!(scores.rows(), 92);
+        if let Metrics::Poisson {
+            mean_deviance, mae, ..
+        } = scores
+        {
+            println!("{name:10} deviance {mean_deviance:7.2} · MAE {mae:.1}");
+        }
+    }
+
+    // **Discuss:** why might errors change with the season? To investigate, create earlier rolling validation windows. Avoid choosing new features from the final quarter’s errors.
+    Ok(())
+}

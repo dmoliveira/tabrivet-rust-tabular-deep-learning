@@ -56,4 +56,7 @@
 
 전복 껍데기마다 예측 구간의 폭을 다르게 하려면 `--upper-model`로 [두 분위수 회귀 모델](calibration.md#vary-the-width-by-row)을 함께 사용하세요.
 
+`cargo notebooks classification`을 실행하면 품종별 분류 오류를 확인할 수 있습니다.
+[Rust 노트북](notebooks.md)에서는 테스트 데이터를 사용하지 않고 같은 난수 시드로 [설정을 비교](tuning.md)할 수도 있습니다.
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

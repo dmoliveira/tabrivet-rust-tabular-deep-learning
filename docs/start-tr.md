@@ -75,4 +75,8 @@ kaldığını belirtir. %90 hedefi ortalama için geçerlidir, her bir kabuk
 için garanti vermez. Aralık genişliğini kabuğun özelliklerine göre
 ayarlamak için `--upper-model` ile [iki kantil modelini](calibration.md#vary-the-width-by-row) birleştirin.
 
+Türlere göre sınıflandırma hatalarını görmek için `cargo notebooks classification` çalıştırın.
+[Rust not defterlerinde](notebooks.md) aynı rastgele sayı tohumlarıyla test verilerini kullanmadan
+[ayarları karşılaştırabilirsiniz](tuning.md).
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

@@ -56,4 +56,7 @@
 
 要根据每个鲍鱼壳的特征调整预测区间的宽度，请用 `--upper-model` 组合[两个分位数回归模型](calibration.md#vary-the-width-by-row)。
 
+运行 `cargo notebooks classification` 查看每个品种的分类错误。
+在 [Rust 笔记本](notebooks.md)中，你还可以用相同的随机种子[比较不同配置](tuning.md)，无需使用测试数据。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

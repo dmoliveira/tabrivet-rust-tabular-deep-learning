@@ -79,4 +79,8 @@ L’objectif de 90 % porte sur l’ensemble, pas sur chaque observation.
 Pour adapter la largeur de l’intervalle à chaque coquille, combinez
 [deux modèles de quantiles](calibration.md#vary-the-width-by-row) avec `--upper-model`.
 
+Lancez `cargo notebooks classification` pour voir les erreurs par espèce.
+Les [carnets Rust](notebooks.md) permettent aussi de [comparer les réglages](tuning.md)
+avec les mêmes graines aléatoires, sans utiliser les données de test.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

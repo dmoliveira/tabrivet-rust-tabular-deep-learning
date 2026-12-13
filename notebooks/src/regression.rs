@@ -1,0 +1,65 @@
+pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
+    // # 02 · Can we beat a constant prediction?
+    //
+    // **Auto MPG · regression and permutation importance** · Use the Rust kernel in `notebooks/` or `cargo notebooks regression`. Re-run setup before refitting.
+
+    // ## Train on 1970–78, validate on 1979–80
+    // The target is miles per gallon. Origin is a category, even though the codes look like numbers. A blank horsepower value is missing, not zero.
+
+    use tabrivet::{Config, PermutationOptions, fit};
+    let config = Config::load("../examples/mpg/regression.yaml".as_ref())?;
+    let model = fit(&config, run.join("mpg"))?;
+    let metrics = model.evaluate(&config.data.validation, 64)?;
+    println!("{metrics:?}");
+
+    // ## Compare against the training mean
+    // Use the same 58 validation cars for both RMSEs. The constant comes from training only. The first column in this CSV is `mpg`.
+
+    let mean = model.profile().target.mean;
+    let mut squared = 0.;
+    let mut reader = csv::Reader::from_path(&config.data.validation)?;
+    assert_eq!(&reader.headers()?[0], "mpg");
+    for row in reader.records() {
+        let mpg = row?[0].parse::<f64>()?;
+        squared += (mpg - mean).powi(2);
+    }
+    let baseline = (squared / metrics.rows() as f64).sqrt();
+    println!(
+        "Mean: {baseline:.2} mpg · network: {:.2} mpg",
+        metrics.score()
+    );
+    assert_eq!(metrics.rows(), 58);
+
+    // ## Predict with missing horsepower
+    // Follow the YAML order: cylinders, displacement, horsepower, weight, acceleration, year. Pass origin in the second slice.
+
+    let car = [
+        Some(4.),
+        Some(105.),
+        None,
+        Some(2200.),
+        Some(15.),
+        Some(80.),
+    ];
+    println!("{:?}", model.predict_mixed(&car, &[Some("2")])?);
+
+    // ## Which features matter on these cars?
+    // Shuffle one feature at a time. A large increase in RMSE suggests the model relies on it. Correlated measurements can mask each other.
+
+    let options = PermutationOptions {
+        repeats: 10,
+        seed: 42,
+        sample_rows: None,
+    };
+    let effects = model.permutation_importance(&config.data.validation, 64, options)?;
+    for effect in &effects.features {
+        println!(
+            "{:14} {:+.3} ± {:.3} mpg",
+            effect.feature, effect.loss_increase, effect.stddev
+        );
+    }
+    assert_eq!(effects.features.len(), 7);
+
+    // **Try next:** set horsepower to `Some(85.)` and compare predictions. A shuffle measures dependence on the observed data, not the causal effect of changing a car.
+    Ok(())
+}

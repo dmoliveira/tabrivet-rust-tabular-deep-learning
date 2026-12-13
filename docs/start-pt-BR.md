@@ -77,4 +77,8 @@ vale para o conjunto, sem garantir o resultado de cada caso.
 Para variar a largura do intervalo de uma concha para outra, combine
 [dois modelos de quantis](calibration.md#vary-the-width-by-row) com `--upper-model`.
 
+Execute `cargo notebooks classification` para ver os erros por espécie.
+Nos [notebooks em Rust](notebooks.md), você também pode [comparar configurações](tuning.md)
+com as mesmas sementes, sem usar os dados de teste.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

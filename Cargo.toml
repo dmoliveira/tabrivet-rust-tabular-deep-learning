@@ -38,6 +38,11 @@ name = "playbook"
 required-features = ["train"]
 
 [[example]]
+name = "notebooks"
+path = "notebooks/src/main.rs"
+required-features = ["train"]
+
+[[example]]
 name = "neighbors"
 required-features = ["train"]
 

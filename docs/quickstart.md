@@ -77,6 +77,13 @@ often the interval contains the true number of rings on the test split.
 For a range that [changes with each shell](calibration.md#vary-the-width-by-row),
 train two quantile models.
 
+## Experiment in a notebook
+
+Run `cargo notebooks classification` to inspect the validation confusion
+matrix, change a flower’s measurements and compare two guesses. The
+[Rust notebooks](notebooks.md) also cover regression, counts, intervals,
+ranking, retrieval and [tuning across seeds](tuning.md).
+
 ## Try regression
 
 ```sh

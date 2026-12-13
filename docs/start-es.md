@@ -77,4 +77,8 @@ del 90 % se refiere al conjunto, no a cada caso.
 ¿Necesitas un intervalo más estrecho para unas conchas y más amplio para otras?
 Combina [dos modelos de cuantiles](calibration.md#vary-the-width-by-row) con `--upper-model`.
 
+Ejecuta `cargo notebooks classification` para ver los errores por especie.
+En los [cuadernos de Rust](notebooks.md) también puedes [comparar ajustes](tuning.md)
+con las mismas semillas y sin usar los datos de prueba.
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

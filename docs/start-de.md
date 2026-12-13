@@ -78,4 +78,8 @@ liegt. Die angestrebten 90 % gelten im Mittel, nicht für jeden Einzelfall.
 Um die Intervallbreite an jede Schale anzupassen, kombiniere mit
 `--upper-model` [zwei Quantilmodelle](calibration.md#vary-the-width-by-row).
 
+Mit `cargo notebooks classification` siehst du die Fehler je Art.
+In den [Rust-Notebooks](notebooks.md) kannst du auch [Einstellungen vergleichen](tuning.md).
+Verwende dieselben Startwerte für den Zufallsgenerator und lass die Testdaten außen vor.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

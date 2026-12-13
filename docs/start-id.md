@@ -76,4 +76,8 @@ interval. Target 90% berlaku secara rata-rata, bukan untuk setiap cangkang.
 Untuk menyesuaikan lebar interval dengan ciri setiap cangkang, gabungkan
 [dua model kuantil](calibration.md#vary-the-width-by-row) dengan `--upper-model`.
 
+Jalankan `cargo notebooks classification` untuk melihat kesalahan per spesies.
+Di [notebook Rust](notebooks.md), Anda juga dapat [membandingkan pengaturan](tuning.md)
+dengan nilai awal acak yang sama tanpa menggunakan data uji.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

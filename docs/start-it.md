@@ -78,4 +78,8 @@ L’obiettivo del 90% riguarda l’insieme dei dati, non ogni singolo caso.
 Per adattare l’ampiezza dell’intervallo a ogni conchiglia, combina
 [due modelli di regressione quantile](calibration.md#vary-the-width-by-row) con `--upper-model`.
 
+Esegui `cargo notebooks classification` per vedere gli errori per specie.
+Nei [notebook Rust](notebooks.md) puoi anche [confrontare le impostazioni](tuning.md)
+con gli stessi semi casuali, senza usare i dati di test.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

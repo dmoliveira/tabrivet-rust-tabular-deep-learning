@@ -57,4 +57,7 @@
 貝殻ごとに予測区間の幅を変えるには、`--upper-model` で
 [2 つの分位点回帰モデル](calibration.md#vary-the-width-by-row)を組み合わせます。
 
+`cargo notebooks classification` を実行すると、品種ごとの誤分類を確認できます。
+[Rust ノートブック](notebooks.md)では、テストデータを使わず、同じ乱数シードで[設定を比較](tuning.md)することもできます。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

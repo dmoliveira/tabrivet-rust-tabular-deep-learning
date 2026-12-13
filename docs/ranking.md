@@ -31,6 +31,13 @@ To compare a baseline, pass sorted `(group, grade, score)` triples to
 query weights as the model. A simple starting score is a venue’s average
 training rating, falling back to the global training average.
 
+`cargo notebooks ranking` runs both methods. On validation, the venue
+mean scored **0.8496** NDCG@10 and RankNet scored **0.8557**. Only 23
+diners contributed to these means: five had no positive ratings. The
+small gap on one split is weak evidence. On the separate test split
+RankNet scored **0.8481** across 26 eligible diners (251 rows, 28 diners
+before skipping zero-gain groups).
+
 ## Rank car options
 
 The car recipe treats each combination of price, door count and boot size

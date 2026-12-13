@@ -30,6 +30,9 @@ jobs:
         run: cargo xtask check
       - name: Exercise the multilingual quickstarts on Iris, Bookshelf and Abalone
         run: cargo xtask guide
+      - name: Verify notebook cells and run the Rust lessons
+        if: runner.os == 'Linux'
+        run: cargo notebooks --check
       - name: Prepare the optional LibTorch backend
         run: cargo xtask install-torch
       - name: Test the optional backend (release ABI on Windows)
