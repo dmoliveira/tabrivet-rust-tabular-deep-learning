@@ -1,7 +1,10 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-if [ -n "${MDBOOK:-}" ]; then exec "$MDBOOK" build; fi
+if [ -n "${MDBOOK:-}" ]; then
+    "$MDBOOK" build
+    exec sh scripts/metadata.sh
+fi
 
 version=v0.5.4
 case "$(uname -s)-$(uname -m)" in
@@ -33,3 +36,4 @@ if [ ! -x "$bin" ]; then
     mv "$tmp/mdbook" "$bin"
 fi
 "$bin" build
+sh scripts/metadata.sh

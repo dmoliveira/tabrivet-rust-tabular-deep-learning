@@ -1,0 +1,11 @@
+index	TabRivet · Tabular deep learning in Rust	Train neural networks on CSV data with the TabRivet Rust CLI and PyTorch LibTorch. Classify rows, predict numeric targets and resume interrupted training.
+install	Install the native Rust CLI · TabRivet	Build TabRivet on Apple Silicon or Linux, check the PyTorch runtime and select a CPU, MPS or CUDA device. See the current Windows verification status.
+quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
+config	CSV data and training configuration · TabRivet	Set up a TOML experiment for tabular regression, binary or multiclass classification. Choose numeric features, handle missing data and tune batch size.
+training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.
+predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model for prediction in Rust or score a CSV in batches. Understand regression and classification metrics and measure inference latency.
+scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.
+evaluation	Compare tabular models on Bike Sharing · TabRivet	Compare a Rust neural network with XGBoost, LightGBM and CatBoost on a chronological test split. Review seeds, training budgets and metric definitions.
+architecture	Rust and LibTorch architecture · TabRivet	Explore the training loop, residual network, streaming input reader and SafeTensors model format. Find the Rust modules to extend for a new task.
+contributing	Contribute and test with Rust and Lean · TabRivet	Run the Rust unit, property and CLI tests, check batch boundaries with Lean 4 and verify a change to TabRivet on CPU or a supported accelerator.
+plan	Tabular machine learning roadmap · TabRivet	Review the plan for categorical embeddings, scikit-learn estimators, Parquet, learning to rank, web inference and cloud training in TabRivet.

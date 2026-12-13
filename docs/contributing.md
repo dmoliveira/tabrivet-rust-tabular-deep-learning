@@ -75,5 +75,11 @@ Do not describe the whole program as formally verified.
 [mdBook](https://rust-lang.github.io/mdBook/) executable and verifies its
 digest on supported systems. To use a local version, set `MDBOOK` to the
 binary path. Open `book/index.html` or serve the folder with a local static
-server. The Pages workflow is manual. It requires an explicitly published
-repository and Pages configured for GitHub Actions.
+server. When adding a chapter, list it in `docs/SUMMARY.md` and give it
+a distinct title and plain-text description in `design/metadata.tsv`.
+Use one tab between fields.
+
+The Pages workflow runs manually. It requires an explicitly published
+repository and Pages configured for GitHub Actions. The build receives
+`PAGES_BASE_URL` from GitHub. It then generates a sitemap, canonical
+links and social preview tags. Local builds omit deployment URLs.
