@@ -54,10 +54,15 @@ def build_trees(work):
     apple = sys.platform == "darwin"
     library = "libxgboost.dylib" if apple else "libxgboost.so"
     lib = Path(package.locate_file(f"xgboost/lib/{library}")).resolve(strict=True)
-    # Wheel filenames may omit the major version in the library's install name.
-    for name in (library, "libxgboost.3.dylib" if apple else "libxgboost.so.3"):
-        (work / name).symlink_to(lib)
-    rpath = "@loader_path" if apple else "$ORIGIN"
+    # The wheel omits the major version in its filename. Mirror its relative
+    # layout so the Linux loader can also resolve the wheel's bundled OpenMP.
+    links = work / "xgboost/lib"
+    links.mkdir(parents=True)
+    (links / ("libxgboost.3.dylib" if apple else "libxgboost.so.3")).symlink_to(lib)
+    bundled = lib.parents[2] / "xgboost.libs"
+    if bundled.is_dir():
+        (work / "xgboost.libs").symlink_to(bundled, target_is_directory=True)
+    rpath = ("@loader_path" if apple else "$ORIGIN") + "/xgboost/lib"
     worker = work / "trees"
     subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-O3", "-DNDEBUG", "-Wall",
                     "-Wextra", "-Werror", "-I", header.parent, "benchmarks/native/xgboost.cc",
