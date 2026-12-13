@@ -1,0 +1,29 @@
+# Contributing to TabRivet
+
+Start with the [manual](docs/index.md), [module map](docs/architecture.md)
+and [development plan](docs/plan.md). The local alpha is under review for
+public distribution. The project license still needs a decision.
+
+## Make a change
+
+1. Run `make bootstrap`, `make check` and `make demo` from the checkout.
+2. Reproduce the issue on a small, shareable dataset. Start with a failing
+   test or an example of the intended user experience.
+3. Keep one concern per commit. Use a short subject such as
+   `fix: reject a changed validation split on resume`.
+4. Run `make fmt` and `make check`. Update the relevant chapter and check
+   `make docs`. For changes to the batch cursor, also run `make proof`.
+5. Describe the environment, tests you ran and remaining limitations. Include
+   timings and memory for performance claims. Use a fixed seed and identical
+   data and device settings when comparing implementations.
+
+## Useful starting points
+
+- Improve an error message and add a CLI regression case in `tests/cli.rs`.
+- Reproduce a documented example on another supported architecture.
+- Add a metric with a hand-calculated fixture, a streamed reduction and
+  a definition of the behavior on missing or constant values.
+
+Keep private datasets, generated runs, model files and credentials out of
+Git. Report sensitive issues following [SECURITY.md](SECURITY.md). For setup
+and optional hardware checks, see [Contribute and test](docs/contributing.md).
