@@ -3,3 +3,4 @@
 pub mod config;
 pub mod data;
 pub mod device;
+mod model;
