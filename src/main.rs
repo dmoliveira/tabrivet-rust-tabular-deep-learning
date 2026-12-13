@@ -69,6 +69,20 @@ struct Scoring {
     device: Backend,
     #[arg(long, default_value_t = 512)]
     batch_size: usize,
+    /// LibTorch CPU compute threads. Match training for repeatable evaluation.
+    #[cfg(feature = "torch")]
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(i32).range(1..=256))]
+    threads: i32,
+}
+
+impl Scoring {
+    fn predictor(&self) -> Result<Predictor> {
+        // A fresh scoring process would otherwise inherit the host's thread count.
+        // Keep process-wide settings out of library calls.
+        #[cfg(feature = "torch")]
+        tch::set_num_threads(self.threads);
+        Predictor::load(&self.model, self.device)
+    }
 }
 
 #[derive(Subcommand)]
@@ -160,11 +174,11 @@ fn main() -> Result<()> {
         }
         Command::Inspect { model } => serde_json::to_value(artifact::inspect(&model)?)?,
         Command::Evaluate(s) => {
-            let predictor = Predictor::load(&s.model, s.device)?;
+            let predictor = s.predictor()?;
             serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
         }
         Command::Predict { scoring: s, output } => {
-            let predictor = Predictor::load(&s.model, s.device)?;
+            let predictor = s.predictor()?;
             let rows = predictor.predict_csv(&s.input, &output, s.batch_size)?;
             json!({"rows":rows,"output":output})
         }

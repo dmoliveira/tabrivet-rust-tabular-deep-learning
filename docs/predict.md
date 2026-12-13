@@ -16,6 +16,12 @@ does not. The result contains one row per input row. The writer commits a
 new output only after the entire file succeeds. Existing files are never
 overwritten by `predict`.
 
+The full CLI uses one LibTorch CPU thread for `predict` and `evaluate`.
+Pass `--threads N` (1–256) to change this. To reproduce validation scores,
+match the training device, thread count and batch size. Parallel float32
+reductions can change the last digits. The standalone predictor is
+single-threaded. The Rust library leaves the host thread settings intact.
+
 ## Interpret the scores
 
 - **Regression** reports root mean squared error, mean absolute error and

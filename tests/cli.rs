@@ -209,6 +209,43 @@ fn seven_plus_thirteen_matches_twenty() -> Result<()> {
 }
 
 #[test]
+fn scoring_matches_training_despite_ambient_thread_settings() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let training = run(p, &["train", "tables/reg.toml", "--run", "model"])?;
+    let mut args = vec![
+        "evaluate",
+        "model/best.safetensors",
+        "tables/val.csv",
+        "--batch-size",
+        "8",
+    ];
+    let scored = Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+        .current_dir(p)
+        .args(&args)
+        .env("OMP_NUM_THREADS", "4")
+        .env("MKL_NUM_THREADS", "4")
+        .output()?;
+    assert!(
+        scored.status.success(),
+        "{}",
+        String::from_utf8_lossy(&scored.stderr)
+    );
+    let metrics: Value = serde_json::from_slice(&scored.stdout)?;
+    assert_eq!(metrics, training["best"]["metrics"]);
+    args.extend(["--threads", "1"]);
+    assert_eq!(metrics, run(p, &args)?);
+    args.pop();
+    for number in ["0", "257"] {
+        args.push(number);
+        reject(p, &args, "--threads")?;
+        args.pop();
+    }
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires a working Apple MPS runtime"]
 fn mps_restart() -> Result<()> {
     compare_restart("mps")
