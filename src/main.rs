@@ -135,6 +135,9 @@ enum Command {
         /// Report coverage and region size using a saved calibration JSON.
         #[arg(long)]
         calibration: Option<PathBuf>,
+        /// Add confusion counts, per-class scores, Brier score and binary ROC AUC/AP.
+        #[arg(long, conflicts_with = "calibration")]
+        detailed: bool,
     },
     /// Fit intervals or class sets using a separate labeled calibration CSV.
     Calibrate {
@@ -258,6 +261,7 @@ fn main() -> Result<()> {
         Command::Evaluate {
             scoring: s,
             calibration,
+            detailed,
         } => {
             let predictor = s.predictor()?;
             if let Some(path) = calibration {
@@ -267,6 +271,8 @@ fn main() -> Result<()> {
                         .calibrated(&cutoff)?
                         .evaluate(&s.input, s.batch_size)?,
                 )?
+            } else if detailed {
+                serde_json::to_value(predictor.classification_report(&s.input, s.batch_size)?)?
             } else {
                 serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
             }

@@ -31,13 +31,15 @@ This protects previous experiments.
 
 ```sh
 tabrivet resume runs/flowers
-tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv
+tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
 ```
 
 The trainer checks column definitions, settings and input hashes before
 continuing. Validation selects the best epoch. The test CSV is first used
 in the evaluation command. We observed 28 correct classifications out of 30
 on one CPU setup. Small splits and hardware differences limit comparisons.
+In `confusion_matrix` each row is a true species, each column a prediction.
+[Find the two mistakes](classification.md) and read precision and recall.
 
 ## 4. Save predictions
 

@@ -26,6 +26,8 @@
 
 `best.safetensors` には検証用データで `log_loss` が最も小さかったモデルが入っています。`accuracy` は正解率です。`runs/flowers/predictions.csv` には入力と同じ順序で、予測したクラスと 3 種類の確率が並びます。
 
+`confusion_matrix` の行は実際の品種、列は予測した品種を表します。対角線以外の数値は誤分類の件数です。
+
 ## 4. YAML で本の推薦を設定する
 
 ```yaml

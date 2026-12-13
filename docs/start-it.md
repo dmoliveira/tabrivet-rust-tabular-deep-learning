@@ -35,6 +35,9 @@ di validazione. `accuracy` indica la frazione di risposte corrette.
 Apri `runs/flowers/predictions.csv`: troverai la classe e tre probabilità
 per ogni riga, nello stesso ordine dei dati originali.
 
+In `confusion_matrix` le righe indicano la specie reale e le colonne
+quella prevista. I valori fuori dalla diagonale contano gli errori.
+
 ## 4. Consiglia libri con YAML
 
 ```yaml

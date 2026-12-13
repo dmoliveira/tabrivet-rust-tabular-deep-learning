@@ -26,6 +26,8 @@
 
 `best.safetensors`에는 검증 데이터에서 `log_loss`가 가장 낮은 모델이 저장됩니다. `accuracy`는 정답을 맞힌 비율입니다. `runs/flowers/predictions.csv`에서 입력 순서대로 예측한 클래스와 세 클래스의 확률을 확인하세요.
 
+`confusion_matrix`에서 행은 실제 품종을, 열은 예측한 품종을 나타냅니다. 대각선 밖의 숫자는 잘못 분류한 꽃의 수입니다.
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

@@ -272,6 +272,17 @@ impl Predictor {
         metrics::evaluate(&self.net, &self.profile, path, batch_size)
     }
 
+    /// Score a labeled CSV once, including per-class and probability diagnostics.
+    /// Binary ROC AUC and average precision use all distinct scores. More than
+    /// 1,048,576 binary rows require temporary disk space for sorted runs.
+    pub fn classification_report(
+        &self,
+        path: &Path,
+        batch_size: usize,
+    ) -> Result<metrics::ClassificationReport> {
+        metrics::classification_report(&self.net, &self.profile, path, batch_size)
+    }
+
     /// Evaluate the change in validation loss when each numeric input is
     /// replaced by its training mean or each category by an unseen level.
     pub fn importance(&self, path: &Path, batch_size: usize) -> Result<metrics::Importance> {

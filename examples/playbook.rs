@@ -42,7 +42,16 @@ fn main() -> Result<()> {
         let input = dir.join(split);
         let run = out.join(Path::new(recipe).with_extension(""));
         let model = fit(&Config::load(&path)?, &run)?;
-        let metrics = model.evaluate(&input, 256)?;
+        let metrics = if model.profile().schema.task.is_classification() {
+            let report = model.classification_report(&input, 256)?;
+            fs::write(
+                run.join("classification.json"),
+                serde_json::to_vec_pretty(&report)?,
+            )?;
+            report.metrics
+        } else {
+            model.evaluate(&input, 256)?
+        };
         println!("{recipe}: {}", serde_json::to_string(&metrics)?);
         model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
         match recipe {

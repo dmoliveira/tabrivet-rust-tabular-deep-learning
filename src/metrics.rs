@@ -1,10 +1,14 @@
 //! Streaming metrics in original target units. Lower selection scores are better.
+mod curves;
+mod report;
 use crate::{
     config::Task,
     data::{self, Profile},
     model::Network,
 };
 use anyhow::{Result, ensure};
+pub(crate) use report::classification_report;
+pub use report::{ClassMetrics, ClassificationReport, ConfidenceBin};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -143,6 +147,12 @@ struct Class {
     hits: u64,
 }
 
+impl Class {
+    fn f1(&self) -> f64 {
+        2. * self.hits as f64 / (self.actual as f64 + self.predicted as f64).max(1.)
+    }
+}
+
 #[derive(Default)]
 struct Reducer {
     rows: u64,
@@ -164,9 +174,14 @@ impl Reducer {
         self.m2 += delta * (actual - self.mean);
     }
 
-    fn add_class(&mut self, actual: usize, logits: &[f32]) {
+    fn add_class(
+        &mut self,
+        actual: usize,
+        logits: &[f32],
+        weight: impl FnMut(f64),
+    ) -> (usize, f64) {
         self.rows += 1;
-        let (best, max, sum) = class_stats(logits, |_| {});
+        let (best, max, sum) = class_stats(logits, weight);
         let score = if logits.len() == 1 {
             if actual == 0 {
                 0.
@@ -180,6 +195,7 @@ impl Reducer {
         self.classes[actual].actual += 1;
         self.classes[best].predicted += 1;
         self.classes[actual].hits += u64::from(best == actual);
+        (best, sum)
     }
 
     fn finish(&self) -> Result<Metrics> {
@@ -198,11 +214,7 @@ impl Reducer {
             })
         } else {
             let hits: u64 = self.classes.iter().map(|c| c.hits).sum();
-            let f1: f64 = self
-                .classes
-                .iter()
-                .map(|c| 2. * c.hits as f64 / (c.actual + c.predicted).max(1) as f64)
-                .sum();
+            let f1: f64 = self.classes.iter().map(Class::f1).sum();
             Ok(Metrics::Classification {
                 rows,
                 log_loss: self.loss / count,
@@ -320,7 +332,7 @@ impl Accumulator {
                     if profile.schema.task == Task::Regression {
                         stats.add_regression(f64::from(y), profile.target.restore(logits[0]));
                     } else {
-                        stats.add_class(y as usize, logits);
+                        stats.add_class(y as usize, logits, |_| {});
                     }
                 }
             }
@@ -496,8 +508,8 @@ mod tests {
     fn extreme_logits_and_ties_are_well_defined() -> Result<()> {
         let mut r = Reducer::default();
         r.classes.resize_with(2, Class::default);
-        r.add_class(0, &[1000.]);
-        r.add_class(1, &[1000.]);
+        r.add_class(0, &[1000.], |_| {});
+        r.add_class(1, &[1000.], |_| {});
         assert_eq!(
             r.finish()?,
             Metrics::Classification {

@@ -12,12 +12,13 @@ cargo run --locked --release --example playbook
 
 Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
+For classifiers, open `classification.json` for the [confusion matrix and per-class scores](classification.md).
 The command reports **validation** scores. Add `-- --test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
 
 | Config under `examples/` | Practice | Train / validation / test |
 | --- | --- | --- |
-| `iris/binary.toml` | Estimate the probability of virginica | 90 / 30 / 30 |
+| `iris/binary.toml` | [Check binary score order](classification.md#check-the-order-of-binary-scores) | 90 / 30 / 30 |
 | `iris/multiclass.toml` | [Predict one of three species](quickstart.md) | 90 / 30 / 30 |
 | `wine/classifier.yaml` | [Extract vectors from 13 measurements](embeddings.md) | 109 / 35 / 34 |
 | `mpg/regression.yaml` | Predict city fuel economy | 280 / 58 / 60 |

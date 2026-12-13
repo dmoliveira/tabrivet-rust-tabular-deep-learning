@@ -31,7 +31,7 @@ Use `make test-inference` for the CPU build without LibTorch.
 | Artifact mutation | Unexpected shapes, damaged bytes, truncated files or a partial write |
 | Separate CLI processes | Divergent state after 7 + 13 updates, forced termination, corrupt log tails, incompatible data or competing writers |
 | Fine-tuning | Accidentally replacing fitted statistics or inheriting training history |
-| Iris task fixtures | Probability or label ordering errors, incorrect split use |
+| Classifier reports | Label order, missing classes, tied scores and differences between sorted files and in-memory results |
 | Ranking and recommendations | Split queries, lost rows at group boundaries, unstable ties or changing books after reload |
 | Rust trainer | Incorrect residual gradients, shard scaling or AdamW moments |
 | Independent inference fixture | A different transform, layer order, score or checksum check across builds |
@@ -75,8 +75,9 @@ Rust checks 675 examples, including the first and last pairs in a
 65,536-row query. `proofs/Calibration.lean` proves that the corrected
 split-conformal rank rounds up minimally and either gives an in-bounds
 index or rejects an impossible finite cutoff. Rust checks 10,395 inputs
-through `u64::MAX`. This proves the index arithmetic, not the statistical
-assumptions about the data. These proofs
+through `u64::MAX`. `proofs/Curve.lean` proves the binary ROC tie credit
+and that the accumulated numerator fits in `u128` for up to `u64::MAX`
+rows. Rust compares 512 groups, including counts above 2³². These proofs
 cover a mathematical model. Rust integer bounds, CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
 Do not describe the whole program as formally verified.

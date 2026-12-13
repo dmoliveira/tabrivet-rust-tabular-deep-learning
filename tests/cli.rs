@@ -548,6 +548,29 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         let m = r["best_model"].as_str().unwrap();
         let stats = run(p, &["evaluate", m, val.to_str().unwrap()])?;
         assert!(stats["accuracy"].as_f64().unwrap() > 0.8);
+        let report = run(p, &["evaluate", m, val.to_str().unwrap(), "--detailed"])?;
+        for (key, expected) in stats.as_object().unwrap() {
+            assert_eq!(&report[key], expected);
+        }
+        let matrix: Vec<Vec<u64>> = serde_json::from_value(report["confusion_matrix"].clone())?;
+        assert_eq!(matrix.len(), k);
+        assert_eq!(matrix.iter().flatten().sum::<u64>(), 30);
+        for (i, row) in matrix.iter().enumerate() {
+            assert_eq!(row.len(), k);
+            assert_eq!(report["per_class"][i]["support"], row.iter().sum::<u64>());
+            assert_eq!(
+                report["per_class"][i]["predicted"],
+                matrix.iter().map(|r| r[i]).sum::<u64>()
+            );
+        }
+        assert!(report["brier_score"].as_f64().unwrap() < 0.15);
+        for name in ["roc_auc", "average_precision"] {
+            if task == "binary" {
+                assert!(report[name].as_f64().unwrap() > 0.9);
+            } else {
+                assert!(report[name].is_null());
+            }
+        }
         let output = format!("{task}.csv");
         run(p, &["predict", m, "unlabeled.csv", "--output", &output])?;
         let mut csv = csv::Reader::from_path(p.join(output))?;

@@ -35,6 +35,9 @@ plus faible sur les données de validation. `accuracy` indique la proportion
 de bonnes réponses. Dans `runs/flowers/predictions.csv`, retrouvez la
 classe et les trois probabilités dans l’ordre des lignes d’origine.
 
+Dans `confusion_matrix`, les lignes indiquent l’espèce réelle et les colonnes,
+l’espèce prédite. Les nombres hors diagonale comptent les erreurs.
+
 ## 4. Recommander des livres avec YAML
 
 ```yaml

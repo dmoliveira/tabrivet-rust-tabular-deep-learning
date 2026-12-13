@@ -45,6 +45,10 @@ highest NDCG@10 for ranking. Each metric accumulates
 over records, including short final batches. Score only independent data
 when comparing models for release.
 
+For a [classifier report](classification.md), pass `evaluate --detailed`
+or call `Predictor::classification_report`. The report adds per-class
+errors, confidence bands, Brier score and binary ROC AUC and average precision.
+
 Need to show uncertainty? Fit a cutoff with `calibrate`, then pass
 `--calibration file.json` to `predict` for [intervals or class sets](calibration.md).
 With the same option, `evaluate` measures coverage and average region size.

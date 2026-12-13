@@ -206,6 +206,14 @@ body, .menu-title, .sidebar, .content {
 .tr-interval .tr-range::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 26px; background: var(--tr-copper); border-inline: 2px solid var(--tr-surface); transform: translateX(-50%); }
 .tr-interval .tr-values { display: flex; justify-content: space-between; text-align: center; font-size: 1.42rem; font-variant-numeric: tabular-nums; }
 .tr-values strong { color: var(--tr-copper); }
+.tr-matrix { margin: 1.5em auto; max-width: 560px; }
+.content .tr-matrix table { display: table; table-layout: fixed; margin: .6em auto; font-variant-numeric: tabular-nums; }
+.tr-matrix caption { color: var(--tr-muted); font-size: 1.45rem; margin-bottom: .75em; }
+.content .tr-matrix :is(td, th) { vertical-align: middle; text-align: center; padding: .85em .15em; font-size: clamp(1.05rem, 3vw, 1.45rem); overflow-wrap: anywhere; }
+.content .tr-matrix td { background: var(--tr-surface); font-size: 1.85rem; color: var(--tr-muted); }
+.content .tr-matrix .hit { font-weight: 750; color: var(--bg); background: var(--tr-accent); }
+.content .tr-matrix .miss { font-weight: 750; color: var(--tr-copper); background: color-mix(in srgb, var(--tr-copper) 11%, var(--bg)); }
+.tr-matrix figcaption { text-align: center; color: var(--tr-muted); font-size: 1.42rem; line-height: 1.5; }
 @media (max-width: 740px) {
   .content .tr-hero { grid-template-columns: 1fr; }
   .tr-hero img { display: none; }

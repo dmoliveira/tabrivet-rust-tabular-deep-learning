@@ -14,6 +14,7 @@
 - [CSV, YAML and TOML](config.md)
 - [Train, resume, fine-tune](training.md)
 - [Predict in Rust or CLI](predict.md)
+- [Read a classifier report](classification.md)
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)
 - [Embeddings and importance](embeddings.md)

@@ -34,6 +34,9 @@ validação. `accuracy` indica a proporção de acertos. Abra
 `runs/flowers/predictions.csv`: cada linha mantém a ordem original e
 mostra a classe e as três probabilidades.
 
+Em `confusion_matrix`, as linhas indicam a espécie real e as colunas,
+a previsão. Os valores fora da diagonal são erros.
+
 ## 4. Recomende livros com YAML
 
 ```yaml

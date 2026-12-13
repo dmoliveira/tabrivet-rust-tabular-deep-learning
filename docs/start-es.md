@@ -34,6 +34,9 @@ nueva. No edites los CSV entre la pausa y la reanudación.
 `accuracy` es la proporción de aciertos. Abre `runs/flowers/predictions.csv`:
 cada fila conserva su posición e incluye la clase y tres probabilidades.
 
+En `confusion_matrix`, las filas indican la especie real y las columnas,
+la predicción. Los valores fuera de la diagonal son errores.
+
 ## 4. Recomienda libros con YAML
 
 ```yaml

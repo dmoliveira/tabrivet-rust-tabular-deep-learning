@@ -26,6 +26,8 @@
 
 `best.safetensors` 保存了验证集上 `log_loss` 最低的模型。`accuracy` 表示预测正确的比例。打开 `runs/flowers/predictions.csv`，每一行都有预测类别和三个类别的概率，顺序与输入一致。
 
+在 `confusion_matrix` 中，行表示实际品种，列表示预测品种。主对角线以外的数字表示分错的样本数。
+
 ## 4. 用 YAML 配置图书推荐
 
 ```yaml

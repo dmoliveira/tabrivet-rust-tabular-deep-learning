@@ -58,7 +58,7 @@ mod storage;
 pub mod train;
 pub use config::{Config, Schema, Task};
 pub use device::Backend;
-pub use metrics::{Metrics, Prediction};
+pub use metrics::{ClassMetrics, ClassificationReport, ConfidenceBin, Metrics, Prediction};
 pub use predict::{
     Benchmark, Calibrated, Calibration, Coverage, Embeddings, Predictor, Region, Row,
 };

@@ -11,7 +11,7 @@ cargo run --locked --release -- resume runs/flowers
 # ANCHOR_END: train
 
 # ANCHOR: score
-cargo run --locked --release -- evaluate runs/flowers/best.safetensors examples/iris/test.csv
+cargo run --locked --release -- evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
 cargo run --locked --release -- predict runs/flowers/best.safetensors examples/iris/test.csv -o runs/flowers/predictions.csv
 # ANCHOR_END: score
 

@@ -6,7 +6,7 @@
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-2024-b44c29?style=flat-square)](Cargo.toml)
 [![Native Rust CPU](https://img.shields.io/badge/CPU-native%20Rust-116e65?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-4%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-5%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **Train and serve tabular neural networks in Rust.** Predict a number,
 classify rows, rank search results, recommend items or export embeddings.
@@ -80,7 +80,7 @@ tabrivet check examples/iris/multiclass.toml
 tabrivet train examples/iris/multiclass.toml --run runs/flowers --max-steps 7
 tabrivet inspect runs/flowers/latest.safetensors
 tabrivet resume runs/flowers
-tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv
+tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
 tabrivet benchmark runs/flowers/best.safetensors examples/iris/validation.csv --batch-size 8 --passes 100
 tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv \
   --output runs/flowers/predictions.csv
@@ -112,6 +112,10 @@ Only training rows determine normalization and category IDs. Check
 | Binary classification | Class and two probabilities | Log loss, accuracy, macro F1 |
 | Multiclass classification | Class and one probability per class | Log loss, accuracy, macro F1 |
 | Ranking | Score per row and optional top-k per group | NDCG@10, MRR@10 |
+
+`evaluate --detailed` adds a [classifier report](docs/classification.md)
+with a confusion matrix, per-class scores, Brier score and confidence bands.
+Binary reports also include exact ROC AUC and average precision.
 
 For a range of values or a set of likely classes, use `calibrate` on a
 separate labeled split. Pass the saved JSON to `predict --calibration`

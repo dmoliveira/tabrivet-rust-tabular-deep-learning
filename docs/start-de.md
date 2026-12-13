@@ -35,6 +35,9 @@ den Validierungsdaten. `accuracy` ist der Anteil richtiger Vorhersagen.
 `runs/flowers/predictions.csv` enthält für jede Zeile die Klasse und drei
 Wahrscheinlichkeiten in der ursprünglichen Zeilenfolge.
 
+In `confusion_matrix` stehen die Zeilen für die tatsächliche Art und
+die Spalten für die vorhergesagte Art. Außerhalb der Diagonale siehst du die Fehler.
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml
