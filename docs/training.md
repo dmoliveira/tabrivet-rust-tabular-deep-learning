@@ -71,3 +71,8 @@ most recent batch loss and the rate of rows processed since training began
 in this process. Regression training loss uses normalized labels. Validation
 RMSE and MAE use the original units. The reported training interval excludes
 input preflight. Use a process timer for end-to-end runtime.
+
+If a hard stop interrupts a log write, resume preserves complete events and
+repairs the last line. A `log_repaired` event records how many bytes of an
+incomplete entry were discarded. The checkpoint determines where to resume.
+After recovery from a previous generation, logs can show replayed updates.

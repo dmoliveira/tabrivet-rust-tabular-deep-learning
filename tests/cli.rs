@@ -250,6 +250,46 @@ fn corrupt_latest_falls_back_without_losing_the_backup() -> Result<()> {
 }
 
 #[test]
+fn resume_keeps_complete_events_and_repairs_only_a_partial_tail() -> Result<()> {
+    use std::io::Write;
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "run",
+            "--max-steps",
+            "2",
+        ],
+    )?;
+    let log = p.join("run/metrics.jsonl");
+    let prefix = fs::read_to_string(&log)?;
+    fs::OpenOptions::new()
+        .append(true)
+        .open(&log)?
+        .write_all(b"{\"event\"")?;
+    run(p, &["resume", "run", "--max-steps", "1"])?;
+    let repaired = fs::read_to_string(&log)?;
+    assert!(repaired.starts_with(&prefix));
+    let repair: Value = serde_json::from_str(repaired[prefix.len()..].lines().next().unwrap())?;
+    assert_eq!(repair["event"], "log_repaired");
+    assert_eq!(repair["discarded_bytes"], 8);
+    // An intact last object without its newline is still a committed event.
+    fs::write(&log, repaired.trim_end())?;
+    run(p, &["resume", "run"])?;
+    let contents = fs::read_to_string(&log)?;
+    assert!(contents.starts_with(&repaired));
+    for line in contents.lines() {
+        assert!(serde_json::from_str::<Value>(line)?["event"].is_string());
+    }
+    Ok(())
+}
+
+#[test]
 fn refuses_changed_inputs_writers_and_overwrites() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

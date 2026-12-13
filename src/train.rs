@@ -14,7 +14,7 @@ use serde::Serialize;
 use serde_json::json;
 use std::{
     fs::{self, File, OpenOptions},
-    io::Write,
+    io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
     time::Instant,
@@ -102,7 +102,17 @@ impl<'a> Run<'a> {
             .context("run already in use or filesystem locking unavailable")?;
         let log = path.join("metrics.jsonl");
         ensure!(!log.is_symlink(), "metrics log cannot be a symlink");
-        let events = OpenOptions::new().create(true).append(true).open(log)?;
+        let mut events = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(log)?;
+        ensure!(
+            events.metadata()?.is_file(),
+            "expected a regular metrics log"
+        );
+        events.seek(SeekFrom::End(0))?;
         Ok(Self {
             path,
             _lock: lock,
@@ -112,8 +122,35 @@ impl<'a> Run<'a> {
     }
 
     fn log(&mut self, event: serde_json::Value) -> Result<()> {
-        writeln!(self.events, "{event}")?;
-        self.events.flush()?;
+        let mut line = serde_json::to_vec(&event)?;
+        line.push(b'\n');
+        self.events.write_all(&line)?;
+        Ok(())
+    }
+
+    // A hard kill can leave the last event without its newline or only partly
+    // written. Never scan a long experiment's entire history on resume.
+    fn repair_log_tail(&mut self) -> Result<()> {
+        let len = self.events.metadata()?.len();
+        let n = len.min(8192);
+        let mut tail = vec![0; n as usize];
+        self.events.seek(SeekFrom::Start(len - n))?;
+        self.events.read_exact(&mut tail)?;
+        let start = tail.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
+        let fragment = &tail[start..];
+        if fragment.is_empty() {
+            return Ok(());
+        }
+        ensure!(start != 0 || n == len, "oversized incomplete metrics event");
+        if serde_json::from_slice::<serde_json::Value>(fragment)
+            .is_ok_and(|event| event["event"].is_string())
+        {
+            self.events.write_all(b"\n")?;
+        } else {
+            self.events.set_len(len - fragment.len() as u64)?;
+            self.events.seek(SeekFrom::End(0))?;
+            self.log(json!({"event":"log_repaired","discarded_bytes":fragment.len()}))?;
+        }
         Ok(())
     }
 
@@ -448,6 +485,7 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
         best: saved.best,
         p,
     };
+    run.repair_log_tail()?;
     if recovered {
         run.preserve_previous = true;
         run.checkpoint(&state)?;
