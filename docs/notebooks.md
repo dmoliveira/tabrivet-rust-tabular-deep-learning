@@ -47,10 +47,10 @@ For individual cells, [set up the Rust kernel](#run-cell-by-cell).
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/intervals.ipynb">Open intervals ↗</a>
 </article>
 <article>
-<div class="tr-eyebrow">05 / Restaurants · Validation</div>
+<div class="tr-eyebrow">05 / Restaurants · Test</div>
 <h3>What will a new diner like?</h3>
-<p>Compare RankNet with average venue ratings. Score the same candidates using NDCG@10.</p>
-<div class="tr-reading"><span>Venue mean <b>0.8496</b></span><span>RankNet <b>0.8557</b></span></div>
+<p>Score the same candidates with NDCG@10. Compare RankNet with venue averages and input order.</p>
+<div class="tr-reading"><span>Input order <b>0.8479</b></span><span>RankNet <b>0.8481</b></span></div>
 <code>cargo notebooks ranking</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/ranking.ipynb">Open ranking ↗</a>
 </article>

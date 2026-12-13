@@ -30,27 +30,6 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     println!("{n} ratings · {} venues", venues.len());
 
-    // ## Compare the same candidates and tie rules
-    // Use validation ratings only to compute the metric. Higher NDCG@10 rewards putting higher grades first. The library minimizes `1 − NDCG@10` when selecting an epoch.
-
-    let mut scores = Vec::new();
-    for record in csv::Reader::from_path(&config.data.validation)?.records() {
-        let row = record?;
-        let (sum, count) = venues.get(&row[1]).copied().unwrap_or((total, n));
-        scores.push((
-            row[0].to_owned(),
-            row[2].parse::<u8>()?,
-            sum as f32 / count as f32,
-        ));
-    }
-    let baseline = evaluate_scores(scores)?;
-    assert_eq!(neural.rows(), baseline.rows());
-    println!(
-        "NDCG@10 · venue mean {:.4} · RankNet {:.4}",
-        1. - baseline.score(),
-        1. - neural.score()
-    );
-
     // ## Inspect three results per diner
     // Each row keeps its venue ID. Scores are only comparable within one query. Five validation groups have no positive ratings; both metrics exclude them.
 
@@ -60,6 +39,37 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         println!("{line}");
     }
 
-    // **Discuss:** this evaluates re-ranking among rated venues. The table tells us nothing about unrated options or what would have happened if we had shown a different list.
+    // ## Freeze the recipe, then compare against two baselines
+    // Run this cell after model selection. First give every venue the same score. Stable ties reproduce the input order (ascending venue ID). Then try the venue mean. All methods see the same candidates. Higher NDCG@10 is better; `score()` returns `1 − NDCG@10`.
+
+    let test = config.data.validation.with_file_name("test.csv");
+    let held_out = model.evaluate(&test, 64)?;
+    println!("NDCG@10      input order    venue mean    RankNet");
+    for (name, path, metrics) in [
+        ("Validation", &config.data.validation, &neural),
+        ("Test", &test, &held_out),
+    ] {
+        let mut scores = Vec::new();
+        for record in csv::Reader::from_path(path)?.records() {
+            let row = record?;
+            let (sum, count) = venues.get(&row[1]).copied().unwrap_or((total, n));
+            scores.push((
+                row[0].to_owned(),
+                row[2].parse::<u8>()?,
+                sum as f32 / count as f32,
+            ));
+        }
+        let unchanged = evaluate_scores(scores.iter().map(|(key, grade, _)| (key, *grade, 0.)))?;
+        let averages = evaluate_scores(scores)?;
+        assert_eq!(metrics.rows(), averages.rows());
+        println!(
+            "{name:10}   {:11.4}    {:10.4}    {:7.4}",
+            1. - unchanged.score(),
+            1. - averages.score(),
+            1. - metrics.score()
+        );
+    }
+
+    // **Discuss:** on the test split, RankNet barely changes mean NDCG compared with venue ID order. Only 26 diners had a positive rating. This measures re-ranking of rated venues; it cannot tell us whether showing different venues would improve satisfaction.
     Ok(())
 }

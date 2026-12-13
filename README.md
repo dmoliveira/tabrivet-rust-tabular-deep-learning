@@ -62,7 +62,7 @@ Shuffling weight increased error by **3.22 mpg** on average.
 | [02 · Regression](notebooks/regression.ipynb) | Handle missing horsepower and measure feature importance | `cargo notebooks regression` |
 | [03 · Counts](notebooks/counts.ipynb) | Predict daily bike rentals across seasons | `cargo notebooks counts` |
 | [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
-| [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against a venue baseline | `cargo notebooks ranking` |
+| [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against two baselines | `cargo notebooks ranking` |
 | [06 · Retrieval](notebooks/retrieval.ipynb) | Recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
 | [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
 
@@ -200,7 +200,7 @@ ranking benchmarks.
 | --- | --- | --- |
 | [Letter Recognition](docs/classification.md#shortlist-three-letters) | 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
 | [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | 600/664 covered · mean width 5.77 rings | Abalone test split, 90% target |
-| [Restaurant ranking](docs/ranking.md#rank-restaurants-for-new-diners) | 0.8481 NDCG@10 | 26 eligible test diners; two zero-gain groups skipped |
+| [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | 0.8481 NDCG@10 vs 0.8479 in venue ID order | 26 eligible test diners; two zero-gain groups skipped |
 | [Training replay](docs/scale.md) | 100M rows · 86.93 s · 20.34 MiB peak RSS | Generated data, four Apple M5 Pro threads; resumed digests matched |
 
 In the [native CPU comparison](docs/latency.md#native-rust-and-xgboost),

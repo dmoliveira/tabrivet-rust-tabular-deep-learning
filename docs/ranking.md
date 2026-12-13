@@ -31,12 +31,22 @@ To compare a baseline, pass sorted `(group, grade, score)` triples to
 query weights as the model. A simple starting score is a venue’s average
 training rating, falling back to the global training average.
 
-`cargo notebooks ranking` runs both methods. On validation, the venue
-mean scored **0.8496** NDCG@10 and RankNet scored **0.8557**. Only 23
-diners contributed to these means: five had no positive ratings. The
-small gap on one split is weak evidence. On the separate test split
-RankNet scored **0.8481** across 26 eligible diners (251 rows, 28 diners
-before skipping zero-gain groups).
+### Does re-ranking help?
+
+Run `cargo notebooks ranking` to compare two baselines on the same rows.
+For **input order**, give every candidate a score of zero. Stable ties
+keep the CSV order, which here is ascending venue ID within each diner.
+
+| NDCG@10 ↑ | Eligible diners | Input order | Venue mean | RankNet |
+| --- | ---: | ---: | ---: | ---: |
+| Validation · 238 ratings | 23 / 28 | 0.8106 | 0.8496 | 0.8557 |
+| Test · 251 ratings | 26 / 28 | 0.8479 | 0.8107 | 0.8481 |
+
+On test, RankNet beat the venue mean but **barely changed average quality
+over input order**. Five validation and two test diners had no positive
+ratings, so all methods skipped them. With so few eligible diners, this
+example teaches evaluation and offers little evidence for changing a
+production ranking.
 
 ## Rank car options
 
