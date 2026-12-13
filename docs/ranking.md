@@ -42,8 +42,11 @@ the same operation. Output is `group,rank,item,score` with ranks starting at 1.
 
 TabRivet uses [RankNet](https://www.microsoft.com/en-us/research/publication/learning-to-rank-using-gradient-descent/).
 It compares unequal grades using logistic loss on the score difference.
-Above 4,096 pairs per query, it samples evenly across the ordered pair list
-without building that list in memory.
+Above 4,096 pairs per query, it draws 4,096 distinct pairs without
+replacement. The seed and update counter determine the sample, so each
+epoch can compare different items and resume reproduces the next sample.
+On large queries the Rust trainer runs the network across threads, then
+compares scores across the entire query.
 
 ## Check the first ten results
 

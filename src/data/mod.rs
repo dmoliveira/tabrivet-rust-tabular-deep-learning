@@ -329,12 +329,18 @@ pub(crate) fn batches(
     read_batches(path, profile, labeled, size, None, consume)
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct Keys<'a> {
+    pub group: Option<&'a str>,
+    pub item: &'a str,
+}
+
 pub(crate) fn read_batches(
     path: &Path,
     profile: &Profile,
     labeled: bool,
     size: usize,
-    keys: Option<(&str, &str)>,
+    keys: Option<Keys<'_>>,
     mut consume: impl FnMut(&Batch) -> Result<()>,
 ) -> Result<u64> {
     profile.validate_batch(size)?;

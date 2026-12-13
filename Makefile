@@ -52,7 +52,7 @@ clean: ## Remove build outputs while preserving models and data
 bootstrap-proof: ## Install the optional verified Lean toolchain in .deps/lean
 	sh scripts/lean.sh
 
-proof: ## Compare the Rust batch cursor and worker partitions with Lean proofs
+proof: ## Check batch cursors, worker partitions and ranking indices with Lean
 	PATH="$(CURDIR)/.deps/lean/bin:$$PATH" cargo test --locked --offline --lib lean_ -- --ignored
 
 test-mps: ## Test interrupted training on an Apple GPU

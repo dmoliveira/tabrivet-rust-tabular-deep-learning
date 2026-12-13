@@ -92,7 +92,7 @@ impl Network {
         Ok(values)
     }
 
-    pub fn backward(&self, profile: &Profile, batch: &Batch) -> Result<f64> {
+    pub fn backward(&self, profile: &Profile, batch: &Batch, pair_seed: u64) -> Result<f64> {
         let outputs = self.forward(&batch.x, batch.y.len())?;
         let loss = match profile.schema.task {
             Task::Regression | Task::Quantile => {
@@ -130,7 +130,7 @@ impl Network {
                 outputs.f_cross_entropy_loss::<&Tensor>(&y, None, Reduction::Mean, -100, 0.)?
             }
             Task::Ranking => {
-                let (high, low): (Vec<_>, Vec<_>) = crate::ranking::pairs(&batch.y)?
+                let (high, low): (Vec<_>, Vec<_>) = crate::ranking::pairs(&batch.y, pair_seed)?
                     .map(|(a, b)| (a as i64, b as i64))
                     .unzip();
                 let select = |indices: &[i64]| -> Result<Tensor> {

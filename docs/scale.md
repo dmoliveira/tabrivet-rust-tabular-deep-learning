@@ -31,9 +31,10 @@ digests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/
 These observations cover a local numeric workload. They do not predict
 throughput on other machines, wide categorical tables or accelerators.
 
-Native training splits ordinary batches into contiguous shards with at
-least 64 rows per worker when parallel. An entire query stays on one
-worker. The serial reader and checkpoint writer share the run's budget.
+Native training splits batches into contiguous shards with at least 64
+rows per worker when parallel. Large ranking queries share one loss
+across workers so candidates on different shards still compete.
+The serial reader and checkpoint writer share the run's budget.
 For scoring, pass `--threads 4 --batch-size 1024` and compare against
 one thread. On a busy server, budget threads across concurrent jobs.
 

@@ -28,6 +28,8 @@ under `examples/`. Existing files are protected.
 `shelf` is an original synthetic recommendation exercise. Three fictional
 readers rate topics and formats on separate visits. Titles and visits are
 identifiers, never features. Candidates contain new titles for each reader.
+`query.csv` and `catalog.csv` demonstrate exact cosine search for one
+reader. Two items share the query’s features to demonstrate stable ties.
 The small split tests mechanics, not recommendation quality in production.
 
 See separate notes for [Iris](iris/README.md), [Bike Sharing](../docs/evaluation.md)

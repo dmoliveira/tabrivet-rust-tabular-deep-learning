@@ -89,17 +89,9 @@ impl Worker {
         }
     }
 
-    fn backward(
-        &mut self,
-        weights: &[Tensor],
-        profile: &Profile,
-        x: &[f32],
-        y: &[f32],
-        total: usize,
-    ) -> Result<()> {
-        let n = y.len();
-        self.forward(weights, x, n);
-        self.loss = loss_gradient(profile, y, &mut self.delta, total)?;
+    // self.delta holds the output derivative. For ranking it was computed
+    // jointly across all shards, including pairs spanning two workers.
+    fn backprop(&mut self, weights: &[Tensor], x: &[f32], n: usize) {
         for (i, [w, bias]) in weights.as_chunks::<2>().0.iter().enumerate().rev() {
             let width = bias.len();
             let input = if i == 0 {
@@ -147,13 +139,18 @@ impl Worker {
                 );
             }
         }
-        Ok(())
     }
 }
 
 /// Replace logits with d(loss)/d(logit). Shards share one global denominator,
 /// so the final short shard has the same per-row weight as the others.
-fn loss_gradient(profile: &Profile, y: &[f32], logits: &mut [f32], total: usize) -> Result<f64> {
+fn loss_gradient(
+    profile: &Profile,
+    y: &[f32],
+    logits: &mut [f32],
+    total: usize,
+    pair_seed: u64,
+) -> Result<f64> {
     ensure!(
         logits.iter().all(|x| x.is_finite()),
         "non-finite logits, reduce learning_rate"
@@ -204,7 +201,7 @@ fn loss_gradient(profile: &Profile, y: &[f32], logits: &mut [f32], total: usize)
             }
         }
         Task::Ranking => {
-            let pairs = crate::ranking::pairs(y)?;
+            let pairs = crate::ranking::pairs(y, pair_seed)?;
             count = pairs.len();
             let scores = logits.to_vec();
             logits.fill(0.);
@@ -259,43 +256,68 @@ impl Trainer {
         Ok(self.weights.clone())
     }
 
-    pub fn backward(&mut self, profile: &Profile, batch: &Batch) -> Result<f64> {
+    pub fn backward(&mut self, profile: &Profile, batch: &Batch, pair_seed: u64) -> Result<f64> {
         let n = batch.y.len();
         let weights = &self.weights;
         // Avoid launching tiny jobs. Bound replicated gradients at 64 MiB,
-        // independent of the configured thread count. Never split a query.
+        // independent of the configured thread count.
         let parameters: usize = weights.iter().map(Vec::len).sum();
-        let workers = if profile.schema.group.is_some() {
-            1
-        } else {
-            self.pool
-                .as_ref()
-                .map_or(1, |p| p.current_num_threads())
-                .min(n / 64)
-                .min((64 << 20) / (4 * parameters))
-                .max(1)
-        };
+        let workers = self
+            .pool
+            .as_ref()
+            .map_or(1, |p| p.current_num_threads())
+            .min(n / 64)
+            .min((64 << 20) / (4 * parameters))
+            .max(1);
         while self.workers.len() < workers {
             self.workers.push(Worker::new(weights));
         }
         let active = &mut self.workers[..workers];
         if workers == 1 {
-            active[0].backward(weights, profile, &batch.x, &batch.y, n)?;
+            let worker = &mut active[0];
+            worker.forward(weights, &batch.x, n);
+            worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, n, pair_seed)?;
+            worker.backprop(weights, &batch.x, n);
         } else {
             let width = profile.inputs();
+            let inputs = |r: &std::ops::Range<usize>| &batch.x[r.start * width..r.end * width];
             self.pool.as_ref().expect("parallel budget").install(|| {
+                if profile.schema.task == Task::Ranking {
+                    // Score shards in parallel, then form one query-wide loss.
+                    // Only one score per row crosses this barrier.
+                    active.par_iter_mut().enumerate().for_each(|(i, worker)| {
+                        let r = shard(n, workers, i);
+                        worker.forward(weights, inputs(&r), r.len());
+                        worker.loss = 0.;
+                    });
+                    let mut scores = Vec::with_capacity(n);
+                    for worker in active.iter() {
+                        scores.extend_from_slice(&worker.delta);
+                    }
+                    active[0].loss = loss_gradient(profile, &batch.y, &mut scores, n, pair_seed)?;
+                    active.par_iter_mut().enumerate().for_each(|(i, worker)| {
+                        let r = shard(n, workers, i);
+                        worker.delta.copy_from_slice(&scores[r.clone()]);
+                        worker.backprop(weights, inputs(&r), r.len());
+                    });
+                    return Ok::<(), anyhow::Error>(());
+                }
                 active
                     .par_iter_mut()
                     .enumerate()
                     .try_for_each(|(i, worker)| {
-                        let slice = shard(n, workers, i);
-                        worker.backward(
-                            weights,
+                        let r = shard(n, workers, i);
+                        let x = inputs(&r);
+                        worker.forward(weights, x, r.len());
+                        worker.loss = loss_gradient(
                             profile,
-                            &batch.x[slice.start * width..slice.end * width],
-                            &batch.y[slice],
+                            &batch.y[r.clone()],
+                            &mut worker.delta,
                             n,
-                        )
+                            pair_seed,
+                        )?;
+                        worker.backprop(weights, x, r.len());
+                        Ok(())
                     })
             })?;
             // Fixed merge order: scheduling cannot change a resumed run.
@@ -376,7 +398,7 @@ pub(crate) fn gradient_check() -> Result<()> {
         ..Default::default()
     };
     let mut net = Trainer::new(&profile, 42, 1)?;
-    net.backward(&profile, &batch)?;
+    net.backward(&profile, &batch, 0)?;
     let gradients = net.workers[0].gradients.clone();
     for (i, g) in gradients.iter().enumerate() {
         for (j, &analytic) in g.iter().enumerate() {
@@ -384,7 +406,7 @@ pub(crate) fn gradient_check() -> Result<()> {
             let mut loss = |h| -> Result<f64> {
                 net.weights[i][j] = saved + h;
                 let mut scores = net.scorer().logits(&batch)?;
-                loss_gradient(&profile, &batch.y, &mut scores, 3)
+                loss_gradient(&profile, &batch.y, &mut scores, 3, 0)
             };
             let finite_difference = (loss(0.001)? - loss(-0.001)?) / 0.002;
             net.weights[i][j] = saved;
@@ -432,8 +454,8 @@ mod tests {
         }
         let mut serial = Trainer::new(&profile, 13, 1)?;
         let mut parallel = Trainer::new(&profile, 13, 4)?;
-        let loss = serial.backward(&profile, &batch)?;
-        assert!((loss - parallel.backward(&profile, &batch)?).abs() < 1e-6);
+        let loss = serial.backward(&profile, &batch, 0)?;
+        assert!((loss - parallel.backward(&profile, &batch, 0)?).abs() < 1e-6);
         for (a, b) in serial.workers[0]
             .gradients
             .iter()
@@ -441,6 +463,50 @@ mod tests {
             .zip(parallel.workers[0].gradients.iter().flatten())
         {
             assert!((a - b).abs() < 1e-6);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn ranking_pairs_across_shards_have_one_query_denominator() -> Result<()> {
+        use crate::{
+            config::{Model, Schema},
+            data::Scale,
+        };
+        let scale = Scale { mean: 0., std: 1. };
+        let profile = Profile {
+            schema: Schema {
+                group: Some("q".into()),
+                ..Schema::new(Task::Ranking, "grade", vec!["x".into()])
+            },
+            columns: vec![scale],
+            target: scale,
+            vocabularies: vec![],
+            model: Model {
+                width: 8,
+                blocks: 1,
+            },
+        };
+        let mut batch = Batch::default();
+        // All valid pairs span shards; local-only ranking cannot learn here.
+        for i in 0..256 {
+            batch.append(&profile, &[i as f32 / 256.], f32::from(i >= 128))?;
+        }
+        let mut serial = Trainer::new(&profile, 17, 1)?;
+        let mut parallel = Trainer::new(&profile, 17, 4)?;
+        for seed in [51, 52] {
+            let reference = serial.backward(&profile, &batch, seed)?;
+            let actual = parallel.backward(&profile, &batch, seed)?;
+            assert_eq!(parallel.workers.len(), 4);
+            assert!((reference - actual).abs() < 1e-6);
+            for (a, b) in serial.workers[0]
+                .gradients
+                .iter()
+                .flatten()
+                .zip(parallel.workers[0].gradients.iter().flatten())
+            {
+                assert!((a - b).abs() < 1e-6);
+            }
         }
         Ok(())
     }

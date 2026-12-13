@@ -1,5 +1,5 @@
 //! Bounded CSV decoder. The decoded record and the field index are reused.
-use super::{Dataset, Schema, categories::missing};
+use super::{Dataset, Keys, Schema, categories::missing};
 use crate::config::Task;
 use anyhow::{Context, Result, bail, ensure};
 use csv_core::{ReadRecordResult, Reader};
@@ -151,7 +151,7 @@ impl<'a> Rows<'a> {
         schema: &'a Schema,
         labeled: bool,
         hash: bool,
-        keys: Option<(&str, &str)>,
+        keys: Option<Keys<'_>>,
     ) -> Result<Self> {
         let file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
         ensure!(file.metadata()?.is_file(), "expected a regular CSV file");
@@ -199,9 +199,12 @@ impl<'a> Rows<'a> {
             .iter()
             .map(|s| lookup(s))
             .collect::<Result<_>>()?;
-        let (group, item) = if let Some((group, item)) = keys {
-            ensure!(group != item, "group and item must be different columns");
-            (Some(lookup(group)?), Some(lookup(item)?))
+        let (group, item) = if let Some(Keys { group, item }) = keys {
+            ensure!(
+                group != Some(item),
+                "group and item must be different columns"
+            );
+            (group.map(lookup).transpose()?, Some(lookup(item)?))
         } else if labeled {
             (schema.group.as_deref().map(lookup).transpose()?, None)
         } else {

@@ -273,7 +273,10 @@ impl Session {
                 self.p.cursor,
             )?;
             while let Some((batch, next)) = epoch.next()? {
-                let loss = self.net.backward(&self.profile, batch)?;
+                // The update counter is restored on resume. Each large query
+                // gets a new pair sample without an additional RNG checkpoint.
+                let pair_seed = settings.seed.wrapping_add(self.p.updates);
+                let loss = self.net.backward(&self.profile, batch, pair_seed)?;
                 self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
                 self.p.updates += 1;
                 self.p.cursor = next;

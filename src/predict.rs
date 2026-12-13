@@ -12,7 +12,7 @@ use crate::{
     device::Backend,
     metrics::{self, Metrics, Prediction},
     model::{Network, row},
-    ranking::TopK,
+    ranking::{self, Neighbor, TopK},
     storage,
 };
 use anyhow::{Result, ensure};
@@ -308,6 +308,55 @@ impl Predictor {
         })
     }
 
+    /// Embed one query and scan a CSV of candidates. The catalog needs an
+    /// item column, but no labels, group column or precomputed vectors.
+    pub fn neighbors_csv(
+        &self,
+        query: &Path,
+        catalog: &Path,
+        item: &str,
+        k: usize,
+        batch_size: usize,
+    ) -> Result<Vec<Neighbor>> {
+        let mut top = TopK::new(k)?;
+        let mut needle = None;
+        data::batches(query, &self.profile, false, 1, |batch| {
+            ensure!(needle.is_none(), "expected exactly one query row");
+            needle = Some(self.net.embed(&batch.x, 1)?);
+            Ok(())
+        })?;
+        let needle = needle.expect("nonempty query");
+        let scale = ranking::norm(&needle)?;
+        data::read_batches(
+            catalog,
+            &self.profile,
+            false,
+            batch_size,
+            Some(data::Keys { group: None, item }),
+            |batch| {
+                let vectors = self.net.embed(&batch.x, batch.y.len())?;
+                for ((_, id), vector) in batch
+                    .keys
+                    .iter()
+                    .zip(vectors.chunks_exact(self.profile.model.width))
+                {
+                    let score = ranking::cosine(&needle, scale, vector, ranking::norm(vector)?);
+                    top.add_with(score, || id.clone())?;
+                }
+                Ok(())
+            },
+        )?;
+        Ok(top
+            .take()
+            .into_iter()
+            .map(|e| Neighbor {
+                item: e.value,
+                index: e.index,
+                cosine: e.score,
+            })
+            .collect())
+    }
+
     /// Select the highest scoring k candidates for each sorted group. Uses
     /// the rank score, continuous prediction or binary probability of class 1.
     /// Ties preserve input order. Returns the number of output records.
@@ -342,7 +391,10 @@ impl Predictor {
                 &self.profile,
                 false,
                 batch_size,
-                Some((group, item)),
+                Some(data::Keys {
+                    group: Some(group),
+                    item,
+                }),
                 |batch| {
                     for ((group, item), logit) in batch.keys.iter().zip(self.net.logits(batch)?) {
                         if *group != current {
@@ -354,7 +406,7 @@ impl Predictor {
                             Task::Ranking => f64::from(logit),
                             _ => self.profile.target.restore(logit),
                         };
-                        top.add(score, item.clone())?;
+                        top.add_with(score, || item.clone())?;
                     }
                     Ok(())
                 },

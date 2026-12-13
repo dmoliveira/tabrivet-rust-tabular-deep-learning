@@ -714,12 +714,84 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(report["baseline"], stats);
     assert_eq!(report["features"].as_array().unwrap().len(), 3);
     assert!(report["features"][0]["loss_increase"].as_f64().unwrap() > 0.);
+    let catalog = shelf.join("catalog.csv");
+    let query = shelf.join("query.csv");
+    let catalog = catalog.to_str().unwrap();
+    let query = query.to_str().unwrap();
+    let matches = run(
+        p,
+        &[
+            "neighbors",
+            model,
+            catalog,
+            "--query",
+            query,
+            "--item",
+            "title",
+            "--batch-size",
+            "2",
+            "--top-k",
+            "2",
+        ],
+    )?;
+    // Identical embeddings in different batches: earlier CSV row breaks the tie.
+    assert_eq!(matches["neighbors"][0]["item"], "Tides");
+    assert_eq!(matches["neighbors"][0]["index"], 3);
+    assert_eq!(matches["neighbors"][1]["item"], "Flight");
+    assert!(matches["neighbors"][1]["cosine"].as_f64().unwrap() > 0.99999);
+    reject(
+        p,
+        &[
+            "neighbors",
+            model,
+            catalog,
+            "--query",
+            catalog,
+            "--item",
+            "title",
+        ],
+        "exactly one query row",
+    )?;
+    Ok(())
+}
+
+#[test]
+fn large_query_sampling_replays_across_a_parallel_restart() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let mut rows = String::from("visit,x,grade\n");
+    for (group, size) in [257, 183, 512, 39, 284].into_iter().enumerate() {
+        for i in 0..size {
+            writeln!(rows, "{group},{},{}", (i * 13) % 73, i % 4)?;
+        }
+    }
+    fs::write(p.join("train.csv"), rows)?;
+    fs::write(p.join("validation.csv"), "visit,x,grade\n6,4,1\n6,2,0\n")?;
+    fs::write(
+        p.join("rank.yaml"),
+        r#"version: 1
+data: {train: train.csv, validation: validation.csv}
+schema: {task: ranking, target: grade, group: visit, features: [x]}
+training: {epochs: 3, shuffle_batches: 3, batch_size: 512, threads: 4}
+"#,
+    )?;
+    run(p, &["train", "rank.yaml", "--run", "full"])?;
+    run(
+        p,
+        &["train", "rank.yaml", "--run", "split", "--max-steps", "7"],
+    )?;
+    let completed = run(p, &["resume", "split"])?;
+    assert_eq!(completed["updates"], 15);
+    for name in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&p.join("full").join(name), &p.join("split").join(name))?;
+    }
     Ok(())
 }
 
 #[test]
 fn mixed_batches_keep_csv_order_with_unseen_levels_and_missing_values() -> Result<()> {
-    use tabrivet::{Prediction, Row};
+    use tabrivet::Row;
     let dir = tempfile::tempdir()?;
     let mut config = tabrivet::Config::load("examples/mpg/regression.yaml".as_ref())?;
     config.training.epochs = 2;

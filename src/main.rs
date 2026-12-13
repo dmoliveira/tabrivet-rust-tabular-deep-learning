@@ -150,6 +150,19 @@ enum Command {
         #[arg(long, short)]
         output: PathBuf,
     },
+    /// Find the closest candidate rows to a single query by embedding cosine.
+    Neighbors {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// One-row CSV using the model's feature columns.
+        #[arg(long)]
+        query: PathBuf,
+        /// Candidate ID column in the input CSV.
+        #[arg(long)]
+        item: String,
+        #[arg(long, default_value_t = 10)]
+        top_k: usize,
+    },
     /// Rank candidate items within each sorted query or user group.
     #[command(visible_alias = "rank")]
     Recommend {
@@ -237,6 +250,17 @@ fn main() -> Result<()> {
             let predictor = s.predictor()?;
             let rows = predictor.embed_csv(&s.input, &output, s.batch_size)?;
             json!({"rows":rows,"dimensions":predictor.profile().model.width,"output":output})
+        }
+        Command::Neighbors {
+            scoring: s,
+            query,
+            item,
+            top_k,
+        } => {
+            let hits =
+                s.predictor()?
+                    .neighbors_csv(&query, &s.input, &item, top_k, s.batch_size)?;
+            json!({"neighbors": hits})
         }
         Command::Recommend {
             scoring: s,

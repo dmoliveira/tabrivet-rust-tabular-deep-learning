@@ -1,8 +1,6 @@
 //! Shared network layout for training, inference and artifact validation.
 use crate::data::Profile;
-#[cfg(not(feature = "torch"))]
 use anyhow::{Result, ensure};
-#[cfg(not(feature = "torch"))]
 use std::sync::Arc;
 
 pub(crate) mod row;
@@ -23,10 +21,8 @@ pub(crate) use torch::{AdamW, Network, Network as Trainer};
 
 /// Thread pools belong to a model or run. A single-threaded request never
 /// starts the global Rayon pool, even when a host application also uses Rayon.
-#[cfg(not(feature = "torch"))]
 pub(crate) type Pool = Option<Arc<rayon::ThreadPool>>;
 
-#[cfg(not(feature = "torch"))]
 pub(crate) fn pool(threads: usize) -> Result<Pool> {
     ensure!((1..=256).contains(&threads), "threads must be 1..256");
     if threads == 1 {
@@ -40,7 +36,6 @@ pub(crate) fn pool(threads: usize) -> Result<Pool> {
 }
 
 /// Partition a batch into non-overlapping pieces. See proofs/Workers.lean.
-#[cfg(any(not(feature = "torch"), test))]
 pub(crate) fn shard(rows: usize, workers: usize, i: usize) -> std::ops::Range<usize> {
     let boundary = |j: usize| (rows / workers) * j + j.min(rows % workers);
     boundary(i)..boundary(i + 1)
