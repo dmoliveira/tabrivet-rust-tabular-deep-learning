@@ -52,6 +52,44 @@ pub enum Metrics {
 }
 
 impl Metrics {
+    /// Check every field before accepting a saved validation history.
+    pub(crate) fn valid_values(&self) -> bool {
+        let loss = |v: f64| v.is_finite() && v >= 0.;
+        let fraction = |v| (0.0..=1.0).contains(&v);
+        match *self {
+            Self::Regression { rmse, mae, r2, .. } => {
+                loss(rmse) && loss(mae) && r2.is_none_or(|v| v.is_finite() && v <= 1.)
+            }
+            Self::Poisson {
+                mean_deviance,
+                rmse,
+                mae,
+                ..
+            } => loss(mean_deviance) && loss(rmse) && loss(mae),
+            Self::Quantile {
+                pinball, coverage, ..
+            } => loss(pinball) && fraction(coverage),
+            Self::Ranking {
+                rows,
+                groups,
+                skipped_zero_gain,
+                ndcg_at_10,
+                mrr_at_10,
+            } => {
+                skipped_zero_gain < groups
+                    && groups <= rows
+                    && fraction(ndcg_at_10)
+                    && fraction(mrr_at_10)
+            }
+            Self::Classification {
+                log_loss,
+                accuracy,
+                macro_f1,
+                ..
+            } => loss(log_loss) && fraction(accuracy) && fraction(macro_f1),
+        }
+    }
+
     pub fn score(&self) -> f64 {
         match *self {
             Self::Regression { rmse, .. } => rmse,

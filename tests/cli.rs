@@ -416,6 +416,18 @@ fn corrupt_latest_falls_back_without_losing_the_backup() -> Result<()> {
     for file in ["latest.safetensors", "best.safetensors"] {
         same_tensors(&p.join("good").join(file), &p.join("broken").join(file))?;
     }
+    // Even a verified model cannot replace the optimizer and cursor. A
+    // misplaced inference bundle must take the same recovery path.
+    fs::copy(
+        p.join("broken/best.safetensors"),
+        p.join("broken/latest.safetensors"),
+    )?;
+    let report = run(p, &["resume", "broken"])?;
+    assert_eq!(report["recovered_previous"], true);
+    same_tensors(
+        &p.join("good/latest.safetensors"),
+        &p.join("broken/latest.safetensors"),
+    )?;
     for file in ["latest.safetensors", "previous.safetensors"] {
         fs::write(p.join("broken").join(file), b"unusable")?;
     }

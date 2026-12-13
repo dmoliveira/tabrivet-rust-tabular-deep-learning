@@ -46,8 +46,10 @@ fine-tuning run to train further.
 | `run.lock` | Local writer lock, released by the operating system when the process exits |
 
 The trainer writes temporary files in the run directory and replaces completed
-files atomically. It checks the latest file on resume. If that file is unreadable
-or corrupt, it tries the previous generation and reports `recovered_previous`.
+files atomically. On resume it checks the cursor, update count, validation
+scores, early stopping history and optimizer state. If the latest checkpoint
+is unreadable, inconsistent or an inference bundle was put in its place,
+it tries the previous generation and reports `recovered_previous`.
 An incompatible config or changed input hash stops recovery. Copies on the same
 disk do not protect against disk loss. Back up the complete paused run, the input
 files and the toolchain version to a separate trusted location.

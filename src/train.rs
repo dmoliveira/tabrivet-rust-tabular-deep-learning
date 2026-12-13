@@ -474,13 +474,20 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
     opts.check()?;
     let mut run = Run::open(path, false)?;
     let config = Config::load(&path.join("config.toml"))?;
-    let (saved, recovered) = match artifact::load(&path.join("latest.safetensors")) {
+    let checkpoint = |file: &str| -> Result<artifact::Loaded> {
+        let saved = artifact::load(&path.join(file))?;
+        ensure!(
+            saved.header.progress.is_some(),
+            "expected a training checkpoint in {file}"
+        );
+        Ok(saved)
+    };
+    let (saved, recovered) = match checkpoint("latest.safetensors") {
         Ok(saved) => (saved, false),
         Err(error) => {
-            let previous =
-                artifact::load(&path.join("previous.safetensors")).with_context(|| {
-                    format!("no usable checkpoint. Latest error: {error:#}. Previous error")
-                })?;
+            let previous = checkpoint("previous.safetensors").with_context(|| {
+                format!("no usable checkpoint. Latest error: {error:#}. Previous error")
+            })?;
             if opts.verbose {
                 eprintln!("latest checkpoint invalid ({error:#}), recovering previous generation");
             }
@@ -504,6 +511,7 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
             "epochs can only extend the original limit, up to 1000000"
         );
         p.epoch_limit = limit;
+        p.validate(&profile)?;
     }
     p.device = opts.device.unwrap_or(p.device).resolve()?;
     #[cfg(feature = "torch")]

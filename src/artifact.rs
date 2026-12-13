@@ -54,18 +54,42 @@ impl Progress {
         self.cursor.rows()
     }
 
-    fn validate(&self, profile: &Profile) -> Result<()> {
+    pub(crate) fn validate(&self, profile: &Profile) -> Result<()> {
         profile.validate_training(self.settings)?;
         ensure!(
             self.device != Backend::Auto
-                && (1..=1_000_000).contains(&self.epoch_limit)
+                && (self.settings.epochs..=1_000_000).contains(&self.epoch_limit)
                 && self.completed_epochs <= self.epoch_limit,
             "invalid epoch or device in checkpoint"
         );
         let rows = self.inputs.train.rows;
         ensure!(
-            rows > 0 && self.inputs.validation.rows > 0,
+            rows > 0
+                && self.inputs.validation.rows > 0
+                && rows.checked_mul(self.epoch_limit.into()).is_some(),
             "invalid input sizes"
+        );
+        let ranking = profile.schema.task == Task::Ranking;
+        for split in [&self.inputs.train, &self.inputs.validation] {
+            ensure!(
+                split.sha256.len() == 64
+                    && split
+                        .sha256
+                        .bytes()
+                        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()),
+                "invalid dataset fingerprint"
+            );
+            ensure!(
+                match split.groups {
+                    Some(n) => ranking && (1..=split.rows).contains(&n),
+                    None => !ranking,
+                },
+                "invalid dataset group count"
+            );
+        }
+        ensure!(
+            self.inputs.train.sha256 != self.inputs.validation.sha256,
+            "identical checkpoint splits"
         );
         let size = self.settings.batch_size as u64;
         let block = size * self.settings.shuffle_batches as u64;
@@ -77,10 +101,12 @@ impl Progress {
         );
         let position = self.rows_in_epoch();
         ensure!(
-            (position == 0) == (self.cursor.offset == 0) && position < rows,
+            (position == 0) == (self.cursor.offset == 0)
+                && position < rows
+                && (position == 0 || self.completed_epochs < self.epoch_limit),
             "invalid checkpoint offset"
         );
-        if profile.schema.task == Task::Ranking {
+        if ranking {
             let groups = self.inputs.train.groups.context("missing query count")?;
             let done = groups
                 .checked_mul(self.completed_epochs.into())
@@ -114,17 +140,24 @@ impl Progress {
                 && self.last.is_some() == self.best.is_some(),
             "missing validation history"
         );
-        if let Some(best) = &self.best {
+        if let (Some(best), Some(last)) = (&self.best, &self.last) {
             ensure!(
                 best.epoch > 0 && best.epoch <= self.completed_epochs,
                 "invalid best epoch"
             );
+            let stale = self.completed_epochs - best.epoch;
+            ensure!(
+                best.metrics.score() <= last.score()
+                    && (stale != 0 || best.metrics == *last)
+                    && (self.settings.patience == 0
+                        || stale < self.settings.patience
+                        || (position == 0 && stale == self.settings.patience)),
+                "inconsistent best score or early stopping history"
+            );
         }
         for metric in self.last.iter().chain(self.best.iter().map(|v| &v.metrics)) {
             ensure!(
-                metric.rows() == self.inputs.validation.rows
-                    && metric.score().is_finite()
-                    && metric.score() >= 0.,
+                metric.rows() == self.inputs.validation.rows && metric.valid_values(),
                 "invalid validation metric"
             );
             ensure!(
@@ -205,12 +238,13 @@ fn digest_start(metadata: &str) -> Sha256 {
 }
 
 fn digest_tensor(hash: &mut Sha256, name: &str, raw: &[u8]) -> Result<()> {
+    let second = name.starts_with("adam.second.");
     ensure!(
-        raw.as_chunks::<4>()
-            .0
-            .iter()
-            .all(|b| f32::from_le_bytes(*b).is_finite()),
-        "non-finite tensor {name}"
+        raw.as_chunks::<4>().0.iter().all(|b| {
+            let x = f32::from_le_bytes(*b);
+            x.is_finite() && (!second || x >= 0.)
+        }),
+        "non-finite tensor or negative second moment: {name}"
     );
     hash.update((name.len() as u64).to_le_bytes());
     hash.update(name.as_bytes());
@@ -431,6 +465,83 @@ pub fn inspect(path: &Path) -> Result<Inspection> {
             content_sha256: state.content_sha256,
         })
     })
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+    use crate::{Config, data};
+
+    #[test]
+    fn validates_history_even_when_the_selection_loss_is_finite() -> Result<()> {
+        let cfg = Config::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/iris/multiclass.toml"),
+        )?;
+        let scan = data::inspect(&cfg)?;
+        let metrics = Metrics::Classification {
+            rows: scan.inputs.validation.rows,
+            log_loss: 0.25,
+            accuracy: 0.9,
+            macro_f1: 0.9,
+        };
+        let steps = scan
+            .inputs
+            .train
+            .rows
+            .div_ceil(cfg.training.batch_size as u64);
+        let valid = Progress {
+            device: Backend::Cpu,
+            settings: Training {
+                patience: 1,
+                ..cfg.training
+            },
+            inputs: scan.inputs,
+            epoch_limit: cfg.training.epochs,
+            completed_epochs: 2,
+            updates: 2 * steps,
+            best: Some(Validation {
+                epoch: 1,
+                metrics: metrics.clone(),
+            }),
+            last: Some(metrics),
+            cursor: Cursor::default(),
+        };
+        // A tie preserves the earlier winner. Patience expires exactly here.
+        valid.validate(&scan.profile)?;
+        let mut past_stop = valid.clone();
+        past_stop.cursor.consumed = cfg.training.batch_size;
+        past_stop.cursor.offset = 1;
+        past_stop.updates += 1;
+        assert!(past_stop.validate(&scan.profile).is_err());
+        let mut impossible = valid.clone();
+        if let Some(Metrics::Classification { accuracy, .. }) = &mut impossible.last {
+            *accuracy = 1.1;
+        }
+        assert!(impossible.validate(&scan.profile).is_err());
+        let mut missed_best = valid.clone();
+        if let Some(Metrics::Classification { log_loss, .. }) = &mut missed_best.last {
+            *log_loss = 0.1;
+        }
+        assert!(missed_best.validate(&scan.profile).is_err());
+        let mut duplicate = valid;
+        duplicate
+            .inputs
+            .validation
+            .sha256
+            .clone_from(&duplicate.inputs.train.sha256);
+        assert!(duplicate.validate(&scan.profile).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn only_second_moments_require_nonnegative_elements() -> Result<()> {
+        let mut hash = Sha256::new();
+        let raw = (-1.0_f32).to_le_bytes();
+        digest_tensor(&mut hash, "model.output.bias", &raw)?;
+        digest_tensor(&mut hash, "adam.first.output.bias", &raw)?;
+        assert!(digest_tensor(&mut hash, "adam.second.output.bias", &raw).is_err());
+        Ok(())
+    }
 }
 
 #[cfg(all(test, feature = "torch"))]
