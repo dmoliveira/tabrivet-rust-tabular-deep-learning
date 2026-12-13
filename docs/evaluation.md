@@ -176,6 +176,10 @@ raw records and private data outside Git.
 
 ### Fair comparison protocol
 
+- Always include [XGBoost's decision-tree booster](https://xgboost.readthedocs.io/en/stable/parameter.html)
+  (`booster="gbtree"`) in model comparisons. Report its scores alongside
+  TabRivet on the same features, splits, seeds and metrics. Use identical
+  query groups for ranking. Disclose differences in training budgets.
 - Freeze test sets before feature selection. Split by entity or time when the
   task requires it. Fit all transforms inside each training fold. Compare
   default recipes and separately compare equal wall-clock tuning budgets.

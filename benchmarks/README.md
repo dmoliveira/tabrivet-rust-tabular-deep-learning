@@ -1,5 +1,30 @@
 # Local comparison protocol
 
+Always include **XGBoost with boosted decision trees** (`booster="gbtree"`)
+in TabRivet model comparisons, including classification, regression and
+ranking. Use the same input features, splits, seeds and scoring metrics.
+Report both results side by side and disclose training budgets. CatBoost,
+LightGBM and other baselines can be added alongside XGBoost.
+
+## Iris classification
+
+```sh
+make release
+uv run --python 3.12 benchmarks/iris_reference.py
+```
+
+The default run scores validation data. Add `--include-test` to reproduce
+the held-out scores once the recipes are fixed. Both models use the same
+four measurements and the 90/30/30 training, validation and test split.
+Neither label is an input. Use seeds 7, 41 and 42, including the original
+example seed. Choose the best epoch or round by validation log loss.
+TabRivet keeps the example settings of up to 50 epochs with patience 8.
+XGBoost uses up to 2,000 rounds, learning rate 0.05 and patience 50.
+Score both probability matrices with the same log loss, accuracy and macro
+F1 functions. Each fit uses one CPU thread. The output is CSV.
+
+## Bike Sharing regression
+
 Freeze these settings before asking for test scores. This optional Python
 script runs the competitors and calls the Rust CLI as a separate process.
 Python is unnecessary for TabRivet training, inference and its required tests.

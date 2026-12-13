@@ -40,7 +40,7 @@ def table(split):
 def fit_references(train, val, seed):
     x, y = train
     common = dict(learning_rate=0.05, n_estimators=2000, n_jobs=1, random_state=seed)
-    xgb = XGBRegressor(**common, early_stopping_rounds=50, eval_metric="rmse")
+    xgb = XGBRegressor(**common, booster="gbtree", early_stopping_rounds=50, eval_metric="rmse")
     xgb.fit(x, y, eval_set=[val], verbose=False)
     gbm = lgb.LGBMRegressor(**common, verbosity=-1, metric="rmse")
     gbm.fit(x, y, eval_X=val[0], eval_y=val[1], callbacks=[lgb.early_stopping(50, verbose=False)])
