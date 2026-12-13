@@ -1,0 +1,7 @@
+# TabRivet banner
+
+The [README and manual artwork](../docs/assets/tabrivet.webp) was created with the built-in image generation tool. The source image was encoded as WebP for the web using `cwebp -q 93 -m 6 -metadata none`.
+
+## Generation prompt
+
+> Use case: logo-brand. Create a finished panoramic GitHub README hero banner for the open source Rust neural network library TabRivet. Extra-wide 3:1 landscape composition. A confident Swiss engineering manual cover, printed on an edge-to-edge deep midnight petrol background, with subtle paper grain. One and only one word, typeset exactly “TabRivet” (capital T and R, no space) in large, bold, clean, off-white geometric sans-serif, aligned toward the left and vertically centered, with comfortable margins. On the right an original technical illustration: an isometric matrix of small seafoam and blue-green rectangular cells in orderly rows, unfolding into a few elegant copper-orange lines and circles like a neural network. Connectors terminate in precisely drawn circular copper rivets. Flat spot colors, restrained tactile screen print, crisp high contrast, legible when reduced to 800 pixels wide. Balance the type and the artwork. No other words, letters, numbers, icons, panels, borders, drop shadows, gradient glow or mockup. Keep the entire wordmark visible.
