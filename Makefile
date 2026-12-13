@@ -39,3 +39,15 @@ test-mps: ## Test interrupted training on an Apple GPU
 
 test-cuda: ## Test interrupted training on an NVIDIA GPU
 	cargo test --locked --offline --test cli cuda_restart -- --ignored
+
+.PHONY: demo bike
+
+demo: build ## Train on the included Iris data and score the held-out rows
+	@mkdir -p runs
+	@set -e; dest=$$(mktemp -d runs/iris.XXXXXXXX); \
+	target/debug/tabrivet train examples/iris/multiclass.toml --quiet --run "$$dest/model"; \
+	target/debug/tabrivet evaluate "$$dest/model/best.safetensors" examples/iris/test.csv; \
+	target/debug/tabrivet predict "$$dest/model/best.safetensors" examples/iris/test.csv --output "$$dest/predictions.csv"
+
+bike: release ## Download and verify UCI Bike Sharing, then prepare the regression example
+	sh scripts/bike.sh
