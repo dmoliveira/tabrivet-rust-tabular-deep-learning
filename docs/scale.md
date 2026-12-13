@@ -5,6 +5,69 @@ It exercises the full CSV reader, normalization, shuffle, autograd,
 checkpoint and evaluation paths. It cannot establish performance on a
 wide table, a categorical vocabulary, a remote object store or a cluster.
 
+## One epoch on a single CPU thread
+
+We ran the release build at revision `504eea1` on an Apple M5 Pro with
+64 GiB of memory, macOS 26.4.1, Rust 1.100.1 and standalone LibTorch 2.15.0.
+Each input size had one continuous run with this build. All four used
+eight numeric features, width 32, one residual block, AdamW, batches of
+2,048 rows and eight batches per shuffle block. The training seed was 42.
+
+| Rows | Updates | Wall time | Peak RSS | Rows/s | RMSE |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 million | 489 | 0.66 s | 105.33 MiB | 1,515,152 | 6.86341 |
+| 10 million | 4,883 | 5.46 s | 107.56 MiB | 1,831,502 | 1.14548 |
+| 100 million | 48,829 | 54.31 s | 108.52 MiB | 1,841,282 | 0.64976 |
+| 1 billion | 488,282 | 733.30 s | 104.72 MiB | 1,363,698 | 0.57162 |
+
+Wall time includes process startup, a full input and statistics scan,
+training, periodic saves, validation and export. It excludes fixture
+generation and compilation. Rows/s divides the training row count by
+wall time. Peak RSS is the maximum resident set size reported by macOS
+`/usr/bin/time -l` for that process. Other builds and tests shared the
+machine. We did not control the file cache or thermal state.
+
+**What this shows.** The CLI trained on a 31,233,089,531-byte CSV with
+memory use comparable to the million-row run at fixed width. Each larger
+experiment also took more optimizer steps. The validation errors describe a
+simple synthetic function with integer inputs. Use the [real dataset
+comparison](evaluation.md) to understand how a model performs on rental data.
+
+## Recovery checks
+
+We repeated the billion-row run with the same release binary at `504eea1`.
+After 244,141 updates the trainer saved a checkpoint and exited. The cursor
+described a shuffle block starting at byte 15,616,219,647, with 10,240
+shuffled rows already consumed in that block. The new process verified the
+inputs and processed the remaining 499,999,232 rows.
+
+| Invocation | Rows processed | Wall time | Peak RSS |
+| --- | ---: | ---: | ---: |
+| Train to pause | 500,000,768 | 466.38 s | 103.34 MiB |
+| Resume to completion | 499,999,232 | 262.87 s | 105.11 MiB |
+
+The two processes took 729.25 seconds combined. The uninterrupted process
+took 733.30 seconds. Timing variation and shared resources prevent a
+conclusion about the cost of restarting from this difference. The completed
+runs agreed exactly on parsed headers, tensor bytes, optimizer moments,
+best weights and validation scores. We also confirmed this equality after
+pausing the million-row trial at update 247.
+
+### Earlier builds
+
+An earlier billion-row trial at `81d7648` paused at update 50,003 after
+102,406,144 rows. The new process verified both input fingerprints and
+finished the remaining 897,593,856 rows. We compared its final model and
+checkpoint to a continuous run at `3c4699c`, which combined input hashing
+with the statistics scan. Both bundles matched in parsed metadata and
+tensor bytes, including AdamW moments and the validation-selected weights.
+The smaller workloads also produced identical final states across these
+revisions.
+
+The source file `benchmarks/results/scale-2026-12-13.csv` records all
+14 trials. It includes the two data hashes, per-process timings, peak
+memory, validation scores and verified digests of both bundles.
+
 ## Reproduce a million-row run
 
 ```sh

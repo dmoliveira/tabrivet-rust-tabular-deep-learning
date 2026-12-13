@@ -82,10 +82,12 @@ tracking. Applications can load `best.safetensors` once and use the
 - **Bike Sharing.** The median held-out RMSE was 71.03 rentals per hour
   across three seeds. See the [comparison with XGBoost, LightGBM and
   CatBoost](docs/evaluation.md) for all budgets, ranges and limitations.
-- **One billion generated rows.** With eight numeric features, batch size
-  2,048 and one CPU thread, a paused run and a continuous run produced
-  identical final tensors and validation metrics. See [time, peak memory
-  and the recovery test](docs/scale.md) before extrapolating to your data.
+- **One billion generated rows.** With eight numeric features and one
+  CPU thread, a full epoch took 12 minutes 13 seconds and peaked at
+  104.72 MiB of process memory on an Apple M5 Pro. A separate Linux run
+  trained on ten million rows in a 256 MiB container. See the [workload,
+  recovery checks and limitations](docs/scale.md). Run `make replay` to
+  try the million-row comparison locally.
 
 This local alpha supports numeric CSV on a single machine. We exercised
 macOS CPU and Apple Silicon MPS, plus Linux x86-64 CPU under emulation.

@@ -60,3 +60,29 @@ content hashes of both the final checkpoint and the best model. Read
 uses a debug build by default. Set `TABRIVET_LINUX_BIN` and `LIBTORCH`
 to supply a different matching x86-64 Linux executable and runtime.
 See the [recorded result](results/limited-2026-12-13.json).
+
+## Generated training workloads
+
+Run `make replay` to compare one continuous run with a paused run on one
+million rows. `make replay ROWS=1000000000` exercises the same code at one
+billion rows and needs over 31 GB of free disk. Each command keeps its
+inputs and outputs in a new `runs/replay.*/` directory.
+
+[Recorded runs](results/scale-2026-12-13.csv) include multiple revisions of
+the native trainer on the same Mac. Use the revision column when comparing
+results. See [the scaling chapter](../docs/scale.md) for hardware and limits.
+
+| Field | Meaning |
+| --- | --- |
+| `mode` | A single process or a pause followed by a separate resume process |
+| `wall_s` | Sum of measured process wall times, including preflight, excluding fixture creation and time between processes |
+| `training_s` | Sum of the CLI training intervals, including validation and saves, excluding initial data checks |
+| `max_rss_bytes` | Largest per-process peak RSS from macOS `/usr/bin/time -l` |
+| `pause_*`, `rows_at_pause` | First invocation in a resumed trial. Blank for a continuous run. |
+| `last_process_*` | The only process in a continuous run or the resume process in a split run |
+| `train_sha256`, `validation_sha256` | SHA-256 of each exact CSV file |
+| `*_content_sha256` | Verified state digest from `tabrivet inspect`, independent of container metadata key order |
+
+For a direct single-process measurement, run the standalone command from
+the scaling chapter under the platform timer. Use identical build options,
+training seed, thread count, data and backend to test exact replay.
