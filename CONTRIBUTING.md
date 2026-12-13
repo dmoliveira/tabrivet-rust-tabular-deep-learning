@@ -16,6 +16,9 @@ public distribution. The project license still needs a decision.
 5. Describe the environment, tests you ran and remaining limitations. Include
    timings and memory for performance claims. Use a fixed seed and identical
    data and device settings when comparing implementations.
+6. For model comparisons, pair TabRivet with XGBoost decision trees. Include
+   quality, p50, p95, p99, throughput and memory from the [comparison
+   protocol](benchmarks/README.md).
 
 ## Useful starting points
 

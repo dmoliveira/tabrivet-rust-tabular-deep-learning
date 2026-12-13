@@ -38,7 +38,10 @@
   function mount(root) {
     const template = root.querySelector("template");
     if (!template) return;
-    const [fields, ...data] = template.content.textContent.trim().split(/\r?\n/).map(l => l.split(","));
+    // In the manual the CSV is a comment so the book search indexes only prose.
+    const csv = template.content.firstChild?.data;
+    if (!csv) return;
+    const [fields, ...data] = csv.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));
     if (!records.some(r => r.model === "XGBoost")) return;
     const controls = element("div", undefined, "tr-controls");
@@ -94,6 +97,11 @@
       const n = rows[0];
       const counts = n.samples ? number(n.samples) + " warm calls across " : "";
       plot.append(element("p", counts + n.processes + " processes per model · Median across processes"));
+      if (key === "p99_us") {
+        const ranges = rows.map(r => models[r.model] + " " + number(r.min_p99_us, 3)
+          + "–" + number(r.max_p99_us, 3) + " µs");
+        plot.append(element("p", "Range of process p99 values · " + ranges.join(" · ")));
+      }
       const table = element("table");
       const heading = table.createTHead().insertRow();
       const titles = ["Model", "p50 µs", "p95 µs", "p99 µs", "Rows/s", "Peak MiB"];

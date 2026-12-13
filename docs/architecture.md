@@ -23,8 +23,9 @@ CLI or Rust caller
 | --- | --- |
 | `main.rs`, `wizard.rs` | Clap arguments, interactive config creation, signal handler, JSON output |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
-| `data/` | Decode CSV, fingerprint inputs, fit transforms and reconstruct batches |
-| `model.rs` | Initialize tensors, run LibTorch autograd and update AdamW moments |
+| `data/` | Decode CSV and fit transforms. `epoch.rs` verifies training inputs and reconstructs shuffled batches |
+| `model.rs`, `model/torch.rs` | Define tensor shapes, initialize weights, run LibTorch autograd and update AdamW moments |
+| `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `predict.rs` | Share metrics and prediction code between the CLI and Rust callers |
@@ -42,6 +43,26 @@ A second training engine would double the number of recovery paths to test.
 LibTorch thread settings are process-wide. Applications should set an explicit
 thread budget and avoid changing it from concurrent training jobs. Keep
 different jobs in separate processes when they need different settings.
+
+## Two inference builds
+
+Both builds verify the complete SafeTensors file before constructing a
+predictor. A checkpoint has extra optimizer and recovery state. Inference
+reads the current model weights and skips creating tensors for the other
+groups. Use `best.safetensors` for the validation-selected model.
+
+With the default `torch` feature, compact models on CPU also cache a
+transposed copy for single-row Rust calls. The cache is limited to 65,536
+float32 parameters (256 KiB), 128 input columns, 128 hidden units and 128
+outputs. A nonqualifying model uses LibTorch. Multi-row batches, CSV jobs,
+training and accelerator calls continue through LibTorch.
+
+The [standalone CPU build](install.md#standalone-cpu-prediction) omits
+LibTorch and uses the packed Rust network for every model within the normal
+schema and parameter limits. It reuses two hidden buffers across a batch.
+Tests compare both kernels with an independent fixed model and a range of
+depths, widths, missing values and output shapes. Different float32 reduction
+orders can affect the last digits or a class decision near a tie.
 
 ## Model and optimizer
 

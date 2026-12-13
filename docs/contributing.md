@@ -18,6 +18,8 @@ Use `make fmt` to format Rust. `make check` runs formatting checks, Clippy,
 unit tests, properties and process-level CLI tests. After fetching dependencies,
 `make test` works offline. Use `make test-mps` or `make test-cuda` on
 matching hardware. Do not count skipped device tests as passes.
+Use `make test-inference` for the CPU build without LibTorch. With uv
+installed, `make test-bench` checks the comparison calculations.
 
 | Test | Failure it should catch |
 | --- | --- |
@@ -28,12 +30,20 @@ matching hardware. Do not count skipped device tests as passes.
 | Separate CLI processes | Divergent state after 7 + 13 updates, forced termination, corrupt log tails, incompatible data or competing writers |
 | Fine-tuning | Accidentally replacing fitted statistics or inheriting training history |
 | Iris task fixtures | Probability or label ordering errors, incorrect split use |
+| Independent inference fixture | A different transform, layer order, score or checksum check across builds |
 | Scale and timing runs | Memory that grows with row count or expensive replay |
 
 For a new model or metric, compare a simple reference and include a numerical
 tolerance with a reason. Use regression or classification holdouts only after
 model selection. Keep large benchmark data, user data and checkpoints out of
 pull requests.
+
+For a model or inference comparison, always include XGBoost decision trees
+on identical inputs. Start with `make compare-quick` for a single-row
+check and use `make compare` for the [full comparison](latency.md).
+Report p50, p95, p99, throughput, memory and quality together. For
+performance changes, compare with a saved earlier worker as described
+in `benchmarks/README.md`. Include slowdowns and run-to-run variation.
 
 ## What Lean checks
 

@@ -40,6 +40,11 @@ Load a predictor once and reuse it. Supply features in the saved order. Use
 `anyhow = "1"` and `tabrivet = { path = "../tabrivet" }` to
 `[dependencies]`, adapting the source path to your checkout.
 
+For [standalone CPU deployment](install.md#standalone-cpu-prediction),
+add `default-features = false` to the TabRivet dependency. The example
+below uses the same API in either build. Only the full build needs the
+following library paths.
+
 Set `LIBTORCH` to the absolute directory that contains `include/` and
 `lib/` **before** building the application. A dependency's Cargo config
 does not configure the parent project. A development example on macOS
@@ -73,7 +78,7 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
-`predict_batch` runs one forward pass and keeps the input order. Break
+`predict_batch` keeps the input order in both builds. Break
 large inputs into chunks, starting at 512 rows per call. The library
 checks the batch size against the input width and model shape. A batch
 must have 1–65,536 rows and fit both [memory estimates](scale.md).
@@ -84,33 +89,32 @@ operational limits are a [later milestone](plan.md).
 
 ## In-process latency
 
-After the [Iris walkthrough](quickstart.md), time the loaded classifier.
+Use `make compare-quick` for single-row requests or `make compare` to
+measure response times, throughput, model size and memory across batch
+sizes. The [interactive CPU comparison](latency.md) shows both TabRivet
+builds and XGBoost decision trees. Validation rows are prepared outside
+the clock. Request times include preprocessing, inference and decoding.
+Load and first-prediction costs are separate.
+
+`predict` and single-element `predict_batch` calls use the same Rust
+kernel on compact CPU models. Larger calls benefit from LibTorch batching
+in the full build. The standalone build uses Rust for all batch sizes.
+See [how inference selects a kernel](architecture.md#two-inference-builds).
+Expect small differences in float32 reductions between devices, kernels
+and batch sizes. Test the exact model and input distribution you deploy.
+
+For a quick check of your own model after the [Iris walkthrough](quickstart.md),
+the synthetic example is still available.
 
 ```sh
 cargo run --release --locked --example latency -- \
   runs/flowers/best.safetensors --iterations 20000
 ```
 
-These are median results from three processes on an Apple M5 Pro, macOS
-26.4.1, Rust 1.100.1 and LibTorch 2.15.0, revision `e4db722`. The release
-build used one CPU thread, one caller, four features, width 32 and one
-residual block. Each size had 25 warmups and 20,000 measured calls.
-Percentiles describe **microseconds per call**, including preprocessing,
-the forward pass and decoding probabilities. Throughput counts rows.
-
-| Rows per call | p50 µs | p95 µs | p99 µs | Rows/s |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 2.88 | 3.13 | 3.29 | 339,978 |
-| 32 | 9.13 | 9.50 | 11.21 | 3,443,379 |
-| 512 | 54.00 | 56.17 | 64.21 | 9,383,478 |
-
-Across the three processes, model loading took 117–1,342 µs and the first
-prediction took 159–169 µs. Peak process RSS was 95.4 MiB. The benchmark
-reuses synthetic inputs derived from the model's fitted statistics. These
-short measurements exclude program startup, device selection, input
-generation, file parsing, queuing, concurrency and network overhead. It
-measures one small, warm model. A service needs its own load test.
-See `benchmarks/results/inference-2026-12-13.csv` for all measurements.
+This diagnostic generates rows from the model's fitted statistics. Use
+the paired benchmark for comparisons with XGBoost. A network service
+would need separate end-to-end measurements that include queueing,
+serialization, concurrency and transport.
 
 ## Loading safely
 

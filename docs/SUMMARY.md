@@ -14,6 +14,7 @@
 - [Predict and evaluate](predict.md)
 - [Measure scaling](scale.md)
 - [Compare models](evaluation.md)
+- [Benchmark inference](latency.md)
 
 # Build with us
 

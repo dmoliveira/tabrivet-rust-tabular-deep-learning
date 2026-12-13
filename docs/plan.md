@@ -4,9 +4,15 @@
 
 The local alpha implements the core of cycles 0 and 1. It also includes
 multiclass training, guided configuration, warm starts, local MPS trials
-and in-process batch prediction. See the [model comparisons](evaluation.md)
-and [scaling measurements](scale.md). Public packaging, Windows and CUDA
-verification, and the remaining cycles are open.
+and standalone CPU inference. See the [model comparisons](evaluation.md),
+[inference benchmarks](latency.md) and [scaling measurements](scale.md).
+Public packaging, Windows and CUDA hardware verification, and the
+remaining cycles are open.
+
+Keep XGBoost boosted decision trees in each model comparison. Use the
+same inputs and seeds, then report quality, p50, p95, p99, throughput and
+memory together. The [inference protocol](latency.md#measurement-conditions)
+defines the measurements for the current CPU builds.
 
 Start with a native Rust library and CLI. Rust owns the training loop and calls
 PyTorch through LibTorch. People can train, restart and predict without running

@@ -1,0 +1,145 @@
+# CPU inference benchmarks
+
+Compare a trained TabRivet neural network with XGBoost decision trees
+on the same validation rows. Change the task, request size or metric to
+see how the choice affects latency, throughput and memory.
+
+<div class="tr-response">
+<template><!--
+{{#include ../benchmarks/results/response-2026-12-13-summary.csv}}
+--></template>
+</div>
+
+Both TabRivet builds use the same weights. **TabRivet** is the full CLI
+and library with LibTorch. **Standalone Rust** uses the
+[CPU-only build](install.md#standalone-cpu-prediction). **Previous Rust
+build** measures the original implementation on the same files. See
+[comparison scores](evaluation.md) for prediction quality and budgets.
+
+## Single-row response times
+
+Each latency is in **microseconds per warm request**. In a process with
+20,000 calls, p50 is the median and p99 is the 19,800th shortest duration.
+The table reports the median of nine process results per cell.
+
+| Task | Implementation | p50 µs | p95 µs | p99 µs | Rows/s | Peak MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Iris binary | TabRivet | 0.250 | 0.292 | 0.334 | 3,677,147 | 92.9 |
+| | XGBoost trees | 5.083 | 5.625 | 6.584 | 191,462 | 5.7 |
+| | Standalone Rust | 0.250 | 0.292 | 0.334 | 3,500,252 | 2.5 |
+| Iris multiclass | TabRivet | 0.250 | 0.292 | 0.334 | 3,418,609 | 92.9 |
+| | XGBoost trees | 9.167 | 10.083 | 11.375 | 107,492 | 6.5 |
+| | Standalone Rust | 0.292 | 0.292 | 0.375 | 3,183,151 | 2.5 |
+| Bike Sharing | TabRivet | 0.750 | 0.875 | 1.000 | 1,273,956 | 94.6 |
+| | XGBoost trees | 44.709 | 52.125 | 68.458 | 21,650 | 29.1 |
+| | Standalone Rust | 0.792 | 0.875 | 1.000 | 1,212,250 | 4.3 |
+
+On Bike Sharing, individual process p99s ranged from 0.875 to 1.541 µs for
+TabRivet, 54.125 to 388.500 µs for XGBoost and 0.958 to 1.208 µs for
+standalone Rust. A single median hides scheduling noise. The host clock
+resolution was about 0.042 µs. Differences of one tick between fast calls
+are inconclusive. Treat these numbers as observations on this workload.
+
+## Choosing a build
+
+For a memory-constrained application that scores one row at a time, start
+with the standalone build. On Bike Sharing it peaked at 4.3 MiB while the
+full build peaked at 94.6 MiB. Load the model once and reuse it.
+
+| Bike Sharing, one row | File size | Model load µs | First call µs | Warm p99.9 µs |
+| --- | ---: | ---: | ---: | ---: |
+| TabRivet | 53,500 B | 173.8 | 1.9 | 1.208 |
+| XGBoost trees | 5,363,154 B | 7,846.5 | 236.0 | 128.792 |
+| Standalone Rust | 53,500 B | 120.6 | 1.8 | 1.167 |
+
+For larger batches the full build had the highest throughput in this
+experiment. The table below counts **rows per second at 512 rows per
+request**. XGBoost handled more rows than standalone Rust on binary Iris.
+
+| Task | TabRivet | XGBoost trees | Standalone Rust |
+| --- | ---: | ---: | ---: |
+| Iris binary | 10,537,134 | 5,225,706 | 4,789,617 |
+| Iris multiclass | 9,179,445 | 1,782,820 | 4,095,032 |
+| Bike Sharing | 5,120,842 | 138,222 | 1,215,579 |
+
+### Running under a 64 MiB limit
+
+Both standalone Rust and XGBoost finished all three Bike Sharing runs in
+separate one-CPU Linux containers with swap disabled. Per seed, each
+worker scored 2,000 batches of 512 repeated validation rows. Peak cgroup
+memory ranged from **12.3 to 13.6 MiB** for standalone Rust and **46.5 to
+47.6 MiB** for XGBoost. This includes the shell and can include cached
+file pages. The check used x86-64 emulation on Apple Silicon. Its memory
+accounting differs from the native macOS process measurements above.
+
+Use `make compare-memory PAIRS=runs/compare.EXAMPLE/pairs` with the actual
+directory on x86-64 Linux with Docker and cgroup v2. The script checks the
+limits and verifies predictions against the same references as the timing run.
+
+## What changed
+
+The previous build used general tensor operations on each row. The new
+[CPU path](architecture.md#two-inference-builds) packs small networks
+once, writes normalized features directly into the input buffer and
+reuses softmax weights. Single-row p50 fell from 2.958 to 0.250 µs on
+binary Iris, 2.917 to 0.250 µs on multiclass Iris and 4.583 to 0.750 µs
+on Bike Sharing. At 512 rows the Bike Sharing p50 went from 116.458 to
+102.292 µs. We kept the standard LibTorch path for multi-row batches
+in the full build.
+
+## Reproduce the run
+
+From a source checkout with the training prerequisites and uv installed,
+run the comparison in a quiet environment.
+
+```sh
+make bootstrap
+make compare
+```
+
+Open `report.html` in the new `runs/compare.*/` directory. It contains
+the chart and validation scores for your machine. Use `make compare-quick`
+for a single-row check. For an inference change, reuse the exact inputs,
+models and validation scores by supplying the original `pairs/` folder.
+To compare with an earlier implementation, first save its `response`
+executable outside the build tree. Substitute your actual paths below.
+
+```sh
+make compare-quick PAIRS=runs/compare.EXAMPLE/pairs
+make compare PAIRS=runs/compare.EXAMPLE/pairs PREVIOUS_RESPONSE=/path/to/old-response
+```
+
+For training changes, omit `PAIRS` to fit new models. See the full
+protocol in `benchmarks/README.md`.
+
+### Measurement conditions
+
+- The December 13, 2026 run used an Apple M5 Pro, macOS 26.4.1, Rust
+  1.100.1, LibTorch 2.15.0 and XGBoost 3.4.1. The candidate was `dee81ef`,
+  the original timing worker was `adb6f81`. Both were release builds.
+- Every task used three training seeds and three timing trials with
+  alternating process order, one CPU compute thread and one caller.
+  The 324 fresh processes measured 2,916,000 requests. Each process
+  made 50 warmups and then 20,000, 5,000 or 2,000 timed requests for
+  batches of 1, 32 or 512. The validation rows repeat in order.
+- The workers call the native Rust and XGBoost APIs on prepared inputs.
+  The clocks cover model-specific transforms, computation and returning
+  owned scores, including class probabilities. Throughput uses the
+  entire timed loop. Peak process RSS includes framework libraries,
+  buffers and checking outputs. Model loading and first prediction have
+  their own timers. The filesystem cache was left intact.
+- All classification decisions matched their corresponding reference.
+  Across all builds, the largest probability difference was below
+  0.0000003 and the largest regression difference was below 0.00023
+  rentals. The benchmark stops on a changed class or an absolute
+  difference over 0.000002 probability or 0.001 rentals.
+- These are **in-process CPU times**. They exclude program startup,
+  CSV input, queueing, concurrency, network calls and serialization.
+  The neural and tree models have different sizes and training budgets.
+  The repeated 30 Iris and 2,208 Bike Sharing validation rows do not
+  represent arbitrary production traffic or accelerator performance.
+
+Run `make verify-bench` to recompute the checked-in summary. The process
+records, summary and run manifest are in `benchmarks/results/` with
+prefix `response-2026-12-13`. The compressed raw timings stay in the
+local run directory.

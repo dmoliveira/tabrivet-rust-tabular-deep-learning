@@ -39,4 +39,6 @@ observations, selects a model using 30 validation rows and scores a separate
 Inputs are numeric CSV columns with optional missing values. The
 [roadmap](plan.md) covers categorical embeddings, Arrow and Parquet,
 scikit-learn, query ranking, web serving and distributed training.
-See [measurements](evaluation.md) for results on real data.
+Compare [validation and test scores](evaluation.md) and [CPU latency and
+memory](latency.md) against XGBoost trees. For deployment without LibTorch,
+build the [standalone Rust predictor](install.md#standalone-cpu-prediction).

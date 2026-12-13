@@ -1,10 +1,12 @@
 # Evaluation and release evidence
 
-[Development plan](plan.md) · [Device checks](#device-and-recovery-checks) · [Scaling](scale.md) · [Proposed benchmark suite](#proposed-benchmark-suite)
+[Inference benchmarks](latency.md) · [Device checks](#device-and-recovery-checks) · [Scaling](scale.md) · [Proposed benchmark suite](#proposed-benchmark-suite)
 
 The first comparison evaluates the native CLI on a chronological holdout.
-The preliminary experiment below it records why we chose to compare several
-seeds. The last section lists additional work for future releases.
+Use `make compare` to fit the validation-selected models and measure CPU
+response times against XGBoost. The [interactive comparison](latency.md)
+uses the same task definitions, seeds, inputs and training budgets. Keep
+test results separate from validation measurements when making changes.
 
 ## Native regression results
 

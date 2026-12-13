@@ -10,7 +10,8 @@ build-dir = "book"
 [output.html]
 default-theme = "light"
 preferred-dark-theme = "navy"
-additional-css = ["design/manual.css"]
+additional-css = ["design/manual.css", "design/response.css"]
+additional-js = ["design/response.js"]
 no-section-label = true
 site-url = "/tabrivet/"
 smart-punctuation = true

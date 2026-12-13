@@ -21,6 +21,7 @@
 .tr-report h2 { margin: 36px 0 4px; font-size: 25px; letter-spacing: -.02em; }
 .tr-report p { margin: 10px 0 16px; }
 .tr-report .scroll, .tr-response .tr-values { overflow-x: auto; }
+.tr-report main, .tr-response { container-type: inline-size; }
 .tr-report table, .tr-response table { border-collapse: collapse; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; }
 .tr-report td, .tr-report th { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--tr-rule); }
 .tr-report th:first-child, .tr-report .scroll td:nth-child(2), .tr-report .scroll th:nth-child(2) { text-align: left; }
@@ -102,13 +103,15 @@
 }
 @media (max-width: 740px) {
   .tr-report main { padding-top: 28px; }
+}
+@container (max-width: 600px) {
   .tr-response .tr-controls { grid-template-columns: .85fr 1.4fr; gap: 12px; }
   .tr-response label:first-child { grid-column: 1/-1; }
   .tr-response .tr-bar { grid-template-columns: 1fr auto; gap: 5px; }
   .tr-response .tr-track { grid-row: 2; grid-column: 1/-1; height: 9px; }
   .tr-response .tr-values { margin-inline: -6px; }
 }
-@media screen and (max-width: 640px) {
+@container (max-width: 540px) {
   .tr-response .tr-values table, .tr-response .tr-values tbody, .tr-report .scroll :is(table,tbody) { display: block; }
   .tr-response .tr-values thead, .tr-report .scroll thead {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);

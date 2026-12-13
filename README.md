@@ -12,7 +12,7 @@ batch order.** TabRivet is a native Rust CLI and library for classification
 and regression on tabular data. It uses PyTorch’s LibTorch runtime and
 requires no Python interpreter for training or prediction.
 
-[Manual](docs/index.md) · [Configuration](docs/config.md) · [Benchmarks](docs/evaluation.md) · [Roadmap](docs/plan.md) · [Contribute](CONTRIBUTING.md)
+[Manual](docs/index.md) · [Configuration](docs/config.md) · [Model quality](docs/evaluation.md) · [Inference benchmarks](docs/latency.md) · [Roadmap](docs/plan.md) · [Contribute](CONTRIBUTING.md)
 
 ## 🚀 Run your first classifier
 
@@ -74,6 +74,9 @@ separate indicator. Only training rows determine normalization.
 Use JSON on standard output for scripts and `metrics.jsonl` for experiment
 tracking. Applications can load `best.safetensors` once and use the
 [Rust prediction API](docs/predict.md) for single rows, batches or files.
+For a smaller deployment, run `make inference` to build
+`target/inference/tabrivet`. The [standalone CPU predictor](docs/install.md#standalone-cpu-prediction)
+loads the same model files without LibTorch.
 
 ## 📊 What we measured
 
@@ -90,8 +93,27 @@ tracking. Applications can load `best.safetensors` once and use the
   recovery checks and limitations](docs/scale.md). Run `make replay` to
   try the million-row comparison locally.
 
-Run `make compare` with uv installed to reproduce the [validation
-comparisons](benchmarks/README.md) against XGBoost decision trees.
+### How fast is a prediction?
+
+Warm, single-row **microseconds per request** on one Apple M5 Pro CPU
+thread. Each cell gives p50, p95 and p99 in that order.
+
+| Task | TabRivet · p50 / p95 / p99 | XGBoost trees · p50 / p95 / p99 |
+| --- | ---: | ---: |
+| Iris binary | 0.250 / 0.292 / 0.334 | 5.083 / 5.625 / 6.584 |
+| Iris multiclass | 0.250 / 0.292 / 0.334 | 9.167 / 10.083 / 11.375 |
+| Bike Sharing regression | 0.750 / 0.875 / 1.000 | 44.709 / 52.125 / 68.458 |
+
+These are medians of nine processes on repeated validation rows. The
+timers exclude startup and network traffic. On Bike Sharing the full
+build used 94.6 MiB peak process memory, XGBoost used 29.1 MiB and
+standalone Rust used 4.3 MiB. The full build had the highest throughput
+at 512 rows per request. See [latency, ranges and limitations](docs/latency.md).
+
+With uv installed, run `make compare-quick` for single rows or
+`make compare` for all sizes. Open `runs/compare.*/report.html` for
+an offline interactive report. The [benchmark protocol](benchmarks/README.md)
+explains how to compare a change against a saved build and XGBoost.
 
 This local alpha supports numeric CSV on a single machine. We exercised
 macOS CPU and Apple Silicon MPS, plus Linux x86-64 CPU under emulation.

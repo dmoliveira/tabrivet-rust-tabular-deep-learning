@@ -1,8 +1,9 @@
 # Install the native Rust CLI
 
-This alpha builds from source. Use a Rust toolchain with Cargo, a C++17
-compiler and a linker. The declared Rust minimum is 1.90. We tested 1.90.0
-and 1.100.1 on macOS.
+This alpha builds from source. For training, use a Rust toolchain with
+Cargo, a C++17 compiler and a linker. For a smaller deployment, build the
+[standalone CPU predictor](#standalone-cpu-prediction). The declared Rust
+minimum is 1.90. We tested 1.90.0 and 1.100.1 on macOS.
 The build pairs [tch 0.27.0](https://crates.io/crates/tch/0.27.0) with
 [LibTorch 2.15.0](https://docs.pytorch.org/cppdocs/installing.html). The
 native runtime is much larger than the CLI. Allow several GB for a source
@@ -34,9 +35,37 @@ export PATH="$PWD/target/release:$PATH"
 tabrivet doctor --device cpu
 ```
 
+## Standalone CPU prediction
+
+If you have a trained model, you can build a prediction CLI with Cargo and
+the normal Rust platform linker. This build skips LibTorch and its download.
+
+```sh
+make inference
+target/inference/tabrivet inspect runs/flowers/best.safetensors
+target/inference/tabrivet evaluate runs/flowers/best.safetensors examples/iris/validation.csv
+```
+
+The equivalent Cargo command is
+`cargo build --locked --no-default-features --profile inference`. The
+separate output directory keeps your training CLI intact. Use the same
+model, feature names and CSV format in both builds. The standalone CLI
+offers `init`, `check`, `inspect`, `predict` and `evaluate`. It accepts CPU
+and resolves `auto` to CPU. Training, gradient checks and accelerator
+support require the default `torch` feature.
+
+For a Rust application, set
+`tabrivet = { path = "../tabrivet", default-features = false }` in your
+dependencies. The standalone [prediction API](predict.md#use-the-rust-api)
+can share one immutable predictor between threads. Run `make test-inference`
+to test this build. See [CPU latency and memory](latency.md) before
+choosing a build for larger batches.
+
 ## Windows x64
 
-The Windows workflow is **pending verification**. Use PowerShell, a Rust
+The standalone build passed a cross-target `cargo check` for
+`x86_64-pc-windows-msvc` on Rust 1.90. Actual execution on Windows is
+**pending verification**. Use PowerShell, a Rust
 MSVC toolchain and the Visual Studio C++ build tools. The installer verifies
 the Windows CPU archive, sets `LIBTORCH` and adds the runtime DLLs to the
 current shell's PATH. Keep the distribution and build in release mode to
