@@ -9,7 +9,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{
-    Calibrated, Calibration, Predictor, artifact, config::Config, data, device::Backend,
+    BinaryThreshold, Calibrated, Calibration, ErrorCosts, Predictor, artifact, config::Config,
+    data, device::Backend,
 };
 #[cfg(feature = "train")]
 use tabrivet::{
@@ -188,6 +189,23 @@ enum Command {
         /// Add confusion counts, per-class scores, Brier score and binary ROC AUC/AP.
         #[arg(long, conflicts_with = "calibration")]
         detailed: bool,
+        /// Compare a saved binary decision rule with the default on fresh rows.
+        #[arg(long, conflicts_with_all = ["calibration", "detailed"])]
+        threshold: Option<PathBuf>,
+    },
+    /// Select a binary decision rule on labeled rows, reserving test data.
+    Threshold {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// Cost per false alarm, in the same units as a miss.
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
+        false_positive_cost: u32,
+        /// Cost per missed positive.
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
+        false_negative_cost: u32,
+        /// New JSON rule bound to this binary model.
+        #[arg(long, short)]
+        output: PathBuf,
     },
     /// Fit intervals or class sets using a separate labeled calibration CSV.
     Calibrate {
@@ -234,6 +252,9 @@ enum Command {
         /// Classifier only: write the k highest-scoring class IDs and their probabilities.
         #[arg(long, conflicts_with = "calibration")]
         top_k: Option<usize>,
+        /// Apply a saved binary decision rule, keeping the model probabilities.
+        #[arg(long, conflicts_with_all = ["calibration", "top_k"])]
+        threshold: Option<PathBuf>,
         /// Output CSV, must not exist.
         #[arg(long, short)]
         output: PathBuf,
@@ -286,6 +307,11 @@ fn interrupt_flag() -> Result<Arc<AtomicBool>> {
     Ok(stop)
 }
 
+fn print_json(value: &impl serde::Serialize) -> Result<()> {
+    println!("{}", serde_json::to_string_pretty(value)?);
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Init(options) => options.write()?,
@@ -335,9 +361,17 @@ fn main() -> Result<()> {
             scoring: s,
             regions,
             detailed,
+            threshold,
         } => {
             let predictor = s.predictor()?;
-            if let Some(path) = &regions.calibration {
+            if let Some(path) = threshold {
+                let rule = BinaryThreshold::load(&path)?;
+                return print_json(
+                    &predictor
+                        .thresholded(&rule)?
+                        .evaluate(&s.input, s.batch_size)?,
+                );
+            } else if let Some(path) = &regions.calibration {
                 serde_json::to_value(regions.apply(&s, &predictor, path, |view| {
                     view.evaluate(&s.input, s.batch_size)
                 })?)?
@@ -346,6 +380,33 @@ fn main() -> Result<()> {
             } else {
                 serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
             }
+        }
+        Command::Threshold {
+            scoring: s,
+            false_positive_cost,
+            false_negative_cost,
+            output,
+        } => {
+            let costs = ErrorCosts {
+                false_positive: false_positive_cost,
+                false_negative: false_negative_cost,
+            };
+            let (rule, selection) =
+                s.predictor()?
+                    .select_threshold(&s.input, s.batch_size, costs)?;
+            rule.save(&output)?;
+            // Serialize directly: exact total costs can exceed Value's u64.
+            #[derive(serde::Serialize)]
+            struct Selected {
+                output: PathBuf,
+                threshold: BinaryThreshold,
+                selection: tabrivet::DecisionReport,
+            }
+            return print_json(&Selected {
+                output,
+                threshold: rule,
+                selection,
+            });
         }
         Command::Calibrate {
             scoring: s,
@@ -402,9 +463,15 @@ fn main() -> Result<()> {
             output,
             regions,
             top_k,
+            threshold,
         } => {
             let predictor = s.predictor()?;
-            let rows = if let Some(path) = &regions.calibration {
+            let rows = if let Some(path) = threshold {
+                let rule = BinaryThreshold::load(&path)?;
+                predictor
+                    .thresholded(&rule)?
+                    .predict_csv(&s.input, &output, s.batch_size)?
+            } else if let Some(path) = &regions.calibration {
                 regions.apply(&s, &predictor, path, |view| {
                     view.predict_csv(&s.input, &output, s.batch_size)
                 })?
@@ -448,6 +515,5 @@ fn main() -> Result<()> {
             json!({"rows":rows,"output":output})
         }
     };
-    println!("{}", serde_json::to_string_pretty(&result)?);
-    Ok(())
+    print_json(&result)
 }

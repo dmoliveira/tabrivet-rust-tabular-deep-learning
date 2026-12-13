@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all seven. No notebook server is required.
+Run `cargo notebooks` for all eight. No notebook server is required.
 For individual cells, [set up the Rust kernel](#run-cell-by-cell).
 
 ## Choose a lesson
@@ -70,11 +70,19 @@ For individual cells, [set up the Rust kernel](#run-cell-by-cell).
 <code>cargo notebooks tuning</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/tuning.ipynb">Open tuning ↗</a>
 </article>
+<article>
+<div class="tr-eyebrow">08 / AI4I · Synthetic test data</div>
+<h3>When should we raise an alert?</h3>
+<p>Compare class weights, then set a threshold for rare failures. Count one miss as ten false alarms.</p>
+<div class="tr-reading"><span>Default <b>6 / 24 caught</b></span><span>Cost rule <b>19 / 24 caught</b></span></div>
+<code>cargo notebooks decisions</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/decisions.ipynb">Open decisions ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
-[split sizes and data sources](recipes.md), [ranking caveats](ranking.md#rank-restaurants-for-new-diners)
-and [tuning protocol](tuning.md). Finish choosing settings on validation
+[split sizes and data sources](recipes.md), [ranking caveats](ranking.md#rank-restaurants-for-new-diners),
+[alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
 before running a lesson’s final test comparison.
 
 ## Run cell by cell

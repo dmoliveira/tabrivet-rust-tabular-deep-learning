@@ -103,7 +103,11 @@ on 2,500 cases, including scores whose probabilities round to zero.
 `proofs/Dropout.lean` proves that activation offsets from different layers
 cannot collide, that resuming at a shard boundary preserves the offset and
 that the addresses fit in the generator's word range. Rust compares 90
-addresses. These proofs cover a mathematical model. CSV parsing, operating
+addresses. `proofs/Threshold.lean` proves the alert sweep keeps the lowest
+cost, retains the earlier candidate on ties and fits total error cost in
+`u128`. Rust compares costs and boundaries in 2,025 two-score cases.
+
+These proofs cover a mathematical model. CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
 Do not describe the whole program as formally verified.
 

@@ -24,6 +24,7 @@
     fuel: "Shuffling weight increased validation RMSE by 3.22 mpg on average.",
     similar: "Tides and Flight both match the query. Ties preserve catalog order.",
     grid: "Four settings × three seeds. Width 32 without dropout had the lowest mean log loss.",
+    alerts: "On the decision split, the selected rule missed 10 failures and raised 10 false alarms. Check the test split in the walkthrough.",
     paused: "Seven updates put the cursor 16 rows into the second epoch.",
   };
   const recipes = [
@@ -71,6 +72,10 @@
     ["Tune", "Car Evaluation · Does dropout help?",
       "Compare validation log loss for two widths and two dropout rates using the same three seeds.",
       "tuning.html", "cars/classifier.yaml", "grid", "tune"],
+    ["Alerts", "AI4I · Detect rare failures",
+      "Choose an alert threshold on 1,250 separate synthetic observations. Count one miss as ten false alarms.",
+      "decisions.html", "maintenance/classifier.yaml", "alerts", "threshold",
+      "--false-negative-cost 10 -o runs/alerts/threshold.json"],
     ["Resume", "Iris · Recover a paused fit",
       "Pause in the middle of an epoch. Restore the optimizer, weights and next input position.",
       "training.html#pausing-work", "iris/multiclass.toml", "paused", "resume"],
@@ -96,7 +101,7 @@
         code.textContent = `${train} --max-steps 7\n${command} resume runs/${run}\n`;
         return;
       }
-      const csv = { recommend: "candidates", calibrate: "calibration", neighbors: "catalog" }[verb] || "validation";
+      const csv = { recommend: "candidates", calibrate: "calibration", neighbors: "catalog", threshold: "decision" }[verb] || "validation";
       const input = `examples/${file.split("/")[0]}/${csv}.csv`;
       code.textContent = `${train}\n` +
         `${command} ${verb} runs/${run}/best.safetensors ${input}${args ? ` ${args}` : ""}\n`;

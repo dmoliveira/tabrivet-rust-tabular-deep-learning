@@ -105,8 +105,8 @@ tabrivet evaluate runs/virginica/best.safetensors examples/iris/test.csv --detai
 Here, class 1 means virginica. On the 30 test rows, ROC AUC and average
 precision both reached 1.0, yet the model still made two mistakes. All
 positives ranked above all negatives, but two negatives also scored above
-the 0.5 probability boundary. Decide on any custom boundary using validation
-data, before scoring a test set.
+the 0.5 probability boundary. To set a different boundary, [compare the
+cost of misses and false alarms](decisions.md) before scoring the test set.
 
 | Field | What it measures | When it is `null` |
 | --- | --- | --- |

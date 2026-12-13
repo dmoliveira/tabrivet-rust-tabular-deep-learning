@@ -70,6 +70,8 @@ TOML arrays for `width`, `blocks`, `batch_size`, `learning_rate`,
 and `class_weights`. Each weight setting is a list in class ID order:
 `class_weights: [[1, 1], [1, 4]]` compares equal weights with extra
 emphasis on class 1. Validation log loss stays unweighted.
+See [how class weighting affects missed failures](decisions.md).
+
 Omitted axes inherit the base recipe. Each list must be nonempty and
 distinct. Multiply list lengths, including seeds: allow **2–256 fits**.
 Omit `seeds` to use the base seed.

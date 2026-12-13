@@ -2,7 +2,7 @@
 use anyhow::Result;
 use clap::Parser;
 use std::{fs, path::Path};
-use tabrivet::{Backend, Config, Predictor, fit};
+use tabrivet::{Backend, Config, ErrorCosts, Predictor, fit};
 
 #[derive(Parser)]
 struct Args {
@@ -36,6 +36,7 @@ fn main() -> Result<()> {
         "abalone/lower.yaml",
         "abalone/upper.yaml",
         "banknote/classifier.yaml",
+        "maintenance/classifier.yaml",
         "cars/classifier.yaml",
         "cars/ranking.yaml",
         "restaurants/ranking.yaml",
@@ -66,6 +67,26 @@ fn main() -> Result<()> {
         println!("{recipe}: {}", serde_json::to_string(&metrics)?);
         model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
         match recipe {
+            "maintenance/classifier.yaml" => {
+                let costs = ErrorCosts {
+                    false_positive: 1,
+                    false_negative: 10,
+                };
+                let (rule, selection) =
+                    model.select_threshold(&dir.join("decision.csv"), 256, costs)?;
+                rule.save(&run.join("threshold.json"))?;
+                println!("  Selection cost: {}", selection.selected.total_cost);
+                if args.test {
+                    let detector = model.thresholded(&rule)?;
+                    let report = detector.evaluate(&input, 256)?;
+                    detector.predict_csv(&input, &run.join("alerts.csv"), 256)?;
+                    fs::write(
+                        run.join("decisions.json"),
+                        serde_json::to_vec_pretty(&report)?,
+                    )?;
+                    println!("  Held-out decisions: {}", serde_json::to_string(&report)?);
+                }
+            }
             "abalone/regression.yaml"
             | "banknote/classifier.yaml"
             | "letters/classifier.yaml"

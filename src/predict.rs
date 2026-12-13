@@ -2,9 +2,13 @@
 mod benchmark;
 mod calibration;
 mod shortlist;
+mod threshold;
 pub use benchmark::Benchmark;
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
 pub use shortlist::ClassScore;
+pub use threshold::{
+    BinaryDecision, BinaryThreshold, DecisionMetrics, DecisionReport, ErrorCosts, Thresholded,
+};
 
 #[cfg(all(test, feature = "torch"))]
 mod tests;
@@ -84,6 +88,42 @@ pub struct Predictor {
     net: Network,
     #[cfg(feature = "torch")]
     single: Option<row::RowNetwork>,
+}
+
+// GEMM can round identical rows differently depending on their position
+// in a tile. A single bit can change a class or set membership at a cutoff.
+// Use the same row kernel to choose and apply all cutoffs on CPU.
+enum Kernel<'a> {
+    Native(&'a row::RowNetwork),
+    #[cfg(feature = "torch")]
+    Packed(row::RowNetwork),
+    #[cfg(feature = "torch")]
+    Accelerator(&'a Network),
+}
+
+impl<'a> Kernel<'a> {
+    fn new(model: &'a Predictor) -> Result<Self> {
+        #[cfg(not(feature = "torch"))]
+        return Ok(Self::Native(&model.net));
+        #[cfg(feature = "torch")]
+        if let Some(net) = &model.single {
+            Ok(Self::Native(net))
+        } else if model.net.weights[0].device() == tch::Device::Cpu {
+            Ok(Self::Packed(row::RowNetwork::from_cpu(&model.net.weights)?))
+        } else {
+            Ok(Self::Accelerator(&model.net))
+        }
+    }
+
+    fn score(&self, x: &[f32], rows: usize) -> Result<Vec<f32>> {
+        match self {
+            Self::Native(net) => net.score(x, rows),
+            #[cfg(feature = "torch")]
+            Self::Packed(net) => net.score(x, rows),
+            #[cfg(feature = "torch")]
+            Self::Accelerator(net) => net.score(x, rows),
+        }
+    }
 }
 
 impl Predictor {

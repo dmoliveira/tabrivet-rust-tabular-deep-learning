@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Ten datasets ship with the source. Run these commands from the repository
+Eleven datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -44,6 +44,12 @@ The paired recipe saves the shared calibration and interval files under
 `abalone/upper/`. Keep both model files to score new rows.
 The letter classifier also writes `shortlist.csv`. Compare the fixed three
 guesses with the variable number of labels in `regions.csv`.
+
+One final recipe, `maintenance/classifier.yaml`, uses 6,000 training,
+1,500 validation, 1,250 decision and 1,250 test rows. It saves a
+[cost-sensitive alert rule](decisions.md) in `threshold.json`. With
+`--test`, compare `alerts.csv` to `predictions.csv` and check the cost
+of mistakes in `decisions.json`.
 
 ## Predict a number
 

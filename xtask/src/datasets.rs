@@ -211,6 +211,61 @@ pub fn daily_bikes(root: &Path) -> Result<()> {
     save(root, "bikes", ["train", "validation", "test"], splits)
 }
 
+pub fn maintenance(root: &Path) -> Result<()> {
+    let file = super::install::archive(
+        "https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip",
+        "AI4I_ARCHIVE",
+        "f601f14294bcf190f9d720676b7f0aea46a26cde9ab8ebc7b4f8174d9d26b252",
+    )?;
+    let mut zip = zip::ZipArchive::new(file)?;
+    let mut csv = csv::Reader::from_reader(zip.by_name("ai4i2020.csv")?);
+    let columns = [
+        "Type",
+        "Air temperature [K]",
+        "Process temperature [K]",
+        "Rotational speed [rpm]",
+        "Torque [Nm]",
+        "Tool wear [min]",
+        "Machine failure",
+    ];
+    ensure!(
+        csv.headers()?.iter().skip(2).take(7).eq(columns),
+        "unexpected AI4I header"
+    );
+    // Adjacent temperatures come from the same random walk. Split by source
+    // position before examining labels. Never expose IDs or failure flags.
+    let mut splits = std::array::from_fn(|_| {
+        String::from("type,air_k,process_k,rpm,torque_nm,wear_min,failure\n")
+    });
+    let mut positives = [0; 4];
+    for (i, row) in csv.records().enumerate() {
+        let row = row?;
+        ensure!(row[0].parse::<usize>()? == i + 1, "unexpected AI4I order");
+        let split = match i {
+            0..6000 => 0,
+            6000..7500 => 1,
+            7500..8750 => 2,
+            _ => 3,
+        };
+        ensure!(matches!(&row[8], "0" | "1"), "invalid failure label");
+        positives[split] += usize::from(&row[8] == "1");
+        splits[split].push_str(&row.iter().skip(2).take(7).collect::<Vec<_>>().join(","));
+        splits[split].push('\n');
+    }
+    ensure!(
+        splits.each_ref().map(|s| s.lines().count() - 1) == [6000, 1500, 1250, 1250],
+        "unexpected AI4I size"
+    );
+    println!("Positive labels in split order: {positives:?}");
+    fs::create_dir_all(root)?;
+    save(
+        root,
+        "maintenance",
+        ["train", "validation", "decision", "test"],
+        splits,
+    )
+}
+
 pub fn restaurants(root: &Path) -> Result<()> {
     use std::collections::BTreeMap;
     let file = super::install::archive(

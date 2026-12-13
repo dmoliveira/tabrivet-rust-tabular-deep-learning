@@ -3,7 +3,7 @@
 **Roadmap · 14 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [seven Rust notebooks](notebooks.md) or [ten datasets](recipes.md).
+with the [eight Rust notebooks](notebooks.md) or [eleven datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Ranking now includes real ratings, but the test split has only 28 diners.
 
@@ -11,7 +11,7 @@ Ranking now includes real ratings, but the test split has only 28 diners.
 
 | Area | Available now | Next improvement |
 | --- | --- | --- |
-| Classification | [Binary and multiclass reports](classification.md), class weights, top-k, ROC AUC, AP, class sets | Add per-row weights, threshold selection and probability recalibration. Measure on imbalanced data. |
+| Classification | [Binary and multiclass reports](classification.md), class weights, [alert thresholds](decisions.md), top-k, ROC AUC, AP, class sets | Add per-row weights and probability recalibration. Validate rare events on real logs across time windows. |
 | Regression | Continuous values, quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add robust losses for outliers, Poisson exposure offsets and rolling time splits. |
 | Ranking | [RankNet and NDCG@10](ranking.md) on diner ratings, constructed car queries and synthetic visits | Test larger search logs, new-item splits, recall at k and position-weighted losses. |
 | Retrieval | Hidden vectors, [exact cosine search](embeddings.md#find-similar-rows) and top-k recommendations | Benchmark recall and latency against an approximate index. Evaluate retrieval separately from re-ranking. |

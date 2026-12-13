@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks ranking` from the checkout. Run all
-seven with `cargo notebooks`. Each lesson trains on the included CSVs,
+eight with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints its results and saves models under a fresh `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -14,6 +14,7 @@ Cargo uses the repository lockfile. No notebook server is required.
 | [05 · Ranking](ranking.ipynb) | Can RankNet beat both venue averages and input order for new diners? | `ranking` |
 | [06 · Retrieval](retrieval.ipynb) | Which books score highest? Which have similar embeddings? | `retrieval` |
 | [07 · Tuning](tuning.ipynb) | Does dropout help across three paired seeds? | `tuning` |
+| [08 · Decisions](decisions.ipynb) | What if one missed failure costs ten false alarms? | `decisions` |
 
 ## Work cell by cell
 

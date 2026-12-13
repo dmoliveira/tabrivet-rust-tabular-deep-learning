@@ -1,9 +1,19 @@
 //! Local, same-filesystem writes. A reader can see only a complete old or new file.
 use anyhow::{Context, Result, ensure};
 use std::fs::File;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use tempfile::NamedTempFile;
+
+/// Conformal and decision thresholds each fit comfortably in one page.
+pub(crate) fn read_sidecar<T: serde::de::DeserializeOwned>(path: &Path, kind: &str) -> Result<T> {
+    let file =
+        File::open(path).with_context(|| format!("cannot open {kind} {}", path.display()))?;
+    let mut bytes = Vec::new();
+    file.take(4097).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() <= 4096, "oversized {kind} file");
+    serde_json::from_slice(&bytes).with_context(|| format!("invalid {kind} JSON"))
+}
 
 pub(crate) fn atomic<T>(
     path: &Path,

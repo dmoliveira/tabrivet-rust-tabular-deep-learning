@@ -65,7 +65,8 @@ pub use metrics::{
     PermutationImportance, PermutationOptions, Prediction, TopKAccuracy,
 };
 pub use predict::{
-    Benchmark, Calibrated, Calibration, ClassScore, Coverage, Embeddings, Predictor, Region, Row,
+    Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
+    DecisionMetrics, DecisionReport, Embeddings, ErrorCosts, Predictor, Region, Row, Thresholded,
 };
 #[cfg(feature = "train")]
 pub use train::fit;

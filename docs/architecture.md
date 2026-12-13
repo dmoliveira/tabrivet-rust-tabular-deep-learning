@@ -27,9 +27,11 @@ CLI or Rust caller
 | `model/torch.rs` | Optional backend using LibTorch operators and autograd |
 | `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
+| `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
 | `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
+| `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
 | `ranking.rs` | Sample ordered pairs, score whole queries, select top-k and scan embeddings |
 
 ## CPU training in Rust
@@ -41,7 +43,8 @@ The backward pass adds the incoming derivative along each residual connection.
 differences computed with the separate prediction kernel.
 
 An isolated Rayon pool divides ordinary batches across at most `threads`
-workers. Each shard uses the full batch denominator. Gradients merge in
+workers. Each shard uses the full batch denominator, including the sum
+of true-label weights when class weights are enabled. Gradients merge in
 shard order, then one optimizer step updates the weights. Ranking keeps
 one complete query per update. The two trainers share initialization,
 shuffling, recovery, fitted profiles, metrics and artifact layout.
@@ -64,10 +67,10 @@ transposed copy for single-row Rust calls. The cache is limited to 65,536
 float32 parameters (256 KiB), 256 encoded inputs, 128 hidden units and 128
 outputs. A nonqualifying model uses LibTorch. Ordinary multi-row batches,
 CSV jobs, training and accelerator calls continue through LibTorch.
-For [calibration](calibration.md), all CPU builds use the same Rust row
-kernel to keep cutoff ties stable across batch sizes. Larger LibTorch CPU
-models pack the weights on demand for the lifetime of a calibration pass
-or calibrated view.
+For [calibration](calibration.md) and [binary decisions](decisions.md),
+all CPU builds use the same Rust row kernel to keep cutoff ties stable
+across batch sizes. Larger LibTorch CPU models pack the weights on demand
+for the lifetime of the scoring pass or borrowed view.
 
 The default Rust build and [inference-only build](install.md#standalone-cpu-prediction)
 use the packed Rust network for every model within the normal

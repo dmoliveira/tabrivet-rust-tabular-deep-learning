@@ -202,6 +202,7 @@ training:
   the sum of weights across the whole batch. This has no effect in a
   single-class batch. Weights can change probability estimates; compare
   [precision, recall and Brier score](classification.md) before using them.
+  To change decisions after training, [fit a threshold](decisions.md).
 - **Gradient clipping** is an optimization safeguard. `clip_norm` caps the
   global L2 norm before AdamW. Omit it to disable clipping.
 - **Learning rate** rises linearly to `0.003` at update 9, then follows a

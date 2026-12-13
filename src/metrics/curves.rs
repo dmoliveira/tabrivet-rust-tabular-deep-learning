@@ -1,5 +1,5 @@
-//! Exact binary ROC area and average precision. Thresholds are distinct
-//! model scores; binning probabilities would lose order near zero and one.
+//! Exact binary ROC area, average precision and threshold sweeps. Binning
+//! probabilities would lose order near zero and one.
 use anyhow::Result;
 use std::{
     collections::BinaryHeap,
@@ -7,27 +7,16 @@ use std::{
     io::{BufReader, BufWriter, Read, Seek, Write},
 };
 
-/// Positive and negative counts at the current threshold and above it.
+/// Counts and areas above the current threshold.
 #[derive(Default)]
 struct Curve {
-    previous: Option<u64>,
-    at: [u64; 2],
     above: [u64; 2],
     twice_wins: u128,
     weighted_precision: f64,
 }
 
 impl Curve {
-    fn push(&mut self, value: u64) {
-        let key = value >> 1;
-        if self.previous.replace(key).is_some_and(|old| key != old) {
-            self.advance();
-        }
-        self.at[(value & 1) as usize] += 1;
-    }
-
-    fn advance(&mut self) {
-        let [neg, pos] = self.at;
+    fn advance(&mut self, [neg, pos]: [u64; 2]) {
         // A positive above a negative wins; a tied pair gets half credit.
         // proofs/Curve.lean bounds the sum for any u64 number of rows.
         self.twice_wins += u128::from(neg) * (2 * u128::from(self.above[1]) + u128::from(pos));
@@ -37,11 +26,9 @@ impl Curve {
             let precision = self.above[1] as f64 / (self.above[0] + self.above[1]) as f64;
             self.weighted_precision += pos as f64 * precision;
         }
-        self.at = [0; 2];
     }
 
-    fn finish(mut self) -> (Option<f64>, Option<f64>) {
-        self.advance();
+    fn finish(self) -> (Option<f64>, Option<f64>) {
         let [neg, pos] = self.above;
         let pairs = u128::from(neg) * u128::from(pos);
         (
@@ -54,7 +41,7 @@ impl Curve {
 // One 8-byte key per row. Keep at most one sorted file per power-of-two
 // number of chunks, so even a billion-row job needs only about ten files.
 #[derive(Default)]
-pub(super) struct Scores<const CHUNK: usize = 1_048_576> {
+pub(crate) struct Scores<const CHUNK: usize = 1_048_576> {
     buffer: Vec<u64>,
     levels: Vec<Option<File>>,
 }
@@ -94,23 +81,49 @@ impl<const CHUNK: usize> Scores<CHUNK> {
         })
     }
 
-    pub fn finish(mut self) -> Result<(Option<f64>, Option<f64>)> {
+    pub fn finish(self) -> Result<(Option<f64>, Option<f64>)> {
         let mut curve = Curve::default();
+        self.groups(|_, counts| curve.advance(counts))?;
+        Ok(curve.finish())
+    }
+
+    /// Descending distinct logits with [negative, positive] counts. Keep a
+    /// tie group intact even when it crosses several sorted files.
+    pub fn groups(mut self, mut visit: impl FnMut(f32, [u64; 2])) -> Result<()> {
+        let decode = |key: u32| {
+            let sign = 1 << 31;
+            f32::from_bits(if key & sign == 0 { !key } else { key ^ sign })
+        };
+        let mut previous = None;
+        let mut counts = [0; 2];
+        let mut push = |value: u64| {
+            let key = (value >> 1) as u32;
+            if let Some(old) = previous.replace(key)
+                && key != old
+            {
+                visit(decode(old), counts);
+                counts = [0; 2];
+            }
+            counts[(value & 1) as usize] += 1;
+        };
         if self.levels.is_empty() {
             self.buffer.sort_unstable();
             for key in self.buffer.into_iter().rev() {
-                curve.push(key);
+                push(key);
             }
         } else {
             // Merge the last partial run directly, avoiding a cascade of
             // rewrites if the input is just short of a power of two chunks.
             let tail = self.sorted_run()?;
             merge(self.levels.into_iter().flatten().chain([tail]), |key| {
-                curve.push(key);
+                push(key);
                 Ok(())
             })?;
         }
-        Ok(curve.finish())
+        if let Some(key) = previous {
+            visit(decode(key), counts);
+        }
+        Ok(())
     }
 }
 
@@ -180,10 +193,9 @@ mod tests {
                 .collect::<Result<Vec<_>, _>>()?;
             let mut curve = Curve {
                 above: [0, v[0].try_into()?],
-                at: [v[2].try_into()?, v[1].try_into()?],
                 ..Default::default()
             };
-            curve.advance();
+            curve.advance([v[2].try_into()?, v[1].try_into()?]);
             assert_eq!(curve.twice_wins, v[3]);
         }
         Ok(())

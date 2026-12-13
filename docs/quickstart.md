@@ -82,7 +82,7 @@ train two quantile models.
 Run `cargo notebooks classification` to inspect the validation confusion
 matrix, change a flower’s measurements and compare two guesses. The
 [Rust notebooks](notebooks.md) also cover regression, counts, intervals,
-ranking, retrieval and [tuning across seeds](tuning.md).
+ranking, retrieval, [tuning across seeds](tuning.md) and [rare events](decisions.md).
 
 ## Try regression
 

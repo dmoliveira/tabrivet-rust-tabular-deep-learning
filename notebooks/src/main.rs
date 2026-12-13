@@ -7,6 +7,7 @@ use std::{env, fs, path::Path};
 
 mod classification;
 mod counts;
+mod decisions;
 mod intervals;
 mod ranking;
 mod regression;
@@ -16,8 +17,8 @@ mod tuning;
 #[derive(Parser)]
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
-    /// One lesson, or all seven if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning"])]
+    /// One lesson, or all lessons if omitted.
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -114,6 +115,7 @@ fn main() -> Result<()> {
         lesson!(ranking),
         lesson!(retrieval),
         lesson!(tuning),
+        lesson!(decisions),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;

@@ -62,6 +62,11 @@ enum Action {
         #[arg(default_value = "data/dining")]
         directory: PathBuf,
     },
+    /// Prepare the ordered AI4I rare-event splits without IDs or failure modes.
+    Maintenance {
+        #[arg(default_value = "data/industry")]
+        directory: PathBuf,
+    },
     /// Compare interrupted and continuous training on generated data.
     Replay(replay::Args),
     /// Run validation benchmarks, optionally against a live XGBoost library.
@@ -248,6 +253,7 @@ fn main() -> Result<()> {
         Action::Letters { directory } => datasets::letters(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Restaurants { directory } => datasets::restaurants(&directory),
+        Action::Maintenance { directory } => datasets::maintenance(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

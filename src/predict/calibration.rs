@@ -2,12 +2,12 @@
 //! of fitting and model selection. Coverage is marginal under exchangeability.
 mod selection;
 
-use super::{Predictor, Row, row::RowNetwork};
+use super::{Kernel, Predictor, Row};
 use crate::{Prediction, Task, data, metrics, storage};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{fs::File, io::Read, path::Path};
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -103,12 +103,7 @@ impl Calibration {
 
     /// Read and verify a calibration file. Model identity is checked on binding.
     pub fn load(path: &Path) -> Result<Self> {
-        let file = File::open(path)
-            .with_context(|| format!("cannot open calibration {}", path.display()))?;
-        let mut bytes = Vec::new();
-        file.take(4097).read_to_end(&mut bytes)?;
-        ensure!(bytes.len() <= 4096, "oversized calibration file");
-        let value: Self = serde_json::from_slice(&bytes).context("invalid calibration JSON")?;
+        let value: Self = storage::read_sidecar(path, "calibration")?;
         value.validate()?;
         Ok(value)
     }
@@ -150,42 +145,6 @@ pub struct Calibrated<'a> {
     model: &'a Predictor,
     cutoff: &'a Calibration,
     engines: Engines<'a>,
-}
-
-// GEMM can round identical rows differently depending on their position
-// in a tile. A single bit at the cutoff changes set membership. Use the
-// same row kernel for calibration and serving on CPU, for every batch size.
-enum Kernel<'a> {
-    Native(&'a RowNetwork),
-    #[cfg(feature = "torch")]
-    Packed(RowNetwork),
-    #[cfg(feature = "torch")]
-    Accelerator(&'a crate::model::Network),
-}
-
-impl<'a> Kernel<'a> {
-    fn new(model: &'a Predictor) -> Result<Self> {
-        #[cfg(not(feature = "torch"))]
-        return Ok(Self::Native(&model.net));
-        #[cfg(feature = "torch")]
-        if let Some(net) = &model.single {
-            Ok(Self::Native(net))
-        } else if model.net.weights[0].device() == tch::Device::Cpu {
-            Ok(Self::Packed(RowNetwork::from_cpu(&model.net.weights)?))
-        } else {
-            Ok(Self::Accelerator(&model.net))
-        }
-    }
-
-    fn score(&self, x: &[f32], rows: usize) -> Result<Vec<f32>> {
-        match self {
-            Self::Native(net) => net.score(x, rows),
-            #[cfg(feature = "torch")]
-            Self::Packed(net) => net.score(x, rows),
-            #[cfg(feature = "torch")]
-            Self::Accelerator(net) => net.score(x, rows),
-        }
-    }
 }
 
 // Both quantile models see exactly the same encoded rows. Require the

@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The eight adapted UCI tables below are available under
+on `test.csv`. The nine adapted UCI tables below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -107,6 +107,31 @@ cargo xtask restaurants examples
 
 This checks the ZIP digest and all three CSVs. Omit `examples` to rebuild
 under `data/dining/restaurants`. Set `RESTAURANTS_ARCHIVE` to use a local ZIP.
+
+## Detect rare events
+
+[AI4I 2020 Predictive Maintenance Dataset](https://doi.org/10.24432/C5HS5C)
+(2020), UCI [archive](https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip),
+CC BY 4.0. These are synthetic observations. We renamed the six input
+columns and the machine failure label. We dropped both IDs and all five
+failure-mode flags, which describe the outcome. The temperatures follow
+random walks, so we preserved source order instead of mixing nearby rows.
+
+| File | Original row IDs | Failures |
+| --- | ---: | ---: |
+| `train.csv` | 1–6,000 | 255 |
+| `validation.csv` | 6,001–7,500 | 29 |
+| `decision.csv` | 7,501–8,750 | 31 |
+| `test.csv` | 8,751–10,000 | 24 |
+
+```sh
+cargo xtask maintenance examples
+```
+
+This verifies the archive digest and all four CSVs. Set `AI4I_ARCHIVE`
+to use a local ZIP. Omit `examples` to rebuild under `data/industry/maintenance`.
+The task classifies a failure at the current observation. There is no
+lead time or estimate of remaining useful life.
 
 ## Other sources
 

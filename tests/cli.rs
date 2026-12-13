@@ -795,6 +795,152 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
 }
 
 #[test]
+fn binary_threshold_uses_whole_ties_and_only_changes_decisions() -> Result<()> {
+    use tabrivet::{BinaryThreshold, Row};
+    let tmp = tempfile::tempdir()?;
+    let p = tmp.path();
+    let iris = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/iris");
+    run(
+        p,
+        &[
+            "train",
+            iris.join("binary.toml").to_str().unwrap(),
+            "--run",
+            "model",
+        ],
+    )?;
+    let model = "model/best.safetensors";
+    let header = "sepal_length,sepal_width,petal_length,petal_width";
+    let x = "5,3.3,1,0.3";
+    fs::write(
+        p.join("choose.csv"),
+        format!("{header},virginica\n{x},1\n{x},0\n"),
+    )?;
+    fs::write(
+        p.join("test.csv"),
+        format!("{header},virginica\n{x},1\n{x},1\n{x},0\n"),
+    )?;
+    fs::write(p.join("new.csv"), format!("{header}\n{x}\n{x}\n"))?;
+    // All scores are identical. Equal costs must yield no positives.
+    let tie = run(p, &["threshold", model, "choose.csv", "-o", "tie.json"])?;
+    assert_eq!(tie["selection"]["selected"]["true_positive"], 0);
+    assert!(
+        BinaryThreshold::load(&p.join("tie.json"))?
+            .min_logit()
+            .is_none()
+    );
+    let select = [
+        "threshold",
+        model,
+        "choose.csv",
+        "--false-negative-cost",
+        "3",
+        "-o",
+        "rule.json",
+    ];
+    let result = run(p, &select)?;
+    assert_eq!(result["selection"]["selected"]["total_cost"], 1);
+    reject(p, &select, "exists")?;
+    let rule = BinaryThreshold::load(&p.join("rule.json"))?;
+    let predictor = Predictor::load(&p.join(model), Backend::Cpu)?;
+    let view = predictor.thresholded(&rule)?;
+    let values = [5., 3.3, 1., 0.3].map(Some);
+    let row = Row::new(&values, &[]);
+    let decision = view.predict(row)?;
+    assert_eq!(decision.prediction, 1);
+    assert_eq!(view.predict_batch(&[row, row])?, [decision, decision]);
+    assert_eq!(
+        predictor.predict(&values)?,
+        Prediction::Classification {
+            prediction: 0,
+            probabilities: decision.probabilities.to_vec()
+        }
+    );
+    run(
+        p,
+        &[
+            "predict",
+            model,
+            "new.csv",
+            "--threshold",
+            "rule.json",
+            "-o",
+            "alerts.csv",
+        ],
+    )?;
+    for record in csv::Reader::from_path(p.join("alerts.csv"))?.deserialize::<(usize, f64, f64)>() {
+        let (class, a, b) = record?;
+        assert_eq!((class, [a, b]), (1, decision.probabilities));
+    }
+    let report = run(
+        p,
+        &[
+            "evaluate",
+            model,
+            "test.csv",
+            "--threshold",
+            "rule.json",
+            "--batch-size",
+            "1",
+        ],
+    )?;
+    assert_eq!(report["default"]["total_cost"], 6);
+    assert_eq!(report["selected"]["true_positive"], 2);
+    assert_eq!(report["selected"]["total_cost"], 1);
+    assert_eq!(
+        report,
+        serde_json::to_value(view.evaluate(&p.join("test.csv"), 3)?)?
+    );
+    fs::copy(p.join("choose.csv"), p.join("copy.csv"))?;
+    reject(
+        p,
+        &["evaluate", model, "copy.csv", "--threshold", "rule.json"],
+        "different rows",
+    )?;
+    reject(
+        p,
+        &[
+            "evaluate",
+            "model/latest.safetensors",
+            "test.csv",
+            "--threshold",
+            "rule.json",
+        ],
+        "different model",
+    )?;
+    reject(
+        p,
+        &[
+            "predict",
+            model,
+            "new.csv",
+            "--threshold",
+            "rule.json",
+            "--top-k",
+            "1",
+            "-o",
+            "bad.csv",
+        ],
+        "cannot be used",
+    )?;
+    fs::write(p.join("single.csv"), format!("{header},virginica\n{x},0\n"))?;
+    reject(
+        p,
+        &["threshold", model, "single.csv", "-o", "bad.json"],
+        "both binary labels",
+    )?;
+    let mut edited = result["threshold"].clone();
+    edited["parameters"]["costs"]["false_negative"] = 2.into();
+    fs::write(p.join("bad.json"), serde_json::to_vec(&edited)?)?;
+    reject(
+        p,
+        &["evaluate", model, "test.csv", "--threshold", "bad.json"],
+        "checksum",
+    )?;
+    Ok(())
+}
+
+#[test]
 fn class_sets_include_threshold_ties_and_bind_to_the_selected_model() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let p = tmp.path();

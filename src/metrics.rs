@@ -8,6 +8,7 @@ use crate::{
     model::Network,
 };
 use anyhow::{Result, ensure};
+pub(crate) use curves::Scores;
 pub(crate) use permutation::permutation_importance;
 pub use permutation::{PermutationEffect, PermutationImportance, PermutationOptions};
 pub(crate) use report::classification_report;

@@ -16,7 +16,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-8%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-9%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -65,14 +65,15 @@ Shuffling weight increased error by **3.22 mpg** on average.
 | [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against two baselines | `cargo notebooks ranking` |
 | [06 · Retrieval](notebooks/retrieval.ipynb) | Recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
 | [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
+| [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
 
-Run all seven with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all eight with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. The Cargo route needs no notebook server.
 
 <details>
-<summary><strong>Run all 14 recipes on 10 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run all 15 recipes on 11 datasets</strong> · model files, CSVs and reports</summary>
 
-`cargo playbook` fits 15 models and reports validation scores. Open the new
+`cargo playbook` fits 16 models and reports validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
@@ -81,6 +82,7 @@ with Evcxr. The Cargo route needs no notebook server.
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
 | `shelf/recommend/books.csv` | Two titles per reader |
 | `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
+| `maintenance/classifier/threshold.json` | A binary decision rule that counts a missed failure as ten false alarms |
 
 Use `cargo playbook --test` after model selection. For a single classifier
 run `cargo xtask demo`. Run `cargo xtask guide` to execute the multilingual
@@ -147,8 +149,8 @@ update boundary. For [fine-tuning](docs/training.md), start a new run with
 ## Tune with evidence
 
 Start with [AdamW weight decay and early stopping](docs/config.md#regularization-and-optimization).
-Try dropout, classifier label smoothing, global gradient clipping, linear
-warmup and cosine decay when the validation results warrant it.
+Try dropout or classifier label smoothing to reduce overfitting. Control
+updates with global gradient clipping, linear warmup and cosine decay.
 
 ```sh
 cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/grid.yaml --run runs/grades-grid
@@ -160,6 +162,11 @@ On Car Evaluation, 10% dropout reduced variation but raised mean loss.
 The [grid search](docs/tuning.md) writes `report.json` and a reusable
 `selected.yaml`. It compares settings on validation and keeps the first
 declared seed of the winning trial.
+
+For [rare events](docs/decisions.md), `class_weights` changes training.
+The `threshold` command changes the alert decision after fitting. Set
+the cost of a false alarm and a miss, then apply the saved rule with
+`predict --threshold` or `evaluate --threshold`.
 
 ## Choose an objective
 
@@ -199,6 +206,7 @@ ranking benchmarks.
 | Native Rust CPU experiment | Result | Scope |
 | --- | --- | --- |
 | [Letter Recognition](docs/classification.md#shortlist-three-letters) | 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
+| [AI4I rare events](docs/decisions.md) | 19/24 failures caught vs 6/24 by default; 13 vs 3 false alarms | 1,250 synthetic test rows, 10:1 cost of a miss vs a false alarm |
 | [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | 600/664 covered · mean width 5.77 rings | Abalone test split, 90% target |
 | [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | 0.8481 NDCG@10 vs 0.8479 in venue ID order | 26 eligible test diners; two zero-gain groups skipped |
 | [Training replay](docs/scale.md) | 100M rows · 86.93 s · 20.34 MiB peak RSS | Generated data, four Apple M5 Pro threads; resumed digests matched |

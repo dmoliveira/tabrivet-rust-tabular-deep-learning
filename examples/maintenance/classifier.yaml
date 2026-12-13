@@ -1,0 +1,12 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: binary
+  target: failure
+  features: [air_k, process_k, rpm, torque_nm, wear_min]
+  categorical: [type]
+training:
+  batch_size: 128
+  epochs: 40
+  patience: 6
+  threads: 2

@@ -12,9 +12,9 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>07</b> Rust notebooks</a>
-<a href="recipes.html"><b>10</b> Datasets</a>
-<a href="recipes.html#try-every-task"><b>14</b> Offline recipes</a>
+<a href="notebooks.html"><b>08</b> Rust notebooks</a>
+<a href="recipes.html"><b>11</b> Datasets</a>
+<a href="recipes.html#try-every-task"><b>15</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
 
