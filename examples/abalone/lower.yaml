@@ -1,0 +1,9 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: quantile
+  quantile: 0.1
+  target: rings
+  features: [length, diameter, height, whole, shucked, viscera, shell]
+  categorical: [sex]
+training: {epochs: 40, batch_size: 64, patience: 8, seed: 42}

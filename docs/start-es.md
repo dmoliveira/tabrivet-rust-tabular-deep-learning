@@ -70,4 +70,7 @@ En `runs/rings/regions.csv`, `lower` y `upper` son los límites. `coverage`
 indica la proporción de valores reales dentro del intervalo. El objetivo
 del 90 % se refiere al conjunto, no a cada caso.
 
+¿Necesitas un intervalo más estrecho para unas conchas y más amplio para otras?
+Combina [dos modelos de cuantiles](calibration.md#vary-the-width-by-row) con `--upper-model`.
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

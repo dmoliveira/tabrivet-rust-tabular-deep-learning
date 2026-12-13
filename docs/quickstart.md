@@ -68,6 +68,8 @@ See [ranking and recommendations](ranking.md) for the query format and metrics.
 The [Abalone walkthrough](calibration.md) adds one step after training:
 use a separate labeled CSV to choose an interval width. Then check how
 often the interval contains the true number of rings on the test split.
+For a range that [changes with each shell](calibration.md#vary-the-width-by-row),
+train two quantile models.
 
 ## Try regression
 

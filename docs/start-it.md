@@ -71,4 +71,7 @@ In `runs/rings/regions.csv`, `lower` e `upper` indicano i limiti.
 `coverage` è la frazione di valori reali che rientrano nell’intervallo.
 L’obiettivo del 90% riguarda l’insieme dei dati, non ogni singolo caso.
 
+Per adattare l’ampiezza dell’intervallo a ogni conchiglia, combina
+[due modelli di regressione quantile](calibration.md#vary-the-width-by-row) con `--upper-model`.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

@@ -135,6 +135,15 @@ impl Predictor {
         Ok(self)
     }
 
+    /// Reuse another native predictor's CPU pool instead of starting a second
+    /// set of workers. The pool lives until its last user is dropped.
+    #[cfg(not(feature = "torch"))]
+    #[must_use]
+    pub fn with_shared_threads(mut self, other: &Self) -> Self {
+        self.net.pool.clone_from(&other.net.pool);
+        self
+    }
+
     /// Supply features in profile order. None represents a missing value.
     /// Small CPU networks use a packed single-row kernel. As with different
     /// batch sizes, float32 reduction order can change the last few digits.

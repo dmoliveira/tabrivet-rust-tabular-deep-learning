@@ -6,7 +6,7 @@
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-2024-b44c29?style=flat-square)](Cargo.toml)
 [![Native Rust CPU](https://img.shields.io/badge/CPU-native%20Rust-116e65?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-5%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-6%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **Train and serve tabular neural networks in Rust.** Predict a number,
 classify rows, rank search results, recommend items or export embeddings.
@@ -30,7 +30,7 @@ and your Rust application.
 [hi]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-hi.html
 [ko]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-ko.html
 
-## Run eleven examples
+## Run the examples
 
 Install [Rust](https://rustup.rs/) 1.90 or later. From a terminal:
 
@@ -40,7 +40,7 @@ cd tabrivet
 cargo playbook
 ```
 
-The [playbook](docs/recipes.md) fits eleven models on eight bundled datasets
+The [playbook](docs/recipes.md) fits thirteen models on eight bundled datasets
 and writes validation predictions under `runs/playbook.*/`. Look for
 `shelf/recommend/books.csv` for the top two titles per reader and
 `abalone/regression/regions.csv` for [prediction intervals](docs/calibration.md). To use the
@@ -118,6 +118,8 @@ Binary reports also include exact ROC AUC and average precision.
 For a range of values or a set of likely classes, use `calibrate` on a
 separate labeled split. Pass the saved JSON to `predict --calibration`
 and check coverage on fresh data with `evaluate --calibration`.
+For [intervals that adapt to the row](docs/calibration.md#vary-the-width-by-row),
+pair lower and upper quantile models with `--upper-model`.
 
 Use JSON on standard output for scripts and `metrics.jsonl` for experiment
 tracking. Applications can load `best.safetensors` once and use the

@@ -52,6 +52,8 @@ errors, confidence bands, Brier score and binary ROC AUC and average precision.
 Need to show uncertainty? Fit a cutoff with `calibrate`, then pass
 `--calibration file.json` to `predict` for [intervals or class sets](calibration.md).
 With the same option, `evaluate` measures coverage and average region size.
+For [paired quantiles](calibration.md#vary-the-width-by-row), include
+`--upper-model` on each call.
 
 ## Use the Rust API
 
@@ -63,6 +65,7 @@ Load a predictor once and reuse it. Supply features in the saved order. Use
 For [prediction-only deployment](install.md#standalone-cpu-prediction),
 add `default-features = false`. Both native builds can share a predictor
 between threads. Set a private pool with `predictor.with_threads(4)?`.
+To share that budget across models, use `other.with_shared_threads(&predictor)`.
 
 ```rust,ignore
 use std::path::Path;

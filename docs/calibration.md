@@ -49,6 +49,43 @@ All intervals have the same width. You can also center them on a
 comes from absolute errors. For [Poisson counts](recipes.md#predict-a-count),
 the lower bound stops at zero, so some intervals can be narrower.
 
+## Vary the width by row
+
+A small shell may have a more predictable ring count than a large one.
+Train two models on the same rows: one for the 10th percentile and one
+for the 90th. Then use the separate calibration split to reach a **90%
+coverage target**. The raw percentiles alone describe the middle 80%.
+
+```sh
+cargo tabrivet train examples/abalone/lower.yaml --run runs/low
+cargo tabrivet train examples/abalone/upper.yaml --run runs/high
+cargo tabrivet calibrate runs/low/best.safetensors examples/abalone/calibration.csv \
+  --upper-model runs/high/best.safetensors --coverage 90 -o runs/low/band.json
+cargo tabrivet predict runs/low/best.safetensors examples/abalone/test.csv \
+  --upper-model runs/high/best.safetensors --calibration runs/low/band.json -o runs/low/regions.csv
+cargo tabrivet evaluate runs/low/best.safetensors examples/abalone/test.csv \
+  --upper-model runs/high/best.safetensors --calibration runs/low/band.json
+```
+
+For each row TabRivet sorts the two estimates in case they cross.
+The calibration score is the distance to that range: zero inside and
+the distance to the nearest endpoint outside. The selected score expands
+both ends by the same amount. It never shrinks a range.
+
+| Abalone test row | Raw range | After adding 0.624 rings on each side | Actual |
+| ---: | ---: | ---: | ---: |
+| 1 | 6.80–9.70 | 6.17–10.32 | 8 |
+| 2 | 8.66–12.78 | 8.03–13.40 | 10 |
+
+`prediction` is the midpoint of the two estimates. It need not equal the
+mean or median. Keep the lower model first in all three commands. The
+models can have different network sizes, but must share the target, ordered
+inputs and fitted preprocessing. The JSON records both model fingerprints.
+
+In Rust, call `low.calibrate_quantiles(&high, path, 256, 90)?` and then
+`low.calibrated_quantiles(&high, &cutoff)?`. Both models reuse one encoded
+batch. The native CLI also shares one worker pool between them.
+
 ## Predict a set of classes
 
 ```sh
@@ -77,9 +114,12 @@ One native CPU run with the bundled settings, seed 42 and a 90% target:
 
 | Test split | Covered | Coverage | Size |
 | --- | ---: | ---: | --- |
-| Abalone | 603 / 664 | 90.81% | Mean width 6.70 rings |
+| Abalone · fixed width | 603 / 664 | 90.81% | Mean width 6.70 rings |
+| Abalone · paired quantiles | 600 / 664 | 90.36% | Mean width 5.77 rings |
 | Banknote | 187 / 203 | 92.12% | 187 singletons, 16 empty sets |
 
+On Abalone the paired intervals were narrower on average and missed three
+more rows. Serving them takes two forward passes per batch.
 On Banknote the top class was correct on all 203 test rows, but 16 of
 those probabilities fell short of the stricter set cutoff. This is why
 accuracy and set coverage differ. Wide intervals or sets with many labels

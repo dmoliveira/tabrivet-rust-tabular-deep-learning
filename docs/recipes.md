@@ -28,14 +28,18 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `cars/ranking.yaml` | [Order options within a search](ranking.md) | 32 / 8 / 8 queries |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
 
-Two more recipes reserve a separate labeled split for calibration.
+Three more recipes reserve a separate labeled split for calibration.
 They also write `calibration.json` and `regions.csv`. With `--test` you
 get a coverage report for each.
 
 | Config under `examples/` | Practice | Train / validation / calibration / test |
 | --- | --- | --- |
 | `abalone/regression.yaml` | [Predict a range of ring counts](calibration.md) | 2,440 / 453 / 620 / 664 |
+| `abalone/lower.yaml` + `abalone/upper.yaml` | [Vary interval width by row](calibration.md#vary-the-width-by-row) | 2,440 / 453 / 620 / 664 |
 | `banknote/classifier.yaml` | [Find plausible classes](calibration.md#predict-a-set-of-classes) | 829 / 151 / 189 / 203 |
+
+The paired recipe saves the shared calibration and interval files under
+`abalone/upper/`. Keep both model files to score new rows.
 
 ## Predict a number
 
@@ -100,8 +104,7 @@ overprediction. Lower loss selects the model.
 
 On one native CPU run the test coverage was **51/60 (85%)**. Later cars
 can differ from the training years. A target percentile is not a coverage
-guarantee. For a lower bound, fit another model with a smaller quantile
-and check whether the predictions cross.
+guarantee. For an interval, [fit and calibrate a pair of quantiles](calibration.md#vary-the-width-by-row).
 
 ## Classify text categories
 

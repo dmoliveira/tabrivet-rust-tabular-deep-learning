@@ -121,8 +121,9 @@ support table from the first release.
 
 ## Beyond the first release
 
-Next, evaluate adaptive intervals from paired quantile models and
-probability calibration. Then compare
+The [paired quantile example](calibration.md#vary-the-width-by-row) measures
+coverage and interval width on Abalone. Next, evaluate probability calibration
+and compare
 [numerical embeddings](https://arxiv.org/abs/2203.05556) and
 [TabM-style ensembles](https://arxiv.org/abs/2410.24210) against the same
 simple network. Consider a Transformer, multi-label outputs, survival analysis

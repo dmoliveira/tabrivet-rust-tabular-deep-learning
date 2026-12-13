@@ -52,4 +52,6 @@
 
 `runs/rings/regions.csv`에서 `lower`와 `upper`는 하한과 상한입니다. `coverage`는 실제 값이 예측 구간에 들어온 행의 비율입니다. 목표인 90%는 전체에 대한 기준이며 개별 예측을 보장하지 않습니다.
 
+전복 껍데기마다 예측 구간의 폭을 다르게 하려면 `--upper-model`로 [두 분위수 회귀 모델](calibration.md#vary-the-width-by-row)을 함께 사용하세요.
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

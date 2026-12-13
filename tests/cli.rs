@@ -1165,6 +1165,184 @@ training: {epochs: 8, batch_size: 128, threads: 2, patience: 0, learning_rate: 0
 }
 
 #[test]
+fn paired_quantiles_share_inputs_and_bind_both_models() -> Result<()> {
+    use tabrivet::{Calibration, Region, Row};
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let config = fs::read_to_string(p.join("tables/reg.toml"))?.replace(
+        "features = [\"x\", \"x2\"]",
+        "features = [\"x\"]\ncategorical = [\"x2\"]",
+    );
+    for (name, quantile) in [("low", 0.1), ("high", 0.9)] {
+        let file = format!("tables/{name}.toml");
+        let text = config.replace(
+            "task = \"regression\"",
+            &format!("task = \"quantile\"\nquantile = {quantile}"),
+        );
+        fs::write(p.join(&file), text)?;
+        run(p, &["train", &file, "--run", name, "--quiet"])?;
+    }
+    let (lo, hi) = ("low/best.safetensors", "high/best.safetensors");
+    let lower = Predictor::load(&p.join(lo), Backend::Cpu)?;
+    let upper = Predictor::load(&p.join(hi), Backend::Cpu)?;
+    // A missing number, an unseen category and a reordered CSV header.
+    let values = [[Some(2.)], [Some(30.)], [None], [Some(12.)]];
+    let categories = [[Some("1")], [Some("2")], [Some("new")], [None]];
+    let rows: Vec<_> = values
+        .iter()
+        .zip(&categories)
+        .map(|(x, c)| Row::new(x, c))
+        .collect();
+    fs::write(
+        p.join("cal.csv"),
+        "x2,y,x\n1,-100,2\n2,90,30\nnew,30,\n,200,12\n",
+    )?;
+    fs::write(p.join("raw.csv"), "x,x2\n2,1\n30,2\n,new\n12,\n")?;
+    let raw = |model: &Predictor, i: usize| -> Result<f64> {
+        let Prediction::Regression { prediction } =
+            model.predict_mixed(&values[i], &categories[i])?
+        else {
+            unreachable!()
+        };
+        Ok(prediction)
+    };
+    let mut bands = Vec::new();
+    let mut distances = Vec::new();
+    for (i, label) in [-100_f64, 90., 30., 200.].into_iter().enumerate() {
+        let mut pair = [raw(&lower, i)?, raw(&upper, i)?];
+        pair.sort_by(f64::total_cmp);
+        distances.push((label - label.clamp(pair[0], pair[1])).abs());
+        bands.push(pair);
+    }
+    distances.sort_by(f64::total_cmp);
+    run(
+        p,
+        &[
+            "calibrate",
+            lo,
+            "cal.csv",
+            "--upper-model",
+            hi,
+            "--coverage",
+            "60",
+            "--batch-size",
+            "3",
+            "-o",
+            "bands.json",
+        ],
+    )?;
+    let cutoff = Calibration::load(&p.join("bands.json"))?;
+    assert!(cutoff.is_paired());
+    assert_eq!(cutoff.threshold(), distances[2]);
+    assert_eq!(
+        cutoff,
+        lower.calibrate_quantiles(&upper, &p.join("cal.csv"), 1, 60)?
+    );
+    let calibrated = lower.calibrated_quantiles(&upper, &cutoff)?;
+    let regions = calibrated.predict_mixed_batch(&rows)?;
+    run(
+        p,
+        &[
+            "predict",
+            lo,
+            "raw.csv",
+            "--calibration",
+            "bands.json",
+            "--upper-model",
+            hi,
+            "--threads",
+            "2",
+            "-o",
+            "out.csv",
+        ],
+    )?;
+    let csv = csv::Reader::from_path(p.join("out.csv"))?
+        .deserialize::<[f64; 3]>()
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    for (i, &[a, b]) in bands.iter().enumerate() {
+        let expected = [a.midpoint(b), a - distances[2], b + distances[2]];
+        assert_eq!(csv[i], expected);
+        assert_eq!(
+            regions[i],
+            Region::Interval {
+                prediction: expected[0],
+                lower: expected[1],
+                upper: expected[2]
+            }
+        );
+        assert_eq!(
+            regions[i],
+            calibrated.predict_mixed(&values[i], &categories[i])?
+        );
+    }
+    fs::write(p.join("fresh.csv"), "x2,y,x\n1,0,2\n2,9000,30\n")?;
+    let report = run(
+        p,
+        &[
+            "evaluate",
+            lo,
+            "fresh.csv",
+            "--calibration",
+            "bands.json",
+            "--upper-model",
+            hi,
+        ],
+    )?;
+    assert_eq!(report["rows"], 2);
+    let width = (csv[0][2] - csv[0][1] + (csv[1][2] - csv[1][1])) / 2.;
+    assert_eq!(report["mean_width"], width);
+    assert!(calibrated.evaluate(&p.join("cal.csv"), 1).is_err());
+    reject(
+        p,
+        &["evaluate", lo, "fresh.csv", "--calibration", "bands.json"],
+        "upper model required",
+    )?;
+    reject(
+        p,
+        &[
+            "evaluate",
+            lo,
+            "fresh.csv",
+            "--calibration",
+            "bands.json",
+            "--upper-model",
+            "high/latest.safetensors",
+        ],
+        "different model",
+    )?;
+    reject(
+        p,
+        &[
+            "calibrate",
+            hi,
+            "cal.csv",
+            "--upper-model",
+            lo,
+            "-o",
+            "bad.json",
+        ],
+        "increasing quantile order",
+    )?;
+    // Only the upper checkpoint remembers its training and validation hashes.
+    reject(
+        p,
+        &[
+            "calibrate",
+            lo,
+            "tables/val.csv",
+            "--upper-model",
+            "high/latest.safetensors",
+            "-o",
+            "bad.json",
+        ],
+        "separate split",
+    )?;
+    assert!(!p.join("bad.json").exists());
+    Ok(())
+}
+
+#[test]
 fn quantile_coverage_and_pinball_are_in_original_units() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

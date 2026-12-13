@@ -2,13 +2,15 @@ mod wizard;
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 use serde_json::json;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 #[cfg(feature = "train")]
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use tabrivet::{Calibration, Predictor, artifact, config::Config, data, device::Backend};
+use tabrivet::{
+    Calibrated, Calibration, Predictor, artifact, config::Config, data, device::Backend,
+};
 #[cfg(feature = "train")]
 use tabrivet::{
     device,
@@ -86,6 +88,43 @@ impl Scoring {
         #[cfg(not(feature = "torch"))]
         Predictor::load(&self.model, self.device)?.with_threads(self.threads as usize)
     }
+
+    fn upper(&self, path: &Path, lower: &Predictor) -> Result<Predictor> {
+        let upper = Predictor::load(path, self.device)?;
+        #[cfg(not(feature = "torch"))]
+        let upper = upper.with_shared_threads(lower);
+        #[cfg(feature = "torch")]
+        let _ = lower; // LibTorch uses a process-wide thread budget.
+        Ok(upper)
+    }
+}
+
+#[derive(Args)]
+struct Regions {
+    /// Apply a saved calibration JSON for intervals or class sets.
+    #[arg(long)]
+    calibration: Option<PathBuf>,
+    /// For paired intervals, supply the same upper quantile model used to calibrate.
+    #[arg(long, requires = "calibration")]
+    upper_model: Option<PathBuf>,
+}
+
+impl Regions {
+    fn apply<T>(
+        &self,
+        scoring: &Scoring,
+        model: &Predictor,
+        path: &Path,
+        action: impl FnOnce(Calibrated<'_>) -> Result<T>,
+    ) -> Result<T> {
+        let cutoff = Calibration::load(path)?;
+        if let Some(file) = &self.upper_model {
+            let upper = scoring.upper(file, model)?;
+            action(model.calibrated_quantiles(&upper, &cutoff)?)
+        } else {
+            action(model.calibrated(&cutoff)?)
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -132,9 +171,8 @@ enum Command {
     Evaluate {
         #[command(flatten)]
         scoring: Scoring,
-        /// Report coverage and region size using a saved calibration JSON.
-        #[arg(long)]
-        calibration: Option<PathBuf>,
+        #[command(flatten)]
+        regions: Regions,
         /// Add confusion counts, per-class scores, Brier score and binary ROC AUC/AP.
         #[arg(long, conflicts_with = "calibration")]
         detailed: bool,
@@ -146,7 +184,10 @@ enum Command {
         /// Requested coverage as a whole percentage (1–99).
         #[arg(long, default_value_t = 90, value_parser = clap::value_parser!(u8).range(1..=99))]
         coverage: u8,
-        /// New calibration JSON bound to this model.
+        /// Learn a variable-width interval. The positional model must be the lower quantile.
+        #[arg(long)]
+        upper_model: Option<PathBuf>,
+        /// New calibration JSON bound to the exact model or pair.
         #[arg(long, short)]
         output: PathBuf,
     },
@@ -176,9 +217,8 @@ enum Command {
     Predict {
         #[command(flatten)]
         scoring: Scoring,
-        /// Write intervals or class sets using a saved calibration JSON.
-        #[arg(long)]
-        calibration: Option<PathBuf>,
+        #[command(flatten)]
+        regions: Regions,
         /// Output CSV, must not exist.
         #[arg(long, short)]
         output: PathBuf,
@@ -272,17 +312,14 @@ fn main() -> Result<()> {
         Command::Inspect { model } => serde_json::to_value(artifact::inspect(&model)?)?,
         Command::Evaluate {
             scoring: s,
-            calibration,
+            regions,
             detailed,
         } => {
             let predictor = s.predictor()?;
-            if let Some(path) = calibration {
-                let cutoff = Calibration::load(&path)?;
-                serde_json::to_value(
-                    predictor
-                        .calibrated(&cutoff)?
-                        .evaluate(&s.input, s.batch_size)?,
-                )?
+            if let Some(path) = &regions.calibration {
+                serde_json::to_value(regions.apply(&s, &predictor, path, |view| {
+                    view.evaluate(&s.input, s.batch_size)
+                })?)?
             } else if detailed {
                 serde_json::to_value(predictor.classification_report(&s.input, s.batch_size)?)?
             } else {
@@ -292,9 +329,16 @@ fn main() -> Result<()> {
         Command::Calibrate {
             scoring: s,
             coverage,
+            upper_model,
             output,
         } => {
-            let calibration = s.predictor()?.calibrate(&s.input, s.batch_size, coverage)?;
+            let model = s.predictor()?;
+            let calibration = if let Some(file) = upper_model {
+                let upper = s.upper(&file, &model)?;
+                model.calibrate_quantiles(&upper, &s.input, s.batch_size, coverage)?
+            } else {
+                model.calibrate(&s.input, s.batch_size, coverage)?
+            };
             calibration.save(&output)?;
             json!({"output":output, "calibration":calibration})
         }
@@ -335,14 +379,13 @@ fn main() -> Result<()> {
         Command::Predict {
             scoring: s,
             output,
-            calibration,
+            regions,
         } => {
             let predictor = s.predictor()?;
-            let rows = if let Some(path) = calibration {
-                let cutoff = Calibration::load(&path)?;
-                predictor
-                    .calibrated(&cutoff)?
-                    .predict_csv(&s.input, &output, s.batch_size)?
+            let rows = if let Some(path) = &regions.calibration {
+                regions.apply(&s, &predictor, path, |view| {
+                    view.predict_csv(&s.input, &output, s.batch_size)
+                })?
             } else {
                 predictor.predict_csv(&s.input, &output, s.batch_size)?
             };

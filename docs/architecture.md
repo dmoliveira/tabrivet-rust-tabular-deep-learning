@@ -29,7 +29,7 @@ CLI or Rust caller
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
-| `predict/calibration.rs` | Bind a split-conformal threshold to the selected model and check coverage |
+| `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
 | `ranking.rs` | Sample ordered pairs, score whole queries, select top-k and scan embeddings |
 
 ## CPU training in Rust

@@ -71,4 +71,7 @@ Dans `runs/rings/regions.csv`, `lower` et `upper` indiquent les bornes.
 `coverage` donne la part des valeurs réelles comprises entre les bornes.
 L’objectif de 90 % porte sur l’ensemble, pas sur chaque observation.
 
+Pour adapter la largeur de l’intervalle à chaque coquille, combinez
+[deux modèles de quantiles](calibration.md#vary-the-width-by-row) avec `--upper-model`.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

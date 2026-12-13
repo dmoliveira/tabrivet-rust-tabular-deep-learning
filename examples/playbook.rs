@@ -2,7 +2,7 @@
 use anyhow::Result;
 use clap::Parser;
 use std::{fs, path::Path};
-use tabrivet::{Config, fit};
+use tabrivet::{Backend, Config, Predictor, fit};
 
 #[derive(Parser)]
 struct Args {
@@ -32,6 +32,8 @@ fn main() -> Result<()> {
         "mpg/quantile.yaml",
         "bikes/poisson.yaml",
         "abalone/regression.yaml",
+        "abalone/lower.yaml",
+        "abalone/upper.yaml",
         "banknote/classifier.yaml",
         "cars/classifier.yaml",
         "cars/ranking.yaml",
@@ -55,10 +57,20 @@ fn main() -> Result<()> {
         println!("{recipe}: {}", serde_json::to_string(&metrics)?);
         model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
         match recipe {
-            "abalone/regression.yaml" | "banknote/classifier.yaml" => {
-                let cutoff = model.calibrate(&dir.join("calibration.csv"), 256, 90)?;
+            "abalone/regression.yaml" | "banknote/classifier.yaml" | "abalone/upper.yaml" => {
+                let split = dir.join("calibration.csv");
+                let lower;
+                let cutoff;
+                let calibrated = if recipe == "abalone/upper.yaml" {
+                    lower =
+                        Predictor::load(&out.join("abalone/lower/best.safetensors"), Backend::Cpu)?;
+                    cutoff = lower.calibrate_quantiles(&model, &split, 256, 90)?;
+                    lower.calibrated_quantiles(&model, &cutoff)?
+                } else {
+                    cutoff = model.calibrate(&split, 256, 90)?;
+                    model.calibrated(&cutoff)?
+                };
                 cutoff.save(&run.join("calibration.json"))?;
-                let calibrated = model.calibrated(&cutoff)?;
                 calibrated.predict_csv(&input, &run.join("regions.csv"), 256)?;
                 if args.test {
                     let report = calibrated.evaluate(&input, 256)?;

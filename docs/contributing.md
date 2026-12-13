@@ -83,7 +83,10 @@ Rust checks 675 examples, including the first and last pairs in a
 65,536-row query. `proofs/Calibration.lean` proves that the corrected
 split-conformal rank rounds up minimally and either gives an in-bounds
 index or rejects an impossible finite cutoff. Rust checks 10,395 inputs
-through `u64::MAX`. `proofs/Curve.lean` proves the binary ROC tie credit
+through `u64::MAX`. `proofs/Bands.lean` checks that sorting crossed quantiles
+preserves the score and that the expanded interval contains the label
+exactly when its score is at most the cutoff. Rust checks 729 fixed-point
+cases. `proofs/Curve.lean` proves the binary ROC tie credit
 and that the accumulated numerator fits in `u128` for up to `u64::MAX`
 rows. Rust compares 512 groups, including counts above 2³². These proofs
 cover a mathematical model. Rust integer bounds, CSV parsing, operating

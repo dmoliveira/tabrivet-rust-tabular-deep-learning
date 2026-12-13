@@ -52,4 +52,7 @@
 
 `runs/rings/regions.csv` の `lower` と `upper` は下限と上限です。`coverage` は実測値が区間に入った行の割合です。目標の 90% は全体に対するもので、個々の予測を保証するものではありません。
 
+貝殻ごとに予測区間の幅を変えるには、`--upper-model` で
+[2 つの分位点回帰モデル](calibration.md#vary-the-width-by-row)を組み合わせます。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

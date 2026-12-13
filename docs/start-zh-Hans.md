@@ -52,4 +52,6 @@
 
 `runs/rings/regions.csv` 中的 `lower` 和 `upper` 分别是下限和上限。`coverage` 表示真实值落在预测区间内的样本比例。90% 是整体覆盖率目标，并不保证每次预测都能覆盖真实值。
 
+要根据每个鲍鱼壳的特征调整预测区间的宽度，请用 `--upper-model` 组合[两个分位数回归模型](calibration.md#vary-the-width-by-row)。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

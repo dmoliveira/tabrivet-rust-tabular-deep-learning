@@ -70,4 +70,7 @@ Em `runs/rings/regions.csv`, `lower` e `upper` são os limites. `coverage`
 mostra a proporção de valores reais dentro do intervalo. A meta de 90%
 vale para o conjunto, sem garantir o resultado de cada caso.
 
+Para variar a largura do intervalo de uma concha para outra, combine
+[dois modelos de quantis](calibration.md#vary-the-width-by-row) com `--upper-model`.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)
