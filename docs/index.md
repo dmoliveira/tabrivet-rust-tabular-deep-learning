@@ -10,7 +10,7 @@
 </section>
 
 <div class="tr-facts">
-<span>Native CPU</span><span>YAML &amp; TOML</span><span>13 offline recipes</span><a href="languages.html">13 languages</a>
+<span>Native CPU</span><span>YAML &amp; TOML</span><span>14 offline recipes</span><a href="languages.html">13 languages</a>
 </div>
 
 ## What do you want to do?

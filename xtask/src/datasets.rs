@@ -1,4 +1,4 @@
-//! Rebuild the compact calibration and count examples from verified UCI tables.
+//! Rebuild compact examples from verified UCI tables.
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
@@ -209,4 +209,127 @@ pub fn daily_bikes(root: &Path) -> Result<()> {
         "unexpected daily split"
     );
     save(root, "bikes", ["train", "validation", "test"], splits)
+}
+
+pub fn restaurants(root: &Path) -> Result<()> {
+    use std::collections::BTreeMap;
+    let file = super::install::archive(
+        "https://archive.ics.uci.edu/static/public/232/restaurant+consumer+data.zip",
+        "RESTAURANTS_ARCHIVE",
+        "dc61ec3779db8d3bd2cde8d65abf87dc07e9b22ae94f9b9ad6375d57f627e333",
+    )?;
+    let mut zip = zip::ZipArchive::new(file)?;
+    // The venue table contains non-UTF-8 names. Decode only selected fields.
+    let mut project = |name: &str, columns: &[&str]| -> Result<BTreeMap<String, Vec<String>>> {
+        let mut csv = csv::Reader::from_reader(zip.by_name(name)?);
+        let header = csv.headers()?;
+        let indices = columns
+            .iter()
+            .map(|col| {
+                header
+                    .iter()
+                    .position(|s| s == *col)
+                    .with_context(|| format!("missing {col}"))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut rows = BTreeMap::new();
+        for record in csv.byte_records() {
+            let record = record?;
+            let key = std::str::from_utf8(&record[0])?.to_owned();
+            let mut values = Vec::new();
+            for &index in &indices {
+                let s = std::str::from_utf8(&record[index])?.trim();
+                values.push(if s == "?" {
+                    String::new()
+                } else {
+                    s.to_owned()
+                });
+            }
+            ensure!(
+                rows.insert(key, values).is_none(),
+                "duplicate key in {name}"
+            );
+        }
+        Ok(rows)
+    };
+    let users = project(
+        "userprofile.csv",
+        &["budget", "ambience", "dress_preference"],
+    )?;
+    let places = project(
+        "geoplaces2.csv",
+        &["price", "Rambience", "dress_code", "franchise", "area"],
+    )?;
+    let mut ratings = BTreeMap::<String, BTreeMap<String, u8>>::new();
+    let mut csv = csv::Reader::from_reader(zip.by_name("rating_final.csv")?);
+    for row in csv.records() {
+        let row = row?;
+        let grade = row[2].parse::<u8>()?;
+        let items = ratings.entry(row[0].to_owned()).or_default();
+        ensure!(
+            grade <= 2 && items.insert(row[1].to_owned(), grade).is_none(),
+            "bad rating"
+        );
+    }
+    ensure!(
+        ratings.len() == 138 && ratings.values().map(BTreeMap::len).sum::<usize>() == 1161,
+        "unexpected ratings"
+    );
+    // Split by diner before inspecting relevance. A training group with
+    // constant grades has no pairwise signal. Keep every evaluation group.
+    let mut diners = ratings.keys().collect::<Vec<_>>();
+    diners.sort_by_key(|key| Sha256::digest(key.as_bytes()));
+    let partitions: BTreeMap<_, _> = diners
+        .into_iter()
+        .enumerate()
+        .map(|(i, key)| {
+            (
+                key,
+                match i {
+                    0..82 => 0,
+                    82..110 => 1,
+                    _ => 2,
+                },
+            )
+        })
+        .collect();
+    let mut writers: [_; 3] = std::array::from_fn(|_| csv::Writer::from_writer(Vec::new()));
+    for writer in &mut writers {
+        writer.write_record([
+            "diner",
+            "venue",
+            "rating",
+            "budget",
+            "company",
+            "preferred_dress",
+            "price",
+            "ambience",
+            "dress_code",
+            "franchise",
+            "area",
+        ])?;
+    }
+    let mut counts = [0; 3];
+    for (diner, items) in &ratings {
+        let split = partitions[diner];
+        if split == 0 && items.values().min() == items.values().max() {
+            continue;
+        }
+        counts[split] += 1;
+        let user = users.get(diner).context("unknown diner")?;
+        for (venue, grade) in items {
+            let place = places.get(venue).context("unknown venue")?;
+            writers[split].serialize((diner, venue, grade, user, place))?;
+        }
+    }
+    println!("Restaurant queries: {counts:?}");
+    fs::create_dir_all(root)?;
+    let [train, valid, test] =
+        writers.map(|w| -> Result<String> { Ok(String::from_utf8(w.into_inner()?)?) });
+    save(
+        root,
+        "restaurants",
+        ["train", "validation", "test"],
+        [train?, valid?, test?],
+    )
 }

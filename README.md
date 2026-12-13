@@ -42,7 +42,7 @@ cd tabrivet
 cargo playbook
 ```
 
-The [playbook](docs/recipes.md) fits fourteen models on nine bundled datasets
+The [playbook](docs/recipes.md) fits fifteen models on ten bundled datasets
 and writes validation predictions under `runs/playbook.*/`. Look for
 `shelf/recommend/books.csv` for the top two titles per reader,
 `letters/classifier/shortlist.csv` for three guesses per letter and

@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The seven adapted UCI tables below are available under
+on `test.csv`. The eight adapted UCI tables below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -85,6 +85,28 @@ cargo xtask daily-bikes examples
 This checks the archive hash and compares the splits byte for byte. Omit
 `examples` to rebuild under `data/daily/bikes`. Set `BIKE_ARCHIVE` to use
 a local ZIP. See the [count recipe](../docs/recipes.md#predict-a-count).
+
+## Rank restaurants for new diners
+
+R. Medelln and J. Serna, [Restaurant & consumer data](https://doi.org/10.24432/C5DP41)
+(2011), UCI [archive](https://archive.ics.uci.edu/static/public/232/restaurant+consumer+data.zip),
+CC BY 4.0. Join `rating_final.csv` to `userprofile.csv` and `geoplaces2.csv`.
+Keep the overall 0–2 rating, three stated preferences and five venue attributes.
+Rename the two ambience fields to `company` (diner) and `ambience` (venue).
+Map `?` to blank. The IDs identify groups and candidates only.
+
+Sort the 138 diner IDs by SHA-256. Allocate 82 / 28 / 28 to training,
+validation and test before looking at ratings. Drop 10 training diners
+(62 rows) with constant ratings because they provide no unequal pairs.
+Keep all evaluation rows. Sort by diner then venue ID. The resulting
+splits have **610 / 238 / 251 rows**. A venue can occur in several splits.
+
+```sh
+cargo xtask restaurants examples
+```
+
+This checks the ZIP digest and all three CSVs. Omit `examples` to rebuild
+under `data/dining/restaurants`. Set `RESTAURANTS_ARCHIVE` to use a local ZIP.
 
 ## Other sources
 

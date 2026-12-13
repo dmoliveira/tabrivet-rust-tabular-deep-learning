@@ -4,6 +4,33 @@ A ranker learns which candidate should come first. It returns a **score**
 for each row. Higher is better within a query. A negative score can win;
 it is not a probability.
 
+## Rank restaurants for new diners
+
+Each diner in [UCI Restaurant & consumer data](https://doi.org/10.24432/C5DP41)
+rated a few venues from 0 to 2. A diner belongs to exactly one split.
+The model sees preferences and venue attributes available before a visit.
+It cannot see the diner ID, venue ID, food rating or service rating.
+
+```yaml
+{{#include ../examples/restaurants/ranking.yaml}}
+```
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo tabrivet evaluate runs/dining/best.safetensors examples/restaurants/validation.csv
+cargo tabrivet rank runs/dining/best.safetensors examples/restaurants/validation.csv --item venue --top-k 3 -o runs/dining/ranked.csv
+```
+
+Read `ranked.csv` as a reordering of each diner’s **rated candidates**.
+An unrated restaurant is missing evidence, not a negative example. There
+are 238 validation ratings from 28 new diners. Venues may repeat across
+splits. The exercise measures re-ranking, not discovery across a city.
+
+To compare a baseline, pass sorted `(group, grade, score)` triples to
+`tabrivet::ranking::evaluate_scores`. It applies the same tie rule and
+query weights as the model. A simple starting score is a venue’s average
+training rating, falling back to the global training average.
+
 ## Rank car options
 
 The car recipe treats each combination of price, door count and boot size

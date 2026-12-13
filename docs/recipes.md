@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Nine datasets ship with the source. Run these commands from the repository
+Ten datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -26,6 +26,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `bikes/poisson.yaml` | [Estimate daily rental counts](#predict-a-count) | 547 / 92 / 92 days |
 | `cars/classifier.yaml` | Classify categorical inputs | 1,152 / 288 / 288 |
 | `cars/ranking.yaml` | [Order options within a search](ranking.md) | 32 / 8 / 8 queries |
+| `restaurants/ranking.yaml` | [Rank rated venues for new diners](ranking.md#rank-restaurants-for-new-diners) | 72 / 28 / 28 diners |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
 
 Four more recipes reserve a separate labeled split for calibration.

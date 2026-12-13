@@ -57,6 +57,11 @@ enum Action {
         #[arg(default_value = "data/daily")]
         directory: PathBuf,
     },
+    /// Rebuild or verify UCI restaurant ratings split by diner.
+    Restaurants {
+        #[arg(default_value = "data/dining")]
+        directory: PathBuf,
+    },
     /// Compare interrupted and continuous training on generated data.
     Replay(replay::Args),
     /// Run validation benchmarks, optionally against a live XGBoost library.
@@ -242,6 +247,7 @@ fn main() -> Result<()> {
         Action::CalibrationData { directory } => datasets::prepare(&directory),
         Action::Letters { directory } => datasets::letters(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
+        Action::Restaurants { directory } => datasets::restaurants(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

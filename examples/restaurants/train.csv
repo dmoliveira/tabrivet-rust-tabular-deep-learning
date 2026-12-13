@@ -1,0 +1,611 @@
+diner,venue,rating,budget,company,preferred_dress,price,ambience,dress_code,franchise,area
+U1001,132825,2,medium,family,informal,low,familiar,informal,f,open
+U1001,132830,1,medium,family,informal,low,familiar,informal,f,closed
+U1001,135025,2,medium,family,informal,medium,familiar,informal,f,closed
+U1001,135033,1,medium,family,informal,medium,familiar,informal,f,closed
+U1001,135039,1,medium,family,informal,low,familiar,informal,f,closed
+U1001,135040,1,medium,family,informal,high,familiar,informal,f,closed
+U1001,135045,1,medium,family,informal,high,familiar,casual,f,closed
+U1001,135051,1,medium,family,informal,low,familiar,informal,f,closed
+U1001,135085,0,medium,family,informal,medium,familiar,informal,f,closed
+U1002,132825,2,low,family,informal,low,familiar,informal,f,open
+U1002,132862,2,low,family,informal,high,familiar,casual,f,closed
+U1002,132921,2,low,family,informal,low,quiet,casual,f,open
+U1002,132925,1,low,family,informal,medium,familiar,informal,f,closed
+U1002,135041,2,low,family,informal,medium,familiar,informal,f,closed
+U1002,135052,1,low,family,informal,high,familiar,informal,f,closed
+U1002,135059,1,low,family,informal,medium,familiar,informal,f,closed
+U1002,135062,1,low,family,informal,medium,familiar,informal,f,closed
+U1002,135085,1,low,family,informal,medium,familiar,informal,f,closed
+U1002,135106,1,low,family,informal,medium,familiar,informal,f,open
+U1003,132723,2,low,family,formal,medium,familiar,informal,f,closed
+U1003,132754,2,low,family,formal,medium,familiar,informal,f,closed
+U1003,132755,2,low,family,formal,medium,familiar,informal,f,closed
+U1003,132825,2,low,family,formal,low,familiar,informal,f,open
+U1003,132862,1,low,family,formal,high,familiar,casual,f,closed
+U1003,132922,2,low,family,formal,medium,familiar,formal,f,closed
+U1003,132937,2,low,family,formal,low,quiet,informal,f,closed
+U1003,135041,0,low,family,formal,medium,familiar,informal,f,closed
+U1003,135059,2,low,family,formal,medium,familiar,informal,f,closed
+U1003,135064,0,low,family,formal,high,familiar,informal,f,closed
+U1003,135075,2,low,family,formal,medium,familiar,informal,f,closed
+U1003,135079,2,low,family,formal,high,familiar,informal,f,closed
+U1003,135080,2,low,family,formal,high,familiar,informal,f,closed
+U1005,132830,1,medium,family,no preference,low,familiar,informal,f,closed
+U1005,135032,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1005,135041,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1005,135042,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1005,135043,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1005,135050,1,medium,family,no preference,high,familiar,informal,f,closed
+U1005,135057,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1005,135066,2,medium,family,no preference,high,familiar,informal,f,closed
+U1005,135076,2,medium,family,no preference,high,familiar,informal,f,closed
+U1006,132572,1,medium,friends,no preference,low,familiar,informal,f,closed
+U1006,132825,1,medium,friends,no preference,low,familiar,informal,f,open
+U1006,132875,2,medium,friends,no preference,high,familiar,informal,t,open
+U1006,132884,2,medium,friends,no preference,low,familiar,informal,f,closed
+U1006,132922,2,medium,friends,no preference,medium,familiar,formal,f,closed
+U1006,132954,1,medium,friends,no preference,medium,familiar,informal,t,closed
+U1006,135026,2,medium,friends,no preference,high,familiar,informal,f,closed
+U1006,135030,1,medium,friends,no preference,medium,quiet,informal,f,closed
+U1006,135048,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1006,135075,1,medium,friends,no preference,medium,familiar,informal,f,closed
+U1006,135079,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1007,132572,1,low,solitary,informal,low,familiar,informal,f,closed
+U1007,135025,1,low,solitary,informal,medium,familiar,informal,f,closed
+U1007,135032,1,low,solitary,informal,medium,familiar,informal,f,closed
+U1007,135038,1,low,solitary,informal,medium,familiar,informal,f,closed
+U1007,135057,1,low,solitary,informal,medium,familiar,informal,f,closed
+U1007,135058,1,low,solitary,informal,medium,familiar,informal,t,closed
+U1007,135085,1,low,solitary,informal,medium,familiar,informal,f,closed
+U1007,135086,0,low,solitary,informal,medium,familiar,informal,t,closed
+U1007,135108,1,low,solitary,informal,low,familiar,informal,f,closed
+U1008,132846,1,low,solitary,formal,low,familiar,casual,f,open
+U1008,132851,1,low,solitary,formal,low,familiar,informal,f,closed
+U1008,132854,2,low,solitary,formal,medium,familiar,informal,f,closed
+U1008,132858,1,low,solitary,formal,low,familiar,informal,f,closed
+U1008,132866,1,low,solitary,formal,medium,familiar,informal,f,closed
+U1008,132869,1,low,solitary,formal,medium,familiar,informal,f,closed
+U1008,135054,1,low,solitary,formal,high,familiar,informal,f,closed
+U1008,135069,1,low,solitary,formal,low,familiar,informal,f,closed
+U1008,135108,1,low,solitary,formal,low,familiar,informal,f,closed
+U1010,135042,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1010,135047,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1010,135053,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1010,135058,1,medium,friends,no preference,medium,familiar,informal,t,closed
+U1010,135064,0,medium,friends,no preference,high,familiar,informal,f,closed
+U1010,135065,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1010,135076,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1010,135079,0,medium,friends,no preference,high,familiar,informal,f,closed
+U1011,132564,1,medium,family,no preference,low,familiar,informal,f,closed
+U1011,132715,1,medium,family,no preference,low,quiet,informal,f,open
+U1011,132717,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1012,134983,2,medium,family,formal,high,familiar,informal,f,closed
+U1012,134986,2,medium,family,formal,high,familiar,formal,f,closed
+U1012,134996,2,medium,family,formal,medium,familiar,informal,t,closed
+U1012,135001,1,medium,family,formal,medium,familiar,informal,t,closed
+U1012,135018,2,medium,family,formal,medium,familiar,informal,f,open
+U1013,132572,1,medium,friends,no preference,low,familiar,informal,f,closed
+U1013,132875,2,medium,friends,no preference,high,familiar,informal,t,open
+U1013,132921,2,medium,friends,no preference,low,quiet,casual,f,open
+U1013,132951,2,medium,friends,no preference,low,familiar,casual,f,closed
+U1013,135060,1,medium,friends,no preference,medium,familiar,informal,f,closed
+U1013,135072,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1013,135075,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1013,135076,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1013,135079,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1013,135085,1,medium,friends,no preference,medium,familiar,informal,f,closed
+U1014,132830,2,medium,friends,,low,familiar,informal,f,closed
+U1014,135042,1,medium,friends,,medium,familiar,informal,f,closed
+U1014,135043,1,medium,friends,,medium,familiar,informal,f,closed
+U1014,135050,2,medium,friends,,high,familiar,informal,f,closed
+U1014,135057,1,medium,friends,,medium,familiar,informal,f,closed
+U1014,135066,2,medium,friends,,high,familiar,informal,f,closed
+U1014,135069,1,medium,friends,,low,familiar,informal,f,closed
+U1014,135070,2,medium,friends,,medium,familiar,informal,f,closed
+U1014,135076,1,medium,friends,,high,familiar,informal,f,closed
+U1014,135081,2,medium,friends,,medium,familiar,informal,f,closed
+U1014,135082,0,medium,friends,,medium,familiar,informal,f,closed
+U1016,132834,2,medium,friends,informal,low,familiar,casual,f,closed
+U1016,132856,2,medium,friends,informal,low,familiar,informal,f,closed
+U1016,132862,2,medium,friends,informal,high,familiar,casual,f,closed
+U1016,135032,2,medium,friends,informal,medium,familiar,informal,f,closed
+U1016,135042,1,medium,friends,informal,medium,familiar,informal,f,closed
+U1016,135045,2,medium,friends,informal,high,familiar,casual,f,closed
+U1016,135051,2,medium,friends,informal,low,familiar,informal,f,closed
+U1016,135052,2,medium,friends,informal,high,familiar,informal,f,closed
+U1016,135060,2,medium,friends,informal,medium,familiar,informal,f,closed
+U1016,135062,2,medium,friends,informal,medium,familiar,informal,f,closed
+U1016,135066,2,medium,friends,informal,high,familiar,informal,f,closed
+U1016,135085,2,medium,friends,informal,medium,familiar,informal,f,closed
+U1016,135106,2,medium,friends,informal,medium,familiar,informal,f,open
+U1018,135025,1,low,friends,formal,medium,familiar,informal,f,closed
+U1018,135032,1,low,friends,formal,medium,familiar,informal,f,closed
+U1018,135043,0,low,friends,formal,medium,familiar,informal,f,closed
+U1018,135057,1,low,friends,formal,medium,familiar,informal,f,closed
+U1018,135062,0,low,friends,formal,medium,familiar,informal,f,closed
+U1018,135066,1,low,friends,formal,high,familiar,informal,f,closed
+U1018,135069,0,low,friends,formal,low,familiar,informal,f,closed
+U1018,135081,1,low,friends,formal,medium,familiar,informal,f,closed
+U1018,135082,2,low,friends,formal,medium,familiar,informal,f,closed
+U1018,135108,1,low,friends,formal,low,familiar,informal,f,closed
+U1022,135025,0,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135032,1,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135033,1,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135038,2,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135040,0,medium,family,formal,high,familiar,informal,f,closed
+U1022,135045,2,medium,family,formal,high,familiar,casual,f,closed
+U1022,135051,2,medium,family,formal,low,familiar,informal,f,closed
+U1022,135052,2,medium,family,formal,high,familiar,informal,f,closed
+U1022,135057,2,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135060,1,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135062,1,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135063,2,medium,family,formal,medium,familiar,informal,f,closed
+U1022,135073,2,medium,family,formal,high,familiar,informal,f,closed
+U1022,135081,0,medium,family,formal,medium,familiar,informal,f,closed
+U1025,132825,0,medium,family,no preference,low,familiar,informal,f,open
+U1025,132830,2,medium,family,no preference,low,familiar,informal,f,closed
+U1025,132846,2,medium,family,no preference,low,familiar,casual,f,open
+U1025,132847,2,medium,family,no preference,low,familiar,informal,f,open
+U1025,132866,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1025,132877,1,medium,family,no preference,low,familiar,informal,f,closed
+U1025,132958,1,medium,family,no preference,low,quiet,informal,t,closed
+U1025,135028,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1025,135047,1,medium,family,no preference,high,familiar,informal,f,closed
+U1025,135064,2,medium,family,no preference,high,familiar,informal,f,closed
+U1025,135071,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1026,132561,1,medium,family,formal,low,familiar,informal,f,closed
+U1026,132626,2,medium,family,formal,medium,familiar,informal,t,closed
+U1026,132654,0,medium,family,formal,low,familiar,informal,f,closed
+U1026,132665,2,medium,family,formal,low,familiar,informal,f,closed
+U1026,132706,0,medium,family,formal,medium,familiar,informal,t,closed
+U1029,132754,0,low,family,formal,medium,familiar,informal,f,closed
+U1029,132825,1,low,family,formal,low,familiar,informal,f,open
+U1029,132834,0,low,family,formal,low,familiar,casual,f,closed
+U1029,132862,1,low,family,formal,high,familiar,casual,f,closed
+U1029,132921,1,low,family,formal,low,quiet,casual,f,open
+U1029,132922,1,low,family,formal,medium,familiar,formal,f,closed
+U1029,132937,1,low,family,formal,low,quiet,informal,f,closed
+U1029,135047,1,low,family,formal,high,familiar,informal,f,closed
+U1029,135059,2,low,family,formal,medium,familiar,informal,f,closed
+U1029,135085,1,low,family,formal,medium,familiar,informal,f,closed
+U1030,132767,0,medium,family,formal,medium,familiar,casual,f,open
+U1030,134986,2,medium,family,formal,high,familiar,formal,f,closed
+U1030,134996,0,medium,family,formal,medium,familiar,informal,t,closed
+U1030,135016,0,medium,family,formal,medium,familiar,informal,f,closed
+U1030,135018,2,medium,family,formal,medium,familiar,informal,f,open
+U1030,135019,0,medium,family,formal,low,familiar,informal,f,closed
+U1030,135088,1,medium,family,formal,low,quiet,informal,f,closed
+U1030,135109,0,medium,family,formal,medium,quiet,informal,f,closed
+U1035,132583,1,medium,friends,no preference,low,familiar,informal,t,closed
+U1035,132773,2,medium,friends,no preference,low,familiar,informal,f,open
+U1035,134986,2,medium,friends,no preference,high,familiar,formal,f,closed
+U1035,134996,2,medium,friends,no preference,medium,familiar,informal,t,closed
+U1035,135000,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1035,135018,1,medium,friends,no preference,medium,familiar,informal,f,open
+U1037,132830,2,low,family,no preference,low,familiar,informal,f,closed
+U1037,132845,0,low,family,no preference,medium,familiar,informal,f,closed
+U1037,132847,1,low,family,no preference,low,familiar,informal,f,open
+U1037,132851,2,low,family,no preference,low,familiar,informal,f,closed
+U1037,132854,1,low,family,no preference,medium,familiar,informal,f,closed
+U1037,132869,1,low,family,no preference,medium,familiar,informal,f,closed
+U1037,135054,2,low,family,no preference,high,familiar,informal,f,closed
+U1037,135070,0,low,family,no preference,medium,familiar,informal,f,closed
+U1037,135071,1,low,family,no preference,medium,familiar,informal,f,closed
+U1037,135082,0,low,family,no preference,medium,familiar,informal,f,closed
+U1037,135108,2,low,family,no preference,low,familiar,informal,f,closed
+U1039,132564,1,medium,friends,no preference,low,familiar,informal,f,closed
+U1039,132626,2,medium,friends,no preference,medium,familiar,informal,t,closed
+U1039,132665,1,medium,friends,no preference,low,familiar,informal,f,closed
+U1041,132768,2,medium,friends,no preference,medium,familiar,casual,t,closed
+U1041,134983,2,medium,friends,no preference,high,familiar,informal,f,closed
+U1041,134992,2,medium,friends,no preference,high,familiar,casual,f,closed
+U1041,135001,1,medium,friends,no preference,medium,familiar,informal,t,closed
+U1041,135021,2,medium,friends,no preference,low,familiar,informal,t,closed
+U1041,135109,1,medium,friends,no preference,medium,quiet,informal,f,closed
+U1042,132768,2,high,family,no preference,medium,familiar,casual,t,closed
+U1042,134986,2,high,family,no preference,high,familiar,formal,f,closed
+U1042,134992,1,high,family,no preference,high,familiar,casual,f,closed
+U1042,134996,2,high,family,no preference,medium,familiar,informal,t,closed
+U1042,135021,1,high,family,no preference,low,familiar,informal,t,closed
+U1044,132583,1,medium,family,informal,low,familiar,informal,t,closed
+U1044,132768,2,medium,family,informal,medium,familiar,casual,t,closed
+U1044,134986,2,medium,family,informal,high,familiar,formal,f,closed
+U1044,134987,0,medium,family,informal,medium,familiar,informal,f,closed
+U1044,135088,2,medium,family,informal,low,quiet,informal,f,closed
+U1046,132572,1,medium,friends,no preference,low,familiar,informal,f,closed
+U1046,132861,1,medium,friends,no preference,medium,familiar,informal,t,closed
+U1046,132921,2,medium,friends,no preference,low,quiet,casual,f,open
+U1046,132951,1,medium,friends,no preference,low,familiar,casual,f,closed
+U1046,135026,1,medium,friends,no preference,high,familiar,informal,f,closed
+U1046,135044,1,medium,friends,no preference,medium,familiar,informal,f,closed
+U1046,135058,2,medium,friends,no preference,medium,familiar,informal,t,closed
+U1046,135065,2,medium,friends,no preference,high,familiar,informal,f,closed
+U1046,135085,1,medium,friends,no preference,medium,familiar,informal,f,closed
+U1048,132723,2,medium,,no preference,medium,familiar,informal,f,closed
+U1048,132755,2,medium,,no preference,medium,familiar,informal,f,closed
+U1048,135026,2,medium,,no preference,high,familiar,informal,f,closed
+U1048,135034,2,medium,,no preference,medium,familiar,informal,f,closed
+U1048,135048,0,medium,,no preference,high,familiar,informal,f,closed
+U1048,135049,1,medium,,no preference,medium,familiar,informal,f,closed
+U1048,135065,2,medium,,no preference,high,familiar,informal,f,closed
+U1053,132754,1,low,family,informal,medium,familiar,informal,f,closed
+U1053,132825,1,low,family,informal,low,familiar,informal,f,open
+U1053,135025,2,low,family,informal,medium,familiar,informal,f,closed
+U1053,135032,2,low,family,informal,medium,familiar,informal,f,closed
+U1053,135038,2,low,family,informal,medium,familiar,informal,f,closed
+U1053,135042,2,low,family,informal,medium,familiar,informal,f,closed
+U1053,135047,2,low,family,informal,high,familiar,informal,f,closed
+U1053,135053,2,low,family,informal,high,familiar,informal,f,closed
+U1053,135060,2,low,family,informal,medium,familiar,informal,f,closed
+U1053,135062,2,low,family,informal,medium,familiar,informal,f,closed
+U1053,135063,2,low,family,informal,medium,familiar,informal,f,closed
+U1053,135076,1,low,family,informal,high,familiar,informal,f,closed
+U1053,135081,2,low,family,informal,medium,familiar,informal,f,closed
+U1054,132856,2,medium,family,formal,low,familiar,informal,f,closed
+U1054,135025,2,medium,family,formal,medium,familiar,informal,f,closed
+U1054,135032,1,medium,family,formal,medium,familiar,informal,f,closed
+U1054,135038,2,medium,family,formal,medium,familiar,informal,f,closed
+U1054,135039,2,medium,family,formal,low,familiar,informal,f,closed
+U1054,135041,2,medium,family,formal,medium,familiar,informal,f,closed
+U1054,135045,2,medium,family,formal,high,familiar,casual,f,closed
+U1054,135051,2,medium,family,formal,low,familiar,informal,f,closed
+U1054,135052,2,medium,family,formal,high,familiar,informal,f,closed
+U1054,135060,2,medium,family,formal,medium,familiar,informal,f,closed
+U1054,135062,2,medium,family,formal,medium,familiar,informal,f,closed
+U1056,132825,2,medium,family,informal,low,familiar,informal,f,open
+U1056,135027,2,medium,family,informal,medium,familiar,informal,f,closed
+U1056,135050,0,medium,family,informal,high,familiar,informal,f,closed
+U1056,135051,2,medium,family,informal,low,familiar,informal,f,closed
+U1056,135052,2,medium,family,informal,high,familiar,informal,f,closed
+U1056,135062,2,medium,family,informal,medium,familiar,informal,f,closed
+U1056,135066,2,medium,family,informal,high,familiar,informal,f,closed
+U1056,135076,2,medium,family,informal,high,familiar,informal,f,closed
+U1056,135081,2,medium,family,informal,medium,familiar,informal,f,closed
+U1056,135085,2,medium,family,informal,medium,familiar,informal,f,closed
+U1058,132872,2,low,family,formal,medium,familiar,informal,f,closed
+U1058,132885,1,low,family,formal,low,familiar,informal,f,closed
+U1058,135043,1,low,family,formal,medium,familiar,informal,f,closed
+U1058,135050,1,low,family,formal,high,familiar,informal,f,closed
+U1058,135053,2,low,family,formal,high,familiar,informal,f,closed
+U1058,135055,2,low,family,formal,high,familiar,informal,f,closed
+U1058,135058,2,low,family,formal,medium,familiar,informal,t,closed
+U1058,135062,2,low,family,formal,medium,familiar,informal,f,closed
+U1058,135066,1,low,family,formal,high,familiar,informal,f,closed
+U1058,135076,2,low,family,formal,high,familiar,informal,f,closed
+U1059,132754,2,medium,friends,formal,medium,familiar,informal,f,closed
+U1059,132825,2,medium,friends,formal,low,familiar,informal,f,open
+U1059,132862,0,medium,friends,formal,high,familiar,casual,f,closed
+U1059,132955,2,medium,friends,formal,low,familiar,informal,t,closed
+U1059,135028,1,medium,friends,formal,medium,familiar,informal,f,closed
+U1059,135030,2,medium,friends,formal,medium,quiet,informal,f,closed
+U1059,135044,2,medium,friends,formal,medium,familiar,informal,f,closed
+U1059,135064,1,medium,friends,formal,high,familiar,informal,f,closed
+U1059,135075,2,medium,friends,formal,medium,familiar,informal,f,closed
+U1059,135085,2,medium,friends,formal,medium,familiar,informal,f,closed
+U1063,132584,2,medium,family,formal,medium,familiar,informal,t,closed
+U1063,132609,1,medium,family,formal,low,quiet,informal,t,closed
+U1063,132660,2,medium,family,formal,low,familiar,informal,f,closed
+U1063,132667,1,medium,family,formal,low,familiar,informal,t,closed
+U1063,135104,1,medium,family,formal,medium,familiar,informal,t,closed
+U1067,132560,1,medium,family,no preference,low,familiar,informal,f,open
+U1067,132584,2,medium,family,no preference,medium,familiar,informal,t,closed
+U1067,132630,1,medium,family,no preference,low,familiar,informal,f,closed
+U1067,132732,1,medium,family,no preference,low,familiar,casual,f,open
+U1067,132733,1,medium,family,no preference,medium,familiar,informal,t,closed
+U1067,135104,0,medium,family,no preference,medium,familiar,informal,t,closed
+U1068,132594,1,low,friends,informal,low,familiar,informal,f,open
+U1068,132630,1,low,friends,informal,low,familiar,informal,f,closed
+U1068,132660,0,low,friends,informal,low,familiar,informal,f,closed
+U1068,132663,1,low,friends,informal,low,familiar,informal,f,closed
+U1068,132732,0,low,friends,informal,low,familiar,casual,f,open
+U1068,132733,1,low,friends,informal,medium,familiar,informal,t,closed
+U1068,132740,0,low,friends,informal,low,familiar,informal,f,open
+U1068,135104,1,low,friends,informal,medium,familiar,informal,t,closed
+U1069,132845,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1069,132846,0,medium,family,no preference,low,familiar,casual,f,open
+U1069,132847,0,medium,family,no preference,low,familiar,informal,f,open
+U1069,132851,1,medium,family,no preference,low,familiar,informal,f,closed
+U1069,132858,0,medium,family,no preference,low,familiar,informal,f,closed
+U1069,135069,0,medium,family,no preference,low,familiar,informal,f,closed
+U1069,135070,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1069,135082,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1069,135108,0,medium,family,no preference,low,familiar,informal,f,closed
+U1072,132773,2,medium,family,no preference,low,familiar,informal,f,open
+U1072,135000,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1072,135016,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1072,135088,0,medium,family,no preference,low,quiet,informal,f,closed
+U1077,132825,2,medium,family,elegant,low,familiar,informal,f,open
+U1077,135027,0,medium,family,elegant,medium,familiar,informal,f,closed
+U1077,135038,2,medium,family,elegant,medium,familiar,informal,f,closed
+U1077,135060,1,medium,family,elegant,medium,familiar,informal,f,closed
+U1077,135085,2,medium,family,elegant,medium,familiar,informal,f,closed
+U1078,132834,0,medium,solitary,informal,low,familiar,casual,f,closed
+U1078,132885,1,medium,solitary,informal,low,familiar,informal,f,closed
+U1078,135041,2,medium,solitary,informal,medium,familiar,informal,f,closed
+U1078,135052,2,medium,solitary,informal,high,familiar,informal,f,closed
+U1078,135060,2,medium,solitary,informal,medium,familiar,informal,f,closed
+U1078,135081,1,medium,solitary,informal,medium,familiar,informal,f,closed
+U1078,135106,2,medium,solitary,informal,medium,familiar,informal,f,open
+U1079,132766,1,medium,family,formal,medium,familiar,informal,f,closed
+U1079,132768,2,medium,family,formal,medium,familiar,casual,t,closed
+U1079,134976,1,medium,family,formal,low,familiar,informal,f,closed
+U1079,134986,2,medium,family,formal,high,familiar,formal,f,closed
+U1080,132564,1,low,friends,formal,low,familiar,informal,f,closed
+U1080,132608,2,low,friends,formal,low,quiet,informal,t,open
+U1080,132660,2,low,friends,formal,low,familiar,informal,f,closed
+U1080,132668,1,low,friends,formal,low,familiar,informal,f,closed
+U1080,132715,1,low,friends,formal,low,quiet,informal,f,open
+U1080,132733,1,low,friends,formal,medium,familiar,informal,t,closed
+U1082,132560,0,medium,friends,informal,low,familiar,informal,f,open
+U1082,132594,0,medium,friends,informal,low,familiar,informal,f,open
+U1082,132608,0,medium,friends,informal,low,quiet,informal,t,open
+U1082,132609,0,medium,friends,informal,low,quiet,informal,t,closed
+U1082,132613,0,medium,friends,informal,medium,familiar,informal,t,closed
+U1082,132630,1,medium,friends,informal,low,familiar,informal,f,closed
+U1082,132663,0,medium,friends,informal,low,familiar,informal,f,closed
+U1082,132732,0,medium,friends,informal,low,familiar,casual,f,open
+U1082,132733,0,medium,friends,informal,medium,familiar,informal,t,closed
+U1083,132572,2,,,,low,familiar,informal,f,closed
+U1083,132723,1,,,,medium,familiar,informal,f,closed
+U1083,132755,2,,,,medium,familiar,informal,f,closed
+U1083,135034,2,,,,medium,familiar,informal,f,closed
+U1083,135044,1,,,,medium,familiar,informal,f,closed
+U1083,135046,2,,,,medium,familiar,informal,f,closed
+U1083,135049,0,,,,medium,familiar,informal,f,closed
+U1083,135072,1,,,,medium,familiar,informal,f,closed
+U1083,135074,2,,,,high,familiar,informal,f,closed
+U1084,132723,1,medium,family,formal,medium,familiar,informal,f,closed
+U1084,132861,2,medium,family,formal,medium,familiar,informal,t,closed
+U1084,132862,2,medium,family,formal,high,familiar,casual,f,closed
+U1084,135026,2,medium,family,formal,high,familiar,informal,f,closed
+U1084,135030,2,medium,family,formal,medium,quiet,informal,f,closed
+U1084,135035,2,medium,family,formal,high,familiar,informal,f,closed
+U1084,135045,2,medium,family,formal,high,familiar,casual,f,closed
+U1084,135058,1,medium,family,formal,medium,familiar,informal,t,closed
+U1084,135072,2,medium,family,formal,medium,familiar,informal,f,closed
+U1084,135085,2,medium,family,formal,medium,familiar,informal,f,closed
+U1086,132921,1,medium,family,no preference,low,quiet,casual,f,open
+U1086,132922,2,medium,family,no preference,medium,familiar,formal,f,closed
+U1086,132937,2,medium,family,no preference,low,quiet,informal,f,closed
+U1086,132951,1,medium,family,no preference,low,familiar,casual,f,closed
+U1086,135041,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1086,135045,2,medium,family,no preference,high,familiar,casual,f,closed
+U1086,135060,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1086,135063,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1086,135085,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1087,132560,1,medium,solitary,no preference,low,familiar,informal,f,open
+U1087,132594,1,medium,solitary,no preference,low,familiar,informal,f,open
+U1087,132660,1,medium,solitary,no preference,low,familiar,informal,f,closed
+U1087,132663,1,medium,solitary,no preference,low,familiar,informal,f,closed
+U1087,132667,2,medium,solitary,no preference,low,familiar,informal,t,closed
+U1087,132732,2,medium,solitary,no preference,low,familiar,casual,f,open
+U1087,132740,1,medium,solitary,no preference,low,familiar,informal,f,open
+U1087,135104,1,medium,solitary,no preference,medium,familiar,informal,t,closed
+U1088,132830,0,medium,family,informal,low,familiar,informal,f,closed
+U1088,135032,2,medium,family,informal,medium,familiar,informal,f,closed
+U1088,135041,2,medium,family,informal,medium,familiar,informal,f,closed
+U1088,135051,2,medium,family,informal,low,familiar,informal,f,closed
+U1088,135054,2,medium,family,informal,high,familiar,informal,f,closed
+U1088,135057,1,medium,family,informal,medium,familiar,informal,f,closed
+U1088,135069,1,medium,family,informal,low,familiar,informal,f,closed
+U1088,135070,2,medium,family,informal,medium,familiar,informal,f,closed
+U1088,135071,0,medium,family,informal,medium,familiar,informal,f,closed
+U1088,135081,1,medium,family,informal,medium,familiar,informal,f,closed
+U1088,135082,2,medium,family,informal,medium,familiar,informal,f,closed
+U1088,135108,2,medium,family,informal,low,familiar,informal,f,closed
+U1090,132572,1,medium,friends,no preference,low,familiar,informal,f,closed
+U1090,132862,2,medium,friends,no preference,high,familiar,casual,f,closed
+U1090,132922,2,medium,friends,no preference,medium,familiar,formal,f,closed
+U1090,132925,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1090,132954,2,medium,friends,no preference,medium,familiar,informal,t,closed
+U1090,135025,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1090,135051,1,medium,friends,no preference,low,familiar,informal,f,closed
+U1090,135052,2,medium,friends,no preference,high,familiar,informal,f,closed
+U1090,135062,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1090,135085,2,medium,friends,no preference,medium,familiar,informal,f,closed
+U1092,132572,1,medium,solitary,formal,low,familiar,informal,f,closed
+U1092,132723,1,medium,solitary,formal,medium,familiar,informal,f,closed
+U1092,135025,2,medium,solitary,formal,medium,familiar,informal,f,closed
+U1092,135046,0,medium,solitary,formal,medium,familiar,informal,f,closed
+U1092,135071,1,medium,solitary,formal,medium,familiar,informal,f,closed
+U1092,135085,0,medium,solitary,formal,medium,familiar,informal,f,closed
+U1103,132584,1,medium,friends,formal,medium,familiar,informal,t,closed
+U1103,132613,2,medium,friends,formal,medium,familiar,informal,t,closed
+U1103,132630,1,medium,friends,formal,low,familiar,informal,f,closed
+U1103,132663,1,medium,friends,formal,low,familiar,informal,f,closed
+U1103,132667,1,medium,friends,formal,low,familiar,informal,t,closed
+U1103,132732,0,medium,friends,formal,low,familiar,casual,f,open
+U1103,132733,2,medium,friends,formal,medium,familiar,informal,t,closed
+U1103,135104,1,medium,friends,formal,medium,familiar,informal,t,closed
+U1109,132825,2,low,solitary,formal,low,familiar,informal,f,open
+U1109,132856,1,low,solitary,formal,low,familiar,informal,f,closed
+U1109,132872,1,low,solitary,formal,medium,familiar,informal,f,closed
+U1109,135028,2,low,solitary,formal,medium,familiar,informal,f,closed
+U1109,135032,2,low,solitary,formal,medium,familiar,informal,f,closed
+U1109,135038,2,low,solitary,formal,medium,familiar,informal,f,closed
+U1109,135042,2,low,solitary,formal,medium,familiar,informal,f,closed
+U1109,135058,2,low,solitary,formal,medium,familiar,informal,t,closed
+U1109,135063,2,low,solitary,formal,medium,familiar,informal,f,closed
+U1109,135085,2,low,solitary,formal,medium,familiar,informal,f,closed
+U1110,132767,2,medium,family,no preference,medium,familiar,casual,f,open
+U1110,134999,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1110,135013,2,medium,family,no preference,low,familiar,informal,f,closed
+U1110,135021,1,medium,family,no preference,low,familiar,informal,t,closed
+U1111,132845,2,medium,friends,formal,medium,familiar,informal,f,closed
+U1111,132847,0,medium,friends,formal,low,familiar,informal,f,open
+U1111,132851,2,medium,friends,formal,low,familiar,informal,f,closed
+U1111,132854,2,medium,friends,formal,medium,familiar,informal,f,closed
+U1111,132858,1,medium,friends,formal,low,familiar,informal,f,closed
+U1111,132869,0,medium,friends,formal,medium,familiar,informal,f,closed
+U1111,132870,0,medium,friends,formal,low,familiar,informal,f,closed
+U1111,132877,1,medium,friends,formal,low,familiar,informal,f,closed
+U1111,135071,2,medium,friends,formal,medium,familiar,informal,f,closed
+U1111,135082,1,medium,friends,formal,medium,familiar,informal,f,closed
+U1111,135108,2,medium,friends,formal,low,familiar,informal,f,closed
+U1113,132854,0,medium,family,formal,medium,familiar,informal,f,closed
+U1113,132856,0,medium,family,formal,low,familiar,informal,f,closed
+U1113,135032,0,medium,family,formal,medium,familiar,informal,f,closed
+U1113,135038,1,medium,family,formal,medium,familiar,informal,f,closed
+U1113,135046,2,medium,family,formal,medium,familiar,informal,f,closed
+U1113,135057,2,medium,family,formal,medium,familiar,informal,f,closed
+U1113,135079,1,medium,family,formal,high,familiar,informal,f,closed
+U1113,135085,1,medium,family,formal,medium,familiar,informal,f,closed
+U1114,132723,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1114,132754,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1114,132755,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1114,132825,0,medium,family,no preference,low,familiar,informal,f,open
+U1114,132834,0,medium,family,no preference,low,familiar,casual,f,closed
+U1114,132872,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1114,132951,0,medium,family,no preference,low,familiar,casual,f,closed
+U1114,135053,0,medium,family,no preference,high,familiar,informal,f,closed
+U1114,135058,0,medium,family,no preference,medium,familiar,informal,t,closed
+U1114,135065,0,medium,family,no preference,high,familiar,informal,f,closed
+U1114,135072,0,medium,family,no preference,medium,familiar,informal,f,closed
+U1115,132830,2,low,friends,elegant,low,familiar,informal,f,closed
+U1115,135054,0,low,friends,elegant,high,familiar,informal,f,closed
+U1115,135057,2,low,friends,elegant,medium,familiar,informal,f,closed
+U1115,135069,1,low,friends,elegant,low,familiar,informal,f,closed
+U1115,135070,1,low,friends,elegant,medium,familiar,informal,f,closed
+U1115,135071,2,low,friends,elegant,medium,familiar,informal,f,closed
+U1115,135082,2,low,friends,elegant,medium,familiar,informal,f,closed
+U1115,135108,1,low,friends,elegant,low,familiar,informal,f,closed
+U1116,132825,2,medium,family,formal,low,familiar,informal,f,open
+U1116,132834,2,medium,family,formal,low,familiar,casual,f,closed
+U1116,135025,2,medium,family,formal,medium,familiar,informal,f,closed
+U1116,135027,0,medium,family,formal,medium,familiar,informal,f,closed
+U1116,135030,1,medium,family,formal,medium,quiet,informal,f,closed
+U1116,135038,2,medium,family,formal,medium,familiar,informal,f,closed
+U1116,135047,2,medium,family,formal,high,familiar,informal,f,closed
+U1116,135052,2,medium,family,formal,high,familiar,informal,f,closed
+U1116,135059,0,medium,family,formal,medium,familiar,informal,f,closed
+U1116,135060,0,medium,family,formal,medium,familiar,informal,f,closed
+U1116,135085,2,medium,family,formal,medium,familiar,informal,f,closed
+U1118,132583,0,medium,friends,informal,low,familiar,informal,t,closed
+U1118,132768,0,medium,friends,informal,medium,familiar,casual,t,closed
+U1118,134983,0,medium,friends,informal,high,familiar,informal,f,closed
+U1118,134987,0,medium,friends,informal,medium,familiar,informal,f,closed
+U1118,134992,0,medium,friends,informal,high,familiar,casual,f,closed
+U1118,135001,0,medium,friends,informal,medium,familiar,informal,t,closed
+U1118,135021,2,medium,friends,informal,low,familiar,informal,t,closed
+U1119,132583,2,medium,family,formal,low,familiar,informal,t,closed
+U1119,132768,2,medium,family,formal,medium,familiar,casual,t,closed
+U1119,134986,2,medium,family,formal,high,familiar,formal,f,closed
+U1119,135001,2,medium,family,formal,medium,familiar,informal,t,closed
+U1119,135021,0,medium,family,formal,low,familiar,informal,t,closed
+U1120,132845,1,low,friends,informal,medium,familiar,informal,f,closed
+U1120,132846,2,low,friends,informal,low,familiar,casual,f,open
+U1120,132847,2,low,friends,informal,low,familiar,informal,f,open
+U1120,135026,1,low,friends,informal,high,familiar,informal,f,closed
+U1120,135032,1,low,friends,informal,medium,familiar,informal,f,closed
+U1120,135038,0,low,friends,informal,medium,familiar,informal,f,closed
+U1120,135045,1,low,friends,informal,high,familiar,casual,f,closed
+U1120,135057,2,low,friends,informal,medium,familiar,informal,f,closed
+U1120,135085,0,low,friends,informal,medium,familiar,informal,f,closed
+U1121,132767,2,medium,family,no preference,medium,familiar,casual,f,open
+U1121,134999,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1121,135019,2,medium,family,no preference,low,familiar,informal,f,closed
+U1121,135021,0,medium,family,no preference,low,familiar,informal,t,closed
+U1122,132754,2,,,,medium,familiar,informal,f,closed
+U1122,132834,2,,,,low,familiar,casual,f,closed
+U1122,132872,2,,,,medium,familiar,informal,f,closed
+U1122,135030,2,,,,medium,quiet,informal,f,closed
+U1122,135038,2,,,,medium,familiar,informal,f,closed
+U1122,135053,2,,,,high,familiar,informal,f,closed
+U1122,135058,2,,,,medium,familiar,informal,t,closed
+U1122,135064,1,,,,high,familiar,informal,f,closed
+U1122,135065,2,,,,high,familiar,informal,f,closed
+U1122,135066,2,,,,high,familiar,informal,f,closed
+U1122,135079,2,,,,high,familiar,informal,f,closed
+U1122,135085,2,,,,medium,familiar,informal,f,closed
+U1123,132584,1,medium,family,informal,medium,familiar,informal,t,closed
+U1123,132594,1,medium,family,informal,low,familiar,informal,f,open
+U1123,132608,1,medium,family,informal,low,quiet,informal,t,open
+U1123,132613,1,medium,family,informal,medium,familiar,informal,t,closed
+U1123,132667,1,medium,family,informal,low,familiar,informal,t,closed
+U1123,132733,1,medium,family,informal,medium,familiar,informal,t,closed
+U1123,132740,1,medium,family,informal,low,familiar,informal,f,open
+U1123,135104,2,medium,family,informal,medium,familiar,informal,t,closed
+U1124,135032,1,low,friends,informal,medium,familiar,informal,f,closed
+U1124,135039,1,low,friends,informal,low,familiar,informal,f,closed
+U1124,135050,0,low,friends,informal,high,familiar,informal,f,closed
+U1124,135054,1,low,friends,informal,high,familiar,informal,f,closed
+U1124,135057,1,low,friends,informal,medium,familiar,informal,f,closed
+U1124,135069,1,low,friends,informal,low,familiar,informal,f,closed
+U1124,135070,1,low,friends,informal,medium,familiar,informal,f,closed
+U1124,135071,1,low,friends,informal,medium,familiar,informal,f,closed
+U1124,135081,1,low,friends,informal,medium,familiar,informal,f,closed
+U1124,135108,1,low,friends,informal,low,familiar,informal,f,closed
+U1125,135032,1,low,friends,formal,medium,familiar,informal,f,closed
+U1125,135038,2,low,friends,formal,medium,familiar,informal,f,closed
+U1125,135042,1,low,friends,formal,medium,familiar,informal,f,closed
+U1125,135043,1,low,friends,formal,medium,familiar,informal,f,closed
+U1125,135050,2,low,friends,formal,high,familiar,informal,f,closed
+U1125,135060,1,low,friends,formal,medium,familiar,informal,f,closed
+U1125,135062,1,low,friends,formal,medium,familiar,informal,f,closed
+U1125,135063,1,low,friends,formal,medium,familiar,informal,f,closed
+U1125,135066,1,low,friends,formal,high,familiar,informal,f,closed
+U1125,135076,1,low,friends,formal,high,familiar,informal,f,closed
+U1125,135081,0,low,friends,formal,medium,familiar,informal,f,closed
+U1126,132830,0,low,friends,formal,low,familiar,informal,f,closed
+U1126,135038,1,low,friends,formal,medium,familiar,informal,f,closed
+U1126,135040,0,low,friends,formal,high,familiar,informal,f,closed
+U1126,135041,2,low,friends,formal,medium,familiar,informal,f,closed
+U1126,135052,2,low,friends,formal,high,familiar,informal,f,closed
+U1126,135054,1,low,friends,formal,high,familiar,informal,f,closed
+U1126,135057,2,low,friends,formal,medium,familiar,informal,f,closed
+U1126,135069,0,low,friends,formal,low,familiar,informal,f,closed
+U1126,135106,2,low,friends,formal,medium,familiar,informal,f,open
+U1126,135108,2,low,friends,formal,low,familiar,informal,f,closed
+U1130,132561,0,,,,low,familiar,informal,f,closed
+U1130,132626,0,,,,medium,familiar,informal,t,closed
+U1130,132654,0,,,,low,familiar,informal,f,closed
+U1130,132706,1,,,,medium,familiar,informal,t,closed
+U1132,132825,2,,solitary,informal,low,familiar,informal,f,open
+U1132,135025,1,,solitary,informal,medium,familiar,informal,f,closed
+U1132,135027,2,,solitary,informal,medium,familiar,informal,f,closed
+U1132,135028,2,,solitary,informal,medium,familiar,informal,f,closed
+U1132,135032,1,,solitary,informal,medium,familiar,informal,f,closed
+U1132,135038,1,,solitary,informal,medium,familiar,informal,f,closed
+U1132,135051,1,,solitary,informal,low,familiar,informal,f,closed
+U1132,135052,2,,solitary,informal,high,familiar,informal,f,closed
+U1132,135062,2,,solitary,informal,medium,familiar,informal,f,closed
+U1132,135085,2,,solitary,informal,medium,familiar,informal,f,closed
+U1133,132766,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1133,132767,0,medium,family,no preference,medium,familiar,casual,f,open
+U1133,134975,1,medium,family,no preference,high,familiar,informal,f,closed
+U1133,134983,1,medium,family,no preference,high,familiar,informal,f,closed
+U1133,134986,2,medium,family,no preference,high,familiar,formal,f,closed
+U1133,134992,1,medium,family,no preference,high,familiar,casual,f,closed
+U1133,135001,2,medium,family,no preference,medium,familiar,informal,t,closed
+U1133,135019,1,medium,family,no preference,low,familiar,informal,f,closed
+U1133,135021,2,medium,family,no preference,low,familiar,informal,t,closed
+U1134,132572,0,medium,family,no preference,low,familiar,informal,f,closed
+U1134,132754,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1134,132825,1,medium,family,no preference,low,familiar,informal,f,open
+U1134,135026,0,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135044,1,medium,family,no preference,medium,familiar,informal,f,closed
+U1134,135046,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1134,135047,1,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135055,2,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135059,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1134,135064,2,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135065,2,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135074,2,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135075,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1134,135079,1,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135080,1,medium,family,no preference,high,familiar,informal,f,closed
+U1134,135085,2,medium,family,no preference,medium,familiar,informal,f,closed
+U1136,132862,2,low,friends,no preference,high,familiar,casual,f,closed
+U1136,132921,2,low,friends,no preference,low,quiet,casual,f,open
+U1136,132958,2,low,friends,no preference,low,quiet,informal,t,closed
+U1136,135028,2,low,friends,no preference,medium,familiar,informal,f,closed
+U1136,135046,2,low,friends,no preference,medium,familiar,informal,f,closed
+U1136,135048,1,low,friends,no preference,high,familiar,informal,f,closed
+U1136,135055,2,low,friends,no preference,high,familiar,informal,f,closed
+U1136,135064,1,low,friends,no preference,high,familiar,informal,f,closed
+U1136,135072,1,low,friends,no preference,medium,familiar,informal,f,closed
+U1136,135074,1,low,friends,no preference,high,familiar,informal,f,closed
+U1138,132921,2,medium,friends,formal,low,quiet,casual,f,open
+U1138,132922,2,medium,friends,formal,medium,familiar,formal,f,closed
+U1138,132925,1,medium,friends,formal,medium,familiar,informal,f,closed

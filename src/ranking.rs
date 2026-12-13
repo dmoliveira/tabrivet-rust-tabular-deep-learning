@@ -295,6 +295,40 @@ pub(crate) struct RankMetrics {
     mrr: f64,
 }
 
+/// Evaluate external scores with the same NDCG@10, MRR@10 and stable tie
+/// handling as [`crate::Predictor::evaluate`]. Supply `(group, relevance,
+/// score)` in ascending group order. Larger scores rank first. Only the
+/// current key and two top-ten lists are retained.
+///
+/// ```
+/// use tabrivet::ranking::evaluate_scores;
+/// let metrics = evaluate_scores([("a", 0, 0.2), ("a", 2, 0.8), ("b", 1, -1.)])?;
+/// assert_eq!(metrics.score(), 0.); // 1 - NDCG@10
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub fn evaluate_scores<G: AsRef<str>>(
+    rows: impl IntoIterator<Item = (G, u8, f32)>,
+) -> Result<Metrics> {
+    let mut metrics = RankMetrics::new()?;
+    let mut previous = String::new();
+    for (group, grade, score) in rows {
+        let key = group.as_ref().trim();
+        ensure!(
+            (1..=256).contains(&key.len()),
+            "expected a group of 1..256 bytes"
+        );
+        ensure!(key >= previous.as_str(), "groups must be sorted");
+        ensure!(grade <= 31, "expected relevance in 0..31");
+        ensure!(score.is_finite(), "expected a finite score");
+        let changed = key != previous;
+        metrics.add(changed, grade.into(), score)?;
+        if changed {
+            key.clone_into(&mut previous);
+        }
+    }
+    metrics.finish()
+}
+
 impl RankMetrics {
     pub fn new() -> Result<Self> {
         Ok(Self {
@@ -358,6 +392,28 @@ impl RankMetrics {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn external_scores_use_query_order_and_reject_invalid_inputs() -> Result<()> {
+        let scores = evaluate_scores([("a", 0, 0.), ("b", 0, 1.), (" b ", 1, 1.), ("c", 2, -2.)])?;
+        let Metrics::Ranking {
+            groups,
+            skipped_zero_gain,
+            ndcg_at_10,
+            mrr_at_10,
+            ..
+        } = scores
+        else {
+            unreachable!()
+        };
+        assert_eq!((groups, skipped_zero_gain, mrr_at_10), (3, 1, 0.75));
+        assert!((ndcg_at_10 - (1. + 3f64.log2().recip()) / 2.).abs() < 1e-12);
+        assert!(evaluate_scores([("b", 1, 0.), ("a", 2, 0.)]).is_err());
+        for bad in [(" ", 1, 0.), ("q", 32, 1.), ("q", 2, f32::NAN)] {
+            assert!(evaluate_scores([bad]).is_err());
+        }
+        Ok(())
+    }
 
     #[test]
     fn hand_worked_groups_ties_and_zero_gain() -> Result<()> {

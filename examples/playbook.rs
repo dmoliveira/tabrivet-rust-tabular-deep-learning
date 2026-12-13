@@ -38,6 +38,7 @@ fn main() -> Result<()> {
         "banknote/classifier.yaml",
         "cars/classifier.yaml",
         "cars/ranking.yaml",
+        "restaurants/ranking.yaml",
         "shelf/recommend.yaml",
     ] {
         let path = Path::new("examples").join(recipe);
@@ -93,6 +94,9 @@ fn main() -> Result<()> {
             }
             "cars/ranking.yaml" => {
                 model.recommend_csv(&input, &run.join("ranked.csv"), 256, "query", "option", 3)?;
+            }
+            "restaurants/ranking.yaml" => {
+                model.recommend_csv(&input, &run.join("ranked.csv"), 256, "diner", "venue", 3)?;
             }
             "shelf/recommend.yaml" => {
                 model.recommend_csv(
