@@ -22,6 +22,40 @@ if (Test-Path $destination) {
         Remove-Item $stage -Recurse -Force
     }
 }
+# In C++20 MSVC treats a line beginning with "module atm_..." as a module
+# declaration. Qualify the existing global type on just five declarations
+# and their definitions. Do not redefine a C++ keyword or change system headers.
+$manifest = Join-Path $PSScriptRoot '..\Cargo.toml'
+$metadata = cargo metadata --manifest-path $manifest --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc
+if ($LASTEXITCODE -ne 0) { throw 'Could not locate the locked dependencies.' }
+$binding = @(($metadata | ConvertFrom-Json).packages | Where-Object {
+    $_.name -eq 'torch-sys' -and $_.version -eq '0.27.0'
+})
+if ($binding.Count -ne 1) { throw 'Review the Windows fix for this torch-sys version.' }
+$source = Split-Path -Parent $binding[0].manifest_path
+$local = Join-Path $root 'torch-sys-0.27.0-msvc'
+$hashes = @{
+    'torch_api.h' = 'b5120b143c396a0ed0c1ca19f3cad1dbe2b605351e2ab5eba2b536e17131bb97'
+    'torch_api.cpp' = '3b416a34ff5a6dda9ec6e88ef8e6e8735228e2501ec3c2a01919d93217eaccea'
+}
+foreach ($name in $hashes.Keys) {
+    $path = Join-Path $source "libtch\$name"
+    if ((Get-FileHash $path -Algorithm SHA256).Hash -ne $hashes[$name]) {
+        throw "Review the Windows fix for the changed $name."
+    }
+}
+New-Item $local -ItemType Directory -Force | Out-Null
+foreach ($item in 'Cargo.toml', 'build.rs', 'src', 'libtch') {
+    Copy-Item -LiteralPath (Join-Path $source $item) -Destination $local -Recurse -Force
+}
+foreach ($name in $hashes.Keys) {
+    $path = Join-Path $local "libtch\$name"
+    $text = [IO.File]::ReadAllText($path)
+    $pattern = '(?m)^module (?=atm_)'
+    if ([regex]::Matches($text, $pattern).Count -ne 5) { throw "Unexpected declarations in $name." }
+    [IO.File]::WriteAllText($path, [regex]::Replace($text, $pattern, '::module '))
+}
+
 $env:LIBTORCH = (Resolve-Path $destination).Path
 $env:Path = "$env:LIBTORCH\lib;$env:Path"
-Write-Output "LibTorch is ready. Use cargo build --release --locked in this shell."
+Write-Output "LibTorch is ready. Use cargo --config scripts/windows.toml build --release --locked in this shell."

@@ -1,7 +1,7 @@
 # Install the native Rust CLI
 
 This alpha builds from source. For training, use a Rust toolchain with
-Cargo, a C++17 compiler and a linker. For a smaller deployment, build the
+Cargo, a C++20 compiler and a linker. For a smaller deployment, build the
 [standalone CPU predictor](#standalone-cpu-prediction). The declared Rust
 minimum is 1.90. We tested 1.90.0 and 1.100.1 on macOS.
 The build pairs [tch 0.27.0](https://crates.io/crates/tch/0.27.0) with
@@ -71,9 +71,9 @@ choosing a build for larger batches.
 
 ## Windows x64
 
-The standalone build passed a cross-target `cargo check` for
-`x86_64-pc-windows-msvc` on Rust 1.90. Actual execution on Windows is
-**pending verification**. Use PowerShell, a Rust
+The standalone build passed its tests on Windows Server 2025 and a
+cross-target `cargo check` for `x86_64-pc-windows-msvc` on Rust 1.90.
+For the full CLI, use PowerShell, a Rust
 MSVC toolchain and the Visual Studio C++ build tools. The installer verifies
 the Windows CPU archive, sets `LIBTORCH` and adds the runtime DLLs to the
 current shell's PATH. Keep the distribution and build in release mode to
@@ -81,10 +81,18 @@ avoid [debug and release ABI mismatches](https://github.com/LaurentMazare/tch-rs
 
 ```powershell
 .\scripts\libtorch.ps1
-cargo build --release --locked
-cargo test --release --locked
+cargo --config scripts/windows.toml build --release --locked
+cargo --config scripts/windows.toml test --release --locked
 .\target\release\tabrivet.exe doctor --device cpu
 ```
+
+The Windows installer prepares a local copy of the locked `torch-sys`
+0.27.0 crate in `.deps/` and checks the two C++ source hashes. MSVC
+interprets lines starting with `module` as C++20 module declarations.
+The installer qualifies the global return type as `::module` in five
+declarations and their definitions. The Cargo registry stays unchanged.
+Use `--config scripts/windows.toml` to select this copy for full builds.
+The standalone predictor needs neither the script nor the override.
 
 ## Select a device
 

@@ -1,0 +1,6 @@
+# Only the Windows LibTorch build uses this source override. The installer
+# prepares a copy of the locked crate without modifying the Cargo registry.
+paths = [".deps/torch-sys-0.27.0-msvc"]
+
+[env]
+CXXFLAGS_x86_64_pc_windows_msvc = "/EHsc /bigobj"

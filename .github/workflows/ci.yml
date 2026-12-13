@@ -39,9 +39,9 @@ jobs:
         shell: pwsh
         run: |
           .\scripts\libtorch.ps1
-          cargo test --locked --release
+          cargo --config scripts/windows.toml test --locked --release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo run --locked --release -- doctor --device cpu
+          cargo --config scripts/windows.toml run --locked --release -- doctor --device cpu
       - name: Build the manual
         if: runner.os == 'Linux'
         run: make verify-bench docs
