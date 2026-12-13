@@ -5,22 +5,20 @@ use crate::{
     data::{Cursor, Inputs, Profile},
     device::Backend,
     metrics::Metrics,
-    model::{self, AdamW},
-    storage,
+    model,
 };
+#[cfg(feature = "torch")]
+use crate::{model::AdamW, storage};
 use anyhow::{Context, Result, ensure};
-use safetensors::{
-    Dtype, SafeTensors,
-    tensor::{self, TensorView},
-};
+#[cfg(feature = "torch")]
+use safetensors::tensor::{self, TensorView};
+use safetensors::{Dtype, SafeTensors};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{
-    collections::HashMap,
-    fs::File,
-    io::{Read, Write},
-    path::Path,
-};
+#[cfg(feature = "torch")]
+use std::{collections::HashMap, io::Write};
+use std::{fs::File, io::Read, path::Path};
+#[cfg(feature = "torch")]
 use tch::{Device, Kind, Tensor};
 
 const VERSION: u32 = 1;
@@ -125,6 +123,7 @@ pub struct Header {
 }
 
 impl Header {
+    #[cfg(feature = "torch")]
     pub(crate) fn new(profile: Profile, progress: Option<Progress>) -> Self {
         Self {
             version: VERSION,
@@ -158,9 +157,9 @@ impl Header {
     }
 }
 
+#[cfg(feature = "torch")]
 pub(crate) struct Loaded {
     pub header: Header,
-    content_sha256: String,
     pub weights: Vec<Tensor>,
     pub optimizer: Option<AdamW>,
     pub best: Option<Vec<Tensor>>,
@@ -189,6 +188,7 @@ fn digest_tensor(hash: &mut Sha256, name: &str, raw: &[u8]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "torch")]
 pub(crate) fn save(
     path: &Path,
     header: &Header,
@@ -250,9 +250,18 @@ pub(crate) fn save(
     storage::atomic(path, true, |file| Ok(file.write_all(&bytes)?))
 }
 
-/// Read through a single bounded buffer. Validate the architecture before creating
-/// backend tensors. A model file can never specify a command, plugin or data path.
-pub(crate) fn load(path: &Path) -> Result<Loaded> {
+/// Verified bytes borrow one bounded buffer. No consumer sees a tensor until
+/// all groups, including any optimizer state, have passed the same checks.
+pub(crate) struct Verified<'a> {
+    pub header: Header,
+    pub content_sha256: String,
+    pub groups: Vec<Vec<&'a [u8]>>,
+}
+
+pub(crate) fn with_verified<T>(
+    path: &Path,
+    read: impl FnOnce(Verified<'_>) -> Result<T>,
+) -> Result<T> {
     let file = File::open(path).with_context(|| format!("cannot open model {}", path.display()))?;
     let stat = file.metadata()?;
     ensure!(
@@ -303,28 +312,50 @@ pub(crate) fn load(path: &Path) -> Result<Loaded> {
     }
     let content_sha256 = hex::encode(hash.finalize());
     ensure!(content_sha256 == *expected, "artifact checksum mismatch");
-    let mut tensors = groups.into_iter().map(|g| {
-        g.into_iter()
-            .zip(&layout)
-            .map(|(buf, (_, shape))| Tensor::f_from_data_size(buf, shape, Kind::Float))
-            .collect::<tch::Result<Vec<_>>>()
-    });
-    let weights = tensors.next().context("missing weights")??;
-    let optimizer = if header.progress.is_some() {
-        Some(AdamW {
-            first: tensors.next().context("missing first moment")??,
-            second: tensors.next().context("missing second moment")??,
-        })
-    } else {
-        None
-    };
-    let best = tensors.next().transpose()?;
-    Ok(Loaded {
+    read(Verified {
         header,
         content_sha256,
-        weights,
-        optimizer,
-        best,
+        groups,
+    })
+}
+
+#[cfg(feature = "torch")]
+impl Verified<'_> {
+    pub fn weights(&self) -> Result<Vec<Tensor>> {
+        make_tensors(&self.header.profile, &self.groups[0])
+    }
+}
+
+#[cfg(feature = "torch")]
+fn make_tensors(profile: &Profile, group: &[&[u8]]) -> Result<Vec<Tensor>> {
+    group
+        .iter()
+        .zip(model::shapes(profile))
+        .map(|(buf, (_, shape))| Ok(Tensor::f_from_data_size(buf, &shape, Kind::Float)?))
+        .collect()
+}
+
+#[cfg(feature = "torch")]
+pub(crate) fn load(path: &Path) -> Result<Loaded> {
+    with_verified(path, |state| {
+        let Verified { header, groups, .. } = state;
+        let mut tensors = groups.iter().map(|g| make_tensors(&header.profile, g));
+        let weights = tensors.next().context("missing weights")??;
+        let optimizer = if header.progress.is_some() {
+            Some(AdamW {
+                first: tensors.next().context("missing first moment")??,
+                second: tensors.next().context("missing second moment")??,
+            })
+        } else {
+            None
+        };
+        let best = tensors.next().transpose()?;
+        Ok(Loaded {
+            header,
+            weights,
+            optimizer,
+            best,
+        })
     })
 }
 
@@ -338,14 +369,15 @@ pub struct Inspection {
 }
 
 pub fn inspect(path: &Path) -> Result<Inspection> {
-    let loaded = load(path)?;
-    Ok(Inspection {
-        header: loaded.header,
-        content_sha256: loaded.content_sha256,
+    with_verified(path, |state| {
+        Ok(Inspection {
+            header: state.header,
+            content_sha256: state.content_sha256,
+        })
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "torch"))]
 mod tests {
     use super::*;
     use crate::{

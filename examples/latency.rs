@@ -21,6 +21,7 @@ fn main() -> Result<()> {
         (100..=100_000).contains(&args.iterations),
         "use 100 to 100000 iterations"
     );
+    #[cfg(feature = "torch")]
     tch::set_num_threads(1);
     let device = args.device.resolve()?;
     let load = Instant::now();

@@ -1,7 +1,10 @@
 //! Discover and probe compute devices. Explicit requests never silently fall back.
-use anyhow::{Result, bail, ensure};
+#[cfg(feature = "torch")]
+use anyhow::ensure;
+use anyhow::{Result, bail};
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "torch")]
 use tch::{Cuda, Device, Kind, Tensor};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
@@ -11,11 +14,24 @@ pub enum Backend {
     Auto,
     Cpu,
     /// PyTorch Metal Performance Shaders on a supported Mac.
+    #[cfg_attr(not(feature = "torch"), value(skip))]
     Mps,
     /// First visible CUDA device.
+    #[cfg_attr(not(feature = "torch"), value(skip))]
     Cuda,
 }
 
+#[cfg(not(feature = "torch"))]
+impl Backend {
+    pub fn resolve(self) -> Result<Self> {
+        match self {
+            Self::Cpu | Self::Auto => Ok(Self::Cpu),
+            _ => bail!("this prediction-only build supports CPU devices only"),
+        }
+    }
+}
+
+#[cfg(feature = "torch")]
 impl Backend {
     pub fn resolve(self) -> Result<Self> {
         match self {
@@ -44,6 +60,7 @@ impl Backend {
 }
 
 /// This is a smoke test of the selected backend, not a hardware certification.
+#[cfg(feature = "torch")]
 pub fn doctor(request: Backend) -> Result<serde_json::Value> {
     let backend = request.resolve()?;
     let device = backend.device()?;

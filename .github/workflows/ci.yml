@@ -26,6 +26,8 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         run: rustup toolchain install 1.100.1 --profile minimal --component clippy --component rustfmt
+      - name: Test CPU inference without LibTorch
+        run: cargo test --locked --no-default-features
       - name: Check and test native Rust
         if: runner.os != 'Windows'
         run: |

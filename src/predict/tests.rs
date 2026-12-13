@@ -29,12 +29,11 @@ fn predictor(
         model: Model { width, blocks },
     };
     let net = Network::new(&profile, 42, Device::Cpu)?;
-    let single = row::RowNetwork::pack(&profile, &net)?;
-    Ok(Predictor {
-        profile,
-        net,
-        single,
-    })
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("fixture.safetensors");
+    let header = artifact::Header::new(profile, None);
+    artifact::save(&path, &header, &net.weights, None, None)?;
+    Predictor::load(&path, Backend::Cpu)
 }
 
 fn close(left: &Prediction, right: &Prediction) {
@@ -89,6 +88,8 @@ fn single_cpu_kernel_matches_csv_transform_and_libtorch() -> Result<()> {
                 csv.append(model.profile(), &raw, 0.)?;
                 let reference = metrics::decode(model.profile(), &model.net.logits(&csv)?);
                 let one = model.predict(&row)?;
+                let packed = model.single.as_ref().unwrap().score(&csv.x, 1)?;
+                assert_eq!(one, metrics::decode(model.profile(), &packed));
                 close(&one, &reference);
                 assert_eq!(model.predict_batch(&[&row])?, [one]);
                 close(&model.predict_batch(&[&row, &row])?[1], &reference);

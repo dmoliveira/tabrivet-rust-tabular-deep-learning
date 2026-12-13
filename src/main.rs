@@ -2,33 +2,38 @@ mod wizard;
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 use serde_json::json;
-use std::{
-    path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+use std::path::PathBuf;
+#[cfg(feature = "torch")]
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
 };
+use tabrivet::{Predictor, artifact, config::Config, data, device::Backend};
+#[cfg(feature = "torch")]
 use tabrivet::{
-    Predictor, artifact,
-    config::Config,
-    data,
-    device::{self, Backend},
+    device,
     train::{self, Options},
 };
 
 #[derive(Parser)]
-#[command(
-    name = "tabrivet",
-    version,
-    about = "Train and apply tabular neural networks in native Rust with LibTorch",
-    long_about = "Train, resume and evaluate neural networks on numeric CSV files.\nResults go to stdout as JSON. Training progress goes to stderr."
+#[command(name = "tabrivet", version)]
+#[cfg_attr(
+    not(feature = "torch"),
+    command(about = "Verify, evaluate and predict with tabular neural networks on CPU")
+)]
+#[cfg_attr(
+    feature = "torch",
+    command(
+        about = "Train and apply tabular neural networks in native Rust with LibTorch",
+        long_about = "Train, resume and evaluate neural networks on numeric CSV files.\nResults go to stdout as JSON. Training progress goes to stderr."
+    )
 )]
 struct Cli {
     #[command(subcommand)]
     command: Command,
 }
 
+#[cfg(feature = "torch")]
 #[derive(Args)]
 struct RunArgs {
     /// Override the configured device.
@@ -42,6 +47,7 @@ struct RunArgs {
     quiet: bool,
 }
 
+#[cfg(feature = "torch")]
 impl RunArgs {
     fn options<'a>(&self, stop: &'a AtomicBool) -> Options<'a> {
         Options {
@@ -70,6 +76,7 @@ enum Command {
     /// Create a TOML template, optionally with guided prompts.
     Init(wizard::Init),
     /// Probe the selected runtime with a forward and backward pass.
+    #[cfg(feature = "torch")]
     Doctor {
         #[arg(long, value_enum, default_value = "auto")]
         device: Backend,
@@ -77,6 +84,7 @@ enum Command {
     /// Validate the TOML config and both CSV files without training.
     Check { config: PathBuf },
     /// Start a new run with a TOML config.
+    #[cfg(feature = "torch")]
     Train {
         config: PathBuf,
         /// New output directory for model, checkpoints and logs.
@@ -89,6 +97,7 @@ enum Command {
         options: RunArgs,
     },
     /// Continue a run using its saved optimizer, data order and counters.
+    #[cfg(feature = "torch")]
     Resume {
         run: PathBuf,
         /// Extend the total epoch limit.
@@ -111,6 +120,7 @@ enum Command {
     Inspect { model: PathBuf },
 }
 
+#[cfg(feature = "torch")]
 fn interrupt_flag() -> Result<Arc<AtomicBool>> {
     let stop = Arc::new(AtomicBool::new(false));
     let signal = Arc::clone(&stop);
@@ -121,8 +131,10 @@ fn interrupt_flag() -> Result<Arc<AtomicBool>> {
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Init(options) => options.write()?,
+        #[cfg(feature = "torch")]
         Command::Doctor { device } => device::doctor(device)?,
         Command::Check { config } => serde_json::to_value(data::inspect(&Config::load(&config)?)?)?,
+        #[cfg(feature = "torch")]
         Command::Train {
             config,
             run,
@@ -137,6 +149,7 @@ fn main() -> Result<()> {
                 options.options(&stop),
             )?)?
         }
+        #[cfg(feature = "torch")]
         Command::Resume {
             run,
             epochs,

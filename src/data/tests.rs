@@ -1,5 +1,5 @@
 use super::*;
-use crate::config::{Data, FORMAT};
+use crate::config::{Data, FORMAT, Training};
 use proptest::prelude::*;
 use std::fs;
 

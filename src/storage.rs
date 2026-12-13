@@ -1,7 +1,7 @@
 //! Local, same-filesystem writes. A reader can see only a complete old or new file.
 use anyhow::{Context, Result, ensure};
 use std::fs::File;
-use std::io::{self, Write};
+use std::io::Write;
 use std::path::Path;
 use tempfile::NamedTempFile;
 
@@ -36,9 +36,10 @@ pub(crate) fn atomic<T>(
     Ok(result)
 }
 
+#[cfg(feature = "torch")]
 pub(crate) fn backup(latest: &Path, previous: &Path) -> Result<()> {
     atomic(previous, true, |file| {
-        io::copy(&mut File::open(latest)?, file)?;
+        std::io::copy(&mut File::open(latest)?, file)?;
         Ok(())
     })
 }

@@ -1,6 +1,5 @@
 //! Reuse one loaded network for in-process or CSV inference.
-mod row;
-#[cfg(test)]
+#[cfg(all(test, feature = "torch"))]
 mod tests;
 
 use crate::{
@@ -9,7 +8,7 @@ use crate::{
     data::{self, Profile},
     device::Backend,
     metrics::{self, Metrics, Prediction},
-    model::Network,
+    model::{Network, row},
     storage,
 };
 use anyhow::{Result, ensure};
@@ -32,23 +31,38 @@ use std::path::Path;
 pub struct Predictor {
     profile: Profile,
     net: Network,
+    #[cfg(feature = "torch")]
     single: Option<row::RowNetwork>,
 }
 
 impl Predictor {
+    #[cfg(feature = "torch")]
     pub fn load(path: &Path, device: Backend) -> Result<Self> {
-        let bundle = artifact::load(path)?;
         let device = device.device()?;
-        let net = Network::load(bundle.weights, device, false)?;
-        let single = if device == tch::Device::Cpu {
-            row::RowNetwork::pack(&bundle.header.profile, &net)?
-        } else {
-            None
-        };
-        Ok(Self {
-            profile: bundle.header.profile,
-            net,
-            single,
+        artifact::with_verified(path, |state| {
+            let net = Network::load(state.weights()?, device, false)?;
+            let single = if device == tch::Device::Cpu {
+                row::RowNetwork::cache(&state)
+            } else {
+                None
+            };
+            Ok(Self {
+                profile: state.header.profile,
+                net,
+                single,
+            })
+        })
+    }
+
+    #[cfg(not(feature = "torch"))]
+    pub fn load(path: &Path, device: Backend) -> Result<Self> {
+        device.resolve()?;
+        artifact::with_verified(path, |state| {
+            let net = Network::pack(&state);
+            Ok(Self {
+                profile: state.header.profile,
+                net,
+            })
         })
     }
 
@@ -60,8 +74,24 @@ impl Predictor {
     /// Small CPU networks use a packed single-row kernel. As with different
     /// batch sizes, float32 reduction order can change the last few digits.
     pub fn predict(&self, values: &[Option<f32>]) -> Result<Prediction> {
-        if let Some(single) = &self.single {
-            return single.predict(self, values);
+        #[cfg(feature = "torch")]
+        let single = self.single.as_ref();
+        #[cfg(not(feature = "torch"))]
+        let single = Network::compact(&self.profile).then_some(&self.net);
+        if let Some(single) = single {
+            let width = self.profile.model.width;
+            let mut encoded = [0.; 2 * row::MAX_FEATURES];
+            let input = &mut encoded[..2 * self.profile.columns.len()];
+            self.encode(values, input, 1)?;
+            let mut raw = [0.; row::MAX_WIDTH];
+            let logits = &mut raw[..self.profile.schema.outputs()];
+            single.forward(
+                input,
+                &mut [0.; row::MAX_WIDTH][..width],
+                &mut [0.; row::MAX_WIDTH][..width],
+                logits,
+            )?;
+            return Ok(metrics::decode(&self.profile, logits));
         }
         let logits = self.score(&[values])?;
         Ok(metrics::decode(&self.profile, &logits))

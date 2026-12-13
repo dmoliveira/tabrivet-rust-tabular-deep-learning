@@ -1,0 +1,218 @@
+//! A small residual MLP. LibTorch supplies the operators and autograd.
+//! Named state lives here so the checkpoint format can outlive a backend.
+use super::shapes;
+use crate::config::{Task, Training};
+use crate::data::{Batch, Profile};
+use anyhow::{Context, Result, ensure};
+use rand::{RngExt, SeedableRng};
+use rand_chacha::ChaCha8Rng;
+use tch::{Device, Kind, Reduction, Tensor};
+
+pub(crate) struct Network {
+    pub weights: Vec<Tensor>,
+    device: Device,
+}
+
+impl Network {
+    pub fn new(profile: &Profile, seed: u64, device: Device) -> Result<Self> {
+        profile.validate()?;
+        // Initialize on the host with a local RNG, independent of LibTorch's global state.
+        let mut rng = ChaCha8Rng::seed_from_u64(seed);
+        let mut weights = vec![];
+        for (_, shape) in shapes(profile) {
+            let value = if shape.len() == 1 {
+                Tensor::f_zeros(&shape, (Kind::Float, Device::Cpu))?
+            } else {
+                let scale = (6.0 / (shape[0] + shape[1]) as f32).sqrt();
+                let values: Vec<_> = (0..shape[0] * shape[1])
+                    .map(|_| rng.random_range(-scale..scale))
+                    .collect();
+                Tensor::f_from_slice(&values)?.f_view(shape.as_slice())?
+            };
+            weights.push(value);
+        }
+        Self::load(weights, device, true)
+    }
+
+    pub fn load(weights: Vec<Tensor>, device: Device, trainable: bool) -> Result<Self> {
+        let weights = weights
+            .into_iter()
+            .map(|t| t.f_to_device(device)?.f_set_requires_grad(trainable))
+            .collect::<tch::Result<_>>()?;
+        Ok(Self { weights, device })
+    }
+
+    pub fn snapshot(&self) -> Result<Vec<Tensor>> {
+        tch::no_grad(|| {
+            self.weights
+                .iter()
+                .map(|t| {
+                    let detached = t.f_detach()?;
+                    Ok(if self.device == Device::Cpu {
+                        detached.f_detach_copy()?
+                    } else {
+                        detached.f_to_device(Device::Cpu)?
+                    })
+                })
+                .collect()
+        })
+    }
+
+    fn forward(&self, values: &[f32], rows: usize) -> Result<Tensor> {
+        let inputs = Tensor::f_from_slice(values)?.f_view([rows as i64, -1])?;
+        let inputs = if self.device == Device::Cpu {
+            inputs
+        } else {
+            inputs.f_to_device(self.device)?
+        };
+        let mut layers = self.weights.as_chunks::<2>().0.iter();
+        let input = layers.next().context("missing input layer")?;
+        let output = layers.next_back().context("missing output layer")?;
+        let mut x = inputs.f_linear(&input[0], Some(&input[1]))?.f_silu()?;
+        for pair in layers {
+            let delta = x.f_linear(&pair[0], Some(&pair[1]))?.f_silu()?;
+            x = x.f_add(&delta)?;
+        }
+        Ok(x.f_linear(&output[0], Some(&output[1]))?)
+    }
+
+    pub fn logits(&self, batch: &Batch) -> Result<Vec<f32>> {
+        self.score(&batch.x, batch.y.len())
+    }
+
+    pub fn score(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
+        tch::no_grad(|| {
+            let tensor = self.forward(values, rows)?;
+            // tch copy_data materializes a contiguous CPU view as needed.
+            let mut values = vec![0.0_f32; tensor.numel()];
+            tensor.f_copy_data(&mut values, tensor.numel())?;
+            ensure!(
+                values.iter().all(|v| v.is_finite()),
+                "non-finite model output, check feature scale and learning rate"
+            );
+            Ok(values)
+        })
+    }
+
+    pub fn backward(&self, profile: &Profile, batch: &Batch) -> Result<f64> {
+        let outputs = self.forward(&batch.x, batch.y.len())?;
+        let loss = match profile.schema.task {
+            Task::Regression => {
+                let labels: Vec<_> = batch
+                    .y
+                    .iter()
+                    .map(|&v| profile.target.normalize(v))
+                    .collect();
+                let y = Tensor::f_from_slice(&labels)?.f_to_device(self.device)?;
+                outputs.f_view([-1])?.f_mse_loss(&y, Reduction::Mean)?
+            }
+            Task::Binary => {
+                let y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
+                outputs
+                    .f_view([-1])?
+                    .f_binary_cross_entropy_with_logits::<&Tensor>(
+                        &y,
+                        None,
+                        None,
+                        Reduction::Mean,
+                    )?
+            }
+            Task::Multiclass => {
+                let y = Tensor::f_from_slice(&batch.y)?
+                    .f_to_kind(Kind::Int64)?
+                    .f_to_device(self.device)?;
+                outputs.f_cross_entropy_loss::<&Tensor>(&y, None, Reduction::Mean, -100, 0.)?
+            }
+        };
+        let value = loss.f_double_value(&[])?;
+        ensure!(
+            value.is_finite(),
+            "non-finite loss, reduce learning_rate or check your data"
+        );
+        loss.f_backward()?;
+        Ok(value)
+    }
+}
+
+/// Explicit first and second moments enable exact continuation at an update boundary.
+/// The defaults match torch.optim.AdamW with betas (0.9, 0.999), epsilon 1e-8.
+pub(crate) struct AdamW {
+    pub first: Vec<Tensor>,
+    pub second: Vec<Tensor>,
+}
+
+impl AdamW {
+    pub fn new(net: &Network) -> Result<Self> {
+        let zeros = || {
+            net.weights
+                .iter()
+                .map(Tensor::f_zeros_like)
+                .collect::<tch::Result<_>>()
+        };
+        Ok(Self {
+            first: zeros()?,
+            second: zeros()?,
+        })
+    }
+
+    pub fn step(&mut self, net: &mut Network, settings: Training, step: u64) -> Result<()> {
+        ensure!(step > 0, "optimizer steps start at one");
+        let lr = settings.learning_rate;
+        let step_size = lr / (1. - 0.9f64.powf(step as f64));
+        let correction = (1. - 0.999f64.powf(step as f64)).sqrt();
+        let decay = 1. - lr * settings.weight_decay;
+        tch::no_grad(|| {
+            for ((w, m), v) in net
+                .weights
+                .iter_mut()
+                .zip(&mut self.first)
+                .zip(&mut self.second)
+            {
+                let g = w.grad();
+                let _ = m.f_lerp_(&g, 0.1)?;
+                let _ = v.f_mul_scalar_(0.999)?;
+                let _ = v.f_add_(&g.f_square()?.f_mul_scalar(0.001)?)?;
+                let denom = v.f_sqrt()?.f_div_scalar(correction)?.f_add_scalar(1e-8)?;
+                let update = m.f_div(&denom)?.f_mul_scalar(step_size)?;
+                let _ = w.f_mul_scalar_(decay)?;
+                let _ = w.f_sub_(&update)?;
+                w.zero_grad();
+            }
+            Ok(())
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adamw_agrees_with_python_torch_reference() -> Result<()> {
+        let w = Tensor::f_from_slice(&[0.25_f32, -0.5, 4.0])?.f_set_requires_grad(true)?;
+        let mut net = Network {
+            weights: vec![w],
+            device: Device::Cpu,
+        };
+        let mut opt = AdamW::new(&net)?;
+        let original = net.snapshot()?;
+        for i in 1..=10 {
+            let x = i as f32;
+            let grad = Tensor::f_from_slice(&[x * 0.2 - 1., 0.5 - x * 0.001, 0.])?;
+            net.weights[0].f_dot(&grad)?.f_backward()?;
+            opt.step(&mut net, Training::default(), i)?;
+        }
+        // Captured with torch.optim.AdamW(foreach=False, lr=.003, weight_decay=.01).
+        for (tensor, reference) in [
+            (&net.weights[0], [0.263591945, -0.529826224, 3.998800755]),
+            (&opt.first[0], [0.176299632, 0.321522683, 0.]),
+            (&opt.second[0], [0.003388038, 0.002434329, 0.]),
+            (&original[0], [0.25, -0.5, 4.]),
+        ] {
+            for (j, want) in reference.iter().enumerate() {
+                assert!((tensor.f_double_value(&[j as i64])? - want).abs() < 1e-6);
+            }
+        }
+        Ok(())
+    }
+}

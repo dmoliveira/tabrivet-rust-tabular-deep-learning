@@ -174,10 +174,12 @@ impl<'a> Rows<'a> {
         })
     }
 
+    #[cfg(any(feature = "torch", test))]
     pub(super) fn position(&self) -> u64 {
         self.decoder.offset
     }
 
+    #[cfg(any(feature = "torch", test))]
     pub(super) fn seek(&mut self, offset: u64, count: u64) -> Result<()> {
         ensure!(
             offset >= self.position()

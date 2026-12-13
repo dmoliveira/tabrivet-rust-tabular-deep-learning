@@ -1,3 +1,5 @@
+#![cfg(feature = "torch")]
+
 //! Exercise the installed interface via fresh processes, including actual crash recovery.
 use anyhow::{Context, Result};
 use serde_json::Value;

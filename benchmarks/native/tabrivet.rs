@@ -79,6 +79,7 @@ fn main() -> Result<()> {
                 .collect::<Vec<_>>()
         })
         .collect();
+    #[cfg(feature = "torch")]
     tch::set_num_threads(1);
     let start = Instant::now();
     let model = Predictor::load(&args.model, Backend::Cpu)?;

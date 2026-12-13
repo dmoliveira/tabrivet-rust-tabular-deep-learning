@@ -7,14 +7,17 @@
 //! with the model, optimizer state, validation history and input hashes.
 //!
 //! ```no_run
-//! use anyhow::{Context, Result};
-//! use std::path::Path;
-//! use tabrivet::{
-//!     Predictor, config::Config, device::Backend,
-//!     train::{self, Options, Status},
-//! };
+//! # #[cfg(not(feature = "torch"))]
+//! # fn main() {}
+//! # #[cfg(feature = "torch")]
+//! fn main() -> anyhow::Result<()> {
+//!     use anyhow::Context;
+//!     use std::path::Path;
+//!     use tabrivet::{
+//!         Predictor, config::Config, device::Backend,
+//!         train::{self, Options, Status},
+//!     };
 //!
-//! fn main() -> Result<()> {
 //!     let config = Config::load(Path::new("examples/iris/multiclass.toml"))?;
 //!     let run = Path::new("runs/flowers");
 //!     let opts = Options { max_steps: Some(7), ..Default::default() };
@@ -34,7 +37,7 @@
 //!
 //! - [`config::Config::load`] resolves CSV paths against the TOML file.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
-//!   [`train::train`] performs this scan automatically.
+//!   With the default `torch` feature, training runs this scan automatically.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //!
@@ -50,5 +53,6 @@ pub mod metrics;
 mod model;
 mod predict;
 mod storage;
+#[cfg(feature = "torch")]
 pub mod train;
 pub use predict::Predictor;
