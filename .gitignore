@@ -1,0 +1,14 @@
+/target/
+/.deps/
+/runs/
+/data/
+/book/
+/proofs/.lake/
+*.safetensors
+*.jsonl
+*.log
+*.tmp
+.DS_Store
+.env
+.env.*
+.venv/
