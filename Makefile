@@ -29,10 +29,13 @@ check: lint test ## Run the local release checks
 clean: ## Remove build outputs while preserving models and data
 	cargo clean
 
-.PHONY: proof test-mps test-cuda
+.PHONY: bootstrap-proof proof test-mps test-cuda
+
+bootstrap-proof: ## Install the optional verified Lean toolchain in .deps/lean
+	sh scripts/lean.sh
 
 proof: ## Check Lean proofs and compare the Rust batch cursor with Lean
-	cargo test --locked --offline --lib lean_cursor_spec_matches_rust -- --ignored
+	PATH="$(CURDIR)/.deps/lean/bin:$$PATH" cargo test --locked --offline --lib lean_cursor_spec_matches_rust -- --ignored
 
 test-mps: ## Test interrupted training on an Apple GPU
 	cargo test --locked --offline --test cli mps_restart -- --ignored
@@ -58,4 +61,4 @@ docs: ## Build the searchable local manual in book/
 	sh scripts/manual.sh
 
 audit: ## Check Cargo.lock against RustSec using cargo-audit
-	cargo audit
+	PATH="$(CURDIR)/.deps/bin:$$PATH" cargo audit

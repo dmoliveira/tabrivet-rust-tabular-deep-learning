@@ -36,8 +36,11 @@ pull requests.
 
 ## What Lean checks
 
-Install [Lean](https://lean-lang.org/install/) with the version from
-`proofs/lean-toolchain`. Run `make proof`. No mathlib download is needed.
+For the optional proof check, install [Lean](https://lean-lang.org/install/)
+with the version from `proofs/lean-toolchain` or run `make bootstrap-proof`
+on Apple Silicon or x86-64 Linux. The latter downloads a verified toolchain
+into `.deps/lean`. It requires zstd and about 4 GB of free space during
+installation. Run `make proof`. No mathlib download is needed.
 `proofs/Batch.lean` states five theorems about natural-number indices.
 
 1. A positive batch advances within a nonempty remainder.
@@ -54,7 +57,8 @@ Do not describe the whole program as formally verified.
 
 ## Dependency and release checks
 
-- Keep the application lockfile. Use `make audit` with cargo-audit installed
+- Keep the application lockfile. Install cargo-audit locally with
+  `cargo install --locked --root .deps cargo-audit`, then run `make audit`
   to check [RustSec](https://rustsec.org/). Audit the native runtime and its
   notices separately. Review third-party workflow changes at pinned commits.
 - Before adding binary downloads, record the official source, architecture
