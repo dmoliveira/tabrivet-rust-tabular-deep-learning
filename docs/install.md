@@ -1,7 +1,8 @@
 # Install the native Rust CLI
 
 This alpha builds from source. Use a Rust toolchain with Cargo, a C++17
-compiler and a linker. The declared Rust minimum is 1.90. We tested 1.100.1.
+compiler and a linker. The declared Rust minimum is 1.90. We tested 1.90.0
+and 1.100.1 on macOS.
 The build pairs [tch 0.27.0](https://crates.io/crates/tch/0.27.0) with
 [LibTorch 2.15.0](https://docs.pytorch.org/cppdocs/installing.html). The
 native runtime is much larger than the CLI. Allow several GB for a source
