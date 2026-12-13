@@ -1,2 +1,6 @@
 [env]
 LIBTORCH = { value = ".deps/libtorch", relative = true }
+# torch-sys 0.27 uses the type alias `module` at the start of declarations.
+# MSVC parses it as a C++20 module directive. Keep the alias local to this
+# checkout's Windows C++ build and enable unwinding for the C API's catch blocks.
+CXXFLAGS_x86_64_pc_windows_msvc = "/EHsc /bigobj /Dmodule=tabrivet_torch_module"
