@@ -10,6 +10,7 @@ import numpy as np
 from latency_stats import aggregate, summarize
 from paired_latency import check_predictions, configuration
 from report import quality_table
+from verify import verify_processes
 
 
 def record(name, seed, duration):
@@ -76,6 +77,21 @@ class Measurements(unittest.TestCase):
         ]
         self.assertIn("data-label='TabRivet'>0.3000", quality_table(pairs))
         self.assertIn("data-label='XGBoost'>1.3000", quality_table(pairs))
+
+    def test_detects_a_missing_trial_even_if_both_models_are_absent(self):
+        models = ["TabRivet", "XGBoost"]
+        meta = {
+            "workers_sha256": dict.fromkeys(models), "trials": 1, "batches": [[1, 1000]],
+            "pairs": [{"task": "binary", "seed": 7, "classes": 2, "TabRivet": 1, "XGBoost": 1}],
+            "split": "validation", "warmup": 50,
+        }
+        rows = [{**record(m, 7, 100), "selected_round_or_epoch": 1, "max_abs_error": 0,
+                 "wall_ns": 100000} for m in models]
+        self.assertEqual(len(verify_processes(meta, rows)), 2)
+        with self.assertRaises(ValueError):
+            verify_processes({**meta, "trials": 2}, rows)
+        with self.assertRaises(ValueError):
+            verify_processes(meta, [{**rows[0], "p50_us": 1e6}, rows[1]])
 
     def test_regression_tolerance_and_nonfinite(self):
         expected = np.array([[123.4]])

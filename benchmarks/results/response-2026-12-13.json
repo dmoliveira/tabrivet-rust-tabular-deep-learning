@@ -1,0 +1,306 @@
+{
+  "platform": "macOS-26.4.1-arm64-arm-64bit",
+  "architecture": "arm64",
+  "os": "macOS 26.4.1",
+  "cpu": "Apple M5 Pro",
+  "clock_resolution_ns": 41.66666666666667,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "threads": 1,
+  "xgboost": "3.4.1",
+  "warmup": 50,
+  "trials": 3,
+  "batches": [
+    [
+      1,
+      20000
+    ],
+    [
+      32,
+      5000
+    ],
+    [
+      512,
+      2000
+    ]
+  ],
+  "split": "validation",
+  "workers_sha256": {
+    "TabRivet": "cd47a691b1cac66195f7af313ef217840404ad7c7d198757e7df274f7a89b5cc",
+    "XGBoost": "e81e48a04f02f9c606b0f34b16ae78837e90e4a76076d1b37b054b172af67911",
+    "Standalone": "a67a397303270001a4f12a1c525fe9cc664026d472ce2c46f6030791e394a598",
+    "Previous": "541f35d20a8c35963258935121ebfe3e7bc9eeea7caeddb3b7e5383f46ad6759"
+  },
+  "pairs": [
+    {
+      "task": "binary",
+      "seed": 7,
+      "rows": 30,
+      "features": 4,
+      "classes": 2,
+      "TabRivet": 19,
+      "XGBoost": 89,
+      "quality": {
+        "TabRivet": {
+          "log_loss": 0.09924053177075745,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9633699633699633
+        },
+        "XGBoost": {
+          "log_loss": 0.10294548713997585,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9633699633699633
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "ffbba5e11212ecd66293eeb14a62e30b8202e793c70e15ea6a0bb188c6904a2d",
+        "XGBoost.npy": "a137ed28d56048206b8d78657a9d822920db9c7240f1a632656566a8622e7b9e",
+        "best.safetensors": "7863f5682e673278af40d2aeec0464ab95ed74df2e921e73684d2176604ae231",
+        "input.f32": "c78e0745f8f1afe14904c6ee843229a34b99ae7772b8664b1409471a448106a3",
+        "trees.ubj": "0aba4aafc8e54c82d9cacd183c6a1a283d6cadb22dd6aedca1038c336d0b62d9"
+      }
+    },
+    {
+      "task": "binary",
+      "seed": 41,
+      "rows": 30,
+      "features": 4,
+      "classes": 2,
+      "TabRivet": 15,
+      "XGBoost": 89,
+      "quality": {
+        "TabRivet": {
+          "log_loss": 0.11224938806681882,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9633699633699633
+        },
+        "XGBoost": {
+          "log_loss": 0.10294548713997585,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9633699633699633
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "a73354a847cde01c844bdab4961c86f87b16182e0a75cb8f928572215e0c2295",
+        "XGBoost.npy": "a137ed28d56048206b8d78657a9d822920db9c7240f1a632656566a8622e7b9e",
+        "best.safetensors": "1c079a19f85a04ef00b0f14b3f812f29cc3f8b4836371a22e3d37207175ac7d8",
+        "input.f32": "c78e0745f8f1afe14904c6ee843229a34b99ae7772b8664b1409471a448106a3",
+        "trees.ubj": "0aba4aafc8e54c82d9cacd183c6a1a283d6cadb22dd6aedca1038c336d0b62d9"
+      }
+    },
+    {
+      "task": "binary",
+      "seed": 42,
+      "rows": 30,
+      "features": 4,
+      "classes": 2,
+      "TabRivet": 14,
+      "XGBoost": 89,
+      "quality": {
+        "TabRivet": {
+          "log_loss": 0.09978681364618532,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9633699633699633
+        },
+        "XGBoost": {
+          "log_loss": 0.10294548713997585,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9633699633699633
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "3004d1784480c7e82fa526df4989a75e5bc385dfb9a0fcd6796efb7a991a23aa",
+        "XGBoost.npy": "a137ed28d56048206b8d78657a9d822920db9c7240f1a632656566a8622e7b9e",
+        "best.safetensors": "ebc835a2b1cbd87f3d8669319b9ee33ab7d5cb97828b8250adf7ef6d6afaaec5",
+        "input.f32": "c78e0745f8f1afe14904c6ee843229a34b99ae7772b8664b1409471a448106a3",
+        "trees.ubj": "0aba4aafc8e54c82d9cacd183c6a1a283d6cadb22dd6aedca1038c336d0b62d9"
+      }
+    },
+    {
+      "task": "multiclass",
+      "seed": 7,
+      "rows": 30,
+      "features": 4,
+      "classes": 3,
+      "TabRivet": 19,
+      "XGBoost": 87,
+      "quality": {
+        "TabRivet": {
+          "log_loss": 0.09650608197059836,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9665831244778612
+        },
+        "XGBoost": {
+          "log_loss": 0.1329654134026282,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9665831244778612
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "fd708a2a8aad16d449573480df3186f1888cbe1374d3a0172711d1f11270e2ac",
+        "XGBoost.npy": "2ea3b89184345bb378c14be58cbf1730873568579555b16570fcc33aafc967bd",
+        "best.safetensors": "1396a7df206294f54c32c0fd3529cc00c5ab36019aac1f7dd4eefc335cb6235c",
+        "input.f32": "c78e0745f8f1afe14904c6ee843229a34b99ae7772b8664b1409471a448106a3",
+        "trees.ubj": "d92535af4d6841ccd6781d519f1924e05f43e69afae4a6fe34307b99568978a0"
+      }
+    },
+    {
+      "task": "multiclass",
+      "seed": 41,
+      "rows": 30,
+      "features": 4,
+      "classes": 3,
+      "TabRivet": 20,
+      "XGBoost": 87,
+      "quality": {
+        "TabRivet": {
+          "log_loss": 0.10476319258246858,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9665831244778612
+        },
+        "XGBoost": {
+          "log_loss": 0.1329654134026282,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9665831244778612
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "adbbb7855f75ab992c395c06e0d0564c0a0fd36675f888b11c9b9bf827cbad82",
+        "XGBoost.npy": "2ea3b89184345bb378c14be58cbf1730873568579555b16570fcc33aafc967bd",
+        "best.safetensors": "2ed4873087ed66cae21a7bdc908c9764b9122eec3b6532b2107ef8ad5de0cfbf",
+        "input.f32": "c78e0745f8f1afe14904c6ee843229a34b99ae7772b8664b1409471a448106a3",
+        "trees.ubj": "d92535af4d6841ccd6781d519f1924e05f43e69afae4a6fe34307b99568978a0"
+      }
+    },
+    {
+      "task": "multiclass",
+      "seed": 42,
+      "rows": 30,
+      "features": 4,
+      "classes": 3,
+      "TabRivet": 21,
+      "XGBoost": 87,
+      "quality": {
+        "TabRivet": {
+          "log_loss": 0.10075709027033053,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9665831244778612
+        },
+        "XGBoost": {
+          "log_loss": 0.1329654134026282,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9665831244778612
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "6cf96e25d02f5be229606007d2a2dbe3527b53097f97489e5378010574e4411e",
+        "XGBoost.npy": "2ea3b89184345bb378c14be58cbf1730873568579555b16570fcc33aafc967bd",
+        "best.safetensors": "45f1db1d2eae083a1075e00333e3b459a61eff6b93c9b734712ab54cdfca9485",
+        "input.f32": "c78e0745f8f1afe14904c6ee843229a34b99ae7772b8664b1409471a448106a3",
+        "trees.ubj": "d92535af4d6841ccd6781d519f1924e05f43e69afae4a6fe34307b99568978a0"
+      }
+    },
+    {
+      "task": "regression",
+      "seed": 7,
+      "rows": 2208,
+      "features": 61,
+      "classes": 0,
+      "TabRivet": 21,
+      "XGBoost": 1299,
+      "quality": {
+        "XGBoost": {
+          "rmse": 74.1290478218829,
+          "mae": 50.74895555985606
+        },
+        "LightGBM": {
+          "rmse": 79.72041860529762,
+          "mae": 58.027324461055706
+        },
+        "CatBoost": {
+          "rmse": 67.57776945693912,
+          "mae": 46.50869633662979
+        },
+        "TabRivet": {
+          "rmse": 61.28798614942421,
+          "mae": 42.20361890143217
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "71113995adcdf2f9bea75ee43cd65a07031ef3636c5a4968a0cef7b7256fc168",
+        "XGBoost.npy": "0acc7ec2369785b25253518b306324176c8b51d29d4d17ae2e9068f0a26572a9",
+        "best.safetensors": "2c549b298a6bac6185444ee12eb2df375d72b921e87b79365b607d57935b783c",
+        "input.f32": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+        "trees.ubj": "c8c5bafada5a798a0fb54fc2acd49ad025aa0c2931b645054dbaf866abe3442f"
+      }
+    },
+    {
+      "task": "regression",
+      "seed": 41,
+      "rows": 2208,
+      "features": 61,
+      "classes": 0,
+      "TabRivet": 26,
+      "XGBoost": 1299,
+      "quality": {
+        "XGBoost": {
+          "rmse": 74.1290478218829,
+          "mae": 50.74895555985606
+        },
+        "LightGBM": {
+          "rmse": 79.72041860529762,
+          "mae": 58.027324461055706
+        },
+        "CatBoost": {
+          "rmse": 67.88787778929205,
+          "mae": 46.77427261545427
+        },
+        "TabRivet": {
+          "rmse": 61.921309789014686,
+          "mae": 40.228999095964255
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "ef21e1398f810c2f24f26c0a11f869c74d6ee02c2af1b2e93a044d3c503c34fa",
+        "XGBoost.npy": "0acc7ec2369785b25253518b306324176c8b51d29d4d17ae2e9068f0a26572a9",
+        "best.safetensors": "472aa78890f74ed4e6d7fc561fc8b254199233879e1fe4b040d96b9f5a3a422b",
+        "input.f32": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+        "trees.ubj": "c8c5bafada5a798a0fb54fc2acd49ad025aa0c2931b645054dbaf866abe3442f"
+      }
+    },
+    {
+      "task": "regression",
+      "seed": 2026,
+      "rows": 2208,
+      "features": 61,
+      "classes": 0,
+      "TabRivet": 13,
+      "XGBoost": 1299,
+      "quality": {
+        "XGBoost": {
+          "rmse": 74.1290478218829,
+          "mae": 50.74895555985606
+        },
+        "LightGBM": {
+          "rmse": 79.72041860529762,
+          "mae": 58.027324461055706
+        },
+        "CatBoost": {
+          "rmse": 68.48605704487154,
+          "mae": 47.41656101982256
+        },
+        "TabRivet": {
+          "rmse": 59.32407576878956,
+          "mae": 39.05787967060344
+        }
+      },
+      "sha256": {
+        "TabRivet.npy": "1e122136b87198ab8a3bd22e4e309bc7a13bb35b61647438cfa24a0dae695ee9",
+        "XGBoost.npy": "0acc7ec2369785b25253518b306324176c8b51d29d4d17ae2e9068f0a26572a9",
+        "best.safetensors": "4ae010a7a3a9481907e3f7537d33dd704922d1dc2f52e99f8dd577e0de8b5010",
+        "input.f32": "ade6976dde6798f7873a62343b979924840b70df9f837a3f3930dff73366bc5b",
+        "trees.ubj": "c8c5bafada5a798a0fb54fc2acd49ad025aa0c2931b645054dbaf866abe3442f"
+      }
+    }
+  ]
+}

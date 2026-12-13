@@ -51,7 +51,7 @@ test-mps: ## Test interrupted training on an Apple GPU
 test-cuda: ## Test interrupted training on an NVIDIA GPU
 	cargo test --locked --offline --test cli cuda_restart -- --ignored
 
-.PHONY: demo bike replay compare compare-quick compare-quality test-bench response
+.PHONY: demo bike replay compare compare-quick compare-quality test-bench response verify-bench
 
 demo: build ## Train on the included Iris data and score the held-out rows
 	@mkdir -p runs
@@ -73,6 +73,9 @@ response: release
 
 test-bench: ## Test benchmark statistics and prediction checks (uv)
 	uv run --python 3.12 benchmarks/test_latency.py
+
+verify-bench: ## Recompute the latest benchmark summary from process records
+	python3 benchmarks/verify.py
 
 compare-quick: bike response test-bench ## Compare quality and single-row CPU latency with XGBoost trees
 	uv run --python 3.12 benchmarks/paired_latency.py --standalone

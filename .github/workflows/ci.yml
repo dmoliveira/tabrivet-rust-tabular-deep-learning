@@ -44,7 +44,7 @@ jobs:
           cargo run --locked --release -- doctor --device cpu
       - name: Build the manual
         if: runner.os == 'Linux'
-        run: make docs
+        run: make verify-bench docs
       - name: Check the Lean model and Rust cursor
         if: runner.os == 'Linux'
         run: |
