@@ -1,0 +1,59 @@
+use anyhow::{Result, bail, ensure};
+use clap::ValueEnum;
+use serde::{Deserialize, Serialize};
+use tch::{Cuda, Device, Kind, Tensor};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Backend {
+    Auto,
+    Cpu,
+    Mps,
+    Cuda,
+}
+
+impl Backend {
+    pub fn resolve(self) -> Result<Self> {
+        match self {
+            Self::Cpu => Ok(Self::Cpu),
+            Self::Auto if Cuda::is_available() => Ok(Self::Cuda),
+            Self::Auto if tch::utils::has_mps() => Ok(Self::Mps),
+            Self::Auto => Ok(Self::Cpu),
+            Self::Cuda if !Cuda::is_available() => {
+                bail!("CUDA unavailable. Use cpu or install a matching CUDA LibTorch build.")
+            }
+            Self::Mps if !tch::utils::has_mps() => {
+                bail!("MPS unavailable. Use cpu or a supported Apple Silicon runtime.")
+            }
+            backend => Ok(backend),
+        }
+    }
+
+    pub(crate) fn device(self) -> Result<Device> {
+        Ok(match self.resolve()? {
+            Self::Cpu => Device::Cpu,
+            Self::Mps => Device::Mps,
+            Self::Cuda => Device::Cuda(0),
+            Self::Auto => unreachable!("auto resolves to a concrete device"),
+        })
+    }
+}
+
+/// This is a smoke test of the selected backend, not a hardware certification.
+pub fn doctor(request: Backend) -> Result<serde_json::Value> {
+    let backend = request.resolve()?;
+    let device = backend.device()?;
+    let x = Tensor::f_ones([2, 2], (Kind::Float, device))?.f_set_requires_grad(true)?;
+    let y = x.f_matmul(&x)?.f_sum(Kind::Float)?;
+    y.f_backward()?;
+    ensure!(
+        y.f_double_value(&[])? == 8. && x.grad().f_double_value(&[0, 0])? == 4.,
+        "matrix or gradient self-check failed"
+    );
+    Ok(serde_json::json!({
+        "tabrivet": env!("CARGO_PKG_VERSION"), "libtorch_target": "2.15.0",
+        "os": std::env::consts::OS, "arch": std::env::consts::ARCH,
+        "selected": backend, "cpu": true, "cuda": Cuda::is_available(),
+        "mps": tch::utils::has_mps(), "gradient_check": "passed"
+    }))
+}

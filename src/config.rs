@@ -1,0 +1,281 @@
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::device::Backend;
+
+pub const FORMAT: u32 = 1;
+pub const MAX_FEATURES: usize = 1024;
+const MAX_PARAMETERS: usize = 2_000_000;
+const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Task {
+    Regression,
+    Binary,
+    Multiclass,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Schema {
+    pub task: Task,
+    pub target: String,
+    pub features: Vec<String>,
+    /// Required only for contiguous, zero-based multiclass targets.
+    pub classes: Option<usize>,
+}
+
+impl Schema {
+    pub fn outputs(&self) -> usize {
+        self.classes.unwrap_or(1)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        match self.task {
+            Task::Multiclass => ensure!(
+                matches!(self.classes, Some(3..=256)),
+                "multiclass requires classes between 3 and 256"
+            ),
+            _ => ensure!(
+                self.classes.is_none(),
+                "classes is only valid for multiclass"
+            ),
+        }
+        ensure!(
+            (1..=MAX_FEATURES).contains(&self.features.len()),
+            "provide 1 to {MAX_FEATURES} feature names"
+        );
+        let mut seen = HashSet::new();
+        for name in std::iter::once(&self.target).chain(&self.features) {
+            ensure!(
+                !name.is_empty()
+                    && name.len() <= 256
+                    && name.trim() == name
+                    && !name.contains(char::is_control),
+                "column names must be nonempty, trimmed and at most 256 bytes"
+            );
+            ensure!(
+                seen.insert(name),
+                "duplicate feature or target leakage: {name}"
+            );
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Data {
+    pub train: PathBuf,
+    pub validation: PathBuf,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Model {
+    pub width: usize,
+    pub blocks: usize,
+}
+
+impl Default for Model {
+    fn default() -> Self {
+        Self {
+            width: 32,
+            blocks: 1,
+        }
+    }
+}
+
+impl Model {
+    pub fn validate(&self, schema: &Schema) -> Result<()> {
+        schema.validate()?;
+        let w = self.width;
+        ensure!(
+            (1..=1024).contains(&w) && self.blocks <= 8,
+            "model width must be 1..1024 and blocks 0..8"
+        );
+        // Each numeric column has a value channel and a missingness indicator.
+        let params = (2 * schema.features.len() + 1) * w
+            + self.blocks * (w + 1) * w
+            + (w + 1) * schema.outputs();
+        ensure!(
+            params <= MAX_PARAMETERS,
+            "model exceeds the {MAX_PARAMETERS} parameter limit, reduce width or blocks"
+        );
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Training {
+    pub epochs: u32,
+    pub batch_size: usize,
+    pub shuffle_batches: usize,
+    pub learning_rate: f64,
+    pub weight_decay: f64,
+    pub seed: u64,
+    pub patience: u32,
+    pub checkpoint_steps: u64,
+    pub device: Backend,
+    pub threads: usize,
+}
+
+impl Default for Training {
+    fn default() -> Self {
+        Self {
+            epochs: 30,
+            batch_size: 64,
+            shuffle_batches: 16,
+            learning_rate: 0.003,
+            weight_decay: 0.01,
+            seed: 42,
+            patience: 5,
+            checkpoint_steps: 1000,
+            device: Backend::Cpu,
+            threads: 1,
+        }
+    }
+}
+
+impl Training {
+    pub fn validate(&self, schema: &Schema, model: Model) -> Result<()> {
+        model.validate(schema)?;
+        ensure!(
+            (1..=1_000_000).contains(&self.epochs),
+            "epochs must be 1..1000000"
+        );
+        ensure!(
+            (1..=65_536).contains(&self.batch_size),
+            "batch_size must be 1..65536"
+        );
+        ensure!(
+            (1..=1024).contains(&self.shuffle_batches),
+            "shuffle_batches must be 1..1024"
+        );
+        ensure!((1..=256).contains(&self.threads), "threads must be 1..256");
+        ensure!(
+            self.learning_rate > 0. && self.learning_rate <= 1.,
+            "learning_rate must be in (0, 1]"
+        );
+        ensure!(
+            (0.0..=1.0).contains(&self.weight_decay),
+            "weight_decay must be in [0, 1]"
+        );
+        let bytes = self.batch_size as u64
+            * self.shuffle_batches as u64
+            * (2 * schema.features.len() as u64 + 3)
+            * 4;
+        ensure!(
+            bytes <= MAX_BATCH_BYTES as u64,
+            "shuffle buffer exceeds 64 MiB, reduce batch_size or shuffle_batches"
+        );
+        let activations = self.batch_size * (model.width * (model.blocks + 1) + schema.outputs());
+        ensure!(
+            activations <= MAX_BATCH_BYTES / 4,
+            "reduce batch_size or model size to fit activation limits"
+        );
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    pub version: u32,
+    pub data: Data,
+    pub schema: Schema,
+    #[serde(default)]
+    pub model: Model,
+    #[serde(default)]
+    pub training: Training,
+}
+
+impl Config {
+    pub fn load(path: &Path) -> Result<Self> {
+        let path = path
+            .canonicalize()
+            .with_context(|| format!("cannot open config {}", path.display()))?;
+        ensure!(
+            fs::metadata(&path)?.len() <= 1024 * 1024,
+            "config exceeds 1 MiB"
+        );
+        let mut config: Self = toml::from_str(&fs::read_to_string(&path)?)
+            .with_context(|| format!("invalid TOML in {}", path.display()))?;
+        config.validate()?;
+        let base = path.parent().context("expected a config file")?;
+        for input in [&mut config.data.train, &mut config.data.validation] {
+            *input = base
+                .join(&*input)
+                .canonicalize()
+                .with_context(|| format!("cannot locate {}", input.display()))?;
+            ensure!(
+                input.is_file(),
+                "{} must be a regular file",
+                input.display()
+            );
+        }
+        config.validate()?;
+        Ok(config)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        ensure!(
+            self.version == FORMAT,
+            "unsupported config version {}, expected {FORMAT}",
+            self.version
+        );
+        ensure!(
+            self.data.train != self.data.validation,
+            "training and validation require different files"
+        );
+        self.training.validate(&self.schema, self.model)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = r#"
+version = 1
+[data]
+train = "a.csv"
+validation = "b.csv"
+[schema]
+task = "binary"
+target = "y"
+features = ["x"]
+"#;
+
+    #[test]
+    fn rejects_unknown_keys_and_leakage() {
+        assert!(toml::from_str::<Config>(&format!("{SAMPLE}targte = 'bad'")).is_err());
+        let mut config: Config = toml::from_str(SAMPLE).unwrap();
+        assert!(config.validate().is_ok());
+        config.schema.features.push("y".into());
+        assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_training_budgets() {
+        let mut config: Config = toml::from_str(SAMPLE).unwrap();
+        config.training.batch_size = usize::MAX;
+        assert!(config.validate().is_err());
+        config.training = Training {
+            learning_rate: f64::NAN,
+            ..Training::default()
+        };
+        assert!(config.validate().is_err());
+        config.training = Training {
+            batch_size: 65536,
+            shuffle_batches: 1024,
+            ..Training::default()
+        };
+        assert!(config.validate().is_err());
+    }
+}
