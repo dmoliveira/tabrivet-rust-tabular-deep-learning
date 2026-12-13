@@ -348,9 +348,7 @@ pub fn train(
     resolved.data.train = resolved.data.train.canonicalize()?;
     resolved.data.validation = resolved.data.validation.canonicalize()?;
     let mut run = Run::open(path, true)?;
-    storage::atomic(&path.join("config.toml"), false, |file| {
-        Ok(file.write_all(toml::to_string_pretty(&resolved)?.as_bytes())?)
-    })?;
+    resolved.write_new(&path.join("config.toml"))?;
     run.checkpoint(&state)?;
     run.log(json!({"event":"start","device":device,"warm_start":from.is_some(),"seed":config.training.seed,"inputs":state.p.inputs}))?;
     state.run(config, &mut run, &opts, false)

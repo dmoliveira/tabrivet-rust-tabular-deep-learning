@@ -1,3 +1,4 @@
+mod wizard;
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 use serde_json::json;
@@ -66,6 +67,8 @@ struct Scoring {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Create a TOML template, optionally with guided prompts.
+    Init(wizard::Init),
     /// Probe the selected runtime with a forward and backward pass.
     Doctor {
         #[arg(long, value_enum, default_value = "auto")]
@@ -117,6 +120,7 @@ fn interrupt_flag() -> Result<Arc<AtomicBool>> {
 
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
+        Command::Init(options) => options.write()?,
         Command::Doctor { device } => device::doctor(device)?,
         Command::Check { config } => serde_json::to_value(data::inspect(&Config::load(&config)?)?)?,
         Command::Train {

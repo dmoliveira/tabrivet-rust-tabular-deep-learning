@@ -333,3 +333,34 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
     }
     Ok(())
 }
+
+#[test]
+fn guided_init_produces_an_editable_and_checked_template() -> Result<()> {
+    use std::{io::Write, process::Stdio};
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+        .current_dir(p)
+        .args(["init", "custom.toml", "--interactive"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"regression\ntables/train.csv\ntables/val.csv\ny\nx, x2\n")?;
+    let o = child.wait_with_output()?;
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let check = run(p, &["check", "custom.toml"])?;
+    assert_eq!(check["inputs"]["train"]["rows"], 40);
+    reject(p, &["init", "custom.toml"], "exists")?;
+    run(
+        p,
+        &["init", "new.toml", "--task", "multiclass", "--classes", "5"],
+    )?;
+    assert!(fs::read_to_string(p.join("new.toml"))?.contains("classes = 5"));
+    Ok(())
+}

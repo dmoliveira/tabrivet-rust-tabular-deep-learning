@@ -11,7 +11,7 @@ pub const MAX_FEATURES: usize = 1024;
 const MAX_PARAMETERS: usize = 2_000_000;
 const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum Task {
     Regression,
@@ -196,6 +196,14 @@ pub struct Config {
 }
 
 impl Config {
+    /// Save an editable template without overwriting any existing file.
+    pub fn write_new(&self, path: &Path) -> Result<()> {
+        use std::io::Write;
+        self.validate()?;
+        let content = toml::to_string_pretty(self)?;
+        crate::storage::atomic(path, false, |f| Ok(f.write_all(content.as_bytes())?))
+    }
+
     pub fn load(path: &Path) -> Result<Self> {
         let path = path
             .canonicalize()
