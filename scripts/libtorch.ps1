@@ -26,7 +26,7 @@ if (Test-Path $destination) {
 # declaration. Qualify the existing global type on just five declarations
 # and their definitions. Do not redefine a C++ keyword or change system headers.
 $manifest = Join-Path $PSScriptRoot '..\Cargo.toml'
-$metadata = cargo metadata --manifest-path $manifest --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc
+$metadata = cargo metadata --manifest-path $manifest --locked --features torch --format-version 1 --filter-platform x86_64-pc-windows-msvc
 if ($LASTEXITCODE -ne 0) { throw 'Could not locate the locked dependencies.' }
 $binding = @(($metadata | ConvertFrom-Json).packages | Where-Object {
     $_.name -eq 'torch-sys' -and $_.version -eq '0.27.0'
@@ -58,4 +58,4 @@ foreach ($name in $hashes.Keys) {
 
 $env:LIBTORCH = (Resolve-Path $destination).Path
 $env:Path = "$env:LIBTORCH\lib;$env:Path"
-Write-Output "LibTorch is ready. Use cargo --config scripts/windows.toml build --release --locked in this shell."
+Write-Output "LibTorch is ready. Use cargo --config scripts/windows.toml build --release --locked --features torch in this shell."
