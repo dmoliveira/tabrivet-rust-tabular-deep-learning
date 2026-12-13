@@ -80,6 +80,7 @@ tabrivet train examples/iris/multiclass.toml --run runs/flowers --max-steps 7
 tabrivet inspect runs/flowers/latest.safetensors
 tabrivet resume runs/flowers
 tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv
+tabrivet benchmark runs/flowers/best.safetensors examples/iris/validation.csv --batch-size 8 --passes 100
 tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv \
   --output runs/flowers/predictions.csv
 ```
@@ -119,8 +120,15 @@ for Apple MPS or compatible CUDA installations.
 
 ## What we measured
 
-The comparisons below used the earlier **LibTorch trainer**. See the
-[native CPU replay](docs/scale.md) for the Rust training engine.
+The [Rust CPU replay](docs/scale.md) trained on ten million generated rows
+in 9.68 s with 20.03 MiB peak RSS on an Apple M5 Pro. The resumed model
+and checkpoint matched the uninterrupted digests at four threads.
+
+The [native Rust comparison](docs/latency.md#native-rust-and-xgboost)
+includes XGBoost validation quality, inference latency, throughput, memory
+and model size. Verify the saved measurements with `make verify-bench`.
+
+### Earlier LibTorch results
 
 - **Iris.** TabRivet and XGBoost trees both classified 28 of 30 test
   rows correctly in each of the binary and multiclass tasks.

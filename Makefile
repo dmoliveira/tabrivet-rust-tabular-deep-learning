@@ -87,8 +87,8 @@ response: torch
 test-bench: ## Test benchmark statistics and prediction checks (uv)
 	uv run --python 3.12 benchmarks/test_latency.py
 
-verify-bench: ## Recompute the latest benchmark summary from process records
-	python3 benchmarks/verify.py
+verify-bench: ## Verify native and historical comparison records in Rust
+	cargo run --locked --no-default-features --example verify
 
 PAIRS ?=
 PREVIOUS_RESPONSE ?=
@@ -97,7 +97,7 @@ COMPARE_INPUTS = $(if $(PAIRS),--reuse "$(PAIRS)") $(if $(PREVIOUS_RESPONSE),--p
 compare-quick: $(if $(PAIRS),,bike) response test-bench ## Compare single-row CPU latency with XGBoost, optionally reuse PAIRS=...
 	uv run --python 3.12 benchmarks/paired_latency.py --standalone $(COMPARE_INPUTS)
 
-compare: $(if $(PAIRS),,bike) response test-bench ## Compare quality, latency and throughput, optionally reuse PAIRS=...
+compare: $(if $(PAIRS),,bike) response test-bench ## Compare LibTorch, standalone Rust and XGBoost, optionally reuse PAIRS=...
 	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000 $(COMPARE_INPUTS)
 
 .PHONY: compare-memory

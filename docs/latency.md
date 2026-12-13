@@ -4,6 +4,40 @@ Compare a trained TabRivet neural network with XGBoost decision trees
 on the same validation rows. Change the task, request size or metric to
 see how the choice affects latency, throughput and memory.
 
+## Native Rust and XGBoost
+
+<div class="tr-response">
+<template><!--
+{{#include ../benchmarks/results/native-response-2026-12-13-summary.csv}}
+--></template>
+</div>
+
+The default Rust trainer and predictor ran on one Apple M5 Pro CPU thread,
+macOS 26.4.1, Rust 1.100.1. XGBoost 3.4.1 used its native dense tree API.
+The release build used the Rust library at `25b1691`. Each cell in the
+chart is the median of nine fresh processes: three seeds and three trials.
+All 162 processes passed prediction checks. The 1,458,000 calls returned
+65,016,000 rows, cycling through a small validation split.
+
+| Validation metric ↓ | TabRivet | XGBoost |
+| --- | ---: | ---: |
+| Iris binary log loss | 0.0998 | 0.1029 |
+| Iris multiclass log loss | 0.1008 | 0.1330 |
+| Bike Sharing RMSE, rentals per hour | 61.29 | 74.13 |
+
+Both models classified 29 of 30 validation flowers correctly on each task.
+The models used the [same splits and separate training budgets](evaluation.md).
+The chart shows **validation**, including the data used to select epochs
+or rounds. It does not measure generalization to a new population.
+
+TabRivet had lower single-row p99 for all three tasks in these runs.
+For binary Iris at 512 rows per call, XGBoost had higher throughput
+(4.85 million vs. 4.47 million rows/s). Try different batch sizes on
+[your own data](predict.md#in-process-latency). To check the published
+process records, run `cargo run --locked --no-default-features --example verify`.
+
+## Earlier LibTorch comparison
+
 <div class="tr-response">
 <template><!--
 {{#include ../benchmarks/results/response-2026-12-13-summary.csv}}
@@ -17,7 +51,7 @@ and library with LibTorch. **Standalone Rust** uses the
 build** measures the original implementation on the same files. See
 [comparison scores](evaluation.md) for prediction quality and budgets.
 
-## Single-row response times
+### Single-row response times
 
 Each latency is in **microseconds per warm request**. In a process with
 20,000 calls, p50 is the median and p99 is the 19,800th shortest duration.
@@ -41,7 +75,7 @@ standalone Rust. A single median hides scheduling noise. The host clock
 resolution was about 0.042 µs. Differences of one tick between fast calls
 are inconclusive. Treat these numbers as observations on this workload.
 
-## Choosing a build
+### Choosing a build
 
 For a memory-constrained application that scores one row at a time, start
 with the standalone build. On Bike Sharing it peaked at 4.3 MiB while the
@@ -77,7 +111,7 @@ Use `make compare-memory PAIRS=runs/compare.EXAMPLE/pairs` with the actual
 directory on x86-64 Linux with Docker and cgroup v2. The script checks the
 limits and verifies predictions against the same references as the timing run.
 
-## What changed
+### What changed
 
 The previous build used general tensor operations on each row. The new
 [CPU path](architecture.md#two-inference-builds) packs small networks
@@ -88,7 +122,7 @@ on Bike Sharing. At 512 rows the Bike Sharing p50 went from 116.458 to
 102.292 µs. We kept the standard LibTorch path for multi-row batches
 in the full build.
 
-## Reproduce the run
+## Reproduce the earlier run
 
 From a source checkout with the training prerequisites and uv installed,
 run the comparison in a quiet environment.

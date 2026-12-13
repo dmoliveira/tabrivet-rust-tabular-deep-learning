@@ -20,6 +20,10 @@ name = "response"
 path = "benchmarks/native/tabrivet.rs"
 
 [[example]]
+name = "verify"
+path = "benchmarks/native/verify.rs"
+
+[[example]]
 name = "playbook"
 required-features = ["train"]
 

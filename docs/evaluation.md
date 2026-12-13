@@ -2,8 +2,11 @@
 
 [Inference benchmarks](latency.md) · [Device checks](#device-and-recovery-checks) · [Scaling](scale.md) · [Proposed benchmark suite](#proposed-benchmark-suite)
 
-The historical tables below use the **LibTorch trainer**. For the current
-Rust CPU engine see the [native replay](scale.md) and [example runs](recipes.md).
+For the current Rust CPU engine, see the [paired validation scores and
+timings](latency.md#native-rust-and-xgboost), [native replay](scale.md)
+and [example runs](recipes.md).
+
+The historical test tables below use the **LibTorch trainer**.
 The first comparison evaluates the CLI on a chronological holdout.
 Use `make compare` to fit the validation-selected models and measure CPU
 response times against XGBoost. The [interactive comparison](latency.md)

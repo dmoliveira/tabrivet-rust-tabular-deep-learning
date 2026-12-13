@@ -5,7 +5,14 @@ use serde::Serialize;
 use std::{fs, hint::black_box, io, path::PathBuf, time::Instant};
 use tabrivet::{Predictor, device::Backend, metrics::Prediction};
 
+const ENGINE: &str = if cfg!(feature = "torch") {
+    "torch"
+} else {
+    "rust"
+};
+
 #[derive(Parser)]
+#[command(version = ENGINE)]
 struct Args {
     model: PathBuf,
     input: PathBuf,

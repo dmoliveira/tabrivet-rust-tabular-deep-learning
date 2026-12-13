@@ -13,8 +13,16 @@ models. State the hardware, thread budget, caller count and batch sizes.
 
 ## Run the comparison
 
-After `make bootstrap-torch`, install uv and use the following targets on a
-little-endian Mac or Linux machine with the [C++20 training toolchain](../docs/install.md).
+Use `cargo run --locked --no-default-features --example verify` to
+recompute the published summaries in Rust. To measure your own trained
+model on a local CSV, use [`tabrivet benchmark`](../docs/predict.md#in-process-latency).
+
+### External reference environment
+
+The separate live comparison against third-party tree libraries needs uv
+and a little-endian Mac or Linux machine. The historical LibTorch comparison
+(`make compare` or `make compare-quick`) also needs `make bootstrap-torch`
+and a [C++20 training toolchain](../docs/install.md).
 The benchmark-only XGBoost worker compiles in C++17 mode. The benchmark
 downloads the pinned Python reference packages, verifies an XGBoost
 3.4.1 header against its SHA-256 and prepares Bike Sharing. Python drives
@@ -22,12 +30,12 @@ the optional benchmarks. TabRivet training and prediction work without it.
 
 | Command | Work performed |
 | --- | --- |
-| `make compare` | Validation quality, three timing trials per seed and batch sizes 1, 32 and 512 |
+| `make compare` | LibTorch, standalone Rust and XGBoost validation quality, three timing trials per seed and batch sizes 1, 32 and 512 |
 | `make compare-quick` | Same fits, one trial of 10,000 single-row requests per seed |
 | `make compare-quality` | Validation scores without the timing workers |
 | `make compare-memory PAIRS=…` | Standalone Rust and XGBoost inference under a 64 MiB Linux limit |
 | `make test-bench` | Tests for percentiles, throughput, pairing, predictions and report calculations |
-| `make verify-bench` | Recompute the latest summary and verify matching container results when present, using Python 3.10+ |
+| `make verify-bench` | Verify both generations of checked-in process records and the Linux container results in Rust |
 
 Open `report.html` in the new `runs/compare.*/` directory. It works offline.
 The run also saves the following evidence locally.
@@ -165,6 +173,13 @@ does not equalize training time or perform a hyperparameter sweep.
 
 ## Native checks
 
+- [Default Rust engine](results/native-response-2026-12-13.json): the
+  [162 process records](results/native-response-2026-12-13.csv) and
+  [summary](results/native-response-2026-12-13-summary.csv) used the
+  native release CLI and `response` worker built with default features.
+  The external driver used the three-trial settings above with two workers
+  (omit `--standalone`). The recorded engine labels describe the Rust build.
+  The remaining December 13 comparisons below used LibTorch for training.
 - [Iris scores](results/iris-2026-12-13.csv) pair both classifiers with
   XGBoost by task, seed and split.
 - [Bike Sharing scores](results/bike-2026-12-13.csv) cover every seed,
