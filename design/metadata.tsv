@@ -1,5 +1,5 @@
 index	TabRivet · Tabular deep learning in Rust	Train neural networks on CSV data with the TabRivet Rust CLI and PyTorch LibTorch. Classify rows, predict numeric targets and resume interrupted training.
-install	Install the native Rust CLI · TabRivet	Build TabRivet on Apple Silicon or Linux, check the PyTorch runtime and select a CPU, MPS or CUDA device. See the current Windows verification status.
+install	Install the native Rust CLI · TabRivet	Build TabRivet on Linux, Apple Silicon or Windows x64. Verify the PyTorch runtime, select a device or build a standalone Rust predictor without LibTorch.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
 config	CSV data and training configuration · TabRivet	Set up a TOML experiment for tabular regression, binary or multiclass classification. Choose numeric features, handle missing data and tune batch size.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.

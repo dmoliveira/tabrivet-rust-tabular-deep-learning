@@ -6,7 +6,7 @@ The public alpha implements the core of cycles 0 and 1. It also includes
 multiclass training, guided configuration, warm starts, local MPS trials
 and standalone CPU inference. See the [model comparisons](evaluation.md),
 [inference benchmarks](latency.md) and [scaling measurements](scale.md).
-Public packaging, Windows and CUDA hardware verification, and the
+Public packaging, CUDA hardware verification and the
 remaining cycles are open.
 
 Keep XGBoost boosted decision trees in each model comparison. Use the
@@ -32,8 +32,8 @@ optimizer state, final predictions and metrics against the continuous run.
 Repeat the exercise after interrupting a checkpoint write. Recover the last
 complete generation and identify exactly how much work was replayed.
 
-In the alpha the 7 + 13 test passes on the Mac CPU, Apple MPS and
-an emulated Linux x86-64 CPU. The test suite also stops a worker without
+The 7 + 13 test passes on [Linux, macOS and Windows CPUs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
+and on an Apple GPU using MPS. The test suite also stops a worker without
 calling its interrupt handler, simulates a failed write and checks recovery
 after corrupting the latest generation. The large CPU trial covers a
 mid-epoch restart on generated data. Storage failures on network volumes

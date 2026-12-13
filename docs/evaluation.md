@@ -71,10 +71,17 @@ directory `examples/iris/`.
 
 ## Device and recovery checks
 
+The [native CLI workflow](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/49088728421) passed on Ubuntu 24.04 x86-64,
+macOS 15 arm64 and Windows Server 2025 x64. Each runner exercised both
+the standalone Rust build and the LibTorch training CLI, including exact
+checkpoint recovery and evaluation with a fixed CPU thread count. Windows
+ran the full suite in release mode and passed the CPU gradient check. The
+Linux job also verified the saved benchmark records and the Lean proofs.
+
 The local CLI checks used the standalone LibTorch 2.15.0 runtime,
-Rust 1.100.1 and the locked dependencies. Linux ran in an emulated
-x86-64 Debian container on an Apple M5 Pro. This verifies that particular
-environment. It does not establish native x86-64 throughput.
+Rust 1.100.1 and the locked dependencies. Local Linux transfer tests
+ran in an emulated x86-64 Debian container on an Apple M5 Pro. Those
+measurements do not establish native x86-64 throughput.
 
 | Check | Result |
 | --- | --- |

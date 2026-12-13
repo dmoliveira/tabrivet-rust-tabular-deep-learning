@@ -71,8 +71,9 @@ choosing a build for larger batches.
 
 ## Windows x64
 
-The standalone build passed its tests on Windows Server 2025 and a
-cross-target `cargo check` for `x86_64-pc-windows-msvc` on Rust 1.90.
+The full CLI and standalone predictor passed [Windows Server 2025
+tests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/49088728421/job/151000140232) with Rust 1.100.1. The standalone build
+also passed a cross-target `cargo check` for `x86_64-pc-windows-msvc` on Rust 1.90.
 For the full CLI, use PowerShell, a Rust
 MSVC toolchain and the Visual Studio C++ build tools. The installer verifies
 the Windows CPU archive, sets `LIBTORCH` and adds the runtime DLLs to the
@@ -101,9 +102,9 @@ Training defaults to CPU and one compute thread. `doctor` defaults to
 Use `--device` on train, resume, evaluate or predict to override the choice.
 The JSON output reports the selected training backend.
 
-| Backend | Behavior | Local evidence |
+| Backend | Behavior | Verification |
 | --- | --- | --- |
-| `cpu` | Baseline. Useful on small tables and low-memory machines. | macOS arm64 and emulated Linux x86-64 CPU checks |
+| `cpu` | Baseline. Useful on small tables and low-memory machines. | [Linux x86-64, Apple Silicon and Windows x64](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml) |
 | `mps` | PyTorch Metal backend for supported Apple Silicon systems | Gradient and training recovery tests on one Mac |
 | `cuda` | First visible NVIDIA GPU | Requires a CUDA-enabled LibTorch build. Hardware tests pending. |
 | `auto` | Prefer CUDA, then MPS, then CPU | Explicit unsupported device requests fail. |
