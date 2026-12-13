@@ -77,8 +77,9 @@ test-bench: ## Test benchmark statistics and prediction checks (uv)
 compare-quick: bike response test-bench ## Compare quality and single-row CPU latency with XGBoost trees
 	uv run --python 3.12 benchmarks/paired_latency.py --standalone
 
+PREVIOUS_RESPONSE ?=
 compare: bike response test-bench ## Compare quality, latency and throughput across batches (uv)
-	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000
+	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000 $(if $(PREVIOUS_RESPONSE),--previous "$(PREVIOUS_RESPONSE)")
 
 ROWS ?= 1000000
 replay: release ## Compare continuous and resumed CPU training on ROWS generated examples

@@ -11,7 +11,7 @@ def digest(file):
         return hashlib.file_digest(src, "sha256").hexdigest()
 
 
-def export_pair(root, task, seed, run, epoch, estimator, x, neural, tree):
+def export_pair(root, task, seed, run, epoch, estimator, x, neural, tree, quality):
     if estimator.booster != "gbtree":
         raise ValueError("The paired reference must use boosted decision trees")
     pair = root / f"{task}-{seed}"
@@ -35,7 +35,7 @@ def export_pair(root, task, seed, run, epoch, estimator, x, neural, tree):
         np.save(pair / f"{name}.npy", scores, allow_pickle=False)
     metadata = {
         "task": task, "seed": seed, "rows": len(inputs), "features": inputs.shape[1],
-        "classes": classes, "TabRivet": epoch, "XGBoost": rounds,
+        "classes": classes, "TabRivet": epoch, "XGBoost": rounds, "quality": quality,
         "sha256": {f.name: digest(f) for f in sorted(pair.iterdir())},
     }
     (pair / "pair.json").write_text(json.dumps(metadata, indent=2) + "\n")

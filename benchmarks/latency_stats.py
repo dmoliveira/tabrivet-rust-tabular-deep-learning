@@ -4,7 +4,8 @@ from collections import defaultdict
 
 
 def summarize(ns, wall_ns, batch):
-    if not ns or min(ns) < 0 or wall_ns <= 0 or sum(ns) > wall_ns or batch < 1:
+    if (not ns or any(type(n) is not int or n < 0 for n in ns)
+            or not isinstance(wall_ns, int) or wall_ns <= 0 or sum(ns) > wall_ns or batch < 1):
         raise ValueError("Invalid duration, wall clock or batch size")
     ns = sorted(ns)
     n = len(ns)
@@ -47,7 +48,8 @@ def aggregate(records, models):
             raise ValueError(f"Unmatched timings for {key}")
     results = []
     for (task, batch, model), rows in sorted(groups.items()):
-        result = {"task": task, "batch": batch, "model": model, "processes": len(rows)}
+        result = {"task": task, "batch": batch, "model": model, "processes": len(rows),
+                  "samples": sum(r["calls"] for r in rows)}
         for metric in METRICS:
             values = [r[metric] for r in rows]
             result[metric] = None if None in values else statistics.median(values)

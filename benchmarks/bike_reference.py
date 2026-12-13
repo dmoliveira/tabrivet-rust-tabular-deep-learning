@@ -59,10 +59,12 @@ def fit_references(train, val, seed):
 
 
 def measure(name, seed, split, step, y, predictions):
+    scores = {"rmse": root_mean_squared_error(y, predictions), "mae": mean_absolute_error(y, predictions)}
     print(json.dumps({
         "model": name, "seed": seed, "split": split, "selected_round_or_epoch": int(step),
-        "rmse": root_mean_squared_error(y, predictions), "mae": mean_absolute_error(y, predictions),
+        **scores,
     }), flush=True)
+    return scores
 
 
 def main():
@@ -84,22 +86,23 @@ def main():
             for split in (["validation", "test"] if args.include_test else ["validation"]):
                 x, y = val if split == "validation" else table("test")
                 predictions = {}
+                quality = {}
                 for name, (step, estimator) in references.items():
                     predictions[name] = estimator.predict(x).astype(np.float64)
-                    measure(name, seed, split, step, y, predictions[name])
+                    quality[name] = measure(name, seed, split, step, y, predictions[name])
                 out = run / f"{split}.csv"
                 subprocess.run([
                     args.cli, "predict", run / "best.safetensors", DATA / f"{split}.csv",
                     "--output", out, "--batch-size", "128",
                 ], check=True, stdout=subprocess.DEVNULL)
                 neural = pd.read_csv(out)["prediction"].to_numpy()
-                measure("TabRivet", seed, split, epoch, y, neural)
+                quality["TabRivet"] = measure("TabRivet", seed, split, epoch, y, neural)
                 if split == "validation" and args.export_pairs:
                     config = tomllib.loads((DATA / f"seed-{seed}.toml").read_text())
                     if list(x.columns) != config["schema"]["features"]:
                         raise ValueError("Feature order differs between predictors")
                     export_pair(args.export_pairs, "regression", seed, run, epoch,
-                                references["XGBoost"][1], x, neural, predictions["XGBoost"])
+                                references["XGBoost"][1], x, neural, predictions["XGBoost"], quality)
 
 
 if __name__ == "__main__":

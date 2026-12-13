@@ -1,0 +1,132 @@
+/* The local report reuses the manual's comparison panel and color system. */
+.tr-report {
+  --tr-accent: #076e62;
+  --tr-copper: #ad471c;
+  --tr-muted: #4d6968;
+  --tr-surface: #fff;
+  --tr-rule: #cedfda;
+  --bg: #f3f8f6;
+  --fg: #173939;
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  border-top: 5px solid var(--tr-accent);
+}
+.tr-report main { max-width: 900px; padding: 48px 5vw 60px; margin: auto; }
+.tr-report .brand { color: var(--tr-accent); font-size: 15px; font-weight: 700; }
+.tr-report .brand span { padding: 0 8px; color: var(--tr-copper); }
+.tr-report h1 { font-size: clamp(34px, 5vw, 52px); margin: .33em 0 0; line-height: 1.12; letter-spacing: -.04em; }
+.tr-report header p { color: var(--tr-muted); margin: 10px 0 28px; }
+.tr-report h2 { margin: 36px 0 4px; font-size: 25px; letter-spacing: -.02em; }
+.tr-report p { margin: 10px 0 16px; }
+.tr-report .scroll, .tr-response .tr-values { overflow-x: auto; }
+.tr-report table, .tr-response table { border-collapse: collapse; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; }
+.tr-report td, .tr-report th { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--tr-rule); }
+.tr-report th:first-child, .tr-report .scroll td:nth-child(2), .tr-report .scroll th:nth-child(2) { text-align: left; }
+.tr-report thead th { font-weight: 600; color: var(--tr-muted); }
+.tr-report footer { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; border-top: 1px solid var(--tr-rule); padding-top: 22px; }
+.tr-report a { color: var(--tr-accent); text-underline-offset: 3px; }
+
+.tr-response {
+  --tr-blue: #436ba6;
+  margin: 22px 0;
+  padding: clamp(14px, 3.5vw, 26px);
+  background: var(--tr-surface);
+  color: var(--fg);
+  border: 1px solid var(--tr-rule);
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.tr-response .tr-controls { display: grid; grid-template-columns: 1.45fr .72fr 1fr; gap: 16px; }
+.tr-response label { color: var(--tr-muted); font-size: 13px; font-weight: 620; display: block; min-width: 0; }
+.tr-response select {
+  border: 1px solid var(--tr-rule);
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: 7px;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  margin-top: 6px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tr-response select:focus-visible, .tr-response .tr-values:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
+.tr-response .tr-plot { margin: 26px 0 18px; padding-top: 20px; border-top: 1px solid var(--tr-rule); }
+.tr-response .tr-plot-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin-bottom: 18px; }
+.tr-response .tr-plot-heading strong { font-size: 19px; letter-spacing: -.015em; }
+.tr-response .tr-plot-heading span, .tr-response .tr-plot p { color: var(--tr-muted); font-size: 13px; }
+.tr-response .tr-plot p { margin: 18px 0 0; }
+.tr-response .tr-bar {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr) 108px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 550;
+  margin: 14px 0;
+}
+.tr-response .tr-bar strong { text-align: right; font-variant-numeric: tabular-nums; }
+.tr-response .tr-track { display: block; height: 12px; background: color-mix(in srgb, var(--tr-rule) 56%, transparent); border-radius: 3px; }
+.tr-response .tr-track span { display: block; height: 100%; background: var(--tr-muted); border-radius: inherit; }
+.tr-response .tr-track [data-model="TabRivet"] { background: var(--tr-accent); }
+.tr-response .tr-track [data-model="Standalone"] { background: var(--tr-blue); }
+.tr-response .tr-track [data-model="XGBoost"] { background: var(--tr-copper); }
+.tr-response .tr-values table { display: table; width: 100%; margin: 0; }
+.tr-response .tr-values th, .tr-response .tr-values td {
+  font-size: 13px;
+  text-align: right;
+  border: 0;
+  border-block: 1px solid var(--tr-rule);
+  white-space: nowrap;
+  padding: 10px 8px;
+  line-height: 1.4;
+}
+.tr-response .tr-values th:first-child { text-align: left; }
+.tr-response .tr-values tbody th { font-weight: 550; background: inherit; }
+:is(.navy, .coal, .ayu) .tr-response { --tr-blue: #95baf6; }
+@media (prefers-color-scheme: dark) {
+  .tr-report {
+    --tr-accent: #8fdec5;
+    --tr-copper: #ffac78;
+    --tr-muted: #b6cfc9;
+    --tr-rule: #365657;
+    --tr-surface: #112e30;
+    --bg: #0b2022;
+    --fg: #e2f1ed;
+  }
+  .tr-report .tr-response { --tr-blue: #95baf6; }
+}
+@media (max-width: 740px) {
+  .tr-report main { padding-top: 28px; }
+  .tr-response .tr-controls { grid-template-columns: .85fr 1.4fr; gap: 12px; }
+  .tr-response label:first-child { grid-column: 1/-1; }
+  .tr-response .tr-bar { grid-template-columns: 1fr auto; gap: 5px; }
+  .tr-response .tr-track { grid-row: 2; grid-column: 1/-1; height: 9px; }
+  .tr-response .tr-values { margin-inline: -6px; }
+}
+@media screen and (max-width: 640px) {
+  .tr-response .tr-values table, .tr-response .tr-values tbody, .tr-report .scroll :is(table,tbody) { display: block; }
+  .tr-response .tr-values thead, .tr-report .scroll thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .tr-response .tr-values tr, .tr-report .scroll tr {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--tr-rule);
+    padding: 10px 4px; row-gap: 7px;
+  }
+  .tr-response .tr-values tbody th, .tr-report .scroll tbody th { grid-column: 1/-1; font-weight: 700; }
+  .tr-response .tr-values td, .tr-response .tr-values th, .tr-report .scroll td, .tr-report .scroll th {
+    padding: 0; border: 0; text-align: left; font-size: 13px;
+  }
+  .tr-response .tr-values td::before, .tr-report .scroll td[data-label]::before {
+    display: block; content: attr(data-label); color: var(--tr-muted); font-size: 12px;
+  }
+  .tr-report .scroll td:nth-child(2) { align-self: end; }
+}
+@media print {
+  .tr-response .tr-controls { display: none; }
+  .tr-response .tr-track { print-color-adjust: exact; }
+}

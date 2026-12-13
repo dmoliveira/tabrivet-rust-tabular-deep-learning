@@ -9,6 +9,7 @@ import unittest
 import numpy as np
 from latency_stats import aggregate, summarize
 from paired_latency import check_predictions, configuration
+from report import quality_table
 
 
 def record(name, seed, duration):
@@ -32,7 +33,7 @@ class Measurements(unittest.TestCase):
         self.assertIsNone(odd["p999_us"])
 
     def test_invalid_intervals(self):
-        for samples in ([], [-10, 50], [100, 201]):
+        for samples in ([], [-10, 50], [100, 201], [float("nan")]):
             with self.assertRaises(ValueError):
                 summarize(samples, 300, 1)
 
@@ -66,6 +67,15 @@ class Measurements(unittest.TestCase):
             changed[pos] += 0.01
             with self.assertRaises(AssertionError):
                 check_predictions(changed, expected, 2)
+
+    def test_quality_is_median_over_seeds(self):
+        pairs = [
+            {"task": "binary", "quality": {
+                "TabRivet": {"log_loss": value}, "XGBoost": {"log_loss": value + 1}
+            }} for value in (0.8, 0.1, 0.3)
+        ]
+        self.assertIn("data-label='TabRivet'>0.3000", quality_table(pairs))
+        self.assertIn("data-label='XGBoost'>1.3000", quality_table(pairs))
 
     def test_regression_tolerance_and_nonfinite(self):
         expected = np.array([[123.4]])

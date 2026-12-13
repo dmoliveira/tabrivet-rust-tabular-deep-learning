@@ -1,0 +1,121 @@
+// Shared by the manual and local reports. The compact CSV has fixed unquoted
+// machine identifiers and numeric columns only. File URLs need no fetch server.
+(() => {
+  "use strict";
+  const tasks = {
+    regression: "Bike Sharing · Regression",
+    binary: "Iris · Binary",
+    multiclass: "Iris · Multiclass",
+  };
+  const models = {
+    TabRivet: "TabRivet", XGBoost: "XGBoost trees",
+    Standalone: "Standalone Rust", Previous: "Previous Rust build",
+  };
+  const metrics = {
+    p50_us: ["p50 latency", "µs", 1, 3],
+    p95_us: ["p95 latency", "µs", 1, 3],
+    p99_us: ["p99 latency", "µs", 1, 3],
+    p90_us: ["p90 latency", "µs", 1, 3],
+    p999_us: ["p99.9 latency", "µs", 1, 3],
+    mean_us: ["Mean latency", "µs", 1, 3],
+    max_us: ["Process maximum", "µs", 1, 3],
+    rows_per_second: ["Throughput", "rows/s", 1, 0],
+    calls_per_second: ["Request rate", "calls/s", 1, 0],
+    load_us: ["Model load", "µs", 1, 1],
+    first_us: ["First prediction", "µs", 1, 2],
+    model_bytes: ["Model size", "KiB", 1024, 1],
+    peak_rss_bytes: ["Peak process RSS", "MiB", 1024 ** 2, 1],
+  };
+  const number = (value, digits = 0) => Number(value).toLocaleString("en-US", {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  });
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function mount(root) {
+    const template = root.querySelector("template");
+    if (!template) return;
+    const [fields, ...data] = template.content.textContent.trim().split(/\r?\n/).map(l => l.split(","));
+    const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));
+    if (!records.some(r => r.model === "XGBoost")) return;
+    const controls = element("div", undefined, "tr-controls");
+    function choose(name, entries) {
+      const label = element("label", name);
+      const select = element("select");
+      for (const [key, text] of entries) select.add(new Option(text, key));
+      select.addEventListener("change", draw);
+      label.append(select);
+      controls.append(label);
+      return select;
+    }
+    const task = choose("Task", Object.entries(tasks).filter(([t]) => records.some(r => r.task === t)));
+    const batches = [...new Set(records.map(r => r.batch))].sort((a, b) => a - b);
+    const batch = choose("Rows per call", batches.map(n => [n, number(n)]));
+    const metric = choose("Metric", Object.entries(metrics).map(([id, [title]]) => [id, title]));
+    metric.value = "p95_us";
+    const plot = element("div", undefined, "tr-plot");
+    plot.setAttribute("aria-live", "polite");
+    const details = element("div", undefined, "tr-values");
+    details.setAttribute("role", "region");
+    details.setAttribute("aria-label", "Response percentiles and throughput");
+    details.tabIndex = 0;
+    root.append(controls, plot, details);
+    function draw() {
+      const rows = Object.keys(models).map(model => records.find(r =>
+        r.model === model && r.task === task.value && r.batch === batch.value)).filter(Boolean);
+      for (const option of metric.options) {
+        option.disabled = rows.some(row => !row[option.value]);
+      }
+      if (!rows.length) return;
+      if (metric.selectedOptions[0].disabled) metric.value = "p95_us";
+      const key = metric.value;
+      const [title, unit, scale, digits] = metrics[key];
+      const rate = key.endsWith("_per_second");
+      const max = Math.max(...rows.map(r => Number(r[key])));
+      const head = element("div", undefined, "tr-plot-heading");
+      head.append(element("strong", title + " · " + unit),
+                  element("span", rate ? "Higher is better ↑" : "Lower is better ↓"));
+      plot.replaceChildren(head);
+      for (const row of rows) {
+        const bar = element("div", undefined, "tr-bar");
+        const track = element("span", undefined, "tr-track");
+        track.setAttribute("aria-hidden", "true");
+        const fill = element("span");
+        fill.style.width = (max ? 100 * Number(row[key]) / max : 0) + "%";
+        fill.dataset.model = row.model;
+        track.append(fill);
+        bar.append(element("span", models[row.model]), track,
+                   element("strong", number(Number(row[key]) / scale, digits)));
+        plot.append(bar);
+      }
+      const n = rows[0];
+      const counts = n.samples ? number(n.samples) + " warm calls across " : "";
+      plot.append(element("p", counts + n.processes + " processes per model · Median across processes"));
+      const table = element("table");
+      const heading = table.createTHead().insertRow();
+      const titles = ["Model", "p50 µs", "p95 µs", "p99 µs", "Rows/s", "Peak MiB"];
+      for (const text of titles) {
+        const cell = element("th", text);
+        cell.scope = "col";
+        heading.append(cell);
+      }
+      const body = table.createTBody();
+      for (const r of rows) {
+        const tr = body.insertRow();
+        const label = element("th", models[r.model]);
+        label.scope = "row";
+        tr.append(label);
+        for (const v of [r.p50_us, r.p95_us, r.p99_us]) tr.insertCell().textContent = number(v, 3);
+        tr.insertCell().textContent = number(r.rows_per_second);
+        tr.insertCell().textContent = r.peak_rss_bytes ? number(r.peak_rss_bytes / 1024 ** 2, 1) : "—";
+        Array.from(tr.cells).forEach((cell, i) => { cell.dataset.label = titles[i]; });
+      }
+      details.replaceChildren(table);
+    }
+    draw();
+  }
+  document.querySelectorAll(".tr-response").forEach(mount);
+})();

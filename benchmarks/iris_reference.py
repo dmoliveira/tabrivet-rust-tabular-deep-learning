@@ -79,13 +79,17 @@ def compare(task, args, work, writer):
                 trees.classes_, np.arange(tree.shape[1])
             ):
                 raise ValueError("Class columns do not match")
-            if split == "validation" and args.export_pairs:
-                export_pair(args.export_pairs, task, seed, run, epoch, trees, features, neural, tree)
+            quality = {}
             for name, step, p in (
                 ("TabRivet", epoch, neural),
                 ("XGBoost", trees.best_iteration + 1, tree),
             ):
-                writer.writerow([task, seed, split, name, step, *scores(labels, p)])
+                metrics = scores(labels, p)
+                quality[name] = dict(zip(("log_loss", "accuracy", "macro_f1"), metrics, strict=True))
+                writer.writerow([task, seed, split, name, step, *metrics])
+            if split == "validation" and args.export_pairs:
+                export_pair(args.export_pairs, task, seed, run, epoch, trees, features,
+                            neural, tree, quality)
 
 
 def main():

@@ -17,11 +17,13 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
 from latency_stats import aggregate, summarize
 from pairs import digest
+from report import write_report
 
 VERSION = "3.4.1"
 HEADER_SHA = "de8aa1a13341d87906e83c57adbf585c419976e513ddab7a8af7ebf61e18cab1"
@@ -168,6 +170,16 @@ def configuration(spec):
     return batch, calls
 
 
+def cpu_name():
+    if sys.platform == "darwin":
+        return subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+    if Path("/proc/cpuinfo").is_file():
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                return line.partition(":")[2].strip()
+    return platform.machine()
+
+
 def run(args, work, output):
     os.environ.update({key: "1" for key in THREADS}, LC_ALL="C")
     workers = {"TabRivet": RUST, "XGBoost": build_trees(work)}
@@ -178,6 +190,9 @@ def run(args, work, output):
     pairs = list(fixtures(args.reuse or prepare(output)))
     metadata = {
         "platform": platform.platform(), "architecture": platform.machine(),
+        "os": ("macOS " + platform.mac_ver()[0] if sys.platform == "darwin"
+               else platform.system() + " " + platform.release()),
+        "cpu": cpu_name(), "clock_resolution_ns": 1e9 * time.get_clock_info("monotonic").resolution,
         "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
         "compiler": subprocess.check_output([os.environ.get("CXX", "c++"), "--version"],
                                              text=True).splitlines()[0],
@@ -201,6 +216,7 @@ def run(args, work, output):
     summary = aggregate(records, workers)
     write_csv(output / "timings.csv", records)
     write_csv(output / "summary.csv", summary)
+    write_report(output, metadata)
     print("Median across fresh processes, warm latency in microseconds per request")
     print("Task          Rows  Model           p50       p95       p99        Rows/s    RSS MiB")
     for row in summary:
@@ -234,7 +250,7 @@ def main():
     print(f"Saving comparison in {output}", flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         run(args, Path(tmp), output)
-    print(f"Saved validated process timings and summary in {output}")
+    print(f"Open {output / 'report.html'} to explore the validated results")
 
 
 if __name__ == "__main__":
