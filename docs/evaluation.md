@@ -59,6 +59,7 @@ environment. It does not establish native x86-64 throughput.
 | Check | Result |
 | --- | --- |
 | CPU on macOS and Linux, MPS on macOS | Stopping at update 7 and resuming to update 20 matched each backend's uninterrupted regression run. Both saved bundles matched in metadata and tensor bytes. |
+| macOS process signals | Both SIGINT and SIGTERM produced a resumable checkpoint on a million-row fixture. After restart, the model and optimizer digests matched the uninterrupted run. Cancelling preflight left no run directory. |
 | CPU versus MPS, trained separately on Iris | No different predicted labels among the 30 test rows of either task. Maximum absolute probability differences were 4.1 × 10⁻⁸ for binary and 1.7 × 10⁻⁷ for multiclass. |
 | Resume on another device | A multiclass run paused after seven MPS updates, continued on CPU and classified 28 of 30 test flowers correctly. |
 | macOS training, Linux CPU scoring | The multiclass model scored 28/30 on both. The seed-7 Bike Sharing validation RMSE differed by less than 0.000001 rentals per hour. |

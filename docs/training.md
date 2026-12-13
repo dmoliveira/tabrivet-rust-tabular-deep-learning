@@ -17,7 +17,9 @@ fit with a warm start on the new validation window.
 ## Pausing work
 
 Press **Ctrl+C** during training to request a checkpoint at the next update
-boundary. For a repeatable budget add `--max-steps 100` to train or resume.
+boundary. On Unix, SIGTERM also requests a pause. Give the process time to
+finish the current update, any end-of-epoch validation and the checkpoint
+write. For a repeatable budget add `--max-steps 100` to train or resume.
 The number counts additional updates in the current process. During the
 initial input check, interruption cancels the check. No optimizer step has
 been taken. A hard process termination can lose the updates since the most

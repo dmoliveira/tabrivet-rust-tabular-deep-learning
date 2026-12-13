@@ -25,7 +25,8 @@ matching hardware. Do not count skipped device tests as passes.
 | Generated batch cases | Duplicate or omitted rows, wrong shuffled order after seek, dropped tails |
 | PyTorch reference | AdamW update or moment drift |
 | Artifact mutation | Unexpected shapes, damaged bytes, truncated files or a partial write |
-| Separate CLI processes | Divergent state after 7 + 13 updates, incompatible data, competing writers |
+| Separate CLI processes | Divergent state after 7 + 13 updates, forced termination, corrupt log tails, incompatible data or competing writers |
+| Fine-tuning | Accidentally replacing fitted statistics or inheriting training history |
 | Iris task fixtures | Probability or label ordering errors, incorrect split use |
 | Scale and timing runs | Memory that grows with row count or expensive replay |
 
