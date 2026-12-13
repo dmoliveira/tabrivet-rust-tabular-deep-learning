@@ -379,6 +379,17 @@ pub fn train(
     );
     let device = opts.device.unwrap_or(config.training.device).resolve()?;
     let backend = device.device()?;
+    // Reject an incompatible warm start before a potentially multi-GB scan.
+    let initial = from
+        .map(artifact::load)
+        .transpose()?
+        .map(|bundle| (bundle.header.profile, bundle.weights));
+    if let Some((profile, _)) = &initial {
+        ensure!(
+            profile.schema == config.schema && profile.model == config.model,
+            "warm-start schema or model differs"
+        );
+    }
     tch::set_num_threads(config.training.threads as i32);
     let scan = data::inspect_with(config, |split, rows| {
         opts.check_interrupt()?;
@@ -394,14 +405,8 @@ pub fn train(
             scan.inputs.train.rows, scan.inputs.validation.rows
         );
     }
-    let (profile, net) = if let Some(source) = from {
-        let bundle = artifact::load(source)?;
-        let profile = bundle.header.profile;
-        ensure!(
-            profile.schema == config.schema && profile.model == config.model,
-            "warm-start schema or model differs"
-        );
-        (profile, Network::load(bundle.weights, backend, true)?)
+    let (profile, net) = if let Some((profile, weights)) = initial {
+        (profile, Network::load(weights, backend, true)?)
     } else {
         let net = Network::new(&scan.profile, config.training.seed, backend)?;
         (scan.profile, net)
@@ -472,6 +477,8 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
         );
         p.epoch_limit = limit;
     }
+    p.device = opts.device.unwrap_or(p.device).resolve()?;
+    let device = p.device.device()?;
     p.inputs.verify(&config, |bytes| {
         opts.check_interrupt()?;
         if opts.verbose && bytes.is_multiple_of(2048 * 1024 * 1024) {
@@ -480,8 +487,6 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
         Ok(())
     })?;
     opts.check_interrupt()?;
-    p.device = opts.device.unwrap_or(p.device).resolve()?;
-    let device = p.device.device()?;
     tch::set_num_threads(p.settings.threads as i32);
     let net = Network::load(saved.weights, device, true)?;
     let mut opt = saved.optimizer.context("missing optimizer moments")?;

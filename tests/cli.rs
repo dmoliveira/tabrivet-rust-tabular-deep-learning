@@ -308,6 +308,8 @@ fn fine_tuning_reuses_fitted_transforms_and_starts_a_new_history() -> Result<()>
     assert_eq!(warm["progress"]["inputs"], fresh["inputs"]);
     assert_eq!(warm["progress"]["updates"], 1);
     assert_eq!(warm["progress"]["completed_epochs"], 1);
+    // A shape mismatch should be reported before scanning training data.
+    fs::write(p.join("tables/train.csv"), "invalid\n")?;
     fs::write(
         &config,
         settings.replace("[training]", "[model]\nwidth = 8\n[training]"),
