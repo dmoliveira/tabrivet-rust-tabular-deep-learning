@@ -31,6 +31,16 @@ pub struct Options<'a> {
 }
 
 impl Options<'_> {
+    fn check_interrupt(&self) -> Result<()> {
+        ensure!(
+            !self
+                .interrupt
+                .is_some_and(|stop| stop.load(Ordering::Relaxed)),
+            "input check interrupted, training state unchanged"
+        );
+        Ok(())
+    }
+
     fn check(&self) -> Result<()> {
         ensure!(self.max_steps != Some(0), "max-steps must be positive");
         Ok(())
@@ -214,7 +224,7 @@ impl Session {
                 self.p.cursor,
             )?;
             while let Some((batch, next)) = epoch.next()? {
-                self.net.backward(&self.profile, batch)?;
+                let loss = self.net.backward(&self.profile, batch)?;
                 self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
                 self.p.updates += 1;
                 self.p.cursor = next;
@@ -265,6 +275,17 @@ impl Session {
                         && self.p.updates.is_multiple_of(settings.checkpoint_steps))
                 {
                     run.checkpoint(&self)?;
+                    let seconds = start.elapsed().as_secs_f64();
+                    let rate = processed as f64 / seconds.max(1e-9);
+                    run.log(json!({"event":"checkpoint","updates":self.p.updates,
+                        "epoch":self.p.completed_epochs+1,"rows_in_epoch":position,
+                        "last_batch_loss":loss,"elapsed_seconds":seconds,"rows_per_second":rate}))?;
+                    if opts.verbose {
+                        eprintln!(
+                            "saved update {}  {position}/{total} rows  {rate:.0} rows/s",
+                            self.p.updates
+                        );
+                    }
                     if pause {
                         break 'training Status::Paused;
                     }
@@ -312,7 +333,20 @@ pub fn train(
     let device = opts.device.unwrap_or(config.training.device).resolve()?;
     let backend = device.device()?;
     tch::set_num_threads(config.training.threads as i32);
-    let scan = data::inspect(config)?;
+    let scan = data::inspect_with(config, |split, rows| {
+        opts.check_interrupt()?;
+        if opts.verbose && rows.is_multiple_of(8388608) {
+            eprintln!("checking {split} data  {rows} rows");
+        }
+        Ok(())
+    })?;
+    opts.check_interrupt()?;
+    if opts.verbose {
+        eprintln!(
+            "ready  {} training rows  {} validation rows  {device:?}",
+            scan.inputs.train.rows, scan.inputs.validation.rows
+        );
+    }
     let (profile, net) = if let Some(source) = from {
         let bundle = artifact::load(source)?;
         let profile = bundle.header.profile;
@@ -391,7 +425,14 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
         );
         p.epoch_limit = limit;
     }
-    p.inputs.verify(&config)?;
+    p.inputs.verify(&config, |bytes| {
+        opts.check_interrupt()?;
+        if opts.verbose && bytes.is_multiple_of(2048 * 1024 * 1024) {
+            eprintln!("checking input fingerprint  {} MiB", bytes / (1024 * 1024));
+        }
+        Ok(())
+    })?;
+    opts.check_interrupt()?;
     p.device = opts.device.unwrap_or(p.device).resolve()?;
     let device = p.device.device()?;
     tch::set_num_threads(p.settings.threads as i32);

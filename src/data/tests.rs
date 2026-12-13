@@ -37,9 +37,9 @@ fn training_statistics_ignore_validation_and_keep_missing_indicators() -> Result
         Ok(())
     })?;
     assert_eq!(xs, [-1., 0., 1., 0., 0., 1., 0., 1., 0., 1.]);
-    scan.inputs.verify(&c)?;
+    scan.inputs.verify(&c, |_| Ok(()))?;
     fs::write(&c.data.validation, "x,y\n3,5\n")?;
-    assert!(scan.inputs.verify(&c).is_err());
+    assert!(scan.inputs.verify(&c, |_| Ok(())).is_err());
     Ok(())
 }
 
@@ -75,7 +75,9 @@ fn field_across_buffers_keeps_offsets() -> Result<()> {
         "x,notes,y\r\n1,\"{},more\nwords\",2\r\n4,ok,3",
         "a".repeat(200_000)
     );
-    let scan = inspect(&example(dir.path(), rows))?;
+    let c = example(dir.path(), rows);
+    let scan = inspect(&c)?;
+    scan.inputs.verify(&c, |_| Ok(()))?;
     assert_eq!(scan.inputs.train.rows, 2);
     assert_eq!(scan.profile.columns[0].mean, 2.5);
     Ok(())

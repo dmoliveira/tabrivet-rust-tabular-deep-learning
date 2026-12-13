@@ -106,7 +106,9 @@ pub struct Inspection {
     pub inputs: Inputs,
 }
 
-fn fingerprint(path: &Path) -> Result<String> {
+fn fingerprint(path: &Path, progress: &mut impl FnMut(u64) -> Result<()>) -> Result<String> {
+    let mut read_bytes = 0u64;
+    progress(0)?;
     let mut hash = Sha256::new();
     let mut file = File::open(path)?;
     let mut buf = vec![0; 256 * 1024];
@@ -116,18 +118,26 @@ fn fingerprint(path: &Path) -> Result<String> {
             break;
         }
         hash.update(&buf[..read]);
+        read_bytes += read as u64;
+        if read_bytes.is_multiple_of(64 * 1024 * 1024) {
+            progress(read_bytes)?;
+        }
     }
     Ok(hex::encode(hash.finalize()))
 }
 
 impl Inputs {
-    pub(crate) fn verify(&self, config: &Config) -> Result<()> {
+    pub(crate) fn verify(
+        &self,
+        config: &Config,
+        mut progress: impl FnMut(u64) -> Result<()>,
+    ) -> Result<()> {
         ensure!(
-            fingerprint(&config.data.train)? == self.train.sha256,
+            fingerprint(&config.data.train, &mut progress)? == self.train.sha256,
             "training data changed since checkpoint"
         );
         ensure!(
-            fingerprint(&config.data.validation)? == self.validation.sha256,
+            fingerprint(&config.data.validation, &mut progress)? == self.validation.sha256,
             "validation data changed since checkpoint"
         );
         Ok(())
@@ -136,12 +146,20 @@ impl Inputs {
 
 /// Check every row, keeping memory independent of the number of records.
 pub fn inspect(config: &Config) -> Result<Inspection> {
+    inspect_with(config, |_, _| Ok(()))
+}
+
+pub(crate) fn inspect_with(
+    config: &Config,
+    mut progress: impl FnMut(&str, u64) -> Result<()>,
+) -> Result<Inspection> {
     config.validate()?;
+    progress("training", 0)?;
     let schema = &config.schema;
     let mut stats = vec![Moments::default(); schema.features.len()];
     let mut target = Moments::default();
     let mut seen = vec![false; schema.classes.unwrap_or(2)];
-    let mut rows = Rows::open(&config.data.train, schema, true).context("training header")?;
+    let mut rows = Rows::scan(&config.data.train, schema).context("training header")?;
     while let Some((values, label)) = rows.next().context("training CSV")? {
         for (moment, &x) in stats.iter_mut().zip(values) {
             moment.add(x);
@@ -150,16 +168,16 @@ pub fn inspect(config: &Config) -> Result<Inspection> {
             seen[label as usize] = true;
         }
         target.add(label);
+        if rows.count.is_multiple_of(65536) {
+            progress("training", rows.count)?;
+        }
     }
     ensure!(rows.count > 0, "empty training data");
     ensure!(
         schema.task == Task::Regression || seen.iter().all(|x| *x),
         "every declared class must occur in training"
     );
-    let train = Dataset {
-        rows: rows.count,
-        sha256: fingerprint(&config.data.train)?,
-    };
+    let train = rows.dataset()?;
     let columns = stats
         .into_iter()
         .zip(&schema.features)
@@ -177,14 +195,16 @@ pub fn inspect(config: &Config) -> Result<Inspection> {
         target,
     };
     profile.validate()?;
+    progress("validation", 0)?;
     let mut validation_rows =
-        Rows::open(&config.data.validation, schema, true).context("validation header")?;
-    while validation_rows.next().context("validation CSV")?.is_some() {}
+        Rows::scan(&config.data.validation, schema).context("validation header")?;
+    while validation_rows.next().context("validation CSV")?.is_some() {
+        if validation_rows.count.is_multiple_of(65536) {
+            progress("validation", validation_rows.count)?;
+        }
+    }
     ensure!(validation_rows.count > 0, "empty validation data");
-    let validation = Dataset {
-        rows: validation_rows.count,
-        sha256: fingerprint(&config.data.validation)?,
-    };
+    let validation = validation_rows.dataset()?;
     ensure!(
         train.sha256 != validation.sha256,
         "training and validation have identical contents"

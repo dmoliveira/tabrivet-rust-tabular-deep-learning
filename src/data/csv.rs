@@ -1,19 +1,46 @@
 //! Bounded CSV decoder. The decoded record and the field index are reused.
-use super::Schema;
+use super::{Dataset, Schema};
 use crate::config::Task;
 use anyhow::{Context, Result, bail, ensure};
 use csv_core::{ReadRecordResult, Reader};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{BufRead, BufReader, Seek, SeekFrom};
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
 const RECORD_LIMIT: usize = 1024 * 1024;
 const COLUMN_LIMIT: usize = 4096;
 
+// Hash complete input buffers once during the statistics pass. Epoch reads
+// and scoring skip the hash. A resumed run independently verifies the input.
+struct Source {
+    file: File,
+    digest: Option<Sha256>,
+}
+
+impl Read for Source {
+    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+        let n = self.file.read(bytes)?;
+        if let Some(hash) = &mut self.digest {
+            hash.update(&bytes[..n]);
+        }
+        Ok(n)
+    }
+}
+
+impl Seek for Source {
+    fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+        if self.digest.is_some() {
+            return Err(io::Error::other("cannot seek during inspection"));
+        }
+        self.file.seek(position)
+    }
+}
+
 struct Decoder {
     reader: Reader,
-    file: BufReader<File>,
+    file: BufReader<Source>,
     data: Vec<u8>,
     ends: Vec<usize>,
     offset: u64,
@@ -73,11 +100,34 @@ pub(super) struct Rows<'a> {
 
 impl<'a> Rows<'a> {
     pub(super) fn open(path: &Path, schema: &'a Schema, labeled: bool) -> Result<Self> {
+        Self::create(path, schema, labeled, false)
+    }
+
+    pub(super) fn scan(path: &Path, schema: &'a Schema) -> Result<Self> {
+        Self::create(path, schema, true, true)
+    }
+
+    pub(super) fn dataset(self) -> Result<Dataset> {
+        let source = self.decoder.file.into_inner();
+        let hash = source.digest.context("missing scan digest")?;
+        Ok(Dataset {
+            rows: self.count,
+            sha256: hex::encode(hash.finalize()),
+        })
+    }
+
+    fn create(path: &Path, schema: &'a Schema, labeled: bool, hash: bool) -> Result<Self> {
         let file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
         ensure!(file.metadata()?.is_file(), "expected a regular CSV file");
         let mut decoder = Decoder {
             reader: Reader::new(),
-            file: BufReader::with_capacity(128 * 1024, file),
+            file: BufReader::with_capacity(
+                128 * 1024,
+                Source {
+                    file,
+                    digest: hash.then(Sha256::new),
+                },
+            ),
             data: vec![0; RECORD_LIMIT],
             ends: vec![0; COLUMN_LIMIT],
             offset: 0,
@@ -130,7 +180,8 @@ impl<'a> Rows<'a> {
 
     pub(super) fn seek(&mut self, offset: u64, count: u64) -> Result<()> {
         ensure!(
-            offset >= self.position() && offset <= self.decoder.file.get_ref().metadata()?.len(),
+            offset >= self.position()
+                && offset <= self.decoder.file.get_ref().file.metadata()?.len(),
             "checkpoint CSV offset is out of range"
         );
         self.decoder.file.seek(SeekFrom::Start(offset))?;
