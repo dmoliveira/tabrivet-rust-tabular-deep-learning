@@ -21,8 +21,8 @@
 <p data-intent aria-live="polite">Estimate three species probabilities from four measurements. Check log loss on 30 validation rows.</p>
 
 ```sh
-cargo run --locked --release -- train examples/iris/multiclass.toml --run runs/iris
-cargo run --locked --release -- evaluate runs/iris/best.safetensors examples/iris/validation.csv
+cargo tabrivet train examples/iris/multiclass.toml --run runs/iris
+cargo tabrivet evaluate runs/iris/best.safetensors examples/iris/validation.csv
 ```
 
 </div>
@@ -31,7 +31,7 @@ Run from the [source checkout](install.md) with Rust 1.90 or later.
 Choose a fresh run directory for each experiment. To try all eleven recipes:
 
 ```sh
-cargo run --locked --release --example playbook
+cargo playbook
 ```
 
 ## Follow the workflow

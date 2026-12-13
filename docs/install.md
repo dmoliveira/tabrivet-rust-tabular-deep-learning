@@ -11,21 +11,21 @@ used in the examples.
 ```sh
 git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
 cd tabrivet
-cargo build --locked --release
-target/release/tabrivet doctor --device cpu
+cargo tabrivet doctor --device cpu
 ```
 
 Look for `"engine": "rust"` and `"gradient_check": "passed"`. The first
 build downloads dependencies. Later commands can use `cargo --offline`.
-On macOS and Linux add the executable to your PATH for this terminal:
+In this checkout `cargo tabrivet` builds and runs the locked release CLI.
+For any example starting with `tabrivet`, use `cargo tabrivet` instead or
+install the command in Cargo’s binary directory:
 
 ```sh
-export PATH="$PWD/target/release:$PATH"
+cargo install --locked --path .
 tabrivet --help
 ```
 
-On Windows, use the MSVC Rust toolchain with the Visual Studio linker and
-`$env:Path = "$PWD\target\release;$env:Path"` in PowerShell. Continue with
+On Windows, use the MSVC Rust toolchain with the Visual Studio linker. Continue with
 the [first classifier](quickstart.md) or [all eleven examples](recipes.md).
 
 ## Optional LibTorch on Apple Silicon and x86-64 Linux
@@ -46,8 +46,8 @@ checks its SHA-256 before extraction into `.deps/libtorch`. Cargo fetches
 the versions in `Cargo.lock`. If you already have the matching archive, set
 `LIBTORCH_ARCHIVE` to its absolute path before running bootstrap. Keep
 `.deps/libtorch` next to the checkout. The executable needs the shared
-libraries at runtime. `make torch` uses the same release binary path as
-`make release`. Rebuild with `make release` to return to the Rust backend.
+libraries at runtime. Both backends share `target/release/tabrivet`.
+Run `cargo build --release --locked` to return to the Rust backend.
 
 ## Standalone CPU prediction
 
@@ -67,7 +67,7 @@ offers `init`, `check`, `inspect`, `predict`, `evaluate`, `calibrate`, `importan
 For a Rust application, set
 `tabrivet = { path = "../tabrivet", default-features = false }` in your
 dependencies. The standalone [prediction API](predict.md#use-the-rust-api)
-can share one immutable predictor between threads. Run `make test-inference`
+can share one immutable predictor between threads. Run `cargo test --locked --no-default-features`
 to test this build. See [CPU latency and memory](latency.md) before
 choosing a build for larger batches.
 
@@ -116,7 +116,7 @@ The JSON output reports the selected training backend.
 For CUDA or an existing installation, set `LIBTORCH` to the absolute directory
 containing `include/`, `lib/` and the correct build version. Use the matching
 [PyTorch distribution](https://pytorch.org/get-started/locally/) and rebuild
-in a clean target directory. Run `cargo fetch --locked` and `make torch`
+in a clean target directory. Run `cargo build --locked --release --features torch`
 instead of downloading the CPU archive. Check the selected device before a
 large job. Availability alone does not certify every operation.
 
@@ -128,4 +128,4 @@ large job. Availability alone does not certify every operation.
   supply the appropriate shared-library path. On Windows add the DLL directory
   to PATH in each new shell.
 - For a smaller batch or fewer hidden units, edit the training config.
-  `make clean` removes Cargo output and preserves runs and downloaded data.
+  `cargo clean` removes Cargo output and preserves runs and downloaded data.

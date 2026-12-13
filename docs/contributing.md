@@ -8,20 +8,28 @@ without touching unrelated parts of the library.
 ## Work locally
 
 ```sh
-make bootstrap
-make check
-make demo
-make playbook
-make docs
+cargo fetch --locked
+cargo xtask check
+cargo xtask demo
+cargo playbook
+cargo xtask docs
 ```
 
-Use `make fmt` to format Rust. `make check` runs formatting checks, Clippy,
-unit tests, properties and process-level CLI tests. After fetching dependencies,
-`make test` works offline. For optional LibTorch run `make bootstrap-torch`
-and `make test-torch`. Use `make test-mps` or `make test-cuda` on
-matching hardware. Do not count skipped device tests as passes.
-Use `make test-inference` for the CPU build without LibTorch.
-`cargo test --locked -p xtask compare::` checks the comparison calculations.
+Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
+checks, Clippy, unit tests, properties and process-level CLI tests. After
+fetching dependencies, `cargo test --locked --offline --workspace` works offline.
+For a single component:
+
+| Component | Command |
+| --- | --- |
+| Inference-only CPU | `cargo test --locked --no-default-features` |
+| Comparison calculations | `cargo test --locked -p xtask compare::` |
+| Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |
+| Apple MPS | `cargo test --locked --features torch --test cli mps_restart -- --ignored` |
+| CUDA | `cargo test --locked --features torch --test cli cuda_restart -- --ignored` |
+
+Use the last two commands on matching hardware. Do not count skipped device
+tests as passes.
 
 | Test | Failure it should catch |
 | --- | --- |
@@ -52,10 +60,10 @@ in `benchmarks/README.md`. Include slowdowns and run-to-run variation.
 ## What Lean checks
 
 For the optional proof check, install [Lean](https://lean-lang.org/install/)
-with the version from `proofs/lean-toolchain` or run `make bootstrap-proof`
+with the version from `proofs/lean-toolchain` or run `cargo xtask install-lean`
 on Apple Silicon or x86-64 Linux. The latter downloads a verified toolchain
 into `.deps/lean`. Allow about 4 GB of free space during installation.
-Run `cargo xtask proof` or `make proof`. No mathlib download is needed.
+Run `cargo xtask proof`. No mathlib download is needed.
 `proofs/Batch.lean` states five theorems about natural-number indices.
 
 1. A positive batch advances within a nonempty remainder.
@@ -85,7 +93,7 @@ Do not describe the whole program as formally verified.
 ## Dependency and release checks
 
 - Keep the application lockfile. Install cargo-audit locally with
-  `cargo install --locked --root .deps cargo-audit`, then run `make audit`
+  `cargo install --locked --root .deps cargo-audit`, then run `cargo xtask audit`
   to check [RustSec](https://rustsec.org/). Audit the native runtime and its
   notices separately. Review third-party workflow changes at pinned commits.
 - Before adding binary downloads, record the official source, architecture
@@ -98,7 +106,7 @@ Do not describe the whole program as formally verified.
 
 ## Build the manual
 
-`cargo xtask docs` (or `make docs`) builds HTML in `book/` and checks
+`cargo xtask docs` builds HTML in `book/` and checks
 local assets, page links and fragments. The Rust command fetches a pinned
 [mdBook](https://rust-lang.github.io/mdBook/) executable and verifies its
 digest on supported systems. To use a local version, set `MDBOOK` to the
@@ -111,3 +119,6 @@ The Pages workflow runs manually. It requires an explicitly published
 repository and Pages configured for GitHub Actions. The build receives
 `PAGES_BASE_URL` from GitHub. It then generates a sitemap, canonical
 links and social preview tags. Local builds omit deployment URLs.
+After publishing, run `cargo xtask docs --verify-published` from that
+revision to compare each chapter, design file, illustration and sitemap
+with the public site. For a fork, set `PAGES_BASE_URL` to its HTTPS URL.

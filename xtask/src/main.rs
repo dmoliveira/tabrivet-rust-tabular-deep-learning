@@ -8,7 +8,7 @@ mod manual;
 mod replay;
 
 use anyhow::{Context, Result, ensure};
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 use serde_json::Value;
 use std::{
     env, fs,
@@ -31,7 +31,7 @@ enum Action {
     TestTorch,
     /// Check the lockfile with cargo-audit on PATH or in .deps/bin.
     Audit,
-    /// List the Make shortcuts for Cargo commands.
+    /// Show the Cargo shortcuts and available Rust workflows.
     Targets,
     /// Fit and score one bundled Iris classifier.
     Demo,
@@ -64,7 +64,11 @@ enum Action {
         command: Vec<std::ffi::OsString>,
     },
     /// Build the searchable multilingual playbook and validate its links.
-    Docs,
+    Docs {
+        /// Compare the built chapters, designs and assets with the live Pages site.
+        #[arg(long)]
+        verify_published: bool,
+    },
     /// Fetch the pinned Lean toolchain for the executable proofs.
     InstallLean,
     /// Install the optional accelerator runtime and prepare MSVC if needed.
@@ -220,14 +224,10 @@ fn main() -> Result<()> {
         Action::TestTorch => test_torch(),
         Action::Audit => run(with_path(Path::new(".deps/bin"))?.arg("audit")),
         Action::Targets => {
-            for line in include_str!("../../Makefile").lines() {
-                if let Some((target, text)) = line.split_once("## ")
-                    && let Some((name, _)) = target.split_once(':')
-                {
-                    println!("  {name:<17} {text}");
-                }
-            }
-            Ok(())
+            println!(
+                "cargo tabrivet --help   Run the native CLI\ncargo playbook          Fit all bundled recipes\n"
+            );
+            Ok(Args::command().bin_name("cargo xtask").print_help()?)
         }
         Action::Demo => demo(),
         Action::Bike { directory } => install::bike(&directory),
@@ -244,7 +244,7 @@ fn main() -> Result<()> {
             }
             replay::measure(&command)
         }
-        Action::Docs => manual::build(),
+        Action::Docs { verify_published } => manual::build(verify_published),
         Action::InstallLean => install::lean(),
         Action::InstallTorch => install::torch(),
         Action::Proof => run(with_path(Path::new(".deps/lean/bin"))?.args([

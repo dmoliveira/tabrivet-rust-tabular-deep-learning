@@ -48,7 +48,7 @@
       intent.textContent = description;
       const csv = { recommend: "candidates", calibrate: "calibration" }[verb] || "validation";
       const input = `examples/${file.split("/")[0]}/${csv}.csv`;
-      const command = "cargo run --locked --release --";
+      const command = "cargo tabrivet";
       code.textContent = `${command} train examples/${file} --run runs/${run}\n` +
         `${command} ${verb} runs/${run}/best.safetensors ${input}${args ? ` ${args}` : ""}\n`;
     });

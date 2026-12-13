@@ -6,13 +6,13 @@ for the public alpha. The project license still needs a decision.
 
 ## Make a change
 
-1. Run `make bootstrap`, `make check` and `make demo` from the checkout.
+1. Run `cargo fetch --locked`, `cargo xtask check` and `cargo xtask demo` from the checkout.
 2. Reproduce the issue on a small, shareable dataset. Start with a failing
    test or an example of the intended user experience.
 3. Keep one concern per commit. Use a short subject such as
    `fix: reject a changed validation split on resume`.
-4. Run `make fmt` and `make check`. Update the relevant chapter and check
-   `make docs`. For changes to the batch cursor, also run `make proof`.
+4. Run `cargo fmt --all` and `cargo xtask check`. Update the relevant chapter and run
+   `cargo xtask docs`. For changes to the Lean specifications, also run `cargo xtask proof`.
 5. Describe the environment, tests you ran and remaining limitations. Include
    timings and memory for performance claims. Use a fixed seed and identical
    data and device settings when comparing implementations.

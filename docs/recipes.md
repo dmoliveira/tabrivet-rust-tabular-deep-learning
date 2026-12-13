@@ -2,18 +2,18 @@
 
 Eight datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
-`tabrivet` with `cargo run --locked --release --`.
+`tabrivet` with `cargo tabrivet`.
 
 ## Try every task
 
 ```sh
-cargo run --locked --release --example playbook
+cargo playbook
 ```
 
 Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 For classifiers, open `classification.json` for the [confusion matrix and per-class scores](classification.md).
-The command reports **validation** scores. Add `-- --test` only after you
+The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
 
 | Config under `examples/` | Practice | Train / validation / test |

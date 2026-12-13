@@ -3,9 +3,8 @@
 [Read this guide in another language](languages.md)
 
 This example uses [UCI Iris](https://archive.ics.uci.edu/dataset/53/iris).
-The CSV files ship with the source. After [building the CLI](install.md),
-keep the terminal in the repository root. Commands below use the
-`tabrivet` binary on your PATH.
+The CSV files ship with the source. Work in the repository root.
+Use the [installed CLI](install.md) or replace `tabrivet` with `cargo tabrivet`.
 
 ## 1. Check the split
 

@@ -101,7 +101,7 @@ support table from the first release.
 
 | Commit subject | Test or review |
 | --- | --- |
-| `build: pin the native Rust and LibTorch toolchain` | A clean runner builds through Cargo and Make. |
+| `build: pin the native Rust and LibTorch toolchain` | A clean runner builds through Cargo. |
 | `feat: inspect runtime and validate training config` | Unknown keys and unavailable devices fail before data access. |
 | `feat: stream numeric batches into a regression model` | A fixed CPU fixture learns a signal and tails are included once. |
 | `feat: checkpoint and resume optimizer updates` | A process restart preserves data order, counters and predictions. |

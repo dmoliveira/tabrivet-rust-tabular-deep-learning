@@ -88,9 +88,68 @@ fn validate(pages: &BTreeMap<String, String>) -> Result<()> {
     Ok(())
 }
 
-pub fn build() -> Result<()> {
-    let base = env::var("PAGES_BASE_URL").unwrap_or_default();
+/// Check what an anonymous reader can fetch. The content hash in the URL
+/// bypasses an older cached deployment and makes reruns cacheable.
+fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
+    use std::{io::Read, time::Duration};
+    let agent = ureq::Agent::config_builder()
+        .https_only(true)
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(25)))
+        .build()
+        .new_agent();
+    let mut checked = 0;
+    let mut verify = |path: &str, bytes: &[u8]| -> Result<()> {
+        let hash = super::install::sha256(bytes)?;
+        let url = format!("{base}/{path}?v={}", &hash[..12]);
+        let mut result = Vec::new();
+        agent
+            .get(&url)
+            .header("Accept-Encoding", "identity")
+            .call()
+            .with_context(|| format!("fetching {url}"))?
+            .into_body()
+            .into_reader()
+            .take(bytes.len() as u64 + 1)
+            .read_to_end(&mut result)?;
+        ensure!(result == bytes, "published content differs: {url}");
+        checked += 1;
+        Ok(())
+    };
+    for (name, html) in pages {
+        let path = if name == "index.html" { "" } else { name };
+        verify(path, html.as_bytes())?;
+    }
+    for folder in ["design", "assets"] {
+        for entry in fs::read_dir(Path::new("book").join(folder))? {
+            let entry = entry?;
+            if entry.file_type()?.is_file() {
+                let name = entry.file_name();
+                verify(
+                    &format!("{folder}/{}", name.to_string_lossy()),
+                    &fs::read(entry.path())?,
+                )?;
+            }
+        }
+    }
+    verify("sitemap.xml", &fs::read("book/sitemap.xml")?)?;
+    println!("Matched {checked} published files at {base}/");
+    Ok(())
+}
+
+pub fn build(verify_published: bool) -> Result<()> {
+    let base = env::var("PAGES_BASE_URL").unwrap_or_else(|_| {
+        if verify_published {
+            "https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning".into()
+        } else {
+            String::new()
+        }
+    });
     let base = base.trim_end_matches('/');
+    ensure!(
+        !verify_published || !base.is_empty(),
+        "missing published Pages URL"
+    );
     ensure!(
         base.is_empty()
             || (base.starts_with("https://")
@@ -184,5 +243,9 @@ pub fn build() -> Result<()> {
         sitemap.push_str("</urlset>\n");
         fs::write("book/sitemap.xml", sitemap)?;
     }
-    validate(&pages)
+    validate(&pages)?;
+    if verify_published {
+        published(base, &pages)?;
+    }
+    Ok(())
 }

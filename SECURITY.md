@@ -16,7 +16,7 @@ of public issues and pull requests.
 - Keep applications that accept arbitrary uploads separate from this
   process. The CLI has no authentication or network isolation. Resource
   estimates do not replace operating-system limits.
-- Use pinned native dependencies. Run `make audit` for Cargo dependencies.
+- Use pinned native dependencies. Run `cargo xtask audit` for Cargo dependencies.
   Review LibTorch, platform libraries, drivers and optional benchmark tools
   separately. See the [release checks](docs/contributing.md#dependency-and-release-checks).
 

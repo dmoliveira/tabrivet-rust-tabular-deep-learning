@@ -118,7 +118,7 @@ three training processes use the same selected width and thread count.
 For a single run or another row count, use the generator directly.
 
 ```sh
-make release
+cargo build --locked --release
 cargo run --release --locked --example scale -- data/scale-1m --rows 1000000
 target/release/tabrivet train data/scale-1m/config.toml --run runs/scale-1m
 ```

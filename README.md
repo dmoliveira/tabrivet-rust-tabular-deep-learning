@@ -37,14 +37,14 @@ Install [Rust](https://rustup.rs/) 1.90 or later. From a terminal:
 ```sh
 git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
 cd tabrivet
-cargo run --locked --release --example playbook
+cargo playbook
 ```
 
 The [playbook](docs/recipes.md) fits eleven models on eight bundled datasets
 and writes validation predictions under `runs/playbook.*/`. Look for
 `shelf/recommend/books.csv` for the top two titles per reader and
 `abalone/regression/regions.csv` for [prediction intervals](docs/calibration.md). To use the
-held-out test splits after model selection, append `-- --test`. For a
+held-out test splits after model selection, run `cargo playbook --test`. For a
 single classifier run `cargo xtask demo`.
 
 ## Use the library
@@ -72,18 +72,14 @@ once. See [cosine search](examples/neighbors.rs) and [grouped ranking](docs/rank
 ## Try a checkpoint
 
 ```sh
-cargo build --release --locked
-export PATH="$PWD/target/release:$PATH"
-
-tabrivet doctor --device cpu
-tabrivet check examples/iris/multiclass.toml
-tabrivet train examples/iris/multiclass.toml --run runs/flowers --max-steps 7
-tabrivet inspect runs/flowers/latest.safetensors
-tabrivet resume runs/flowers
-tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
-tabrivet benchmark runs/flowers/best.safetensors examples/iris/validation.csv --batch-size 8 --passes 100
-tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv \
-  --output runs/flowers/predictions.csv
+cargo tabrivet doctor --device cpu
+cargo tabrivet check examples/iris/multiclass.toml
+cargo tabrivet train examples/iris/multiclass.toml --run runs/flowers --max-steps 7
+cargo tabrivet inspect runs/flowers/latest.safetensors
+cargo tabrivet resume runs/flowers
+cargo tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
+cargo tabrivet benchmark runs/flowers/best.safetensors examples/iris/validation.csv --batch-size 8 --passes 100
+cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv -o runs/flowers/predictions.csv
 ```
 
 The seventh update is in epoch two. Resume restores the weights, AdamW
@@ -95,9 +91,9 @@ update boundary. For [fine-tuning](docs/training.md), start a new run with
 ## Bring your own table
 
 ```sh
-tabrivet init experiment.yaml --interactive
-tabrivet check experiment.yaml
-tabrivet train experiment.yaml --run runs/first
+cargo tabrivet init experiment.yaml --interactive
+cargo tabrivet check experiment.yaml
+cargo tabrivet train experiment.yaml --run runs/first
 ```
 
 Choose features, a target and separate training and validation files.
@@ -187,7 +183,7 @@ covers sparse inputs, Parquet, broader ranking benchmarks and distributed traini
 
 ## Build with us
 
-`tabrivet --help` lists model commands. `cargo xtask --help` lists repository
+`cargo tabrivet --help` lists model commands. `cargo xtask --help` lists repository
 tools, including `bike`, `replay`, `proof` and `docs`. Run `cargo xtask check` for
 formatting, Clippy and tests. Run `cargo xtask docs` and open `book/index.html`.
 The [contribution guide](CONTRIBUTING.md) explains the optional Lean proofs

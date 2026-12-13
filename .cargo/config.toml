@@ -1,4 +1,6 @@
 [alias]
+tabrivet = "run --locked --quiet --release --bin tabrivet --"
+playbook = "run --locked --quiet --release --example playbook --"
 xtask = "run --locked --quiet -p xtask --"
 
 [env]

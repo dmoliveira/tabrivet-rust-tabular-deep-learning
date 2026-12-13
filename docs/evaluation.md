@@ -96,8 +96,8 @@ measurements do not establish native x86-64 throughput.
 | macOS training, Linux CPU scoring | The multiclass model scored 28/30 on both. The seed-7 Bike Sharing validation RMSE differed by less than 0.000001 rentals per hour. |
 | Linux CPU training, macOS scoring | The Linux Iris model scored 28/30 on both platforms. |
 
-Reproduce the process-level checks with `make test` and, on supported
-hardware, `make test-mps`. To test transfer, train with `--device mps
+Reproduce the process-level checks with `cargo xtask check` and the
+[device tests](contributing.md#work-locally). To test transfer, train with `--device mps
 --max-steps 7` and resume with `--device cpu`. Expect floating-point
 differences between backends. For warm prediction timing, see
 [in-process latency](predict.md#in-process-latency).

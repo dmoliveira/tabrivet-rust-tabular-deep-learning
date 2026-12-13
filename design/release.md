@@ -22,7 +22,7 @@ release decisions.
 3. Confirm the public repository path. Set the matching `site-url` in
    `book.toml`. Set the repository homepage and manual link to the verified
    Pages URL. Keep one page per user task with descriptive headings.
-4. Build `make docs`. Check the rendered manual on mobile, keyboard
+4. Run `cargo xtask docs`. Check the rendered manual on mobile, keyboard
    navigation, search, page titles and internal links. Run the manual
    Pages workflow only after Pages has been configured for GitHub Actions.
 5. Check the public manual and its assets from a logged-out session. Only

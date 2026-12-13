@@ -2,28 +2,28 @@
 # ANCHOR: check
 git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
 cd tabrivet
-cargo run --locked --release -- check examples/iris/multiclass.toml
+cargo tabrivet check examples/iris/multiclass.toml
 # ANCHOR_END: check
 
 # ANCHOR: train
-cargo run --locked --release -- train examples/iris/multiclass.toml --run runs/flowers --max-steps 7
-cargo run --locked --release -- resume runs/flowers
+cargo tabrivet train examples/iris/multiclass.toml --run runs/flowers --max-steps 7
+cargo tabrivet resume runs/flowers
 # ANCHOR_END: train
 
 # ANCHOR: score
-cargo run --locked --release -- evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
-cargo run --locked --release -- predict runs/flowers/best.safetensors examples/iris/test.csv -o runs/flowers/predictions.csv
+cargo tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
+cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv -o runs/flowers/predictions.csv
 # ANCHOR_END: score
 
 # ANCHOR: books
-cargo run --locked --release -- train examples/shelf/recommend.yaml --run runs/books
-cargo run --locked --release -- recommend runs/books/best.safetensors examples/shelf/candidates.csv --group reader --item title --top-k 2 -o runs/books/books.csv
-cargo run --locked --release -- embed runs/books/best.safetensors examples/shelf/candidates.csv -o runs/books/vectors.csv
+cargo tabrivet train examples/shelf/recommend.yaml --run runs/books
+cargo tabrivet recommend runs/books/best.safetensors examples/shelf/candidates.csv --group reader --item title --top-k 2 -o runs/books/books.csv
+cargo tabrivet embed runs/books/best.safetensors examples/shelf/candidates.csv -o runs/books/vectors.csv
 # ANCHOR_END: books
 
 # ANCHOR: intervals
-cargo run --locked --release -- train examples/abalone/regression.yaml --run runs/rings
-cargo run --locked --release -- calibrate runs/rings/best.safetensors examples/abalone/calibration.csv --coverage 90 -o runs/rings/radius.json
-cargo run --locked --release -- predict runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json -o runs/rings/regions.csv
-cargo run --locked --release -- evaluate runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json
+cargo tabrivet train examples/abalone/regression.yaml --run runs/rings
+cargo tabrivet calibrate runs/rings/best.safetensors examples/abalone/calibration.csv --coverage 90 -o runs/rings/radius.json
+cargo tabrivet predict runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json -o runs/rings/regions.csv
+cargo tabrivet evaluate runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json
 # ANCHOR_END: intervals
