@@ -1,0 +1,109 @@
+# TabRivet development plan
+
+**Design proposal · 13 December 2026**
+
+Start with a native Rust library and CLI. Rust owns the training loop and calls
+PyTorch through LibTorch. People can train, restart and predict without running
+Python. A Python package will give scikit-learn users access to the same engine.
+
+## What should make someone switch?
+
+Suppose a researcher has a folder of Parquet files, one laptop and a few hours
+on a rented GPU. They want to know what will fit, stop a run without losing their
+work, compare scores, then give an application one model it can use on a CPU.
+Every step should use the same feature definitions and require no notebook.
+
+The first release should earn trust with **one reproducible recovery test**.
+Train a small network for 20 updates. In a second process, stop after update
+7, restart from disk and perform the remaining 13. Check the input row IDs,
+optimizer state, final predictions and metrics against the continuous run.
+Repeat the exercise after interrupting a checkpoint write. Recover the last
+complete generation and identify exactly how much work was replayed.
+
+### Why start here?
+
+- We ran native Rust tensor operations and a gradient on Apple Silicon. The
+  [Rust bindings](https://github.com/LaurentMazare/tch-rs) work on this machine.
+  Their [optimizer API](https://docs.rs/tch/0.27.0/tch/nn/struct.Optimizer.html)
+  lacks public optimizer save and restore methods. Resolve this before adding
+  stochastic models or more hardware.
+- In a local validation trial on [UCI Bike Sharing](https://archive.ics.uci.edu/dataset/275/bike-sharing-dataset),
+  CatBoost scored 70.27 RMSE, XGBoost 77.39, a longer-trained scikit-learn
+  neural network 79.10 and LightGBM 88.48. Lower is better. We used one
+  chronological split and unequal default training budgets. These are
+  reference measurements and the final three months remain unscored.
+- The [tabular ResNet study](https://arxiv.org/abs/2106.11959) and
+  [TabArena](https://papers.neurips.cc/paper_files/paper/2025/hash/1697e3fb412da11dc9488249f9e7bbc9-Abstract-Datasets_and_Benchmarks_Track.html)
+  give good reasons to compare several model families and compute budgets.
+  A small residual network makes a practical baseline. Defer attention and
+  ensembles until they can justify their extra memory and latency.
+
+## What to borrow
+
+| Inspiration | User benefit to keep | How TabRivet would deliver it |
+| --- | --- | --- |
+| [XGBoost](https://xgboost.readthedocs.io/en/stable/tutorials/external_memory.html) | Fit data larger than RAM | Project only selected columns, process bounded batches and track the committed input position. |
+| [XGBoost model I/O](https://xgboost.readthedocs.io/en/stable/tutorials/saving_model.html) | Load old predictions and recover recent work | Version inference bundles independently from training checkpoints. |
+| [CatBoost](https://catboost.ai/docs/en/features/categorical-features) | Use mixed columns directly | Learn embeddings from training-only vocabularies. Distinguish null, rare and unseen categories. |
+| [CatBoost snapshots](https://catboost.ai/docs/en/features/snapshots) | Continue after an interruption | Keep the most recent complete state and the best validation model separately. |
+| [LightGBM](https://lightgbm.readthedocs.io/en/stable/Features.html) | Spend fewer bytes per row | Evaluate compact IDs, sparse inputs and optional numeric bins against full precision. Measure the quality cost. |
+| [PyTorch Tabular](https://pytorch-tabular.readthedocs.io/en/latest/gs_usage/) | Change an experiment in a file | Version the data, model, task and training settings. Save the resolved settings with each run. |
+| [scikit-learn](https://scikit-learn.org/stable/developers/develop.html) | Plug into familiar workflows | Expose cloneable classifiers and regressors, and give the ranker explicit query groups. |
+
+All production predictors in the proposal are neural networks. Tree libraries
+belong in the comparison suite. Gradient boosting itself would be a different
+algorithm and would add a growing chain of models to inference.
+
+## Delivery cycles
+
+Each row ends with a demonstration that a contributor can reproduce. The
+numbers describe proposed acceptance tests.
+
+| Cycle | What a user gains | Evidence needed to advance |
+| --- | --- | --- |
+| **0 · Native runtime** | Inspect the runtime, validate TOML and run a tiny numeric regression on CPU. | A fresh process loads the correct LibTorch, reports device errors cleanly, passes the 7 + 13 test and rejects a corrupt artifact. No Python interpreter is involved at runtime. |
+| **1 · First useful CLI** | Train, evaluate, resume and predict on CSV for binary classification and regression. JSON logs, early stopping, best and latest state, an offline example and a real dataset recipe. | A clean install beats a constant predictor on fixed fixtures, handles missing numbers and produces matching predictions after reload. Verify Linux, macOS and Windows CPU separately. |
+| **2 · Mixed tables and Python** | Add multiclass output, categorical embeddings, sample weights, guided config creation, tuning and fine-tuning. Ship PyO3 wheels with classifier and regressor adapters. | Train-only transforms pass leakage tests. Clone, pipeline, cross-validation and parameter search work. CLI and Python agree on probabilities, label order and missing values. |
+| **3 · Larger data and GPUs** | Stream Arrow and Parquet, cap prefetch and vocabulary memory, resume within an epoch and select CPU, CUDA or Apple MPS. | On a fixed schema, increase a scan from 1M to 10M rows without proportional RAM growth. Train and restart on HIGGS. Publish throughput, memory and tolerances for each tested device. |
+| **4 · Learning to rank** | Train a query-aware pairwise scorer, predict scores and order results per query. | No query crosses splits or workers. Verify tie handling and NDCG@10 on hand-worked examples and a fixed Microsoft ranking fold. |
+| **5 · Production inference** | Load a validated model directly in Rust, in a batch job or through a bounded HTTP service. | Batch, web and CLI predictions agree. Publish cold start and p50/p95/p99 by batch size, reject overload and demonstrate a rollback. |
+| **6 · Cloud and research** | Read immutable object-store shards, resume preempted jobs, then evaluate multiple devices and nodes. | Demonstrate 100M then 1B rows with documented width, passes, budget, quality and recovery. Test worker loss. Scale beyond that only with repeatable evidence. |
+
+**Suggested cut for v0.1** — cycles 0 and 1. Keep the command names and file
+formats experimental until the recovery and migration tests are repeatable.
+Begin publishing the manual with the first usable CLI. Maintain a per-platform
+support table from the first release.
+
+### First reviewable changes
+
+| Commit subject | Test or review |
+| --- | --- |
+| `build: pin the native Rust and LibTorch toolchain` | A clean runner builds through Cargo and Make. |
+| `feat: inspect runtime and validate training config` | Unknown keys and unavailable devices fail before data access. |
+| `feat: stream numeric batches into a regression model` | A fixed CPU fixture learns a signal and tails are included once. |
+| `feat: checkpoint and resume optimizer updates` | A process restart preserves data order, counters and predictions. |
+| `test: recover from partial and corrupt checkpoints` | A fault at each write stage preserves the previous good generation. |
+| `docs: publish the first repeatable CLI walkthrough` | The same commands run in CI and in the rendered manual. |
+
+## Decisions to review
+
+1. **Working name** — TabRivet, with `tabrivet` for the repository, command,
+   crate and Python import. Initial searches found no exact GitHub repository,
+   PyPI project or crates.io package. Recheck before release. No names have
+   been reserved.
+2. **Project license** — Apache-2.0 is the proposed default. Review native
+   runtime redistribution, third-party notices and dataset terms separately
+   before shipping binaries or examples.
+3. **First public promise** — a dependable local workflow. Hold performance,
+   billion-row, security and platform claims to the published evidence.
+
+## Beyond the first release
+
+After the core works, prioritize quantile regression for prediction intervals,
+count losses, calibrated classification and permutation importance. Then compare
+[numerical embeddings](https://arxiv.org/abs/2203.05556) and
+[TabM-style ensembles](https://arxiv.org/abs/2410.24210) against the same
+simple network. Consider a Transformer, multi-label outputs, survival analysis
+or a forecasting module only with suitable datasets, splits and evaluation
+rules. Prediction with time-ordered features alone does not establish
+forecasting accuracy.
