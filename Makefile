@@ -15,8 +15,7 @@ torch: ## Build the optional LibTorch CLI for accelerators and historical benchm
 	cargo build --release --locked --features torch
 
 test-torch: ## Lint and test the optional LibTorch backend
-	cargo clippy --locked --all-targets --features torch -- -D warnings
-	cargo test --locked --offline --features torch
+	cargo xtask test-torch
 
 build: ## Build the development CLI
 	cargo build --locked
@@ -42,7 +41,8 @@ lint: ## Check formatting and reject Clippy warnings
 	cargo fmt --all -- --check
 	cargo clippy --locked --workspace --all-targets -- -D warnings
 
-check: lint test ## Run the local release checks
+check: ## Run the local release checks
+	cargo xtask check
 
 clean: ## Remove build outputs while preserving models and data
 	cargo clean
@@ -72,37 +72,33 @@ demo: ## Train on the included Iris data and score the held-out rows
 bike: ## Download and verify UCI Bike Sharing, then prepare the regression example
 	cargo xtask bike
 
-compare-quality: bike ## Reproduce only the validation scores (uv)
-	uv run --python 3.12 benchmarks/iris_reference.py
-	uv run --python 3.12 benchmarks/bike_reference.py
-
-response: torch
-	cargo build --locked --release --features torch --example response
-	cargo build --locked --profile inference --no-default-features --example response
-
-test-bench: ## Test benchmark statistics and prediction checks (uv)
-	uv run --python 3.12 benchmarks/test_latency.py
-
-verify-bench: ## Verify native and historical comparison records in Rust
-	cargo run --locked --no-default-features --example verify
-
+XGBOOST ?=
 PAIRS ?=
 PREVIOUS_RESPONSE ?=
-COMPARE_INPUTS = $(if $(PAIRS),--reuse "$(PAIRS)") $(if $(PREVIOUS_RESPONSE),--previous "$(PREVIOUS_RESPONSE)")
+COMPARE_INPUTS = $(if $(XGBOOST),--xgboost "$(XGBOOST)") $(if $(PAIRS),--reuse "$(PAIRS)") $(if $(PREVIOUS_RESPONSE),--previous "$(PREVIOUS_RESPONSE)")
 
-compare-quick: $(if $(PAIRS),,bike) response test-bench ## Compare single-row CPU latency with XGBoost, optionally reuse PAIRS=...
-	uv run --python 3.12 benchmarks/paired_latency.py --standalone $(COMPARE_INPUTS)
+compare-quality: ## Fit and score validation models, optionally with XGBOOST=...
+	cargo xtask compare --quality-only $(if $(XGBOOST),--xgboost "$(XGBOOST)")
 
-compare: $(if $(PAIRS),,bike) response test-bench ## Compare LibTorch, standalone Rust and XGBoost, optionally reuse PAIRS=...
-	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000 $(COMPARE_INPUTS)
+response: ## Build the native response workers
+	cargo build --locked --release --example response
+	cargo build --locked --profile inference --no-default-features --example response
+
+test-bench: ## Check benchmark statistics and prediction tolerances
+	cargo test --locked -p xtask compare::
+
+verify-bench: ## Verify native and historical comparison records in Rust
+	cargo xtask verify
+
+compare-quick: ## Time single rows; provide XGBOOST=... for live tree timings
+	cargo xtask compare $(COMPARE_INPUTS)
+
+compare: ## Time three batch sizes; provide XGBOOST=... for live tree timings
+	cargo xtask compare --trials 3 --batches 1x20000 32x5000 512x2000 $(COMPARE_INPUTS)
 
 .PHONY: compare-memory
-compare-memory: ## Test paired inference in 64 MiB on Linux with PAIRS=... (uv, Docker)
-	@test -n "$(PAIRS)" || { echo 'Set PAIRS to the pairs/ folder from make compare.' >&2; exit 2; }
-ifeq ($(strip $(LINUX_WORKERS)),)
-	@cargo build --locked --profile inference --no-default-features --example response
-endif
-	@uv run --python 3.12 benchmarks/limited_inference.py "$(PAIRS)" $(if $(LINUX_WORKERS),--prebuilt "$(LINUX_WORKERS)")
+compare-memory: ## Limit Bike prediction to 64 MiB using a delegated Linux CGROUP=...
+	cargo xtask compare --task regression --batches 512x2000 --cgroup "$(CGROUP)" $(COMPARE_INPUTS)
 
 ROWS ?= 1000000
 THREADS ?= 1
@@ -116,4 +112,4 @@ docs: ## Build the searchable local manual in book/
 	cargo xtask docs
 
 audit: ## Check Cargo.lock against RustSec using cargo-audit
-	PATH="$(CURDIR)/.deps/bin:$$PATH" cargo audit
+	cargo xtask audit

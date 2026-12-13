@@ -8,8 +8,8 @@ and [example runs](recipes.md).
 
 The historical test tables below use the **LibTorch trainer**.
 The first comparison evaluates the CLI on a chronological holdout.
-Use `make compare` to fit the validation-selected models and measure CPU
-response times against XGBoost. The [interactive comparison](latency.md)
+Use `cargo xtask compare --xgboost PATH` to fit the validation-selected models
+and measure CPU response times against XGBoost. The [interactive comparison](latency.md)
 uses the same task definitions, seeds, inputs and training budgets. Keep
 test results separate from validation measurements when making changes.
 
@@ -33,14 +33,12 @@ general speed or accuracy claim. Each model had its own budget. All selected
 a checkpoint by validation RMSE. All saw the same 61 columns. TabRivet also
 standardized its inputs and added a missingness indicator per column.
 
-To reproduce the comparison from the repository root, use the optional
-reference environment. The native CLI itself does not require Python.
+For a fresh Rust CPU run against XGBoost, supply the path to the
+official 3.4.1 shared library. The historical CatBoost and LightGBM
+measurements are in the archived CSV.
 
 ```sh
-make bootstrap-torch
-make bike
-make torch
-uv run --python 3.12 benchmarks/bike_reference.py --include-test
+cargo xtask compare --task regression --quality-only --include-test --xgboost PATH
 ```
 
 The file `benchmarks/results/bike-2026-12-13.csv` includes every seed and selected iteration.
@@ -66,8 +64,8 @@ TabRivet had up to 50 epochs with patience 8. XGBoost 3.4.1 used
 `gbtree`, learning rate 0.05, up to 2,000 rounds and patience 50.
 These budgets differ and the test is small. Treat this as a workflow check.
 
-After `make torch`, run
-`uv run --python 3.12 benchmarks/iris_reference.py --include-test`.
+For a fresh comparison, run `cargo xtask compare --task binary
+--quality-only --include-test --xgboost PATH`. Repeat with `--task multiclass`.
 The file `benchmarks/results/iris-2026-12-13.csv` records each seed,
 selected iteration, log loss, accuracy and macro F1.
 

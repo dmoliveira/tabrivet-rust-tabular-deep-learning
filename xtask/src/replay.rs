@@ -5,7 +5,7 @@ use std::{
     env,
     ffi::OsString,
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     time::Instant,
 };
@@ -19,6 +19,9 @@ pub struct Args {
     threads: u32,
     #[arg(long, default_value_t = 32, value_parser = clap::value_parser!(u32).range(1..=1024))]
     width: u32,
+    /// Linux: delegated cgroup v2 parent for one CPU, 256 MiB, no swap.
+    #[arg(long)]
+    cgroup: Option<PathBuf>,
 }
 
 // This supervisor has exactly one child so the peak cannot include Cargo,
@@ -47,15 +50,27 @@ pub fn measure(command: &[OsString]) -> Result<()> {
     Ok(())
 }
 
-pub fn timed(cmd: &Command) -> Result<Value> {
-    let output = Command::new(env::current_exe()?)
-        .arg("measure")
+pub fn timed(cmd: &Command, cgroup: Option<&Path>, mib: u64) -> Result<Value> {
+    let scope = cgroup
+        .map(|path| crate::cgroup::Scope::create(path, mib))
+        .transpose()?;
+    let mut measure = Command::new(env::current_exe()?);
+    measure.arg("measure");
+    if let Some(scope) = &scope {
+        measure.arg("--cgroup").arg(scope.path());
+    }
+    let output = measure
+        .envs(cmd.get_envs().filter_map(|(k, v)| v.map(|s| (k, s))))
         .arg(cmd.get_program())
         .args(cmd.get_args())
         .stderr(Stdio::inherit())
         .output()?;
     ensure!(output.status.success(), "failed measuring {cmd:?}");
-    Ok(serde_json::from_slice(&output.stdout)?)
+    let mut report: Value = serde_json::from_slice(&output.stdout)?;
+    if let Some(scope) = scope {
+        report["cgroup"] = scope.report()?;
+    }
+    Ok(report)
 }
 
 fn write(path: &Path, data: &Value) -> Result<()> {
@@ -64,6 +79,10 @@ fn write(path: &Path, data: &Value) -> Result<()> {
 }
 
 pub fn run(args: Args) -> Result<()> {
+    if let Some(dir) = &args.cgroup {
+        ensure!(args.threads == 1, "the cgroup run uses one CPU thread");
+        crate::cgroup::Scope::create(dir, 256)?;
+    }
     let rows = args.rows;
     let pause = match rows {
         1_000_000 => 247,
@@ -91,15 +110,15 @@ pub fn run(args: Args) -> Result<()> {
             .arg("--width")
             .arg(args.width.to_string()),
     )?;
-    execute(&bin, &table, &out, pause)
+    execute(&bin, &table, &out, pause, args.cgroup.as_deref())
 }
 
-fn execute(bin: &Path, table: &Path, out: &Path, pause: u64) -> Result<()> {
+fn execute(bin: &Path, table: &Path, out: &Path, pause: u64, cgroup: Option<&Path>) -> Result<()> {
     let config = table.join("config.toml");
     let single = out.join("single");
     let resumed = out.join("resumed");
     let train = |name: &str, args: &mut Command| -> Result<Value> {
-        let mut report = timed(args.arg("--quiet"))?;
+        let mut report = timed(args.arg("--quiet"), cgroup, 256)?;
         let result = report
             .as_object_mut()
             .context("missing timings")?

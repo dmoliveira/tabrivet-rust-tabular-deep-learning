@@ -43,7 +43,7 @@
     if (!csv) return;
     const [fields, ...data] = csv.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));
-    if (!records.some(r => r.model === "XGBoost")) return;
+    if (!records.some(r => r.model === "TabRivet")) return;
     const controls = element("div", undefined, "tr-controls");
     function choose(name, entries) {
       const label = element("label", name);

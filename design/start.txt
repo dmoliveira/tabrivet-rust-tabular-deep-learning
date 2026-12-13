@@ -1,4 +1,4 @@
-# Shared, copyable command blocks for the localized mdBook guides.
+# Shared terminal examples for the localized mdBook guides.
 # ANCHOR: check
 git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
 cd tabrivet

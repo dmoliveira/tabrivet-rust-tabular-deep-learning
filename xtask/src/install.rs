@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 
-fn verify(mut input: impl Read, digest: &str) -> Result<()> {
+pub fn sha256(mut input: impl Read) -> Result<String> {
     let mut hash = Sha256::new();
     let mut buf = vec![0; 128 * 1024];
     loop {
@@ -25,7 +25,11 @@ fn verify(mut input: impl Read, digest: &str) -> Result<()> {
         }
         hash.update(&buf[..n]);
     }
-    ensure!(hex::encode(hash.finalize()) == digest, "SHA-256 mismatch");
+    Ok(hex::encode(hash.finalize()))
+}
+
+fn verify(input: impl Read, digest: &str) -> Result<()> {
+    ensure!(sha256(input)? == digest, "SHA-256 mismatch");
     Ok(())
 }
 

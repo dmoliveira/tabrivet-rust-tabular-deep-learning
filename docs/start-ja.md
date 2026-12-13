@@ -5,7 +5,7 @@
 ## 1. データを確認する
 
 ```sh
-{{#include ../design/start.sh:check}}
+{{#include ../design/start.txt:check}}
 ```
 
 学習用が 90 行、検証用が 30 行であることを確認します。4 つの測定値からアヤメの 3 種類を見分けます。テスト用の 30 行は最後の評価まで使いません。
@@ -13,7 +13,7 @@
 ## 2. 学習を中断して再開する
 
 ```sh
-{{#include ../design/start.sh:train}}
+{{#include ../design/start.txt:train}}
 ```
 
 最初のコマンドは重みを 7 回更新したところで停止します。`resume` で重みと行の順序を復元し、続きから学習します。中断中は CSV を変更しないでください。別の実験には新しいディレクトリを使います。
@@ -21,7 +21,7 @@
 ## 3. 評価して予測結果を保存する
 
 ```sh
-{{#include ../design/start.sh:score}}
+{{#include ../design/start.txt:score}}
 ```
 
 `best.safetensors` には検証用データで `log_loss` が最も小さかったモデルが入っています。`accuracy` は正解率です。`runs/flowers/predictions.csv` には入力と同じ順序で、予測したクラスと 3 種類の確率が並びます。
@@ -35,7 +35,7 @@
 `target` は関連度、`group` は訪問を識別する列、`categorical` はカテゴリとして扱う列です。訪問 ID 順に行を並べ、同じ訪問のデータを学習用と検証用に分けないでください。
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 `runs/books/books.csv` には読者ごとに 2 冊の推薦が、`vectors.csv` には候補ごとに 16 次元のベクトルが出力されます。数値を予測する場合は `examples/mpg/regression.yaml` を試してください。

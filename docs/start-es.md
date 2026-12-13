@@ -7,7 +7,7 @@ vienen con el proyecto.
 ## 1. Comprueba los datos
 
 ```sh
-{{#include ../design/start.sh:check}}
+{{#include ../design/start.txt:check}}
 ```
 
 Comprueba que hay 90 filas de entrenamiento y 30 de validación. El modelo
@@ -17,7 +17,7 @@ se reservan para la evaluación final.
 ## 2. Entrena, pausa y reanuda
 
 ```sh
-{{#include ../design/start.sh:train}}
+{{#include ../design/start.txt:train}}
 ```
 
 El primer comando se detiene tras siete actualizaciones. `resume` recupera
@@ -27,7 +27,7 @@ nueva. No edites los CSV entre la pausa y la reanudación.
 ## 3. Evalúa y guarda las predicciones
 
 ```sh
-{{#include ../design/start.sh:score}}
+{{#include ../design/start.txt:score}}
 ```
 
 `best.safetensors` contiene el modelo con menor `log_loss` en validación.
@@ -45,7 +45,7 @@ enumera las entradas de texto. Ordena los datos por visita y mantén cada
 visita en un solo conjunto.
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 `runs/books/books.csv` contiene dos títulos por lector. `vectors.csv`

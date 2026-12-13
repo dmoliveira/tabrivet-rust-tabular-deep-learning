@@ -7,7 +7,7 @@ I dati sono inclusi nel progetto.
 ## 1. Controlla i dati
 
 ```sh
-{{#include ../design/start.sh:check}}
+{{#include ../design/start.txt:check}}
 ```
 
 Verifica che ci siano 90 righe per l’addestramento e 30 per la validazione.
@@ -17,7 +17,7 @@ Il modello distingue tre specie usando quattro misure. Conserva le altre
 ## 2. Sospendi e riprendi l’addestramento
 
 ```sh
-{{#include ../design/start.sh:train}}
+{{#include ../design/start.txt:train}}
 ```
 
 Il primo comando si ferma dopo sette aggiornamenti. `resume` ripristina
@@ -27,7 +27,7 @@ Scegli una nuova cartella per ogni esperimento.
 ## 3. Valuta il modello e salva le previsioni
 
 ```sh
-{{#include ../design/start.sh:score}}
+{{#include ../design/start.txt:score}}
 ```
 
 `best.safetensors` contiene il modello con la `log_loss` più bassa sui dati
@@ -46,7 +46,7 @@ elenca le colonne di testo. Ordina le righe per visita e tieni insieme
 tutte le righe della stessa visita quando dividi i dati.
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 `runs/books/books.csv` contiene due titoli per lettore. `vectors.csv`

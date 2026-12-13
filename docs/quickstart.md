@@ -57,7 +57,7 @@ new candidates. Open `runs/books/books.csv` for six recommendations and
 `vectors.csv` for a learned representation of each candidate.
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 See [ranking and recommendations](ranking.md) for the query format and metrics.

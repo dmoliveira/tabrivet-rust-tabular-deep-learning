@@ -7,7 +7,7 @@ processeur se fait en Rust. Les données sont fournies.
 ## 1. Vérifier les données
 
 ```sh
-{{#include ../design/start.sh:check}}
+{{#include ../design/start.txt:check}}
 ```
 
 Vous devez trouver 90 lignes pour l’entraînement et 30 pour la validation.
@@ -17,7 +17,7 @@ lignes de test pour l’évaluation finale.
 ## 2. Interrompre et reprendre l’entraînement
 
 ```sh
-{{#include ../design/start.sh:train}}
+{{#include ../design/start.txt:train}}
 ```
 
 La première commande s’arrête après sept mises à jour. `resume` restaure
@@ -27,7 +27,7 @@ Utilisez un nouveau dossier pour chaque expérience.
 ## 3. Évaluer et enregistrer les prédictions
 
 ```sh
-{{#include ../design/start.sh:score}}
+{{#include ../design/start.txt:score}}
 ```
 
 `best.safetensors` contient le modèle dont la perte `log_loss` est la
@@ -46,7 +46,7 @@ classe et les trois probabilités dans l’ordre des lignes d’origine.
 et gardez chaque visite dans un seul jeu de données.
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 `runs/books/books.csv` contient deux titres par lecteur. `vectors.csv`

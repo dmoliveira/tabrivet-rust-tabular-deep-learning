@@ -5,7 +5,7 @@
 ## 1. 데이터 확인하기
 
 ```sh
-{{#include ../design/start.sh:check}}
+{{#include ../design/start.txt:check}}
 ```
 
 학습용 데이터 90행과 검증용 데이터 30행을 확인하세요. 모델은 네 가지 측정값으로 붓꽃 세 종류를 구분합니다. 테스트용 30행은 최종 평가에만 사용하세요.
@@ -13,7 +13,7 @@
 ## 2. 학습 중단하고 재개하기
 
 ```sh
-{{#include ../design/start.sh:train}}
+{{#include ../design/start.txt:train}}
 ```
 
 첫 번째 명령은 가중치를 일곱 번 갱신한 뒤 멈춥니다. `resume`은 가중치와 행 순서를 복원하고 중단한 지점부터 학습을 이어 갑니다. 중단한 동안 CSV 파일을 수정하지 마세요. 새 실험에는 새 디렉터리를 사용하세요.
@@ -21,7 +21,7 @@
 ## 3. 평가하고 예측 결과 저장하기
 
 ```sh
-{{#include ../design/start.sh:score}}
+{{#include ../design/start.txt:score}}
 ```
 
 `best.safetensors`에는 검증 데이터에서 `log_loss`가 가장 낮은 모델이 저장됩니다. `accuracy`는 정답을 맞힌 비율입니다. `runs/flowers/predictions.csv`에서 입력 순서대로 예측한 클래스와 세 클래스의 확률을 확인하세요.
@@ -35,7 +35,7 @@
 `target`은 관련도 점수, `group`은 방문 ID를 나타냅니다. `categorical`에는 범주형 열을 나열합니다. 방문 ID 순으로 정렬하고 데이터를 나눌 때 같은 방문에 속한 행은 한곳에 두세요.
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 `runs/books/books.csv`에는 독자마다 추천 도서 두 권이 들어 있습니다. `vectors.csv`에는 후보마다 16차원 벡터가 저장됩니다. 숫자를 예측하려면 `examples/mpg/regression.yaml`을 사용해 보세요.

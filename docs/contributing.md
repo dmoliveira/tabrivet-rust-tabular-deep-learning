@@ -20,8 +20,8 @@ unit tests, properties and process-level CLI tests. After fetching dependencies,
 `make test` works offline. For optional LibTorch run `make bootstrap-torch`
 and `make test-torch`. Use `make test-mps` or `make test-cuda` on
 matching hardware. Do not count skipped device tests as passes.
-Use `make test-inference` for the CPU build without LibTorch. With uv
-installed, `make test-bench` checks the comparison calculations.
+Use `make test-inference` for the CPU build without LibTorch.
+`cargo test --locked -p xtask compare::` checks the comparison calculations.
 
 | Test | Failure it should catch |
 | --- | --- |
@@ -43,8 +43,8 @@ model selection. Keep large benchmark data, user data and checkpoints out of
 pull requests.
 
 For a model or inference comparison, always include XGBoost decision trees
-on identical inputs. Start with `make compare-quick` for a single-row
-check and use `make compare` for the [full comparison](latency.md).
+on identical inputs. Start with `cargo xtask compare --xgboost PATH` for
+single rows. See the [full comparison](latency.md#run-a-local-comparison).
 Report p50, p95, p99, throughput, memory and quality together. For
 performance changes, compare with a saved earlier worker as described
 in `benchmarks/README.md`. Include slowdowns and run-to-run variation.

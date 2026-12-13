@@ -1,28 +1,15 @@
-//! Recompute the checked-in paired summaries without a Python environment.
+//! Recompute the checked-in paired summaries or a local raw run.
+mod stats;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::Value;
+use stats::MEASURES;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fs::File,
-    path::Path,
+    io::{BufRead, BufReader},
+    path::{Path, PathBuf},
 };
-
-const MEASURES: &[&str] = &[
-    "mean_us",
-    "p50_us",
-    "p90_us",
-    "p95_us",
-    "p99_us",
-    "p999_us",
-    "max_us",
-    "calls_per_second",
-    "rows_per_second",
-    "load_us",
-    "first_us",
-    "model_bytes",
-    "peak_rss_bytes",
-];
 
 #[derive(Deserialize)]
 struct Manifest {
@@ -33,15 +20,45 @@ struct Manifest {
     workers_sha256: BTreeMap<String, String>,
     pairs: Vec<Value>,
     xgboost: String,
+    #[serde(default)]
+    archived_xgboost: bool,
+    cgroup: Option<Value>,
 }
 
 type Row = HashMap<String, String>;
 type Key = (String, u64, String);
 
 fn read(path: &Path) -> Result<Vec<Row>> {
-    Ok(csv::Reader::from_path(path)?
-        .deserialize()
-        .collect::<csv::Result<_>>()?)
+    let mut reader = csv::Reader::from_path(path)?;
+    let header = reader.headers()?;
+    let extra = if path
+        .file_name()
+        .and_then(|p| p.to_str())
+        .is_some_and(|p| p.ends_with("summary.csv"))
+    {
+        &["processes", "samples", "min_p99_us", "max_p99_us"][..]
+    } else {
+        &[
+            "seed",
+            "trial",
+            "calls",
+            "warmup",
+            "wall_ns",
+            "selected_round_or_epoch",
+            "max_abs_error",
+        ][..]
+    };
+    for field in ["task", "batch", "model"]
+        .into_iter()
+        .chain(MEASURES.iter().chain(extra).copied())
+    {
+        ensure!(
+            header.iter().filter(|s| *s == field).count() == 1,
+            "missing or duplicate {field} in {}",
+            path.display()
+        );
+    }
+    Ok(reader.deserialize().collect::<csv::Result<_>>()?)
 }
 
 fn number(row: &Row, name: &str) -> Result<f64> {
@@ -111,18 +128,64 @@ fn check_summary(records: &[Row], summary: Vec<Row>) -> Result<()> {
 fn check_processes(meta: &Manifest, rows: &[Row]) -> Result<(u64, u64)> {
     ensure!(
         meta.split == "validation"
-            && meta.trials > 0
-            && ["TabRivet", "XGBoost"]
-                .iter()
-                .all(|name| meta.workers_sha256.contains_key(*name)),
+            && (1..=100).contains(&meta.trials)
+            && meta.warmup == 50
+            && meta.xgboost == "3.4.1"
+            && !meta.pairs.is_empty()
+            && meta.pairs.len() <= 9
+            && !meta.batches.is_empty()
+            && meta.batches.len() <= 1024
+            && meta.workers_sha256.iter().all(|(name, hash)| matches!(
+                name.as_str(),
+                "TabRivet" | "XGBoost" | "Standalone" | "Previous"
+            ) && hash.len() == 64
+                && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+            && meta.workers_sha256.contains_key("TabRivet")
+            && meta.workers_sha256.contains_key("XGBoost") != meta.archived_xgboost,
         "expected paired validation measurements"
     );
+    if meta.archived_xgboost {
+        let reference: Manifest =
+            serde_json::from_str(include_str!("../results/native-response-2026-12-13.json"))?;
+        ensure!(
+            meta.xgboost == reference.xgboost,
+            "wrong XGBoost reference version"
+        );
+        for p in &meta.pairs {
+            ensure!(
+                reference.pairs.iter().any(|r| r["task"] == p["task"]
+                    && r["seed"] == p["seed"]
+                    && r["sha256"]["input.f32"] == p["sha256"]["input.f32"]
+                    && r["XGBoost"] == p["XGBoost"]
+                    && r["quality"]["XGBoost"] == p["quality"]["XGBoost"]),
+                "mismatched archived XGBoost reference"
+            );
+        }
+    }
     let mut expected = BTreeMap::new();
+    let mut seeds = BTreeMap::<&str, BTreeSet<u64>>::new();
     for pair in &meta.pairs {
         let task = pair["task"].as_str().context("missing task")?;
         let seed = pair["seed"].as_u64().context("missing seed")?;
+        let (classes, rows, last) = match task {
+            "binary" => (2, 30, 42),
+            "multiclass" => (3, 30, 42),
+            "regression" => (0, 2208, 2026),
+            _ => anyhow::bail!("unexpected task {task}"),
+        };
+        ensure!(
+            pair["classes"] == classes
+                && pair["rows"] == rows
+                && [7, 41, last].contains(&seed)
+                && seeds.entry(task).or_default().insert(seed),
+            "invalid pair: {task} {seed}"
+        );
         for trial in 1..=meta.trials {
             for &(batch, calls) in &meta.batches {
+                ensure!(
+                    (1..=1024).contains(&batch) && (1..=1_000_000).contains(&calls),
+                    "bad batch configuration"
+                );
                 for model in meta.workers_sha256.keys() {
                     let id = (task, seed, trial, batch, model.as_str());
                     ensure!(
@@ -133,8 +196,20 @@ fn check_processes(meta: &Manifest, rows: &[Row]) -> Result<(u64, u64)> {
             }
         }
     }
+    ensure!(seeds.values().all(|set| set.len() == 3), "missing seed");
     let (mut requests, mut examples) = (0, 0);
     for row in rows {
+        if let Some(settings) = &meta.cgroup {
+            ensure!(
+                settings["limit_bytes"] == 64 << 20
+                    && settings["swap_bytes"] == 0
+                    && settings["cpus"] == 1
+                    && number(row, "peak_cgroup_bytes")? > 0.
+                    && number(row, "oom")? == 0.
+                    && number(row, "oom_kill")? == 0.,
+                "invalid memory measurement"
+            );
+        }
         let batch = row["batch"].parse::<u64>()?;
         let model = row["model"].as_str();
         let id = (
@@ -235,7 +310,59 @@ fn check_memory(meta: &Manifest, memory: Value) -> Result<()> {
     Ok(())
 }
 
+fn check_samples(path: &Path, rows: &[Row]) -> Result<()> {
+    let reader = flate2::read::MultiGzDecoder::new(File::open(path)?);
+    let mut lines = BufReader::new(reader).lines();
+    for row in rows {
+        let mut raw: stats::Samples =
+            serde_json::from_str(&lines.next().context("missing raw samples")??)?;
+        ensure!(
+            raw.task == row["task"]
+                && raw.model == row["model"]
+                && raw.trial == row["trial"].parse::<u64>()?
+                && raw.seed == row["seed"].parse::<u64>()?
+                && raw.batch == row["batch"].parse::<u64>()?
+                && raw.ns.len() == row["calls"].parse::<usize>()?,
+            "raw sample identity or count differs"
+        );
+        for (k, expected) in raw.stats(row["wall_ns"].parse()?)? {
+            let tolerance = if k == "mean_us" {
+                0.00050001
+            } else if k.ends_with("_per_second") {
+                0.00500001
+            } else {
+                0.
+            };
+            ensure!(
+                (number(row, k)? - expected).abs() <= tolerance,
+                "raw samples disagree on {k}"
+            );
+        }
+    }
+    ensure!(lines.next().is_none(), "unexpected extra samples");
+    Ok(())
+}
+
+#[derive(clap::Parser)]
+struct Args {
+    /// Run directory containing raw samples. Omit to verify the published records.
+    directory: Option<PathBuf>,
+}
+
 fn main() -> Result<()> {
+    use clap::Parser;
+    if let Some(dir) = Args::parse().directory {
+        let meta = serde_json::from_reader(File::open(dir.join("manifest.json"))?)?;
+        let rows = read(&dir.join("timings.csv"))?;
+        let (calls, examples) = check_processes(&meta, &rows)?;
+        check_summary(&rows, read(&dir.join("summary.csv"))?)?;
+        check_samples(&dir.join("samples.jsonl.gz"), &rows)?;
+        println!(
+            "Verified {} processes, {calls} requests and {examples} rows, including raw samples",
+            rows.len()
+        );
+        return Ok(());
+    }
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("benchmarks/results");
     for prefix in ["response", "native-response"] {
         let stem = format!("{prefix}-2026-12-13");

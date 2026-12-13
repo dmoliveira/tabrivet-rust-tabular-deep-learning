@@ -104,7 +104,7 @@ memory, validation scores and verified digests of both bundles.
 ## Reproduce a million-row run
 
 ```sh
-make replay
+cargo xtask replay
 ```
 
 This generates about 31 MB of training data, trains twice and compares the
@@ -149,9 +149,8 @@ Check free space before generating large datasets.
 
 Start on CPU with one thread, a small batch and a short shuffle block.
 Compare time to a fixed score, memory and recovery cost before scaling up.
-The per-process report excludes input checks, so use an external process
-timer as well. On macOS use `/usr/bin/time -l`. On Linux use GNU
-`/usr/bin/time -v` and convert the reported KiB to bytes.
+The training interval excludes input checks. The Rust replay command
+records end-to-end process times separately in each `.time.json` file.
 
 ## Fitting a file larger than the memory budget
 
@@ -168,6 +167,9 @@ digests for both checkpoints and inference bundles. Validation RMSE was
 recorded no out-of-memory events. Cgroup accounting includes file cache
 and other container memory, unlike process RSS.
 
-To reproduce, see `benchmarks/limited.sh` and `benchmarks/README.md`.
+For a native Linux check, use `cargo xtask replay --rows 10000000
+--cgroup DIR` with a delegated cgroup v2 directory. Each training process
+gets a fresh one-CPU scope, 256 MiB of memory and no swap. The Rust
+supervisor checks the limits and saves the peak and memory events.
 The recorded measurements are in `benchmarks/results/limited-2026-12-13.json`.
 The result applies to this small numeric model and its fixed-width schema.

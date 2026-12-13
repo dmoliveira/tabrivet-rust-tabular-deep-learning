@@ -161,10 +161,11 @@ standalone Rust used 4.3 MiB. The full build had the highest throughput
 at 512 rows per request. Explore the [interactive XGBoost comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html)
 to change the task, batch size and metric.
 
-After `make bootstrap-torch`, with uv installed, run `make compare-quick` for single rows or
-`make compare` for all sizes. Open `runs/compare.*/report.html` for
-an offline interactive report. The [benchmark protocol](benchmarks/README.md)
-explains how to compare a change against a saved build and XGBoost.
+For a local Rust run, use `cargo xtask compare --task binary`.
+Open `runs/compare.*/report.html` for an offline interactive report.
+The default uses archived XGBoost quality scores. Pass `--xgboost PATH`
+to fit and time the official 3.4.1 shared library in a separate process.
+See the [benchmark protocol](benchmarks/README.md) for all three tasks.
 
 This alpha supports mixed CSV on a single machine. [CPU tests](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 cover Linux x86-64, Apple Silicon and Windows x64. We also tested training
@@ -175,7 +176,7 @@ covers sparse inputs, Parquet, broader ranking benchmarks and distributed traini
 ## Build with us
 
 `tabrivet --help` lists model commands. `cargo xtask --help` lists repository
-tools, including `bike`, `replay`, `proof` and `docs`. Run `make check` for
+tools, including `bike`, `replay`, `proof` and `docs`. Run `cargo xtask check` for
 formatting, Clippy and tests. Run `cargo xtask docs` and open `book/index.html`.
 The [contribution guide](CONTRIBUTING.md) explains the optional Lean proofs
 and device tests.

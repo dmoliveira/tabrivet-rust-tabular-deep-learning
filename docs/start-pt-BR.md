@@ -7,7 +7,7 @@ estão no projeto.
 ## 1. Confira os dados
 
 ```sh
-{{#include ../design/start.sh:check}}
+{{#include ../design/start.txt:check}}
 ```
 
 Confira as 90 linhas de treino e as 30 de validação. Quatro medidas ajudam
@@ -16,7 +16,7 @@ a distinguir três espécies. Reserve as outras 30 linhas para o teste final.
 ## 2. Pause e retome o treino
 
 ```sh
-{{#include ../design/start.sh:train}}
+{{#include ../design/start.txt:train}}
 ```
 
 O primeiro comando para depois de sete atualizações. `resume` recupera os
@@ -26,7 +26,7 @@ mantenha os arquivos CSV intactos durante a pausa.
 ## 3. Avalie e salve as previsões
 
 ```sh
-{{#include ../design/start.sh:score}}
+{{#include ../design/start.txt:score}}
 ```
 
 O arquivo `best.safetensors` guarda o modelo com a menor `log_loss` na
@@ -45,7 +45,7 @@ lista as colunas de texto. Ordene os dados por visita. Mantenha cada visita
 inteira em um único conjunto.
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 Veja dois títulos por leitor em `runs/books/books.csv`. O arquivo

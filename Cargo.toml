@@ -29,6 +29,11 @@ name = "verify"
 path = "benchmarks/native/verify.rs"
 
 [[example]]
+name = "pair"
+path = "benchmarks/native/pair.rs"
+required-features = ["train"]
+
+[[example]]
 name = "playbook"
 required-features = ["train"]
 
@@ -57,6 +62,7 @@ tempfile = "3"
 toml = "1"
 
 [dev-dependencies]
+flate2 = "1"
 proptest = "1"
 rand = "0.10"
 rand_chacha = "0.10"

@@ -1,5 +1,7 @@
 //! Cargo entry point for repository workflows. The library has no dependency
 //! on these downloads, documentation tools or benchmark drivers.
+mod cgroup;
+mod compare;
 mod install;
 mod manual;
 mod replay;
@@ -22,6 +24,12 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Check formatting, Clippy, training, inference and the benchmark evidence.
+    Check,
+    /// Test the installed optional backend, including the Windows release ABI.
+    TestTorch,
+    /// Check the lockfile with cargo-audit on PATH or in .deps/bin.
+    Audit,
     /// List the Make shortcuts for Cargo commands.
     Targets,
     /// Fit and score one bundled Iris classifier.
@@ -33,8 +41,14 @@ enum Action {
     },
     /// Compare interrupted and continuous training on generated data.
     Replay(replay::Args),
+    /// Run validation benchmarks, optionally against a live XGBoost library.
+    Compare(compare::Args),
+    /// Verify published benchmark records, or all raw timings in a local run.
+    Verify { directory: Option<PathBuf> },
     #[command(hide = true)]
     Measure {
+        #[arg(long)]
+        cgroup: Option<PathBuf>,
         #[arg(trailing_var_arg = true, required = true)]
         command: Vec<std::ffi::OsString>,
     },
@@ -62,15 +76,17 @@ fn run(command: &mut Command) -> Result<()> {
 
 /// Use Cargo's artifact paths, including custom target directories and .exe.
 fn build(name: &str, release: bool) -> Result<PathBuf> {
+    artifact(name, if release { &["--release"] } else { &[] })
+}
+
+fn artifact(name: &str, flags: &[&str]) -> Result<PathBuf> {
     let mut cmd = cargo();
     cmd.args([
         "build",
         "--locked",
         "--message-format=json-render-diagnostics",
     ]);
-    if release {
-        cmd.arg("--release");
-    }
+    cmd.args(flags);
     cmd.args([
         if name == "tabrivet" {
             "--bin"
@@ -120,9 +136,78 @@ fn demo() -> Result<()> {
         .arg(dir.join("predictions.csv")))
 }
 
+fn with_path(dir: &Path) -> Result<Command> {
+    let paths = env::var_os("PATH").unwrap_or_default();
+    let path = env::join_paths(
+        std::iter::once(env::current_dir()?.join(dir)).chain(env::split_paths(&paths)),
+    )?;
+    let mut cmd = cargo();
+    cmd.env("PATH", path);
+    Ok(cmd)
+}
+
+fn check() -> Result<()> {
+    run(cargo().args(["fmt", "--all", "--", "--check"]))?;
+    // Feature variants share executable paths, so finish each CLI test
+    // suite before switching builds.
+    for flag in ["--no-default-features", "--workspace"] {
+        run(cargo().args([
+            "clippy",
+            "--locked",
+            flag,
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ]))?;
+        run(cargo().args(["test", "--locked", flag]))?;
+    }
+    run(&mut Command::new(artifact(
+        "verify",
+        &["--no-default-features"],
+    )?))
+}
+
+fn test_torch() -> Result<()> {
+    if cfg!(windows) {
+        let lib = Path::new(".deps/libtorch/lib");
+        for action in ["test", "run"] {
+            let mut cmd = with_path(lib)?;
+            cmd.args([
+                "--config",
+                "scripts/windows.toml",
+                action,
+                "--locked",
+                "--release",
+                "--features",
+                "torch",
+            ]);
+            if action == "run" {
+                cmd.args(["--", "doctor", "--device", "cpu"]);
+            }
+            run(&mut cmd)?;
+        }
+        return Ok(());
+    }
+    run(cargo().args([
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--features",
+        "torch",
+        "--",
+        "-D",
+        "warnings",
+    ]))?;
+    run(cargo().args(["test", "--locked", "--features", "torch"]))
+}
+
 fn main() -> Result<()> {
     env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())?;
     match Args::parse().action {
+        Action::Check => check(),
+        Action::TestTorch => test_torch(),
+        Action::Audit => run(with_path(Path::new(".deps/bin"))?.arg("audit")),
         Action::Targets => {
             for line in include_str!("../../Makefile").lines() {
                 if let Some((target, text)) = line.split_once("## ")
@@ -136,24 +221,26 @@ fn main() -> Result<()> {
         Action::Demo => demo(),
         Action::Bike { directory } => install::bike(&directory),
         Action::Replay(args) => replay::run(args),
-        Action::Measure { command } => replay::measure(&command),
+        Action::Compare(args) => compare::run(args),
+        Action::Verify { directory } => {
+            run(Command::new(artifact("verify", &["--no-default-features"])?).args(directory))
+        }
+        Action::Measure { command, cgroup } => {
+            if let Some(dir) = cgroup {
+                cgroup::join(&dir)?;
+            }
+            replay::measure(&command)
+        }
         Action::Docs => manual::build(),
         Action::InstallLean => install::lean(),
         Action::InstallTorch => install::torch(),
-        Action::Proof => {
-            let paths = env::var_os("PATH").unwrap_or_default();
-            let path = env::join_paths(
-                std::iter::once(env::current_dir()?.join(".deps/lean/bin"))
-                    .chain(env::split_paths(&paths)),
-            )?;
-            run(cargo().env("PATH", path).args([
-                "test",
-                "--locked",
-                "--lib",
-                "lean_",
-                "--",
-                "--ignored",
-            ]))
-        }
+        Action::Proof => run(with_path(Path::new(".deps/lean/bin"))?.args([
+            "test",
+            "--locked",
+            "--lib",
+            "lean_",
+            "--",
+            "--ignored",
+        ])),
     }
 }

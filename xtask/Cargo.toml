@@ -4,20 +4,32 @@ edition = "2024"
 rust-version = "1.90"
 version = "0.0.0"
 publish = false
+default-run = "xtask"
+
+[features]
+external-xgb = ["dep:xgb"]
+
+[[example]]
+name = "trees"
+path = "../benchmarks/native/trees.rs"
+required-features = ["external-xgb"]
 
 # Repository commands only. These dependencies do not enter the TabRivet CLI.
 [dependencies]
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }
+csv = "1.4"
 flate2 = "1"
 fs2 = "0.4"
 hex = "0.4"
 ruzstd = "0.9"
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
 tar = { version = "0.4", default-features = false }
 tempfile = "3"
 ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+xgb = { version = "=3.4.2", optional = true, default-features = false, features = ["runtime_load"] }
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }
 
 [target.'cfg(unix)'.dependencies]

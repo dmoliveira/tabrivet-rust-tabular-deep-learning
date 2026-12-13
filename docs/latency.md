@@ -107,9 +107,10 @@ memory ranged from **12.3 to 13.6 MiB** for standalone Rust and **46.5 to
 file pages. The check used x86-64 emulation on Apple Silicon. Its memory
 accounting differs from the native macOS process measurements above.
 
-Use `make compare-memory PAIRS=runs/compare.EXAMPLE/pairs` with the actual
-directory on x86-64 Linux with Docker and cgroup v2. The script checks the
-limits and verifies predictions against the same references as the timing run.
+For a new Linux run, add `--cgroup DIR` to the Rust comparison command.
+Use a delegated cgroup v2 parent with the CPU and memory controllers.
+Each worker gets one CPU, 64 MiB and no swap. The new method measures
+per-process scopes directly on Linux; the numbers above include Docker.
 
 ### What changed
 
@@ -122,29 +123,33 @@ on Bike Sharing. At 512 rows the Bike Sharing p50 went from 116.458 to
 102.292 µs. We kept the standard LibTorch path for multi-row batches
 in the full build.
 
-## Reproduce the earlier run
+## Run a local comparison
 
-From a source checkout with the training prerequisites and uv installed,
-run the comparison in a quiet environment.
+Use `cargo xtask compare --task binary` for an offline check after fetching
+the Rust dependencies. It times TabRivet locally and labels the archived
+XGBoost validation scores. For **live timings of both models**, provide the
+official XGBoost 3.4.1 shared library and install libclang for the optional
+Rust binding. Replace `PATH` with the actual library filename.
 
 ```sh
-make bootstrap-torch
-make compare
+cargo xtask compare --xgboost PATH --trials 3 --batches 1x20000 32x5000 512x2000
 ```
 
 Open `report.html` in the new `runs/compare.*/` directory. It contains
-the chart and validation scores for your machine. Use `make compare-quick`
-for a single-row check. For an inference change, reuse the exact inputs,
+the chart and validation scores for your machine. The Rust XGBoost worker
+creates a fresh `DMatrix` for each request to avoid prediction caching.
+This adds work compared with the earlier direct dense API. Keep results
+from the two protocols separate. For an inference change, reuse the inputs,
 models and validation scores by supplying the original `pairs/` folder.
 To compare with an earlier implementation, first save its `response`
 executable outside the build tree. Substitute your actual paths below.
 
 ```sh
-make compare-quick PAIRS=runs/compare.EXAMPLE/pairs
-make compare PAIRS=runs/compare.EXAMPLE/pairs PREVIOUS_RESPONSE=/path/to/old-response
+cargo xtask compare --xgboost PATH --reuse runs/compare.EXAMPLE/pairs --previous /path/to/old-response
+cargo xtask verify runs/compare.EXAMPLE
 ```
 
-For training changes, omit `PAIRS` to fit new models. See the full
+For training changes, omit `--reuse` to fit new models. See the full
 protocol in `benchmarks/README.md`.
 
 ### Measurement conditions
@@ -174,7 +179,7 @@ protocol in `benchmarks/README.md`.
   The repeated 30 Iris and 2,208 Bike Sharing validation rows do not
   represent arbitrary production traffic or accelerator performance.
 
-Run `make verify-bench` to recompute the checked-in summary. The process
+Run `cargo xtask verify` to recompute the checked-in summary. The process
 records, summary and run manifest are in `benchmarks/results/` with
 prefix `response-2026-12-13`. The compressed raw timings stay in the
 local run directory.

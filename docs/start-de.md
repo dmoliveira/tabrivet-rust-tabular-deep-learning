@@ -7,7 +7,7 @@ Die Beispieldaten sind im Projekt enthalten.
 ## 1. Daten prüfen
 
 ```sh
-{{#include ../design/start.sh:check}}
+{{#include ../design/start.txt:check}}
 ```
 
 Erwarte 90 Zeilen für das Training und 30 für die Validierung. Das Modell
@@ -17,7 +17,7 @@ für die abschließende Prüfung auf.
 ## 2. Training unterbrechen und fortsetzen
 
 ```sh
-{{#include ../design/start.sh:train}}
+{{#include ../design/start.txt:train}}
 ```
 
 Der erste Befehl stoppt nach sieben Schritten. `resume` stellt die Gewichte
@@ -27,7 +27,7 @@ der Pause nicht. Wähle für jeden neuen Versuch ein eigenes Verzeichnis.
 ## 3. Modell bewerten und Vorhersagen speichern
 
 ```sh
-{{#include ../design/start.sh:score}}
+{{#include ../design/start.txt:score}}
 ```
 
 `best.safetensors` enthält das Modell mit dem niedrigsten `log_loss` auf
@@ -46,7 +46,7 @@ für die Textspalten. Sortiere die Zeilen nach Besuch. Halte alle Zeilen
 eines Besuchs beim Aufteilen der Daten zusammen.
 
 ```sh
-{{#include ../design/start.sh:books}}
+{{#include ../design/start.txt:books}}
 ```
 
 In `runs/books/books.csv` stehen zwei Titel pro Person. `vectors.csv` enthält
