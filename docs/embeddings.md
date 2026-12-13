@@ -89,3 +89,58 @@ or a per-row attribution.
 The command reads the CSV once. It performs one baseline forward pass and
 one more per feature for every batch. Start with a representative validation
 sample. For ranking, sample complete queries.
+
+## Shuffle one feature at a time
+
+Masking asks what happens if the input disappears. **Permutation importance**
+asks what happens if each row receives another row’s value instead. The
+model stays fixed. A shuffle moves a numeric value with its missing flag,
+or a whole category with all its encoded columns.
+
+```sh
+tabrivet train examples/mpg/regression.yaml --run runs/fuel
+tabrivet importance runs/fuel/best.safetensors examples/mpg/validation.csv \
+  --permutations 10 --seed 42
+```
+
+In one Rust CPU run, the original RMSE was 4.17 mpg on 58 validation
+cars. Here are the three largest increases:
+
+| Shuffled input | Mean RMSE increase (mpg) | Standard deviation (mpg) |
+| --- | ---: | ---: |
+| Weight | 3.22 | 0.48 |
+| Horsepower | 1.40 | 0.24 |
+| Displacement | 0.37 | 0.11 |
+
+`loss_increase` averages over 1–100 shuffles. `stddev` measures variation
+between shuffles of the **same sample**. It is not a confidence interval.
+Correlated inputs can hide each other’s importance, and shuffling can
+create unlikely combinations.
+
+### Large tables and ranking
+
+- For ordinary rows, `--sample-rows 2000` keeps up to 2,000 rows sampled
+  uniformly across the entire file in one pass. The default cap is 65,536
+  rows or 64 MiB of encoded values and labels, whichever is smaller.
+  Compare `rows_seen` with `baseline.rows`. All shuffles use those same
+  baseline rows, even if you change the scoring batch size.
+- Ranking always uses complete queries. TabRivet shuffles **within each
+  query** and applies the cap to one query at a time. Omit `--sample-rows`.
+  A feature shared by all candidates in a query cannot change in this test.
+  In [Car Evaluation](ranking.md), price, doors and boot size define the
+  query. All three scored zero, while shuffling safety reduced mean
+  NDCG@10 by 0.404 across ten shuffles with seed 42.
+
+```rust,ignore
+use tabrivet::{PermutationOptions, Predictor};
+
+fn explain(model: &Predictor) -> anyhow::Result<()> {
+    let options = PermutationOptions { repeats: 10, seed: 42, sample_rows: None };
+    let path = "examples/mpg/validation.csv".as_ref();
+    let report = model.permutation_importance(path, 256, options)?;
+    for effect in report.features {
+        println!("{}: {:+.3}", effect.feature, effect.loss_increase);
+    }
+    Ok(())
+}
+```

@@ -5,7 +5,10 @@ use safetensors::{
     tensor::{self, TensorView},
 };
 use std::{collections::HashMap, fs, path::Path};
-use tabrivet::{Calibration, Predictor, Region, artifact, device::Backend, metrics::Prediction};
+use tabrivet::{
+    Calibration, PermutationOptions, Predictor, Region, artifact, device::Backend,
+    metrics::Prediction,
+};
 
 fn fixture(path: &Path) -> Result<()> {
     // Fixed bytes and digest keep the loader test independent of the writer.
@@ -75,6 +78,87 @@ fn scores_a_portable_model_with_missing_values_and_a_short_final_batch() -> Resu
             assert!((prediction - expected).abs() < 2e-6);
         }
     }
+    Ok(())
+}
+
+#[test]
+fn permutations_move_missing_flags_and_cross_scoring_batches() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let csv = dir.path().join("held-out.csv");
+    // Both inputs have zero normalized value. Only the missing flag differs.
+    fs::write(&csv, "x,y\n3,11\nNA,9\n")?;
+    let swapped = dir.path().join("swapped.csv");
+    fs::write(&swapped, "x,y\nNA,11\n3,9\n")?;
+    let baseline = model.evaluate(&csv, 1)?;
+    let delta = model.evaluate(&swapped, 1)?.score() - baseline.score();
+    assert!(delta > 0.1);
+    let options = PermutationOptions {
+        repeats: 32,
+        seed: 7,
+        sample_rows: None,
+    };
+    let report = model.permutation_importance(&csv, 1, options)?;
+    assert_eq!(report.baseline, baseline);
+    // For two rows the only two changes in RMSE are 0 and delta.
+    let effect = &report.features[0];
+    let p = effect.loss_increase / delta;
+    assert!((0.1..0.9).contains(&p));
+    assert!((32. * p - (32. * p).round()).abs() < 1e-10);
+    assert!((effect.stddev - delta * (p * (1. - p)).sqrt()).abs() < 1e-10);
+    Ok(())
+}
+
+#[test]
+fn seeded_row_sample_uses_the_whole_file_and_preserves_pairs() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let csv = dir.path().join("sorted.csv");
+    let values = format!(
+        "x,y\n{}{}",
+        "5,10.655067\n".repeat(200),
+        "1,12.045723\n".repeat(200)
+    );
+    fs::write(&csv, values)?;
+    let options = PermutationOptions {
+        sample_rows: Some(41),
+        ..Default::default()
+    };
+    let a = model.permutation_importance(&csv, 7, options)?;
+    let b = model.permutation_importance(&csv, 31, options)?;
+    assert_eq!(a.rows_seen, 400);
+    assert_eq!(a.baseline.rows(), 41);
+    assert!(a.baseline.score() < 2e-5);
+    assert!(a.features[0].loss_increase > 0.5);
+    assert!((a.features[0].loss_increase - b.features[0].loss_increase).abs() < 2e-5);
+    assert!(
+        model
+            .permutation_importance(
+                &csv,
+                1,
+                PermutationOptions {
+                    repeats: 0,
+                    ..options
+                }
+            )
+            .is_err()
+    );
+    assert!(
+        model
+            .permutation_importance(
+                &csv,
+                1,
+                PermutationOptions {
+                    sample_rows: Some(1),
+                    ..options
+                }
+            )
+            .is_err()
+    );
     Ok(())
 }
 

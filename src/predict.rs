@@ -289,6 +289,18 @@ impl Predictor {
         metrics::importance(&self.net, &self.profile, path, batch_size)
     }
 
+    /// Measure how shuffling each input affects the validation score.
+    /// Ordinary tasks use a uniform bounded sample. Ranking shuffles only
+    /// within each query, including when a query spans scoring batches.
+    pub fn permutation_importance(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        options: metrics::PermutationOptions,
+    ) -> Result<metrics::PermutationImportance> {
+        metrics::permutation_importance(&self.net, &self.profile, path, batch_size, options)
+    }
+
     /// Last hidden layer, before the output head. Compare embeddings only
     /// within one fitted model.
     pub fn embed(&self, row: &[Option<f32>]) -> Result<Vec<f32>> {

@@ -102,7 +102,9 @@ tabrivet train experiment.yaml --run runs/first
 
 Choose features, a target and separate training and validation files.
 Only training rows determine normalization and category IDs. Check
-[input importance](docs/embeddings.md) on validation data.
+[input importance](docs/embeddings.md#shuffle-one-feature-at-a-time) on
+validation data. Use `importance` to mask inputs or `importance --permutations 10`
+to shuffle one feature at a time.
 
 | Task | Output | Evaluation |
 | --- | --- | --- |

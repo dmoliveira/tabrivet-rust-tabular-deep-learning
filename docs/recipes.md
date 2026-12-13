@@ -52,7 +52,8 @@ tabrivet importance runs/economy/best.safetensors examples/mpg/validation.csv
 
 Use MAE for the average size of a miss in miles per gallon. RMSE gives
 large misses more weight. Compare against always predicting the training
-mean before adding more layers.
+mean before adding more layers. To see which measurements matter most,
+[shuffle one feature at a time](embeddings.md#shuffle-one-feature-at-a-time).
 
 ## Predict a count
 

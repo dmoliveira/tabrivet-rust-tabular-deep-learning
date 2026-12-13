@@ -158,8 +158,20 @@ enum Command {
         #[arg(long, default_value_t = 1)]
         passes: usize,
     },
-    /// Measure the validation loss change when each input is masked.
-    Importance(Scoring),
+    /// Measure the validation loss change when each input is masked or shuffled.
+    Importance {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// Shuffle each feature this many times (1–100) instead of masking.
+        #[arg(long)]
+        permutations: Option<usize>,
+        /// Row sampling and shuffle seed (default 42).
+        #[arg(long, requires = "permutations")]
+        seed: Option<u64>,
+        /// Maximum rows in the uniform sample. Ranking uses every query.
+        #[arg(long, requires = "permutations")]
+        sample_rows: Option<usize>,
+    },
     /// Write a new CSV of predictions in input order.
     Predict {
         #[command(flatten)]
@@ -298,8 +310,27 @@ fn main() -> Result<()> {
                 "timings": timings
             })
         }
-        Command::Importance(s) => {
-            serde_json::to_value(s.predictor()?.importance(&s.input, s.batch_size)?)?
+        Command::Importance {
+            scoring: s,
+            permutations,
+            seed,
+            sample_rows,
+        } => {
+            let model = s.predictor()?;
+            if let Some(repeats) = permutations {
+                let options = tabrivet::PermutationOptions {
+                    repeats,
+                    seed: seed.unwrap_or(42),
+                    sample_rows,
+                };
+                serde_json::to_value(model.permutation_importance(
+                    &s.input,
+                    s.batch_size,
+                    options,
+                )?)?
+            } else {
+                serde_json::to_value(model.importance(&s.input, s.batch_size)?)?
+            }
         }
         Command::Predict {
             scoring: s,

@@ -17,7 +17,7 @@ publish = false
 
 [features]
 default = ["train"]
-train = ["dep:ctrlc", "dep:rand", "dep:rand_chacha", "dep:ndarray"]
+train = ["dep:ctrlc", "dep:ndarray"]
 torch = ["train", "dep:tch"]
 
 [[example]]
@@ -49,8 +49,8 @@ csv-core = "0.1.13"
 ctrlc = { version = "3", features = ["termination"], optional = true }
 hex = "0.4"
 ndarray = { version = "0.16", optional = true }
-rand = { version = "0.10", optional = true }
-rand_chacha = { version = "0.10", optional = true }
+rand = { version = "0.10", default-features = false, features = ["alloc"] }
+rand_chacha = "0.10"
 rayon = "1.12"
 safetensors = "0.8"
 serde = { version = "1", features = ["derive"] }
@@ -64,8 +64,6 @@ toml = "1"
 [dev-dependencies]
 flate2 = "1"
 proptest = "1"
-rand = "0.10"
-rand_chacha = "0.10"
 
 [profile.dev]
 debug = 1

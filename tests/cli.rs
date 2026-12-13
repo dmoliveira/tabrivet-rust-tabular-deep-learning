@@ -902,6 +902,52 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(report["baseline"], stats);
     assert_eq!(report["features"].as_array().unwrap().len(), 3);
     assert!(report["features"][0]["loss_increase"].as_f64().unwrap() > 0.);
+    let ranked = p.join("more-visits.csv");
+    let mut all = fs::read_to_string(&val)?;
+    all.push_str("16,Ada,Canvas,art,audio,0\n16,Ada,The Atom,science,print,0\n");
+    fs::write(&ranked, all)?;
+    let permute = |size: &str| {
+        run(
+            p,
+            &[
+                "importance",
+                model,
+                "more-visits.csv",
+                "--batch-size",
+                size,
+                "--permutations",
+                "8",
+                "--seed",
+                "123",
+            ],
+        )
+    };
+    let result = permute("2")?;
+    assert_eq!(result, permute("7")?);
+    assert_eq!(result["baseline"]["groups"], 4);
+    assert_eq!(result["baseline"]["skipped_zero_gain"], 1);
+    assert_eq!(result["baseline"]["ndcg_at_10"], stats["ndcg_at_10"]);
+    assert_eq!(result["rows_seen"], 11);
+    let effects = result["features"].as_array().unwrap();
+    assert!(effects[0]["loss_increase"].as_f64().unwrap() > 0.);
+    // Each visit belongs to one reader. Shuffling within visits cannot
+    // change this input, even for queries that straddle two CSV batches.
+    let reader = effects.iter().find(|f| f["feature"] == "reader").unwrap();
+    assert_eq!(reader["loss_increase"], 0.);
+    assert_eq!(reader["stddev"], 0.);
+    reject(
+        p,
+        &[
+            "importance",
+            model,
+            "more-visits.csv",
+            "--permutations",
+            "2",
+            "--sample-rows",
+            "5",
+        ],
+        "cannot split ranking queries",
+    )?;
     let catalog = shelf.join("catalog.csv");
     let query = shelf.join("query.csv");
     let catalog = catalog.to_str().unwrap();

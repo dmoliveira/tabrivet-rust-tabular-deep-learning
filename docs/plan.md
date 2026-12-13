@@ -4,7 +4,8 @@
 
 The public alpha implements the core of cycles 0 and 1 and parts of cycles
 2–5. The Rust CPU trainer supports mixed tables, YAML, quantiles, Poisson counts, grouped
-RankNet, top-k recommendations, hidden embeddings, feature masking and
+RankNet, top-k recommendations, hidden embeddings, [permutation importance](embeddings.md#shuffle-one-feature-at-a-time),
+[classifier reports](classification.md) and
 [split-conformal intervals and class sets](calibration.md).
 The [recipes](recipes.md) list runnable examples. See the [model comparisons](evaluation.md),
 [inference benchmarks](latency.md) and [scaling measurements](scale.md).
@@ -120,9 +121,8 @@ support table from the first release.
 
 ## Beyond the first release
 
-Next, evaluate adaptive intervals from paired quantile models,
-probability calibration and permutation importance alongside
-the existing masking diagnostic. Then compare
+Next, evaluate adaptive intervals from paired quantile models and
+probability calibration. Then compare
 [numerical embeddings](https://arxiv.org/abs/2203.05556) and
 [TabM-style ensembles](https://arxiv.org/abs/2410.24210) against the same
 simple network. Consider a Transformer, multi-label outputs, survival analysis

@@ -59,6 +59,14 @@ compares scores across the entire query.
   `skipped_zero_gain` and left out of both averages. Evaluation needs at
   least one positive grade. The highest mean NDCG@10 selects the model.
 
+To see which inputs change the ordering, [shuffle a feature within
+each query](embeddings.md#shuffle-one-feature-at-a-time):
+
+```sh
+tabrivet importance runs/search/best.safetensors examples/cars/validation.csv \
+  --permutations 10 --seed 42
+```
+
 ## Recommend books
 
 The synthetic shelf data records reading preferences by visit. A reader

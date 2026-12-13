@@ -28,7 +28,7 @@ CLI or Rust caller
 | `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
-| `metrics.rs`, `predict.rs` | Share metrics and prediction code between the CLI and Rust callers |
+| `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
 | `predict/calibration.rs` | Bind a split-conformal threshold to the selected model and check coverage |
 | `ranking.rs` | Sample ordered pairs, score whole queries, select top-k and scan embeddings |
 

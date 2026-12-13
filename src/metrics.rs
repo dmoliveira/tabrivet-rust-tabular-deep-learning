@@ -1,5 +1,6 @@
 //! Streaming metrics in original target units. Lower selection scores are better.
 mod curves;
+mod permutation;
 mod report;
 use crate::{
     config::Task,
@@ -7,6 +8,8 @@ use crate::{
     model::Network,
 };
 use anyhow::{Result, ensure};
+pub(crate) use permutation::permutation_importance;
+pub use permutation::{PermutationEffect, PermutationImportance, PermutationOptions};
 pub(crate) use report::classification_report;
 pub use report::{ClassMetrics, ClassificationReport, ConfidenceBin};
 use serde::{Deserialize, Serialize};
@@ -289,6 +292,16 @@ impl Accumulator {
     }
 
     fn add(&mut self, profile: &Profile, batch: &data::Batch, outputs: &[f32]) -> Result<()> {
+        self.add_rows(profile, &batch.y, &batch.new_group, outputs)
+    }
+
+    fn add_rows(
+        &mut self,
+        profile: &Profile,
+        labels: &[f32],
+        groups: &[bool],
+        outputs: &[f32],
+    ) -> Result<()> {
         match self {
             Self::Poisson {
                 rows,
@@ -296,8 +309,8 @@ impl Accumulator {
                 squared,
                 absolute,
             } => {
-                *rows += batch.y.len() as u64;
-                for (&actual, &logit) in batch.y.iter().zip(outputs) {
+                *rows += labels.len() as u64;
+                for (&actual, &logit) in labels.iter().zip(outputs) {
                     let rate = crate::model::poisson_rate(logit);
                     let y = f64::from(actual);
                     *total += deviance(y, rate);
@@ -306,7 +319,7 @@ impl Accumulator {
                 }
             }
             Self::Ranking(stats) => {
-                for ((&new, &y), &score) in batch.new_group.iter().zip(&batch.y).zip(outputs) {
+                for ((&new, &y), &score) in groups.iter().zip(labels).zip(outputs) {
                     stats.add(new, y, score)?;
                 }
             }
@@ -316,16 +329,15 @@ impl Accumulator {
                 loss,
                 covered,
             } => {
-                *rows += batch.y.len() as u64;
-                for (&y, &score) in batch.y.iter().zip(outputs) {
+                *rows += labels.len() as u64;
+                for (&y, &score) in labels.iter().zip(outputs) {
                     let err = f64::from(y) - profile.target.restore(score);
                     *covered += u64::from(err <= 0.);
                     *loss += (*quantile * err).max((*quantile - 1.) * err);
                 }
             }
             Self::Standard(stats) => {
-                for (&y, logits) in batch
-                    .y
+                for (&y, logits) in labels
                     .iter()
                     .zip(outputs.chunks_exact(profile.schema.outputs()))
                 {
@@ -411,6 +423,56 @@ pub struct Effect {
     pub loss_increase: f64,
 }
 
+/// A logical feature can occupy several encoded inputs. Never perturb a
+/// numeric measurement separately from its missing flag or split a one-hot.
+#[derive(Clone, Copy)]
+enum Channels {
+    Number { value: usize, missing: usize },
+    Category { start: usize, end: usize },
+}
+
+impl Channels {
+    fn replace(self, dest: &mut [f32], source: &[f32]) {
+        match self {
+            Self::Number { value, missing } => {
+                dest[value] = source[value];
+                dest[missing] = source[missing];
+            }
+            Self::Category { start, end } => dest[start..end].copy_from_slice(&source[start..end]),
+        }
+    }
+}
+
+fn channels(profile: &Profile) -> impl Iterator<Item = (&str, Channels)> {
+    let n = profile.columns.len();
+    let numbers = profile
+        .schema
+        .features
+        .iter()
+        .enumerate()
+        .map(move |(i, name)| {
+            (
+                name.as_str(),
+                Channels::Number {
+                    value: i,
+                    missing: i + n,
+                },
+            )
+        });
+    let mut end = n * 2;
+    let categories = profile
+        .schema
+        .categorical
+        .iter()
+        .zip(&profile.vocabularies)
+        .map(move |(name, vocab)| {
+            let start = end;
+            end += vocab.width;
+            (name.as_str(), Channels::Category { start, end })
+        });
+    numbers.chain(categories)
+}
+
 pub(crate) fn importance(
     net: &Network,
     profile: &Profile,
@@ -418,47 +480,38 @@ pub(crate) fn importance(
     size: usize,
 ) -> Result<Importance> {
     let mut baseline = Accumulator::new(profile)?;
-    let numeric = profile.columns.len();
     let width = profile.inputs();
-    let names = profile
-        .schema
-        .features
-        .iter()
-        .chain(&profile.schema.categorical);
-    let mut effects = names
-        .map(|name| Ok((name, Accumulator::new(profile)?)))
+    let mut effects = channels(profile)
+        .map(|(name, cols)| Ok((name, cols, Accumulator::new(profile)?)))
         .collect::<Result<Vec<_>>>()?;
     let mut masked = vec![];
+    let zeros = vec![0.; width];
     // One disk pass, one reusable extra input batch. Mask all channels of a
     // feature together, preserving the order and boundaries of ranking groups.
     data::batches(path, profile, true, size, |batch| {
         baseline.add(profile, batch, &net.logits(batch)?)?;
-        let mut offset = 2 * numeric;
-        for (i, (_, stats)) in effects.iter_mut().enumerate() {
-            masked.clone_from(&batch.x);
-            if i < numeric {
-                for row in masked.chunks_exact_mut(width) {
-                    row[i] = 0.;
-                    row[i + numeric] = 0.;
-                }
-            } else {
-                let end = offset + profile.vocabularies[i - numeric].width;
-                for row in masked.chunks_exact_mut(width) {
-                    row[offset..end].fill(0.);
-                }
-                offset = end;
+        masked.clone_from(&batch.x);
+        for (_, cols, stats) in &mut effects {
+            for row in masked.chunks_exact_mut(width) {
+                cols.replace(row, &zeros);
             }
             stats.add(profile, batch, &net.score(&masked, batch.y.len())?)?;
+            for (row, original) in masked
+                .chunks_exact_mut(width)
+                .zip(batch.x.chunks_exact(width))
+            {
+                cols.replace(row, original);
+            }
         }
         Ok(())
     })?;
     let baseline = baseline.finish()?;
     let mut features = effects
         .into_iter()
-        .map(|(name, stats)| {
+        .map(|(name, _, stats)| {
             let loss_increase = stats.finish()?.score() - baseline.score();
             Ok(Effect {
-                feature: name.clone(),
+                feature: name.to_owned(),
                 loss_increase,
             })
         })
