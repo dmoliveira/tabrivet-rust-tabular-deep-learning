@@ -1,19 +1,67 @@
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
+use serde_json::json;
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 use tabrivet::{
+    Predictor, artifact,
     config::Config,
+    data,
     device::{self, Backend},
+    train::{self, Options},
 };
 
 #[derive(Parser)]
 #[command(
     name = "tabrivet",
     version,
-    about = "Tabular neural networks in Rust with LibTorch"
+    about = "Train and apply tabular neural networks in native Rust with LibTorch",
+    long_about = "Train, resume and evaluate neural networks on numeric CSV files.\nResults go to stdout as JSON. Training progress goes to stderr."
 )]
 struct Cli {
     #[command(subcommand)]
     command: Command,
+}
+
+#[derive(Args)]
+struct RunArgs {
+    /// Override the configured device.
+    #[arg(long, value_enum)]
+    device: Option<Backend>,
+    /// Pause after this many additional optimizer updates.
+    #[arg(long)]
+    max_steps: Option<u64>,
+    /// Suppress training progress on stderr.
+    #[arg(long, short)]
+    quiet: bool,
+}
+
+impl RunArgs {
+    fn options<'a>(&self, stop: &'a AtomicBool) -> Options<'a> {
+        Options {
+            device: self.device,
+            max_steps: self.max_steps,
+            interrupt: Some(stop),
+            verbose: !self.quiet,
+        }
+    }
+}
+
+#[derive(Args)]
+struct Scoring {
+    /// Path to best.safetensors or a checkpoint with current weights.
+    model: PathBuf,
+    /// Input CSV file with a header.
+    input: PathBuf,
+    #[arg(long, value_enum, default_value = "cpu")]
+    device: Backend,
+    #[arg(long, default_value_t = 512)]
+    batch_size: usize,
 }
 
 #[derive(Subcommand)]
@@ -23,15 +71,85 @@ enum Command {
         #[arg(long, value_enum, default_value = "auto")]
         device: Backend,
     },
-    /// Validate a TOML config and resolve input paths.
-    Check { config: std::path::PathBuf },
+    /// Validate the TOML config and both CSV files without training.
+    Check { config: PathBuf },
+    /// Start a new run with a TOML config.
+    Train {
+        config: PathBuf,
+        /// New output directory for model, checkpoints and logs.
+        #[arg(long)]
+        run: PathBuf,
+        /// Fine-tune compatible weights and preprocessing with a fresh optimizer.
+        #[arg(long)]
+        from: Option<PathBuf>,
+        #[command(flatten)]
+        options: RunArgs,
+    },
+    /// Continue a run using its saved optimizer, data order and counters.
+    Resume {
+        run: PathBuf,
+        /// Extend the total epoch limit.
+        #[arg(long)]
+        epochs: Option<u32>,
+        #[command(flatten)]
+        options: RunArgs,
+    },
+    /// Score a labeled CSV in bounded batches.
+    Evaluate(Scoring),
+    /// Write a new CSV of predictions in input order.
+    Predict {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// Output CSV, must not exist.
+        #[arg(long, short)]
+        output: PathBuf,
+    },
+    /// Verify an artifact and display its profile and any training state.
+    Inspect { model: PathBuf },
+}
+
+fn interrupt_flag() -> Result<Arc<AtomicBool>> {
+    let stop = Arc::new(AtomicBool::new(false));
+    let signal = Arc::clone(&stop);
+    ctrlc::set_handler(move || signal.store(true, Ordering::Relaxed))?;
+    Ok(stop)
 }
 
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Doctor { device } => device::doctor(device)?,
-        Command::Check { config } => {
-            serde_json::to_value(tabrivet::data::inspect(&Config::load(&config)?)?)?
+        Command::Check { config } => serde_json::to_value(data::inspect(&Config::load(&config)?)?)?,
+        Command::Train {
+            config,
+            run,
+            from,
+            options,
+        } => {
+            let stop = interrupt_flag()?;
+            serde_json::to_value(train::train(
+                &Config::load(&config)?,
+                &run,
+                from.as_deref(),
+                options.options(&stop),
+            )?)?
+        }
+        Command::Resume {
+            run,
+            epochs,
+            options,
+        } => {
+            let stop = interrupt_flag()?;
+            serde_json::to_value(train::resume(&run, epochs, options.options(&stop))?)?
+        }
+        Command::Inspect { model } => serde_json::to_value(artifact::inspect(&model)?)?,
+        Command::Evaluate(s) => {
+            let predictor = Predictor::load(&s.model, s.device)?;
+            serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
+        }
+        Command::Predict { scoring: s, output } => {
+            let predictor = Predictor::load(&s.model, s.device)?;
+            let rows = predictor.predict_csv(&s.input, &output, s.batch_size)?;
+            json!({"rows":rows,"output":output})
         }
     };
     println!("{}", serde_json::to_string_pretty(&result)?);

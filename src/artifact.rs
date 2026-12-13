@@ -175,8 +175,10 @@ fn digest_start(metadata: &str) -> Sha256 {
 
 fn digest_tensor(hash: &mut Sha256, name: &str, raw: &[u8]) -> Result<()> {
     ensure!(
-        raw.chunks_exact(4)
-            .all(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]).is_finite()),
+        raw.as_chunks::<4>()
+            .0
+            .iter()
+            .all(|b| f32::from_le_bytes(*b).is_finite()),
         "non-finite tensor {name}"
     );
     hash.update((name.len() as u64).to_le_bytes());

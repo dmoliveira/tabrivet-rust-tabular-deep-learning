@@ -1,0 +1,423 @@
+//! One writer per run. An update becomes resumable only when its parameters,
+//! optimizer, validation state and next input position have committed together.
+use crate::{
+    artifact::{self, Header, Progress, Validation},
+    config::Config,
+    data::{self, Cursor, Epoch, Profile},
+    device::Backend,
+    metrics::{self, Metrics},
+    model::{AdamW, Network},
+    storage,
+};
+use anyhow::{Context, Result, ensure};
+use serde::Serialize;
+use serde_json::json;
+use std::{
+    fs::{self, File, OpenOptions},
+    io::Write,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
+    time::Instant,
+};
+use tch::Tensor;
+
+#[derive(Default)]
+pub struct Options<'a> {
+    pub device: Option<Backend>,
+    /// Maximum additional optimizer updates in this invocation.
+    pub max_steps: Option<u64>,
+    pub interrupt: Option<&'a AtomicBool>,
+    pub verbose: bool,
+}
+
+impl Options<'_> {
+    fn check(&self) -> Result<()> {
+        ensure!(self.max_steps != Some(0), "max-steps must be positive");
+        Ok(())
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    Completed,
+    EarlyStopped,
+    Paused,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Report {
+    pub status: Status,
+    pub device: Backend,
+    pub updates: u64,
+    pub completed_epochs: u32,
+    pub rows_in_epoch: u64,
+    pub best: Option<Validation>,
+    pub last: Option<Metrics>,
+    pub best_model: Option<PathBuf>,
+    pub checkpoint: PathBuf,
+    pub recovered_previous: bool,
+    pub rows_this_invocation: u64,
+    pub elapsed_seconds: f64,
+}
+
+struct Run<'a> {
+    path: &'a Path,
+    _lock: File,
+    events: File,
+    preserve_previous: bool,
+}
+
+impl<'a> Run<'a> {
+    fn open(path: &'a Path, create: bool) -> Result<Self> {
+        if create {
+            if let Some(dir) = path.parent() {
+                fs::create_dir_all(dir)?;
+            }
+            fs::create_dir(path).with_context(|| {
+                format!(
+                    "cannot create run {}. Use a new directory or resume an existing run",
+                    path.display()
+                )
+            })?;
+        }
+        let lock = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(create)
+            .truncate(false)
+            .open(path.join("run.lock"))
+            .context("missing run.lock, expected a TabRivet run")?;
+        lock.try_lock()
+            .context("run already in use or filesystem locking unavailable")?;
+        let log = path.join("metrics.jsonl");
+        ensure!(!log.is_symlink(), "metrics log cannot be a symlink");
+        let events = OpenOptions::new().create(true).append(true).open(log)?;
+        Ok(Self {
+            path,
+            _lock: lock,
+            events,
+            preserve_previous: create,
+        })
+    }
+
+    fn log(&mut self, event: serde_json::Value) -> Result<()> {
+        writeln!(self.events, "{event}")?;
+        self.events.flush()?;
+        Ok(())
+    }
+
+    fn checkpoint(&mut self, state: &Session) -> Result<()> {
+        let latest = self.path.join("latest.safetensors");
+        if !self.preserve_previous {
+            storage::backup(&latest, &self.path.join("previous.safetensors"))?;
+        }
+        let header = Header::new(state.profile.clone(), Some(state.p.clone()));
+        artifact::save(
+            &latest,
+            &header,
+            &state.net.weights,
+            Some(&state.opt),
+            state.best.as_deref(),
+        )?;
+        self.preserve_previous = false;
+        Ok(())
+    }
+
+    fn export(&self, state: &Session) -> Result<()> {
+        if let Some(weights) = &state.best {
+            let header = Header::new(state.profile.clone(), None);
+            artifact::save(
+                &self.path.join("best.safetensors"),
+                &header,
+                weights,
+                None,
+                None,
+            )?;
+        }
+        Ok(())
+    }
+}
+
+struct Session {
+    profile: Profile,
+    net: Network,
+    opt: AdamW,
+    best: Option<Vec<Tensor>>,
+    p: Progress,
+}
+
+impl Session {
+    fn status(&self) -> Option<Status> {
+        let patience = self.p.settings.patience;
+        if patience > 0
+            && self
+                .p
+                .best
+                .as_ref()
+                .is_some_and(|b| self.p.completed_epochs - b.epoch >= patience)
+        {
+            Some(Status::EarlyStopped)
+        } else if self.p.completed_epochs >= self.p.epoch_limit {
+            Some(Status::Completed)
+        } else {
+            None
+        }
+    }
+
+    fn validate(&mut self, path: &Path) -> Result<bool> {
+        let metrics =
+            metrics::evaluate(&self.net, &self.profile, path, self.p.settings.batch_size)?;
+        ensure!(
+            metrics.rows() == self.p.inputs.validation.rows,
+            "validation row count changed during training"
+        );
+        self.p.completed_epochs += 1;
+        self.p.cursor = Cursor::default();
+        let improved = self
+            .p
+            .best
+            .as_ref()
+            .is_none_or(|b| metrics.score() < b.metrics.score());
+        if improved {
+            self.best = Some(self.net.snapshot()?);
+            self.p.best = Some(Validation {
+                epoch: self.p.completed_epochs,
+                metrics: metrics.clone(),
+            });
+        }
+        self.p.last = Some(metrics);
+        Ok(improved)
+    }
+
+    fn run(
+        mut self,
+        config: &Config,
+        run: &mut Run<'_>,
+        opts: &Options<'_>,
+        recovered: bool,
+    ) -> Result<Report> {
+        let start = Instant::now();
+        let first_step = self.p.updates;
+        let mut processed = 0u64;
+        let total = self.p.inputs.train.rows;
+        let settings = self.p.settings;
+        let status = 'training: loop {
+            if let Some(status) = self.status() {
+                break status;
+            }
+            let mut epoch = Epoch::new(
+                &config.data.train,
+                &self.profile,
+                settings,
+                self.p.completed_epochs,
+                self.p.cursor,
+            )?;
+            while let Some((batch, next)) = epoch.next()? {
+                self.net.backward(&self.profile, batch)?;
+                self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
+                self.p.updates += 1;
+                self.p.cursor = next;
+                processed += batch.y.len() as u64;
+                let position = self.p.rows_in_epoch();
+                ensure!(
+                    position <= total,
+                    "training row count increased during training"
+                );
+                let pause = opts
+                    .max_steps
+                    .is_some_and(|n| self.p.updates - first_step >= n)
+                    || opts
+                        .interrupt
+                        .is_some_and(|stop| stop.load(Ordering::Relaxed));
+                if position == total {
+                    ensure!(
+                        epoch.next()?.is_none(),
+                        "training row count changed during training"
+                    );
+                    let improved = self.validate(&config.data.validation)?;
+                    run.checkpoint(&self)?;
+                    if improved {
+                        run.export(&self)?;
+                    }
+                    run.log(json!({"event":"epoch","epoch":self.p.completed_epochs,"updates":self.p.updates,
+                        "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}))?;
+                    if opts.verbose {
+                        eprintln!(
+                            "epoch {}/{}  update {}  {}{}",
+                            self.p.completed_epochs,
+                            self.p.epoch_limit,
+                            self.p.updates,
+                            serde_json::to_string(&self.p.last)?,
+                            if improved { "  best" } else { "" }
+                        );
+                    }
+                    if let Some(status) = self.status() {
+                        break 'training status;
+                    }
+                    if pause {
+                        break 'training Status::Paused;
+                    }
+                    continue 'training;
+                }
+                if pause
+                    || (settings.checkpoint_steps > 0
+                        && self.p.updates.is_multiple_of(settings.checkpoint_steps))
+                {
+                    run.checkpoint(&self)?;
+                    if pause {
+                        break 'training Status::Paused;
+                    }
+                }
+            }
+            anyhow::bail!("training CSV ended before its recorded row count");
+        };
+        let report = Report {
+            status,
+            device: self.p.device,
+            updates: self.p.updates,
+            completed_epochs: self.p.completed_epochs,
+            rows_in_epoch: self.p.rows_in_epoch(),
+            best: self.p.best,
+            last: self.p.last,
+            best_model: self
+                .best
+                .is_some()
+                .then(|| run.path.join("best.safetensors")),
+            checkpoint: run.path.join("latest.safetensors"),
+            recovered_previous: recovered,
+            rows_this_invocation: processed,
+            elapsed_seconds: start.elapsed().as_secs_f64(),
+        };
+        run.log(json!({"event":"stop","status":status,"updates":report.updates,"epoch":report.completed_epochs,
+            "rows_in_epoch":report.rows_in_epoch,"rows_processed":processed,"elapsed_seconds":report.elapsed_seconds}))?;
+        Ok(report)
+    }
+}
+
+/// Start a new run. Warm starts reuse the original preprocessing and weights,
+/// intentionally resetting counters and optimizer state.
+pub fn train(
+    config: &Config,
+    path: &Path,
+    from: Option<&Path>,
+    opts: Options<'_>,
+) -> Result<Report> {
+    opts.check()?;
+    config.validate()?;
+    ensure!(
+        !path.try_exists()?,
+        "run already exists, resume it or choose a new directory"
+    );
+    let device = opts.device.unwrap_or(config.training.device).resolve()?;
+    let backend = device.device()?;
+    tch::set_num_threads(config.training.threads as i32);
+    let scan = data::inspect(config)?;
+    let (profile, net) = if let Some(source) = from {
+        let bundle = artifact::load(source)?;
+        let profile = bundle.header.profile;
+        ensure!(
+            profile.schema == config.schema && profile.model == config.model,
+            "warm-start schema or model differs"
+        );
+        (profile, Network::load(bundle.weights, backend, true)?)
+    } else {
+        let net = Network::new(&scan.profile, config.training.seed, backend)?;
+        (scan.profile, net)
+    };
+    let opt = AdamW::new(&net)?;
+    let p = Progress {
+        settings: config.training,
+        device,
+        inputs: scan.inputs,
+        epoch_limit: config.training.epochs,
+        completed_epochs: 0,
+        updates: 0,
+        best: None,
+        last: None,
+        cursor: Cursor::default(),
+    };
+    let state = Session {
+        profile,
+        net,
+        opt,
+        best: None,
+        p,
+    };
+    let mut resolved = config.clone();
+    resolved.data.train = resolved.data.train.canonicalize()?;
+    resolved.data.validation = resolved.data.validation.canonicalize()?;
+    let mut run = Run::open(path, true)?;
+    storage::atomic(&path.join("config.toml"), false, |file| {
+        Ok(file.write_all(toml::to_string_pretty(&resolved)?.as_bytes())?)
+    })?;
+    run.checkpoint(&state)?;
+    run.log(json!({"event":"start","device":device,"warm_start":from.is_some(),"seed":config.training.seed,"inputs":state.p.inputs}))?;
+    state.run(config, &mut run, &opts, false)
+}
+
+/// Restore the last complete generation. Validate input content and settings
+/// before taking an optimizer step. A changed dataset requires a fresh run.
+pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Report> {
+    opts.check()?;
+    let mut run = Run::open(path, false)?;
+    let config = Config::load(&path.join("config.toml"))?;
+    let (saved, recovered) = match artifact::load(&path.join("latest.safetensors")) {
+        Ok(saved) => (saved, false),
+        Err(error) => {
+            let previous =
+                artifact::load(&path.join("previous.safetensors")).with_context(|| {
+                    format!("no usable checkpoint. Latest error: {error:#}. Previous error")
+                })?;
+            if opts.verbose {
+                eprintln!("latest checkpoint invalid ({error:#}), recovering previous generation");
+            }
+            (previous, true)
+        }
+    };
+    let profile = saved.header.profile;
+    let mut p = saved
+        .header
+        .progress
+        .context("expected a training checkpoint")?;
+    ensure!(
+        config.schema == profile.schema
+            && config.training == p.settings
+            && config.model == profile.model,
+        "config differs from checkpoint. Use train --from for a new experiment"
+    );
+    if let Some(limit) = epochs {
+        ensure!(
+            (p.epoch_limit..=1_000_000).contains(&limit),
+            "epochs can only extend the original limit, up to 1000000"
+        );
+        p.epoch_limit = limit;
+    }
+    p.inputs.verify(&config)?;
+    p.device = opts.device.unwrap_or(p.device).resolve()?;
+    let device = p.device.device()?;
+    tch::set_num_threads(p.settings.threads as i32);
+    let net = Network::load(saved.weights, device, true)?;
+    let mut opt = saved.optimizer.context("missing optimizer moments")?;
+    for t in opt.first.iter_mut().chain(&mut opt.second) {
+        *t = t.f_to_device(device)?;
+    }
+    let state = Session {
+        profile,
+        net,
+        opt,
+        best: saved.best,
+        p,
+    };
+    if recovered {
+        run.preserve_previous = true;
+        run.checkpoint(&state)?;
+    }
+    // Repair the derived model if the last process exited between checkpoint and export.
+    run.export(&state)?;
+    run.log(
+        json!({"event":"resume","updates":state.p.updates,"recovered_previous":recovered,
+        "device":state.p.device,"epoch_limit":state.p.epoch_limit}),
+    )?;
+    state.run(&config, &mut run, &opts, recovered)
+}

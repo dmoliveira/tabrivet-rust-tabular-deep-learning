@@ -76,7 +76,7 @@ impl Network {
         let inputs = Tensor::f_from_slice(&batch.x)?
             .f_view([batch.y.len() as i64, -1])?
             .f_to_device(self.device)?;
-        let mut layers = self.weights.chunks_exact(2);
+        let mut layers = self.weights.as_chunks::<2>().0.iter();
         let input = layers.next().context("missing input layer")?;
         let output = layers.next_back().context("missing output layer")?;
         let mut x = inputs.f_linear(&input[0], Some(&input[1]))?.f_silu()?;

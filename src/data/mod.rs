@@ -223,7 +223,7 @@ impl Batch {
         self.y.clear();
     }
 
-    fn append(&mut self, profile: &Profile, values: &[f32], target: f32) -> Result<()> {
+    pub(crate) fn append(&mut self, profile: &Profile, values: &[f32], target: f32) -> Result<()> {
         for (s, &v) in profile.columns.iter().zip(values) {
             let value = if v.is_nan() { 0. } else { s.normalize(v) };
             ensure!(value.is_finite(), "feature overflow after normalization");
