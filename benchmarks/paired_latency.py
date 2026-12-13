@@ -27,6 +27,7 @@ VERSION = "3.4.1"
 HEADER_SHA = "de8aa1a13341d87906e83c57adbf585c419976e513ddab7a8af7ebf61e18cab1"
 CASES = {"binary": (7, 41, 42), "multiclass": (7, 41, 42), "regression": (7, 41, 2026)}
 RUST = Path("target/release/examples/response")
+STANDALONE = Path("target/inference/examples/response")
 THREADS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
 WARMUP = 50
 
@@ -165,6 +166,8 @@ def configuration(spec):
 def run(args, work, output):
     os.environ.update({key: "1" for key in THREADS}, LC_ALL="C")
     workers = {"TabRivet": RUST, "XGBoost": build_trees(work)}
+    if args.standalone:
+        workers["Standalone"] = STANDALONE
     if args.previous:
         workers["Previous"] = args.previous
     pairs = list(fixtures(args.reuse or prepare(output)))
@@ -194,11 +197,11 @@ def run(args, work, output):
     write_csv(output / "timings.csv", records)
     write_csv(output / "summary.csv", summary)
     print("Median across fresh processes, warm latency in microseconds per request")
-    print("Task          Rows  Model          p50       p95       p99        Rows/s    RSS MiB")
+    print("Task          Rows  Model           p50       p95       p99        Rows/s    RSS MiB")
     for row in summary:
         rss = row["peak_rss_bytes"]
         memory = f"{rss / 2**20:.1f}" if rss else "n/a"
-        print(f"{row['task']:12} {row['batch']:5}  {row['model']:9} {row['p50_us']:8.3f} "
+        print(f"{row['task']:12} {row['batch']:5}  {row['model']:10} {row['p50_us']:8.3f} "
               f"{row['p95_us']:9.3f} {row['p99_us']:9.3f} {row['rows_per_second']:13,.0f} {memory:>10}")
 
 
@@ -207,13 +210,16 @@ def main():
     parser.add_argument("--output", type=Path, help="Fresh directory, default runs/compare.*")
     parser.add_argument("--reuse", type=Path, help="Verified pairs/ from an earlier local run")
     parser.add_argument("--previous", type=Path, help="Also measure a saved Rust response worker")
+    parser.add_argument("--standalone", action="store_true", help="Include CPU inference without LibTorch")
     parser.add_argument("--trials", type=int, default=1)
     parser.add_argument("--batches", type=configuration, nargs="+", default=[(1, 10000)])
     args = parser.parse_args()
     if not 1 <= args.trials <= 100 or len({b for b, _ in args.batches}) != len(args.batches):
         parser.error("Use 1–100 trials and distinct batch sizes")
-    if not RUST.is_file() or (args.previous and not args.previous.is_file()):
-        parser.error("Build the Rust worker with cargo build --locked --release --example response")
+    if not RUST.is_file() or (args.standalone and not STANDALONE.is_file()):
+        parser.error("Build the native workers with make response")
+    if args.previous and not args.previous.is_file():
+        parser.error("The requested previous Rust worker does not exist")
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
         output = args.output

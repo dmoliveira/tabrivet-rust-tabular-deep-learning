@@ -14,6 +14,14 @@ build: ## Build the development CLI
 release: ## Build the optimized native CLI
 	cargo build --release --locked
 
+.PHONY: inference test-inference
+inference: ## Build a standalone CPU prediction CLI without LibTorch
+	cargo build --profile inference --locked --no-default-features
+
+test-inference: ## Lint and test the standalone CPU build without LibTorch
+	cargo clippy --locked --no-default-features --all-targets -- -D warnings
+	cargo test --locked --no-default-features
+
 test: ## Run offline unit, property and CLI tests
 	cargo test --locked --offline
 
@@ -61,15 +69,16 @@ compare-quality: bike ## Reproduce only the validation scores (uv)
 
 response: release
 	cargo build --locked --release --example response
+	cargo build --locked --profile inference --no-default-features --example response
 
 test-bench: ## Test benchmark statistics and prediction checks (uv)
 	uv run --python 3.12 benchmarks/test_latency.py
 
 compare-quick: bike response test-bench ## Compare quality and single-row CPU latency with XGBoost trees
-	uv run --python 3.12 benchmarks/paired_latency.py
+	uv run --python 3.12 benchmarks/paired_latency.py --standalone
 
 compare: bike response test-bench ## Compare quality, latency and throughput across batches (uv)
-	uv run --python 3.12 benchmarks/paired_latency.py --trials 3 --batches 1x20000 32x5000 512x2000
+	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000
 
 ROWS ?= 1000000
 replay: release ## Compare continuous and resumed CPU training on ROWS generated examples
