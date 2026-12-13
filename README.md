@@ -6,7 +6,7 @@
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-2024-b44c29?style=flat-square)](Cargo.toml)
 [![Native Rust CPU](https://img.shields.io/badge/CPU-native%20Rust-116e65?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-6%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-7%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **Train and serve tabular neural networks in Rust.** Predict a number,
 classify rows, rank search results, recommend items or export embeddings.

@@ -21,6 +21,15 @@ struct Shortlist {
 
 impl Shortlist {
     fn select(&mut self, logits: &[f32], k: usize) -> &[ClassScore] {
+        self.result.clear();
+        if k == 1 {
+            let (class, _, sum) = metrics::class_stats(logits, |_| {});
+            self.result.push(ClassScore {
+                class,
+                probability: 1. / sum,
+            });
+            return &self.result;
+        }
         let mut binary = [0.; 2];
         let scores = metrics::class_logits(logits, &mut binary);
         self.weights.clear();
@@ -32,7 +41,6 @@ impl Shortlist {
             self.order.select_nth_unstable_by(k, cmp);
         }
         self.order[..k].sort_unstable_by(cmp);
-        self.result.clear();
         self.result
             .extend(self.order[..k].iter().map(|&class| ClassScore {
                 class,
@@ -115,6 +123,44 @@ impl Predictor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_shortlist_matches_selection_and_report_ranks() -> Result<()> {
+        let out = std::process::Command::new("lean")
+            .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "Shortlist.lean"])
+            .output()?;
+        ensure!(
+            out.status.success(),
+            "Lean failed\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = std::str::from_utf8(&out.stdout)?;
+        ensure!(text.lines().count() == 2500, "incomplete shortlist fixture");
+        let mut list = Shortlist::default();
+        for line in text.lines() {
+            let row = line
+                .split_ascii_whitespace()
+                .map(str::parse::<i32>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let [a, b, c, d, actual, rank] = row[..] else {
+                anyhow::bail!("malformed Lean row")
+            };
+            let logits = [a, b, c, d].map(|v| v as f32);
+            let actual = usize::try_from(actual)?;
+            let rank = usize::try_from(rank)?;
+            let (winner, _, _) = metrics::class_stats(&logits, |_| {});
+            assert_eq!(metrics::class_rank(&logits, winner, actual), rank, "{line}");
+            for k in 1..=logits.len() {
+                let guesses = list.select(&logits, k);
+                let found = guesses.iter().position(|v| v.class == actual);
+                assert_eq!(found, (rank < k).then_some(rank), "{line} k={k}");
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     fn ties_signed_zero_and_underflow_keep_logit_order() {

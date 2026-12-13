@@ -102,18 +102,8 @@ impl Report {
             .summary
             .add_class(actual, logits, |w| self.weights.push(w));
         self.confusion[actual][best] += 1;
-        // The position of the true label gives hits for every k. Skip the
-        // extra scan for correct predictions and never sort the whole row.
-        let rank = if actual == best {
-            0
-        } else {
-            let mut binary = [0.; 2];
-            let scores = super::class_logits(logits, &mut binary);
-            (0..scores.len())
-                .filter(|&i| super::class_order(scores, i, actual).is_lt())
-                .count()
-        };
-        self.ranks[rank] += 1;
+        // One histogram gives cumulative hits for every k without sorting.
+        self.ranks[super::class_rank(logits, best, actual)] += 1;
         // The winning class has shifted softmax weight exp(0) = 1.
         let confidence = 1. / sum;
         let index = ((confidence * 10.) as usize).min(9);

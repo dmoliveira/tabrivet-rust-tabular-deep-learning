@@ -145,6 +145,19 @@ pub(crate) fn class_order(scores: &[f32], a: usize, b: usize) -> std::cmp::Order
         .then(a.cmp(&b))
 }
 
+/// Zero-based position in the same order as `Predictor::top_classes`.
+/// The winner needs no second scan. See proofs/Shortlist.lean.
+pub(crate) fn class_rank(logits: &[f32], best: usize, actual: usize) -> usize {
+    if actual == best {
+        return 0;
+    }
+    let mut binary = [0.; 2];
+    let scores = class_logits(logits, &mut binary);
+    (0..scores.len())
+        .filter(|&i| class_order(scores, i, actual).is_lt())
+        .count()
+}
+
 pub(crate) fn class_stats(logits: &[f32], mut weight: impl FnMut(f64)) -> (usize, f64, f64) {
     let mut binary = [0.; 2];
     let scores = class_logits(logits, &mut binary);

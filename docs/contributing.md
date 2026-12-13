@@ -88,7 +88,13 @@ preserves the score and that the expanded interval contains the label
 exactly when its score is at most the cutoff. Rust checks 729 fixed-point
 cases. `proofs/Curve.lean` proves the binary ROC tie credit
 and that the accumulated numerator fits in `u128` for up to `u64::MAX`
-rows. Rust compares 512 groups, including counts above 2³². These proofs
+rows. Rust compares 512 groups, including counts above 2³².
+
+`proofs/Shortlist.lean` proves that counting the labels ahead of a class
+gives an in-bounds rank, that better scores come first and that distinct
+IDs break ties. Rust compares the report rank and every shortlist length
+on 2,500 cases, including scores whose probabilities round to zero.
+These proofs
 cover a mathematical model. Rust integer bounds, CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
 Do not describe the whole program as formally verified.

@@ -40,7 +40,7 @@ jobs:
       - name: Build the manual
         if: runner.os == 'Linux'
         run: cargo xtask docs
-      - name: Check Lean models for batches, workers, ranking, calibration and ROC area
+      - name: Check Lean models for batches, workers, ranking, calibration, ROC area and shortlists
         if: runner.os == 'Linux'
         run: |
           cargo xtask install-lean
