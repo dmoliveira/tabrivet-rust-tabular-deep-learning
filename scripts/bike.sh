@@ -2,6 +2,21 @@
 # Run only on explicit request. The CSV and derived data stay outside Git.
 set -eu
 cd "$(dirname "$0")/.."
+check_bike_files() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum --check scripts/bike.sha256
+    else
+        shasum -a 256 --check scripts/bike.sha256
+    fi
+}
+if [ -e data/bike ]; then
+    if check_bike_files; then
+        echo 'The verified Bike Sharing example is ready in data/bike.'
+        exit 0
+    fi
+    echo 'Incomplete or modified Bike Sharing files. Move data/bike aside to prepare a fresh copy.' >&2
+    exit 1
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
@@ -23,4 +38,5 @@ if [ "${actual%% *}" != "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11
 fi
 unzip -p "$file" hour.csv > "$tmp/hour.csv"
 cargo run --locked --release --example bike -- "$tmp/hour.csv" data/bike
-echo 'Source and attribution in docs/evaluation.md. Fit with target/release/tabrivet train data/bike/seed-7.toml --run runs/bike-7.'
+check_bike_files
+echo 'Source and attribution in docs/evaluation.md. Fit with target/release/tabrivet train data/bike/seed-7.toml --run runs/rentals.'
