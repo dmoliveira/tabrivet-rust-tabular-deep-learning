@@ -77,12 +77,15 @@ test-bench: ## Test benchmark statistics and prediction checks (uv)
 verify-bench: ## Recompute the latest benchmark summary from process records
 	python3 benchmarks/verify.py
 
-compare-quick: bike response test-bench ## Compare quality and single-row CPU latency with XGBoost trees
-	uv run --python 3.12 benchmarks/paired_latency.py --standalone
-
+PAIRS ?=
 PREVIOUS_RESPONSE ?=
-compare: bike response test-bench ## Compare quality, latency and throughput across batches (uv)
-	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000 $(if $(PREVIOUS_RESPONSE),--previous "$(PREVIOUS_RESPONSE)")
+COMPARE_INPUTS = $(if $(PAIRS),--reuse "$(PAIRS)") $(if $(PREVIOUS_RESPONSE),--previous "$(PREVIOUS_RESPONSE)")
+
+compare-quick: $(if $(PAIRS),,bike) response test-bench ## Compare single-row CPU latency with XGBoost, optionally reuse PAIRS=...
+	uv run --python 3.12 benchmarks/paired_latency.py --standalone $(COMPARE_INPUTS)
+
+compare: $(if $(PAIRS),,bike) response test-bench ## Compare quality, latency and throughput, optionally reuse PAIRS=...
+	uv run --python 3.12 benchmarks/paired_latency.py --standalone --trials 3 --batches 1x20000 32x5000 512x2000 $(COMPARE_INPUTS)
 
 .PHONY: compare-memory
 compare-memory: ## Test paired inference in 64 MiB on Linux with PAIRS=... (uv, Docker)
