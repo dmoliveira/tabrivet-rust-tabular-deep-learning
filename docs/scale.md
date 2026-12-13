@@ -39,3 +39,22 @@ Compare time to a fixed score, memory and recovery cost before scaling up.
 The per-process report excludes input checks, so use an external process
 timer as well. On macOS use `/usr/bin/time -l`. On Linux use GNU
 `/usr/bin/time -v` and convert the reported KiB to bytes.
+
+## Fitting a file larger than the memory budget
+
+We tested a Linux x86-64 CPU debug build under emulation on Apple Silicon.
+A Docker container had one CPU, **256 MiB of memory and zero swap**. The
+10-million-row training CSV was 312,328,213 bytes. Fixture generation and
+compilation took place outside the container limit.
+
+Training paused at 2,403 updates and resumed after 4,921,344 rows. It
+processed the remaining 5,078,656 rows to reach 4,883 total updates.
+An uninterrupted run in the same container produced matching verified
+digests for both checkpoints and inference bundles. Validation RMSE was
+1.14551. Peak cgroup memory reached the configured limit. The kernel
+recorded no out-of-memory events. Cgroup accounting includes file cache
+and other container memory, unlike process RSS.
+
+To reproduce, see `benchmarks/limited.sh` and `benchmarks/README.md`.
+The recorded measurements are in `benchmarks/results/limited-2026-12-13.json`.
+The result applies to this small numeric model and its fixed-width schema.

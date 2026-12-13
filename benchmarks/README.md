@@ -37,3 +37,26 @@ does not equalize training time or perform a hyperparameter sweep.
   three times, starting a fresh process each time. On macOS use
   `/usr/bin/time -l target/release/examples/latency MODEL --iterations 20000`
   to record peak process memory separately from the Rust timings.
+
+## Local low-memory check
+
+On x86-64 Linux with Docker, cgroup v2 and a CPU build, run the following
+from the checkout. The fixture and output directories must be new. The
+build and fixture generation run outside the memory cap.
+
+```sh
+make bootstrap
+make build
+cargo run --release --locked --example scale -- data/limited --rows 10000000
+mkdir -p runs
+sh benchmarks/limited.sh data/limited runs/limited
+```
+
+The script mounts the binary, native libraries and input directory read-only
+in a pinned Linux environment. It runs without container networking or swap,
+with one CPU and 256 MiB of memory. It compares the verified headers and
+content hashes of both the final checkpoint and the best model. Read
+`peak-bytes.txt` and `memory-events.txt` alongside the reports. The script
+uses a debug build by default. Set `TABRIVET_LINUX_BIN` and `LIBTORCH`
+to supply a different matching x86-64 Linux executable and runtime.
+See the [recorded result](results/limited-2026-12-13.json).

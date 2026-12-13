@@ -1,0 +1,46 @@
+{
+  "revision": "504eea16e7abafcb76d520dd7de47c6343056308",
+  "platform": "Linux x86-64 under emulation on Apple M5 Pro",
+  "build": "debug",
+  "libtorch": "2.15.0+cpu",
+  "rust": "1.100.1",
+  "cpus": 1,
+  "cgroup_limit_bytes": 268435456,
+  "swap_limit_bytes": 0,
+  "cgroup_peak_bytes": 268435456,
+  "memory_events": {
+    "low": 0,
+    "high": 0,
+    "max": 3340,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0,
+    "sock_throttled": 0
+  },
+  "inputs": {
+    "train": {
+      "rows": 10000000,
+      "sha256": "7d380fdb33487912a858d0d54677b6366a534f9751179e81cb5dd87a3d61ff55"
+    },
+    "validation": {
+      "rows": 8192,
+      "sha256": "e53a471fb09ad83a551c8d0797bb04f416b07a398f171b917dece548deb7af2c"
+    }
+  },
+  "train_csv_bytes": 312328213,
+  "pause_updates": 2403,
+  "rows_at_pause": 4921344,
+  "rows_on_resume": 5078656,
+  "total_updates": 4883,
+  "validation": {
+    "kind": "regression",
+    "mae": 0.901796938293399,
+    "r2": 0.9999821381479727,
+    "rmse": 1.1455098686570635,
+    "rows": 8192
+  },
+  "continuous_and_resumed_digests": {
+    "latest": "1519ed8b9453b58dfa9fa4d714d194ddaf94dd7c0623118d601d641255d92979",
+    "best": "46050919272ba22c0a53b7a3788f879b372f00419c18bceb5d63e58408e4bfbd"
+  }
+}
