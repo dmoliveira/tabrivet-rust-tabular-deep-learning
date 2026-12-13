@@ -9,6 +9,14 @@ The build pairs [tch 0.27.0](https://crates.io/crates/tch/0.27.0) with
 native runtime is much larger than the CLI. Allow several GB for a source
 build, including Cargo's cache.
 
+Clone the source into a directory named `tabrivet` to follow the paths
+used in the examples.
+
+```sh
+git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
+cd tabrivet
+```
+
 ## Apple Silicon and x86-64 Linux
 
 Use Xcode Command Line Tools on macOS. On Linux use a modern glibc distribution

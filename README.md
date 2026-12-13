@@ -2,7 +2,7 @@
 
 # TabRivet · Tabular deep learning in Rust
 
-[![Local alpha](https://img.shields.io/badge/status-local%20alpha-116e65?style=flat-square)](docs/plan.md)
+[![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-2024-b44c29?style=flat-square)](Cargo.toml)
 [![PyTorch LibTorch 2.15.0](https://img.shields.io/badge/LibTorch-2.15.0-b44c29?style=flat-square)](docs/install.md)
 [![Lean 4 batch proofs](https://img.shields.io/badge/Lean%204-batch%20proofs-315778?style=flat-square)](proofs/Batch.lean)
@@ -16,15 +16,17 @@ requires no Python interpreter for training or prediction.
 
 ## 🚀 Run your first classifier
 
-From a source checkout on Apple Silicon or x86-64 Linux, install Rust, a
-C++17 toolchain and [build prerequisites](docs/install.md). Then run
+On Apple Silicon or x86-64 Linux, install Rust, a C++17 toolchain and
+the [build prerequisites](docs/install.md). Then run
 
 ```sh
+git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
+cd tabrivet
 make bootstrap
 make demo
 ```
 
-The first command fetches the pinned LibTorch runtime and Rust dependencies.
+`make bootstrap` fetches the pinned LibTorch runtime and Rust dependencies.
 The demo uses the included [Iris dataset](examples/iris/README.md). It
 trains on 90 rows, selects an epoch on 30 validation rows and scores 30
 held-out examples. Look under `runs/iris.*/` for a model, logs and a CSV
@@ -115,7 +117,7 @@ With uv installed, run `make compare-quick` for single rows or
 an offline interactive report. The [benchmark protocol](benchmarks/README.md)
 explains how to compare a change against a saved build and XGBoost.
 
-This local alpha supports numeric CSV on a single machine. We exercised
+This alpha supports numeric CSV on a single machine. We exercised
 macOS CPU and Apple Silicon MPS, plus Linux x86-64 CPU under emulation.
 Windows and CUDA need hardware verification. The [development plan](docs/plan.md)
 covers categorical features, Parquet, scikit-learn estimators, learning to
@@ -128,6 +130,5 @@ tests. Run `make docs` and open `book/index.html` for the searchable manual.
 The [contribution guide](CONTRIBUTING.md) explains the optional Lean proofs
 and device tests.
 
-TabRivet is a working name. The code license and public distribution are
-pending review. Dataset credits and terms are documented separately for
+The code license is still undecided. Dataset credits and terms are documented separately for
 [Iris](examples/iris/README.md) and [Bike Sharing](docs/evaluation.md).

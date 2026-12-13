@@ -13,7 +13,9 @@ preferred-dark-theme = "navy"
 additional-css = ["design/manual.css", "design/response.css"]
 additional-js = ["design/response.js"]
 no-section-label = true
-site-url = "/tabrivet/"
+site-url = "/tabrivet-rust-tabular-deep-learning/"
+git-repository-url = "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning"
+edit-url-template = "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/edit/main/{path}"
 smart-punctuation = true
 
 [output.html.search]

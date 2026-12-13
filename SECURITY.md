@@ -1,11 +1,9 @@
 # Security and trust boundaries
 
-This alpha is for local experiments with trusted files. It has no supported
-production release or public vulnerability reporting channel yet. Before
-publication, the maintainer should enable private vulnerability reporting
-and confirm a contact. Until then, report sensitive findings directly to
-the project owner through a known private channel. Keep customer records,
-secrets, model weights and sensitive details out of public reports.
+This alpha is for local experiments with trusted files. There is no supported
+production release yet. [Report a vulnerability privately on GitHub](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/security/advisories/new).
+Keep customer records, secrets, model weights and sensitive details out
+of public issues and pull requests.
 
 ## Run the CLI
 

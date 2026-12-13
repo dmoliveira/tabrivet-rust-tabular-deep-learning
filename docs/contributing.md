@@ -77,8 +77,8 @@ Do not describe the whole program as formally verified.
 - Publish supported-platform badges only after a real passing run. Include
   known failures, benchmark scripts, CPU or GPU model, memory, batch size
   and all seeds. Keep release artifacts and experimental files distinct.
-- Use a private security reporting channel for sensitive findings once one
-  is available. Avoid posting user data, credentials or raw training logs.
+- [Report security issues privately](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/security/advisories/new).
+  Avoid posting user data, credentials or raw training logs.
 
 ## Build the manual
 

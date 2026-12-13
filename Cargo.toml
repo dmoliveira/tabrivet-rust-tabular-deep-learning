@@ -4,6 +4,9 @@ version = "0.1.0-alpha.1"
 edition = "2024"
 rust-version = "1.90"
 description = "Train, resume and deploy tabular neural networks from a native Rust CLI using LibTorch"
+repository = "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning"
+keywords = ["tabular-data", "deep-learning", "pytorch", "classification", "regression"]
+categories = ["science", "command-line-utilities"]
 publish = false
 
 [features]

@@ -2,7 +2,7 @@
 
 **Roadmap · 13 December 2026**
 
-The local alpha implements the core of cycles 0 and 1. It also includes
+The public alpha implements the core of cycles 0 and 1. It also includes
 multiclass training, guided configuration, warm starts, local MPS trials
 and standalone CPU inference. See the [model comparisons](evaluation.md),
 [inference benchmarks](latency.md) and [scaling measurements](scale.md).
@@ -32,7 +32,7 @@ optimizer state, final predictions and metrics against the continuous run.
 Repeat the exercise after interrupting a checkpoint write. Recover the last
 complete generation and identify exactly how much work was replayed.
 
-In the local alpha the 7 + 13 test passes on the Mac CPU, Apple MPS and
+In the alpha the 7 + 13 test passes on the Mac CPU, Apple MPS and
 an emulated Linux x86-64 CPU. The test suite also stops a worker without
 calling its interrupt handler, simulates a failed write and checks recovery
 after corrupting the latest generation. The large CPU trial covers a
@@ -107,10 +107,9 @@ support table from the first release.
 
 ## Decisions to review
 
-1. **Working name** — TabRivet, with `tabrivet` for the repository, command,
-   crate and Python import. Initial searches found no exact GitHub repository,
-   PyPI project or crates.io package. Recheck before release. No names have
-   been reserved.
+1. **Package names** — [TabRivet's source](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning) uses
+   `tabrivet` for the command and Rust crate. Recheck registry availability
+   before packaging the crate or a Python distribution.
 2. **Project license** — Apache-2.0 is the proposed default. Review native
    runtime redistribution, third-party notices and dataset terms separately
    before shipping binaries or examples.

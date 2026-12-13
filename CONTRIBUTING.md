@@ -1,8 +1,8 @@
 # Contributing to TabRivet
 
 Start with the [manual](docs/index.md), [module map](docs/architecture.md)
-and [development plan](docs/plan.md). The local alpha is under review for
-public distribution. The project license still needs a decision.
+and [development plan](docs/plan.md). This repository contains the source
+for the public alpha. The project license still needs a decision.
 
 ## Make a change
 

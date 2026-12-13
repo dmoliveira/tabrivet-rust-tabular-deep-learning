@@ -16,10 +16,13 @@ runtime. The library and CLI share the same Rust code.
 
 ## First run
 
-From a source checkout on Apple Silicon or x86-64 Linux, use the following
-commands. See [installation](install.md) for prerequisites and Windows.
+On Apple Silicon or x86-64 Linux, clone the [GitHub repository](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning)
+and run the Iris demo. See [installation](install.md) for prerequisites
+and Windows.
 
 ```sh
+git clone https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning.git tabrivet
+cd tabrivet
 make bootstrap
 make demo
 ```
