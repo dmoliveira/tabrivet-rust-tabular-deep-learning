@@ -1,0 +1,126 @@
+# Evaluation and release evidence
+
+[Development plan](plan.md) · [Local feasibility checks](#native-runtime-checks) · [Proposed benchmark suite](#proposed-benchmark-suite)
+
+The measurements below come from existing libraries. They establish a reference
+for the first TabRivet experiments. The release tests further down are proposals.
+
+## Bike rentals, one validation period
+
+**Question.** How difficult is it for a small feed-forward network to compete
+with the tree libraries on a mixed table? Predict the hourly number of rentals,
+given the calendar and the observed weather for that hour. This is conditional
+regression. A forecast made in advance would need weather forecasts or
+features already known at prediction time.
+
+| Reference estimator | Validation RMSE ↓ | Validation MAE ↓ | RMSE range over seeds |
+| --- | ---: | ---: | ---: |
+| Training mean | 260.65 | 197.83 | 260.65 |
+| Ridge | 145.90 | 111.30 | 145.90 |
+| scikit-learn MLP, cap 150 epochs | 83.60 | 58.29 | 79.20–84.97 |
+| scikit-learn MLP, cap 500 epochs | 79.10 | 53.97 | 71.70–79.39 |
+| XGBoost | 77.39 | 53.68 | 77.39 |
+| LightGBM | 88.48 | 65.67 | 88.48 |
+| CatBoost | 70.27 | 48.52 | 68.52–70.40 |
+
+Values are medians in rentals per hour. A single value in the last column means
+all three runs agreed to the precision shown. The second MLP experiment followed
+three training-limit warnings. With the higher cap, the fits stopped at 203, 189
+and 182 epochs. **Keep the best validation checkpoint and report several seeds.**
+An unusually favorable run would have made the gap to CatBoost look much smaller.
+
+The comparison used common one-hot inputs, different default compute budgets
+and one validation window. It does not test native categorical support, establish
+a general ordering or measure the proposed Rust model. The final holdout has
+never been used for fitting, early stopping, model selection or scoring here.
+
+### Reproduction record
+
+1. Use H. Fanaee-T, [Bike Sharing](https://archive.ics.uci.edu/dataset/275/bike-sharing-dataset)
+   (UCI, 2013, [DOI](https://doi.org/10.24432/C5W894), CC BY 4.0). See also
+   Fanaee-T and Gama, [Event labeling combining ensemble detectors and background knowledge](https://doi.org/10.1007/s13748-013-0040-3).
+   Read only `hour.csv` from the [original archive](https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip).
+   Count the file records directly. The measured file contains **17,379** rows.
+2. Preserve file order. Use dates before 2012-07-01 for training (13,003),
+   July through September 2012 for validation (2,208) and October through
+   December 2012 for the reserved test (2,168). Never split randomly by hour.
+3. Predict `cnt`. Exclude `casual` and `registered` because their sum gives
+   the answer. Exclude `instant` and use `dteday` only for splitting.
+4. On training rows fit a dense `OneHotEncoder(handle_unknown="ignore")` to
+   `season, yr, mnth, hr, holiday, weekday, workingday, weathersit`, in that
+   order. Append `StandardScaler` outputs for `temp, atemp, hum, windspeed`.
+   The combined array has 61 float64 features. Reuse both fitted transforms.
+5. Use seeds 7, 41 and 2026, one CPU thread per estimator and the library
+   defaults except as described here. Compare `DummyRegressor(strategy="mean")`,
+   `Ridge(alpha=1)`, `XGBRegressor`, `LGBMRegressor` and `CatBoostRegressor`.
+   Set their supported random seeds. Disable CatBoost file writing and verbose
+   output. For `MLPRegressor` use widths (64, 32), `n_iter_no_change=15`
+   and the two iteration caps. Wrap it in `TransformedTargetRegressor` with a
+   training-only `StandardScaler`. Score predictions in original units without
+   clipping. Take separate medians of RMSE and MAE.
+
+| Input | SHA-256 of the original bytes |
+| --- | --- |
+| Archive | `b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401` |
+| hour.csv | `e03de4ee4ef4dc376ac6e04bf829673c6269e8eba5c60fa121640fa2f829504f` |
+
+Measured on 13 December 2026 on Apple Silicon, macOS arm64, Python 3.12.16,
+NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2, scikit-learn 1.10.0,
+XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10.
+
+## Native runtime checks
+
+These checks used the published [tch 0.27.0 crate](https://crates.io/crates/tch/0.27.0)
+and the LibTorch shipped with PyTorch 2.15.0 on one Mac. No platform has been
+certified by these checks.
+
+| Check | Observed result | Consequence |
+| --- | --- | --- |
+| Upstream CPU tests | 51 passed across data, neural networks, serialization and variable storage, including two SafeTensors round trips. | The binding is viable for an initial trial. Full-state recovery still needs its own test. |
+| Unmodified upstream `basics` example | It detected MPS, then panicked when querying the cuDNN version on a host without CUDA. | Guard device-specific queries. An unavailable accelerator must yield an actionable error. |
+| Isolated native probe | A temporary copy of the example skipped the CUDA version calls, put a float32 scalar on MPS and evaluated the derivative of `x² + x + 36` at 2. Value 42, derivative 5. The process loaded LibTorch without loading libpython. | Allow an optional Python wheel as a development source of native libraries. Verify a standalone runtime separately on a clean machine. |
+| Python PyTorch operator comparison | CPU and MPS matched within absolute tolerance 1e-5 and relative tolerance 1e-4 on a tiny embedding, layer norm, matrix multiply, binary loss and backward pass. | Test the actual model and optimizer on every target. This probe establishes neither speed nor full operator coverage. |
+
+To repeat the upstream tests, unpack the crate, use its lockfile and point the
+build and dynamic linker at matching LibTorch libraries. From that crate's root
+run the following command.
+
+```sh
+cargo test --locked --test data_tests --test nn_tests \
+  --test serialization_tests --test var_store -- --test-threads=1
+```
+
+## Proposed benchmark suite
+
+| Workload | Data and split | Primary and diagnostic metrics |
+| --- | --- | --- |
+| Offline CI | Generated nonlinear numeric data, missing values, categories and grouped relevance. Pin inputs and expected cases. | Finite gradients, loss improvement, reload parity, restart and negative tests. |
+| Binary and multiclass | [Digits](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html), even vs odd and all ten classes. Fixed stratified train, validation and test IDs. | Log loss, ROC-AUC for binary, accuracy, macro F1 and confusion matrix. |
+| Mixed regression | Bike Sharing, split above. Include a separate run with each model's native preprocessing. | RMSE, MAE, R² and errors by hour and working day. |
+| Larger binary classification | [HIGGS](https://archive.ics.uci.edu/dataset/280/higgs), 11 million rows. Keep the official final 500,000 for test and carve validation from the earlier rows. | Log loss, ROC-AUC, time to a fixed quality, peak resident memory and rows/s. |
+| Learning to rank | [MSLR-WEB10K](https://www.microsoft.com/en-us/research/project/mslr/), official Fold 1 initially, all folds for public comparisons. Use the author's access terms. | Macro NDCG@10 per query, MAP@10 with explicit relevance cutoff, excluded query counts and queries/s. |
+| Scale only | Reproducible generated Parquet shards at 1M, 10M, 100M and 1B rows. Include skew, nulls, long category tails and a greater-than-32-bit logical row-count test. | I/O, sustained training rows/s, peak host and device memory, checkpoint pause, recovery time and cost per million examples. |
+
+Data downloads should be explicit. Record source, revision, license, hash,
+column meanings and split IDs with every recipe. Make all required pull-request
+checks work offline once dependencies have been fetched. Keep large files,
+raw records and private data outside Git.
+
+### Fair comparison protocol
+
+- Freeze test sets before feature selection. Split by entity or time when the
+  task requires it. Fit all transforms inside each training fold. Compare
+  default recipes and separately compare equal wall-clock tuning budgets.
+- Publish the same data, splits and resource limits for every model. Record
+  CPU threads, hardware, device libraries, precision, commits, data fingerprints,
+  configuration, trial failures and seeds. Report median and spread across at
+  least three seeds. Include preprocessing in end-to-end time.
+- Report scan-only, one training epoch and full convergence separately. A
+  billion-row scan is evidence about I/O. A billion-row training claim also
+  needs an optimizer run, scored validation, checkpoint and tested recovery.
+- Measure single-row and batch inference separately. Report warm and cold
+  latency, concurrency, duration, payload width, throughput, p50/p95/p99,
+  memory and failures. Include parsing and feature transforms in service tests.
+- Calculate streaming reductions over all samples. For large exact AUC use a
+  spillable sort. Label a histogram estimate with its bin count and compare
+  error against exact scores on small data. Never average per-batch AUC.
