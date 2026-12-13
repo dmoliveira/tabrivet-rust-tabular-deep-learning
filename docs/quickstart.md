@@ -45,11 +45,17 @@ In `confusion_matrix` each row is a true species, each column a prediction.
 ```sh
 tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv \
   --output runs/flowers/predictions.csv
+tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv \
+  --top-k 2 -o runs/flowers/top2.csv
 ```
 
 Output rows stay in input order. Columns are `prediction`, `probability_0`,
 `probability_1` and `probability_2`. The classes are setosa, versicolor and
 virginica respectively. Input labels are optional when predicting.
+
+Open `top2.csv` for the two most likely species per flower. Their probabilities
+still refer to all three species. In `top_k_accuracy`, look at `k = 2` to
+see how often either guess was right. [Try three guesses for 26 letters](classification.md#shortlist-three-letters).
 
 ## Recommend two books per reader
 

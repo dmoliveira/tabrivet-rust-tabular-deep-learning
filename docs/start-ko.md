@@ -28,6 +28,8 @@
 
 `confusion_matrix`에서 행은 실제 품종을, 열은 예측한 품종을 나타냅니다. 대각선 밖의 숫자는 잘못 분류한 꽃의 수입니다.
 
+`top2.csv`에는 각 꽃에 대해 확률이 가장 높은 두 품종이 표시됩니다. `top_k_accuracy`에서 `k = 2`를 보면 두 후보 중에 정답이 포함된 비율을 알 수 있습니다. [알파벳 대문자 26개로도 실습해 보세요](classification.md#shortlist-three-letters).
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

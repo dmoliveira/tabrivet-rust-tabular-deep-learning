@@ -28,6 +28,8 @@
 
 `confusion_matrix` の行は実際の品種、列は予測した品種を表します。対角線以外の数値は誤分類の件数です。
 
+`top2.csv` には花ごとに確率の高い順に 2 つの品種が並びます。`top_k_accuracy` の `k = 2` を見ると、正解が上位 2 候補に含まれていた割合が分かります。[英大文字 26 文字でも試してみましょう](classification.md#shortlist-three-letters)。
+
 ## 4. YAML で本の推薦を設定する
 
 ```yaml

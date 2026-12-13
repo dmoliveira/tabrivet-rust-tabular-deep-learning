@@ -44,3 +44,5 @@
   - [Deutsch](start-de.md)
   - [हिन्दी](start-hi.md)
   - [한국어](start-ko.md)
+  - [Bahasa Indonesia](start-id.md)
+  - [Türkçe](start-tr.md)

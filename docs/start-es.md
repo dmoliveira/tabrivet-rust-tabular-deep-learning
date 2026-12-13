@@ -37,6 +37,10 @@ cada fila conserva su posición e incluye la clase y tres probabilidades.
 En `confusion_matrix`, las filas indican la especie real y las columnas,
 la predicción. Los valores fuera de la diagonal son errores.
 
+En `top2.csv` verás las dos especies más probables de cada flor. En
+`top_k_accuracy`, busca `k = 2` para saber con qué frecuencia una de las
+dos era la correcta. [Prueba con 26 letras](classification.md#shortlist-three-letters).
+
 ## 4. Recomienda libros con YAML
 
 ```yaml

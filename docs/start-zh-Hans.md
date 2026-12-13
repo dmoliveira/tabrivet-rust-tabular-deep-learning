@@ -28,6 +28,8 @@
 
 在 `confusion_matrix` 中，行表示实际品种，列表示预测品种。主对角线以外的数字表示分错的样本数。
 
+`top2.csv` 列出了每朵花最可能的两个品种。在 `top_k_accuracy` 中查看 `k = 2` 的结果，就能知道真实品种出现在前两个候选项中的比例。[试试识别 26 个大写字母](classification.md#shortlist-three-letters)。
+
 ## 4. 用 YAML 配置图书推荐
 
 ```yaml

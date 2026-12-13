@@ -37,6 +37,10 @@ mostra a classe e as três probabilidades.
 Em `confusion_matrix`, as linhas indicam a espécie real e as colunas,
 a previsão. Os valores fora da diagonal são erros.
 
+O arquivo `top2.csv` mostra as duas espécies mais prováveis para cada flor.
+Em `top_k_accuracy`, procure `k = 2` para ver com que frequência a espécie
+correta estava entre as duas. [Experimente com 26 letras](classification.md#shortlist-three-letters).
+
 ## 4. Recomende livros com YAML
 
 ```yaml

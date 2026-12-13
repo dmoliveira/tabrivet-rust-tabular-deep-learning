@@ -1,0 +1,78 @@
+# TabRivet ile ilk adımlar
+
+Bu örnekte çiçek türlerini belirleyecek ve okurlara kitap önereceksiniz.
+Git, Rust 1.90 veya daha yeni bir sürüm ve Cargo gerekir. CPU üzerinde
+eğitim Rust ile yapılır. Örnek veriler projeye dahildir.
+
+## 1. Verileri kontrol edin
+
+```sh
+{{#include ../design/start.txt:check}}
+```
+
+Eğitim için 90, doğrulama için 30 satır olduğunu kontrol edin. Model,
+dört ölçümden yararlanarak üç süsen türünü ayırt eder. 30 satırlık test
+kümesini son değerlendirmeye kadar kullanmayın.
+
+## 2. Eğitimi duraklatıp sürdürün
+
+```sh
+{{#include ../design/start.txt:train}}
+```
+
+İlk komut yedi güncellemeden sonra durur. `resume` ağırlıkları ve satır
+sırasını geri yükler, ardından eğitime kaldığı yerden devam eder.
+Bu sırada CSV dosyalarını değiştirmeyin. Her deney için yeni bir klasör seçin.
+
+## 3. Modeli değerlendirin ve tahminleri kaydedin
+
+```sh
+{{#include ../design/start.txt:score}}
+```
+
+`best.safetensors`, doğrulama verilerinde en düşük `log_loss` değerini
+veren modeli içerir. `accuracy` doğru tahminlerin oranıdır.
+`runs/flowers/predictions.csv` dosyasında her çiçek için tahmin edilen
+sınıf ve üç olasılık bulunur. Satır sırası girdiyle aynıdır.
+
+`confusion_matrix` içinde satırlar gerçek türü, sütunlar tahmini gösterir.
+Ana köşegen dışındaki sayılar hataları gösterir. `top2.csv` her çiçek için
+en olası iki türü listeler. Gerçek türün bu iki seçenek arasında yer alma
+oranını görmek için `top_k_accuracy` altında `k = 2` değerine bakın.
+[26 harfle de deneyin](classification.md#shortlist-three-letters).
+
+## 4. YAML ile kitap önerin
+
+```yaml
+{{#include ../examples/shelf/recommend.yaml}}
+```
+
+`target` ilgililik düzeyini, `group` ziyaret kimliğini, `categorical` ise
+kategorik sütunları belirtir. Satırları ziyaret kimliğine göre sıralayın.
+Aynı ziyarete ait tüm satırları tek bir veri kümesinde tutun.
+
+```sh
+{{#include ../design/start.txt:books}}
+```
+
+`runs/books/books.csv` her okur için iki kitap önerisi içerir. `vectors.csv`
+her aday için 16 boyutlu bir vektör içerir. Sayısal bir değer tahmin etmek
+için `examples/mpg/regression.yaml` örneğini deneyin.
+
+## 5. Tahmin aralığını kontrol edin
+
+Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini
+belirlemek için `calibration.csv`, kapsama oranını ölçmek için `test.csv`
+kullanın. Bu iki dosyayı eğitim ve model seçimi dışında tutun.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+`runs/rings/regions.csv` dosyasında `lower` alt sınırı, `upper` üst
+sınırı gösterir. `coverage` gerçek değerlerin ne kadarının aralıkta
+kaldığını belirtir. %90 hedefi ortalama için geçerlidir, her bir kabuk
+için garanti vermez. Aralık genişliğini kabuğun özelliklerine göre
+ayarlamak için `--upper-model` ile [iki kantil modelini](calibration.md#vary-the-width-by-row) birleştirin.
+
+[Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

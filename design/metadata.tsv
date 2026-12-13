@@ -27,3 +27,5 @@ start-ar	البدء مع TabRivet	درّب نموذج تصنيف بلغة Rust �
 start-de	Erste Schritte · TabRivet	Ein Modell in Rust trainieren, das Training fortsetzen und mit CSV und YAML Bücher empfehlen.
 start-hi	शुरुआत करें · TabRivet	Rust में वर्गीकरण मॉडल का प्रशिक्षण रोकें और फिर से शुरू करें। CSV और YAML से किताबों के सुझाव तैयार करें।
 start-ko	시작하기 · TabRivet	Rust로 분류 모델을 학습하고 중단된 학습을 재개한 뒤 CSV와 YAML로 책을 추천합니다.
+start-id	Memulai TabRivet	Latih model klasifikasi di Rust, lanjutkan pelatihan, lalu rekomendasikan buku dengan data CSV dan konfigurasi YAML.
+start-tr	İlk adımlar · TabRivet	Rust ile sınıflandırma modeli eğitin, eğitimi kaldığı yerden sürdürün ve CSV verileriyle YAML kullanarak kitap önerin.

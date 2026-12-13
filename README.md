@@ -17,7 +17,7 @@ and your Rust application.
 
 [Manual](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/) · [Configuration](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/config.html) · [Model quality](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/evaluation.html) · [Inference benchmarks](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html) · [Roadmap](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/plan.html) · [Contribute](CONTRIBUTING.md)
 
-[Español][es] · [Português][pt] · [Français][fr] · [Italiano][it] · [日本語][ja] · [简体中文][zh] · [العربية][ar] · [Deutsch][de] · [हिन्दी][hi] · [한국어][ko]
+[Español][es] · [Português][pt] · [Français][fr] · [Italiano][it] · [日本語][ja] · [简体中文][zh] · [العربية][ar] · [Deutsch][de] · [हिन्दी][hi] · [한국어][ko] · [Bahasa Indonesia][id] · [Türkçe][tr]
 
 [es]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-es.html
 [pt]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-pt-BR.html
@@ -29,6 +29,8 @@ and your Rust application.
 [de]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-de.html
 [hi]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-hi.html
 [ko]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-ko.html
+[id]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-id.html
+[tr]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-tr.html
 
 ## Run the examples
 

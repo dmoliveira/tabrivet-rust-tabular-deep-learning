@@ -13,6 +13,7 @@ cargo tabrivet resume runs/flowers
 # ANCHOR: score
 cargo tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv --detailed
 cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv -o runs/flowers/predictions.csv
+cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv --top-k 2 -o runs/flowers/top2.csv
 # ANCHOR_END: score
 
 # ANCHOR: books

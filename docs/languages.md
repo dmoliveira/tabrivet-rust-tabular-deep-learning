@@ -1,8 +1,7 @@
 # Choose a language
 
-Each guide takes you from a source checkout to a trained classifier,
-a restart, predictions, a personalized reading list and an interval
-coverage check. The reference
+Train a classifier, restart it, compare two guesses, recommend books
+and check prediction intervals. Choose a quickstart below. The reference
 chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">
@@ -17,6 +16,8 @@ chapters and CLI messages are in English.
 <a href="start-de.html" lang="de">Deutsch</a>
 <a href="start-hi.html" lang="hi">हिन्दी</a>
 <a href="start-ko.html" lang="ko">한국어</a>
+<a href="start-id.html" lang="id">Bahasa Indonesia</a>
+<a href="start-tr.html" lang="tr">Türkçe</a>
 </nav>
 
 To improve a translation, use the edit link on that page. Keep the

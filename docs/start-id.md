@@ -1,0 +1,79 @@
+# Mulai menggunakan TabRivet
+
+Kita akan mengenali jenis bunga dan merekomendasikan buku. Siapkan Git,
+Rust 1.90 atau yang lebih baru, dan Cargo. Pelatihan di CPU menggunakan
+Rust. Data contoh sudah tersedia di repositori.
+
+## 1. Periksa data
+
+```sh
+{{#include ../design/start.txt:check}}
+```
+
+Pastikan ada 90 baris untuk pelatihan dan 30 baris untuk validasi. Model
+menggunakan empat ukuran bunga untuk membedakan tiga spesies iris.
+Simpan 30 baris data uji untuk evaluasi akhir.
+
+## 2. Jeda dan lanjutkan pelatihan
+
+```sh
+{{#include ../design/start.txt:train}}
+```
+
+Perintah pertama berhenti setelah tujuh pembaruan bobot. Perintah `resume`
+memulihkan bobot dan urutan baris, lalu melanjutkan pelatihan. Jangan
+mengubah berkas CSV selama jeda. Gunakan folder baru untuk setiap percobaan.
+
+## 3. Evaluasi model dan simpan prediksi
+
+```sh
+{{#include ../design/start.txt:score}}
+```
+
+`best.safetensors` menyimpan model dengan `log_loss` terendah pada data
+validasi. `accuracy` menunjukkan proporsi prediksi yang benar. Di
+`runs/flowers/predictions.csv`, setiap baris berisi kelas hasil prediksi
+dan tiga probabilitas. Urutannya sama dengan data masukan.
+
+Di `confusion_matrix`, baris menunjukkan spesies sebenarnya dan kolom
+menunjukkan prediksi. Angka di luar diagonal utama menghitung kesalahan.
+`top2.csv` memuat dua spesies yang paling mungkin untuk setiap bunga.
+Lihat `k = 2` pada `top_k_accuracy` untuk mengetahui seberapa sering
+jawaban yang benar termasuk dalam dua pilihan itu.
+[Coba juga dengan 26 huruf](classification.md#shortlist-three-letters).
+
+## 4. Rekomendasikan buku dengan YAML
+
+```yaml
+{{#include ../examples/shelf/recommend.yaml}}
+```
+
+`target` menunjukkan tingkat relevansi, `group` mengidentifikasi kunjungan,
+dan `categorical` berisi nama kolom kategori. Urutkan baris berdasarkan ID
+kunjungan. Jangan pisahkan satu kunjungan ke dalam beberapa set data.
+
+```sh
+{{#include ../design/start.txt:books}}
+```
+
+`runs/books/books.csv` berisi dua judul untuk setiap pembaca. `vectors.csv`
+menyimpan 16 angka yang mewakili setiap kandidat. Untuk memprediksi
+nilai numerik, coba `examples/mpg/regression.yaml`.
+
+## 5. Periksa interval prediksi
+
+Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan
+`calibration.csv` untuk menentukan lebar interval dan `test.csv` untuk
+mengukur cakupannya. Sisihkan kedua berkas selama pelatihan dan pemilihan model.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+Di `runs/rings/regions.csv`, `lower` dan `upper` adalah batas bawah dan
+atas. `coverage` menunjukkan proporsi nilai sebenarnya yang berada di dalam
+interval. Target 90% berlaku secara rata-rata, bukan untuk setiap cangkang.
+Untuk menyesuaikan lebar interval dengan ciri setiap cangkang, gabungkan
+[dua model kuantil](calibration.md#vary-the-width-by-row) dengan `--upper-model`.
+
+[Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

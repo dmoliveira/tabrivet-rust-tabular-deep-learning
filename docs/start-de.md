@@ -38,6 +38,10 @@ Wahrscheinlichkeiten in der ursprünglichen Zeilenfolge.
 In `confusion_matrix` stehen die Zeilen für die tatsächliche Art und
 die Spalten für die vorhergesagte Art. Außerhalb der Diagonale siehst du die Fehler.
 
+In `top2.csv` stehen die beiden wahrscheinlichsten Arten für jede Blume.
+Der Eintrag `k = 2` unter `top_k_accuracy` zeigt, wie oft die richtige Art
+dabei war. [Probiere es mit 26 Buchstaben aus](classification.md#shortlist-three-letters).
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml

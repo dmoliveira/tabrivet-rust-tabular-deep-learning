@@ -38,6 +38,10 @@ per ogni riga, nello stesso ordine dei dati originali.
 In `confusion_matrix` le righe indicano la specie reale e le colonne
 quella prevista. I valori fuori dalla diagonale contano gli errori.
 
+In `top2.csv` trovi le due specie più probabili per ogni fiore.
+In `top_k_accuracy`, cerca `k = 2` per vedere quante volte la specie
+corretta era tra le due proposte. [Prova con 26 lettere](classification.md#shortlist-three-letters).
+
 ## 4. Consiglia libri con YAML
 
 ```yaml
