@@ -1,0 +1,335 @@
+//! Exercise the installed interface via fresh processes, including actual crash recovery.
+use anyhow::{Context, Result};
+use serde_json::Value;
+use std::{
+    fs,
+    path::Path,
+    process::{Command, Output},
+};
+use tabrivet::{Predictor, artifact, device::Backend, metrics::Prediction};
+
+fn exec(path: &Path, args: &[&str]) -> Result<Output> {
+    Ok(Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+        .args(args)
+        .current_dir(path)
+        .output()?)
+}
+
+fn run(path: &Path, args: &[&str]) -> Result<Value> {
+    let o = exec(path, args)?;
+    assert!(
+        o.status.success(),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    Ok(serde_json::from_slice(&o.stdout)?)
+}
+
+fn reject(path: &Path, args: &[&str], expected: &str) -> Result<()> {
+    let o = exec(path, args)?;
+    let error = String::from_utf8_lossy(&o.stderr);
+    assert!(
+        !o.status.success() && error.contains(expected) && !error.contains("panicked"),
+        "{args:?}: {error}"
+    );
+    Ok(())
+}
+
+fn fixture(path: &Path) -> Result<()> {
+    use std::fmt::Write;
+    fs::create_dir(path.join("tables"))?;
+    let mut train = String::from("x,x2,y\n");
+    for i in 0..40 {
+        writeln!(train, "{i},{},{}", i % 3, 3 * i - 2 * (i % 3) + 1)?;
+    }
+    fs::write(path.join("tables/train.csv"), train)?;
+    let mut val = String::from("x2,y,x\n");
+    for j in (0..40).step_by(3) {
+        let x = f64::from(j) + 0.5;
+        writeln!(val, "{},{},{x}", x % 3., 3. * x - 2. * (x % 3.) + 1.)?;
+    }
+    fs::write(path.join("tables/val.csv"), val)?;
+    fs::write(
+        path.join("tables/reg.toml"),
+        r#"
+version = 1
+[data]
+train = "train.csv"
+validation = "val.csv"
+[schema]
+task = "regression"
+target = "y"
+features = ["x", "x2"]
+[training]
+batch_size = 8
+shuffle_batches = 3
+epochs = 4
+patience = 0
+checkpoint_steps = 4
+"#,
+    )?;
+    Ok(())
+}
+
+fn same_tensors(a: &Path, b: &Path) -> Result<()> {
+    let left = fs::read(a)?;
+    let right = fs::read(b)?;
+    let contents = |buffer: &[u8]| -> Result<(Value, Vec<u8>)> {
+        let header_size = u64::from_le_bytes(buffer[..8].try_into()?) as usize;
+        Ok((
+            serde_json::from_slice(&buffer[8..header_size + 8])?,
+            buffer[8 + header_size..].to_vec(),
+        ))
+    };
+    let (meta_a, data_a) = contents(&left)?;
+    let (meta_b, data_b) = contents(&right)?;
+    assert_eq!(meta_a, meta_b);
+    assert!(data_a == data_b, "tensor bytes differ");
+    Ok(())
+}
+
+fn compare_restart(device: &str) -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let check = run(p, &["check", "tables/reg.toml"])?;
+    assert_eq!(check["inputs"]["train"]["rows"], 40);
+    let full = run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "full",
+            "--device",
+            device,
+        ],
+    )?;
+    assert_eq!(full["updates"], 20);
+    assert!(full["best"]["metrics"]["r2"].as_f64().unwrap() > 0.5);
+    let part = run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "part",
+            "--max-steps",
+            "7",
+            "--device",
+            device,
+        ],
+    )?;
+    assert_eq!(part["updates"], 7);
+    assert_eq!(part["rows_in_epoch"], 16);
+    assert_eq!(part["status"], "paused");
+    let end = run(p, &["resume", "part"])?;
+    assert_eq!(end["updates"], 20);
+    assert_eq!(end["rows_this_invocation"], 104);
+    assert_eq!(end["best"], full["best"]);
+    assert_eq!(end["last"], full["last"]);
+    assert_eq!(end["device"], device);
+    for file in ["best.safetensors", "latest.safetensors"] {
+        same_tensors(&p.join("full").join(file), &p.join("part").join(file))?;
+    }
+    let m = "part/best.safetensors";
+    let validation = run(
+        p,
+        &[
+            "evaluate",
+            m,
+            "tables/val.csv",
+            "--batch-size",
+            "8",
+            "--device",
+            device,
+        ],
+    )?;
+    assert_eq!(validation, end["best"]["metrics"]);
+    let result = run(
+        p,
+        &["predict", m, "tables/val.csv", "--output", "results.csv"],
+    )?;
+    assert_eq!(result["rows"], 14);
+    let prediction = Predictor::load(&p.join(m), Backend::Cpu)?.predict(&[Some(0.5), Some(0.5)])?;
+    let Prediction::Regression { prediction } = prediction else {
+        unreachable!()
+    };
+    let first: f64 = fs::read_to_string(p.join("results.csv"))?
+        .lines()
+        .nth(1)
+        .context("no output")?
+        .parse()?;
+    assert!((first - prediction).abs() < 1e-4);
+    let again = run(p, &["resume", "part"])?;
+    assert_eq!(again["rows_this_invocation"], 0);
+    let extended = run(p, &["resume", "part", "--epochs", "5"])?;
+    assert_eq!(extended["updates"], 25);
+    let warm = run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--from",
+            m,
+            "--run",
+            "other",
+            "--max-steps",
+            "1",
+        ],
+    )?;
+    assert_eq!(warm["updates"], 1);
+    for line in fs::read_to_string(p.join("part/metrics.jsonl"))?.lines() {
+        assert!(serde_json::from_str::<Value>(line)?["event"].is_string());
+    }
+    Ok(())
+}
+
+#[test]
+fn seven_plus_thirteen_matches_twenty() -> Result<()> {
+    compare_restart("cpu")
+}
+
+#[test]
+#[ignore = "requires a working Apple MPS runtime"]
+fn mps_restart() -> Result<()> {
+    compare_restart("mps")
+}
+
+#[test]
+#[ignore = "requires a CUDA-enabled LibTorch installation and GPU"]
+fn cuda_restart() -> Result<()> {
+    compare_restart("cuda")
+}
+
+#[test]
+fn corrupt_latest_falls_back_without_losing_the_backup() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    run(p, &["train", "tables/reg.toml", "--run", "good"])?;
+    run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "broken",
+            "--max-steps",
+            "7",
+        ],
+    )?;
+    fs::write(p.join("broken/latest.safetensors"), b"interrupted")?;
+    fs::remove_file(p.join("broken/best.safetensors"))?;
+    let report = run(p, &["resume", "broken"])?;
+    assert_eq!(report["recovered_previous"], true);
+    assert_eq!(report["rows_this_invocation"], 120);
+    for file in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&p.join("good").join(file), &p.join("broken").join(file))?;
+    }
+    for file in ["latest.safetensors", "previous.safetensors"] {
+        fs::write(p.join("broken").join(file), b"unusable")?;
+    }
+    reject(p, &["resume", "broken"], "no usable checkpoint")
+}
+
+#[test]
+fn refuses_changed_inputs_writers_and_overwrites() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "run",
+            "--max-steps",
+            "5",
+        ],
+    )?;
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(p.join("run/run.lock"))?;
+    file.lock()?;
+    reject(p, &["resume", "run"], "already in use")?;
+    drop(file);
+    reject(
+        p,
+        &["train", "tables/reg.toml", "--run", "run"],
+        "already exists",
+    )?;
+    let model = "run/best.safetensors";
+    assert!(artifact::inspect(&p.join(model))?.progress.is_none());
+    reject(
+        p,
+        &["predict", model, "tables/val.csv", "-o", "tables/train.csv"],
+        "exists",
+    )?;
+    fs::write(p.join("bad.csv"), "x,x2\n1,1\n2,no\n")?;
+    reject(
+        p,
+        &[
+            "predict",
+            model,
+            "bad.csv",
+            "-o",
+            "out.csv",
+            "--batch-size",
+            "1",
+        ],
+        "finite number",
+    )?;
+    assert!(!p.join("out.csv").exists());
+    let path = p.join("tables/train.csv");
+    let original = fs::read(&path)?;
+    fs::write(&path, b"x,x2,y\n1,1,2\n")?;
+    reject(p, &["resume", "run"], "training data changed")?;
+    fs::write(path, original)?;
+    let config = p.join("run/config.toml");
+    fs::write(
+        &config,
+        fs::read_to_string(&config)?.replace("seed = 42", "seed = 43"),
+    )?;
+    reject(p, &["resume", "run"], "config differs")
+}
+
+#[test]
+fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let iris = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/iris");
+    let val = iris.join("validation.csv");
+    fs::write(
+        p.join("unlabeled.csv"),
+        "petal_width,sepal_length,sepal_width,petal_length\n0.3,5,3.3,1\n1.6,6,,6\n",
+    )?;
+    for (task, k) in [("binary", 2), ("multiclass", 3)] {
+        let config = iris.join(format!("{task}.toml"));
+        let r = run(
+            p,
+            &["train", config.to_str().unwrap(), "--run", task, "--quiet"],
+        )?;
+        assert_eq!(r["status"], "early_stopped");
+        let m = r["best_model"].as_str().unwrap();
+        let stats = run(p, &["evaluate", m, val.to_str().unwrap()])?;
+        assert!(stats["accuracy"].as_f64().unwrap() > 0.8);
+        let output = format!("{task}.csv");
+        run(p, &["predict", m, "unlabeled.csv", "--output", &output])?;
+        let mut csv = csv::Reader::from_path(p.join(output))?;
+        assert_eq!(csv.headers()?.len(), k + 1);
+        for record in csv.records() {
+            let r = record?;
+            let probabilities = r
+                .iter()
+                .skip(1)
+                .map(str::parse::<f64>)
+                .collect::<Result<Vec<_>, _>>()?;
+            assert!(probabilities.iter().all(|p| (0.0..=1.0).contains(p)));
+            assert!((probabilities.iter().sum::<f64>() - 1.).abs() < 1e-12);
+        }
+    }
+    Ok(())
+}
