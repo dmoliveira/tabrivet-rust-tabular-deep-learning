@@ -43,7 +43,7 @@ test-mps: ## Test interrupted training on an Apple GPU
 test-cuda: ## Test interrupted training on an NVIDIA GPU
 	cargo test --locked --offline --test cli cuda_restart -- --ignored
 
-.PHONY: demo bike
+.PHONY: demo bike replay
 
 demo: build ## Train on the included Iris data and score the held-out rows
 	@mkdir -p runs
@@ -54,6 +54,11 @@ demo: build ## Train on the included Iris data and score the held-out rows
 
 bike: release ## Download and verify UCI Bike Sharing, then prepare the regression example
 	sh scripts/bike.sh
+
+ROWS ?= 1000000
+replay: release ## Compare continuous and resumed CPU training on ROWS generated examples
+	cargo build --locked --release --example scale
+	sh benchmarks/replay.sh "$(ROWS)"
 
 .PHONY: docs audit
 

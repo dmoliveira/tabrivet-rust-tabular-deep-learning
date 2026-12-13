@@ -8,6 +8,19 @@ wide table, a categorical vocabulary, a remote object store or a cluster.
 ## Reproduce a million-row run
 
 ```sh
+make replay
+```
+
+This generates about 31 MB of training data, trains twice and compares the
+verified checkpoint and model digests. The second run pauses mid-epoch after
+247 updates. The command keeps data, reports and models in a fresh
+`runs/replay.*/` directory. On macOS or Linux with the appropriate
+`/usr/bin/time`, the `.time` files include process time and memory.
+Set `ROWS` to 10000000, 100000000 or 1000000000 to use the larger fixtures.
+
+For a single run or another row count, use the generator directly.
+
+```sh
 make release
 cargo run --release --locked --example scale -- data/scale-1m --rows 1000000
 target/release/tabrivet train data/scale-1m/config.toml --run runs/scale-1m
