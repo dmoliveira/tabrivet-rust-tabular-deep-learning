@@ -2,6 +2,7 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use crate::device::Backend;
@@ -108,6 +109,22 @@ impl Model {
         );
         Ok(())
     }
+
+    // Both callers validate the model and schema first. Bound inputs and
+    // activations separately so a wide table cannot surprise a scoring job.
+    pub(crate) fn validate_batch(&self, schema: &Schema, size: usize) -> Result<()> {
+        ensure!((1..=65_536).contains(&size), "batch_size must be 1..65536");
+        ensure!(
+            size * (2 * schema.features.len() + 1) <= MAX_BATCH_BYTES / 4,
+            "batch inputs exceed 64 MiB, reduce batch_size"
+        );
+        let activations = size * (self.width * (self.blocks + 1) + schema.outputs());
+        ensure!(
+            activations <= MAX_BATCH_BYTES / 4,
+            "reduce batch_size or model size to fit activation limits"
+        );
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -149,10 +166,7 @@ impl Training {
             (1..=1_000_000).contains(&self.epochs),
             "epochs must be 1..1000000"
         );
-        ensure!(
-            (1..=65_536).contains(&self.batch_size),
-            "batch_size must be 1..65536"
-        );
+        model.validate_batch(schema, self.batch_size)?;
         ensure!(
             (1..=1024).contains(&self.shuffle_batches),
             "shuffle_batches must be 1..1024"
@@ -173,11 +187,6 @@ impl Training {
         ensure!(
             bytes <= MAX_BATCH_BYTES as u64,
             "shuffle buffer exceeds 64 MiB, reduce batch_size or shuffle_batches"
-        );
-        let activations = self.batch_size * (model.width * (model.blocks + 1) + schema.outputs());
-        ensure!(
-            activations <= MAX_BATCH_BYTES / 4,
-            "reduce batch_size or model size to fit activation limits"
         );
         Ok(())
     }
@@ -208,11 +217,16 @@ impl Config {
         let path = path
             .canonicalize()
             .with_context(|| format!("cannot open config {}", path.display()))?;
-        ensure!(
-            fs::metadata(&path)?.len() <= 1024 * 1024,
-            "config exceeds 1 MiB"
-        );
-        let mut config: Self = toml::from_str(&fs::read_to_string(&path)?)
+        const LIMIT: u64 = 1024 * 1024;
+        let stat = fs::metadata(&path)?;
+        ensure!(stat.is_file(), "expected a regular config file");
+        ensure!(stat.len() <= LIMIT, "config exceeds 1 MiB");
+        let mut content = String::new();
+        fs::File::open(&path)?
+            .take(LIMIT + 1)
+            .read_to_string(&mut content)?;
+        ensure!(content.len() as u64 <= LIMIT, "config exceeds 1 MiB");
+        let mut config: Self = toml::from_str(&content)
             .with_context(|| format!("invalid TOML in {}", path.display()))?;
         config.validate()?;
         let base = path.parent().context("expected a config file")?;
@@ -285,5 +299,26 @@ features = ["x"]
             ..Training::default()
         };
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn bounds_scoring_batches_for_wide_inputs_and_deep_models() -> Result<()> {
+        let mut config: Config = toml::from_str(SAMPLE)?;
+        config.schema.features = (0..MAX_FEATURES).map(|n| format!("f{n}")).collect();
+        let schema = &config.schema;
+        let small = Model::default();
+        small.validate(schema)?;
+        small.validate_batch(schema, 4096)?;
+        for size in [0, 8192, usize::MAX] {
+            assert!(small.validate_batch(schema, size).is_err());
+        }
+        let deep = Model {
+            width: 256,
+            blocks: 8,
+        };
+        deep.validate(schema)?;
+        deep.validate_batch(schema, 4096)?;
+        assert!(deep.validate_batch(schema, 8000).is_err());
+        Ok(())
     }
 }

@@ -281,7 +281,7 @@ pub(crate) fn batches(
     size: usize,
     mut consume: impl FnMut(&Batch) -> Result<()>,
 ) -> Result<u64> {
-    ensure!((1..=65536).contains(&size), "invalid inference batch size");
+    profile.model.validate_batch(&profile.schema, size)?;
     let mut rows = Rows::open(path, &profile.schema, labeled)?;
     let mut batch = Batch::default();
     while let Some((values, y)) = rows.next()? {

@@ -151,7 +151,8 @@ fn compare_restart(device: &str) -> Result<()> {
         &["predict", m, "tables/val.csv", "--output", "results.csv"],
     )?;
     assert_eq!(result["rows"], 14);
-    let prediction = Predictor::load(&p.join(m), Backend::Cpu)?.predict(&[Some(0.5), Some(0.5)])?;
+    let predictor = Predictor::load(&p.join(m), Backend::Cpu)?;
+    let prediction = predictor.predict(&[Some(0.5), Some(0.5)])?;
     let Prediction::Regression { prediction } = prediction else {
         unreachable!()
     };
@@ -161,6 +162,21 @@ fn compare_restart(device: &str) -> Result<()> {
         .context("no output")?
         .parse()?;
     assert!((first - prediction).abs() < 1e-4);
+    let rows = [[Some(0.5), Some(0.5)], [None, Some(1.)], [Some(-1.), None]];
+    let batch = predictor.predict_batch(&rows)?;
+    assert_eq!(rows.len(), batch.len());
+    for (row, item) in rows.iter().zip(batch) {
+        let Prediction::Regression { prediction: one } = predictor.predict(row)? else {
+            unreachable!()
+        };
+        let Prediction::Regression { prediction: many } = item else {
+            unreachable!()
+        };
+        assert!((one - many).abs() < 1e-4);
+    }
+    assert!(predictor.predict_batch(&rows[..0]).is_err());
+    assert!(predictor.predict_batch(&[[None]]).is_err());
+    assert!(predictor.predict(&[Some(f32::INFINITY), None]).is_err());
     let again = run(p, &["resume", "part"])?;
     assert_eq!(again["rows_this_invocation"], 0);
     let extended = run(p, &["resume", "part", "--epochs", "5"])?;
@@ -320,7 +336,13 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         run(p, &["predict", m, "unlabeled.csv", "--output", &output])?;
         let mut csv = csv::Reader::from_path(p.join(output))?;
         assert_eq!(csv.headers()?.len(), k + 1);
-        for record in csv.records() {
+        let rows = [
+            [Some(5.), Some(3.3), Some(1.), Some(0.3)],
+            [Some(6.), None, Some(6.), Some(1.6)],
+        ];
+        let batch = Predictor::load(&p.join(m), Backend::Cpu)?.predict_batch(&rows)?;
+        assert_eq!(batch.len(), 2);
+        for (i, record) in csv.records().enumerate() {
             let r = record?;
             let probabilities = r
                 .iter()
@@ -329,6 +351,13 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
                 .collect::<Result<Vec<_>, _>>()?;
             assert!(probabilities.iter().all(|p| (0.0..=1.0).contains(p)));
             assert!((probabilities.iter().sum::<f64>() - 1.).abs() < 1e-12);
+            assert_eq!(
+                batch[i],
+                Prediction::Classification {
+                    prediction: r[0].parse()?,
+                    probabilities
+                }
+            );
         }
     }
     Ok(())

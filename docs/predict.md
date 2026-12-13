@@ -46,13 +46,21 @@ use tabrivet::{Predictor, device::Backend};
 fn main() -> anyhow::Result<()> {
     let file = Path::new("runs/flowers/best.safetensors");
     let predictor = Predictor::load(file, Backend::Cpu)?;
-    let row = [Some(5.1), Some(3.5), Some(1.4), Some(0.2)];
-    println!("{:?}", predictor.predict(&row)?);
+    let rows = [
+        [Some(5.1), Some(3.5), Some(1.4), Some(0.2)],
+        [Some(6.6), None, Some(4.6), Some(1.3)],
+    ];
+    println!("{:?}", predictor.predict(&rows[0])?);
+    println!("{:?}", predictor.predict_batch(&rows)?);
     Ok(())
 }
 ```
 
-The library also provides `predict_csv` and `evaluate` for larger batches.
+`predict_batch` runs one forward pass and keeps the input order. Break
+large inputs into chunks, starting at 512 rows per call. The library
+checks the batch size against the input width and model shape. A batch
+must have 1–65,536 rows and fit both [memory estimates](scale.md).
+Use `predict_csv` and `evaluate` to stream whole files.
 Run `cargo doc --no-deps --open` for the local API reference.
 The alpha exposes in-process inference. The HTTP service, load tests and
 operational limits are a [later milestone](plan.md).
