@@ -28,8 +28,8 @@ jobs:
         run: rustup toolchain install 1.100.1 --profile minimal --component clippy --component rustfmt
       - name: Lint and test training, inference and the benchmark evidence
         run: cargo xtask check
-      - name: Train, evaluate and export Iris predictions
-        run: cargo xtask demo
+      - name: Exercise the multilingual quickstarts on Iris, Bookshelf and Abalone
+        run: cargo xtask guide
       - name: Prepare the optional LibTorch backend
         run: cargo xtask install-torch
       - name: Test the optional backend (release ABI on Windows)

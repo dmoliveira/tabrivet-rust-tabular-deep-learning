@@ -5,6 +5,103 @@ use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path, process::Comma
 
 const META: &str = include_str!("../../design/metadata.tsv");
 
+fn guide_commands() -> impl Iterator<Item = &'static str> {
+    include_str!("../../design/start.txt")
+        .lines()
+        .filter(|line| line.starts_with("cargo tabrivet "))
+}
+
+/// Exercise the shared snippets as CLI arguments. Use the current checkout,
+/// a single Cargo build and a fresh output directory, without a shell.
+pub fn guide() -> Result<()> {
+    let bin = super::build("tabrivet", false)?;
+    let dir = super::output_dir("guide.")?;
+    println!("Quickstart outputs: {}", dir.display());
+    let mut steps = 0;
+    for line in guide_commands() {
+        let mut args = line.split_ascii_whitespace().skip(2);
+        let verb = args.next().context("missing quickstart subcommand")?;
+        let mut cmd = Command::new(&bin);
+        cmd.arg(verb);
+        for arg in args {
+            if let Some(path) = arg.strip_prefix("runs/") {
+                cmd.arg(dir.join(path));
+            } else {
+                cmd.arg(arg);
+            }
+        }
+        steps += 1;
+        let out = cmd.output().with_context(|| line)?;
+        ensure!(
+            out.status.success(),
+            "{line} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let report: serde_json::Value =
+            serde_json::from_slice(&out.stdout).with_context(|| line)?;
+        fs::write(dir.join(format!("{steps:02}-{verb}.json")), &out.stdout)?;
+        match verb {
+            "check" => ensure!(
+                report["inputs"]["train"]["rows"] == 90
+                    && report["inputs"]["validation"]["rows"] == 30,
+                "unexpected Iris split"
+            ),
+            "train" if line.contains("--max-steps") => ensure!(
+                report["status"] == "paused"
+                    && report["updates"] == 7
+                    && report["rows_in_epoch"] == 16,
+                "unexpected pause position"
+            ),
+            "resume" => ensure!(
+                report["updates"].as_u64().is_some_and(|n| n > 7)
+                    && report["best_model"].is_string(),
+                "missing resumed model"
+            ),
+            "evaluate" if line.contains("--detailed") => {
+                ensure!(
+                    report["top_k_accuracy"][1]["k"] == 2,
+                    "missing top-2 report"
+                );
+                println!(
+                    "Iris: {} of 30 answers in the first two guesses",
+                    report["top_k_accuracy"][1]["hits"]
+                );
+            }
+            "evaluate" if line.contains("--calibration") => {
+                ensure!(
+                    report["rows"] == 664 && report["target_coverage"] == 0.9,
+                    "unexpected coverage report"
+                );
+                println!(
+                    "Abalone: {} of 664 values inside the intervals",
+                    report["covered"]
+                );
+            }
+            _ => {}
+        }
+    }
+    for (file, rows, columns) in [
+        ("flowers/predictions.csv", 30, 4),
+        ("flowers/top2.csv", 30, 4),
+        ("books/books.csv", 6, 4),
+        ("books/vectors.csv", 9, 16),
+        ("rings/regions.csv", 664, 3),
+    ] {
+        let mut csv = csv::Reader::from_path(dir.join(file))?;
+        ensure!(
+            csv.headers()?.len() == columns,
+            "wrong column count in {file}"
+        );
+        let count = csv
+            .records()
+            .try_fold(0, |n, record| record.map(|_| n + 1))?;
+        ensure!(count == rows, "wrong row count in {file}");
+        println!("{file}: {rows} rows × {columns} columns");
+    }
+    println!("Checked {steps} quickstart commands.");
+    Ok(())
+}
+
 fn replace(html: &mut String, prefix: &str, replacement: &str) -> Result<()> {
     let mut matches = html.match_indices(prefix);
     let (start, _) = matches
@@ -196,6 +293,14 @@ pub fn build(verify_published: bool) -> Result<()> {
             &format!("<meta name=\"description\" content=\"{summary}\">"),
         )?;
         if let Some(code) = lang {
+            // Check the rendered snippets, so a missing or misplaced mdBook
+            // include cannot silently remove a step in just one language.
+            let mut remaining = html.as_str();
+            for line in guide_commands() {
+                (_, remaining) = remaining
+                    .split_once(line)
+                    .with_context(|| format!("{name}: missing or out-of-order command: {line}"))?;
+            }
             html = html
                 .replacen("<html lang=\"en\"", &format!("<html lang=\"{code}\""), 1)
                 .replace(

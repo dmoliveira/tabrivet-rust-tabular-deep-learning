@@ -6,7 +6,9 @@ for the public alpha. The project license still needs a decision.
 
 ## Make a change
 
-1. Run `cargo fetch --locked`, `cargo xtask check` and `cargo xtask demo` from the checkout.
+1. Run `cargo fetch --locked`, `cargo xtask check` and `cargo xtask guide` from the checkout.
+   The last command runs the shared `cargo tabrivet` examples in `design/start.txt`
+   against the bundled CSVs and checks their output in a fresh run directory.
 2. Reproduce the issue on a small, shareable dataset. Start with a failing
    test or an example of the intended user experience.
 3. Keep one concern per commit. Use a short subject such as

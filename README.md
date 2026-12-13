@@ -48,7 +48,10 @@ and writes validation predictions under `runs/playbook.*/`. Look for
 `letters/classifier/shortlist.csv` for three guesses per letter and
 `abalone/regression/regions.csv` for [prediction intervals](docs/calibration.md). To use the
 held-out test splits after model selection, run `cargo playbook --test`. For a
-single classifier run `cargo xtask demo`.
+single classifier run `cargo xtask demo`. To follow the translated quickstarts
+in one command, run `cargo xtask guide`. It pauses and resumes training,
+checks the predictions, recommends books and measures interval coverage.
+Open `runs/guide.*/` for each step’s JSON report and the five CSV outputs.
 
 ## Use the library
 

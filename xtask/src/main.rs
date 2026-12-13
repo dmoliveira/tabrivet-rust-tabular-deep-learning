@@ -35,6 +35,8 @@ enum Action {
     Targets,
     /// Fit and score one bundled Iris classifier.
     Demo,
+    /// Run the translated quickstart commands and check their results offline.
+    Guide,
     /// Prepare the verified UCI Bike Sharing splits and training recipes.
     Bike {
         #[arg(default_value = "data/bike")]
@@ -235,6 +237,7 @@ fn main() -> Result<()> {
             Ok(Args::command().bin_name("cargo xtask").print_help()?)
         }
         Action::Demo => demo(),
+        Action::Guide => manual::guide(),
         Action::Bike { directory } => install::bike(&directory),
         Action::CalibrationData { directory } => datasets::prepare(&directory),
         Action::Letters { directory } => datasets::letters(&directory),
