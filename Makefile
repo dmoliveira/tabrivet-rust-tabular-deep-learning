@@ -28,3 +28,14 @@ check: lint test ## Run the local release checks
 
 clean: ## Remove build outputs while preserving models and data
 	cargo clean
+
+.PHONY: proof test-mps test-cuda
+
+proof: ## Check Lean proofs and compare the Rust batch cursor with Lean
+	cargo test --locked --offline --lib lean_cursor_spec_matches_rust -- --ignored
+
+test-mps: ## Test interrupted training on an Apple GPU
+	cargo test --locked --offline --test cli mps_restart -- --ignored
+
+test-cuda: ## Test interrupted training on an NVIDIA GPU
+	cargo test --locked --offline --test cli cuda_restart -- --ignored

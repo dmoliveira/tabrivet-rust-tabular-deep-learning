@@ -112,3 +112,41 @@ proptest! {
         prop_assert_eq!(ids, (0..n).collect::<Vec<_>>());
     }
 }
+
+#[test]
+#[ignore = "requires the pinned Lean toolchain"]
+fn lean_cursor_spec_matches_rust() -> Result<()> {
+    let out = std::process::Command::new("lean")
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+        .args(["--run", "Batch.lean"])
+        .output()
+        .context("install Lean or put lean on PATH")?;
+    ensure!(
+        out.status.success(),
+        "Lean failed\n{}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = std::str::from_utf8(&out.stdout)?;
+    ensure!(text.lines().count() == 2256, "incomplete proof fixture");
+    for line in text.lines() {
+        let values: Vec<u64> = line
+            .split_ascii_whitespace()
+            .map(str::parse)
+            .collect::<Result<_, _>>()?;
+        let [base, used, width, n, want_base, want_used] = values[..] else {
+            anyhow::bail!("malformed Lean row")
+        };
+        let c = Cursor {
+            offset: 99,
+            block_start: base,
+            consumed: used.try_into()?,
+        };
+        let (end, next) = c.advance(width.try_into()?, n.try_into()?, 127);
+        assert_eq!(next.rows(), base + end as u64);
+        assert_eq!(next.block_start, want_base);
+        assert_eq!(next.consumed as u64, want_used);
+        assert_eq!(next.offset, if want_used == 0 { 127 } else { 99 });
+    }
+    Ok(())
+}

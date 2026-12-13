@@ -206,6 +206,25 @@ pub(crate) struct Cursor {
 }
 
 impl Cursor {
+    // Keep the executable specification in proofs/Batch.lean in sync.
+    // Config limits bound both the width and length well below usize::MAX.
+    fn advance(self, width: usize, length: usize, next_offset: u64) -> (usize, Self) {
+        let end = self.consumed.saturating_add(width).min(length);
+        let cursor = if end == length {
+            Self {
+                offset: next_offset,
+                block_start: self.block_start + length as u64,
+                consumed: 0,
+            }
+        } else {
+            Self {
+                consumed: end,
+                ..self
+            }
+        };
+        (end, cursor)
+    }
+
     pub fn rows(self) -> u64 {
         self.block_start + self.consumed as u64
     }
@@ -318,7 +337,9 @@ impl<'a> Epoch<'a> {
             rng.set_word_pos(u128::from(self.cursor.block_start) << 10);
             self.order.shuffle(&mut rng);
         }
-        let end = (self.cursor.consumed + size).min(self.order.len());
+        let (end, next) = self
+            .cursor
+            .advance(size, self.order.len(), self.rows.position());
         self.batch.clear();
         let width = self.profile.columns.len() * 2;
         for &row in &self.order[self.cursor.consumed..end] {
@@ -327,13 +348,9 @@ impl<'a> Epoch<'a> {
                 .extend_from_slice(&self.block.x[row * width..(row + 1) * width]);
             self.batch.y.push(self.block.y[row]);
         }
-        self.cursor.consumed = end;
+        self.cursor = next;
         if end == self.order.len() {
-            self.cursor = Cursor {
-                offset: self.rows.position(),
-                block_start: self.rows.count,
-                consumed: 0,
-            };
+            debug_assert_eq!(self.cursor.block_start, self.rows.count);
             self.order.clear();
         }
         Ok(Some((&self.batch, self.cursor)))
