@@ -64,7 +64,7 @@ The equivalent Cargo command is
 separate output directory keeps your training CLI intact. Use the same
 model, feature names and CSV format in all builds. The standalone CLI
 offers `init`, `check`, `inspect`, `predict`, `evaluate`, `importance`,
-`embed` and `recommend`. It accepts CPU and resolves `auto` to CPU.
+`embed`, `benchmark` and `recommend`. It accepts CPU and resolves `auto` to CPU.
 
 For a Rust application, set
 `tabrivet = { path = "../tabrivet", default-features = false }` in your

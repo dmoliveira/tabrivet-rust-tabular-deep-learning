@@ -90,7 +90,31 @@ fn main() -> anyhow::Result<()> {
 pauses and warm starts, use `train::train` and `train::resume`. See the
 [end-to-end Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/playbook.rs).
 
-`predict_batch` keeps the input order for numeric rows. Break
+`predict_batch` keeps the input order for numeric rows. For mixed tables,
+use `Row` to borrow both slices. One batch call can use the private worker pool:
+
+```rust,ignore
+use tabrivet::{Backend, Predictor, Row};
+
+fn main() -> anyhow::Result<()> {
+    let model = Predictor::load("runs/books/best.safetensors".as_ref(), Backend::Cpu)?
+        .with_threads(4)?;
+    let candidates = [
+        Row::new(&[], &[Some("Ada"), Some("science"), Some("print")]),
+        Row::new(&[], &[Some("Ada"), Some("art"), None]),
+    ];
+    let predictions = model.predict_mixed_batch(&candidates)?;
+    let vectors = model.embed_batch(&candidates)?;
+    for (score, vector) in predictions.iter().zip(vectors.rows()) {
+        println!("{score:?}: {} dimensions", vector.len());
+    }
+    Ok(())
+}
+```
+
+`embed_batch` stores all the vectors in one row-major buffer. Pass
+`vectors.rows()` to [cosine search](embeddings.md) or call `into_flat()`
+to take ownership of the buffer. Break
 large inputs into chunks, starting at 512 rows per call. The library
 checks the batch size against the input width and model shape. A batch
 must have 1–65,536 rows and fit both [memory estimates](scale.md).
@@ -102,12 +126,25 @@ operational limits are a [later milestone](plan.md).
 
 ## In-process latency
 
-With the [optional LibTorch setup](install.md), use `make compare-quick` for single-row requests or `make compare` to
-measure response times, throughput, model size and memory across batch
-sizes. The [interactive CPU comparison](latency.md) shows both TabRivet
-builds and XGBoost decision trees. Validation rows are prepared outside
-the clock. Request times include preprocessing, inference and decoding.
-Load and first-prediction costs are separate.
+Use `benchmark` with a real CSV. This Rust command works with every
+task and accepts unlabeled candidates. It does not write predictions.
+
+```sh
+tabrivet benchmark runs/flowers/best.safetensors examples/iris/validation.csv \
+  --batch-size 8 --passes 100
+```
+
+Read `timings.p95_us` as the 95th percentile of batch times in microseconds.
+Each timed call scores encoded rows and decodes the predictions. The last
+short batch counts as one call. `rows_per_second` includes reading and
+encoding the CSV on each pass. Model load and one warm-up call are timed
+separately. Use 1–1,000 passes and at most one million calls altogether.
+For large tables, try `--batch-size 1024 --threads 4` and compare with one
+thread. Use the same data and batch size in both runs.
+
+The [interactive CPU comparison](latency.md) measures Rust and XGBoost
+with prepared rows. Its per-request timing also includes each model’s
+input transformations, so the two experiments answer different questions.
 
 `predict` and single-element `predict_batch` calls use the same Rust
 kernel on compact CPU models. Larger calls benefit from LibTorch batching

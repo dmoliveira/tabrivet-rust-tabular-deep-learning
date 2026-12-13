@@ -1,4 +1,7 @@
 //! Reuse one loaded network for in-process or CSV inference.
+mod benchmark;
+pub use benchmark::Benchmark;
+
 #[cfg(all(test, feature = "torch"))]
 mod tests;
 
@@ -14,6 +17,47 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use std::path::Path;
+
+/// A borrowed row for batch inference. Each slice follows its own schema order.
+/// Leave a slice empty when the corresponding feature list is empty.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Row<'a> {
+    pub numeric: &'a [Option<f32>],
+    pub categorical: &'a [Option<&'a str>],
+}
+
+impl<'a> Row<'a> {
+    pub fn new(numeric: &'a [Option<f32>], categorical: &'a [Option<&'a str>]) -> Self {
+        Self {
+            numeric,
+            categorical,
+        }
+    }
+}
+
+/// A contiguous row-major matrix of hidden vectors. No allocation per row.
+#[derive(Debug, Clone)]
+pub struct Embeddings {
+    values: Vec<f32>,
+    width: usize,
+}
+
+impl Embeddings {
+    /// Number of components per vector.
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    /// Borrow each vector in input order.
+    pub fn rows(&self) -> std::slice::ChunksExact<'_, f32> {
+        self.values.chunks_exact(self.width)
+    }
+
+    /// Consume the matrix and return its row-major buffer.
+    pub fn into_flat(self) -> Vec<f32> {
+        self.values
+    }
+}
 
 /// A reusable model with fitted normalization and no training state.
 ///
@@ -123,21 +167,53 @@ impl Predictor {
             return Ok(vec![self.predict(row.as_ref())?]);
         }
         let logits = self.score(rows)?;
-        Ok(logits
+        Ok(self.decode_batch(&logits))
+    }
+
+    /// Predict a nonempty batch with numeric and categorical inputs, in order.
+    ///
+    /// ```no_run
+    /// # fn run(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// use tabrivet::Row;
+    /// let candidates = [
+    ///     Row::new(&[], &[Some("Ada"), Some("science"), Some("print")]),
+    ///     Row::new(&[], &[Some("Ada"), Some("art"), None]),
+    /// ];
+    /// let scores = model.predict_mixed_batch(&candidates)?;
+    /// let vectors = model.embed_batch(&candidates)?;
+    /// assert_eq!(scores.len(), vectors.rows().len());
+    /// # Ok(()) }
+    /// ```
+    pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
+        if let [row] = rows {
+            return Ok(vec![self.predict_mixed(row.numeric, row.categorical)?]);
+        }
+        let inputs = self.encode_batch(rows.iter().copied())?;
+        let logits = self.net.score(&inputs, rows.len())?;
+        Ok(self.decode_batch(&logits))
+    }
+
+    fn decode_batch(&self, logits: &[f32]) -> Vec<Prediction> {
+        logits
             .chunks_exact(self.profile.schema.outputs())
             .map(|row| metrics::decode(&self.profile, row))
-            .collect())
+            .collect()
     }
 
     fn score(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<f32>> {
+        let inputs = self.encode_batch(rows.iter().map(|row| Row::new(row.as_ref(), &[])))?;
+        self.net.score(&inputs, rows.len())
+    }
+
+    fn encode_batch<'a>(&self, rows: impl ExactSizeIterator<Item = Row<'a>>) -> Result<Vec<f32>> {
         let profile = &self.profile;
         profile.validate_batch(rows.len())?;
         let width = profile.inputs();
         let mut inputs = vec![0.; rows.len() * width];
-        for (i, (row, out)) in rows.iter().zip(inputs.chunks_exact_mut(width)).enumerate() {
-            self.encode(row.as_ref(), &[], out, i + 1)?;
+        for (i, (row, out)) in rows.zip(inputs.chunks_exact_mut(width)).enumerate() {
+            self.encode(row.numeric, row.categorical, out, i + 1)?;
         }
-        self.net.score(&inputs, rows.len())
+        Ok(inputs)
     }
 
     // Same [normalized values, missing flags] layout as CSV batches. Write
@@ -203,6 +279,15 @@ impl Predictor {
         let mut input = vec![0.; self.profile.inputs()];
         self.encode(row, categories, &mut input, 1)?;
         self.net.embed(&input, 1)
+    }
+
+    /// Embed numeric, categorical or mixed rows with one batched forward pass.
+    pub fn embed_batch(&self, rows: &[Row<'_>]) -> Result<Embeddings> {
+        let inputs = self.encode_batch(rows.iter().copied())?;
+        Ok(Embeddings {
+            values: self.net.embed(&inputs, rows.len())?,
+            width: self.profile.model.width,
+        })
     }
 
     /// Stream one embedding per input row to a new CSV.

@@ -59,6 +59,6 @@ pub mod train;
 pub use config::{Config, Schema, Task};
 pub use device::Backend;
 pub use metrics::{Metrics, Prediction};
-pub use predict::Predictor;
+pub use predict::{Benchmark, Embeddings, Predictor, Row};
 #[cfg(feature = "train")]
 pub use train::fit;

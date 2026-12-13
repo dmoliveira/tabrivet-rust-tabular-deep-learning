@@ -125,6 +125,14 @@ enum Command {
     },
     /// Score a labeled CSV in bounded batches.
     Evaluate(Scoring),
+    /// Measure scoring latency and end-to-end CSV throughput on local rows.
+    Benchmark {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// Whole-file passes. Include at most one million batches in total.
+        #[arg(long, default_value_t = 1)]
+        passes: usize,
+    },
     /// Measure the validation loss change when each input is masked.
     Importance(Scoring),
     /// Write a new CSV of predictions in input order.
@@ -204,6 +212,18 @@ fn main() -> Result<()> {
         Command::Evaluate(s) => {
             let predictor = s.predictor()?;
             serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
+        }
+        Command::Benchmark { scoring: s, passes } => {
+            let start = std::time::Instant::now();
+            let predictor = s.predictor()?;
+            let load_us = start.elapsed().as_secs_f64() * 1e6;
+            let timings = predictor.benchmark(&s.input, s.batch_size, passes)?;
+            json!({
+                "engine": if cfg!(feature = "torch") { "torch" } else { "rust" },
+                "device": s.device.resolve()?, "threads": s.threads,
+                "model_bytes": s.model.metadata()?.len(), "load_us": load_us,
+                "timings": timings
+            })
         }
         Command::Importance(s) => {
             serde_json::to_value(s.predictor()?.importance(&s.input, s.batch_size)?)?

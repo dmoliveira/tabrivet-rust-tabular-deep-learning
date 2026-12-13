@@ -95,6 +95,11 @@ pub struct Vocabulary {
 }
 
 impl Vocabulary {
+    /// Distinct observed values (including pooled levels) in stable text order.
+    pub fn levels(&self) -> impl ExactSizeIterator<Item = &str> {
+        self.levels.keys().map(String::as_str)
+    }
+
     /// None denotes an unseen level, represented by an all-zero input.
     pub fn id(&self, value: Option<&str>) -> Option<usize> {
         match value.map(str::trim) {

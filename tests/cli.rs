@@ -718,6 +718,80 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
 }
 
 #[test]
+fn mixed_batches_keep_csv_order_with_unseen_levels_and_missing_values() -> Result<()> {
+    use tabrivet::{Prediction, Row};
+    let dir = tempfile::tempdir()?;
+    let mut config = tabrivet::Config::load("examples/mpg/regression.yaml".as_ref())?;
+    config.training.epochs = 2;
+    let model = tabrivet::fit(&config, dir.path().join("mpg"))?;
+    #[cfg(not(feature = "torch"))]
+    let model = model.with_threads(4)?;
+    let cars = [
+        Row::new(
+            &[
+                Some(4.),
+                Some(105.),
+                None,
+                Some(2200.),
+                Some(15.),
+                Some(80.),
+            ],
+            &[Some("2")],
+        ),
+        Row::new(
+            &[Some(6.), Some(180.), Some(110.), None, Some(17.), Some(73.)],
+            &[None],
+        ),
+        Row::new(
+            &[
+                None,
+                Some(125.),
+                Some(95.),
+                Some(2450.),
+                Some(16.),
+                Some(75.),
+            ],
+            &[Some("new")],
+        ),
+    ];
+    let rows: Vec<_> = cars.iter().copied().cycle().take(257).collect();
+    let preds = model.predict_mixed_batch(&rows)?;
+    let hidden = model.embed_batch(&rows)?;
+    assert_eq!(hidden.width(), config.model.width);
+    assert_eq!((preds.len(), hidden.rows().len()), (257, 257));
+    let input = dir.path().join("cars.csv");
+    std::fs::write(
+        &input,
+        "year,weight,origin,cylinders,acceleration,horsepower,displacement\n80,2200,2,4,15,,105\n73,,,6,17,110,180\n75,2450,new,,16,95,125\n",
+    )?;
+    let out = dir.path().join("predictions.csv");
+    model.predict_csv(&input, &out, 2)?;
+    let expected = csv::Reader::from_path(out)?
+        .deserialize::<(f64,)>()
+        .collect::<csv::Result<Vec<_>>>()?;
+    let expected_vectors = cars
+        .iter()
+        .map(|r| model.embed_mixed(r.numeric, r.categorical))
+        .collect::<Result<Vec<_>>>()?;
+    for (i, (prediction, vector)) in preds.iter().zip(hidden.rows()).enumerate() {
+        let Prediction::Regression { prediction } = prediction else {
+            panic!("wrong task")
+        };
+        assert!((prediction - expected[i % 3].0).abs() < 1e-4);
+        for (a, b) in vector.iter().zip(&expected_vectors[i % 3]) {
+            assert!((a - b).abs() < 1e-5);
+        }
+    }
+    assert!(model.embed_batch(&[]).is_err());
+    assert!(
+        model
+            .predict_mixed_batch(&[cars[0], Row::new(cars[1].numeric, &[])])
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
 fn quantile_coverage_and_pinball_are_in_original_units() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

@@ -3,7 +3,7 @@ use anyhow::{Result, ensure};
 use clap::Parser;
 use serde_json::json;
 use std::{hint::black_box, path::PathBuf, time::Instant};
-use tabrivet::{Predictor, device::Backend};
+use tabrivet::{Predictor, Row, device::Backend};
 
 #[derive(Parser)]
 struct Args {
@@ -28,7 +28,7 @@ fn main() -> Result<()> {
     let net = Predictor::load(&args.model, device)?;
     let load_us = load.elapsed().as_secs_f64() * 1e6;
     // Fixed synthetic rows isolate model and transformation costs from CSV I/O.
-    let rows: Vec<Vec<_>> = (0..512)
+    let numeric: Vec<Vec<_>> = (0..512)
         .map(|i| {
             net.profile()
                 .columns
@@ -45,16 +45,35 @@ fn main() -> Result<()> {
                 .collect()
         })
         .collect();
+    let levels: Vec<Vec<_>> = net
+        .profile()
+        .vocabularies
+        .iter()
+        .map(|v| v.levels().collect())
+        .collect();
+    let categories: Vec<Vec<_>> = (0..512)
+        .map(|i| {
+            levels
+                .iter()
+                .map(|v| v.get(i % v.len().max(1)).copied())
+                .collect()
+        })
+        .collect();
+    let rows: Vec<_> = numeric
+        .iter()
+        .zip(&categories)
+        .map(|(x, c)| Row::new(x, c))
+        .collect();
     let first = Instant::now();
-    black_box(net.predict(&rows[0])?);
+    black_box(net.predict_mixed(rows[0].numeric, rows[0].categorical)?);
     let first_us = first.elapsed().as_secs_f64() * 1e6;
     let mut results = Vec::new();
     for size in [1, 32, 512] {
         let score = || -> Result<()> {
             if size == 1 {
-                black_box(net.predict(&rows[0])?);
+                black_box(net.predict_mixed(rows[0].numeric, rows[0].categorical)?);
             } else {
-                black_box(net.predict_batch(&rows[..size])?);
+                black_box(net.predict_mixed_batch(&rows[..size])?);
             }
             Ok(())
         };
@@ -80,7 +99,7 @@ fn main() -> Result<()> {
     println!(
         "{}",
         serde_json::to_string_pretty(&json!({
-            "device":device, "threads":1,"features":net.profile().columns.len(),
+            "device":device, "threads":1,"features":net.profile().columns.len()+levels.len(),
             "model": net.profile().model, "task":net.profile().schema.task,
             "warmup_calls":25, "timed_calls":args.iterations,
             "load_us":load_us, "first_prediction_us":first_us,"results":results

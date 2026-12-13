@@ -55,6 +55,11 @@ fn scores_a_portable_model_with_missing_values_and_a_short_final_batch() -> Resu
     let csv = dir.path().join("input.csv");
     fs::write(&csv, "x,y\n5,10\nNA,9\n1,12\n")?;
     assert_eq!(predictor.evaluate(&csv, 2)?.rows(), 3);
+    let stats = predictor.benchmark(&csv, 2, 5)?;
+    assert_eq!((stats.rows, stats.batches), (15, 10));
+    assert!(stats.p50_us <= stats.p95_us && stats.p95_us <= stats.p99_us);
+    assert!(stats.rows_per_second > 0. && stats.rows_per_second.is_finite());
+    assert!(predictor.benchmark(&csv, 2, 0).is_err());
     let output = dir.path().join("predictions.csv");
     assert_eq!(predictor.predict_csv(&csv, &output, 2)?, 3);
     let results = fs::read_to_string(output)?;
