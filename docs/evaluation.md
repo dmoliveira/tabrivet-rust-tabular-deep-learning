@@ -2,10 +2,54 @@
 
 [Development plan](plan.md) · [Local feasibility checks](#native-runtime-checks) · [Proposed benchmark suite](#proposed-benchmark-suite)
 
-The measurements below come from existing libraries. They establish a reference
-for the first TabRivet experiments. The release tests further down are proposals.
+The first comparison evaluates the native CLI on a chronological holdout.
+The preliminary experiment below it records why we chose to compare several
+seeds. The last section lists additional work for future releases.
 
-## Bike rentals, one validation period
+## Native regression results
+
+After fixing the comparison protocol in `benchmarks/README.md`, we retrained
+each model three times and scored the final 2,168 hours. Validation covers
+July through September 2012. The held-out test covers October through December.
+Each metric is a median over seeds 7, 41 and 2026. Errors are rentals per hour.
+
+| Model | Validation RMSE ↓ | Test RMSE ↓ | Test MAE ↓ | Test RMSE range |
+| --- | ---: | ---: | ---: | ---: |
+| TabRivet | 61.29 | 71.03 | 49.03 | 69.90–74.56 |
+| CatBoost | 67.89 | 72.39 | 49.41 | 71.55–75.39 |
+| LightGBM | 79.72 | 82.59 | 58.75 | 82.59 |
+| XGBoost | 74.13 | 83.63 | 58.24 | 83.63 |
+
+The gap between TabRivet and CatBoost narrowed on test data. Their ranges
+overlap, and CatBoost scored better for seed 41. There is no basis here for a
+general speed or accuracy claim. Each model had its own budget. All selected
+a checkpoint by validation RMSE. All saw the same 61 columns. TabRivet also
+standardized its inputs and added a missingness indicator per column.
+
+To reproduce the comparison from the repository root, use the optional
+reference environment. The native CLI itself does not require Python.
+
+```sh
+make bootstrap
+make bike
+uv run --python 3.12 benchmarks/bike_reference.py --include-test
+```
+
+The file `benchmarks/results/bike-2026-12-13.csv` includes every seed and selected iteration.
+A second run in a clean pinned environment reproduced all 24 records exactly.
+The CLI used 64 hidden units, one residual block, at most 80 epochs and
+patience 10. The tree models used a learning rate of 0.05, at most 2,000
+rounds and patience 50. Keep this historical test window out of further tuning.
+
+## Offline classification example
+
+Both Iris examples correctly classified 28 of 30 held-out rows on this Mac.
+Binary log loss was 0.1553 and multiclass log loss 0.1335. Only 30 test rows
+make this a workflow check. The examples use [UCI Iris](https://archive.ics.uci.edu/dataset/53/iris)
+by R. A. Fisher, under CC BY 4.0. See the split and attribution in the source
+directory `examples/iris/`.
+
+## Preliminary reference models on Bike Sharing
 
 **Question.** How difficult is it for a small feed-forward network to compete
 with the tree libraries on a mixed table? Predict the hourly number of rentals,
@@ -31,8 +75,8 @@ An unusually favorable run would have made the gap to CatBoost look much smaller
 
 The comparison used common one-hot inputs, different default compute budgets
 and one validation window. It does not test native categorical support, establish
-a general ordering or measure the proposed Rust model. The final holdout has
-never been used for fitting, early stopping, model selection or scoring here.
+a general ordering or measure the proposed Rust model. During this preliminary experiment the final holdout stayed sealed. It was
+scored only after fixing the separate comparison protocol above.
 
 ### Reproduction record
 

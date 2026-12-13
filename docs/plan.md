@@ -1,6 +1,11 @@
 # TabRivet development plan
 
-**Design proposal · 13 December 2026**
+**Roadmap · 13 December 2026**
+
+The local alpha implements the core of cycles 0 and 1. It also includes
+multiclass training, guided configuration and local MPS trials. The
+[measurements](evaluation.md) distinguish tested behavior from proposed work.
+Public packaging, Windows verification and the remaining cycles are open.
 
 Start with a native Rust library and CLI. Rust owns the training loop and calls
 PyTorch through LibTorch. People can train, restart and predict without running
@@ -31,7 +36,7 @@ complete generation and identify exactly how much work was replayed.
   CatBoost scored 70.27 RMSE, XGBoost 77.39, a longer-trained scikit-learn
   neural network 79.10 and LightGBM 88.48. Lower is better. We used one
   chronological split and unequal default training budgets. These are
-  reference measurements and the final three months remain unscored.
+  reference measurements and the final three months were reserved for the separate test above.
 - The [tabular ResNet study](https://arxiv.org/abs/2106.11959) and
   [TabArena](https://papers.neurips.cc/paper_files/paper/2025/hash/1697e3fb412da11dc9488249f9e7bbc9-Abstract-Datasets_and_Benchmarks_Track.html)
   give good reasons to compare several model families and compute budgets.

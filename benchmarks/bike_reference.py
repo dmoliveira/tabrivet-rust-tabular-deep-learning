@@ -43,7 +43,7 @@ def fit_references(train, val, seed):
     xgb = XGBRegressor(**common, early_stopping_rounds=50, eval_metric="rmse")
     xgb.fit(x, y, eval_set=[val], verbose=False)
     gbm = lgb.LGBMRegressor(**common, verbosity=-1, metric="rmse")
-    gbm.fit(x, y, eval_set=[val], callbacks=[lgb.early_stopping(50, verbose=False)])
+    gbm.fit(x, y, eval_X=val[0], eval_y=val[1], callbacks=[lgb.early_stopping(50, verbose=False)])
     cat = CatBoostRegressor(
         learning_rate=0.05, iterations=2000, random_seed=seed, thread_count=1,
         loss_function="RMSE", allow_writing_files=False, verbose=False,
