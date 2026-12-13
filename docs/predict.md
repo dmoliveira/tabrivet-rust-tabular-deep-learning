@@ -36,8 +36,25 @@ when comparing models for release.
 ## Use the Rust API
 
 Load a predictor once and reuse it. Supply features in the saved order. Use
-`None` for a missing measurement. Inside another Cargo package, add TabRivet
-as a path dependency and configure the same native LibTorch runtime.
+`None` for a missing measurement. Inside another Cargo package, add
+`anyhow = "1"` and `tabrivet = { path = "../tabrivet" }` to
+`[dependencies]`, adapting the source path to your checkout.
+
+Set `LIBTORCH` to the absolute directory that contains `include/` and
+`lib/` **before** building the application. A dependency's Cargo config
+does not configure the parent project. A development example on macOS
+can use the following commands from the parent application.
+
+```sh
+export LIBTORCH="$(cd ../tabrivet/.deps/libtorch && pwd)"
+cargo build
+DYLD_LIBRARY_PATH="$LIBTORCH/lib" target/debug/my-app
+```
+
+Substitute the name of your binary for `my-app` and point the code below
+at a model you have trained. On Linux use `LD_LIBRARY_PATH`, on Windows
+include the runtime DLL directory in `PATH`. Keep runtime paths scoped to
+the application and use a trusted library directory.
 
 ```rust,ignore
 use std::path::Path;
