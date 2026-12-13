@@ -386,22 +386,7 @@ impl Config {
         let path = path
             .canonicalize()
             .with_context(|| format!("cannot open config {}", path.display()))?;
-        const LIMIT: u64 = 1024 * 1024;
-        let stat = fs::metadata(&path)?;
-        ensure!(stat.is_file(), "expected a regular config file");
-        ensure!(stat.len() <= LIMIT, "config exceeds 1 MiB");
-        let mut content = String::new();
-        fs::File::open(&path)?
-            .take(LIMIT + 1)
-            .read_to_string(&mut content)?;
-        ensure!(content.len() as u64 <= LIMIT, "config exceeds 1 MiB");
-        let mut config: Self = if yaml(&path) {
-            serde_saphyr::from_str(&content)
-                .with_context(|| format!("invalid YAML in {}", path.display()))?
-        } else {
-            toml::from_str(&content)
-                .with_context(|| format!("invalid TOML in {}", path.display()))?
-        };
+        let mut config: Self = read_settings(&path)?;
         config.validate()?;
         let base = path.parent().context("expected a config file")?;
         for input in [&mut config.data.train, &mut config.data.validation] {
@@ -430,6 +415,24 @@ impl Config {
             "training and validation require different files"
         );
         self.training.validate(&self.schema, self.model)
+    }
+}
+
+pub(crate) fn read_settings<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
+    const LIMIT: u64 = 1024 * 1024;
+    let stat = fs::metadata(path)?;
+    ensure!(stat.is_file(), "expected a regular config file");
+    ensure!(stat.len() <= LIMIT, "config exceeds 1 MiB");
+    let mut content = String::new();
+    fs::File::open(path)?
+        .take(LIMIT + 1)
+        .read_to_string(&mut content)?;
+    ensure!(content.len() as u64 <= LIMIT, "config exceeds 1 MiB");
+    if yaml(path) {
+        serde_saphyr::from_str(&content)
+            .with_context(|| format!("invalid YAML in {}", path.display()))
+    } else {
+        toml::from_str(&content).with_context(|| format!("invalid TOML in {}", path.display()))
     }
 }
 

@@ -1,0 +1,95 @@
+# Tune across seeds
+
+Does dropout help a small classifier? Change the width and dropout rate,
+train each combination three times and compare **mean validation log loss**.
+Lower is better. The test split stays closed.
+
+## Run a small search
+
+From the checkout, use the [Car Evaluation classifier](recipes.md#classify-text-categories)
+and the bundled `examples/cars/grid.yaml`:
+
+```yaml
+{{#include ../examples/cars/grid.yaml}}
+```
+
+```sh
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/grid.yaml --run runs/grades-grid
+```
+
+Each fit starts from scratch. One runs at a time, with the base recipe’s
+thread budget and early stopping rule. The runner checks the training and
+validation hashes across fits. Use a fresh output folder for each search.
+
+## Read the leaderboard
+
+Native Rust CPU, 1,152 training rows, 288 validation rows. The last column
+is the population standard deviation of three scores, a measure of seed
+variation on **this split**.
+
+| Trial | Width | Dropout | Mean log loss ↓ | Std. dev. |
+| ---: | ---: | ---: | ---: | ---: |
+| **3** | **32** | **0** | **0.0977** | **0.0110** |
+| 4 | 32 | 0.1 | 0.1134 | 0.0026 |
+| 1 | 16 | 0 | 0.1248 | 0.0050 |
+| 2 | 16 | 0.1 | 0.1400 | 0.0011 |
+
+Here dropout reduced the spread but increased the average loss at both
+widths. The winning trial scored 0.1098, 0.1001 and 0.0831. Taking just
+the best of those would overstate what to expect.
+
+- **`report.json`** records input fingerprints, resolved parameters,
+  per-seed scores, best epochs and paths. It sorts trials by the average
+  of their best validation scores. Exact ties keep grid order.
+- **`selected.yaml`** contains the winning settings, absolute input paths
+  and the first seed listed in the grid. **`selected_model`** in the report
+  points to that seed’s existing `best.safetensors`. Here that is seed 7.
+- **`trial-003/seed-7/`** and the other runs have the usual logs and
+  [checkpoints](training.md#checkpoint-files-and-recovery). You can resume
+  a paused fit individually. Restart an interrupted search in a fresh directory.
+
+To reproduce the selected fit, then evaluate it **once** after all choices
+are final:
+
+```sh
+cargo tabrivet train runs/grades-grid/selected.yaml --run runs/grades-final
+cargo tabrivet evaluate runs/grades-final/best.safetensors examples/cars/test.csv --detailed
+```
+
+## Design your own grid
+
+Start with two or three values for **one** parameter and the same seeds.
+Keep the data, task and validation rule fixed. The grid accepts YAML or
+TOML arrays for `width`, `blocks`, `batch_size`, `learning_rate`,
+`weight_decay`, `dropout` and `label_smoothing` (classifiers only).
+Omitted axes inherit the base recipe. Each list must be nonempty and
+distinct. Multiply list lengths, including seeds: allow **2–256 fits**.
+Omit `seeds` to use the base seed.
+
+| What you observe | First experiment |
+| --- | --- |
+| Both training and validation stall | Compare `learning_rate: [0.001, 0.003, 0.01]` |
+| Both improve up to the last epoch | Increase the epoch budget before growing the model |
+| Training keeps improving while validation worsens | Try `weight_decay: [0.0, 0.01, 0.05]`, then compare dropout |
+| Confident classification mistakes | Try `label_smoothing: [0.0, 0.02, 0.05]` and check the [Brier score](classification.md) |
+| Loss spikes | Set `clip_norm` or warmup in the [base recipe](config.md#regularization-and-optimization) |
+
+The minimized score is log loss for classifiers, RMSE for regression,
+mean deviance for counts, pinball loss for quantiles and `1 − NDCG@10`
+for ranking. Repeated seeds measure optimizer variability. To measure
+generalization across people, queries or time, repeat with new splits.
+
+## Use Rust
+
+```rust
+use tabrivet::{Backend, Config, Grid, Predictor, tune};
+
+fn main() -> anyhow::Result<()> {
+    let config = Config::load("examples/cars/classifier.yaml".as_ref())?;
+    let grid = Grid::load("examples/cars/grid.yaml".as_ref())?;
+    let result = tune(&config, &grid, "runs/grades-rust")?;
+    let model = Predictor::load(&result.selected_model, Backend::Cpu)?;
+    println!("{:?}", model.evaluate(&config.data.validation, 128)?);
+    Ok(())
+}
+```

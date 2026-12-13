@@ -64,6 +64,8 @@ pub enum Status {
 pub struct Report {
     pub status: Status,
     pub device: Backend,
+    /// Training and validation identities recorded by the initial scan.
+    pub inputs: data::Inputs,
     pub updates: u64,
     pub completed_epochs: u32,
     pub rows_in_epoch: u64,
@@ -351,6 +353,7 @@ impl Session {
             updates: self.p.updates,
             completed_epochs: self.p.completed_epochs,
             rows_in_epoch: self.p.rows_in_epoch(),
+            inputs: self.p.inputs,
             best: self.p.best,
             last: self.p.last,
             best_model: self

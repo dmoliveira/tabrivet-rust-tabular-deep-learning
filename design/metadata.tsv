@@ -9,6 +9,7 @@ classification	Read a classifier report · TabRivet	Read an Iris confusion matri
 ranking	Rank and recommend · TabRivet	Prepare sorted queries for RankNet, read NDCG and reciprocal rank, then recommend top titles for each reader.
 embeddings	Embeddings and feature importance · TabRivet	Export row vectors, find neighbors with cosine similarity and measure feature importance by masking or shuffling inputs.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.
+tuning	Tune across seeds in Rust · TabRivet	Compare width, dropout and learning rate with a YAML grid. Read the validation leaderboard, reproduce the selected fit and keep test data separate.
 predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model for prediction in Rust or score a CSV in batches. Understand regression and classification metrics and measure inference latency.
 scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.
 evaluation	Compare tabular models on Bike Sharing · TabRivet	Compare a Rust neural network with XGBoost, LightGBM and CatBoost on a chronological test split. Review seeds, training budgets and metric definitions.

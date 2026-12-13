@@ -5,6 +5,7 @@
 | Intent | Command | State reused |
 | --- | --- | --- |
 | Start an independent trial | `tabrivet train config.toml --run runs/a` | Nothing |
+| [Compare settings](tuning.md) | `tabrivet tune config.toml --grid grid.yaml --run runs/search` | Same split and seed list, fresh weights per fit |
 | Recover the same experiment | `tabrivet resume runs/a` | Weights, AdamW moments, cursor, early stopping and best weights |
 | Increase a completed epoch limit | `tabrivet resume runs/a --epochs 60` | Same state, higher total epoch limit |
 | Adapt to new examples | `tabrivet train new.toml --from runs/a/best.safetensors --run runs/b` | Weights and preprocessing, new optimizer and counters |

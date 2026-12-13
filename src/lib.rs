@@ -56,6 +56,8 @@ pub mod ranking;
 mod storage;
 #[cfg(feature = "train")]
 pub mod train;
+#[cfg(feature = "train")]
+pub mod tuning;
 pub use config::{Config, Schema, Task};
 pub use device::Backend;
 pub use metrics::{
@@ -67,3 +69,5 @@ pub use predict::{
 };
 #[cfg(feature = "train")]
 pub use train::fit;
+#[cfg(feature = "train")]
+pub use tuning::{Grid, TuningReport, tune};

@@ -541,6 +541,84 @@ fn refuses_changed_inputs_writers_and_overwrites() -> Result<()> {
 }
 
 #[test]
+fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let args = [
+        "tune",
+        "tables/reg.toml",
+        "--grid",
+        "grid.yaml",
+        "--run",
+        "search",
+    ];
+    for (spec, expected) in [
+        ("width: [8, 8]", "duplicate width"),
+        ("seeds: []", "seeds cannot be empty"),
+        ("width: [8, 0]", "model width"),
+        ("seeds: [1, 2]\ntest: missing.csv", "invalid YAML"),
+        (
+            "width: [8,16,32,64,128]\nblocks: [0,1,2,3,4]\nseeds: [1,2,3,4,5,6,7,8,9,10,11]",
+            "256 fits",
+        ),
+    ] {
+        fs::write(p.join("grid.yaml"), spec)?;
+        reject(p, &args, expected)?;
+        assert!(!p.join("search").exists());
+    }
+    fs::write(
+        p.join("grid.yaml"),
+        "width: [8, 16]\ndropout: [0, 0.2]\nseeds: [99, 7]\n",
+    )?;
+    // Only train and validation exist. The runner cannot depend on a test set.
+    let report = run(p, &args)?;
+    assert_eq!(
+        report,
+        serde_json::from_slice::<Value>(&fs::read(p.join("search/report.json"))?)?
+    );
+    assert_eq!(report["metric"], "rmse");
+    let trials = report["leaderboard"].as_array().unwrap();
+    assert_eq!(trials.len(), 4);
+    let mut last = 0.;
+    for trial in trials {
+        let mut scores = Vec::new();
+        for (i, seed) in [99, 7].into_iter().enumerate() {
+            let fit = &trial["runs"][i];
+            assert_eq!(fit["seed"], seed);
+            let score = run(
+                p,
+                &[
+                    "evaluate",
+                    fit["model"].as_str().unwrap(),
+                    "tables/val.csv",
+                    "--batch-size",
+                    "8",
+                ],
+            )?;
+            assert_eq!(score["rmse"], fit["score"]);
+            scores.push(score["rmse"].as_f64().unwrap());
+        }
+        let mean = (scores[0] + scores[1]) * 0.5;
+        assert!(mean >= last);
+        assert_eq!(trial["mean_score"], mean);
+        assert!(
+            (trial["stddev"].as_f64().unwrap() - (scores[0] - scores[1]).abs() * 0.5).abs() < 1e-10
+        );
+        last = mean;
+    }
+    assert_eq!(report["selected_model"], trials[0]["runs"][0]["model"]);
+    let selected = tabrivet::Config::load(&p.join("search/selected.yaml"))?;
+    assert_eq!(selected.training.seed, 99);
+    let replay = run(p, &["train", "search/selected.yaml", "--run", "repeat"])?;
+    assert_eq!(
+        replay["best"]["metrics"]["rmse"],
+        trials[0]["runs"][0]["score"]
+    );
+    reject(p, &args, "choose a new tuning directory")
+}
+
+#[test]
 fn regularized_updates_resume_with_the_same_masks_and_schedule() -> Result<()> {
     for task in ["binary", "multiclass"] {
         let dir = tempfile::tempdir()?;

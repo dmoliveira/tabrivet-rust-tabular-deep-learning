@@ -158,7 +158,8 @@ Use `patience = 0` to disable early stopping. Use `checkpoint_steps = 0`
 to turn off periodic saves within an epoch. Completed epochs and graceful
 pauses still create checkpoints. Change one setting at a time in a **new
 run**, keep the split fixed and select settings on validation scores.
-Report several seeds before drawing conclusions.
+Report several seeds before drawing conclusions. Use the
+[tuning walkthrough](tuning.md) to compare settings on the same split.
 
 ## Regularization and optimization
 

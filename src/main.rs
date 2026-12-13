@@ -157,6 +157,18 @@ enum Command {
         #[command(flatten)]
         options: RunArgs,
     },
+    /// Compare a bounded grid on validation data using the same seeds for every trial.
+    #[cfg(feature = "train")]
+    Tune {
+        /// Base training recipe. The grid cannot change the splits or objective.
+        config: PathBuf,
+        /// YAML or TOML lists of hyperparameters to try.
+        #[arg(long)]
+        grid: PathBuf,
+        /// Fresh directory for the leaderboard, selected recipe and individual fits.
+        #[arg(long)]
+        run: PathBuf,
+    },
     /// Continue a run using its saved optimizer, data order and counters.
     #[cfg(feature = "train")]
     Resume {
@@ -302,6 +314,12 @@ fn main() -> Result<()> {
                 from.as_deref(),
                 options.options(&stop),
             )?)?
+        }
+        #[cfg(feature = "train")]
+        Command::Tune { config, grid, run } => {
+            let stop = interrupt_flag()?;
+            let grid = tabrivet::Grid::load(&grid)?;
+            serde_json::to_value(grid.run(&Config::load(&config)?, &run, Some(&stop))?)?
         }
         #[cfg(feature = "train")]
         Command::Resume {

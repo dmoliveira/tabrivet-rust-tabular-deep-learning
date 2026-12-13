@@ -1,0 +1,4 @@
+# 2 widths × 2 dropout rates × 3 paired seeds = 12 independent fits.
+width: [16, 32]
+dropout: [0.0, 0.1]
+seeds: [7, 42, 123]
