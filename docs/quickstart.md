@@ -62,16 +62,22 @@ new candidates. Open `runs/books/books.csv` for six recommendations and
 
 See [ranking and recommendations](ranking.md) for the query format and metrics.
 
+## Try a prediction interval
+
+The [Abalone walkthrough](calibration.md) adds one step after training:
+use a separate labeled CSV to choose an interval width. Then check how
+often the interval contains the true number of rings on the test split.
+
 ## Try regression
 
 ```sh
-make bike
+cargo xtask bike
 tabrivet train data/bike/seed-7.toml --run runs/rentals
 tabrivet evaluate runs/rentals/best.safetensors data/bike/validation.csv
 ```
 
 The first command downloads the original UCI Bike Sharing archive, verifies
 it and prepares a time-based split. The [recipe](evaluation.md) explains why
-two columns give away the answer. Later calls to `make bike` verify the
+two columns give away the answer. Later calls to `cargo xtask bike` verify the
 prepared files locally. Copy a seed config to another name in the same
 directory before editing it for additional experiments.

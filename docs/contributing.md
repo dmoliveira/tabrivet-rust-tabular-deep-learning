@@ -72,7 +72,11 @@ including empty shards and a 65,536-row batch. `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.
 Rust checks 675 examples, including the first and last pairs in a
-65,536-row query. These proofs
+65,536-row query. `proofs/Calibration.lean` proves that the corrected
+split-conformal rank rounds up minimally and either gives an in-bounds
+index or rejects an impossible finite cutoff. Rust checks 10,395 inputs
+through `u64::MAX`. This proves the index arithmetic, not the statistical
+assumptions about the data. These proofs
 cover a mathematical model. Rust integer bounds, CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
 Do not describe the whole program as formally verified.

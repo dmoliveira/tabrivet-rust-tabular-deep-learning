@@ -1,9 +1,10 @@
-index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try eight examples for regression, classification, ranking, recommendations and embeddings.
+index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try ten examples for regression, classification, calibration, ranking, recommendations and embeddings.
 install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo, run the gradient check and choose an optional accelerator or inference-only build.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
 config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features, missing values, labels, quantiles, ranking groups and CPU threads.
 concepts	Key concepts · TabRivet	Choose a task and split, understand training logs, and decide whether to serve scores, ranked lists or embeddings.
-recipes	Offline dataset recipes · TabRivet	Train on Iris, Wine, Auto MPG, Car Evaluation and synthetic book preferences with eight runnable configurations.
+recipes	Offline dataset recipes · TabRivet	Train on Iris, Wine, Auto MPG, Car Evaluation, Abalone, Banknote and synthetic book preferences with ten runnable configurations.
+calibration	Prediction intervals and class sets · TabRivet	Apply split conformal prediction in Rust. Calibrate on a separate CSV and check test coverage on Abalone and Banknote.
 ranking	Rank and recommend · TabRivet	Prepare sorted queries for RankNet, read NDCG and reciprocal rank, then recommend top titles for each reader.
 embeddings	Embeddings and feature importance · TabRivet	Export row vectors, find neighbors with cosine similarity and measure the effect of masking each input on validation loss.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.

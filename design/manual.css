@@ -184,7 +184,7 @@ body, .menu-title, .sidebar, .content {
   margin-inline: 0;
   padding: .25em 1.3em;
 }
-.routes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-top: 24px; }
+.routes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 24px; }
 .routes > p { display: contents; }
 .content .routes a {
   display: flex;
@@ -201,13 +201,22 @@ body, .menu-title, .sidebar, .content {
 .routes strong { font-size: 1.6rem; font-weight: 680; }
 .routes strong::after { content: " ↗"; font-size: .85em; color: var(--tr-copper); }
 .routes span { color: var(--tr-muted); font-size: 1.36rem; }
+.tr-interval { margin: 1.55em 0; padding: 1.2em 1.4em; background: var(--tr-surface); border: 1px solid var(--tr-rule); border-radius: 12px; }
+.tr-interval figcaption { text-align: center; font-size: 1.4rem; color: var(--tr-muted); }
+.tr-interval .tr-range { margin: .9em auto .45em; width: 90%; height: 12px; background: var(--tr-accent); border-radius: 6px; position: relative; }
+.tr-interval .tr-range::after { content: ""; position: absolute; left: 50%; top: -7px; width: 4px; height: 26px; background: var(--tr-copper); border-inline: 2px solid var(--tr-surface); transform: translateX(-50%); }
+.tr-interval .tr-values { display: flex; justify-content: space-between; text-align: center; font-size: 1.42rem; font-variant-numeric: tabular-nums; }
+.tr-values strong { color: var(--tr-copper); }
+@media (max-width: 1080px) {
+  .tr-choices { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
 @media (max-width: 740px) {
   .content .tr-hero { grid-template-columns: 1fr; }
   .tr-hero img { display: none; }
   .content .tr-hero h1 { font-size: clamp(3.45rem, 8vw, 4.65rem); }
   .tr-facts { display: grid; grid-template-columns: 1fr 1fr; font-size: 1.18rem; gap: 10px; }
   .tr-facts a { margin-inline-start: 0; }
-  .tr-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 7px; }
+  .tr-choices { gap: 3px; padding: 7px; }
   .tr-choices button { font-size: 1.33rem; padding: .9em .25em; }
   .tr-caption { padding: 15px 15px 0; }
   .content .tr-lab p { margin-inline: 15px; }
@@ -220,6 +229,8 @@ body, .menu-title, .sidebar, .content {
   .menu-title { font-size: 1.2rem; }
 }
 @media (max-width: 520px) {
+  .tr-choices { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .tr-interval { padding-inline: .6em; }
   .menu-bar .menu-title { display: none; }
   .menu-bar .tr-lang { font-size: 1.17rem; }
   .content .tr-hero .tr-secondary { margin-left: .85em; }

@@ -53,4 +53,19 @@ tutte le righe della stessa visita quando dividi i dati.
 fornisce 16 valori per candidato. Per prevedere un numero, prova
 `examples/mpg/regression.yaml`.
 
-[Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)
+## 5. Verifica un intervallo di previsione
+
+Il modello stima il numero di anelli sul guscio di un abalone. Usa
+`calibration.csv` per stabilire l’ampiezza dell’intervallo e riserva
+`test.csv` alla misura della copertura. Escludi entrambi i file
+dall’addestramento e dalla scelta del modello.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+In `runs/rings/regions.csv`, `lower` e `upper` indicano i limiti.
+`coverage` è la frazione di valori reali che rientrano nell’intervallo.
+L’obiettivo del 90% riguarda l’insieme dei dati, non ogni singolo caso.
+
+[Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

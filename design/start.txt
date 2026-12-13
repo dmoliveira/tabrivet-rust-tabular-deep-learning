@@ -20,3 +20,10 @@ cargo run --locked --release -- train examples/shelf/recommend.yaml --run runs/b
 cargo run --locked --release -- recommend runs/books/best.safetensors examples/shelf/candidates.csv --group reader --item title --top-k 2 -o runs/books/books.csv
 cargo run --locked --release -- embed runs/books/best.safetensors examples/shelf/candidates.csv -o runs/books/vectors.csv
 # ANCHOR_END: books
+
+# ANCHOR: intervals
+cargo run --locked --release -- train examples/abalone/regression.yaml --run runs/rings
+cargo run --locked --release -- calibrate runs/rings/best.safetensors examples/abalone/calibration.csv --coverage 90 -o runs/rings/radius.json
+cargo run --locked --release -- predict runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json -o runs/rings/regions.csv
+cargo run --locked --release -- evaluate runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json
+# ANCHOR_END: intervals

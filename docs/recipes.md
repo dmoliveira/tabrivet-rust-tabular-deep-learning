@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Five datasets ship with the source. Run these commands from the repository
+Seven datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo run --locked --release --`.
 
@@ -25,6 +25,15 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `cars/classifier.yaml` | Classify categorical inputs | 1,152 / 288 / 288 |
 | `cars/ranking.yaml` | [Order options within a search](ranking.md) | 32 / 8 / 8 queries |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
+
+Two more recipes reserve a separate labeled split for calibration.
+They also write `calibration.json` and `regions.csv`. With `--test` you
+get a coverage report for each.
+
+| Config under `examples/` | Practice | Train / validation / calibration / test |
+| --- | --- | --- |
+| `abalone/regression.yaml` | [Predict a range of ring counts](calibration.md) | 2,440 / 453 / 620 / 664 |
+| `banknote/classifier.yaml` | [Find plausible classes](calibration.md#predict-a-set-of-classes) | 829 / 151 / 189 / 203 |
 
 ## Predict a number
 
@@ -76,5 +85,5 @@ what matters.
 
 ## Go larger
 
-Use `make bike` to download and verify the [hourly Bike Sharing data](evaluation.md#reproduction-record).
+Use `cargo xtask bike` to download and verify the [hourly Bike Sharing data](evaluation.md#reproduction-record).
 For a controlled load test, [generate a million rows and verify a restart](scale.md).

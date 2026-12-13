@@ -53,4 +53,19 @@ In `runs/books/books.csv` stehen zwei Titel pro Person. `vectors.csv` enthält
 16 Werte pro Kandidat. Für die Vorhersage einer Zahl probiere
 `examples/mpg/regression.yaml` aus.
 
-[Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)
+## 5. Prüfe ein Vorhersageintervall
+
+Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.
+Bestimme mit `calibration.csv` die Intervallbreite und miss die Abdeckung
+mit `test.csv`. Verwende beide Dateien weder zum Training noch zur
+Modellauswahl.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+In `runs/rings/regions.csv` stehen die Grenzen `lower` und `upper`.
+`coverage` zeigt, welcher Anteil der tatsächlichen Werte im Intervall
+liegt. Die angestrebten 90 % gelten im Mittel, nicht für jeden Einzelfall.
+
+[Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

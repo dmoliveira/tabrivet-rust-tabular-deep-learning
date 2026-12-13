@@ -33,7 +33,6 @@ batch size. Parallel float32 reductions can change the last digits.
   metrics. Equal maxima select the lowest ID. Macro F1 averages the F1 for
   all configured classes, assigning zero to classes with no observations
   and no predicted positives.
-
 - **Quantile regression** reports [pinball loss and coverage](recipes.md#estimate-a-percentile).
 - **Ranking** returns raw scores. [Order results per group](ranking.md) or
   evaluate NDCG@10 and MRR@10.
@@ -42,6 +41,10 @@ Validation chooses the lowest RMSE, log loss or pinball loss, or the
 highest NDCG@10 for ranking. Each metric accumulates
 over records, including short final batches. Score only independent data
 when comparing models for release.
+
+Need to show uncertainty? Fit a cutoff with `calibrate`, then pass
+`--calibration file.json` to `predict` for [intervals or class sets](calibration.md).
+With the same option, `evaluate` measures coverage and average region size.
 
 ## Use the Rust API
 

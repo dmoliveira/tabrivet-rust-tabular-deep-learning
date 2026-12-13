@@ -16,6 +16,12 @@
     ["Quantiles", "Auto MPG · Estimate a percentile",
       "Fit the 90th percentile. Check how many validation cars fall at or below the estimate.",
       "recipes.html#estimate-a-percentile", "mpg/quantile.yaml", "upper"],
+    ["Intervals", "Abalone · Predict a range of ring counts",
+      "Choose a radius for 90% coverage on a separate split. Follow the walkthrough to check it on test rows.",
+      "calibration.html", "abalone/regression.yaml", "rings", "calibrate", "--coverage 90 -o runs/rings/radius.json"],
+    ["Class sets", "Banknote · Allow more than one answer",
+      "Use a separate split to set the class cutoff. The walkthrough shows how to handle an empty set.",
+      "calibration.html#predict-a-set-of-classes", "banknote/classifier.yaml", "notes", "calibrate", "--coverage 90 -o runs/notes/set.json"],
     ["Rank", "Car Evaluation · Order search results",
       "Learn from cars in the same query. Save the top three options per query in ranked.csv.",
       "ranking.html", "cars/ranking.yaml", "search", "rank", "--item option --top-k 3 -o runs/search/ranked.csv"],
@@ -37,7 +43,7 @@
       title.textContent = name;
       link.href = href;
       intent.textContent = description;
-      const csv = verb === "recommend" ? "candidates" : "validation";
+      const csv = { recommend: "candidates", calibrate: "calibration" }[verb] || "validation";
       const input = `examples/${file.split("/")[0]}/${csv}.csv`;
       const command = "cargo run --locked --release --";
       code.textContent = `${command} train examples/${file} --run runs/${run}\n` +

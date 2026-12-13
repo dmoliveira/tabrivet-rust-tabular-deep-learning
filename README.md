@@ -6,7 +6,7 @@
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-2024-b44c29?style=flat-square)](Cargo.toml)
 [![Native Rust CPU](https://img.shields.io/badge/CPU-native%20Rust-116e65?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-batches%20%26%20workers-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-4%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **Train and serve tabular neural networks in Rust.** Predict a number,
 classify rows, rank search results, recommend items or export embeddings.
@@ -30,7 +30,7 @@ and your Rust application.
 [hi]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-hi.html
 [ko]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-ko.html
 
-## Run eight examples
+## Run ten examples
 
 Install [Rust](https://rustup.rs/) 1.90 or later. From a terminal:
 
@@ -40,9 +40,10 @@ cd tabrivet
 cargo run --locked --release --example playbook
 ```
 
-The [playbook](docs/recipes.md) fits eight models on five bundled datasets
+The [playbook](docs/recipes.md) fits ten models on seven bundled datasets
 and writes validation predictions under `runs/playbook.*/`. Look for
-`shelf/recommend/books.csv` for the top two titles per reader. To use the
+`shelf/recommend/books.csv` for the top two titles per reader and
+`abalone/regression/regions.csv` for [prediction intervals](docs/calibration.md). To use the
 held-out test splits after model selection, append `-- --test`. For a
 single classifier run `cargo xtask demo`.
 
@@ -111,10 +112,14 @@ Only training rows determine normalization and category IDs. Check
 | Multiclass classification | Class and one probability per class | Log loss, accuracy, macro F1 |
 | Ranking | Score per row and optional top-k per group | NDCG@10, MRR@10 |
 
+For a range of values or a set of likely classes, use `calibrate` on a
+separate labeled split. Pass the saved JSON to `predict --calibration`
+and check coverage on fresh data with `evaluate --calibration`.
+
 Use JSON on standard output for scripts and `metrics.jsonl` for experiment
 tracking. Applications can load `best.safetensors` once and use the
 [Rust prediction API](docs/predict.md) for single rows, batches or files.
-For a smaller deployment, run `make inference` to build
+For a smaller deployment, run `cargo build --locked --profile inference --no-default-features` to build
 `target/inference/tabrivet`. Enable [optional LibTorch](docs/install.md)
 for Apple MPS or compatible CUDA installations.
 
@@ -126,7 +131,7 @@ and checkpoint matched the uninterrupted digests at four threads.
 
 The [native Rust comparison](docs/latency.md#native-rust-and-xgboost)
 includes XGBoost validation quality, inference latency, throughput, memory
-and model size. Verify the saved measurements with `make verify-bench`.
+and model size. Verify the saved measurements with `cargo xtask verify`.
 
 ### Earlier LibTorch results
 
@@ -140,7 +145,7 @@ and model size. Verify the saved measurements with `make verify-bench`.
   CPU thread, a full epoch took 12 minutes 13 seconds and peaked at
   104.72 MiB of process memory on an Apple M5 Pro. A separate Linux run
   trained on ten million rows in a 256 MiB container. See the [workload,
-  recovery checks and limitations](docs/scale.md). Run `make replay` to
+  recovery checks and limitations](docs/scale.md). Run `cargo xtask replay` to
   try the million-row comparison locally.
 
 ### How fast is a prediction?

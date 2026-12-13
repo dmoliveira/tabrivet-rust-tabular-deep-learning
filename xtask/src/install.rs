@@ -33,7 +33,7 @@ fn verify(input: impl Read, digest: &str) -> Result<()> {
     Ok(())
 }
 
-fn archive(url: &str, variable: &str, digest: &str) -> Result<File> {
+pub fn archive(url: &str, variable: &str, digest: &str) -> Result<File> {
     let mut file = if let Some(path) = env::var_os(variable).filter(|s| !s.is_empty()) {
         File::open(&path).with_context(|| format!("opening {path:?}"))?
     } else {

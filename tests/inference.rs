@@ -5,7 +5,7 @@ use safetensors::{
     tensor::{self, TensorView},
 };
 use std::{collections::HashMap, fs, path::Path};
-use tabrivet::{Predictor, artifact, device::Backend, metrics::Prediction};
+use tabrivet::{Calibration, Predictor, Region, artifact, device::Backend, metrics::Prediction};
 
 fn fixture(path: &Path) -> Result<()> {
     // Fixed bytes and digest keep the loader test independent of the writer.
@@ -74,6 +74,49 @@ fn scores_a_portable_model_with_missing_values_and_a_short_final_batch() -> Resu
             assert!((prediction - expected).abs() < 2e-6);
         }
     }
+    Ok(())
+}
+
+#[test]
+fn finite_sample_interval_uses_original_units_and_detects_reused_data() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let calibration = dir.path().join("calibration.csv");
+    fs::write(&calibration, "x,y\n5,20\n5,10\n5,12\n5,11\n")?;
+    assert!(model.calibrate(&calibration, 2, 90).is_err());
+    // n=4, 60% requires the third residual: 12 - 10.655067...
+    let cutoff = model.calibrate(&calibration, 3, 60)?;
+    assert_eq!(cutoff.rows(), 4);
+    assert!((cutoff.threshold() - 1.34493273164).abs() < 2e-6);
+    let file = dir.path().join("radius.json");
+    cutoff.save(&file)?;
+    assert!(cutoff.save(&file).is_err());
+    let loaded = Calibration::load(&file)?;
+    assert_eq!(loaded, cutoff);
+    let calibrated = model.calibrated(&loaded)?;
+    let Region::Interval {
+        prediction,
+        lower,
+        upper,
+    } = calibrated.predict(&[Some(5.)])?
+    else {
+        panic!("expected interval")
+    };
+    assert!((upper - 12.).abs() < 2e-6);
+    assert!((lower + upper - 2. * prediction).abs() < 1e-12);
+    let test = dir.path().join("test.csv");
+    fs::copy(&calibration, &test)?;
+    assert!(calibrated.evaluate(&test, 2).is_err());
+    fs::write(&test, "x,y\n5,8\n5,11\n5,15\n")?;
+    let report = calibrated.evaluate(&test, 2)?;
+    assert_eq!((report.covered, report.rows), (1, 3));
+    assert!((report.mean_width.unwrap() - 2. * cutoff.threshold()).abs() < 1e-12);
+    let mut bytes: serde_json::Value = serde_json::from_slice(&fs::read(&file)?)?;
+    bytes["parameters"]["threshold"] = 42.into();
+    fs::write(&file, serde_json::to_vec(&bytes)?)?;
+    assert!(Calibration::load(&file).is_err());
     Ok(())
 }
 

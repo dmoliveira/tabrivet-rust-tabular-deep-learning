@@ -119,6 +119,21 @@ fn large_cpu_models_fall_back_to_libtorch() -> Result<()> {
 }
 
 #[test]
+fn large_cpu_calibration_uses_one_row_order_across_batches() -> Result<()> {
+    let model = predictor(Task::Binary, 1, 129, 1, None)?;
+    let tmp = tempfile::tempdir()?;
+    let csv = tmp.path().join("cal.csv");
+    std::fs::write(&csv, "x0,y\n0.25,0\n0.25,1\n")?;
+    let cutoff = model.calibrate(&csv, 2, 60)?;
+    let view = model.calibrated(&cutoff)?;
+    let row = [Some(0.25)];
+    let single = view.predict(&row)?;
+    assert!(matches!(&single, super::Region::Classes { classes, .. } if classes == &[0, 1]));
+    assert_eq!(view.predict_batch(&[row; 7])?, vec![single; 7]);
+    Ok(())
+}
+
+#[test]
 fn both_call_shapes_reject_invalid_rows_and_overflow() -> Result<()> {
     let mut model = predictor(Task::Binary, 2, 16, 1, None)?;
     let valid = &[None, Some(0.)][..];

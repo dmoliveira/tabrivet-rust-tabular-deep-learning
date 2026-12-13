@@ -29,6 +29,7 @@ CLI or Rust caller
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `predict.rs` | Share metrics and prediction code between the CLI and Rust callers |
+| `predict/calibration.rs` | Bind a split-conformal threshold to the selected model and check coverage |
 | `ranking.rs` | Sample ordered pairs, score whole queries, select top-k and scan embeddings |
 
 ## CPU training in Rust
@@ -61,8 +62,12 @@ groups. Use `best.safetensors` for the validation-selected model.
 With the optional `torch` feature, compact models on CPU also cache a
 transposed copy for single-row Rust calls. The cache is limited to 65,536
 float32 parameters (256 KiB), 256 encoded inputs, 128 hidden units and 128
-outputs. A nonqualifying model uses LibTorch. Multi-row batches, CSV jobs,
-training and accelerator calls continue through LibTorch.
+outputs. A nonqualifying model uses LibTorch. Ordinary multi-row batches,
+CSV jobs, training and accelerator calls continue through LibTorch.
+For [calibration](calibration.md), all CPU builds use the same Rust row
+kernel to keep cutoff ties stable across batch sizes. Larger LibTorch CPU
+models pack the weights on demand for the lifetime of a calibration pass
+or calibrated view.
 
 The default Rust build and [inference-only build](install.md#standalone-cpu-prediction)
 use the packed Rust network for every model within the normal

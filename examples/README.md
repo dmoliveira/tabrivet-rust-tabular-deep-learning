@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The three adapted UCI tables below are available under
+on `test.csv`. The five adapted UCI tables below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -24,6 +24,32 @@ cargo run --locked --example prepare -- path/to/extracted data/rebuilt
 [`prepare.rs`](prepare.rs) verifies each source table by SHA-256 before
 writing any CSV. Compare the generated files with the corresponding splits
 under `examples/`. Existing files are protected.
+
+## Four-way calibration splits
+
+| Folder | Credit and original archive | Train / validation / calibration / test |
+| --- | --- | --- |
+| `abalone` | W. Nash, T. Sellers, S. Talbot, A. Cawthorn and W. Ford, [Abalone](https://doi.org/10.24432/C55C7W) (1994), UCI [archive](https://archive.ics.uci.edu/static/public/1/abalone.zip) | 2,440 / 453 / 620 / 664 |
+| `banknote` | V. Lohweg, [Banknote Authentication](https://doi.org/10.24432/C55P57) (2012), UCI [archive](https://archive.ics.uci.edu/static/public/267/banknote+authentication.zip) | 829 / 151 / 189 / 203 |
+
+We added column names and kept the original feature values and targets
+(ring count and class ID). To verify the bundled splits with Rust:
+
+```sh
+cargo xtask calibration-data examples
+```
+
+This checks each ZIP's SHA-256 before reading it. For offline use, set
+`ABALONE_ARCHIVE` and `BANKNOTE_ARCHIVE` to local ZIP paths. Omit `examples`
+to rebuild under `data/calibration`. The [splitter](../xtask/src/datasets.rs)
+hashes the features only: raw category bytes and little-endian float32
+measurements with zero normalized to positive zero. Sort by SHA-256.
+Read the first eight digest bytes as a big-endian integer modulo 100:
+0–59 train, 60–69 validation, 70–84 calibration, 85–99 test. Identical
+inputs stay together, even when labels differ. These are demonstrations
+of [intervals and class sets](../docs/calibration.md) on small tables.
+
+## Other sources
 
 `shelf` is an original synthetic recommendation exercise. Three fictional
 readers rate topics and formats on separate visits. Titles and visits are

@@ -30,6 +30,8 @@ fn main() -> Result<()> {
         "wine/classifier.yaml",
         "mpg/regression.yaml",
         "mpg/quantile.yaml",
+        "abalone/regression.yaml",
+        "banknote/classifier.yaml",
         "cars/classifier.yaml",
         "cars/ranking.yaml",
         "shelf/recommend.yaml",
@@ -43,6 +45,16 @@ fn main() -> Result<()> {
         println!("{recipe}: {}", serde_json::to_string(&metrics)?);
         model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
         match recipe {
+            "abalone/regression.yaml" | "banknote/classifier.yaml" => {
+                let cutoff = model.calibrate(&dir.join("calibration.csv"), 256, 90)?;
+                cutoff.save(&run.join("calibration.json"))?;
+                let calibrated = model.calibrated(&cutoff)?;
+                calibrated.predict_csv(&input, &run.join("regions.csv"), 256)?;
+                if args.test {
+                    let report = calibrated.evaluate(&input, 256)?;
+                    println!("  Held-out coverage: {}", serde_json::to_string(&report)?);
+                }
+            }
             "wine/classifier.yaml" => {
                 model.embed_csv(&input, &run.join("embeddings.csv"), 256)?;
             }

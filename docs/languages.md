@@ -1,7 +1,8 @@
 # Choose a language
 
 Each guide takes you from a source checkout to a trained classifier,
-a restart, predictions and a personalized reading list. The reference
+a restart, predictions, a personalized reading list and an interval
+coverage check. The reference
 chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">

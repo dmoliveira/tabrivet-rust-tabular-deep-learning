@@ -8,7 +8,7 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use tabrivet::{Predictor, artifact, config::Config, data, device::Backend};
+use tabrivet::{Calibration, Predictor, artifact, config::Config, data, device::Backend};
 #[cfg(feature = "train")]
 use tabrivet::{
     device,
@@ -129,7 +129,24 @@ enum Command {
         options: RunArgs,
     },
     /// Score a labeled CSV in bounded batches.
-    Evaluate(Scoring),
+    Evaluate {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// Report coverage and region size using a saved calibration JSON.
+        #[arg(long)]
+        calibration: Option<PathBuf>,
+    },
+    /// Fit intervals or class sets using a separate labeled calibration CSV.
+    Calibrate {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// Requested coverage as a whole percentage (1–99).
+        #[arg(long, default_value_t = 90, value_parser = clap::value_parser!(u8).range(1..=99))]
+        coverage: u8,
+        /// New calibration JSON bound to this model.
+        #[arg(long, short)]
+        output: PathBuf,
+    },
     /// Measure scoring latency and end-to-end CSV throughput on local rows.
     Benchmark {
         #[command(flatten)]
@@ -144,6 +161,9 @@ enum Command {
     Predict {
         #[command(flatten)]
         scoring: Scoring,
+        /// Write intervals or class sets using a saved calibration JSON.
+        #[arg(long)]
+        calibration: Option<PathBuf>,
         /// Output CSV, must not exist.
         #[arg(long, short)]
         output: PathBuf,
@@ -235,9 +255,30 @@ fn main() -> Result<()> {
             serde_json::to_value(train::resume(&run, epochs, options.options(&stop))?)?
         }
         Command::Inspect { model } => serde_json::to_value(artifact::inspect(&model)?)?,
-        Command::Evaluate(s) => {
+        Command::Evaluate {
+            scoring: s,
+            calibration,
+        } => {
             let predictor = s.predictor()?;
-            serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
+            if let Some(path) = calibration {
+                let cutoff = Calibration::load(&path)?;
+                serde_json::to_value(
+                    predictor
+                        .calibrated(&cutoff)?
+                        .evaluate(&s.input, s.batch_size)?,
+                )?
+            } else {
+                serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
+            }
+        }
+        Command::Calibrate {
+            scoring: s,
+            coverage,
+            output,
+        } => {
+            let calibration = s.predictor()?.calibrate(&s.input, s.batch_size, coverage)?;
+            calibration.save(&output)?;
+            json!({"output":output, "calibration":calibration})
         }
         Command::Benchmark { scoring: s, passes } => {
             let start = std::time::Instant::now();
@@ -254,9 +295,20 @@ fn main() -> Result<()> {
         Command::Importance(s) => {
             serde_json::to_value(s.predictor()?.importance(&s.input, s.batch_size)?)?
         }
-        Command::Predict { scoring: s, output } => {
+        Command::Predict {
+            scoring: s,
+            output,
+            calibration,
+        } => {
             let predictor = s.predictor()?;
-            let rows = predictor.predict_csv(&s.input, &output, s.batch_size)?;
+            let rows = if let Some(path) = calibration {
+                let cutoff = Calibration::load(&path)?;
+                predictor
+                    .calibrated(&cutoff)?
+                    .predict_csv(&s.input, &output, s.batch_size)?
+            } else {
+                predictor.predict_csv(&s.input, &output, s.batch_size)?
+            };
             json!({"rows":rows,"output":output})
         }
         Command::Embed { scoring: s, output } => {

@@ -1,6 +1,8 @@
 //! Reuse one loaded network for in-process or CSV inference.
 mod benchmark;
+mod calibration;
 pub use benchmark::Benchmark;
+pub use calibration::{Calibrated, Calibration, Coverage, Region};
 
 #[cfg(all(test, feature = "torch"))]
 mod tests;
@@ -75,6 +77,8 @@ impl Embeddings {
 /// ```
 pub struct Predictor {
     profile: Profile,
+    content_sha256: String,
+    checkpoint_inputs: Option<data::Inputs>,
     net: Network,
     #[cfg(feature = "torch")]
     single: Option<row::RowNetwork>,
@@ -93,6 +97,8 @@ impl Predictor {
             };
             Ok(Self {
                 profile: state.header.profile,
+                content_sha256: state.content_sha256,
+                checkpoint_inputs: state.header.progress.map(|p| p.inputs),
                 net,
                 single,
             })
@@ -106,6 +112,8 @@ impl Predictor {
             let net = Network::pack(&state);
             Ok(Self {
                 profile: state.header.profile,
+                content_sha256: state.content_sha256,
+                checkpoint_inputs: state.header.progress.map(|p| p.inputs),
                 net,
             })
         })
@@ -113,6 +121,11 @@ impl Predictor {
 
     pub fn profile(&self) -> &Profile {
         &self.profile
+    }
+
+    /// Verified identity of the loaded artifact, including its preprocessing.
+    pub fn content_sha256(&self) -> &str {
+        &self.content_sha256
     }
 
     /// Set an isolated native CPU thread budget. Single-row calls stay serial.

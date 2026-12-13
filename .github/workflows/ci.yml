@@ -40,7 +40,7 @@ jobs:
       - name: Build the manual
         if: runner.os == 'Linux'
         run: cargo xtask docs
-      - name: Check the Lean models for cursors, workers and ranking pairs
+      - name: Check Lean models for cursors, workers, ranking and calibration
         if: runner.os == 'Linux'
         run: |
           cargo xtask install-lean

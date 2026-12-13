@@ -40,4 +40,14 @@
 
 `runs/books/books.csv`에는 독자마다 추천 도서 두 권이 들어 있습니다. `vectors.csv`에는 후보마다 16차원 벡터가 저장됩니다. 숫자를 예측하려면 `examples/mpg/regression.yaml`을 사용해 보세요.
 
-[다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)
+## 5. 예측 구간 확인하기
+
+전복 껍데기의 성장 고리 수를 예측합니다. `calibration.csv`로 구간의 폭을 정하고 `test.csv`로 실제 관측값이 구간에 포함되는 비율을 측정합니다. 두 파일 모두 학습이나 모델 선택에 사용하지 마세요.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+`runs/rings/regions.csv`에서 `lower`와 `upper`는 하한과 상한입니다. `coverage`는 실제 값이 예측 구간에 들어온 행의 비율입니다. 목표인 90%는 전체에 대한 기준이며 개별 예측을 보장하지 않습니다.
+
+[예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

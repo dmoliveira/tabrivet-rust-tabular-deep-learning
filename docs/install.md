@@ -26,7 +26,7 @@ tabrivet --help
 
 On Windows, use the MSVC Rust toolchain with the Visual Studio linker and
 `$env:Path = "$PWD\target\release;$env:Path"` in PowerShell. Continue with
-the [first classifier](quickstart.md) or [all eight examples](recipes.md).
+the [first classifier](quickstart.md) or [all ten examples](recipes.md).
 
 ## Optional LibTorch on Apple Silicon and x86-64 Linux
 
@@ -54,16 +54,14 @@ libraries at runtime. `make torch` uses the same release binary path as
 If you only serve models, remove training dependencies:
 
 ```sh
-make inference
+cargo build --locked --no-default-features --profile inference
 target/inference/tabrivet inspect runs/flowers/best.safetensors
 target/inference/tabrivet evaluate runs/flowers/best.safetensors examples/iris/validation.csv
 ```
 
-The equivalent Cargo command is
-`cargo build --locked --no-default-features --profile inference`. The
-separate output directory keeps your training CLI intact. Use the same
+The separate output directory keeps your training CLI intact. Use the same
 model, feature names and CSV format in all builds. The standalone CLI
-offers `init`, `check`, `inspect`, `predict`, `evaluate`, `importance`,
+offers `init`, `check`, `inspect`, `predict`, `evaluate`, `calibrate`, `importance`,
 `embed`, `neighbors`, `benchmark` and `recommend`. It accepts CPU and resolves `auto` to CPU.
 
 For a Rust application, set

@@ -40,4 +40,14 @@
 
 `runs/books/books.csv` 为每位读者推荐两本书。`vectors.csv` 为每个候选项保存一个 16 维向量。要预测数值，请试用 `examples/mpg/regression.yaml`。
 
-[更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)
+## 5. 检查预测区间
+
+用模型预测鲍鱼壳上的环数。用 `calibration.csv` 确定区间宽度，再用 `test.csv` 测量覆盖率。训练和选择模型时都不要使用这两个文件。
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+`runs/rings/regions.csv` 中的 `lower` 和 `upper` 分别是下限和上限。`coverage` 表示真实值落在预测区间内的样本比例。90% 是整体覆盖率目标，并不保证每次预测都能覆盖真实值。
+
+[预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

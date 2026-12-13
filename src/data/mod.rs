@@ -377,14 +377,40 @@ pub(crate) fn read_batches(
     labeled: bool,
     size: usize,
     keys: Option<Keys<'_>>,
-    mut consume: impl FnMut(&Batch) -> Result<()>,
+    consume: impl FnMut(&Batch) -> Result<()>,
 ) -> Result<u64> {
     profile.validate_batch(size)?;
     let mut rows = Rows::create(path, &profile.schema, labeled, false, keys)?;
+    fill_batches(&mut rows, profile, size, keys.is_some(), labeled, consume)?;
+    Ok(rows.count)
+}
+
+/// Hash the actual bytes consumed by a labeled scoring pass. This avoids
+/// reopening the CSV to establish the identity of a calibration split.
+pub(crate) fn scan_batches(
+    path: &Path,
+    profile: &Profile,
+    size: usize,
+    consume: impl FnMut(&Batch) -> Result<()>,
+) -> Result<Dataset> {
+    profile.validate_batch(size)?;
+    let mut rows = Rows::scan(path, &profile.schema)?;
+    fill_batches(&mut rows, profile, size, false, true, consume)?;
+    rows.dataset()
+}
+
+fn fill_batches(
+    rows: &mut Rows<'_>,
+    profile: &Profile,
+    size: usize,
+    keys: bool,
+    labeled: bool,
+    mut consume: impl FnMut(&Batch) -> Result<()>,
+) -> Result<()> {
     let mut batch = Batch::default();
     while let Some(row) = rows.next()? {
         batch.append_record(profile, &row)?;
-        if keys.is_some() {
+        if keys {
             batch.keys.push((row.group.to_owned(), row.item.to_owned()));
         } else if labeled && profile.schema.group.is_some() {
             batch.new_group.push(row.new_group);
@@ -398,5 +424,5 @@ pub(crate) fn read_batches(
         consume(&batch)?;
     }
     ensure!(rows.count > 0, "CSV contains no data rows");
-    Ok(rows.count)
+    Ok(())
 }

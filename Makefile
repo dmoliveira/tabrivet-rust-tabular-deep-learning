@@ -52,7 +52,7 @@ clean: ## Remove build outputs while preserving models and data
 bootstrap-proof: ## Install the optional verified Lean toolchain in .deps/lean
 	cargo xtask install-lean
 
-proof: ## Check batch cursors, worker partitions and ranking indices with Lean
+proof: ## Check batch cursors, worker partitions, ranking and calibration indices with Lean
 	cargo xtask proof
 
 test-mps: ## Test interrupted training on an Apple GPU

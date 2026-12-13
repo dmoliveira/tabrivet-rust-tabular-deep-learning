@@ -88,6 +88,22 @@ impl RowNetwork {
         (Self::compact(&state.header.profile) && bytes <= MAX_FLOATS * 4).then(|| Self::pack(state))
     }
 
+    /// Pack a CPU model on demand for batch-independent conformal scores.
+    /// Only large LibTorch models lack the compact predictor's existing cache.
+    #[cfg(feature = "torch")]
+    pub fn from_cpu(weights: &[tch::Tensor]) -> Result<Self> {
+        let copy = |tensor: &tch::Tensor| -> Result<Vec<f32>> {
+            let mut values = vec![0.; tensor.numel()];
+            tensor.f_copy_data(&mut values, tensor.numel())?;
+            Ok(values)
+        };
+        let mut layers = Vec::with_capacity(weights.len() / 2);
+        for [matrix, bias] in weights.as_chunks::<2>().0 {
+            layers.push(Layer::transpose(copy(bias)?, copy(matrix)?.into_iter()));
+        }
+        Ok(Self { layers })
+    }
+
     pub fn pack(state: &Verified<'_>) -> Self {
         // Names, shapes, dtype, finiteness and integrity have already been checked.
         let layers = state.groups[0]
@@ -144,7 +160,6 @@ impl RowNetwork {
         }
     }
 
-    #[cfg(any(not(feature = "torch"), test))]
     pub fn score(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
         self.run(values, rows, false)
     }
@@ -154,7 +169,6 @@ impl RowNetwork {
         self.run(values, rows, true)
     }
 
-    #[cfg(any(not(feature = "torch"), test))]
     fn run(&self, values: &[f32], rows: usize, embed: bool) -> Result<Vec<f32>> {
         let width = self.layers[0].bias.len();
         let inputs = values.len() / rows;

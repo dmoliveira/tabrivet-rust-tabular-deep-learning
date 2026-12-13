@@ -52,4 +52,19 @@ visita en un solo conjunto.
 guarda un vector de 16 valores por candidato. Para predecir un número,
 prueba `examples/mpg/regression.yaml`.
 
-[Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)
+## 5. Comprueba un intervalo de predicción
+
+El modelo estima el número de anillos de una concha de abulón. Usa
+`calibration.csv` para fijar el ancho del intervalo y reserva `test.csv`
+para medir la cobertura. Ambos archivos deben quedar fuera del entrenamiento
+y de la selección del modelo.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+En `runs/rings/regions.csv`, `lower` y `upper` son los límites. `coverage`
+indica la proporción de valores reales dentro del intervalo. El objetivo
+del 90 % se refiere al conjunto, no a cada caso.
+
+[Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

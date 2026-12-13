@@ -40,4 +40,14 @@
 
 `runs/books/books.csv` には読者ごとに 2 冊の推薦が、`vectors.csv` には候補ごとに 16 次元のベクトルが出力されます。数値を予測する場合は `examples/mpg/regression.yaml` を試してください。
 
-[その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)
+## 5. 予測区間を確認する
+
+アワビの殻の輪紋の数を予測します。`calibration.csv` で区間の幅を決め、`test.csv` で被覆率を測ります。どちらのファイルも学習やモデルの選択には使いません。
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+`runs/rings/regions.csv` の `lower` と `upper` は下限と上限です。`coverage` は実測値が区間に入った行の割合です。目標の 90% は全体に対するもので、個々の予測を保証するものではありません。
+
+[予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

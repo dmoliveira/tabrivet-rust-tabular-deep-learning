@@ -2,6 +2,7 @@
 //! on these downloads, documentation tools or benchmark drivers.
 mod cgroup;
 mod compare;
+mod datasets;
 mod install;
 mod manual;
 mod replay;
@@ -37,6 +38,11 @@ enum Action {
     /// Prepare the verified UCI Bike Sharing splits and training recipes.
     Bike {
         #[arg(default_value = "data/bike")]
+        directory: PathBuf,
+    },
+    /// Rebuild the four-way Abalone and Banknote splits from verified UCI archives.
+    CalibrationData {
+        #[arg(default_value = "data/calibration")]
         directory: PathBuf,
     },
     /// Compare interrupted and continuous training on generated data.
@@ -220,6 +226,7 @@ fn main() -> Result<()> {
         }
         Action::Demo => demo(),
         Action::Bike { directory } => install::bike(&directory),
+        Action::CalibrationData { directory } => datasets::prepare(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

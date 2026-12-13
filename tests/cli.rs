@@ -580,6 +580,98 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
 }
 
 #[test]
+fn class_sets_include_threshold_ties_and_bind_to_the_selected_model() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let p = tmp.path();
+    let iris = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/iris");
+    let cfg = iris.join("multiclass.toml");
+    run(
+        p,
+        &["train", cfg.to_str().unwrap(), "--run", "model", "--quiet"],
+    )?;
+    let model = "model/best.safetensors";
+    // The same input with each possible label forces the largest of the
+    // three scores at rank 3. The last class is exactly on the boundary.
+    let header = "sepal_length,sepal_width,petal_length,petal_width";
+    let x = "5,3.3,1,0.3";
+    fs::write(
+        p.join("cal.csv"),
+        format!("{header},species\n{x},1\n{x},2\n{x},0\n"),
+    )?;
+    let result = run(
+        p,
+        &[
+            "calibrate",
+            model,
+            "cal.csv",
+            "--coverage",
+            "75",
+            "-o",
+            "set.json",
+        ],
+    )?;
+    assert_eq!(result["calibration"]["parameters"]["rank"], 3);
+    fs::write(p.join("inputs.csv"), format!("{header}\n{x}\n{x}\n{x}\n"))?;
+    run(
+        p,
+        &[
+            "predict",
+            model,
+            "inputs.csv",
+            "--calibration",
+            "set.json",
+            "--batch-size",
+            "2",
+            "-o",
+            "sets.csv",
+        ],
+    )?;
+    let mut csv = csv::Reader::from_path(p.join("sets.csv"))?;
+    let rows = csv.records().collect::<csv::Result<Vec<_>>>()?;
+    assert_eq!(rows.len(), 3);
+    for row in rows {
+        assert_eq!(&row[1], "3");
+        assert_eq!(&row[2], "[0,1,2]");
+    }
+    fs::write(
+        p.join("fresh.csv"),
+        format!("{header},species\n{x},0\n{x},1\n{x},2\n"),
+    )?;
+    let report = run(
+        p,
+        &["evaluate", model, "fresh.csv", "--calibration", "set.json"],
+    )?;
+    assert_eq!(report["covered"], 3);
+    assert_eq!(report["mean_set_size"], 3.);
+    reject(
+        p,
+        &[
+            "predict",
+            "model/latest.safetensors",
+            "inputs.csv",
+            "--calibration",
+            "set.json",
+            "-o",
+            "bad.csv",
+        ],
+        "different model",
+    )?;
+    assert!(!p.join("bad.csv").exists());
+    reject(
+        p,
+        &[
+            "calibrate",
+            "model/latest.safetensors",
+            iris.join("validation.csv").to_str().unwrap(),
+            "-o",
+            "bad.json",
+        ],
+        "separate split",
+    )?;
+    Ok(())
+}
+
+#[test]
 fn guided_init_produces_an_editable_and_checked_template() -> Result<()> {
     use std::{io::Write, process::Stdio};
     let dir = tempfile::tempdir()?;

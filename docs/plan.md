@@ -1,10 +1,11 @@
 # TabRivet development plan
 
-**Roadmap · 13 December 2026**
+**Roadmap · 14 December 2026**
 
 The public alpha implements the core of cycles 0 and 1 and parts of cycles
 2–5. The Rust CPU trainer supports mixed tables, YAML, quantiles, grouped
-RankNet, top-k recommendations, hidden embeddings and feature masking.
+RankNet, top-k recommendations, hidden embeddings, feature masking and
+[split-conformal intervals and class sets](calibration.md).
 The [recipes](recipes.md) list runnable examples. See the [model comparisons](evaluation.md),
 [inference benchmarks](latency.md) and [scaling measurements](scale.md).
 Public packaging, CUDA hardware verification and the
@@ -119,8 +120,8 @@ support table from the first release.
 
 ## Beyond the first release
 
-Next, evaluate interval calibration around the existing quantile objective,
-count losses, calibrated classification and permutation importance alongside
+Next, evaluate adaptive intervals from paired quantile models,
+count losses, probability calibration and permutation importance alongside
 the existing masking diagnostic. Then compare
 [numerical embeddings](https://arxiv.org/abs/2203.05556) and
 [TabM-style ensembles](https://arxiv.org/abs/2410.24210) against the same

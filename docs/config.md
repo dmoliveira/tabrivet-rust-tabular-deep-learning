@@ -89,6 +89,8 @@ width,length,height,price
 - Keep the two input files immutable. Identical training and validation files
   fail validation. Partial row overlap, entity leakage and time leakage
   require your own split checks.
+- Keep [calibration](calibration.md) and test files out of the training
+  config. Pass them to `calibrate` and `evaluate` after model selection.
 
 ## Categories and task settings
 

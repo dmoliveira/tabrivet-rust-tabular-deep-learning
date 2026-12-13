@@ -53,4 +53,19 @@ et gardez chaque visite dans un seul jeu de données.
 fournit un vecteur de 16 valeurs par candidat. Pour prédire une valeur
 numérique, essayez `examples/mpg/regression.yaml`.
 
-[Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)
+## 5. Vérifiez un intervalle de prédiction
+
+Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez
+`calibration.csv` pour fixer la largeur de l’intervalle et réservez `test.csv`
+à la mesure de la couverture. Écartez ces deux fichiers de l’entraînement
+et du choix du modèle.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+Dans `runs/rings/regions.csv`, `lower` et `upper` indiquent les bornes.
+`coverage` donne la part des valeurs réelles comprises entre les bornes.
+L’objectif de 90 % porte sur l’ensemble, pas sur chaque observation.
+
+[Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

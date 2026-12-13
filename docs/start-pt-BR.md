@@ -52,4 +52,19 @@ Veja dois títulos por leitor em `runs/books/books.csv`. O arquivo
 `vectors.csv` traz 16 valores por candidato. Para prever um número,
 experimente `examples/mpg/regression.yaml`.
 
-[Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)
+## 5. Confira um intervalo de predição
+
+O modelo estima o número de anéis da concha de um abalone. Use
+`calibration.csv` para definir a largura do intervalo e reserve `test.csv`
+para medir a cobertura. Mantenha esses dois arquivos fora do treino e da
+escolha do modelo.
+
+```sh
+{{#include ../design/start.txt:intervals}}
+```
+
+Em `runs/rings/regions.csv`, `lower` e `upper` são os limites. `coverage`
+mostra a proporção de valores reais dentro do intervalo. A meta de 90%
+vale para o conjunto, sem garantir o resultado de cada caso.
+
+[Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

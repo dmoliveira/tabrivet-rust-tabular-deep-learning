@@ -25,6 +25,7 @@ preference. Keep the visit ID out of the features.
 | --- | --- | --- |
 | Train | Learn weights, numeric scales and category IDs | Fitting a scale on all rows leaks future information. |
 | Validation | Pick the best epoch and settings | Choosing by training error rewards memorization. |
+| [Calibration](calibration.md) (optional) | Choose the interval radius or class cutoff | Reusing validation rows can make regions too narrow. |
 | Test | Estimate performance once decisions are fixed | Trying alternatives on test turns it into validation. |
 
 Keep related records together. For future outcomes, use a time split.
