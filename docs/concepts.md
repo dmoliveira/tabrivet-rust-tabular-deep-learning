@@ -9,6 +9,7 @@ a way to tell whether that rule improves.
 | You need | Choose | Example output |
 | --- | --- | --- |
 | A number | `regression` | 4.2 days until return |
+| An expected count | `poisson` | 12.7 loans per day |
 | A percentile | `quantile` | 90th percentile: 12 days |
 | The chance of one event | `binary` | 0.78 probability of a loan |
 | One of several classes | `multiclass` | Fiction, with probabilities for all classes |

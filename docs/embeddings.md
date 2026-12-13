@@ -81,7 +81,7 @@ observed training mean and clears its missing flag. It treats a category as
 unseen. It keeps the model fixed.
 
 **Positive `loss_increase` means the model did worse without that feature.**
-The score is RMSE, log loss, pinball loss or `1 − NDCG@10`. A negative
+The score is RMSE, mean Poisson deviance, log loss, pinball loss or `1 − NDCG@10`. A negative
 change means the masked model did better on this split. Correlated features
 can substitute for one another. This measures sensitivity, not causality
 or a per-row attribution.

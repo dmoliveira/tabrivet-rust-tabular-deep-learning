@@ -1029,6 +1029,73 @@ fn mixed_batches_keep_csv_order_with_unseen_levels_and_missing_values() -> Resul
 }
 
 #[test]
+fn count_model_resumes_exactly_and_selects_by_deviance() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fs::write(
+        p.join("counts.yaml"),
+        "\
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema: {task: poisson, target: count, features: [x]}
+model: {width: 8, blocks: 0}
+training: {epochs: 8, batch_size: 128, threads: 2, patience: 0, learning_rate: 0.02}
+",
+    )?;
+    let mut training = String::from("x,count\n");
+    training.push_str(&"0,0\n1,6\n".repeat(131));
+    fs::write(p.join("train.csv"), training)?;
+    fs::write(p.join("validation.csv"), "x,count\n0,0\n1,6\n1,5\n")?;
+    let report = run(p, &["train", "counts.yaml", "--run", "full", "--quiet"])?;
+    let best = &report["best"]["metrics"];
+    assert_eq!(best["kind"], "poisson");
+    assert!(best["mean_deviance"].as_f64().unwrap() < 1., "{best}");
+    run(
+        p,
+        &[
+            "train",
+            "counts.yaml",
+            "--run",
+            "split",
+            "--quiet",
+            "--max-steps",
+            "5",
+        ],
+    )?;
+    run(p, &["resume", "split", "--quiet"])?;
+    for name in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&p.join("full").join(name), &p.join("split").join(name))?;
+    }
+    let model = "split/best.safetensors";
+    run(
+        p,
+        &[
+            "predict",
+            model,
+            "validation.csv",
+            "--threads",
+            "2",
+            "-o",
+            "rates.csv",
+        ],
+    )?;
+    let mut deviance = 0.;
+    let mut squared = 0.;
+    for (item, y) in csv::Reader::from_path(p.join("rates.csv"))?
+        .records()
+        .zip([0., 6., 5.])
+    {
+        let mean: f64 = item?[0].parse()?;
+        assert!(mean.is_finite() && mean > 0.);
+        squared += (mean - y).powi(2);
+        deviance += 2. * (mean - y + if y == 0. { 0. } else { y * (y / mean).ln() });
+    }
+    assert!((best["mean_deviance"].as_f64().unwrap() - deviance / 3.).abs() < 1e-8);
+    assert!((best["rmse"].as_f64().unwrap() - (squared / 3.).sqrt()).abs() < 1e-8);
+    Ok(())
+}
+
+#[test]
 fn quantile_coverage_and_pinball_are_in_original_units() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

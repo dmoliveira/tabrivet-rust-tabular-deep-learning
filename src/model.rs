@@ -23,6 +23,16 @@ pub(crate) use torch::{AdamW, Network, Network as Trainer};
 /// starts the global Rayon pool, even when a host application also uses Rayon.
 pub(crate) type Pool = Option<Arc<rayon::ThreadPool>>;
 
+/// Keep exp(log_rate) strictly positive and finite even for extreme inputs.
+/// Bound the link itself so the gradient agrees with prediction.
+pub(crate) const LOG_RATE_LIMIT: f64 = 30.;
+
+pub(crate) fn poisson_rate(logit: f32) -> f64 {
+    f64::from(logit)
+        .clamp(-LOG_RATE_LIMIT, LOG_RATE_LIMIT)
+        .exp()
+}
+
 pub(crate) fn pool(threads: usize) -> Result<Pool> {
     ensure!((1..=256).contains(&threads), "threads must be 1..256");
     if threads == 1 {
@@ -61,8 +71,11 @@ fn initialize(profile: &Profile, seed: u64) -> impl Iterator<Item = (Vec<i64>, V
     use rand::{RngExt, SeedableRng};
     use rand_chacha::ChaCha8Rng;
     let mut rng = ChaCha8Rng::seed_from_u64(seed);
-    shapes(profile).into_iter().map(move |(_, shape)| {
-        let values = if shape.len() == 1 {
+    shapes(profile).into_iter().map(move |(name, shape)| {
+        let values = if name == "output.bias" && profile.schema.task == crate::Task::Poisson {
+            // A zero residual predicts the training mean, even for large counts.
+            vec![profile.target.mean.max(1e-6).ln() as f32]
+        } else if shape.len() == 1 {
             vec![0.; shape[0] as usize]
         } else {
             let scale = (6.0 / (shape[0] + shape[1]) as f32).sqrt();

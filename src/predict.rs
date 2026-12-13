@@ -417,7 +417,9 @@ impl Predictor {
                         let score = match self.profile.schema.task {
                             Task::Binary => 1. / (1. + (-f64::from(logit)).exp()),
                             Task::Ranking => f64::from(logit),
-                            _ => self.profile.target.restore(logit),
+                            Task::Poisson => crate::model::poisson_rate(logit),
+                            Task::Regression | Task::Quantile => self.profile.target.restore(logit),
+                            Task::Multiclass => unreachable!("scalar model checked above"),
                         };
                         top.add_with(score, || item.clone())?;
                     }

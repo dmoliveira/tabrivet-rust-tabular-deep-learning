@@ -1,4 +1,4 @@
-//! Rebuild the compact calibration examples without any external data tools.
+//! Rebuild the compact calibration and count examples from verified UCI tables.
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
@@ -78,28 +78,85 @@ pub fn prepare(root: &Path) -> Result<()> {
             splits[split].push_str(line);
             splits[split].push('\n');
         }
-        let dest = root.join(table.name);
-        let verify = dest.try_exists()?;
-        let staging = tempfile::tempdir_in(root)?;
-        for (name, data) in ["train", "validation", "calibration", "test"]
-            .into_iter()
-            .zip(splits)
-        {
-            let filename = format!("{name}.csv");
-            if verify {
-                ensure!(
-                    fs::read(dest.join(&filename))? == data.as_bytes(),
-                    "modified {}: {filename}",
-                    table.name
-                );
-            } else {
-                fs::write(staging.path().join(&filename), &data)?;
-            }
-            println!("{} {name}: {} rows", table.name, data.lines().count() - 1);
-        }
-        if !verify {
-            fs::rename(staging.path(), dest)?;
-        }
+        save(
+            root,
+            table.name,
+            ["train", "validation", "calibration", "test"],
+            splits,
+        )?;
     }
     Ok(())
+}
+
+fn save<const N: usize>(
+    root: &Path,
+    table: &str,
+    names: [&str; N],
+    splits: [String; N],
+) -> Result<()> {
+    let dest = root.join(table);
+    let verify = dest.try_exists()?;
+    let staging = tempfile::tempdir_in(root)?;
+    for (name, data) in names.into_iter().zip(splits) {
+        let filename = format!("{name}.csv");
+        if verify {
+            ensure!(
+                fs::read(dest.join(&filename))? == data.as_bytes(),
+                "modified {table}: {filename}"
+            );
+        } else {
+            fs::write(staging.path().join(&filename), &data)?;
+        }
+        println!("{table} {name}: {} rows", data.lines().count() - 1);
+    }
+    if !verify {
+        fs::rename(staging.path(), dest)?;
+    }
+    Ok(())
+}
+
+pub fn daily_bikes(root: &Path) -> Result<()> {
+    fs::create_dir_all(root)?;
+    let mut zip = super::install::bike_archive()?;
+    let mut csv = csv::Reader::from_reader(zip.by_name("day.csv")?);
+    let header = csv.headers()?.clone();
+    // casual + registered is the target. Drop both before inference or training.
+    let columns = header
+        .iter()
+        .enumerate()
+        .filter_map(|(i, name)| (!matches!(name, "instant" | "casual" | "registered")).then_some(i))
+        .collect::<Vec<_>>();
+    let project = |row: &csv::StringRecord| {
+        columns
+            .iter()
+            .map(|&i| &row[i])
+            .collect::<Vec<_>>()
+            .join(",")
+            + "\n"
+    };
+    let date = header
+        .iter()
+        .position(|s| s == "dteday")
+        .context("missing date")?;
+    let mut splits = std::array::from_fn(|_| project(&header));
+    let mut previous = String::new();
+    for row in csv.records() {
+        let row = row?;
+        let day = &row[date];
+        ensure!(day > previous.as_str(), "daily rows out of order");
+        let index = if day < "2012-07-01" {
+            0
+        } else if day < "2012-10-01" {
+            1
+        } else {
+            2
+        };
+        splits[index].push_str(&project(&row));
+        previous = day.to_string();
+    }
+    ensure!(
+        splits.each_ref().map(|s| s.lines().count() - 1) == [547, 92, 92],
+        "unexpected daily split"
+    );
+    save(root, "bikes", ["train", "validation", "test"], splits)
 }

@@ -392,6 +392,17 @@ impl<'a> Rows<'a> {
             let text = self.decoder.field(col);
             match self.schema.task {
                 Task::Regression | Task::Quantile => finite(text, row, &self.schema.target)?,
+                Task::Poisson => {
+                    // Check before rounding to float32. Every integer up to
+                    // and including 2^24 is exactly representable.
+                    let value = text.parse::<f64>().unwrap_or(f64::NAN);
+                    ensure!(
+                        (0.0..=16_777_216.).contains(&value) && value.fract() == 0.,
+                        "data row {row}: expected integer count 0..16777216 in {}",
+                        self.schema.target
+                    );
+                    value as f32
+                }
                 Task::Ranking => {
                     let value = text.parse::<f64>().unwrap_or(f64::NAN);
                     ensure!(

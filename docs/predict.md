@@ -26,6 +26,9 @@ batch size. Parallel float32 reductions can change the last digits.
 - **Regression** reports root mean squared error, mean absolute error and
   R². Constant targets produce a null R². The model returns continuous
   predictions without clipping or rounding.
+- **Poisson regression** returns a positive expected count in `prediction`.
+  The [count example](recipes.md#predict-a-count) reports mean deviance,
+  RMSE and MAE. In Rust the result uses `Prediction::Regression`.
 - **Binary classification** reports log loss, accuracy and macro F1. The
   columns `probability_0` and `probability_1` follow the class IDs. The
   larger probability determines the predicted class. Ties select class zero.
@@ -37,7 +40,7 @@ batch size. Parallel float32 reductions can change the last digits.
 - **Ranking** returns raw scores. [Order results per group](ranking.md) or
   evaluate NDCG@10 and MRR@10.
 
-Validation chooses the lowest RMSE, log loss or pinball loss, or the
+Validation chooses the lowest RMSE, mean Poisson deviance, log loss or pinball loss, or the
 highest NDCG@10 for ranking. Each metric accumulates
 over records, including short final batches. Score only independent data
 when comparing models for release.

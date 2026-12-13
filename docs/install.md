@@ -26,7 +26,7 @@ tabrivet --help
 
 On Windows, use the MSVC Rust toolchain with the Visual Studio linker and
 `$env:Path = "$PWD\target\release;$env:Path"` in PowerShell. Continue with
-the [first classifier](quickstart.md) or [all ten examples](recipes.md).
+the [first classifier](quickstart.md) or [all eleven examples](recipes.md).
 
 ## Optional LibTorch on Apple Silicon and x86-64 Linux
 

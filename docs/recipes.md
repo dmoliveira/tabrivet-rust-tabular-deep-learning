@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Seven datasets ship with the source. Run these commands from the repository
+Eight datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo run --locked --release --`.
 
@@ -22,6 +22,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `wine/classifier.yaml` | [Extract vectors from 13 measurements](embeddings.md) | 109 / 35 / 34 |
 | `mpg/regression.yaml` | Predict city fuel economy | 280 / 58 / 60 |
 | `mpg/quantile.yaml` | Estimate an upper percentile | 280 / 58 / 60 |
+| `bikes/poisson.yaml` | [Estimate daily rental counts](#predict-a-count) | 547 / 92 / 92 days |
 | `cars/classifier.yaml` | Classify categorical inputs | 1,152 / 288 / 288 |
 | `cars/ranking.yaml` | [Order options within a search](ranking.md) | 32 / 8 / 8 queries |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
@@ -51,6 +52,36 @@ tabrivet importance runs/economy/best.safetensors examples/mpg/validation.csv
 Use MAE for the average size of a miss in miles per gallon. RMSE gives
 large misses more weight. Compare against always predicting the training
 mean before adding more layers.
+
+## Predict a count
+
+How many bikes will people rent in one day given its calendar and weather?
+Use `task: poisson` for a nonnegative integer label. A prediction is the
+**expected count**, so keep its decimal places when evaluating or adding
+several days together.
+
+```yaml
+{{#include ../examples/bikes/poisson.yaml}}
+```
+
+```sh
+tabrivet check examples/bikes/poisson.yaml
+tabrivet train examples/bikes/poisson.yaml --run runs/days
+tabrivet evaluate runs/days/best.safetensors examples/bikes/validation.csv
+tabrivet predict runs/days/best.safetensors examples/bikes/test.csv -o runs/days/counts.csv
+```
+
+`cnt` is the total daily rentals. Two columns in the original data,
+`casual` and `registered`, add up to that total. We removed them and
+kept dates out of the features. This example uses observed weather.
+A future forecast would need weather available at forecast time.
+
+Choose the lowest validation `mean_deviance`. A perfect prediction
+has zero deviance. RMSE and MAE are in rentals per day. With seed 42
+on the Rust CPU build, epoch 4 had the lowest validation deviance
+(105.49). The next 92 days, October–December 2012, had test deviance
+306.69 and MAE 707.29. These are daily totals; the
+[hourly benchmark](evaluation.md) uses a separate table.
 
 ## Estimate a percentile
 

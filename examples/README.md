@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The five adapted UCI tables below are available under
+on `test.csv`. The six adapted UCI tables below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -48,6 +48,24 @@ Read the first eight digest bytes as a big-endian integer modulo 100:
 0–59 train, 60–69 validation, 70–84 calibration, 85–99 test. Identical
 inputs stay together, even when labels differ. These are demonstrations
 of [intervals and class sets](../docs/calibration.md) on small tables.
+
+## Daily rental counts
+
+H. Fanaee-T, [Bike Sharing](https://doi.org/10.24432/C5W894) (2013),
+UCI [archive](https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip),
+CC BY 4.0. `bikes` uses `day.csv`, a different table from the hourly
+benchmark. We removed the row index and both counts that add up to the
+target. Keep the original order and use January 2011–June 2012 for training
+(547 days), July–September for validation (92) and October–December for
+test (92). Use the date for splitting only.
+
+```sh
+cargo xtask daily-bikes examples
+```
+
+This checks the archive hash and compares the splits byte for byte. Omit
+`examples` to rebuild under `data/daily/bikes`. Set `BIKE_ARCHIVE` to use
+a local ZIP. See the [count recipe](../docs/recipes.md#predict-a-count).
 
 ## Other sources
 

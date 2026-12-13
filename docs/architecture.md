@@ -89,6 +89,13 @@ Multiclass training uses cross-entropy, quantiles use pinball loss and
 ranking uses pairwise logistic loss. A local seeded generator initializes
 weights on CPU before transferring tensors to the chosen backend.
 
+For [Poisson regression](recipes.md#predict-a-count), the output is a log
+rate. The output bias starts at the logarithm of the training mean, floored
+at `1e-6` for very sparse counts. Both backends bound the log rate to
+`[-30, 30]` before exponentiation. Training minimizes `exp(z) − y × z`
+for bounded log rate `z`. This drops the constant `log(y!)`, so the
+reported training loss can be negative. Validation uses mean deviance.
+
 The [optimizer bindings](https://docs.rs/tch/0.27.0/tch/nn/struct.Optimizer.html)
 lack public serialization of their moments. TabRivet keeps two named tensors
 per parameter and a global update count. A reference test compares weights

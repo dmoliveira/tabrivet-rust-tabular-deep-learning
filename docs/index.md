@@ -10,7 +10,7 @@
 </section>
 
 <div class="tr-facts">
-<span>Native CPU</span><span>YAML &amp; TOML</span><span>10 offline recipes</span><a href="languages.html">11 languages</a>
+<span>Native CPU</span><span>YAML &amp; TOML</span><span>11 offline recipes</span><a href="languages.html">11 languages</a>
 </div>
 
 ## What do you want to do?
@@ -28,7 +28,7 @@ cargo run --locked --release -- evaluate runs/iris/best.safetensors examples/iri
 </div>
 
 Run from the [source checkout](install.md) with Rust 1.90 or later.
-Choose a fresh run directory for each experiment. To try all ten recipes:
+Choose a fresh run directory for each experiment. To try all eleven recipes:
 
 ```sh
 cargo run --locked --release --example playbook

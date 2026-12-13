@@ -112,6 +112,15 @@ impl Network {
                     scores.f_mse_loss(&y, Reduction::Mean)?
                 }
             }
+            Task::Poisson => {
+                let limit = super::LOG_RATE_LIMIT;
+                let log_rate = outputs.f_view([-1])?.f_clamp(-limit, limit)?;
+                let y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
+                log_rate
+                    .f_exp()?
+                    .f_sub(&y.f_mul(&log_rate)?)?
+                    .f_mean(Kind::Float)?
+            }
             Task::Binary => {
                 let y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
                 outputs

@@ -130,6 +130,7 @@ impl Progress {
             ensure!(
                 match metric {
                     Metrics::Regression { .. } => profile.schema.task == Task::Regression,
+                    Metrics::Poisson { .. } => profile.schema.task == Task::Poisson,
                     Metrics::Quantile { quantile, .. } =>
                         profile.schema.quantile == Some(*quantile),
                     Metrics::Classification { .. } => profile.schema.task.is_classification(),

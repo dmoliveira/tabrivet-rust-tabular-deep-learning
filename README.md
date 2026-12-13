@@ -30,7 +30,7 @@ and your Rust application.
 [hi]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-hi.html
 [ko]: https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/start-ko.html
 
-## Run ten examples
+## Run eleven examples
 
 Install [Rust](https://rustup.rs/) 1.90 or later. From a terminal:
 
@@ -40,7 +40,7 @@ cd tabrivet
 cargo run --locked --release --example playbook
 ```
 
-The [playbook](docs/recipes.md) fits ten models on seven bundled datasets
+The [playbook](docs/recipes.md) fits eleven models on eight bundled datasets
 and writes validation predictions under `runs/playbook.*/`. Look for
 `shelf/recommend/books.csv` for the top two titles per reader and
 `abalone/regression/regions.csv` for [prediction intervals](docs/calibration.md). To use the
@@ -107,6 +107,7 @@ Only training rows determine normalization and category IDs. Check
 | Task | Output | Evaluation |
 | --- | --- | --- |
 | Regression | A prediction in the target’s original units | RMSE, MAE, R² |
+| [Poisson regression](docs/recipes.md#predict-a-count) | A positive expected count | Mean Poisson deviance, RMSE, MAE |
 | Quantile | A conditional percentile | Pinball loss, coverage |
 | Binary classification | Class and two probabilities | Log loss, accuracy, macro F1 |
 | Multiclass classification | Class and one probability per class | Log loss, accuracy, macro F1 |

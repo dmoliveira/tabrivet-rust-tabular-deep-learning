@@ -177,6 +177,21 @@ fn loss_gradient(
                 }
             }
         }
+        Task::Poisson => {
+            let limit = super::LOG_RATE_LIMIT;
+            for (z, &target) in logits.iter_mut().zip(y) {
+                let raw = f64::from(*z);
+                let log_rate = raw.clamp(-limit, limit);
+                let rate = log_rate.exp();
+                // Omit log(y!), a constant independent of the model.
+                loss += rate - f64::from(target) * log_rate;
+                *z = if raw == log_rate {
+                    (rate - f64::from(target)) as f32
+                } else {
+                    0.
+                };
+            }
+        }
         Task::Binary => {
             for (z, &target) in logits.iter_mut().zip(y) {
                 let x = f64::from(*z);
@@ -426,6 +441,32 @@ mod tests {
     #[test]
     fn residual_gradients_match_finite_differences() -> Result<()> {
         gradient_check()
+    }
+
+    #[test]
+    fn poisson_derivative_matches_independent_likelihood_and_total_batch_size() -> Result<()> {
+        use crate::{Schema, data::Scale};
+        let scale = Scale { mean: 4., std: 3. };
+        let profile = Profile {
+            schema: Schema::new(Task::Poisson, "count", vec!["x".into()]),
+            columns: vec![scale],
+            target: scale,
+            model: Default::default(),
+            vocabularies: vec![],
+        };
+        let labels = [0., 4., 23., 1., 0.];
+        let scores = [-1., 0., 2., -80., 80.];
+        let mut gradients = scores;
+        loss_gradient(&profile, &labels, &mut gradients, 13, 0)?;
+        for ((z, y), g) in scores.into_iter().zip(labels).zip(gradients) {
+            let loss = |h: f64| {
+                let rate = (f64::from(z) + h).clamp(-30., 30.).exp();
+                (rate - f64::from(y) * rate.ln()) / 13.
+            };
+            let numeric = (loss(1e-5) - loss(-1e-5)) / 2e-5;
+            assert!((numeric - f64::from(g)).abs() < 2e-7);
+        }
+        Ok(())
     }
 
     #[test]

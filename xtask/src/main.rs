@@ -45,6 +45,11 @@ enum Action {
         #[arg(default_value = "data/calibration")]
         directory: PathBuf,
     },
+    /// Prepare or verify chronological daily rental counts for Poisson regression.
+    DailyBikes {
+        #[arg(default_value = "data/daily")]
+        directory: PathBuf,
+    },
     /// Compare interrupted and continuous training on generated data.
     Replay(replay::Args),
     /// Run validation benchmarks, optionally against a live XGBoost library.
@@ -227,6 +232,7 @@ fn main() -> Result<()> {
         Action::Demo => demo(),
         Action::Bike { directory } => install::bike(&directory),
         Action::CalibrationData { directory } => datasets::prepare(&directory),
+        Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

@@ -46,7 +46,8 @@ For each calibration row, the score is the absolute error in **rings**.
 With 620 rows, the 559th smallest error gives a radius of about 3.35.
 All intervals have the same width. You can also center them on a
 [single quantile](recipes.md#estimate-a-percentile); the radius still
-comes from absolute errors.
+comes from absolute errors. For [Poisson counts](recipes.md#predict-a-count),
+the lower bound stops at zero, so some intervals can be narrower.
 
 ## Predict a set of classes
 

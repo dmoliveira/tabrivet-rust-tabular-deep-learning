@@ -17,6 +17,12 @@ pub enum Metrics {
         mae: f64,
         r2: Option<f64>,
     },
+    Poisson {
+        rows: u64,
+        mean_deviance: f64,
+        rmse: f64,
+        mae: f64,
+    },
     Quantile {
         rows: u64,
         quantile: f64,
@@ -42,6 +48,7 @@ impl Metrics {
     pub fn score(&self) -> f64 {
         match *self {
             Self::Regression { rmse, .. } => rmse,
+            Self::Poisson { mean_deviance, .. } => mean_deviance,
             Self::Quantile { pinball, .. } => pinball,
             Self::Ranking { ndcg_at_10, .. } => 1. - ndcg_at_10,
             Self::Classification { log_loss, .. } => log_loss,
@@ -51,6 +58,7 @@ impl Metrics {
     pub fn rows(&self) -> u64 {
         match *self {
             Self::Regression { rows, .. }
+            | Self::Poisson { rows, .. }
             | Self::Quantile { rows, .. }
             | Self::Ranking { rows, .. }
             | Self::Classification { rows, .. } => rows,
@@ -112,10 +120,13 @@ pub(crate) fn decode(profile: &Profile, logits: &[f32]) -> Prediction {
         Task::Regression | Task::Quantile => Prediction::Regression {
             prediction: profile.target.restore(logits[0]),
         },
+        Task::Poisson => Prediction::Regression {
+            prediction: crate::model::poisson_rate(logits[0]),
+        },
         Task::Ranking => Prediction::Ranking {
             score: logits[0].into(),
         },
-        _ => {
+        Task::Binary | Task::Multiclass => {
             let (probabilities, prediction) = softmax(logits);
             Prediction::Classification {
                 prediction,
@@ -202,8 +213,30 @@ impl Reducer {
     }
 }
 
+/// Twice the log-likelihood gap to a model that predicts each count
+/// exactly. Preserve precision near the minimum without taking log1p(-1)
+/// for counts much larger than the predicted rate.
+fn deviance(y: f64, rate: f64) -> f64 {
+    if y == 0. {
+        return 2. * rate;
+    }
+    let d = (rate - y) / y;
+    let log_ratio = if d.abs() < 0.5 {
+        d.ln_1p()
+    } else {
+        (rate / y).ln()
+    };
+    2. * y * (d - log_ratio).max(0.)
+}
+
 enum Accumulator {
     Standard(Reducer),
+    Poisson {
+        rows: u64,
+        deviance: f64,
+        squared: f64,
+        absolute: f64,
+    },
     Quantile {
         quantile: f64,
         rows: u64,
@@ -217,6 +250,14 @@ impl Accumulator {
     fn new(profile: &Profile) -> Result<Self> {
         if profile.schema.task == Task::Ranking {
             return Ok(Self::Ranking(crate::ranking::RankMetrics::new()?));
+        }
+        if profile.schema.task == Task::Poisson {
+            return Ok(Self::Poisson {
+                rows: 0,
+                deviance: 0.,
+                squared: 0.,
+                absolute: 0.,
+            });
         }
         if let Some(quantile) = profile.schema.quantile {
             return Ok(Self::Quantile {
@@ -237,6 +278,21 @@ impl Accumulator {
 
     fn add(&mut self, profile: &Profile, batch: &data::Batch, outputs: &[f32]) -> Result<()> {
         match self {
+            Self::Poisson {
+                rows,
+                deviance: total,
+                squared,
+                absolute,
+            } => {
+                *rows += batch.y.len() as u64;
+                for (&actual, &logit) in batch.y.iter().zip(outputs) {
+                    let rate = crate::model::poisson_rate(logit);
+                    let y = f64::from(actual);
+                    *total += deviance(y, rate);
+                    *squared += (rate - y).powi(2);
+                    *absolute += (rate - y).abs();
+                }
+            }
             Self::Ranking(stats) => {
                 for ((&new, &y), &score) in batch.new_group.iter().zip(&batch.y).zip(outputs) {
                     stats.add(new, y, score)?;
@@ -276,6 +332,24 @@ impl Accumulator {
         match self {
             Self::Standard(stats) => stats.finish(),
             Self::Ranking(stats) => stats.finish(),
+            Self::Poisson {
+                rows,
+                deviance,
+                squared,
+                absolute,
+            } => {
+                ensure!(
+                    rows > 0 && deviance.is_finite() && squared.is_finite() && absolute.is_finite(),
+                    "empty or non-finite count evaluation"
+                );
+                let n = rows as f64;
+                Ok(Metrics::Poisson {
+                    rows,
+                    mean_deviance: deviance / n,
+                    rmse: (squared / n).sqrt(),
+                    mae: absolute / n,
+                })
+            }
             Self::Quantile {
                 quantile,
                 rows,
@@ -403,6 +477,19 @@ mod tests {
         r.add_regression(1., 1.);
         assert!(matches!(r.finish()?, Metrics::Regression { r2: None, .. }));
         Ok(())
+    }
+
+    #[test]
+    fn poisson_deviance_handles_zeros_near_ties_and_extreme_rates() {
+        assert_eq!(deviance(0., 2.), 4.);
+        assert_eq!(deviance(4., 4.), 0.);
+        assert!((deviance(4., 2.) - (8. * 2_f64.ln() - 4.)).abs() < 1e-12);
+        assert!((deviance(1e7, 1e7 + 1.) - 1e-7).abs() < 1e-13);
+        for x in [-f32::MAX, f32::MAX] {
+            let rate = crate::model::poisson_rate(x);
+            let loss = deviance(16_777_216., rate);
+            assert!(rate > 0. && loss.is_finite() && loss > 0.);
+        }
     }
 
     #[test]

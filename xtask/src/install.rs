@@ -77,6 +77,15 @@ fn verify_bike(dir: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn bike_archive() -> Result<zip::ZipArchive<File>> {
+    let file = archive(
+        "https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip",
+        "BIKE_ARCHIVE",
+        "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401",
+    )?;
+    Ok(zip::ZipArchive::new(file)?)
+}
+
 pub fn bike(dir: &Path) -> Result<()> {
     if dir.try_exists()? {
         verify_bike(dir)
@@ -85,12 +94,7 @@ pub fn bike(dir: &Path) -> Result<()> {
         let parent = dir.parent().context("expected a destination directory")?;
         fs::create_dir_all(parent)?;
         let temp = tempfile::tempdir_in(parent)?;
-        let file = archive(
-            "https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip",
-            "BIKE_ARCHIVE",
-            "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401",
-        )?;
-        let mut zip = zip::ZipArchive::new(file)?;
+        let mut zip = bike_archive()?;
         let source = temp.path().join("hour.csv");
         io::copy(
             &mut zip.by_name("hour.csv")?,

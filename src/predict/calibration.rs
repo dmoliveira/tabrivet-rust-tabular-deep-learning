@@ -254,7 +254,12 @@ impl Calibrated<'_> {
         let threshold = self.cutoff.threshold();
         match point {
             Prediction::Regression { prediction } => {
-                let (lower, upper) = (prediction - threshold, prediction + threshold);
+                let lower = if self.cutoff.parameters.task == Task::Poisson {
+                    (prediction - threshold).max(0.)
+                } else {
+                    prediction - threshold
+                };
+                let upper = prediction + threshold;
                 ensure!(
                     lower.is_finite() && upper.is_finite(),
                     "non-finite prediction interval"

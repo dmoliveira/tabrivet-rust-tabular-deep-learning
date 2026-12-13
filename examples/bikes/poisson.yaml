@@ -1,0 +1,9 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: poisson
+  target: cnt
+  features: [temp, atemp, hum, windspeed]
+  categorical: [season, yr, mnth, holiday, weekday, workingday, weathersit]
+model: {width: 32, blocks: 1}
+training: {epochs: 60, batch_size: 32, shuffle_batches: 18, patience: 10, seed: 42}

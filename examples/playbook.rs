@@ -30,6 +30,7 @@ fn main() -> Result<()> {
         "wine/classifier.yaml",
         "mpg/regression.yaml",
         "mpg/quantile.yaml",
+        "bikes/poisson.yaml",
         "abalone/regression.yaml",
         "banknote/classifier.yaml",
         "cars/classifier.yaml",

@@ -110,6 +110,9 @@ width,length,height,price
   with `init`. See [query rules](ranking.md#prepare-your-own-groups).
 - `task: quantile` requires `quantile` strictly between 0 and 1, such as
   `0.9`. Use `--task quantile --quantile 0.9` with `init`.
+- `task: poisson` accepts counts from 0 to 16,777,216, the range where
+  every nonnegative integer fits exactly in float32. Use the same time
+  window or exposure for each row. See [daily rentals](recipes.md#predict-a-count).
 - `task: multiclass` requires `classes`. For example, `classes: 4`
   accepts 0, 1, 2 and 3. Use `--task multiclass --classes 4` with `init`.
 

@@ -19,6 +19,8 @@ pub(crate) const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
 pub enum Task {
     /// A finite continuous value in the input table's units.
     Regression,
+    /// Expected event count with a log link and Poisson loss.
+    Poisson,
     /// A conditional quantile of a continuous target, trained with pinball loss.
     Quantile,
     /// Class zero or one, represented by one output logit.

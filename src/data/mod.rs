@@ -264,7 +264,10 @@ pub(crate) fn inspect_with(
             .zip(&schema.features)
             .map(|(s, n)| s.finish(n))
             .collect::<Result<Vec<_>>>()?;
-        let target = if matches!(schema.task, Task::Regression | Task::Quantile) {
+        let target = if matches!(
+            schema.task,
+            Task::Regression | Task::Quantile | Task::Poisson
+        ) {
             target.finish(&schema.target)?
         } else {
             Scale { mean: 0., std: 1. }

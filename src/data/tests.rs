@@ -64,6 +64,19 @@ fn rejects_invalid_rows_and_oversized_records() -> Result<()> {
 }
 
 #[test]
+fn counts_must_be_nonnegative_integers_before_float32_conversion() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,y\n2,0\n3,16777216\n");
+    c.schema.task = Task::Poisson;
+    assert_eq!(inspect(&c)?.profile.target.mean, 8_388_608.);
+    for value in ["-1", "0.1", "2.000000001", "16777217", "NaN", "inf", ""] {
+        fs::write(&c.data.validation, format!("x,y\n0,{value}\n"))?;
+        assert!(inspect(&c).is_err(), "{value}");
+    }
+    Ok(())
+}
+
+#[test]
 fn field_across_buffers_keeps_offsets() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let rows = format!(

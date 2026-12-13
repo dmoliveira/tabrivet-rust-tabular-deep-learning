@@ -79,7 +79,7 @@ impl Init {
             })
         };
         let task = field(
-            "Task (regression, quantile, binary, multiclass, ranking)",
+            "Task (regression, poisson, quantile, binary, multiclass, ranking)",
             self.task.to_possible_value().unwrap().get_name(),
         )?;
         let task = Task::from_str(&task, true).map_err(anyhow::Error::msg)?;
