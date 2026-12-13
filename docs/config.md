@@ -17,9 +17,25 @@ tabrivet init price.yaml --task regression --train train.csv \
 tabrivet check price.yaml
 ```
 
-Both commands create ordinary files for review. Paths are relative to the
-config file. The `check` command reads data. The `init` command can run before
-the CSV files exist. Existing configs are protected from overwrite.
+Paths are relative to the config file. `init` protects existing files.
+In the guided form enter `-` for no numeric columns. Leave the categorical
+prompt blank for a numeric table. You can write a template before getting data.
+
+### Suggest inputs from CSV
+
+```sh
+tabrivet init books.yaml --infer --task ranking --group visit \
+  --target relevance --exclude title --min-frequency 2 \
+  --train examples/shelf/train.csv --validation examples/shelf/validation.csv
+tabrivet check books.yaml
+```
+
+`--infer` scans only the training file. It skips the target, query ID and
+`--exclude` columns. Here it finds three categories: `reader`, `topic` and
+`format`. A column of finite numbers and blanks becomes numeric. Use
+`--categorical origin` to force a numeric code to stay categorical.
+Review the suggested list for IDs and other labels. For example, exclude
+`virginica` when predicting `species` on Iris. `check` reads both splits.
 
 ## A minimal experiment
 
@@ -82,7 +98,7 @@ width,length,height,price
 
 - Put text or code columns in `categorical`. Omit `features` for an all-text
   table. The two lists, group and target must be disjoint. Use
-  `--categorical reader,topic,format --features ''` with `init`.
+  `--categorical reader,topic,format` with `init`.
 - Values are trimmed and case-sensitive. Empty, `NA` and `null` are missing.
   Only training rows create levels. With `min_frequency: 2`, singletons
   share the rare channel. The default is 1. Missing has its own channel;

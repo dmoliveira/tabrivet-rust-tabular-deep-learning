@@ -12,6 +12,7 @@ pub(crate) use epoch::Epoch;
 use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, Task, Training};
 use anyhow::{Context, Result, ensure};
 pub use categories::Vocabulary;
+pub use csv::infer_features;
 use csv::{Record, Rows};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -154,14 +155,29 @@ pub struct Inspection {
 
 /// Check every row, keeping memory independent of the number of records.
 pub fn inspect(config: &Config) -> Result<Inspection> {
-    inspect_with(config, |_, _| Ok(()))
+    inspect_with(config, None, |_, _| Ok(()))
+}
+
+/// Validate a fine-tuning split against the saved preprocessing. This checks
+/// compatibility before scanning and never fits a replacement vocabulary.
+pub fn inspect_from(config: &Config, profile: &Profile) -> Result<Inspection> {
+    inspect_with(config, Some(profile), |_, _| Ok(()))
 }
 
 pub(crate) fn inspect_with(
     config: &Config,
+    frozen: Option<&Profile>,
     mut progress: impl FnMut(&str, u64) -> Result<()>,
 ) -> Result<Inspection> {
     config.validate()?;
+    if let Some(profile) = frozen {
+        ensure!(
+            profile.schema == config.schema && profile.model == config.model,
+            "warm-start schema or model differs"
+        );
+        profile.validate()?;
+        profile.validate_training(config.training)?;
+    }
     progress("training", 0)?;
     let schema = &config.schema;
     let mut stats = vec![Moments::default(); schema.features.len()];
@@ -203,14 +219,29 @@ pub(crate) fn inspect_with(
             );
             relevance |= 1 << row.label as u32;
         }
-        for (moment, &x) in stats.iter_mut().zip(row.values) {
-            moment.add(x);
+        if let Some(profile) = frozen {
+            ensure!(
+                profile
+                    .columns
+                    .iter()
+                    .zip(row.values)
+                    .all(|(s, &x)| x.is_nan() || s.normalize(x).is_finite()),
+                "feature overflow with warm-start normalization"
+            );
+            ensure!(
+                profile.target.normalize(row.label).is_finite(),
+                "target overflow with warm-start normalization"
+            );
+        } else {
+            for (moment, &x) in stats.iter_mut().zip(row.values) {
+                moment.add(x);
+            }
+            counts.observe(row.categories())?;
+            if schema.task.is_classification() {
+                seen[row.label as usize] = true;
+            }
+            target.add(row.label);
         }
-        counts.observe(row.categories())?;
-        if schema.task.is_classification() {
-            seen[row.label as usize] = true;
-        }
-        target.add(row.label);
         if rows.count.is_multiple_of(65536) {
             progress("training", rows.count)?;
         }
@@ -221,29 +252,34 @@ pub(crate) fn inspect_with(
         "each training group needs at least two relevance levels"
     );
     ensure!(
-        !schema.task.is_classification() || seen.iter().all(|x| *x),
+        frozen.is_some() || !schema.task.is_classification() || seen.iter().all(|x| *x),
         "every declared class must occur in training"
     );
     let train = rows.dataset()?;
-    let columns = stats
-        .into_iter()
-        .zip(&schema.features)
-        .map(|(s, n)| s.finish(n))
-        .collect::<Result<Vec<_>>>()?;
-    let target = if matches!(schema.task, Task::Regression | Task::Quantile) {
-        target.finish(&schema.target)?
+    let profile = if let Some(profile) = frozen {
+        profile.clone()
     } else {
-        Scale { mean: 0., std: 1. }
+        let columns = stats
+            .into_iter()
+            .zip(&schema.features)
+            .map(|(s, n)| s.finish(n))
+            .collect::<Result<Vec<_>>>()?;
+        let target = if matches!(schema.task, Task::Regression | Task::Quantile) {
+            target.finish(&schema.target)?
+        } else {
+            Scale { mean: 0., std: 1. }
+        };
+        let profile = Profile {
+            schema: schema.clone(),
+            model: config.model,
+            columns,
+            target,
+            vocabularies: counts.finish(schema.min_frequency.unwrap_or(1)),
+        };
+        profile.validate()?;
+        profile.validate_training(config.training)?;
+        profile
     };
-    let profile = Profile {
-        schema: schema.clone(),
-        model: config.model,
-        columns,
-        target,
-        vocabularies: counts.finish(schema.min_frequency.unwrap_or(1)),
-    };
-    profile.validate()?;
-    profile.validate_training(config.training)?;
     progress("validation", 0)?;
     while (schema.group.is_none() || validation_available)
         && validation_rows.next().context("validation CSV")?.is_some()

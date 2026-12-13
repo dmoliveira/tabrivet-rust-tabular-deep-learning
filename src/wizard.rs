@@ -6,7 +6,7 @@ use std::{
     io::{self, BufRead, Write},
     path::PathBuf,
 };
-use tabrivet::config::{Config, Data, FORMAT, Schema, Task};
+use tabrivet::{Config, Schema, Task, data};
 
 #[derive(Args)]
 pub struct Init {
@@ -25,20 +25,37 @@ pub struct Init {
     #[arg(long, default_value = "target")]
     target: String,
     /// Comma-separated numeric input column names.
-    #[arg(long, default_value = "feature_a,feature_b")]
-    features: String,
+    #[arg(long, conflicts_with = "infer")]
+    features: Option<String>,
+    /// Infer input types from the training CSV. Review the suggested features.
+    #[arg(long)]
+    infer: bool,
+    /// Comma-separated IDs, alternative targets or other columns to omit.
+    #[arg(long, requires = "infer", value_delimiter = ',')]
+    exclude: Vec<String>,
     /// Number of classes for a multiclass task.
     #[arg(long)]
     classes: Option<usize>,
-    /// Comma-separated text features. Use --features '' for text-only data.
-    #[arg(long, value_delimiter = ',')]
-    categorical: Vec<String>,
+    /// Comma-separated text or code features. Overrides numeric inference.
+    #[arg(long, default_value = "")]
+    categorical: String,
+    /// Pool categories below this observation count into one rare level.
+    #[arg(long)]
+    min_frequency: Option<u32>,
     /// Query column for ranking.
     #[arg(long)]
     group: Option<String>,
     /// Probability for a quantile model.
     #[arg(long)]
     quantile: Option<f64>,
+}
+
+fn columns(value: &str) -> Vec<String> {
+    if value.trim().is_empty() || value == "-" {
+        vec![]
+    } else {
+        value.split(',').map(|s| s.trim().to_owned()).collect()
+    }
 }
 
 impl Init {
@@ -66,15 +83,26 @@ impl Init {
             self.task.to_possible_value().unwrap().get_name(),
         )?;
         let task = Task::from_str(&task, true).map_err(anyhow::Error::msg)?;
-        let train = field("Training CSV", &self.train)?.into();
-        let validation = field("Validation CSV", &self.validation)?.into();
+        let train = field("Training CSV", &self.train)?;
+        let validation = field("Validation CSV", &self.validation)?;
         let target = field("Target column", &self.target)?;
-        let names = field("Numeric feature names, comma separated", &self.features)?;
-        let features = if names.is_empty() {
+        let features = if self.infer {
             vec![]
         } else {
-            names.split(',').map(|s| s.trim().to_owned()).collect()
+            let default = if self.categorical.is_empty() {
+                "feature_a,feature_b"
+            } else {
+                ""
+            };
+            columns(&field(
+                "Numeric columns, comma separated (- for none)",
+                self.features.as_deref().unwrap_or(default),
+            )?)
         };
+        let categorical = columns(&field(
+            "Categorical columns, comma separated (- for none)",
+            &self.categorical,
+        )?);
         let classes = if task == Task::Multiclass {
             let n = self.classes.unwrap_or(3);
             Some(field("Number of classes", &n.to_string())?.parse()?)
@@ -94,24 +122,25 @@ impl Init {
         } else {
             self.quantile
         };
-        let config = Config {
-            version: FORMAT,
-            data: Data { train, validation },
-            schema: Schema {
-                classes,
-                group,
-                quantile,
-                categorical: self
-                    .categorical
-                    .into_iter()
-                    .map(|v| v.trim().to_owned())
-                    .collect(),
-                ..Schema::new(task, target, features)
-            },
-            model: Default::default(),
-            training: Default::default(),
+        let mut schema = Schema {
+            classes,
+            group,
+            quantile,
+            categorical,
+            min_frequency: self.min_frequency,
+            ..Schema::new(task, target, features)
         };
+        if self.infer {
+            let base = self
+                .path
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."));
+            let exclude: Vec<_> = self.exclude.iter().map(|s| s.trim().to_owned()).collect();
+            data::infer_features(&base.join(&train), &mut schema, &exclude)?;
+            eprintln!("Review inputs for IDs and other labels before training.");
+        }
+        let config = Config::new(schema, train, validation);
         config.write_new(&self.path)?;
-        Ok(json!({"config":self.path,"task":task}))
+        Ok(json!({"config":self.path,"task":task,"schema":config.schema}))
     }
 }

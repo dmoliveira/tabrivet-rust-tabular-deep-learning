@@ -4,7 +4,7 @@ use crate::config::Task;
 use anyhow::{Context, Result, bail, ensure};
 use csv_core::{ReadRecordResult, Reader};
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
@@ -122,6 +122,110 @@ impl Record<'_> {
     }
 }
 
+impl Decoder {
+    fn open(path: &Path, hash: bool) -> Result<(Self, HashMap<String, usize>)> {
+        let file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
+        ensure!(file.metadata()?.is_file(), "expected a regular CSV file");
+        let mut decoder = Decoder {
+            reader: Reader::new(),
+            file: BufReader::with_capacity(
+                128 * 1024,
+                Source {
+                    file,
+                    digest: hash.then(Sha256::new),
+                },
+            ),
+            data: vec![0; RECORD_LIMIT],
+            ends: vec![0; COLUMN_LIMIT],
+            offset: 0,
+        };
+        let width = decoder.read()?.context("CSV has no header")?;
+        let mut indices = HashMap::new();
+        for i in 0..width {
+            let name = decoder.field(i);
+            ensure!(
+                !name.is_empty() && !name.contains(char::is_control),
+                "invalid CSV header at column {}",
+                i + 1
+            );
+            ensure!(
+                indices.insert(name.to_owned(), i).is_none(),
+                "duplicate CSV column at position {}",
+                i + 1
+            );
+        }
+        Ok((decoder, indices))
+    }
+}
+
+/// Suggest numeric and categorical inputs from the training CSV alone.
+/// The target, group and explicitly excluded columns are never inputs.
+/// Pre-filled categorical names force typed codes (such as ZIP codes) to
+/// remain categorical. Review the resulting features for indirect leakage.
+pub fn infer_features(path: &Path, schema: &mut Schema, exclude: &[String]) -> Result<()> {
+    ensure!(
+        schema.features.is_empty(),
+        "inference requires an empty numeric feature list"
+    );
+    let (mut decoder, indices) = Decoder::open(path, false)?;
+    let width = indices.len();
+    let mut reserved = HashSet::new();
+    for name in std::iter::once(&schema.target)
+        .chain(&schema.group)
+        .chain(exclude)
+        .chain(&schema.categorical)
+    {
+        ensure!(indices.contains_key(name), "missing CSV column {name}");
+        ensure!(
+            reserved.insert(name),
+            "duplicate input or excluded column: {name}"
+        );
+    }
+    let mut candidates: Vec<_> = indices
+        .iter()
+        .filter(|(name, _)| !reserved.contains(*name))
+        .map(|(name, &index)| (index, name, false, false))
+        .collect();
+    candidates.sort_unstable_by_key(|c| c.0);
+    let mut row = 0u64;
+    while let Some(fields) = decoder.read()? {
+        row += 1;
+        ensure!(
+            width == fields,
+            "data row {row}: expected {width} columns, got {fields}"
+        );
+        for (index, name, observed, text) in &mut candidates {
+            let value = decoder.field(*index);
+            if !*text && !missing(value) {
+                *observed = true;
+                match value.parse::<f32>() {
+                    Ok(x) => ensure!(
+                        x.is_finite(),
+                        "data row {row}: expected a finite number in {name}"
+                    ),
+                    Err(_) => *text = true,
+                }
+            }
+        }
+    }
+    ensure!(row > 0, "empty training data");
+    let mut proposed = schema.clone();
+    for (_, name, observed, text) in candidates {
+        ensure!(
+            observed,
+            "training column {name} has no observed values; exclude it or specify its type"
+        );
+        if text {
+            proposed.categorical.push(name.clone());
+        } else {
+            proposed.features.push(name.clone());
+        }
+    }
+    proposed.validate()?;
+    *schema = proposed;
+    Ok(())
+}
+
 impl<'a> Rows<'a> {
     #[cfg(any(feature = "train", test))]
     pub(super) fn open(path: &Path, schema: &'a Schema, labeled: bool) -> Result<Self> {
@@ -153,36 +257,8 @@ impl<'a> Rows<'a> {
         hash: bool,
         keys: Option<Keys<'_>>,
     ) -> Result<Self> {
-        let file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
-        ensure!(file.metadata()?.is_file(), "expected a regular CSV file");
-        let mut decoder = Decoder {
-            reader: Reader::new(),
-            file: BufReader::with_capacity(
-                128 * 1024,
-                Source {
-                    file,
-                    digest: hash.then(Sha256::new),
-                },
-            ),
-            data: vec![0; RECORD_LIMIT],
-            ends: vec![0; COLUMN_LIMIT],
-            offset: 0,
-        };
-        let width = decoder.read()?.context("CSV has no header")?;
-        let mut indices = HashMap::new();
-        for i in 0..width {
-            let name = decoder.field(i);
-            ensure!(
-                !name.is_empty() && !name.contains(char::is_control),
-                "invalid CSV header at column {}",
-                i + 1
-            );
-            ensure!(
-                indices.insert(name, i).is_none(),
-                "duplicate CSV column at position {}",
-                i + 1
-            );
-        }
+        let (decoder, indices) = Decoder::open(path, hash)?;
+        let width = indices.len();
         let lookup = |s: &str| {
             indices
                 .get(s)

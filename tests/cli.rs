@@ -349,6 +349,25 @@ fn fine_tuning_reuses_fitted_transforms_and_starts_a_new_history() -> Result<()>
     assert_eq!(warm["progress"]["inputs"], fresh["inputs"]);
     assert_eq!(warm["progress"]["updates"], 1);
     assert_eq!(warm["progress"]["completed_epochs"], 1);
+    // A fine-tuning window can have a completely missing column. Only a
+    // fresh fit would need to estimate a replacement mean from these rows.
+    fs::write(p.join("tables/train.csv"), "x,x2,y\n50,,149\n55,,166\n")?;
+    reject(p, &["check", "tables/reg.toml"], "no observed values")?;
+    let checked = run(p, &["check", "tables/reg.toml", "--from", model])?;
+    assert_eq!(checked["profile"], original["profile"]);
+    run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "window",
+            "--from",
+            model,
+        ],
+    )?;
+    let window = run(p, &["inspect", "window/latest.safetensors"])?;
+    assert_eq!(window["progress"]["inputs"], checked["inputs"]);
     // A shape mismatch should be reported before scanning training data.
     fs::write(p.join("tables/train.csv"), "invalid\n")?;
     fs::write(
@@ -577,17 +596,71 @@ fn guided_init_produces_an_editable_and_checked_template() -> Result<()> {
         .stdin
         .take()
         .unwrap()
-        .write_all(b"regression\ntables/train.csv\ntables/val.csv\ny\nx, x2\n")?;
+        .write_all(b"regression\ntables/train.csv\ntables/val.csv\ny\nx\nx2\n")?;
     let o = child.wait_with_output()?;
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     let check = run(p, &["check", "custom.toml"])?;
     assert_eq!(check["inputs"]["train"]["rows"], 40);
+    assert_eq!(check["profile"]["schema"]["categorical"][0], "x2");
     reject(p, &["init", "custom.toml"], "exists")?;
     run(
         p,
         &["init", "new.toml", "--task", "multiclass", "--classes", "5"],
     )?;
     assert!(fs::read_to_string(p.join("new.toml"))?.contains("classes = 5"));
+    Ok(())
+}
+
+#[test]
+fn infer_inputs_uses_only_the_training_file_and_keeps_codes_as_categories() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fs::create_dir(p.join("tables"))?;
+    let rows = "q,other_target,x,code,city,grade\n01,0,,01,NA,0\n01,1,8.3,02,Lima,2\n";
+    fs::write(p.join("tables/train.csv"), rows)?;
+    let inferred = run(
+        p,
+        &[
+            "init",
+            "tables/inputs.yaml",
+            "--infer",
+            "--task",
+            "ranking",
+            "--group",
+            "q",
+            "--target",
+            "grade",
+            "--exclude",
+            "other_target",
+            "--categorical",
+            "code",
+            "--min-frequency",
+            "2",
+        ],
+    )?;
+    let schema = &inferred["schema"];
+    assert_eq!(schema["features"], serde_json::json!(["x"]));
+    assert_eq!(schema["categorical"], serde_json::json!(["code", "city"]));
+    fs::write(
+        p.join("tables/validation.csv"),
+        "q,x,code,city,grade\n02,2,02,Oslo,1\n",
+    )?;
+    let checked = run(p, &["check", "tables/inputs.yaml"])?;
+    assert_eq!(&checked["profile"]["schema"], schema);
+    reject(
+        p,
+        &[
+            "init",
+            "tables/bad.yaml",
+            "--infer",
+            "--target",
+            "grade",
+            "--exclude",
+            "missing",
+        ],
+        "missing CSV column",
+    )?;
+    assert!(!p.join("tables/bad.yaml").exists());
     Ok(())
 }
 

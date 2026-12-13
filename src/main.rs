@@ -99,7 +99,12 @@ enum Command {
         device: Backend,
     },
     /// Validate the YAML or TOML config and both CSV files without training.
-    Check { config: PathBuf },
+    Check {
+        config: PathBuf,
+        /// Validate a fine-tuning split using this model's original preprocessing.
+        #[arg(long)]
+        from: Option<PathBuf>,
+    },
     /// Start a new run with a YAML or TOML config.
     #[cfg(feature = "train")]
     Train {
@@ -196,7 +201,15 @@ fn main() -> Result<()> {
         Command::Init(options) => options.write()?,
         #[cfg(feature = "train")]
         Command::Doctor { device } => device::doctor(device)?,
-        Command::Check { config } => serde_json::to_value(data::inspect(&Config::load(&config)?)?)?,
+        Command::Check { config, from } => {
+            let config = Config::load(&config)?;
+            let inspection = if let Some(path) = from {
+                data::inspect_from(&config, &artifact::inspect(&path)?.header.profile)?
+            } else {
+                data::inspect(&config)?
+            };
+            serde_json::to_value(inspection)?
+        }
         #[cfg(feature = "train")]
         Command::Train {
             config,

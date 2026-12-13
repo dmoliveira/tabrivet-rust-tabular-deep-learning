@@ -412,16 +412,10 @@ pub fn train(
         .map(artifact::load)
         .transpose()?
         .map(|bundle| (bundle.header.profile, bundle.weights));
-    if let Some((profile, _)) = &initial {
-        ensure!(
-            profile.schema == config.schema && profile.model == config.model,
-            "warm-start schema or model differs"
-        );
-        profile.validate_training(config.training)?;
-    }
     #[cfg(feature = "torch")]
     tch::set_num_threads(config.training.threads as i32);
-    let scan = data::inspect_with(config, |split, rows| {
+    let frozen = initial.as_ref().map(|(profile, _)| profile);
+    let scan = data::inspect_with(config, frozen, |split, rows| {
         opts.check_interrupt()?;
         if opts.verbose && rows.is_multiple_of(8388608) {
             eprintln!("checking {split} data  {rows} rows");
@@ -435,15 +429,15 @@ pub fn train(
             scan.inputs.train.rows, scan.inputs.validation.rows
         );
     }
-    let (profile, net) = if let Some((profile, weights)) = initial {
+    let profile = scan.profile;
+    let net = if let Some((_, weights)) = initial {
         #[cfg(feature = "torch")]
         let net = Trainer::load(weights, backend, true)?;
         #[cfg(not(feature = "torch"))]
         let net = Trainer::load(weights, backend)?;
-        (profile, net)
+        net
     } else {
-        let net = Trainer::new(&scan.profile, config.training.seed, backend)?;
-        (scan.profile, net)
+        Trainer::new(&profile, config.training.seed, backend)?
     };
     let opt = AdamW::new(&net)?;
     let p = Progress {

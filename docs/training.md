@@ -10,7 +10,11 @@
 | Adapt to new examples | `tabrivet train new.toml --from runs/a/best.safetensors --run runs/b` | Weights and preprocessing, new optimizer and counters |
 
 The warm-start configuration needs the same model shape and schema, including
-category settings, group and quantile. It reuses the original vocabulary.
+category settings, group and quantile. Run
+`tabrivet check new.toml --from runs/a/best.safetensors` before adapting.
+This checks the new splits with the original scales, categories and class
+IDs. An entire numeric column can be missing in the new window and some
+classes can be absent. New category names follow the unseen-value rule.
 Choose a lower learning rate if the model
 already fits well. If the distribution changes substantially, compare a fresh
 fit with a warm start on the new validation window.
