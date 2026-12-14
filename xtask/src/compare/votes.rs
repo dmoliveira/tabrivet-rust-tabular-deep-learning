@@ -47,7 +47,7 @@ pub(super) struct Summary {
     pub hits: [u64; 2],
     pub ndcg: [f64; 2],
     pub mrr: [f64; 2],
-    both: u64,
+    pub both: u64,
 }
 
 // Rank zero is a miss, even at the widest cutoff. Keep the joint counts:

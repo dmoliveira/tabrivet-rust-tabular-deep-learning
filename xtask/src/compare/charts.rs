@@ -12,6 +12,7 @@ mod confidence;
 mod hybrid;
 mod index;
 mod lessons;
+mod links;
 mod related;
 mod requests;
 mod rerank;
@@ -352,6 +353,11 @@ struct Shortlist {
     ndcg: f64,
 }
 
+pub(super) fn check_peer_rule(report: &Value, visitors: u64) -> Result<()> {
+    web::check_method("peer_vote", report, visitors)?;
+    Ok(())
+}
+
 pub(crate) fn published(write: bool) -> Result<()> {
     let data = Path::new("benchmarks/results");
     let manifest: Value =
@@ -382,6 +388,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(shuffles::figures(data, write)?);
     figures.extend(web::figures(data, write)?);
     figures.extend(votes::figures(data, write)?);
+    figures.extend(links::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);
     figures.extend(timings::figures(data)?);
     figures.extend(candidates::figures(data, write)?);

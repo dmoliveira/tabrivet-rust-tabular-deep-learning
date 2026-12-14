@@ -109,6 +109,10 @@ Probiere `cargo playbook --peer-votes` aus. Jede Person im Referenzdatensatz
 Mit diesem Merkmal anstelle der mittleren Konfidenz stieg der NDCG@10 ↑
 auf den Validierungsdaten von Microsoft Web von 0,54914 auf 0,56576 (Seed 42).
 
+Teste die Regel allein mit `cargo xtask peer-links --archive`.
+Mit [zehn Links pro Bereich](peer-votes.md#how-many-links-do-you-need)
+braucht der Graph 15 % des ursprünglichen Speicherplatzes und findet 2.622 statt 2.625 ausgeblendete Besuche.
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

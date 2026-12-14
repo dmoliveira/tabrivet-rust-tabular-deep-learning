@@ -106,6 +106,8 @@ En la [validación de Microsoft Web](msweb.md#when-a-shuffle-helps), al permutar
 
 Como siguiente experimento, `cargo playbook --peer-votes` permite que cada visitante de referencia reparta un voto entre las otras áreas que vio. Al sustituir la confianza media por este método, NDCG@10 ↑ pasó de 0,54914 a 0,56576 en la [validación de Microsoft Web](msweb.md#when-a-shuffle-helps) (seed 42). [Receta de votos entre pares](peer-votes.md).
 
+Prueba solo la regla con `cargo xtask peer-links --archive`. Con [diez enlaces por área](peer-votes.md#how-many-links-do-you-need), el grafo ocupa el 15 % del espacio original y recupera 2622 visitas ocultas en lugar de 2625.
+
 ## 5. Comprueba un intervalo de predicción
 
 El modelo estima el número de anillos de una concha de abulón. Usa

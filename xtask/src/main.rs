@@ -129,6 +129,8 @@ enum Action {
     Shuffles(compare::shuffles::Args),
     /// Compare peer votes with the original Web ranker and retail cosine retrieval.
     Votes(compare::votes::Args),
+    /// Compare seven peer-graph sizes on the same Web validation visitors.
+    PeerLinks(compare::links::Args),
     /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
     Rerank {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
@@ -387,6 +389,7 @@ fn main() -> Result<()> {
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Shuffles(args) => compare::shuffles::run(args),
         Action::Votes(args) => compare::votes::run(args),
+        Action::PeerLinks(args) => compare::links::run(args),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

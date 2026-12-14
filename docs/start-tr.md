@@ -105,6 +105,8 @@ değil. [İlişkili girdileri birlikte karıştırma](embeddings.md#shuffle-rela
 
 Sonraki deneme olarak `cargo playbook --peer-votes` komutuyla her referans ziyaretçisinin gördüğü diğer alanlara bir oy dağıtmasını sağlayabilirsin. Ortalama güvenin yerine bu yöntem kullanıldığında [Microsoft Web doğrulamasında](msweb.md#when-a-shuffle-helps) NDCG@10 ↑, seed 42 ile 0,54914'ten 0,56576'ya yükseldi. [Eş oyları tarifi](peer-votes.md).
 
+Yalnızca oy kuralını denemek için `cargo xtask peer-links --archive` komutunu çalıştır. [Alan başına on bağlantı](peer-votes.md#how-many-links-do-you-need) tutulduğunda grafın kapladığı alan ilk boyutunun %15’ine indi ve 2.625 yerine 2.622 gizli ziyaret bulundu.
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

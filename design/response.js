@@ -1039,6 +1039,79 @@
       webPairs(pairs, data);
     }
   }
+  function outcomeCards(plot, labels) {
+    const group = element("div", undefined, "tr-outcomes");
+    plot.append(group);
+    return labels.map(label => {
+      const box = element("div"), value = element("strong");
+      box.append(value, element("span", label));
+      group.append(box);
+      return value;
+    });
+  }
+  // The graph limit applies per source area. Slots truncate the final list
+  // after summing over visible areas and removing those the visitor saw.
+  function peerLinks(root, { slots, rows }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const limit = choose("Links per area", rows.map(r => [r.neighbors, r.neighbors === 293 ? "293 · all" : r.neighbors]));
+    const cutoff = choose("List slots", slots.map(k => [k, k]));
+    const metric = choose("Compare", [["hits", "Hits"], ["ndcg", "NDCG"], ["areas", "Areas shown"], ["short", "Short lists"]]);
+    limit.value = cutoff.value = "10";
+    const full = rows.at(-1);
+    const heading = (text, direction) => {
+      const line = element("div", undefined, "tr-plot-heading");
+      line.append(element("strong", text), element("span", direction));
+      plot.append(line);
+      return line;
+    };
+    const quality = heading("", "");
+    const base = bar(plot, "original", "All links"), chosen = bar(plot, "match", "Selected");
+    const cards = outcomeCards(plot, ["Lost hits", "Gained hits", "Areas shown", "Short lists"]);
+    const summary = element("p");
+    plot.append(summary);
+    heading("Graph size", "↓ Less storage");
+    const before = bar(plot, "original", "All links"), after = bar(plot, "match", "Selected");
+    const memory = element("p");
+    plot.append(memory);
+    heading("Visitor d10003", "Hidden area: 3");
+    const list = element("ol", undefined, "tr-places");
+    const answer = element("p", undefined, "tr-meaning");
+    plot.append(list, answer);
+    function draw() {
+      const row = rows.find(r => r.neighbors === +limit.value);
+      const k = +cutoff.value, j = cutoff.selectedIndex, name = metric.value;
+      const a = full.at[j], b = row.at[j];
+      const [max, direction] = {
+        hits: [3398, "↑ Higher is better"], ndcg: [1, "↑ Earlier hits earn more"],
+        areas: [294, "Distinct areas out of 294"], short: [3398, "↓ Fewer is better"],
+      }[name];
+      quality.firstChild.textContent = `${metric.selectedOptions[0].text}@${k}`;
+      quality.lastChild.textContent = direction;
+      const value = x => number(x, name === "ndcg" ? 5 : 0);
+      base(a[name] / max, value(a[name]));
+      chosen(b[name] / max, value(b[name]));
+      [b.lost, b.gained, b.areas, b.short].forEach((v, i) => { cards[i].textContent = number(v); });
+      summary.textContent = `${number(b.hits)} of 3,398 hidden visits found. Net change from all links: ${b.hits > a.hits ? "+" : ""}${number(b.hits - a.hits)}.`;
+      before(1, `${number(full.bytes)} B`);
+      after(row.bytes / full.bytes, `${number(row.bytes)} B`);
+      memory.textContent = `${number(row.edges)} links · ${number(100 * row.bytes / full.bytes, 1)}% of full graph storage. Whole process: ${number(row.wall_ms, 2)} ms · ${number(row.peak_mib, 2)} MiB peak RAM for ten slots.`;
+      const shown = row.example.suggestions.slice(0, k);
+      const pos = shown.findIndex(s => s.area === row.example.hidden);
+      list.replaceChildren(...Array.from({length: k}, (_, i) => {
+        const item = shown[i];
+        const place = element("li", item ? item.area : "—");
+        const label = item ? `area ${item.area}, ${item.title}` : "empty";
+        place.setAttribute("aria-label", `Rank ${i + 1}: ${label}${i === pos ? ", hit" : ""}`);
+        if (i === pos) place.className = "tr-found";
+        return place;
+      }));
+      const found = pos < 0 ? "Knowledge Base missed." : `Knowledge Base at rank ${pos + 1}.`;
+      answer.textContent = `First: ${shown[0].title} (${shown[0].area}). ${found} ${shown.length} of ${k} slots filled.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Rows are the old model's ranks; columns are the vote model's ranks.
   // Rank zero means the hidden area did not reach the first ten.
   function peerRanks(root, data) {
@@ -1054,19 +1127,12 @@
     plot.append(heading, people);
     const base = bar(plot, "original", "Base net");
     const vote = bar(plot, "match", "Vote net");
-    const outcome = element("div", undefined, "tr-outcomes");
-    const counts = ["Base only", "Votes only", "Both", "Neither"].map(label => {
-      const box = element("div");
-      const value = element("strong");
-      box.append(value, element("span", label));
-      outcome.append(box);
-      return value;
-    });
+    const counts = outcomeCards(plot, ["Base only", "Votes only", "Both", "Neither"]);
     const note = element("p");
     const gain = element("div", undefined, "tr-plot-heading");
     const metric = element("strong");
     gain.append(metric, element("span", "↑ Earlier hits earn more"));
-    plot.append(outcome, note, gain);
+    plot.append(note, gain);
     const oldScore = bar(plot, "original", "Base net");
     const newScore = bar(plot, "match", "Vote net");
     function draw() {
@@ -1115,6 +1181,7 @@
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
+    if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));

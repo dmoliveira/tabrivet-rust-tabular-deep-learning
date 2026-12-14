@@ -280,7 +280,8 @@ are directional: from the pot, the mug gets **0.50**. `budget` covers
 pairs and offsets for each CSR result. Construction also needs a sparse
 transpose, eight bytes per item and a row of touched items.
 
-Try [the same rule on two catalogs](peer-votes.md#does-it-work-for-shopping)
+Try [seven link limits](peer-votes.md#how-many-links-do-you-need),
+[the same rule on two catalogs](peer-votes.md#does-it-work-for-shopping)
 or [turn the votes into a RankNet feature](peer-votes.md#from-a-rule-to-a-neural-input).
 
 ### Is a pair more common than chance?

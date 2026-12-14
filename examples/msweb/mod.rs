@@ -1,4 +1,6 @@
 //! Unordered site-area visits: rank the one hidden area ahead of unobserved ones.
+mod visits;
+
 use anyhow::{Context, Result, ensure};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -8,12 +10,12 @@ use std::{
 use tabrivet::{
     Config, RankingReport, RecommendationReport,
     features::{Associations, Tfidf},
-    matrix::{CsrBuilder, CsrMatrix, DenseMatrix},
+    matrix::{CsrMatrix, DenseMatrix},
     ranking::{report_recommendations, sample_unseen},
 };
 
-const N: usize = 294;
-const BUDGET: usize = 4 << 20;
+use visits::{BUDGET, N, Visits};
+
 const FEATURES: [&str; 8] = [
     "log_visitors",
     "seen_count",
@@ -24,54 +26,6 @@ const FEATURES: [&str; 8] = [
     "log_lift",
     "log_shared",
 ];
-
-struct Visits {
-    keys: Vec<String>,
-    seen: CsrMatrix,
-    hidden: Vec<usize>,
-}
-
-impl Visits {
-    fn load(dir: &Path, split: &str, used: &mut HashSet<String>) -> Result<Self> {
-        let mut file = csv::Reader::from_path(dir.join(format!("{split}.csv")))?;
-        let mut keys = Vec::new();
-        let mut rows = CsrBuilder::new(N, BUDGET)?;
-        let mut hidden = Vec::new();
-        let expected = if split == "reference" { 2 } else { 3 };
-        ensure!(file.headers()?.len() == expected, "wrong visit table");
-        let mut row = csv::StringRecord::new();
-        while file.read_record(&mut row)? {
-            let key = row[0].to_owned();
-            ensure!(
-                used.insert(key.clone()) && keys.last().is_none_or(|prev| prev < &key),
-                "visitor repeated across splits or out of order: {key}"
-            );
-            let target = row.get(2).map(str::parse::<usize>).transpose()?;
-            if let Some(id) = target {
-                ensure!(id < N, "invalid target");
-                hidden.push(id);
-            }
-            // ANCHOR: append
-            ensure!(!row[1].trim().is_empty(), "missing visible history");
-            rows.try_push_row(row[1].split_ascii_whitespace().map(|s| {
-                let area = s.parse()?;
-                ensure!(Some(area) != target, "target in visible history");
-                Ok((area, 1.))
-            }))?;
-            // ANCHOR_END: append
-            keys.push(key);
-        }
-        Ok(Self {
-            keys,
-            seen: rows.finish()?,
-            hidden,
-        })
-    }
-
-    fn labels(&self) -> Result<CsrMatrix> {
-        CsrMatrix::from_sorted_rows(N, self.hidden.iter().map(|&col| [(col, 1.)]))
-    }
-}
 
 struct Reference {
     pairs: Associations,

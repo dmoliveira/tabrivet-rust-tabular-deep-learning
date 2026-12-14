@@ -76,6 +76,8 @@
 
 次は `cargo playbook --peer-votes` を試し、各参照訪問者が見た他の領域に 1 票を分配できるようにします。平均信頼度の代わりにこの方法を使うと、seed 42 で [Microsoft Web の検証](msweb.md#when-a-shuffle-helps)の NDCG@10 ↑ は 0.54914 から 0.56576 に上がりました。[ピア投票のレシピ](peer-votes.md)。
 
+`cargo xtask peer-links --archive` で投票ルールだけを試せます。[各領域のリンクを 10 本に絞る](peer-votes.md#how-many-links-do-you-need)と、グラフの保存容量は元の 15% になり、隠した訪問先を当てた件数は 2,625 件から 2,622 件になりました。
+
 ## 5. 予測区間を確認する
 
 アワビの殻の輪紋の数を予測します。`calibration.csv` で区間の幅を決め、`test.csv` で被覆率を測ります。どちらのファイルも学習やモデルの選択には使いません。

@@ -84,6 +84,72 @@ from `10` to `1` and rerun just the chart cell. `peer-votes.csv` saves
 all ten cutoffs, including how many visitors gained or lost a hit when
 switching networks. [See lesson time and peak RAM](notebooks.md#time-and-memory).
 
+## How many links do you need?
+
+Imagine a **24 KiB graph budget**. Keeping the ten strongest links
+per area fits: **22,792 bytes**, or 15% of the full graph. With ten
+recommendation slots the smaller graph recovered **2,622 of 3,398**
+hidden visits, just three fewer. But **29 visitors gained a hit and
+32 lost one**. This exercise uses the peer rule alone, before any
+network training.
+
+```sh
+cargo xtask peer-links --archive
+```
+
+Try **5 links** and **3 slots**, then **10 links**. Each source area
+keeps more destinations, but those extra votes can change the order
+of the final list. Watch area **3**, Knowledge Base, for a visitor who
+saw Support Desktop and Search. The boxes show area IDs in rank order;
+a dash means no positive score filled that slot.
+
+<div class="tr-response" data-peer-links hidden>
+<template><!--
+{{#include ../design/peer-links.json}}
+--></template>
+</div>
+
+For this visitor, Knowledge Base moves from **third to first**.
+Across everyone, hits@3 actually fall from **1,899 to 1,882**.
+At ten slots the picture changes: five links leave **3,200 lists
+short**, compared with just **four** at ten links. A missing target
+always counts as a miss.
+
+<details>
+<summary>Validation at ten slots · seven graph sizes, time and peak RAM</summary>
+
+{{#include ../design/peer-link-scores.md}}
+
+Gained and lost compare the same visitors with the full graph. Areas
+shown counts distinct destinations. With 100 links the rule found
+**one more** hidden visit than with all 293 possible links per area.
+
+<div class="tr-figures">
+<img src="assets/benchmark-peer-link-storage.svg" alt="Graph storage ↓ for 1, 5, 10, 20, 50, 100 and all links: 4.39, 12.57, 22.26, 39.65, 80.22, 121.50 and 148.40 KiB.">
+<img src="assets/benchmark-peer-link-search.svg" alt="Search time ↓ for 1, 5, 10, 20, 50, 100 and all links: 0.353, 0.773, 1.720, 2.563, 4.331, 7.220 and 12.746 ms.">
+</div>
+
+{{#include ../design/peer-link-times.md}}
+
+Each median covers 14 fresh Rust processes. **Search** retrieves up
+to ten suggestions per visitor. **Wall** also includes startup, file
+loading, graph construction, evaluation and output. The smaller graph
+saved storage and search time. **Whole-process peak RAM** stayed near
+6.45 MiB because the process also loads the visit tables and uses
+temporary buffers.
+
+</details>
+
+Build a new graph with any limit from 1 to 293. Look for `example` in
+the JSON and check the rule’s scores. `--ranks` adds the hidden area’s
+rank for each validation row, with `0` for a miss.
+
+```sh
+cargo run --locked --release --no-default-features --example peer_links -- --neighbors 10
+```
+
+[Reproduce the seven measurements and inspect the paired ranks](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#limiting-peer-links).
+
 ## Which inputs won?
 
 Replace `RUN` with the folder from the first command. The grid fits

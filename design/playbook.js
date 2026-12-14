@@ -138,6 +138,7 @@
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     msweb: "With ten slots, RankNet found 77.05% of hidden areas vs 74.81% for conditional visit rates. Compare the same 3,398 validation visitors in comparison.json.",
     peers: "Validation NDCG@10 rose from 0.54914 to 0.56576 with peer votes. Higher is better: the hidden area appeared earlier on average.",
+    links: "Ten links per area used 15% of full graph storage and found 2,622 hidden visits, three fewer than the full rule. Check who gained or lost a hit.",
     features: "128 products × 233 terms. Shopper 0’s strongest terms are alarm, bakelike and clock.",
     wine: "35 rows of 16 numbers, in the original CSV order.",
     letters: "Three pairs of class IDs and probabilities per row, out of 26 possible classes.",
@@ -245,6 +246,9 @@
     ["Votes", "Microsoft Web · Split one vote",
       "Let each reference visitor split a vote among the other areas they saw. Replace one RankNet input and compare who gets a match.",
       "peer-votes.html#who-gained-a-hit", "msweb", "peers", "playbook", "--peer-votes"],
+    ["Link limit", "Microsoft Web · How small can the graph be?",
+      "Compare seven graph sizes. Change the number of links per area and see how many recommendations still fit in ten slots.",
+      "peer-votes.html#how-many-links-do-you-need", "peer-links --archive", "links", "xtask"],
   ]);
   addGroup("Online Retail", [
     ["Retail", "Online Retail · Rank the next basket",

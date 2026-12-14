@@ -143,6 +143,10 @@ Try `cargo playbook --peer-votes`. Each reference visitor
 Replacing mean confidence with this input raised Microsoft Web
 validation NDCG@10 ↑ from **0.54914 to 0.56576** for seed 42.
 
+Try the rule alone with `cargo xtask peer-links --archive`.
+[Ten links per area](peer-votes.md#how-many-links-do-you-need) used 15% of
+the full graph’s storage and found 2,622 hidden visits instead of 2,625.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

@@ -266,6 +266,11 @@ rose from **0.5575 to 0.5710**.
 [Explore the 110 gains and 38 losses](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/peer-votes.html#who-gained-a-hit)
 or [compare time and peak RAM on a million candidates](benchmarks/README.md#peer-votes).
 
+Try `cargo xtask peer-links --archive` to compare the rule alone.
+[Ten links per area](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/peer-votes.html#how-many-links-do-you-need)
+kept 2,622 validation hits versus 2,625 at full size, using **15% of
+the graph storage**. Whole-process peak RAM stayed near 6.45 MiB.
+
 ## Use the library
 
 Add `tabrivet = { path = "../tabrivet" }` and `anyhow = "1"` under

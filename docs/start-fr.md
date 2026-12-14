@@ -114,6 +114,10 @@ En remplaçant la confiance moyenne par ce score, on fait passer le
 NDCG@10 ↑ de 0,54914 à 0,56576 sur le jeu de validation de Microsoft Web
 (graine 42).
 
+Pour tester la règle seule, lancez `cargo xtask peer-links --archive`.
+Avec [dix liens par rubrique](peer-votes.md#how-many-links-do-you-need),
+le graphe occupe 15 % de l’espace initial et retrouve 2 622 visites masquées au lieu de 2 625.
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez

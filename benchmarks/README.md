@@ -965,6 +965,54 @@ draws, shuffling votes lowered NDCG@10 by 0.51866 on average, cosine by
 measures the fitted network’s dependence on the feature. Retraining
 with a replacement is the comparison above.
 
+### Limiting peer links
+
+[Interactive walkthrough](../docs/peer-votes.md#how-many-links-do-you-need) ·
+[Raw timings and scores](results/native-peer-links.json) ·
+[Paired ranks](results/native-peer-links.csv) ·
+[Summary](../design/peer-link-times.md)
+
+```sh
+cargo xtask peer-links --archive --slots 3
+cargo xtask peer-links
+cargo run --locked --release --no-default-features --example peer_links -- --neighbors 10
+```
+
+The first command replays the archive. `--slots` accepts 1, 3, 5 or
+10 and changes the displayed quality metrics. The second runs seven
+inference-only configurations. The third tries a single graph. Pass
+`--ranks` to include every hidden rank in validation row order.
+
+Build from the 19,522 reference histories only. Keep up to 1, 5, 10,
+20, 50, 100 or 293 positive outgoing links per area. Discard the
+remaining weight. Sum over visible areas in ID order, exclude those
+areas and return up to ten positive scores, smaller IDs first on ties.
+Evaluate the rule alone against **all 3,398 validation visitors**.
+Each CSV cell gives the hidden rank (0 = missed); each column uses a
+different link limit. Compare every column with the last for gains
+and losses. The full report matches the original peer-vote validation
+rule, including the short list.
+
+An independent dense Rust implementation reproduced **52,845 edges**,
+**195,737 suggested IDs and scores**, all **23,786 ranks** and the 28
+cutoff reports. Going from all links to ten cut logical CSR storage
+from 151,960 to 22,792 bytes. Hits@10 fell by three (29 gained, 32 lost)
+but the number of distinct suggestions rose from 128 to 142. Going from
+ten links to twenty **lost another three hits**. The two cutoffs answer
+different questions: how much to store per source versus how many results
+to show after adding scores.
+
+Rust 1.100.1, macOS 26.4.1, Apple M5 Pro, one CPU thread. Exclude one
+warm-up per setting. Run 14 rounds in fresh processes, rotating the order
+and its reverse so each limit occupies every position twice and follows
+every other limit twice within rounds. Every untimed field must match
+its warm-up. Search covers retrieval for all visitors. Wall time includes
+startup, loading, building, searching, evaluation, both checksums, rank
+output and exit. With ten links, wall time fell in **14/14 rounds**,
+median paired change **−10.62 ms**. Peak RSS at exit was **6.45 vs
+6.44 MiB** for ten versus all links. CSR bytes count only entries and
+row offsets.
+
 ### Retrieval and exposure
 
 Change only the product graph: shared-buyer cosine → votes. Keep the
