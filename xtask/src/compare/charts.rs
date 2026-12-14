@@ -9,6 +9,7 @@ use std::{fmt::Write, fs, path::Path};
 mod clicks;
 mod retail;
 mod scans;
+mod timings;
 
 const TASKS: [(&str, &str); 3] = [
     ("binary", "Iris · binary"),
@@ -88,7 +89,7 @@ fn scaled_panel(
             y += 26;
             let paint = match label {
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
-                | "Last two" => "trees",
+                | "Last two" | "Before" => "trees",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -307,6 +308,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
+    figures.extend(timings::figures(data)?);
     // Both sides of the buffer-reuse comparison must describe the exact
     // seeds and validation-selected models in the quality archive.
     for revision in ["75510fc", "5199d9a"] {

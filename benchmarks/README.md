@@ -252,12 +252,13 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the sixteen benchmark SVGs from the
+`cargo xtask charts --write` renders the eighteen benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
-[shortlist reports](results/native-retail-shortlists.json) and
-[MSNBC results](results/native-msnbc-be2e577.json). `cargo xtask charts`
+[shortlist reports](results/native-retail-shortlists.json),
+[MSNBC results](results/native-msnbc-be2e577.json) and
+[CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
 experiment.
@@ -341,7 +342,68 @@ RAM includes it. The [playbook](../examples/playbook.rs) runs a different
 executable and includes file exports. Inference alternated batch order
 1 → 256, 256 → 1, 1 → 256. Each process read the same 37,276-row CSV ten
 times. Latency covers scoring and decoding; throughput includes CSV input.
-Peak RSS includes model loading and one timing sample per batch.
+This original run at `be2e577` stored one timing sample per batch.
+
+## Exact CSV latency percentiles
+
+The [91 timing trials](results/native-timing-ram.csv) measure the cost of
+recording response times for **one model** across three CLI builds. We
+reused the 21,852-byte seed-42 model and 37,276-row MSNBC test CSV above.
+The separate XGBoost study uses in-memory requests.
+
+| Revision | Timing storage |
+| --- | --- |
+| `cb8c851` | One integer per call. Refused more than one million calls. |
+| `a34ef40` | Count exact durations below 8,192 ns. Keep longer calls individually. |
+| `e46329b` | After 2,048 calls, position the counters around their median. Keep outlying durations individually. |
+
+Train once with `examples/msnbc/next.yaml` as above. Reuse the file
+across checkouts. For example:
+
+```sh
+cargo tabrivet benchmark runs/click-fit/best.safetensors examples/msnbc/test.csv --threads 1 --batch-size 1 --passes 26
+cargo tabrivet benchmark runs/click-fit/best.safetensors examples/msnbc/test.csv --threads 1 --batch-size 32 --passes 1000
+```
+
+We used Apple M5 Pro, macOS 26.4.1 and Rust 1.100.1. Each CSV row is a
+fresh release process. `seconds` covers reading, encoding, scoring,
+decoding and recording durations, excluding the extra warm-up.
+`wall_seconds` covers the compiled CLI from launch through exit and
+parsing its JSON, including model loading and percentile selection.
+The CLI reads its process peak after selecting percentiles, before
+writing JSON. `timing_spill_bytes` is temporary file size, blank for
+the original build.
+
+Each session compared batches of 1 (1, 10 and 26 passes) and 256
+(10 passes). We alternated which build ran first and reversed the order
+of workloads on even rounds. Session 1 paired the original and fixed
+versions. Session 2 paired the original and adaptive versions. The
+[charts](../docs/latency.md#timing-millions-of-calls) use only session 2,
+five paired rounds, with a separate median per metric. Trial 0 records a
+single larger run outside these pairs.
+
+At 969,176 calls, median peak RAM fell from **17.42 to 7.86 MiB** in
+session 1 and **17.61 to 8.11 MiB** in session 2. In session 2 the
+throughput ranges were wide: **0.56–1.51** vs **0.72–1.46** million
+rows/s. All rounds, including the slow second round, count.
+
+For the 32-row workload, session 1 uncovered a 9,320,000-byte temporary
+file. Session 2 paired the fixed and adaptive versions over three more
+alternating rounds (1,165,000 calls each). The adaptive version avoided
+the file in all three rounds. Its peak ranged from 8.58 to 14.84 MiB vs
+18.89 to 19.09 MiB. Its throughput was lower in all three pairs.
+
+Across all three builds at batch sizes 1, 32 and 256, all test
+classification reports matched. The exported predictions and shortlists
+matched the playbook output byte for byte. The shared order-statistic
+code also reproduced both Abalone calibration files byte for byte.
+
+| Identity | SHA-256 |
+| --- | --- |
+| Model `content_sha256` | `712379f39999b588a5dbb69e4a7f712e3dc38be6530b9dcd2f9f18e0827b9081` |
+| Test CSV | `8d842d4085dfd0631a52ea91242d4122dd3cc889eb19488d15ee79ca971ef75c` |
+| Predictions | `d66174611450495314169fc1c480e84e4b44d6daa318dee2b3e181e6bb14dcc4` |
+| Top three | `843891a0c477e6de514542448b777fed79a4800c8abc7a473d1fd1910a6c6253` |
 
 ## Notebook runtimes
 

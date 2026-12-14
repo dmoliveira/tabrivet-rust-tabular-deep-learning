@@ -2,6 +2,39 @@
 // without JavaScript. The commands are plain text for mdBook's copy button.
 (() => {
   if (location.pathname.endsWith("/print.html")) return;
+  for (const figure of document.querySelectorAll("[data-percentiles]")) {
+    const [header, row] = figure.querySelector("template").content.firstChild.data
+      .trim().split(/\r?\n/).filter(Boolean).map(line => line.split(","));
+    const run = Object.fromEntries(header.map((field, i) => [field, row[i]]));
+    const buttons = figure.querySelector(".tr-cutoffs");
+    const tiles = figure.querySelector(".tr-tiles");
+    const result = figure.querySelector("[aria-live]");
+    const n = Number(run.calls);
+    for (let i = 0; i < 100; i++) tiles.append(document.createElement("span"));
+    for (const p of [50, 95, 99, 100]) {
+      const key = p === 100 ? "max" : `p${p}`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = p === 100 ? "Max" : key;
+      button.addEventListener("click", () => {
+        for (const other of buttons.children) {
+          other.setAttribute("aria-pressed", String(other === button));
+        }
+        const rank = Math.ceil(n * p / 100);
+        const us = Number(run[`${key}_us`]).toFixed(3);
+        Array.from(tiles.children).forEach((tile, i) => {
+          tile.className = i === p - 1 ? "cutoff" : i < p ? "included" : "";
+        });
+        result.textContent = `${button.textContent} · ${us} µs at position ${rank.toLocaleString("en-US")}. ` +
+          (p === 100 ? "This is the slowest call." : `At most ${(n - rank).toLocaleString("en-US")} calls took longer.`);
+      });
+      buttons.append(button);
+    }
+    const legend = document.createElement("small");
+    legend.textContent = `Fastest → slowest · ${n / 100} calls per tile`;
+    tiles.before(legend);
+    buttons.children[2].click();
+  }
   for (const figure of document.querySelectorAll("[data-windows]")) {
     const dates = figure.querySelector(".tr-cutoffs");
     const note = figure.querySelector("[aria-live]");

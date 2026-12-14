@@ -186,7 +186,7 @@ sorting the whole run or sampling a subset of calls.
 `timings.timing_spill_bytes` is zero when the benchmark stayed in memory.
 CSV throughput includes collecting timings and any temporary writes.
 Percentile selection happens afterwards. The latency timer covers scoring
-and decoding only.
+and decoding only. [Compare measured peaks on the same model](latency.md#timing-millions-of-calls).
 
 The [interactive CPU comparison](latency.md) measures Rust and XGBoost
 with prepared rows. Its per-request timing also includes each model’s

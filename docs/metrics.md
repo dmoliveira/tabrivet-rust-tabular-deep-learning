@@ -78,9 +78,32 @@ alone can be misleading: returning every label covers every answer.
 bytes. A **median** is the middle result. A **range** shows the smallest
 and largest observations, not a confidence interval.
 
-**Example:** On Bike Sharing, the saved TabRivet model was about 52 KiB.
-The process scoring one row at a time peaked at **4.23 MiB** (median of
-nine runs). Budget for the running process, not just the file.
+### Is p99 the slowest call?
+
+Sort 20,000 calls from fastest to slowest. **p99** is the time at
+position **19,800**. The last 200 calls can take longer. Some may tie.
+
+<figure class="tr-window" data-percentiles>
+<template><!--
+{{#include ../benchmarks/results/native-response-2026-12-13.csv:1:1}}
+{{#include ../benchmarks/results/native-response-2026-12-13.csv:14:14}}
+--></template>
+<figcaption>Bike Sharing · 20,000 single-row calls · latency ↓</figcaption>
+<div class="tr-cutoffs" role="group" aria-label="Choose a latency percentile"></div>
+<div class="tr-tiles" aria-hidden="true"></div>
+<p aria-live="polite" aria-atomic="true">p99 was 0.917 µs. The slowest call took 21.958 µs.</p>
+</figure>
+
+This is [one recorded Rust CPU run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-response-2026-12-13.csv#L14)
+(seed 7, trial 1). Its p99 differs from the **1.042 µs** median across
+[nine processes](latency.md#native-rust-and-xgboost). Use the same number
+of rows per call and the same timing boundaries when comparing runs.
+
+### How much RAM should I budget?
+
+The saved Bike Sharing model was about 52 KiB. The process scoring one
+row at a time peaked at **4.23 MiB** (median of nine runs). Budget for
+the running process, including [timing buffers](predict.md#how-exact-percentiles-fit-in-memory).
 
 TabRivet reports peak resident set size (RSS) on Linux and macOS and peak
 working set on Windows. This measures host RAM, not GPU memory. `null` or

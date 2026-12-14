@@ -131,8 +131,9 @@ One test run, including fitting, baseline scoring and CSV writes, took
 **2.86 s** with **10.84 MiB** peak RAM. The model file was **21,852 bytes**.
 Open `runtime.json`, `classification.json` and `baselines.json` under `msnbc/next/`.
 
-Separate CLI benchmarks used one Apple M5 Pro CPU thread. Each number
-below is the median of three fresh processes on the same test CSV.
+The original CLI benchmarks (`be2e577`) used one Apple M5 Pro CPU thread.
+Each number below is the median of three fresh processes reading the
+same test CSV ten times.
 
 | Rows per call | p50 ↓ | p99 ↓ | Rows/s ↑ | Peak RAM ↓ |
 | ---: | ---: | ---: | ---: | ---: |
@@ -142,7 +143,11 @@ below is the median of three fresh processes on the same test CSV.
 Latency covers a whole **encoded batch** and probability decoding.
 Throughput includes CSV input. Neither times sorting or writing suggestions.
 Process RAM includes the timing samples: 372,760 single-row calls versus
-1,460 batch calls. [Protocol and measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#next-section-prediction).
+1,460 batch calls. [Original protocol and measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#next-section-prediction).
+
+A later [paired timing study](latency.md#timing-millions-of-calls) changed
+how the CLI stores durations. At 372,760 calls the median peak fell from
+**13.02 to 7.91 MiB** across five rounds. The predictions were identical.
 
 ## What this test covers
 

@@ -144,6 +144,10 @@ epochs of patience after the best checkpoint. Measure your own
 [training](training.md#reading-logs) and [scoring](predict.md#in-process-latency)
 commands to size a deployment.
 
+The benchmark itself can use RAM. On MSNBC, [counting common response
+times](latency.md#timing-millions-of-calls) lowered the CLI peak from
+**17.61 to 8.11 MiB** at 969,176 calls. The model and predictions matched.
+
 ## Training at scale
 
 On four CPU threads, going from 1 million to 100 million generated rows

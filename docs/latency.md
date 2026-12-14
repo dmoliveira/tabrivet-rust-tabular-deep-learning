@@ -18,8 +18,8 @@ rows per call. XGBoost led at 512.
 </div>
 
 One **call** scores a whole batch. **µs** means microseconds.
-p50 is the median call. In 20,000 timed calls, p99 is the 19,800th
-shortest time. The chart takes the median of those process results,
+p50 is the median call. In 20,000 timed calls, [p99 is the 19,800th
+shortest time](metrics.md#is-p99-the-slowest-call). The chart takes the median of those process results,
 not the percentile of all calls pooled together.
 
 | Warm p99 ↓ · 1 row per call | TabRivet | XGBoost trees |
@@ -80,6 +80,55 @@ For binary Iris at 512 rows per call, XGBoost had higher throughput
 (4.85 million vs. 4.47 million rows/s). Try different batch sizes on
 [your own data](predict.md#in-process-latency). Run `cargo xtask verify`
 to check the published records and charts.
+
+## Timing millions of calls
+
+How much RAM does it take to **measure** latency? We scored the same
+[MSNBC test visitors](clicks.md#runtime-and-peak-ram) with the same
+Rust model. **Before**, the CLI stored a duration for every batch.
+**After**, it [counts common durations](predict.md#how-exact-percentiles-fit-in-memory)
+and keeps the others individually. Every call still counts.
+
+<div class="tr-figures">
+<img src="assets/benchmark-timing-ram.svg" alt="Median peak MiB before and after: 37,276 calls 8.11 to 7.81; 372,760 calls 13.02 to 7.91; 969,176 calls 17.61 to 8.11; 1,460 calls of up to 256 rows 8.12 to 8.09. Lower is better.">
+<img src="assets/benchmark-timing-rate.svg" alt="Median million CSV rows per second before and after: 37,276 calls 1.357 to 1.356; 372,760 calls 1.368 to 1.409; 969,176 calls 1.379 to 1.362; 1,460 calls of up to 256 rows 1.606 to 1.620. Higher is better.">
+</div>
+
+At **969,176 single-row calls**, median peak RAM fell **54%**. Median
+p99 was **0.667 µs** in both builds. CSV throughput fell **1.2%**,
+with wide variation between runs. For **1,460 batches** the memory
+difference was just **0.03 MiB**.
+
+Each bar is the median of five fresh CLI processes on one Apple M5 Pro
+thread. We alternated the build order. The timer includes CSV input for
+throughput and only scoring and decoding for latency. Predictions and
+top-three suggestions matched byte for byte.
+
+### Beyond the old one-million-call limit
+
+One run completed **37,276,000 single-row calls** in **30.70 s** of
+CSV processing, with **8.44 MiB** peak RAM and zero temporary bytes.
+That’s 1,000 passes over 37,276 rows.
+
+For larger batches we compared **two counter layouts**. A fixed table
+starting at zero missed the typical 32-row call. Centering it on the
+first 2,048 calls’ median saved RAM and avoided a temporary file in all
+three paired runs, but throughput was lower each time.
+
+| 1,165,000 calls · up to 32 rows | Fixed | Adaptive |
+| --- | ---: | ---: |
+| Peak RAM ↓ | 19.03 MiB | 10.44 MiB |
+| Temporary bytes ↓ | 9,320,000 | 0 |
+| Rows/s ↑ | 1,482,386 | 1,419,605 |
+| p99 per batch ↓ | 20.417 µs | 22.333 µs |
+| Wall time ↓ | 25.17 s | 26.26 s |
+
+These are three-run medians. Wall time includes startup and finding the
+percentiles. On other machines, a wider spread of times can still require
+a temporary file. Check `timings.timing_spill_bytes` on your workload.
+
+[Download all 91 measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-timing-ram.csv)
+· [Repeat the comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#exact-csv-latency-percentiles).
 
 ## Earlier LibTorch comparison
 
