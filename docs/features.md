@@ -74,6 +74,16 @@ For all shoppers, `history.mul_dense(&items, max_bytes)?` checks the
 output size before allocating. Normalize the result with `normalize_rows()`
 if you need unit vectors.
 
+With many terms, keep **both** inputs sparse. `mul_sparse_row` overwrites
+one dense buffer. Here it produces exactly the same 233 values:
+
+```rust,ignore
+{{#include ../examples/features.rs:sparse-row}}
+```
+
+[`PurchaseLog::from_sparse`](candidates.md#send-only-retrieved-rows-to-ranknet)
+uses this operation when generating rows for training or ranking in memory.
+
 ## 3. Read the result
 
 ```rust,ignore

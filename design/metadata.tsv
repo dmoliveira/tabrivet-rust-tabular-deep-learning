@@ -6,13 +6,13 @@ config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features
 analysis	Compare two CSV files in Rust · TabRivet	Find missing values, changes in numeric inputs and unseen categories in one streaming scan. Draw a Pearson correlation heatmap using only training rows.
 concepts	Key concepts · TabRivet	Choose a task and split, understand training logs, and decide whether to serve scores, ranked lists or embeddings.
 recipes	Offline dataset recipes · TabRivet	Train on 13 datasets including Iris, Auto MPG, bike rentals, restaurant ratings, MSNBC and Online Retail. Compare validation and test scores.
-features	Dense and sparse feature engineering in Rust · TabRivet	Build compressed sparse rows, fit TF-IDF on product text and multiply purchase histories by dense vectors with explicit memory budgets.
+features	Dense and sparse feature engineering in Rust · TabRivet	Build compressed sparse rows, fit TF-IDF on product text and multiply purchase histories by dense or sparse vectors with explicit memory budgets.
 calibration	Prediction intervals and class sets · TabRivet	Use split conformal prediction in Rust. Compare fixed and adaptive quantile intervals on Abalone, build class sets and check coverage.
 classification	Read a classifier report · TabRivet	Read an Iris confusion matrix and shortlist three letters out of 26. Check top-k accuracy, precision, recall, Brier score, ROC AUC and average precision.
 decisions	Choose a binary alert threshold in Rust · TabRivet	Compare class weights on rare AI4I failures. Set costs for false alarms and missed events, save the decision rule and test it on new rows.
 ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compare hit rate, precision, recall, NDCG and reciprocal rank for several shortlist lengths in one pass.
 retail	Recommend products from purchase histories · TabRivet	Rank 128 products on UCI Online Retail. Compare three slots with ten, change the metric and see when repeat purchases beat RankNet.
-candidates	Retrieve and rerank products in Rust · TabRivet	Compare dense and sparse search on 2,877 products. Measure recall, time and peak RAM, then try a smaller candidate pool with RankNet.
+candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse search on 2,877 products and in-memory RankNet scoring on 128 products. Explore recall, ranking time, peak RAM and temporary CSV size.
 clicks	Predict the next news section in Rust · TabRivet	Use five recorded requests to predict the sixth. Explore MSNBC click sequences, compare three rules and see how often a network anticipates a switch.
 embeddings	Embeddings and feature importance · TabRivet	Export row vectors, find neighbors with cosine similarity and measure feature importance by masking or shuffling inputs.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.

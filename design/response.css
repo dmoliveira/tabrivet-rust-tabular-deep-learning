@@ -94,11 +94,11 @@
 .tr-response .tr-track span { display: block; height: 100%; background: var(--tr-muted); border-radius: inherit; }
 .tr-response .tr-track :is([data-model="TabRivet"], [data-model="ranknet"], [data-model="network"], [data-model="match"], [data-model="sparse"]) { background: var(--tr-accent); }
 .tr-response .tr-track [data-model="Standalone"] { background: var(--tr-blue); }
-.tr-response .tr-track :is([data-model="XGBoost"], [data-model="repeats"], [data-model="last_two"], [data-model="dense"]) { background: var(--tr-copper); }
-.tr-response:is([data-shortlists],[data-clicks],[data-candidates]) .tr-plot { margin-bottom: 0; }
+.tr-response .tr-track :is([data-model="XGBoost"], [data-model="repeats"], [data-model="last_two"], [data-model="dense"], [data-model="csv"]) { background: var(--tr-copper); }
+.tr-response:is([data-shortlists],[data-clicks],[data-candidates],[data-rerank]) .tr-plot { margin-bottom: 0; }
 .tr-response .tr-plot p + .tr-plot-heading { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--tr-rule); }
 @media (prefers-reduced-motion: no-preference) {
-  .tr-response:is([data-shortlists],[data-clicks],[data-candidates]) .tr-track span { transition: width .24s ease-out; }
+  .tr-response:is([data-shortlists],[data-clicks],[data-candidates],[data-rerank]) .tr-track span { transition: width .24s ease-out; }
 }
 .tr-response .tr-values table { display: table; width: 100%; margin: 0; }
 .tr-response .tr-values th, .tr-response .tr-values td {

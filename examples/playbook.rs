@@ -34,7 +34,7 @@ fn shopping(out: &Path, test: bool) -> Result<()> {
     let events = csv::Reader::from_path(source.join("events.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<_>>>()?;
-    let log = PurchaseLog::new(text.to_dense(1 << 20)?, events)?;
+    let log = PurchaseLog::from_sparse(text, events)?;
     fs::create_dir(out)?;
     fs::copy(source.join("ranking.yaml"), out.join("ranking.yaml"))?;
     log.write_csv(&out.join("train.csv"), &[121..182, 182..243], Split::Train)?;

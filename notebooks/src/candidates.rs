@@ -24,7 +24,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         .collect::<csv::Result<Vec<_>>>()?;
     let budget = 4 << 20;
     let text = Tfidf::fit(&names, 1024)?.transform(&names)?;
-    let log = PurchaseLog::new(text.to_dense(budget)?, events)?;
+    let log = PurchaseLog::from_sparse(text.clone(), events)?;
     let window = 243..304;
     let (labels, mut profiles) = {
         let (snapshot, labels) = log.window(window.clone())?;
@@ -47,6 +47,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     profiles.normalize_rows();
     let index = text.transpose()?;
     let pool_size = 50;
+    assert!((11..=products).contains(&pool_size));
     let label = format!("Retrieve {pool_size}");
     let small = lab::timed("Retrieve 10", || {
         profiles.mul_sparse_top_k(&index, 10, budget)
@@ -104,54 +105,48 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     let reference = model.ranking_report(&valid, 128, &[10])?;
     assert_eq!(reference.positive_rows, labels.summary().nonzero as u64);
 
-    // ## 🪜 5 · Rerank and count the misses
-    // Rebuild the same snapshot without labels and export only selected rows. `recommend_csv` writes `group,rank,item,score`. Restore the original shopper order, keeping an empty list for anyone with no recommendations. Compare with the **full** label matrix.
+    // ## ⚡ 5 · Rerank directly in memory
+    // `Some(pool)` sends only those products to RankNet. `None` sends all 128. `rerank` returns one list per shopper, including empty lists. Score every list against the **full** label matrix.
 
+    let batch_size = 128;
     let mut comparisons = vec![("Text only".to_string(), 0, at10)];
+    let mut timings = Vec::new();
     {
         let snapshot = log.before(window.start)?;
-        for (k, pool) in [(10, &small), (pool_size, &large)] {
-            let input = run.join(format!("pool-{k}.csv"));
-            let output = run.join(format!("ranked-{k}.csv"));
-            snapshot.shortlist_csv(&input, pool)?;
-            lab::timed(&format!("Rank up to {k} · CSV in/out"), || {
-                model.recommend_csv(&input, &output, 128, "query", "item", 10)
-            })?;
-            let mut lists = vec![Vec::new(); shoppers];
-            for record in csv::Reader::from_path(&output)?.deserialize() {
-                let (key, rank, id, _): (String, usize, u32, f64) = record?;
-                let (day, shopper) = key.split_once('-').unwrap();
-                assert_eq!(day.parse::<u32>()?, window.start);
-                let row = snapshot
-                    .shoppers()
-                    .binary_search(&shopper.parse()?)
-                    .unwrap();
-                assert_eq!(rank, lists[row].len() + 1);
-                lists[row].push(id);
-            }
+        for (name, pool) in [
+            ("10".to_string(), Some(&small)),
+            (pool_size.to_string(), Some(&large)),
+            ("all".to_string(), None),
+        ] {
+            let start = std::time::Instant::now();
+            let lists = snapshot.rerank(&model, pool, batch_size, 10)?;
+            let ms = start.elapsed().as_secs_f64() * 1000.;
             let result = report_shortlists(&labels, &lists, &[10])?.at_k[0];
+            let rows = pool.map_or(shoppers * products, |p| p.summary().nonzero);
             println!(
-                "Pool {k} → 10 · {} buyers matched · {:.2}% recall",
+                "Pool {name} → 10 · {rows} rows · {} buyers matched · {:.2}% recall",
                 result.groups_with_hit,
                 result.recall * 100.
             );
-            if k == 10 {
-                assert_eq!(result.hits, at10.hits);
-            }
-            comparisons.push((format!("RankNet · {k}"), pool.summary().nonzero, result));
+            timings.push((format!("Pool · {name}"), ms));
+            comparisons.push((format!("RankNet · {name}"), rows, result));
         }
     }
+    assert_eq!(comparisons[1].2.hits, at10.hits);
+    assert_eq!(comparisons[3].2, reference.at_k[0]);
+
+    // Each timer covers feature construction, scoring and returning IDs once. It excludes retrieval, fitting and evaluation. For fresh-process medians with peak RAM, run the benchmark in the last step.
+
+    lab::bars(
+        &run.join("elapsed.svg"),
+        "Rerank in memory · one pass (ms) ↓",
+        &timings,
+        2,
+    )?;
 
     // ## 📊 6 · Did reordering help?
     // **NDCG@10 ↑** gives more credit for matches near the top. A perfect order scores 1. Even if the first ten products stay the same, their order can improve. Compare each result with scoring the whole catalog.
 
-    let full = reference.at_k[0];
-    println!(
-        "All → 10 · {} buyers matched · {:.2}% recall",
-        full.groups_with_hit,
-        full.recall * 100.
-    );
-    comparisons.push(("RankNet · all".to_string(), shoppers * products, full));
     let quality: Vec<_> = comparisons
         .iter()
         .map(|(name, _, s)| (name.clone(), s.ndcg))
@@ -164,7 +159,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     )?;
 
     // ## 💾 7 · Save the comparison
-    // In the reference run, the 50-item pool sent **68% fewer rows** to the network than all 128 products. Validation NDCG@10 fell from **0.5131 to 0.5119**. Seven fewer buyers got a match. Row counts alone cannot tell you total runtime.
+    // In the reference run, the 50-item pool sent **68% fewer rows** to the network than all 128 products. Validation NDCG@10 fell from **0.5131 to 0.5119**. Seven fewer buyers got a match.
 
     let mut csv = csv::Writer::from_path(run.join("comparison.csv"))?;
     csv.write_record([
@@ -192,6 +187,24 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     csv.flush()?;
     println!("Model content · {}", model.content_sha256());
 
-    // **Try next:** set `pool_size = 25` in step 2 and rerun with a fresh folder. What fraction of the full-catalog rows did you score? Check recall as well as ordering.
+    // ## 📁 8 · Optional CSVs and a repeatable benchmark
+    // Set `export_csv = true` to inspect each pool and the ten recommendations in `group,rank,item,score` order. For a matched speed and RAM comparison, run the printed Cargo command from the repository root.
+
+    let export_csv = false;
+    if export_csv {
+        let snapshot = log.before(window.start)?;
+        for (k, pool) in [(10, &small), (pool_size, &large)] {
+            let input = run.join(format!("pool-{k}.csv"));
+            let output = run.join(format!("ranked-{k}.csv"));
+            snapshot.shortlist_csv(&input, pool)?;
+            model.recommend_csv(&input, &output, batch_size, "query", "item", 10)?;
+        }
+    }
+    let path = std::path::Path::new("runs")
+        .join(run.file_name().unwrap())
+        .join("ranker/best.safetensors");
+    println!("cargo xtask rerank {}", path.display());
+
+    // **Try next:** set `pool_size = 25` in step 2 and rerun with a fresh folder. How much recall do you keep? The [benchmark](../docs/candidates.md#time-the-ranking-step) always uses 10, 50 and the full catalog.
     Ok(())
 }

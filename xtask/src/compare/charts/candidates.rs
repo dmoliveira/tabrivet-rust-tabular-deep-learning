@@ -125,7 +125,7 @@ pub(super) fn figures(data: &Path) -> Result<Vec<(&'static str, String)>> {
                 title,
                 bars: vec![],
             };
-            for m in result.medians()? {
+            for m in result.published_medians()? {
                 let name = match m.method {
                     "dense" => "Dense",
                     "stream" => "Stream",

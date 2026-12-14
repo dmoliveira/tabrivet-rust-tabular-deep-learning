@@ -30,7 +30,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     let events = csv::Reader::from_path(source.join("events.csv"))?
         .deserialize::<(u32, u64, usize)>()
         .collect::<csv::Result<Vec<_>>>()?;
-    let log = PurchaseLog::new(text.to_dense(1 << 20)?, events)?;
+    let log = PurchaseLog::from_sparse(text, events)?;
     let summary = log.before(243)?.history().summary();
     println!(
         "{} shoppers × {} products · {} nonzeros · {:.2}% density",

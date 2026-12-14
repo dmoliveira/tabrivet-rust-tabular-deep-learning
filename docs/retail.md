@@ -210,20 +210,23 @@ they are not probabilities.
 </details>
 
 For serving, create a snapshot at the prediction date. The same code
-computes the features, with no `bought` column. In the notebook, after
-training, use fresh output paths:
+computes the features without labels. In the notebook, after training,
+pass `None` to rank all products in memory:
 
 ```rust,ignore
-let next = run.join("december.csv");
-log.before(365)?.candidates_csv(&next)?;
-model.recommend_csv(&next, &run.join("top10.csv"), 128, "query", "item", 10)?;
+let december = log.before(365)?;
+let lists = december.rerank(&model, None, 128, 10)?;
+for (id, items) in december.shoppers().iter().zip(&lists).take(3) {
+    println!("{id}: {items:?}");
+}
 ```
 
 The event log ends in November; there are no outcomes here to evaluate
 December. New shoppers have no profile. Use a separate fallback such as
-recent popularity. `candidates_csv` emits shoppers × products rows.
-To export only selected pairs use [`shortlist_csv`](candidates.md#send-only-retrieved-rows-to-ranknet).
-Both use `PurchaseLog`, which accepts 2–4,096 products.
+recent popularity. For a file, `december.candidates_csv(&path)?` exports
+shoppers × products rows. To score a subset or stream scores, see
+[the two-stage example](candidates.md#send-only-retrieved-rows-to-ranknet).
+`PurchaseLog` accepts 2–4,096 products.
 
 ## Runtime and RAM
 

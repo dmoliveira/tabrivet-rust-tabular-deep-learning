@@ -252,13 +252,13 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 22 benchmark SVGs from the
+`cargo xtask charts --write` renders the 24 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
 [shortlist reports](results/native-retail-shortlists.json),
 [candidate trials](results/native-candidates.json),
-[reranking scores](results/native-rerank.csv),
+[reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
@@ -383,6 +383,57 @@ single-product buyer by shopper ID in each illustrated case: a miss with
 10 rescued by both larger pools, a hit only with all 128 vs 50, and a hit
 only with 50 vs all 128. [Try the three examples](../docs/candidates.md).
 
+### In-memory ranking vs CSV
+
+Use the command printed by the notebook, replacing `EXAMPLE` with its
+run suffix. The benchmark loads one fitted model; training is separate.
+
+```sh
+cargo notebooks candidates
+cargo xtask rerank runs/lab.EXAMPLE/ranker/best.safetensors
+```
+
+The [27 trials](results/native-rerank-speed.json) used `b0660df`,
+Rust 1.100.1, Apple M5 Pro, macOS 26.4.1, single-threaded CPU inference,
+release without default features. For each pool, rotate **CSV → Direct →
+Sparse** over three rounds. Start a fresh process for each measurement.
+Report the median of each column independently.
+
+<p align="center">
+  <img width="48%" src="../docs/assets/benchmark-rerank-time.svg" alt="Pool 50 ranking time in ms: CSV 93.95, direct 25.25, sparse 17.77. Lower is better.">
+  <img width="48%" src="../docs/assets/benchmark-rerank-ram.svg" alt="Pool 50 peak RAM in MiB: CSV 9.02, direct 8.61, sparse 8.50. Lower is better.">
+</p>
+
+| Pool | Path | Rank ↓ | Wall ↓ | Peak RAM ↓ | Temporary CSV bytes ↓ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10 | CSV | 41.22 ms | 63.93 ms | 8.03 MiB | 3,658,046 |
+| 10 | Direct | 7.10 ms | 19.74 ms | 7.70 MiB | 0 |
+| 10 | Sparse | 5.51 ms | 20.22 ms | 7.73 MiB | 0 |
+| 50 | CSV | 93.95 ms | 106.61 ms | 9.02 MiB | 10,213,167 |
+| 50 | Direct | 25.25 ms | 38.82 ms | 8.61 MiB | 0 |
+| 50 | Sparse | 17.77 ms | 30.43 ms | 8.50 MiB | 0 |
+| All 128 | CSV | 230.31 ms | 239.06 ms | 7.34 MiB | 26,968,965 |
+| All 128 | Direct | 71.77 ms | 80.55 ms | 6.92 MiB | 0 |
+| All 128 | Sparse | 48.11 ms | 56.86 ms | 7.12 MiB | 0 |
+
+- **Rank** starts with the same snapshot and pool membership. It covers
+  feature generation, batches of 128, top ten and collecting scored lists.
+  CSV uses dense text, writes features, reads and scores them, writes
+  rankings, reparses them and deletes both files. Direct uses dense text
+  with `rerank_each`. Sparse uses the same callback with CSR text.
+- **Wall** includes startup, model and event loading, snapshot construction,
+  retrieval for the two smaller pools, validation, reporting and exit.
+  **Peak RAM** is process RSS at its high-water mark, read at exit.
+  CSV bytes are the combined lengths of the two files, separate from RAM.
+  For pool 10, CSV wall times ranged from 52.14 to 169.62 ms. The fastest
+  ranking step did not always give the fastest end-to-end result.
+- **Outputs** must match within a pool. Hash each shopper ID (`u64`),
+  list length (`u32`), then every item (`u32`) and score (`f32`) in rank
+  order, all little-endian. A separate Rust audit sorted the original full
+  predictions within each pool. It matched all **86,150** displayed IDs
+  and scores across the three settings, the file sizes and the five
+  validation metrics within 1e-12. [Explore individual runs](../docs/candidates.md#time-the-ranking-step).
+
 ## Next-section prediction
 
 The [MSNBC example](../docs/clicks.md) compares the same visitors with
@@ -484,10 +535,13 @@ code also reproduced both Abalone calibration files byte for byte.
 
 ## Notebook runtimes
 
-For [lesson runtimes](results/notebooks-candidates.csv), `cargo notebooks --check`
+For [lesson runtimes](results/notebooks-direct.csv), `cargo notebooks --check`
 ran each lesson in a fresh process, using the recipe’s thread count. We
 recorded one `lesson.json` per lesson on the same Mac. These timings
-include writing output files and exclude compilation. The [ten-lesson run](results/notebooks-clicks.csv)
+include writing output files and exclude compilation. The [earlier eleven-lesson run](results/notebooks-candidates.csv)
+used a CSV handoff for both shorter pools. The current candidate notebook
+scores three pools in memory and saves an extra timing plot. Compare paths
+using the matched trials above. The [ten-lesson run](results/notebooks-clicks.csv)
 predates two-stage retrieval. The [nine-lesson run](results/notebooks-analysis.csv)
 predates the MSNBC example. The [earlier run](results/notebooks-2026-12-14.csv)
 predates the regression heatmap and additional retail shortlist plot.

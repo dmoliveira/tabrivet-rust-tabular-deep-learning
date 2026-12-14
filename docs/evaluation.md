@@ -96,6 +96,24 @@ three fresh processes on an Apple M5 Pro. [Change the catalog, list
 length and timer](candidates.md#compare-speed-and-ram) and check what
 the list captured on validation.
 
+### Rank without intermediate files
+
+For the **128-product** catalog, all three paths returned the same
+RankNet scores and item order within each pool. CSV writes features
+and reads ranked results back. Direct passes dense product features
+in memory. Sparse also keeps the descriptions in compressed sparse rows.
+
+<div class="tr-figures">
+<img src="assets/benchmark-rerank-time.svg" alt="Ranking time in ms for CSV, direct and sparse: pool 10, 41.22, 7.10, 5.51; pool 50, 93.95, 25.25, 17.77; all 128, 230.31, 71.77, 48.11. Lower is better.">
+<img src="assets/benchmark-rerank-ram.svg" alt="Peak RAM in MiB for CSV, direct and sparse: pool 10, 8.03, 7.70, 7.73; pool 50, 9.02, 8.61, 8.50; all 128, 7.34, 6.92, 7.12. Lower is better.">
+</div>
+
+Ranking time starts after retrieval and includes collecting the scored
+lists for **2,920 shoppers**. Peak RAM covers the entire process.
+With 50 candidates the sparse path also cut **end-to-end** time from
+106.61 to 30.43 ms vs CSV. These are three-run medians on an Apple M5 Pro.
+[Compare individual runs, validation quality and temporary storage](candidates.md#time-the-ranking-step).
+
 ### Next-section recommendations
 
 On [MSNBC click paths](clicks.md), top-three accuracy rose from **85.62%**

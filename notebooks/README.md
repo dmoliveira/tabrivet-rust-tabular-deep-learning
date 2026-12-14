@@ -47,10 +47,12 @@ Run `cargo playbook --only msnbc` for two more rules and results split
 by whether the visitor changed sections.
 
 In [Candidates](candidates.ipynb), search the 128-product catalog with
-sparse matrices and rerank only the retrieved rows. Change `pool_size`
-in step 2. Check `comparison.csv` for rows scored, buyers matched,
-recall, NDCG and MRR at ten. Keep products missed by search in the
-denominator. [Compare time and RAM on 2,877 products](../docs/candidates.md#compare-speed-and-ram).
+sparse matrices and rerank directly in memory. Change `pool_size` in
+step 2. Compare `elapsed.svg` with `comparison.csv` for runtime, rows
+scored, buyers matched, recall, NDCG and MRR at ten. Keep products missed
+by search in the denominator. Step 8 prints a `cargo xtask rerank` command
+to [compare CSV, direct and sparse scoring](../docs/candidates.md#time-the-ranking-step)
+on your fitted model. [Try retrieval on 2,877 products](../docs/candidates.md#compare-speed-and-ram).
 
 ## Work cell by cell
 

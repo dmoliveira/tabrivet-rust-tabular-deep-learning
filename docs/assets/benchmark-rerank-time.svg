@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="438" viewBox="0 0 420 438" role="img">
+<title>Ranking time</title>
+<desc>2,920 shoppers · ms · median of 3. ↓ Lower is better. Pool 10 · ten slots: CSV 41.22. Direct 7.10. Sparse 5.51. Pool 50 · ten slots: CSV 93.95. Direct 25.25. Sparse 17.77. All 128 · ten slots: CSV 230.31. Direct 71.77. Sparse 48.11.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="438" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Ranking time</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">2,920 shoppers · ms · median of 3</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Pool 10 · ten slots</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">CSV</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="37.59" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">41.22</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Direct</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="6.47" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">7.10</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Sparse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="5.02" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">5.51</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">Pool 50 · ten slots</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">CSV</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="85.66" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">93.95</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Direct</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="23.03" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">25.25</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Sparse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="16.20" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">17.77</text>
+</g>
+<path d="M20 307H400" stroke="var(--rail)"/>
+<text x="20" y="331" font-weight="650">All 128 · ten slots</text>
+<g transform="translate(20 357)">
+<text fill="var(--dim)">CSV</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">230.31</text>
+</g>
+<g transform="translate(20 383)">
+<text fill="var(--dim)">Direct</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="65.44" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">71.77</text>
+</g>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">Sparse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="43.87" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">48.11</text>
+</g>
+</g>
+</svg>

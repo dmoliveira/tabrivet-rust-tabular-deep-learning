@@ -59,6 +59,16 @@ pub struct Median {
 }
 
 impl Comparison {
+    /// Published charts and the interactive manual both use exit peaks.
+    /// A missing OS counter should not silently become a zero in the browser.
+    pub fn published_medians(&self) -> Result<Vec<Median>> {
+        ensure!(
+            self.trials.iter().all(|t| t.peak_at_exit_bytes.is_some()),
+            "published comparison needs exit RAM for each trial"
+        );
+        self.medians()
+    }
+
     pub fn medians(&self) -> Result<Vec<Median>> {
         ensure!(
             self.trials.len() == 9,

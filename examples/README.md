@@ -186,6 +186,23 @@ reuses the same seeds. `ranking.yaml` is the separate six-input recipe
 used by the playbook. To vary only the seed, tune that recipe with
 `examples/retail/grid.yaml` instead.
 
+### Rerank a product shortlist in memory
+
+`cargo notebooks candidates` trains one retail model and compares
+10, 50 and all 128 products for ten slots. Use the printed `lab` directory
+in place of `lab.EXAMPLE` to run [the scoring worker](rerank.rs) once
+or [compare three methods](../benchmarks/README.md#in-memory-ranking-vs-csv):
+
+```sh
+cargo run --locked --release --no-default-features --example rerank -- runs/lab.EXAMPLE/ranker/best.safetensors --pool 50
+cargo xtask rerank runs/lab.EXAMPLE/ranker/best.safetensors
+```
+
+The worker keeps product text sparse by default. Try `--method direct`
+for dense text, or `--method csv` for the dense file-based workflow.
+Omit `--pool` to score all items. Pair the model with its own catalog
+and event definitions.
+
 ### Retrieve candidates from a larger catalog
 
 ```sh

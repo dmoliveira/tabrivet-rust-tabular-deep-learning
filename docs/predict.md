@@ -139,6 +139,8 @@ checks the batch size against the input width and model shape. A batch
 must have 1–65,536 rows and fit both [memory estimates](scale.md).
 Use `predict_csv` and `evaluate` to stream whole files.
 Use `embed_csv` and `recommend_csv` to export vectors or top-k results.
+For purchase logs, [`Snapshot::rerank_each`](candidates.md#send-only-retrieved-rows-to-ranknet)
+streams each shopper’s top products and scores directly from memory.
 Run `cargo doc --no-deps --open` for the local API reference.
 The alpha exposes in-process inference. The HTTP service, load tests and
 operational limits are a [later milestone](plan.md).

@@ -91,8 +91,8 @@ fn scaled_panel(
             y += 26;
             let paint = match label {
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
-                | "Last two" | "Before" | "Dense" | "Text" => "trees",
-                "Stream" | "All 128" => "dim",
+                | "Last two" | "Before" | "Dense" | "Text" | "CSV" => "trees",
+                "Stream" | "All 128" | "Direct" => "dim",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };

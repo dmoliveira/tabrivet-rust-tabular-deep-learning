@@ -11,9 +11,11 @@ cargo notebooks candidates
 ```
 
 The [Rust notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/candidates.ipynb)
-uses the bundled products. It trains one network, saves three charts
-and writes `comparison.csv`. One run took **2.82 s** and **12.38 MiB**
-peak RAM after compilation. [Jump to the 2,877-product benchmark](#compare-speed-and-ram).
+uses the bundled products. It trains one network, saves four charts
+and writes `comparison.csv`. One run took **2.33 s** and **11.86 MiB**
+peak RAM after compilation.
+
+[Time the ranker](#time-the-ranking-step) · [Search 2,877 products](#compare-speed-and-ram)
 
 ## Where does a match get lost?
 
@@ -84,9 +86,9 @@ search, feature building and file I/O also take time.
 
 ## Send only retrieved rows to RankNet
 
-Start with the notebook’s `log`, sparse product vectors `text`, fitted
-`model` and a fresh output folder `run`. `window` returns a snapshot
-and separate labels. Each matrix row refers to the same shopper.
+Start with the notebook’s sparse product vectors `text`, purchase `log`
+and fitted `model`. `window` returns a snapshot and separate labels.
+Each matrix row refers to the same shopper.
 
 ```rust,ignore
 use tabrivet::ranking::report_shortlists;
@@ -99,17 +101,85 @@ let pool = profiles.mul_sparse_top_k(&text.transpose()?, 50, bytes)?;
 let search = report_shortlists(&bought, pool.ranked_columns(), &[10, 50])?;
 println!("Pool recall: {:.2}%", search.at_k[1].recall * 100.);
 
+// Score in batches of 128, then show up to ten products per shopper.
+let ranked = past.rerank(&model, Some(&pool), 128, 10)?;
+let shown = report_shortlists(&bought, &ranked, &[10])?;
+println!("Display recall: {:.2}%", shown.at_k[0].recall * 100.);
+```
+
+`Some(&pool)` selects products by **nonzero location**. RankNet computes
+new scores. Ties favor smaller product IDs. `None` scores all products.
+The result has one best-first list per shopper, even if empty. To
+[count misses fairly](ranking.md#count-retrieval-misses), keep **all 9,215**
+distinct shopper–product labels in `bought`.
+
+<details>
+<summary>Stream scores or inspect the features as CSV</summary>
+
+`rerank_each` calls your function once per original shopper ID. It reuses
+one scoring batch and a top-ten buffer. Read the scores inside the callback:
+
+```rust,ignore
+past.rerank_each(&model, Some(&pool), 128, 10, |shopper, hits| {
+    if let Some(best) = hits.first() {
+        println!("{shopper}: item {} · {:.3}", best.item, best.score);
+    }
+    Ok(())
+})?;
+```
+
+To inspect the same inputs, set `export_csv = true` in notebook step 8.
+`shortlist_csv` writes features in ascending item order; `recommend_csv`
+writes the results in rank order. Use fresh paths in your output folder.
+
+```rust,ignore
 let input = run.join("pool.csv");
 past.shortlist_csv(&input, &pool)?;
 model.recommend_csv(&input, &run.join("top.csv"), 128, "query", "item", 10)?;
 ```
 
-`shortlist_csv` uses the nonzero **locations** in `pool` to decide which
-features to write, in ascending product ID order. `top.csv` is in rank
-order. To [count misses fairly](ranking.md#count-retrieval-misses), restore
-one list per shopper, including empty lists, and score against `bought`.
-Keep the **full 9,215** distinct shopper–product labels. Removing labels
-outside the pool would inflate recall.
+</details>
+
+## Time the ranking step
+
+With a limit of 50, the same 2,920 shoppers received **identical IDs,
+scores and ordering** three ways. Removing the CSV round trip cut
+ranking time from **93.95 to 25.25 ms**. Keeping product text sparse
+brought it to **17.77 ms**. Try **Wall time** to include retrieval,
+or switch from the median to an individual run.
+
+<div class="tr-response" data-rerank hidden>
+<template><!--
+{{#include ../benchmarks/results/native-rerank-speed.json}}
+--></template>
+</div>
+
+| Pool of 50 · ten slots | Rank ↓ | Wall ↓ | Peak RAM ↓ | CSV files ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| CSV · dense text | 93.95 ms | 106.61 ms | 9.02 MiB | 9.74 MiB |
+| Direct · dense text | 25.25 ms | 38.82 ms | 8.61 MiB | 0 |
+| Sparse · direct | 17.77 ms | 30.43 ms | 8.50 MiB | 0 |
+
+**Rank** covers building features, scoring and collecting the lists.
+**Wall** also includes startup, loading, retrieval when needed, validation
+and exit. **Peak RAM** covers the whole process. Each column shows a
+median of three fresh CPU runs on an Apple M5 Pro, in rotating order.
+
+**What if we skip retrieval?** The sparse path took **56.86 ms** wall time
+for all 128 products. It reached seven more buyers and used **less** peak
+RAM (7.12 MiB): it never built a retrieval pool. At a limit of ten,
+direct dense and sparse took **19.74 and 20.22 ms** end to end.
+
+Run the command printed at the end of `cargo notebooks candidates`.
+Replace `EXAMPLE` with your run’s suffix:
+
+```sh
+cargo xtask rerank runs/lab.EXAMPLE/ranker/best.safetensors
+```
+
+This checks every returned ID and score within each pool and writes
+`runs/rerank.*/study.json`. [See all three pools side by side](evaluation.md#rank-without-intermediate-files)
+or [inspect the 27 trials](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-rerank-speed.json).
 
 ## Compare speed and RAM
 
@@ -162,9 +232,10 @@ within one catalog.
 
 The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/candidates.rs)
 sets a 64 MiB budget for each matrix output. [Check scratch space and
-storage](features.md#check-the-memory-budget) separately. The neural
-notebook also uses dense item vectors and a square co-purchase table;
-`PurchaseLog` supports 2–4,096 products.
+storage](features.md#check-the-memory-budget) separately. In the neural
+notebook, `PurchaseLog::from_sparse` keeps text in CSR and reuses one
+dense shopper profile (up to 4 MiB). Its square co-purchase table is
+dense; `PurchaseLog` supports 2–4,096 products.
 
 </details>
 

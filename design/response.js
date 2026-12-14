@@ -109,16 +109,33 @@
     draw();
     root.hidden = false;
   }
-  function candidates(root, { studies }) {
-    const measures = {
+  // The two studies rotate three methods through three fresh-process rounds.
+  // RankNet returns scored lists; the retrieval study stops at text matches.
+  function candidates(root, { studies, study }) {
+    const ranking = root.hasAttribute("data-rerank");
+    const methods = ranking ? { csv: "CSV", direct: "Direct", sparse: "Sparse" }
+      : { dense: "Dense", stream: "Stream", sparse: "Sparse · CSR" };
+    const measures = ranking ? {
+      rank_seconds: ["Ranking time", 1000, "ms", "Build features, run RankNet and collect scored lists. CSV includes writing and reading both files."],
+      wall_seconds: ["Wall time", 1000, "ms", "Start the process, load inputs and model, retrieve if needed, rank, validate and exit."],
+    } : {
       search_seconds: ["Search time", 1000, "ms", "Multiply profiles, keep the best matches and include any dense index conversion."],
-      peak_at_exit_bytes: ["Peak RAM", 1 / 1048576, "MiB", "Highest resident memory of the whole process, including data and validation."],
       wall_seconds: ["Wall time", 1000, "ms", "Start the process, read the catalog, build profiles, retrieve, validate and exit."],
     };
+    measures.peak_at_exit_bytes = ["Peak RAM", 1 / 1048576, "MiB", "Highest resident memory of the whole process, including data and validation."];
+    if (ranking) measures.csv_bytes = ["CSV files", 1 / 1048576, "MiB", "Combined size of temporary candidate and result files. The model and source data are separate."];
     const { choose, plot } = panel(root, draw);
-    const catalog = choose("Catalog", studies.map((study, i) =>
-      [i, `${number(study.results[0].report.items.rows)} products`]).reverse());
-    const size = choose("Pool limit", studies[0].results.map(({ report }) => [report.top_k, report.top_k]));
+    let catalog, size, round;
+    if (ranking) {
+      size = choose("Products to rank", study.results.map(({ report }) =>
+        [report.pool ?? "all", report.pool ? `Up to ${report.pool}` : `All ${report.products}`]));
+      size.value = "50";
+      round = choose("Show", [["0", "Median"], [1, "Run 1"], [2, "Run 2"], [3, "Run 3"]]);
+    } else {
+      catalog = choose("Catalog", studies.map((s, i) =>
+        [i, `${number(s.results[0].report.items.rows)} products`]).reverse());
+      size = choose("Pool limit", studies[0].results.map(({ report }) => [report.top_k, report.top_k]));
+    }
     const metric = choose("Measure", Object.entries(measures).map(([key, [name]]) => [key, name]));
     const head = element("div", undefined, "tr-plot-heading");
     const title = element("strong");
@@ -126,30 +143,43 @@
     const counts = element("p");
     head.append(title, element("span", "↓ Lower is better"));
     plot.append(head, note);
-    const bars = ["dense", "stream", "sparse"].map((key, i) =>
-      [key, bar(plot, key, ["Dense", "Stream", "Sparse · CSR"][i])]);
+    const bars = Object.entries(methods).map(([key, label]) => [key, bar(plot, key, label)]);
     const heading = element("strong");
     const quality = element("div", undefined, "tr-plot-heading");
     quality.append(heading, element("span", "↑ Higher is better"));
     plot.append(counts, quality);
     const recall = bar(plot, "sparse", "Mean recall");
-    const hit = bar(plot, "sparse", "Hit rate");
+    const qualityScore = bar(plot, "sparse", ranking ? "NDCG@10" : "Hit rate");
     const detail = element("p");
     plot.append(detail);
     function draw() {
-      const { report, trials } = studies[catalog.value].results.find(r => r.report.top_k === +size.value);
+      const { report, trials } = ranking ? study.results[size.selectedIndex]
+        : studies[catalog.value].results.find(r => r.report.top_k === +size.value);
       const { history, candidates, validation: v } = report;
       const [label, factor, unit, meaning] = measures[metric.value];
-      const medians = bars.map(([key]) => trials.filter(t => t.method === key)
-        .map(t => t[metric.value] * factor).sort((a, b) => a - b)[1]);
-      title.textContent = `${label} · ${number(history.rows)} shoppers`;
-      note.textContent = `${meaning} Median of three runs per method.`;
+      const run = ranking && +round.value;
+      const selected = run ? trials.filter(t => t.round === run) : trials;
+      const values = bars.map(([key]) => selected.filter(t => t.method === key)
+        .map(t => t[metric.value] * factor).sort((a, b) => a - b)[run ? 0 : 1]);
+      title.textContent = `${label} · ${number(ranking ? v.groups : history.rows)} shoppers`;
+      const scope = run ? `Run ${run}: ${selected.map(t => methods[t.method]).join(" → ")}.`
+        : "Median of three runs per method.";
+      note.textContent = `${meaning} ${scope}`;
       bars.forEach(([, update], i) =>
-        update(medians[i] / Math.max(...medians), `${number(medians[i], 2)} ${unit}`));
+        update(values[i] / Math.max(...values), `${number(values[i], 2)} ${unit}`));
+      if (ranking) {
+        const scores = v.at_k[0];
+        counts.textContent = `${number(report.network_rows)} products scored across shoppers. All methods returned the same ${number(v.rows)} IDs and scores in the same order.`;
+        heading.textContent = `Validation · ${size.selectedOptions[0].text} → ${scores.k} slots`;
+        recall(scores.recall, `${number(100 * scores.recall, 2)}%`);
+        qualityScore(scores.ndcg, number(scores.ndcg, 4));
+        detail.textContent = `${number(scores.groups_with_hit)} of ${number(v.groups - v.skipped_zero_gain)} buyers got a match. Recall counts missed purchases, even outside the pool. NDCG rewards early matches.`;
+        return;
+      }
       counts.textContent = `Identical scores for ${number(candidates.nonzero)} candidates. ${number(v.lists_shorter_than_k)} shoppers had fewer than ${size.value} matches with positive similarity.`;
       heading.textContent = `Validation · up to ${size.value} of ${number(history.columns)}`;
       recall(v.recall, `${number(100 * v.recall, 2)}%`);
-      hit(v.hit_rate, `${number(100 * v.hit_rate, 2)}%`);
+      qualityScore(v.hit_rate, `${number(100 * v.hit_rate, 2)}%`);
       detail.textContent = `${number(v.shoppers_with_hit)} of ${number(v.eligible_shoppers)} buyers got a hit. ${number(v.purchases_found)} of ${number(v.unique_purchases)} distinct shopper–product pairs were found. Each buyer counts equally in mean recall.`;
     }
     draw();
@@ -234,7 +264,7 @@
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
-    if (root.hasAttribute("data-candidates")) return candidates(root, JSON.parse(source));
+    if (root.matches("[data-candidates],[data-rerank]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));

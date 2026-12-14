@@ -3,7 +3,7 @@ use super::{Group, panel, scaled_panel};
 use crate::{candidates::Study, install::sha256};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{collections::BTreeSet, fs::File, path::Path};
 
 #[derive(Deserialize)]
@@ -37,6 +37,124 @@ struct Example {
     name: String,
     retrieved: Vec<usize>,
     ranked: std::collections::BTreeMap<String, Vec<usize>>,
+}
+
+#[derive(Deserialize)]
+struct Evidence {
+    revision: String,
+    threads: u32,
+    study: Study,
+}
+
+fn speed(
+    data: &Path,
+    compact: &Study,
+    model: &str,
+    rows: [&ResultRow; 3],
+) -> Result<Vec<(&'static str, String)>> {
+    let Evidence {
+        revision,
+        threads,
+        study,
+    } = serde_json::from_reader(File::open(data.join("native-rerank-speed.json"))?)?;
+    ensure!(
+        revision == "b0660df"
+            && threads == 1
+            && study.catalog_sha256 == compact.catalog_sha256
+            && study.events_sha256 == compact.events_sha256
+            && study.worker_sha256.len() == 64
+            && study.results.len() == 3,
+        "unexpected reranking worker or retail inputs"
+    );
+    let mut times = Vec::new();
+    let mut peaks = Vec::new();
+    let pools = [
+        (Some(10), "Pool 10 · ten slots"),
+        (Some(50), "Pool 50 · ten slots"),
+        (None, "All 128 · ten slots"),
+    ];
+    let mut digests = BTreeSet::new();
+    for ((group, row), (k, title)) in study.results.iter().zip(rows).zip(pools) {
+        let r = &group.report;
+        let v = &r["validation"];
+        let score = &v["at_k"][0];
+        let ids = r["ranking_sha256"]
+            .as_str()
+            .context("missing ranked scores digest")?;
+        ensure!(
+            r.get("pool") == Some(&json!(k))
+                && r["model_content_sha256"] == model
+                && r["batch_size"] == 128
+                && r["products"] == 128
+                && r["validation_days"] == json!([243, 304])
+                && r["network_rows"] == row.network_rows
+                && v["groups"] == 2920
+                && v["skipped_zero_gain"] == 2920 - row.buyers
+                && v["positive_rows"] == 9215
+                && v["rows"]
+                    == if k.is_some() {
+                        rows[0].network_rows
+                    } else {
+                        29200
+                    }
+                && score["k"] == 10
+                && score["hits"] == row.hits
+                && score["groups_with_hit"] == row.buyers_hit
+                && score["hit_rate"] == row.buyers_hit as f64 / row.buyers as f64
+                && score["recall"] == row.recall
+                && score["mrr"] == row.mrr
+                && score["ndcg"] == row.ndcg
+                && ids.len() == 64
+                && ids.bytes().all(|c| c.is_ascii_hexdigit())
+                && digests.insert(ids),
+            "reranking trials differ from the validation study at {title}"
+        );
+        let mut time = Group {
+            title,
+            bars: vec![],
+        };
+        let mut peak = Group {
+            title,
+            bars: vec![],
+        };
+        for m in group.published_medians()? {
+            let name = match m.method {
+                "csv" => "CSV",
+                "direct" => "Direct",
+                "sparse" => "Sparse",
+                _ => anyhow::bail!("unknown reranking method"),
+            };
+            time.bars.push((name, m.step_seconds * 1000.));
+            peak.bars.push((
+                name,
+                m.peak_bytes.context("missing ranking RAM")? as f64 / 1_048_576.,
+            ));
+        }
+        times.push(time);
+        peaks.push(peak);
+    }
+    Ok(vec![
+        (
+            "rerank-time",
+            panel(
+                "Ranking time",
+                "2,920 shoppers · ms · median of 3",
+                false,
+                2,
+                &times,
+            )?,
+        ),
+        (
+            "rerank-ram",
+            panel(
+                "Ranking RAM",
+                "Process peak · MiB · median of 3",
+                false,
+                2,
+                &peaks,
+            )?,
+        ),
+    ])
 }
 
 fn check_examples(examples: &[Example; 3]) -> Result<()> {
@@ -168,7 +286,7 @@ pub(super) fn figures(data: &Path, compact: &Study) -> Result<Vec<(&'static str,
         scores.bars.push((title, r.ndcg));
         work.bars.push((title, r.network_rows as f64));
     }
-    Ok(vec![
+    let mut figures = vec![
         (
             "rerank-ndcg",
             scaled_panel(
@@ -190,5 +308,12 @@ pub(super) fn figures(data: &Path, compact: &Study) -> Result<Vec<(&'static str,
                 &[work],
             )?,
         ),
-    ])
+    ];
+    figures.extend(speed(
+        data,
+        compact,
+        &pairs.model_content_sha256,
+        [ten, fifty, full],
+    )?);
+    Ok(figures)
 }

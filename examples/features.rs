@@ -37,6 +37,12 @@ fn main() -> Result<()> {
     println!("Distinct products: {}", history.row(0)?.len());
     // ANCHOR_END: row
 
+    // ANCHOR: sparse-row
+    let mut scratch = vec![0.; text.shape().1];
+    history.mul_sparse_row(0, &text, &mut scratch)?;
+    assert_eq!(scratch, profile);
+    // ANCHOR_END: sparse-row
+
     // ANCHOR: inspect
     let words = encoder.terms().collect::<Vec<_>>();
     let weights = profile.iter().copied().map(f64::from).collect::<Vec<_>>();

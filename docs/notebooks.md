@@ -104,7 +104,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/candidates.webp" width="1200" height="400" loading="lazy" alt="A sparse matrix finds three alarm clocks in the catalog.">
 <div class="tr-eyebrow">11 / Online Retail · Validation</div>
 <h3>How many products should reach the ranker?</h3>
-<p>Retrieve by description and rerank with a neural network. With 68% fewer rows, 1,027 buyers got a match instead of 1,034. Compare NDCG@10 ↑ at ten display slots.</p>
+<p>Retrieve by description and rerank in memory. With 68% fewer rows, 1,027 buyers got a match instead of 1,034. Compare time ↓ and NDCG@10 ↑ at ten slots.</p>
 <div class="tr-reading"><span>Pool of 50 <b>0.5119</b></span><span>All 128 <b>0.5131</b></span></div>
 <code>cargo notebooks candidates</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/candidates.ipynb">Open candidates ↗</a>
@@ -126,22 +126,24 @@ session; different lessons do different work.
 
 | Lesson | Fits | Seconds ↓ | Peak RAM ↓ |
 | --- | ---: | ---: | ---: |
-| 🌸 Classification | 2 | 1.18 | 5.25 MiB |
-| 🚗 Regression | 1 | 0.75 | 5.66 MiB |
-| 🚲 Counts | 1 | 0.28 | 5.59 MiB |
-| 🐚 Intervals | 3 | 1.78 | 5.89 MiB |
-| 🍽️ Ranking | 1 | 0.13 | 5.55 MiB |
-| 📚 Retrieval | 1 | 0.27 | 5.48 MiB |
-| 🎛️ Tuning | 12 | 11.22 | 7.08 MiB |
-| 🔔 Decisions | 6 | 5.62 | 6.97 MiB |
-| 🛒 Retail | 1 | 3.05 | 10.42 MiB |
-| 🖱️ Clicks | 1 | 2.70 | 12.50 MiB |
-| 🕰️ Candidates | 1 | 2.82 | 12.38 MiB |
+| 🌸 Classification | 2 | 1.10 | 5.34 MiB |
+| 🚗 Regression | 1 | 0.73 | 5.77 MiB |
+| 🚲 Counts | 1 | 0.23 | 6.08 MiB |
+| 🐚 Intervals | 3 | 1.76 | 6.12 MiB |
+| 🍽️ Ranking | 1 | 0.12 | 5.50 MiB |
+| 📚 Retrieval | 1 | 0.28 | 5.50 MiB |
+| 🎛️ Tuning | 12 | 11.17 | 7.30 MiB |
+| 🔔 Decisions | 6 | 5.47 | 6.77 MiB |
+| 🛒 Retail | 1 | 2.87 | 9.52 MiB |
+| 🖱️ Clicks | 1 | 2.54 | 11.41 MiB |
+| 🕰️ Candidates | 1 | 2.33 | 11.86 MiB |
 
 Open `lesson.json` for the local time and peak in bytes and MiB.
-[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-candidates.csv)
-cover 18 SVGs across eleven lessons. The retail
+[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-direct.csv)
+cover 19 SVGs across eleven lessons. The retail
 lesson expands the compact events into CSVs on disk, about 98 MiB of output.
+The candidates lesson prints a command to [benchmark in-memory scoring
+against CSV](candidates.md#time-the-ranking-step) with the model you fitted.
 
 ## Run cell by cell
 

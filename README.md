@@ -147,6 +147,12 @@ buyers got a match. [Explore individual lists](https://dmoliveira.github.io/tabr
 <img width="48%" src="docs/assets/benchmark-rerank-rows.svg" alt="Network rows: text only 0, pool of 10 up to 28,475, pool of 50 up to 119,852, full catalog 373,760. Lower is better at equal quality.">
 </p>
 
+With the **same 50-item limit**, in-memory scoring with sparse product
+text returned identical ranked IDs and scores. For 2,920 shoppers, median
+wall time fell from **106.61 to 30.43 ms** vs CSV and peak RAM from
+**9.02 to 8.50 MiB**. [Compare runs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/candidates.html#time-the-ranking-step)
+or [reproduce the 27 trials](benchmarks/README.md#in-memory-ranking-vs-csv).
+
 On the [optional 2,877-product catalog](examples/README.md#retrieve-candidates-from-a-larger-catalog),
 sparse top-10 retrieval took **30.60 ms** and **10.53 MiB** peak RAM
 vs **106.88 ms** and **64.83 MiB** for dense scoring. Same item IDs and
