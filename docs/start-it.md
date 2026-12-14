@@ -44,6 +44,17 @@ In `top2.csv` trovi le due specie più probabili per ogni fiore.
 In `top_k_accuracy`, cerca `k = 2` per vedere quante volte la specie
 corretta era tra le due proposte. [Prova con 26 lettere](classification.md#shortlist-three-letters).
 
+### Regola le probabilità
+
+Per riconoscere le lettere, [calibra le probabilità](classification.md#adjust-the-probabilities)
+con `calibration.csv`. L’ordine delle classi rimane invariato. Confronta
+la perdita logaritmica (**log loss ↓**) prima e dopo su `test.csv`,
+riservato alla valutazione. Più è bassa, meglio è.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. Consiglia libri con YAML
 
 ```yaml

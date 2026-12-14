@@ -1,8 +1,8 @@
 # Choose a language
 
-Train a classifier, restart it, compare two guesses, recommend books,
-plot input changes and check prediction intervals. Choose a quickstart below. The reference
-chapters and CLI messages are in English.
+Train and resume a classifier, compare two guesses, adjust probabilities,
+recommend books, plot input changes and check prediction intervals.
+Choose a quickstart below. The reference chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">
 <a href="quickstart.html" lang="en">English</a>

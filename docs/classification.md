@@ -147,6 +147,10 @@ adjusts the probabilities of every class, keeping their order and ties.
 For example, at **T = 2**, a binary prediction of 90% becomes 75%: the
 odds change from 9:1 to 3:1. At **T = 1**, nothing changes.
 
+[Try a temperature on the misread U](confidence.md#try-a-temperature)
+or run `cargo notebooks confidence` to compare the same 3,010 test
+letters before and after scaling.
+
 Use the model from [Shortlist three letters](#shortlist-three-letters).
 Validation chose its epoch. Now fit T on **calibration** rows, then compare
 both versions on the same **test** rows.

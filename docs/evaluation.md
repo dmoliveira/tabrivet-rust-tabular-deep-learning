@@ -55,6 +55,14 @@ gives each class equal weight.
 
 </details>
 
+### Calibrating a frozen classifier
+
+On 3,010 held-out letters, [temperature scaling](confidence.md) lowered
+mean log loss across three seeds by **2.31%** (0.14286 → 0.13957).
+Every class rank stayed the same. Brier score worsened slightly on
+two seeds. The [single-row measurements](confidence.md#scoring-a-new-row)
+show about 0.10 MiB more peak RAM with scaling.
+
 ### Product recommendations
 
 On [UCI Online Retail](retail.md), the six-input neural ranker improved

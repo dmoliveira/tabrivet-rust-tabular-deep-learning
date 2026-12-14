@@ -43,6 +43,17 @@ en olası iki türü listeler. Gerçek türün bu iki seçenek arasında yer alm
 oranını görmek için `top_k_accuracy` altında `k = 2` değerine bakın.
 [26 harfle de deneyin](classification.md#shortlist-three-letters).
 
+### Sınıflandırma olasılıklarını ayarlayın
+
+Harf tanıma modelinin [olasılıklarını ayarlamak](classification.md#adjust-the-probabilities)
+için `calibration.csv` dosyasını kullanın. Güven düzeyi değişse de sınıf
+sıralaması aynı kalır. Yalnızca test için ayırdığınız `test.csv` üzerinde
+ayar öncesi ve sonrası **log loss ↓** değerlerini karşılaştırın. Düşük değer daha iyidir.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. YAML ile kitap önerin
 
 ```yaml

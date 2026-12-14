@@ -59,6 +59,20 @@ Open `top2.csv` for the two most likely species per flower. Their probabilities
 still refer to all three species. In `top_k_accuracy`, look at `k = 2` to
 see how often either guess was right. [Try three guesses for 26 letters](classification.md#shortlist-three-letters).
 
+## Adjust classifier probabilities
+
+Use a new folder, `runs/probabilities`, for a 26-letter classifier. Fit
+one [temperature](classification.md#adjust-the-probabilities) on
+`calibration.csv` to adjust confidence while keeping the class order.
+Compare **log loss ↓** on `test.csv` before and after. Lower is better.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
+With seed 42, test log loss fell from **0.1328 to 0.1288** and accuracy
+stayed at **95.85%**. [Try the dial on one mistake](confidence.md#try-a-temperature).
+
 ## Recommend two books per reader
 
 The YAML recipe learns readers’ preferences from earlier visits and scores

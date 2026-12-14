@@ -284,7 +284,7 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 58 benchmark SVGs from the
+`cargo xtask charts --write` renders the 64 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
@@ -296,7 +296,8 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json),
 [Microsoft Web](results/native-msweb-c91c05c.json),
-[notebook measurements](results/notebooks-shift.csv) and
+[classifier confidence](#classifier-confidence),
+[notebook measurements](results/notebooks-confidence.csv) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
@@ -887,6 +888,92 @@ Run `cargo xtask charts` to verify the source hashes, paired trials,
 denominators, exposure, timings, six SVGs and the reference triangle
 used by the [interactive explorer](../docs/msweb.md#read-a-co-visit-rule).
 
+## Classifier confidence
+
+[Interactive lesson](../docs/confidence.md) · [Session 1](results/native-confidence.json)
+· [Independent refit and timing repeat](results/native-confidence-repeat.json)
+
+```sh
+cargo xtask confidence --archive
+cargo xtask confidence
+cargo xtask confidence --from-run runs/confidence.EXAMPLE
+cargo xtask confidence --previous path/to/older/tabrivet
+```
+
+The first command checks both records offline. The second trains six
+classifiers and prints a new directory; use that path in the third.
+The last adds a compatible earlier release CLI as an unscaled control.
+The comparison changes **one probability transform on a frozen network**.
+For a comparison between model families, see [TabRivet vs XGBoost](#live-xgboost).
+
+### What was held fixed?
+
+| Recipe | Train | Validation | Calibration | Test | Best epoch · seeds 42 / 7 / 123 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Banknote](../examples/banknote/classifier.yaml) | 829 | 151 | 189 | 203 | 35 / 35 / 35 |
+| [Letters](../examples/letters/classifier.yaml) | 12,136 | 1,891 | 2,963 | 3,010 | 25 / 18 / 22 |
+
+Use the declared seed order, one training thread for Banknote and two for
+Letters. Validation log loss selects each epoch. Fit one temperature in
+[0.25, 4] by minimizing unweighted log loss on the calibration split alone.
+Compare with T = 1 on the same test rows. The records give SHA-256 digests
+for the YAML and the four CSVs in table order. An independent Rust check
+found 1,348 distinct Banknote and 18,668 distinct Letters input vectors
+after float32 conversion, with none shared across splits within a dataset.
+
+- **Letters:** test log loss ↓ fell from 0.142863 to 0.139567 on average
+  (−2.31%); ten-band expected calibration error ↓ fell from 0.011225 to
+  0.008349 (−25.62%). Both fell for each seed. Brier score ↓ rose for
+  seeds 7 and 123. The three seeds reuse the same test examples.
+- **Banknote:** every seed chose the lower bound. All 203 notes were
+  already correct. With seed 42, log loss fell from 0.000720 to
+  2.96 × 10⁻⁸. There are no test mistakes here to measure the cost of
+  sharpening a wrong answer.
+- **Reproduction:** both sessions matched on all six model content
+  hashes, temperatures, metrics and ranked CSV hashes. A local check
+  also compares the recipe, resolved config, checkpoints, training log,
+  temperature files, replay inputs and detailed test reports. It checks
+  all **235,998** ranked ID/probability pairs per method against the
+  original IDs and `normalize(p^(1/T))` (absolute tolerance 10⁻¹²). The
+  old CLI matched the unscaled results. Accuracy, confusion matrices,
+  top-k hits, binary ROC AUC and average precision were unchanged.
+
+### Time and memory protocol
+
+Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, native CPU release build
+`626c378`, **one scoring thread**. Seed 42 was fixed before timing.
+Report the median per metric over six fresh processes for each real
+calibration fit and inference setting. The other seeds have one fit each.
+`peak_at_exit_bytes` is the operating system’s process-wide high-water
+mark at exit, including model loading. `peak_rss_bytes` is the worker’s
+earlier reading. Use the exit counter when available for all trials,
+otherwise use worker readings or report unavailable. 1 MiB = 1,048,576 bytes.
+
+1. **Fit.** Time one CSV scan and all optimizer passes over the score
+   cache. Session 1: 0.111 ms and 7.81 MiB for Banknote; 7.919 ms and
+   8.50 MiB for Letters. Run three more fits each on 32× and 128× copies
+   of the Letters calibration rows to exercise the 8 MiB spill threshold.
+   These synthetic inputs contain no new examples. At 105 bytes per row
+   the files held 9,955,680 and 39,822,720 bytes. Median peak RAM was
+   18.30 and 18.31 MiB, respectively (repeat: 18.41 and 18.42 MiB).
+2. **Inference.** Each process makes 512 complete passes over Banknote
+   test or 32 over Letters test. Alternate which batch size runs first
+   (1 or 32), keeping the methods together within each size. Session 1
+   uses every ordering of unscaled, scaled and `8e50259` once. Session 2
+   alternates unscaled/adjusted and adjusted/unscaled three times.
+   A short final batch counts as one call. Percentiles measure warm
+   scoring and decoding per batch. Rows/s include CSV reading, encoding
+   and timing bookkeeping, excluding the warm-up. Wall seconds cover
+   the full process. The records retain slow runs.
+3. **Variation.** For one letter, the median paired p99 change from the
+   earlier build to the current unscaled build was **+8.46%**. Comparing
+   scaling on and off in the current build, batch-32 p99 medians were
+   75.312 → 73.895 µs in [session 1](../design/confidence-times.md) and
+   85.604 → 103.520 µs in [session 2](../design/confidence-repeat.md).
+   The second session had five slower scaled rounds out of six (median
+   within-round increase **18.99%**). Keep sessions separate: the median
+   of paired percentage changes differs from a change in group medians.
+
 ## Exact CSV latency percentiles
 
 The [91 timing trials](results/native-timing-ram.csv) measure the cost of
@@ -954,23 +1041,28 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-shift.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-confidence.csv)
 
-The thirteen lessons run sequentially in fresh processes, each using its
+The fourteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **32 best models and 30 lesson SVGs**.
+On the Apple M5 Pro we counted **33 best models and 33 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 
-- All 32 best-model content digests matched the [earlier suite](results/notebooks-msweb.csv).
-  That run predates the calendar and format charts and the single-shopper
+- All 32 earlier best-model content digests matched the [thirteen-lesson suite](results/notebooks-shift.csv).
+  The [prior run](results/notebooks-msweb.csv) predates the calendar and format charts and the single-shopper
   session exercise in Hybrid.
+- Confidence: the new Letters digest and temperature matched the
+  [seed-42 study](#classifier-confidence). Cargo and Evcxr produced
+  identical comparison CSVs and three identical SVGs. The lesson’s
+  **3.04 s** and **15.41 MiB** include training and retaining two
+  complete rankings of 3,010 letters for the row exercise.
 - Counts and Retrieval: Cargo and Evcxr matched the CLI calendar chart
   and all 12 rows of the [format comparison](../design/shelf-formats.csv).
   The quarterly deviance chart, six recommendations, nine embedding

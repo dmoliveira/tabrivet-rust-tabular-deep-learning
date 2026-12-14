@@ -32,6 +32,16 @@
 
 `top2.csv`에는 각 꽃에 대해 확률이 가장 높은 두 품종이 표시됩니다. `top_k_accuracy`에서 `k = 2`를 보면 두 후보 중에 정답이 포함된 비율을 알 수 있습니다. [알파벳 대문자 26개로도 실습해 보세요](classification.md#shortlist-three-letters).
 
+### 분류 확률 조정하기
+
+`calibration.csv`로 영문자 인식 모델의 [예측 확률을 보정하세요](classification.md#adjust-the-probabilities).
+신뢰도는 달라져도 클래스 순위는 그대로입니다. 평가용으로 따로 둔 `test.csv`에서
+보정 전후의 로그 손실(**log loss ↓**)을 비교하세요. 값이 작을수록 좋습니다.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

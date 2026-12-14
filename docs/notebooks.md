@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all thirteen. Each prints settings, timings and
+Run `cargo notebooks` for all fourteen. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -127,6 +127,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks msweb</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/msweb.ipynb">Open Microsoft Web ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/confidence.webp" width="1200" height="400" loading="lazy" alt="A dial adjusts probabilities for three guesses: N, U and D.">
+<div class="tr-eyebrow">14 / Letter Recognition · Test</div>
+<h3>How sure is the first guess?</h3>
+<p>Fit one temperature on 2,963 separate letters. Check every class rank, compare log loss ↓ and follow one mistake through the adjustment.</p>
+<div class="tr-reading"><span>Original <b>0.1328</b></span><span>Scaled <b>0.1288</b></span></div>
+<code>cargo notebooks confidence</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/confidence.ipynb">Open confidence ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -152,14 +161,14 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-shift.csv)
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-confidence.csv)
 on an Apple M5 Pro, the longest lesson was **Tuning**: 12 fits in
-**11.72 s**. **Hybrid** had the highest peak RAM at **17.67 MiB**.
+**10.64 s**. **Hybrid** had the highest peak RAM at **17.97 MiB**.
 It keeps two indexes for comparison. Different lessons do different work.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.13 s, Microsoft Web 3.49 s and tuning 11.72 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.33 MiB, Microsoft Web 12.75 MiB and hybrid 17.67 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.12 s, Confidence 3.04 s and Tuning 10.64 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.34 MiB, Confidence 15.41 MiB and Hybrid 17.97 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -174,6 +183,8 @@ Candidates prints a command to [benchmark in-memory scoring against CSV](candida
 For Hybrid, [measure index reuse](indexing.md) separately from training
 or [time step 10’s incoming shoppers](requests.md).
 For Microsoft Web, [compare scoring and ranking](msweb.md#time-and-peak-ram).
+Confidence keeps two full rankings for every test letter. To measure just
+the temperature fit, see [time and peak RAM](confidence.md#time-and-peak-ram).
 
 ## Run cell by cell
 

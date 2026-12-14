@@ -12,6 +12,7 @@ use std::{
 mod candidates;
 mod classification;
 mod clicks;
+mod confidence;
 mod counts;
 mod decisions;
 mod hybrid;
@@ -27,7 +28,7 @@ mod tuning;
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -213,6 +214,7 @@ fn main() -> Result<()> {
         lesson!(candidates),
         lesson!(hybrid),
         lesson!(msweb),
+        lesson!(confidence),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;

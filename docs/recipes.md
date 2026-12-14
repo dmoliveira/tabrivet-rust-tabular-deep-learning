@@ -65,6 +65,8 @@ The paired recipe saves the shared calibration and interval files under
 `abalone/upper/`. Keep both model files to score new rows.
 The letter classifier also writes `shortlist.csv`. Compare the fixed three
 guesses with the variable number of labels in `regions.csv`.
+To keep the order of the guesses but [adjust their probabilities](confidence.md),
+run `cargo notebooks confidence` on the same four splits.
 
 One final recipe, `maintenance/classifier.yaml`, uses 6,000 training,
 1,500 validation, 1,250 decision and 1,250 test rows. It saves a

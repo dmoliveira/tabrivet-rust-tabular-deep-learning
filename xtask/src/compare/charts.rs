@@ -8,6 +8,7 @@ use std::{fmt::Write, fs, path::Path};
 
 mod candidates;
 mod clicks;
+mod confidence;
 mod hybrid;
 mod index;
 mod lessons;
@@ -371,6 +372,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
+    figures.extend(confidence::figures(data, write)?);
     figures.extend(web::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);
     figures.extend(timings::figures(data)?);

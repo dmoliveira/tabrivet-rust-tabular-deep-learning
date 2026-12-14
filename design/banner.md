@@ -43,3 +43,13 @@ shopping basket with a batch of four. Codex Image generated the
 1920 × 640 original via the Codex subscription. Rust resized it to
 1200 × 400 with Lanczos3, reduced the palette and checked the decoded
 WebP against the pixels before encoding.
+
+## Letter Recognition
+
+The [confidence illustration](../docs/assets/confidence.webp) pairs a
+printed U with an adjustment dial and the three letters suggested for
+test row 12. Codex Image generated the 1920 × 640 original through the
+Codex subscription (`--provider codex`). Rust resized the image with
+Lanczos3, reduced the palette and checked that the 1200 × 400 WebP
+decoded to the same pixels. The dial is illustrative; the probabilities
+in the interactive example come from the measured classifier.

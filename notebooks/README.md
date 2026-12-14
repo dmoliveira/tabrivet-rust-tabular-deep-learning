@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-thirteen with `cargo notebooks`. Each lesson trains on the included CSVs,
+fourteen with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -23,6 +23,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [11 · Candidates](candidates.ipynb) | Can we rerank 50 products instead of 128 and still find the same purchases? | `candidates` |
 | [12 · Hybrid](hybrid.ipynb) | Does combining text and shared buyers help at equal list lengths? | `hybrid` |
 | [13 · Microsoft Web](msweb.ipynb) | Can RankNet recover a hidden visit more often than a co-visit rule? | `msweb` |
+| [14 · Confidence](confidence.ipynb) | Can we improve letter probabilities without changing the first guess? | `confidence` |
 
 ## Read the output
 
@@ -89,6 +90,11 @@ of 31. Compare training time and NDCG@10 ↑ on the same 989,271 validation
 candidates. `rules.svg` shows why reversing a pair changes confidence.
 `changes.svg` counts visitors where only one method succeeded. Try the
 [interactive visit and rule explorers](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html).
+
+In [Confidence](confidence.ipynb), fit a temperature on 2,963 calibration
+letters. Compare test log loss, Brier score and calibration error in
+`comparison.csv`. Open `band.svg` to check how often confident guesses
+are right, then `letters.svg` to see why U still comes second on row 12.
 
 ## Work cell by cell
 

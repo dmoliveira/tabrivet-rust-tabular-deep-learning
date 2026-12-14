@@ -44,6 +44,17 @@ Lihat `k = 2` pada `top_k_accuracy` untuk mengetahui seberapa sering
 jawaban yang benar termasuk dalam dua pilihan itu.
 [Coba juga dengan 26 huruf](classification.md#shortlist-three-letters).
 
+### Sesuaikan probabilitas klasifikasi
+
+Gunakan `calibration.csv` untuk [mengalibrasi probabilitas](classification.md#adjust-the-probabilities)
+model pengenal huruf. Tingkat keyakinan berubah, tetapi urutan kelas tetap.
+Bandingkan **log loss ↓** sebelum dan sesudah kalibrasi pada `test.csv`
+yang disisihkan khusus untuk pengujian. Makin kecil nilainya, makin baik.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. Rekomendasikan buku dengan YAML
 
 ```yaml

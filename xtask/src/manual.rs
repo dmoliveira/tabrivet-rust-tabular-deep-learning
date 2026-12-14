@@ -18,6 +18,7 @@ pub fn guide() -> Result<()> {
     let dir = super::output_dir("guide.")?;
     println!("Quickstart outputs: {}", dir.display());
     let mut steps = 0;
+    let mut letters_baseline: Option<(f64, serde_json::Value)> = None;
     for line in guide_commands() {
         let mut args = line.split_ascii_whitespace().skip(2);
         let verb = args.next().context("missing quickstart subcommand")?;
@@ -102,6 +103,59 @@ pub fn guide() -> Result<()> {
                     && report["rows_in_epoch"] == 16,
                 "unexpected pause position"
             ),
+            "train" if line.contains("examples/letters/") => ensure!(
+                report["inputs"]["train"]["rows"] == 12_136
+                    && report["best"]["metrics"]["rows"] == 1_891
+                    && report["best_model"].is_string(),
+                "expected a model selected on the Letters validation split"
+            ),
+            "temperature" => {
+                let fit = &report["fit"];
+                let t = report["temperature"]["parameters"]["temperature"]
+                    .as_f64()
+                    .context("missing temperature")?;
+                let before = fit["log_loss_before"]
+                    .as_f64()
+                    .context("missing baseline loss")?;
+                let after = fit["log_loss_after"]
+                    .as_f64()
+                    .context("missing adjusted loss")?;
+                ensure!(
+                    fit["rows"] == 2_963
+                        && (0.25..=4.).contains(&t)
+                        && (0.0..=before).contains(&after),
+                    "invalid Letters calibration"
+                );
+                println!("Letters: T = {t:.4} · calibration log loss ↓ {before:.5} → {after:.5}");
+            }
+            "evaluate" if line.contains("examples/letters/") => {
+                let loss = report["log_loss"]
+                    .as_f64()
+                    .context("missing test log loss")?;
+                ensure!(
+                    report["rows"] == 3_010
+                        && loss >= 0.
+                        && report["top_k_accuracy"][25]["hits"] == 3_010
+                        && report["confusion_matrix"].is_array(),
+                    "expected a detailed report on all 3,010 test letters"
+                );
+                if line.contains("--temperature") {
+                    let (original_loss, before) = letters_baseline
+                        .take()
+                        .context("missing original evaluation")?;
+                    for field in ["accuracy", "top_k_accuracy", "confusion_matrix"] {
+                        ensure!(
+                            before[field] == report[field],
+                            "{field} changed after scaling"
+                        );
+                    }
+                    println!(
+                        "Letters: test log loss ↓ {original_loss:.5} → {loss:.5} · same top-k hits"
+                    );
+                } else {
+                    letters_baseline = Some((loss, report));
+                }
+            }
             "resume" => ensure!(
                 report["updates"].as_u64().is_some_and(|n| n > 7)
                     && report["best_model"].is_string(),
@@ -130,6 +184,10 @@ pub fn guide() -> Result<()> {
             _ => {}
         }
     }
+    ensure!(
+        letters_baseline.is_none(),
+        "missing adjusted Letters evaluation"
+    );
     for (file, rows, columns) in [
         ("flowers/predictions.csv", 30, 4),
         ("flowers/top2.csv", 30, 4),

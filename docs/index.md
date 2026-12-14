@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>13</b> Rust notebooks</a>
+<a href="notebooks.html"><b>14</b> Rust notebooks</a>
 <a href="recipes.html"><b>14</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>18</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -71,6 +71,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <a class="tr-study" href="msweb.html">
 <img width="1200" height="400" src="assets/msweb.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Microsoft Web</span><strong>Which site area is missing? →</strong>Reveal a hidden visit, swap the direction of a rule and see how much behavioral features help RankNet.</span>
+</a>
+<a class="tr-study" href="confidence.html">
+<img width="1200" height="400" src="assets/confidence.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Field study / Letter Recognition</span><strong>How sure is the first guess? →</strong>Turn the dial on one mistake. Then check how often the classifier is right when it says 85%.</span>
 </a>
 </div>
 

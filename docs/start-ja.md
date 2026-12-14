@@ -32,6 +32,14 @@
 
 `top2.csv` には花ごとに確率の高い順に 2 つの品種が並びます。`top_k_accuracy` の `k = 2` を見ると、正解が上位 2 候補に含まれていた割合が分かります。[英大文字 26 文字でも試してみましょう](classification.md#shortlist-three-letters)。
 
+### 分類確率を調整する
+
+英字を識別するモデルの[確率を校正](classification.md#adjust-the-probabilities)するには、`calibration.csv` を使います。クラスの順位は変わりません。評価専用の `test.csv` で校正前後の対数損失（**log loss ↓**）を比べます。値が小さいほど良い結果です。
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. YAML で本の推薦を設定する
 
 ```yaml

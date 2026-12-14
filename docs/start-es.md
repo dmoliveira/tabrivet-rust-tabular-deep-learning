@@ -43,6 +43,17 @@ En `top2.csv` verás las dos especies más probables de cada flor. En
 `top_k_accuracy`, busca `k = 2` para saber con qué frecuencia una de las
 dos era la correcta. [Prueba con 26 letras](classification.md#shortlist-three-letters).
 
+### Ajusta las probabilidades
+
+Para reconocer letras, [ajusta la confianza](classification.md#adjust-the-probabilities)
+con `calibration.csv`. El orden de las clases se conserva. Compara la
+pérdida logarítmica (**log loss ↓**) antes y después en `test.csv`,
+reservado para la evaluación. Cuanto menor sea, mejor.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. Recomienda libros con YAML
 
 ```yaml

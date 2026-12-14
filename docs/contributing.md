@@ -19,8 +19,9 @@ cargo xtask docs
 Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
 checks, Clippy, unit tests, properties and process-level CLI tests.
 `cargo xtask guide` runs the commands shared by the translated quickstarts
-and checks five CSV outputs, the Auto MPG heatmap and the Bike Sharing
-category chart. `cargo notebooks --check` compares
+and checks five CSV outputs, the Auto MPG heatmap, the Bike Sharing
+category chart and all 26 top-k results before and after scaling on Letters.
+`cargo notebooks --check` compares
 the `.ipynb` files with the Rust lessons in `notebooks/src/` and runs
 each lesson. It also compares the Bookshelf lesson’s `formats.csv` with
 `design/shelf-formats.csv`. Use `cargo notebooks --write` after editing the Rust sources.
@@ -107,8 +108,10 @@ rows. Rust compares 512 groups, including counts above 2³².
 
 `proofs/Shortlist.lean` proves that counting the labels ahead of a class
 gives an in-bounds rank, that better scores come first and that distinct
-IDs break ties. Rust compares the report rank and every shortlist length
-on 2,500 cases, including scores whose probabilities round to zero.
+IDs break ties. Multiplying scores by a positive rational preserves the
+order and every rank. Rust compares the report rank, probabilities and
+every shortlist length on 2,500 cases at three inverse temperatures,
+including ties and scores whose probabilities round to zero.
 `proofs/Recall.lean` proves that the match count in a ranked prefix
 never exceeds the number returned or the number of positives. It cannot
 decrease with a longer list and reaches every positive when the list

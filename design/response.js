@@ -69,6 +69,111 @@
       value.textContent = text;
     };
   }
+  // Test letter 12: use all 26 probabilities, including the ones off the list.
+  function thermostat(root, { probabilities, temperature }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const buttons = element("div", undefined, "tr-cutoffs");
+    buttons.setAttribute("role", "group");
+    buttons.setAttribute("aria-label", "Temperature for this example");
+    const plot = element("div", undefined, "tr-plot");
+    plot.setAttribute("aria-live", "polite");
+    plot.setAttribute("aria-atomic", "true");
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), loss = element("span");
+    head.append(title, loss);
+    plot.append(head);
+    const first = bar(plot, "guess", "N · first guess");
+    const actual = bar(plot, "match", "U · true letter");
+    const third = bar(plot, "third", "D · third guess");
+    const rest = bar(plot, "others", "Other 23 together");
+    const note = element("p");
+    plot.append(note);
+    const slider = element("input");
+    Object.assign(slider, { type: "range", min: "0.25", max: "4", step: "0.01" });
+    slider.setAttribute("aria-label", "Temperature");
+    const range = element("div", undefined, "tr-temperature");
+    range.append(element("span", "0.25 · sharper"), slider, element("span", "4 · softer"));
+    root.append(buttons, range, plot);
+    const presets = [["0.5", 0.5], ["1 · original", 1], ["Fitted", temperature], ["2", 2], ["4", 4]];
+    function adjust(t) {
+      for (const [i, b] of Array.from(buttons.children).entries()) {
+        b.setAttribute("aria-pressed", String(t === presets[i][1]));
+      }
+      const weights = probabilities.map(p => p ** (1 / t));
+      const total = weights.reduce((a, b) => a + b);
+      const p = weights.map(w => w / total);
+      const other = p.reduce((s, v, i) => [13, 20, 3].includes(i) ? s : s + v, 0);
+      const value = t === temperature ? number(t, 4) : String(t);
+      slider.setAttribute("aria-valuetext", t === temperature ? `${value} fitted` : value);
+      title.textContent = `T = ${value}`;
+      loss.textContent = `Row log loss ↓ ${number(-Math.log(p[20]), 3)}`;
+      for (const [update, v] of [[first, p[13]], [actual, p[20]], [third, p[3]], [rest, other]]) {
+        update(v, v < 0.0001 ? "<0.01%" : v > 0.9999 ? ">99.99%" : `${number(100 * v, 2)}%`);
+      }
+      const kind = t === 1 ? "Original probabilities" : t === temperature ? "Fitted on 2,963 separate letters" :
+        t < 1 ? "Sharper example" : "Softer example";
+      note.textContent = `${kind}. N still ranks first and U second. The last bar combines 23 classes.`;
+    }
+    slider.addEventListener("input", () => adjust(slider.valueAsNumber));
+    for (const [label, t] of presets) {
+      const button = element("button", label);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        slider.valueAsNumber = t;
+        adjust(t); // Keep the full fitted value, independent of the slider step.
+      });
+      buttons.append(button);
+    }
+    buttons.children[1].click();
+    root.hidden = false;
+  }
+  // The occupied bands and their populations can change after calibration.
+  function reliability(root, models) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const seed = choose("Model seed", models.map(m => [m.seed, m.seed]));
+    const scores = choose("Probabilities", [["original", "Original"], ["scaled", "Scaled"]]);
+    const band = choose("Confidence band", []);
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    head.append(title, count);
+    plot.append(head);
+    const confidence = bar(plot, "guess", "Mean confidence");
+    const accuracy = bar(plot, "match", "Accuracy");
+    const gap = element("p", undefined, "tr-meaning");
+    const overall = element("p");
+    plot.append(gap, overall);
+    let displayed;
+    function draw() {
+      const model = models[seed.selectedIndex];
+      const bins = model[scores.value];
+      if (displayed !== bins) {
+        const saved = band.value || "0.8";
+        band.replaceChildren();
+        for (const { lower, upper } of bins) {
+          const limit = upper === 1 ? "100%" : `<${number(100 * upper)}%`;
+          band.add(new Option(`${number(100 * lower)}% to ${limit}`, lower));
+        }
+        band.value = saved;
+        if (band.selectedIndex < 0) band.selectedIndex = bins.length - 1;
+        displayed = bins;
+      }
+      const b = bins[band.selectedIndex];
+      const delta = b.mean_confidence - b.accuracy;
+      title.textContent = `${number(Math.round(b.rows * b.accuracy))} of ${number(b.rows)} correct`;
+      count.textContent = scores.value === "original" ? "T = 1" : `T = ${number(model.temperature, 4)}`;
+      confidence(b.mean_confidence, `${number(b.mean_confidence * 100, 2)}%`);
+      accuracy(b.accuracy, `${number(b.accuracy * 100, 2)}%`);
+      gap.textContent = `Mean confidence is ${number(Math.abs(delta) * 100, 2)} percentage points ` +
+        `${delta >= 0 ? "above" : "below"} accuracy in this band.`;
+      const n = bins.reduce((s, x) => s + x.rows, 0);
+      const ece = bins.reduce((s, x) => s + x.rows * Math.abs(x.mean_confidence - x.accuracy), 0) / n;
+      overall.textContent = `All ${number(n)} letters · ${bins.length} occupied bands · ` +
+        `expected calibration error ↓ ${number(100 * ece, 3)} percentage points.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The Bookshelf notebook measures each batch and pooling rule in Rust.
   function formats(root, records) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -821,6 +926,8 @@
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));
+    if (root.hasAttribute("data-reliability")) return reliability(root, JSON.parse(source));
     if (root.hasAttribute("data-neighbors")) return neighbors(root, JSON.parse(source));
     if (root.hasAttribute("data-hybrid")) return hybrid(root, JSON.parse(source));
     if (root.hasAttribute("data-indexing")) return indexing(root, JSON.parse(source));

@@ -87,8 +87,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [11 · Candidates](notebooks/candidates.ipynb) | Search by text, rerank with RankNet and count the purchases that search missed | `cargo notebooks candidates` |
 | [12 · Hybrid](notebooks/hybrid.ipynb) | Combine text and shared buyers, match list lengths and check recall over time | `cargo notebooks hybrid` |
 | [13 · Microsoft Web](notebooks/msweb.ipynb) | Hide one visit, sample training alternatives and compare RankNet with five rules | `cargo notebooks msweb` |
+| [14 · Confidence](notebooks/confidence.ipynb) | Adjust probabilities on separate letters and inspect one confident mistake | `cargo notebooks confidence` |
 
-Run all thirteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all fourteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -354,6 +355,10 @@ Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification
 To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),
 fit `temperature` on separate labeled rows. Use the saved JSON with
 `predict --temperature`, `evaluate --temperature` or `benchmark --temperature`.
+On 3,010 test letters, mean **log loss ↓** across three seeds fell from
+**0.14286 to 0.13957**. Brier score rose slightly on two seeds.
+[Try the dial on a misread U](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/confidence.html#try-a-temperature)
+or run `cargo xtask confidence --archive` for [both timing and RAM studies](benchmarks/README.md#classifier-confidence).
 
 For a ranking model, `evaluate --top-k 1,3,5,10` compares [shortlist lengths](docs/ranking.md#compare-shortlist-lengths)
 in one pass. Hit rate ↑ counts queries with a match, precision ↑ measures

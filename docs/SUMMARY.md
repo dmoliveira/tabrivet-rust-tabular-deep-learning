@@ -19,6 +19,7 @@
 - [Tune across seeds](tuning.md)
 - [Predict in Rust or CLI](predict.md)
 - [Read a classifier report](classification.md)
+- [Calibrate class probabilities](confidence.md)
 - [Choose an alert threshold](decisions.md)
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)

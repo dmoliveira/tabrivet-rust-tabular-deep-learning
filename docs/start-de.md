@@ -44,6 +44,17 @@ In `top2.csv` stehen die beiden wahrscheinlichsten Arten für jede Blume.
 Der Eintrag `k = 2` unter `top_k_accuracy` zeigt, wie oft die richtige Art
 dabei war. [Probiere es mit 26 Buchstaben aus](classification.md#shortlist-three-letters).
 
+### Klassenwahrscheinlichkeiten anpassen
+
+[Kalibriere die Wahrscheinlichkeiten](classification.md#adjust-the-probabilities)
+für die Buchstabenerkennung mit `calibration.csv`. Die Reihenfolge der
+Klassen bleibt gleich. Vergleiche den **Log Loss ↓** vor und nach der
+Kalibrierung auf den separaten Testdaten in `test.csv`. Je kleiner, desto besser.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml

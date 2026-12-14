@@ -45,6 +45,17 @@ chaque fleur. Dans `top_k_accuracy`, cherchez `k = 2` pour connaître la
 proportion de fleurs dont l’espèce figure parmi ces deux choix.
 [Essayez avec 26 lettres](classification.md#shortlist-three-letters).
 
+### Ajuster les probabilités
+
+Pour reconnaître les lettres, [ajustez le niveau de confiance](classification.md#adjust-the-probabilities)
+avec `calibration.csv`. L’ordre des classes reste le même. Comparez la
+perte logarithmique (**log loss ↓**) avant et après sur `test.csv`,
+réservé à l’évaluation. Plus elle est faible, mieux c’est.
+
+```sh
+{{#include ../design/start.txt:probabilities}}
+```
+
 ## 4. Recommander des livres avec YAML
 
 ```yaml
