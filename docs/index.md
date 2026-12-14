@@ -68,4 +68,4 @@ Both classified 28 of 30 test flowers correctly. Log loss distinguishes
 their probabilities even when accuracy ties. [Read the benchmarks](evaluation.md)
 or [look up a metric](metrics.md).
 
-[Interactive CPU timings](latency.md) · [100M-row training replay](scale.md) · [Coverage and gaps](plan.md#coverage-and-gaps)
+[Interactive CPU timings](latency.md) · [Peak RAM](evaluation.md#peak-ram) · [100M-row training replay](scale.md) · [Coverage and gaps](plan.md#coverage-and-gaps)

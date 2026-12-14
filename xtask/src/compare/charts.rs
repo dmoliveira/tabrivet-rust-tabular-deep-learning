@@ -206,6 +206,7 @@ struct Timing {
     model: String,
     p99_us: f64,
     rows_per_second: f64,
+    peak_rss_bytes: u64,
 }
 
 #[derive(Deserialize)]
@@ -240,23 +241,38 @@ pub(crate) fn published(write: bool) -> Result<()> {
         }
     }
     let mut figures = quality(pairs, "test", false)?;
+    // Both sides of the buffer-reuse comparison must describe the exact
+    // seeds and validation-selected models in the quality archive.
+    for revision in ["75510fc", "5199d9a"] {
+        let fits = csv::Reader::from_path(data.join(format!("native-fit-ram-{revision}.csv")))?
+            .deserialize()
+            .collect::<csv::Result<Vec<super::report::Fit>>>()?;
+        ensure!(
+            fits.len() == 2 * pairs.len(),
+            "unexpected fit count at {revision}"
+        );
+        for pair in pairs {
+            for model in ["TabRivet", "XGBoost"] {
+                ensure!(
+                    fits.iter().any(|f| f.model == model
+                        && pair["task"] == f.task
+                        && pair["seed"] == f.seed
+                        && pair[model] == f.selected_round_or_epoch
+                        && f.peak_rss_bytes.is_some_and(|n| n > 0)),
+                    "missing or mismatched {model} training RAM at {revision}: {} seed {}",
+                    pair["task"],
+                    pair["seed"]
+                );
+            }
+        }
+        if revision == "5199d9a" {
+            figures.push(("fit-ram", fit_ram(&fits)?.context("missing training RAM")?));
+        }
+    }
     let times = csv::Reader::from_path(data.join(format!("{}-summary.csv", super::ARCHIVE)))?
         .deserialize()
         .collect::<csv::Result<Vec<Timing>>>()?;
-    for (name, title, units, batch) in [
-        (
-            "latency",
-            "Warm p99 latency",
-            "1 row per call · microseconds",
-            1,
-        ),
-        (
-            "throughput",
-            "Batch throughput",
-            "512 rows per call · million rows/s",
-            512,
-        ),
-    ] {
+    let grouped = |batch, measure: fn(&Timing) -> f64| -> Result<Vec<Group>> {
         let mut groups = vec![];
         for (task, title) in TASKS {
             let mut bars = vec![];
@@ -265,19 +281,42 @@ pub(crate) fn published(write: bool) -> Result<()> {
                     .iter()
                     .find(|r| r.task == task && r.model == model && r.batch == batch)
                     .with_context(|| format!("missing {model} {task} batch {batch}"))?;
-                bars.push((
-                    model,
-                    if batch == 1 {
-                        row.p99_us
-                    } else {
-                        row.rows_per_second / 1e6
-                    },
-                ));
+                bars.push((model, measure(row)));
             }
             groups.push(Group { title, bars });
         }
-        figures.push((name, panel(title, units, batch == 512, 3, &groups)?));
-    }
+        Ok(groups)
+    };
+    figures.push((
+        "latency",
+        panel(
+            "Warm p99 latency",
+            "1 row per call · microseconds",
+            false,
+            3,
+            &grouped(1, |r| r.p99_us)?,
+        )?,
+    ));
+    figures.push((
+        "throughput",
+        panel(
+            "Batch throughput",
+            "512 rows per call · million rows/s",
+            true,
+            3,
+            &grouped(512, |r| r.rows_per_second / 1e6)?,
+        )?,
+    ));
+    figures.push((
+        "inference-ram",
+        panel(
+            "Inference RAM",
+            "1 row per call · peak RSS · MiB · median of 9",
+            false,
+            2,
+            &grouped(1, |r| r.peak_rss_bytes as f64 / 1_048_576.)?,
+        )?,
+    ));
     let runs = csv::Reader::from_path(data.join("native-replay.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<Replay>>>()?;

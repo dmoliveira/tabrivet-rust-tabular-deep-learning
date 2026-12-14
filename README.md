@@ -148,6 +148,10 @@ fresh run directory. Press **Ctrl+C** during training to checkpoint at an
 update boundary. For [fine-tuning](docs/training.md), start a new run with
 `train --from` and a compatible configuration.
 
+Check `peak_rss_mib` after `train`, `resume` or `tune`. For CSV scoring,
+`benchmark` reports `timings.peak_rss_mib`. These are whole-process RAM
+peaks. Run each comparison in a fresh process.
+
 </details>
 
 ## Tune with evidence
@@ -244,6 +248,21 @@ These are medians of nine processes on one Apple M5 Pro CPU thread.
 Timings exclude startup, CSV parsing and network traffic.
 [Explore all batch sizes and metrics](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html) · [Timing records](benchmarks/results/native-response-2026-12-13-summary.csv)
 
+### Peak RAM · training and inference
+
+<p align="center">
+  <img src="docs/assets/benchmark-fit-ram.svg" alt="Peak training RAM in MiB, TabRivet vs XGBoost: binary Iris 4.52 vs 7.09, multiclass 4.55 vs 8.31, Bike Sharing 13.33 vs 66.30. Lower is better.">
+  <img src="docs/assets/benchmark-inference-ram.svg" alt="Peak single-row inference RAM in MiB, TabRivet vs XGBoost: binary Iris 2.45 vs 5.69, multiclass 2.47 vs 6.44, Bike Sharing 4.23 vs 28.72. Lower is better.">
+</p>
+
+**Peak RSS ↓** is the most RAM a process occupied at once, including
+libraries and buffers. On Bike Sharing, reusing the shuffle buffer cut
+TabRivet’s median training peak from **195.20 to 13.33 MiB**. All three
+seeds produced identical model contents before and after the change.
+
+Training and inference were separate runs on one Apple M5 Pro thread.
+[Measurement details](docs/evaluation.md#peak-ram) · [RAM by batch size](docs/latency.md#peak-ram-by-batch-size)
+
 ### More native Rust results
 
 | Experiment | Result | Scope |
@@ -259,7 +278,7 @@ cargo xtask verify
 cargo xtask compare --task binary
 ```
 
-Open `runs/compare.*/report.html` for local timings and an archived
+Open `runs/compare.*/report.html` for local timings, peak RAM and an archived
 XGBoost validation reference. Pass `--xgboost PATH` to fit and time
 both models. See the [reproduction guide](benchmarks/README.md).
 

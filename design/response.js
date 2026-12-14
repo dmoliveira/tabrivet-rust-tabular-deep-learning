@@ -117,13 +117,14 @@
       }
       const table = element("table");
       const heading = table.createTHead().insertRow();
-      const titles = ["Model", "p50 µs ↓", "p95 µs ↓", "p99 µs ↓", "Rows/s ↑", "RAM MiB ↓"];
+      const titles = ["Model", "p50 µs ↓", "p95 µs ↓", "p99 µs ↓", "Rows/s ↑", "Peak RAM MiB ↓"];
       for (const text of titles) {
         const cell = element("th", text);
         cell.scope = "col";
         heading.append(cell);
       }
       const body = table.createTBody();
+      const [, , divisor, decimals] = metrics.peak_rss_bytes;
       for (const r of ordered) {
         const tr = body.insertRow();
         const label = element("th", models[r.model] + (all ? " · " + number(r.batch) + (r.batch === "1" ? " row" : " rows") : ""));
@@ -131,7 +132,6 @@
         tr.append(label);
         for (const v of [r.p50_us, r.p95_us, r.p99_us]) tr.insertCell().textContent = number(v, 3);
         tr.insertCell().textContent = number(r.rows_per_second);
-        const [, , divisor, decimals] = metrics.peak_rss_bytes;
         tr.insertCell().textContent = r.peak_rss_bytes ? number(r.peak_rss_bytes / divisor, decimals) : "—";
         Array.from(tr.cells).forEach((cell, i) => { cell.dataset.label = titles[i]; });
       }

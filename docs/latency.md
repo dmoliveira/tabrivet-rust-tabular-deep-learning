@@ -1,8 +1,9 @@
 # CPU inference benchmarks
 
 For an interactive request, check **p99 latency ↓**. For a file of
-predictions, check **rows per second ↑**. Compare the same task and
-batch size. [See held-out prediction quality](evaluation.md).
+predictions, check **rows per second ↑**. For a memory budget, check
+**peak RAM ↓**. Compare the same task and batch size.
+[See held-out prediction quality](evaluation.md).
 
 ## Native Rust and XGBoost
 
@@ -31,6 +32,27 @@ These in-process times exclude startup, CSV parsing, queueing and
 network traffic. Each worker loads its model once. [All measurements
 as CSV](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-response-2026-12-13-summary.csv)
 · [Metric definitions](metrics.md#speed-and-memory).
+
+### Peak RAM by batch size
+
+Choose **All sizes → Peak RAM (RSS)** above. Each number below is the
+median of nine process peaks, in **MiB ↓**. The columns show rows per call.
+
+| Task | Model | 1 | 32 | 512 |
+| --- | --- | ---: | ---: | ---: |
+| Iris binary | TabRivet | 2.45 | 2.41 | 2.39 |
+| Iris binary | XGBoost | 5.69 | 5.58 | 5.61 |
+| Iris multiclass | TabRivet | 2.47 | 2.41 | 2.39 |
+| Iris multiclass | XGBoost | 6.44 | 6.45 | 6.58 |
+| Bike Sharing | TabRivet | 4.23 | 4.22 | 4.92 |
+| Bike Sharing | XGBoost | 28.72 | 28.94 | 28.45 |
+
+At 512 rows on binary Iris, XGBoost processed more rows per second
+but used **5.61 MiB** against TabRivet’s **2.39 MiB**. Peak RAM includes
+model loading, runtime libraries, inputs, timing samples and output checks.
+The workers stored 20,000, 5,000 and 2,000 timings respectively, so small
+changes do not isolate the cost of a larger batch.
+[Compare training RAM](evaluation.md#peak-ram).
 
 ### What was measured?
 
@@ -161,8 +183,9 @@ cargo xtask compare --xgboost PATH --trials 3 --batches 1x20000 32x5000 512x2000
 ```
 
 Open `report.html` in the new `runs/compare.*/` directory. It includes
-the interactive timing chart and validation scores with their three-seed
-ranges. With `--include-test`, held-out results get their own charts.
+interactive timings, peak RAM and validation scores with their three-seed
+ranges. Fresh fits also produce `fit-memory.csv`, one row per training
+process. With `--include-test`, held-out results get their own charts.
 The Rust XGBoost worker
 creates a fresh `DMatrix` for each request to avoid prediction caching.
 This adds work compared with the earlier direct dense API. Keep results

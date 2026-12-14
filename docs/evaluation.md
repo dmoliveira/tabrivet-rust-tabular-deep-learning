@@ -75,6 +75,44 @@ is the median of nine processes on one Apple M5 Pro thread. Timers
 exclude CSV parsing, startup and networking. [Change batch sizes and
 inspect the p99 ranges](latency.md#native-rust-and-xgboost).
 
+## Peak RAM
+
+**Peak RSS ↓** is the most RAM the whole process occupied at once.
+It includes libraries, data buffers and the model. Each panel has its own
+scale. Training and inference ran in separate processes on one Apple M5 Pro
+thread.
+
+<div class="tr-figures">
+<img src="assets/benchmark-fit-ram.svg" alt="Peak training RAM in MiB, TabRivet vs XGBoost: binary Iris 4.52 vs 7.09, multiclass 4.55 vs 8.31, Bike Sharing 13.33 vs 66.30.">
+<img src="assets/benchmark-inference-ram.svg" alt="Peak single-row inference RAM in MiB, TabRivet vs XGBoost: binary Iris 2.45 vs 5.69, multiclass 2.47 vs 6.44, Bike Sharing 4.23 vs 28.72.">
+</div>
+
+- **Training:** Median of three fresh fits per model, one per seed.
+  Measured through validation and saving, before exporting predictions.
+  TabRivet streamed CSV; XGBoost built dense matrices from prepared inputs.
+- **Inference:** Median of nine fresh processes per model from the timing
+  run above. On Bike Sharing, increasing the batch from one row to 512
+  raised TabRivet’s peak from **4.23 to 4.92 MiB**.
+  [Compare all batch sizes](latency.md#peak-ram-by-batch-size).
+
+### What changed on Bike Sharing?
+
+Reusing the shuffle buffer across epochs reduced TabRivet’s median peak
+from **195.20 to 13.33 MiB** (93% lower). Before and after, each seed
+produced the same validation predictions, best model and checkpoint
+contents. The smaller Iris fits stayed near 4.5 MiB.
+
+| Bike seed | Epochs run | Before ↓ | After ↓ |
+| ---: | ---: | ---: | ---: |
+| 7 | 31 | 195.20 MiB | 12.77 MiB |
+| 41 | 36 | 225.50 MiB | 13.33 MiB |
+| 2026 | 23 | 146.56 MiB | 13.59 MiB |
+
+These are process peaks on one Mac. The epoch counts include the ten
+epochs of patience after the best checkpoint. Measure your own
+[training](training.md#reading-logs) and [scoring](predict.md#in-process-latency)
+commands to size a deployment.
+
 ## Training at scale
 
 On four CPU threads, going from 1 million to 100 million generated rows
@@ -125,8 +163,9 @@ patience 50. The training budgets differ. Three seeds measure variation
 on one split, not across populations.
 
 - [Quality records](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-quality-2026-12-14.json) · Rust `c58dc89`, 14 December 2026. Per seed, `quality` is validation and `test` is the holdout.
+- Training RAM [before](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-fit-ram-75510fc.csv) and [after](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-fit-ram-5199d9a.csv) · Rust `75510fc` and `5199d9a`, 14 December 2026. Refit with `--quality-only` and omit `--include-test`.
 - [Timing records](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-response-2026-12-13-summary.csv) · Rust `25b1691`, 13 December 2026. XGBoost used its direct dense API. New local timing runs construct a `DMatrix` per request.
-- [Full protocol and software requirements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md) · Both runs used an Apple M5 Pro, macOS, Rust 1.100.1 and one compute thread.
+- [Full protocol and software requirements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md) · The paired runs used an Apple M5 Pro, macOS, Rust 1.100.1 and one compute thread.
 
 ## Earlier LibTorch results
 

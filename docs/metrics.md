@@ -66,10 +66,18 @@ alone can be misleading: returning every label covers every answer.
 | **p50 / p95 / p99 latency ↓** | Time for 50%, 95% or 99% of calls to finish. p50 describes a typical call; p99 describes the slow end. |
 | **Throughput ↑** | Rows processed per second. One 512-row batch counts as 512 rows but just one request. |
 | **Wall time ↓** | Elapsed time for the whole job at a fixed workload. |
-| **Peak RSS ↓** | Most physical memory the process occupied. Includes libraries and buffers. |
+| **Peak RAM (RSS) ↓** | Most physical memory the process occupied at once, including libraries and buffers. Compare the same workload on the same OS. |
 | **Model size ↓** | Bytes on disk. Loading and running the model can take more memory. |
 
 **Units:** 1,000 microseconds (µs) = 1 millisecond. 1 MiB = 1,048,576
 bytes. A **median** is the middle result. A **range** shows the smallest
 and largest observations, not a confidence interval.
-[Explore CPU timings](latency.md) · [Compare training runs](scale.md).
+
+**Example:** On Bike Sharing, the saved TabRivet model was about 52 KiB.
+The process scoring one row at a time peaked at **4.23 MiB** (median of
+nine runs). Budget for the running process, not just the file.
+
+TabRivet reports peak resident set size (RSS) on Linux and macOS and peak
+working set on Windows. This measures host RAM, not GPU memory. `null` or
+a blank CSV field means the counter was unavailable.
+[Compare peak RAM](evaluation.md#peak-ram) · [Explore CPU timings](latency.md) · [Compare training runs](scale.md).

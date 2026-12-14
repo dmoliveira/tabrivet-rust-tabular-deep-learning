@@ -47,6 +47,8 @@ and the winning model’s probability errors.
 - **`report.json`** records input fingerprints, resolved parameters,
   per-seed scores, best epochs and paths. It sorts trials by the average
   of their best validation scores. Exact ties keep grid order.
+  `peak_rss_mib` measures peak RAM for the **whole search**. Trials share
+  a process, so use separate `train` commands to compare their memory use.
 - **`selected.yaml`** contains the winning settings, absolute input paths
   and the first seed listed in the grid. **`selected_model`** in the report
   points to that seed’s existing `best.safetensors`. Here that is seed 7.

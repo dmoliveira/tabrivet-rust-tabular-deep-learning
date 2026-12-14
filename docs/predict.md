@@ -161,6 +161,12 @@ separately. Use 1–1,000 passes and at most one million calls altogether.
 For large tables, try `--batch-size 1024 --threads 4` and compare with one
 thread. Use the same data and batch size in both runs.
 
+**Peak RAM ↓**: `timings.peak_rss_mib` includes the loaded model, CSV
+buffers and timing samples. `timings.peak_rss_bytes` is the exact counter;
+`model_bytes` is just the file size. Use a fresh command for each batch
+size. In Rust, `Predictor::benchmark` returns the same process-wide
+measurement in `Benchmark::memory`.
+
 The [interactive CPU comparison](latency.md) measures Rust and XGBoost
 with prepared rows. Its per-request timing also includes each model’s
 input transformations, so the two experiments answer different questions.

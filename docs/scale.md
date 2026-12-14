@@ -137,8 +137,11 @@ cargo xtask replay
 This generates about 31 MB of training data, trains twice and compares the
 verified checkpoint and model digests. The second run pauses mid-epoch after
 247 updates. The command keeps data, reports and models in a fresh
-`runs/replay.*/` directory. The `.time.json` files record process wall
-time and, on macOS and Linux, peak RSS in bytes. Use `cargo xtask replay
+`runs/replay.*/` directory. Each phase prints peak RAM in MiB. The
+`.time.json` files record wall time and `peak_rss_bytes`. Linux and
+macOS measure the child at exit; Windows uses its peak working set
+through the training report. See [how to track RAM in your own run](training.md#reading-logs).
+Use `cargo xtask replay
 --rows N` with 2,049 through one billion rows. The generated dataset and
 three training processes use the same selected width and thread count.
 

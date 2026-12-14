@@ -21,7 +21,8 @@ container results. `compare` fits TabRivet, checks predictions and creates
 a new `runs/compare.*/` directory. Open its `report.html` offline. Without
 `--xgboost`, the quality chart and table label the archived XGBoost scores
 from `native-response-2026-12-13`. Only locally timed workers appear on
-the latency chart. Validation inputs must match the archived SHA-256.
+the latency chart. Only fresh fits appear in the training RAM chart.
+Validation inputs must match the archived SHA-256.
 
 ## Live XGBoost
 
@@ -46,7 +47,7 @@ and checks the raw samples before producing an interactive report.
 
 | Option | Use |
 | --- | --- |
-| `--quality-only` | Select and score models without timing. |
+| `--quality-only` | Select and score models, recording peak RAM for fresh fits. Skip inference timing. |
 | `--include-test` | Also score the reserved split after selection. Requires fresh fits with `--xgboost`. |
 | `--reuse runs/compare.EXAMPLE/pairs` | Validate and reuse frozen inputs, models and references. Use pairs fitted with `--xgboost` for live comparisons. |
 | `--standalone` | Time the inference-only build on the same model. |
@@ -83,6 +84,7 @@ float64 references from the December runs as well as new CSV and JSON files.
 | --- | --- |
 | `pairs/` | Per-seed weights, validation inputs, labels, reference outputs and hashes for fresh fits. |
 | `manifest.json` | Hardware label, toolchain, versions, worker hashes, selected epochs or rounds, scores and trial settings. |
+| `fit-memory.csv` | Peak RAM in bytes for each fresh fit. Also in `pairs[].fit_peak_rss_bytes` in the manifest. |
 | `samples.jsonl.gz` | Every timed request in nanoseconds, in call order, grouped by process. |
 | `timings.csv` | One row per process, model size, RSS and largest prediction difference. |
 | `summary.csv` | Median of each per-process statistic and the observed p99 range. |
@@ -90,6 +92,25 @@ float64 references from the December runs as well as new CSV and JSON files.
 The last three files are for timing runs. `cargo xtask verify DIRECTORY`
 recomputes the results from compressed samples and checks the complete
 task × seed × trial × batch × worker matrix. Keep raw runs outside Git.
+
+### Peak RAM
+
+**Peak RSS ↓** is the largest resident set the OS reported for a single
+process. Divide `peak_rss_bytes` by 1,048,576 for MiB. Missing counters
+are blank in CSV and `null` in JSON. Measure on the same OS and build;
+peak RAM includes libraries and buffers and differs from saved model size,
+GPU memory and cgroup usage.
+
+- **Training:** One process per task, model and seed. Read the peak after
+  fitting, validation and saving, before generating reference predictions.
+  TabRivet reads CSV and checkpoints. XGBoost loads prepared float32
+  inputs, builds matrices and slices the selected trees. The chart takes the
+  median of three fits. `--reuse` skips fitting and produces no training RAM
+  report. Archived validation scores supply no local XGBoost measurements.
+- **Inference:** One process per model, seed, trial and batch size. The
+  supervisor reads `getrusage` at exit on macOS and Linux. On Windows the
+  worker reads its peak working set after the prediction checks. RAM
+  includes setup, input and timing buffers, even when latency excludes them.
 
 ### Selection and quality
 
@@ -116,7 +137,7 @@ test as a tuning objective. For rankings, use identical query groups.
   The Rust XGBoost binding builds a fresh `DMatrix` for each call to avoid
   caching predictions. This differs from the earlier native dense API.
   No CSV parsing, process startup, networking or serialization enters
-  warm latency. Peak RSS on macOS and Linux uses `getrusage` on one child.
+  warm latency.
 - Report warm p50, p95 and p99, throughput, memory, model size and quality.
   Percentiles use nearest rank `ceil(p × calls)` per process; p99.9 needs at
   least 10,000 samples. Throughput includes the entire loop, including
@@ -159,6 +180,23 @@ scores and predictions. For SafeTensors compare `content_sha256` from
 `cargo tabrivet inspect PATH` across fits: metadata key order can change
 the file hash without changing the model.
 
+The [training RAM comparison](../docs/evaluation.md#peak-ram) used the same
+recipes, splits and seeds on 14 December 2026. Each revision ran 18 fits on
+one Apple M5 Pro thread, macOS 26.4.1, Rust 1.100.1, release mode, XGBoost
+3.4.1. To repeat it on either revision, substitute your library path
+and CPU name:
+
+```sh
+cargo xtask compare --xgboost PATH --quality-only --cpu "YOUR CPU"
+```
+
+`fit-memory.csv` is archived [before](results/native-fit-ram-75510fc.csv)
+and [after](results/native-fit-ram-5199d9a.csv) reusing the shuffle buffer.
+On Bike Sharing, the median peak fell from 195.20 to 13.33 MiB. Across all
+nine pairs, the validation predictions, selected epochs and rounds, and
+scores matched. TabRivet’s best model and latest checkpoint content digests
+matched per seed. The inference figures use the separate timing archive.
+
 <p align="center">
   <img src="../docs/assets/benchmark-bike.svg" alt="Bike Sharing test RMSE: 71.03 vs 83.63 rentals per hour. MAE: 49.03 vs 58.24. TabRivet first.">
   <img src="../docs/assets/benchmark-iris.svg" alt="Iris test log loss, TabRivet vs XGBoost: binary 0.1440 vs 0.2154, multiclass 0.1400 vs 0.2634.">
@@ -174,8 +212,8 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the six benchmark SVGs from the
-quality manifest, [native timing summary](results/native-response-2026-12-13-summary.csv)
+`cargo xtask charts --write` renders the eight benchmark SVGs from the
+quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv)
 and [training replay CSV](results/native-replay.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate

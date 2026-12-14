@@ -27,6 +27,7 @@ CLI or Rust caller
 | `model/torch.rs` | Optional backend using LibTorch operators and autograd |
 | `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
+| `memory.rs` | Read peak resident RAM for the process from the operating system |
 | `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
@@ -37,6 +38,7 @@ CLI or Rust caller
 ## CPU training in Rust
 
 The default `train` feature uses `ndarray` with Rust matrix multiplication.
+The input reader clears and reuses one shuffle buffer across epochs.
 Each worker reuses a buffer of layer activations, derivatives and gradients.
 The backward pass adds the incoming derivative along each residual connection.
 `tabrivet doctor` checks every parameter of a tiny model against finite
