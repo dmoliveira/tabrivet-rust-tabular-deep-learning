@@ -142,6 +142,19 @@ Set `RETAIL_ARCHIVE` to a local ZIP for offline verification. The ordinary
   A returning shopper can appear in several windows. Each query ranks all
   128 products, including repeats. Only training discards constant labels.
 
+For a paired feature study, run `cargo playbook --only retail` and replace
+`EXAMPLE` with the suffix it prints:
+
+```sh
+cargo tabrivet tune runs/playbook.EXAMPLE/retail/study.yaml --grid examples/retail/ablation.yaml --run runs/retail-inputs
+```
+
+`study.yaml` starts with seven inputs, including days since the last
+purchase. The [grid](retail/ablation.yaml) removes groups of features and
+reuses the same seeds. `ranking.yaml` is the separate six-input recipe
+used by the playbook. To vary only the seed, tune that recipe with
+`examples/retail/grid.yaml` instead.
+
 ## Detect rare events
 
 [AI4I 2020 Predictive Maintenance Dataset](https://doi.org/10.24432/C5HS5C)

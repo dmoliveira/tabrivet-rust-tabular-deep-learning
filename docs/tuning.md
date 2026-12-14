@@ -92,6 +92,35 @@ mean deviance for counts, pinball loss for quantiles and `1 − NDCG@10`
 for ranking. Repeated seeds measure optimizer variability. To measure
 generalization across people, queries or time, repeat with new splits.
 
+## Compare feature sets
+
+Does a model still work if horsepower is unavailable? Save this grid
+as `inputs.yaml` and fit three variants on the **same** Auto MPG files:
+
+```yaml
+drop_features:
+  - []                    # all base inputs
+  - [horsepower]          # omit one measurement
+  - [horsepower, origin]  # also omit a category
+seeds: [42, 7, 123]
+```
+
+```sh
+cargo tabrivet tune examples/mpg/regression.yaml --grid inputs.yaml --run runs/mpg-inputs
+```
+
+Read `drop_features` alongside `mean_score` in `report.json`. Here the score
+is validation **RMSE ↓**, in miles per gallon. A small increase may be worth
+it if you no longer need an expensive measurement. This experiment refits
+each model. [Permutation importance](embeddings.md#shuffle-one-feature-at-a-time)
+instead tests how much an existing model relies on a column.
+
+Only names in `features` or `categorical` are eligible. Each group must
+be distinct, even after reordering. Keep at least one input. Removing the
+last category also removes `min_frequency`. The saved `selected.yaml`
+and model preserve the selected columns in base order. As with other grid
+axes, each group multiplies the number of fits.
+
 ## Use Rust
 
 ```rust

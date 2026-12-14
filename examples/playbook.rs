@@ -56,6 +56,10 @@ fn shopping(out: &Path, test: bool) -> Result<()> {
             1. - scores.content.score()
         );
     }
+    // Keep the deployed recipe separate from the optional validation study.
+    let mut study = Config::load(&out.join("ranking.yaml"))?;
+    study.schema.features.push("days_since".into());
+    study.write_new(&out.join("study.yaml"))?;
     Ok(())
 }
 
@@ -200,11 +204,21 @@ fn main() -> Result<()> {
             }
             _ => {}
         }
-        println!(
-            "  {:.2} s · {} (process so far)",
-            start.elapsed().as_secs_f64(),
-            tabrivet::ProcessMemory::capture()
-        );
+        let elapsed = start.elapsed().as_secs_f64();
+        let memory = tabrivet::ProcessMemory::capture();
+        println!("  {elapsed:.2} s · {memory} (process so far)");
+        let measurement = serde_json::json!({
+            "recipe": recipe,
+            "split": split,
+            "elapsed_seconds": elapsed,
+            "peak_rss_bytes": memory.peak_rss_bytes,
+            "peak_rss_mib": memory.peak_rss_mib,
+            "process_scope": args.only.as_deref().unwrap_or("all"),
+        });
+        fs::write(
+            run.join("runtime.json"),
+            serde_json::to_vec_pretty(&measurement)?,
+        )?;
     }
     Ok(())
 }

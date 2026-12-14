@@ -598,6 +598,10 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
         ("seeds: []", "seeds cannot be empty"),
         ("width: [8, 0]", "model width"),
         ("seeds: [1, 2]\ntest: missing.csv", "invalid YAML"),
+        ("drop_features: [[], [y]]", "unique names from the base"),
+        ("drop_features: [[x, x], []]", "unique names from the base"),
+        ("drop_features: [[x, x2], []]", "provide 1 to"),
+        ("drop_features: [[], []]", "duplicate drop_features"),
         (
             "width: [8,16,32,64,128]\nblocks: [0,1,2,3,4]\nseeds: [1,2,3,4,5,6,7,8,9,10,11]",
             "256 fits",
@@ -657,6 +661,49 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
         trials[0]["runs"][0]["score"]
     );
     reject(p, &args, "choose a new tuning directory")
+}
+
+#[test]
+fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let recipe = p.join("tables/reg.toml");
+    let mut base = tabrivet::Config::load(&recipe)?;
+    base.schema.features.pop();
+    base.schema.categorical = vec!["x2".into()];
+    base.schema.min_frequency = Some(2);
+    base.training.epochs = 2;
+    let grid = tabrivet::Grid {
+        drop_features: Some(vec![vec!["x".into()], vec!["x2".into()], vec![]]),
+        seeds: Some(vec![7, 42]),
+        ..Default::default()
+    };
+    let report = tabrivet::tune(&base, &grid, p.join("subsets"))?;
+    assert_eq!(report.leaderboard.len(), 3);
+    for trial in &report.leaderboard {
+        for seed in &trial.runs {
+            let model = Predictor::load(&seed.model, Backend::Cpu)?;
+            let schema = &model.profile().schema;
+            assert_eq!(schema.features.is_empty(), trial.number == 1);
+            assert_eq!(schema.categorical.is_empty(), trial.number == 2);
+            assert_eq!(schema.min_frequency, (trial.number != 2).then_some(2));
+            assert_eq!(
+                model.evaluate(&base.data.validation, 8)?.score(),
+                seed.score
+            );
+        }
+    }
+    let selected = tabrivet::Config::load(&report.selected_config)?;
+    let best = Predictor::load(&report.selected_model, Backend::Cpu)?;
+    assert_eq!(selected.schema, best.profile().schema);
+    assert_eq!(selected.training.seed, 7);
+    let replay = tabrivet::fit(&selected, p.join("refit"))?;
+    assert_eq!(
+        replay.evaluate(&base.data.validation, 8)?,
+        best.evaluate(&base.data.validation, 8)?
+    );
+    Ok(())
 }
 
 #[test]

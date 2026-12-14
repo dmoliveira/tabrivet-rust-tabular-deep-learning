@@ -1,7 +1,7 @@
 //! Compare a small Cartesian grid on a fixed training/validation split.
 //! Each trial gets the same seeds and each fit owns its normal run directory.
 use crate::{
-    Config, Task,
+    Config, Schema, Task,
     config::{self, Model, Training},
     data::Inputs,
     storage, train,
@@ -31,6 +31,9 @@ pub struct Grid {
     pub label_smoothing: Option<Vec<f64>>,
     /// Each entry is a full weight vector, in class ID order.
     pub class_weights: Option<Vec<Vec<f32>>>,
+    /// Each entry omits a group of named base inputs. Use `[]` as one
+    /// entry to include the full feature set in the same comparison.
+    pub drop_features: Option<Vec<Vec<String>>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -46,6 +49,8 @@ pub struct SeedResult {
 pub struct Trial {
     pub number: usize,
     pub model: Model,
+    /// Omitted numeric and categorical columns, in lexical order.
+    pub drop_features: Vec<String>,
     /// Resolved settings using the first declared seed.
     pub training: Training,
     pub runs: Vec<SeedResult>,
@@ -78,7 +83,30 @@ fn distinct<T: PartialEq>(name: &str, axis: &[T]) -> Result<()> {
     Ok(())
 }
 
-type Settings = (Model, Training);
+#[derive(Clone)]
+struct Settings {
+    model: Model,
+    training: Training,
+    drop_features: Vec<String>,
+}
+
+// Always project from the base schema, including when restoring the winner.
+// A trial cannot add a label, group ID or any other undeclared column.
+fn subset(base: &Schema, sorted: &[String]) -> Result<Schema> {
+    let mut schema = base.clone();
+    let keep = |name: &String| sorted.binary_search(name).is_err();
+    schema.features.retain(keep);
+    schema.categorical.retain(keep);
+    ensure!(
+        schema.features.len() + schema.categorical.len() + sorted.len()
+            == base.features.len() + base.categorical.len(),
+        "drop_features requires unique names from the base feature columns"
+    );
+    if schema.categorical.is_empty() {
+        schema.min_frequency = None;
+    }
+    Ok(schema)
+}
 
 fn expand<T: Clone + PartialEq>(
     trials: &mut Vec<Settings>,
@@ -121,61 +149,78 @@ impl Grid {
             );
         }
         let n = seeds.len();
-        let mut trials = vec![(config.model, config.training.clone())];
+        let mut trials = vec![Settings {
+            model: config.model,
+            training: config.training.clone(),
+            drop_features: Vec::new(),
+        }];
         expand(&mut trials, n, "width", self.width.as_deref(), |v, x| {
-            v.0.width = x
+            v.model.width = x
         })?;
         expand(&mut trials, n, "blocks", self.blocks.as_deref(), |v, x| {
-            v.0.blocks = x
+            v.model.blocks = x
         })?;
         expand(
             &mut trials,
             n,
             "batch_size",
             self.batch_size.as_deref(),
-            |v, x| v.1.batch_size = x,
+            |v, x| v.training.batch_size = x,
         )?;
         expand(
             &mut trials,
             n,
             "learning_rate",
             self.learning_rate.as_deref(),
-            |v, x| v.1.learning_rate = x,
+            |v, x| v.training.learning_rate = x,
         )?;
         expand(
             &mut trials,
             n,
             "weight_decay",
             self.weight_decay.as_deref(),
-            |v, x| v.1.weight_decay = x,
+            |v, x| v.training.weight_decay = x,
         )?;
         expand(
             &mut trials,
             n,
             "dropout",
             self.dropout.as_deref(),
-            |v, x| v.1.dropout = x,
+            |v, x| v.training.dropout = x,
         )?;
         expand(
             &mut trials,
             n,
             "label_smoothing",
             self.label_smoothing.as_deref(),
-            |v, x| v.1.label_smoothing = x,
+            |v, x| v.training.label_smoothing = x,
         )?;
         expand(
             &mut trials,
             n,
             "class_weights",
             self.class_weights.as_deref(),
-            |v, x| v.1.class_weights = Some(x),
+            |v, x| v.training.class_weights = Some(x),
         )?;
+        if let Some(sets) = &self.drop_features {
+            ensure!(sets.len() <= MAX_FITS, "grid exceeds {MAX_FITS} fits");
+            let mut sets = sets.clone();
+            for names in &mut sets {
+                names.sort_unstable();
+                subset(&config.schema, names)?.validate()?;
+            }
+            expand(&mut trials, n, "drop_features", Some(&sets), |v, x| {
+                v.drop_features = x
+            })?;
+        }
         ensure!(
             trials.len() * n > 1,
             "provide at least two settings or seeds"
         );
-        for (model, training) in &trials {
-            training.validate(&config.schema, *model)?;
+        for trial in &trials {
+            trial
+                .training
+                .validate(&subset(&config.schema, &trial.drop_features)?, trial.model)?;
         }
         Ok(trials)
     }
@@ -203,9 +248,15 @@ impl Grid {
         config.data.validation = config.data.validation.canonicalize()?;
         let mut inputs: Option<Inputs> = None;
         let mut leaderboard = Vec::with_capacity(candidates.len());
-        for (i, (model, mut training)) in candidates.into_iter().enumerate() {
+        for (i, trial) in candidates.into_iter().enumerate() {
+            let Settings {
+                model,
+                mut training,
+                drop_features,
+            } = trial;
             let number = i + 1;
             config.model = model;
+            config.schema = subset(&base.schema, &drop_features)?;
             config.training.clone_from(&training);
             let mut runs = Vec::with_capacity(seeds.len());
             for &seed in seeds {
@@ -248,6 +299,7 @@ impl Grid {
             leaderboard.push(Trial {
                 number,
                 model,
+                drop_features,
                 training,
                 runs,
                 mean_score,
@@ -257,6 +309,7 @@ impl Grid {
         leaderboard.sort_by(|a, b| a.mean_score.total_cmp(&b.mean_score));
         let winner = &leaderboard[0];
         config.model = winner.model;
+        config.schema = subset(&base.schema, &winner.drop_features)?;
         config.training.clone_from(&winner.training);
         let report = TuningReport {
             inputs: inputs.context("empty tuning grid")?,

@@ -1,0 +1,6 @@
+# Start with all seven inputs in the generated study.yaml.
+drop_features:
+  - [co_purchase, days_since]  # popularity, history and product text
+  - [days_since]               # also use co-purchases
+  - []                         # also use days since last purchase
+seeds: [42, 7, 123]
