@@ -254,6 +254,36 @@ The [window example](window.rs) times history and label construction.
 Add `--with-pairs` to also build the dense co-purchase table. Check the
 same output `sha256` both ways. `peak_rss_mib` measures the entire process.
 
+### Combine text and purchase history
+
+```sh
+cargo xtask hybrid
+cargo run --locked --release --no-default-features --example hybrid -- --start 182
+```
+
+The first command compares three methods over April–May, June–July
+and August–September 2011. It runs each method three times per window
+and saves all 27 timed trials under `runs/hybrid.*/study.json`. Use
+`cargo xtask hybrid data/shopping/retail-full` for the larger catalog.
+
+The [second command](hybrid.rs) uses only events before June to predict
+June–July. Compare `--method text`, `--method buyers` and `--method hybrid`.
+Both inputs supply up to 50 items. [Rank fusion](../docs/features.md#6-combine-two-rankings)
+combines them into at most 50. Try `--constant 0` to favor high ranks
+over agreement. The default is 60.
+
+What if the two sources return different numbers of candidates?
+`--match-lengths` also scores the hybrid after shortening each shopper’s
+list to the text length, then separately to the shared-buyer length.
+For example, if text found 12 products, compare those with the first
+12 hybrid products. `cargo xtask hybrid` saves both controls for each
+window from a separate process outside the timed trials.
+
+Check recall and NDCG on buyers, [catalog coverage](../docs/ranking.md#how-much-of-the-catalog-appeared)
+on all lists, and peak RAM for each process. For August validation
+(`--start 243`), add `--model runs/lab.EXAMPLE/ranker/best.safetensors`
+from the matching retail catalog to see the final ten after RankNet.
+
 ## Detect rare events
 
 [AI4I 2020 Predictive Maintenance Dataset](https://doi.org/10.24432/C5HS5C)

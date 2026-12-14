@@ -213,6 +213,20 @@ impl CsrMatrix {
         (self.offsets.len() - 1, self.width)
     }
 
+    /// Count stored items per row, including empty rows, in query order.
+    /// Reads only row offsets. Use this to match the length of a different
+    /// recommendation list without sorting or copying the reference scores.
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let scores = CsrMatrix::from_triplets(3, 5, [(0, 1, 2.), (0, 4, 1.), (2, 1, -1.)])?;
+    /// assert!(scores.row_lengths().eq([2, 0, 1]));
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn row_lengths(&self) -> impl ExactSizeIterator<Item = usize> + '_ {
+        self.offsets.windows(2).map(|range| range[1] - range[0])
+    }
+
     /// Inspect density and compare storage costs without allocating a dense matrix.
     pub fn summary(&self) -> MatrixSummary {
         let (rows, columns) = self.shape();

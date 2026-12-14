@@ -1,13 +1,14 @@
 //! Retrieve products by shared buyers. Optional RankNet model for the same catalog.
+#[path = "retail/checksum.rs"]
+mod checksum;
 mod retail;
 
 use anyhow::{Result, ensure};
 use clap::{Parser, ValueEnum};
 use serde_json::json;
-use sha2::{Digest, Sha256};
 use std::{path::PathBuf, time::Instant};
 use tabrivet::{
-    Backend, Predictor, ProcessMemory, baskets::PurchaseLog, features::Tfidf, matrix::CsrMatrix,
+    Backend, Predictor, ProcessMemory, baskets::PurchaseLog, features::Tfidf,
     ranking::report_shortlists,
 };
 
@@ -41,19 +42,6 @@ struct Args {
 enum Method {
     Dense,
     Sparse,
-}
-
-fn digest(matrix: &CsrMatrix) -> Result<String> {
-    let mut hash = Sha256::new();
-    for i in 0..matrix.shape().0 {
-        let row = matrix.row(i)?;
-        hash.update((row.len() as u32).to_le_bytes());
-        for &(item, score) in row {
-            hash.update(item.to_le_bytes());
-            hash.update(score.to_le_bytes());
-        }
-    }
-    Ok(hex::encode(hash.finalize()))
 }
 
 fn main() -> Result<()> {
@@ -102,8 +90,8 @@ fn main() -> Result<()> {
         .take(3)
         .map(|(id, score)| json!({"item": id, "name": names[id as usize], "cosine": score}))
         .collect();
-    let graph_sha256 = digest(&graph)?;
-    let candidates_sha256 = digest(&candidates)?;
+    let graph_sha256 = checksum::digest(&graph, None)?;
+    let candidates_sha256 = checksum::digest(&candidates, None)?;
     let memory = ProcessMemory::capture();
     let report = json!({
         "method": args.method, "neighbors": args.neighbors, "min_shared": args.min_shared,

@@ -8,12 +8,14 @@ use std::{fs::File, path::Path, process::Command};
 const SEARCH: &[&str] = &["dense", "stream", "sparse"];
 const RANK: &[&str] = &["csv", "direct", "sparse"];
 const GRAPH: &[&str] = &["dense", "sparse"];
+const HYBRID: &[&str] = &["text", "buyers", "hybrid"];
 
 #[derive(Clone, Copy)]
 pub enum Job<'a> {
     Search,
     Rank(&'a Path),
     Graph,
+    Hybrid,
 }
 
 fn rounds(methods: &[&str]) -> usize {
@@ -52,6 +54,7 @@ enum Step {
     Search { search_seconds: f64 },
     Rank { rank_seconds: f64, csv_bytes: u64 },
     Graph { graph_seconds: f64 },
+    Retrieve { retrieve_seconds: f64 },
 }
 
 impl Step {
@@ -60,6 +63,7 @@ impl Step {
             Self::Search { .. } => SEARCH,
             Self::Rank { .. } => RANK,
             Self::Graph { .. } => GRAPH,
+            Self::Retrieve { .. } => HYBRID,
         }
     }
 
@@ -68,6 +72,7 @@ impl Step {
             Self::Search { search_seconds } => search_seconds,
             Self::Rank { rank_seconds, .. } => rank_seconds,
             Self::Graph { graph_seconds } => graph_seconds,
+            Self::Retrieve { retrieve_seconds } => retrieve_seconds,
         }
     }
 }
@@ -155,6 +160,49 @@ impl Comparison {
     }
 }
 
+/// Compare the hybrid with each individual source at identical per-shopper
+/// lengths. Keep this extra evaluation out of the wall-time and RSS trials.
+fn matched_lengths(bin: &Path, data: &Path, report: &Value) -> Result<Value> {
+    let output = Command::new(bin)
+        .arg("--data")
+        .arg(data)
+        .arg("--start")
+        .arg(report["start"].to_string())
+        .arg("--match-lengths")
+        .stderr(std::process::Stdio::inherit())
+        .output()?;
+    ensure!(output.status.success(), "failed length control");
+    let mut check: Value = serde_json::from_slice(&output.stdout)?;
+    let outcomes = &report["outcomes"];
+    ensure!(
+        check["window_sha256"] == report["window_sha256"] && check["outcome"] == outcomes["hybrid"],
+        "length control used different inputs or rankings"
+    );
+    for source in ["text", "buyers"] {
+        let reference = &outcomes[source];
+        ensure!(
+            reference["candidates_sha256"]
+                .as_str()
+                .is_some_and(|s| s.len() == 64)
+                && outcomes["hybrid"]["inputs"][source] == reference["candidates_sha256"],
+            "fusion did not receive the same {source} list"
+        );
+        for i in 0..2 {
+            let actual = &check["controls"][source];
+            let expected = &reference["quality"];
+            ensure!(
+                actual["ranking"]["at_k"][i]["returned"]
+                    == expected["ranking"]["at_k"][i]["returned"]
+                    && ["k", "returned", "lists_shorter_than_k"]
+                        .iter()
+                        .all(|&k| actual["exposure"][i][k] == expected["exposure"][i][k]),
+                "different {source} list lengths"
+            );
+        }
+    }
+    Ok(check["controls"].take())
+}
+
 pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
     let inputs = || -> Result<_> {
         Ok((
@@ -167,8 +215,10 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
         Job::Search => ("candidates", SEARCH, "search", "--top-k", "top_k"),
         Job::Rank(_) => ("rerank", RANK, "rank", "--pool", "pool"),
         Job::Graph => ("related", GRAPH, "graph", "--neighbors", "neighbors"),
+        Job::Hybrid => ("hybrid", HYBRID, "retrieve", "--start", "start"),
     };
     let ranking = matches!(task, Job::Rank(_));
+    let hybrid = matches!(task, Job::Hybrid);
     let bin = artifact(example, &["--release", "--no-default-features"])?;
     let mut study = Study {
         catalog_sha256,
@@ -176,11 +226,14 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
         worker_sha256: sha256(File::open(&bin)?)?,
         results: Vec::new(),
     };
-    for k in [Some(10), Some(50)]
-        .into_iter()
-        .chain(ranking.then_some(None))
-    {
+    let cases: &[Option<usize>] = match task {
+        Job::Hybrid => &[Some(121), Some(182), Some(243)],
+        Job::Rank(_) => &[Some(10), Some(50), None],
+        _ => &[Some(10), Some(50)],
+    };
+    for &k in cases {
         let mut reference = None;
+        let mut outcomes = serde_json::Map::new();
         let mut trials = Vec::new();
         for round in 0..rounds(methods) {
             for position in 0..methods.len() {
@@ -224,6 +277,7 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
                     "search_seconds",
                     "rank_seconds",
                     "graph_seconds",
+                    "retrieve_seconds",
                     "csv_bytes",
                     "total_seconds",
                     "peak_rss_bytes",
@@ -231,18 +285,42 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
                 ] {
                     report.remove(key);
                 }
+                // Hybrid studies change the retrieval rule itself. The window
+                // must match across methods, and each method must reproduce
+                // its own IDs, scores, coverage and relevance in every round.
+                if hybrid {
+                    ensure!(
+                        report.remove("controls") == Some(Value::Null),
+                        "unexpected control in trial"
+                    );
+                    let outcome = report
+                        .remove("outcome")
+                        .context("missing retrieval outcome")?;
+                    if let Some(expected) = outcomes.get(method) {
+                        ensure!(expected == &outcome, "{method} changed at day {k:?}");
+                    } else {
+                        outcomes.insert(method.to_owned(), outcome);
+                    }
+                }
                 ensure!(
                     reference.get_or_insert_with(|| output.clone()) == &output,
                     "IDs, scores or validation counts changed for {method} at {k:?}"
                 );
             }
         }
-        let result = Comparison {
-            report: reference.context("missing candidates")?,
-            trials,
-        };
+        let mut report = reference.context("missing candidates")?;
+        if hybrid {
+            report["outcomes"] = Value::Object(outcomes);
+            report["controls"] = matched_lengths(&bin, data, &report)?;
+        }
+        let result = Comparison { report, trials };
         let report = &result.report;
-        if matches!(task, Job::Graph) {
+        if hybrid {
+            println!(
+                "Days {}..{} · {} histories · up to 50 candidates each",
+                report["start"], report["end"], report["history"]["rows"]
+            );
+        } else if matches!(task, Job::Graph) {
             let metrics = &report["validation"]["at_k"];
             println!(
                 "{} neighbors · {} links · {} candidates · recall@10 ↑ {:.2}% · recall@50 ↑ {:.2}%",
@@ -273,6 +351,19 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
             );
         }
         for m in result.medians()? {
+            if hybrid {
+                let q = &report["outcomes"][m.method]["quality"];
+                let scores = &q["ranking"]["at_k"];
+                println!(
+                    "{:>6} · recall@50 ↑ {:.2}% · NDCG@10 ↑ {:.4} · catalog@10 {:.2}%",
+                    m.method,
+                    100. * scores[1]["recall"].as_f64().context("missing recall")?,
+                    scores[0]["ndcg"].as_f64().context("missing NDCG")?,
+                    100. * q["exposure"][0]["catalog_coverage"]
+                        .as_f64()
+                        .context("missing coverage")?
+                );
+            }
             let files = if ranking {
                 format!(" · CSV {} bytes", m.csv_bytes)
             } else {
@@ -284,6 +375,18 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
                 1000. * m.step_seconds,
                 1000. * m.wall_seconds,
                 ram_mib(&json!(m.peak_bytes))
+            );
+        }
+        if hybrid {
+            let matched = |source: &str| {
+                report["controls"][source]["ranking"]["at_k"][1]["recall"]
+                    .as_f64()
+                    .context("missing matched recall")
+            };
+            println!(
+                "Hybrid recall@50 ↑ at each shopper’s actual list length · text {:.2}% · buyers {:.2}%",
+                100. * matched("text")?,
+                100. * matched("buyers")?
             );
         }
         study.results.push(result);
@@ -314,7 +417,12 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
     let path = output_dir(&format!("{example}."))?.join("study.json");
     serde_json::to_writer_pretty(File::create_new(&path)?, &study)?;
     println!(
-        "Matched all IDs and scores across {} processes. Trials: {}",
+        "{} across {} timed processes. Trials: {}",
+        if hybrid {
+            "Matched windows, fusion inputs and repeated outputs"
+        } else {
+            "Matched all IDs and scores"
+        },
         study.results.iter().map(|r| r.trials.len()).sum::<usize>(),
         path.display()
     );

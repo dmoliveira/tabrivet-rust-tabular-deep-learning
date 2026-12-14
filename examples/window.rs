@@ -1,10 +1,11 @@
 //! Measure just the retail history and validation split, without fitting a model.
+#[path = "retail/checksum.rs"]
+mod checksum;
 mod retail;
 
 use anyhow::Result;
 use clap::Parser;
 use serde_json::json;
-use sha2::{Digest, Sha256};
 use std::{path::PathBuf, time::Instant};
 use tabrivet::{ProcessMemory, baskets::PurchaseLog, features::Tfidf};
 
@@ -31,22 +32,11 @@ fn main() -> Result<()> {
     let seconds = start.elapsed().as_secs_f64();
 
     // Check shopper alignment as well as every product ID, count and label.
-    let mut hash = Sha256::new();
-    for (row, id) in past.shoppers().iter().enumerate() {
-        hash.update(id.to_le_bytes());
-        for matrix in [past.history(), &labels] {
-            let cells = matrix.row(row)?;
-            hash.update((cells.len() as u32).to_le_bytes());
-            for &(item, value) in cells {
-                hash.update(item.to_le_bytes());
-                hash.update(value.to_le_bytes());
-            }
-        }
-    }
+    let digest = checksum::digest(past.history(), Some((past.shoppers(), &labels)))?;
     let memory = ProcessMemory::capture();
     let report = json!({
         "history": past.history().summary(), "labels": labels.summary(),
-        "sha256": hex::encode(hash.finalize()), "with_pairs": args.with_pairs,
+        "sha256": digest, "with_pairs": args.with_pairs,
         "window_seconds": seconds, "peak_rss_bytes": memory.peak_rss_bytes,
         "peak_rss_mib": memory.peak_rss_mib,
     });
