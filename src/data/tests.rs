@@ -157,8 +157,9 @@ proptest! {
         let c = example(dir.path(),csv);
         let scan = inspect(&c).unwrap();
         let settings = Training {batch_size:size,shuffle_batches:blocks,seed,..c.training};
-        let collect = |cursor| {
-            let mut epoch = Epoch::new(&c.data.train,&scan.profile,&settings,3,cursor).unwrap();
+        let mut shuffle = Batch::default();
+        let mut collect = |cursor| {
+            let mut epoch = Epoch::new(&c.data.train,&scan.profile,&settings,3,cursor,&mut shuffle).unwrap();
             let mut results = vec![];
             while let Some((b,cursor)) = epoch.next().unwrap() {
                 results.push((b.y.clone(),cursor));

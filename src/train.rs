@@ -266,6 +266,9 @@ impl Session {
         let mut processed = 0u64;
         let total = self.p.inputs.train.rows;
         let settings = &config.training;
+        // Reuse the largest input allocation across epochs. Each read clears
+        // the contents and reconstructs the order from the epoch and cursor.
+        let mut shuffle = data::Batch::default();
         let status = 'training: loop {
             if let Some(status) = self.status() {
                 break status;
@@ -276,6 +279,7 @@ impl Session {
                 settings,
                 self.p.completed_epochs,
                 self.p.cursor,
+                &mut shuffle,
             )?;
             while let Some((batch, next)) = epoch.next()? {
                 let step = TrainingStep::new(settings, self.p.updates);

@@ -72,7 +72,7 @@ pub(crate) struct Epoch<'a> {
     settings: &'a Training,
     number: u32,
     cursor: Cursor,
-    block: Batch,
+    block: &'a mut Batch,
     order: Vec<usize>,
     groups: Vec<std::ops::Range<usize>>,
     group_index: usize,
@@ -86,6 +86,7 @@ impl<'a> Epoch<'a> {
         settings: &'a Training,
         number: u32,
         cursor: Cursor,
+        block: &'a mut Batch,
     ) -> Result<Self> {
         let mut rows = Rows::open(path, &profile.schema, true)?;
         if cursor.offset != 0 {
@@ -97,7 +98,7 @@ impl<'a> Epoch<'a> {
             settings,
             number,
             cursor,
-            block: Batch::default(),
+            block,
             order: vec![],
             groups: vec![],
             group_index: 0,
