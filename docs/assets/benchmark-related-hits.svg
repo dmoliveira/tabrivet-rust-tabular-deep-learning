@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="555" viewBox="0 0 420 555" role="img">
+<title>Hit rate</title>
+<desc>Validation · buyers with a match (%). ↑ Higher is better. 128 products · top 10: Text 85.36. 10 links 72.87. 50 links 68.56. 128 products · top 50: Text 94.23. 10 links 88.72. 50 links 91.99. 2,877 products · top 10: Text 72.56. 10 links 69.46. 50 links 70.70. 2,877 products · top 50: Text 89.77. 10 links 88.91. 50 links 89.22.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="555" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Hit rate</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Validation · buyers with a match (%)</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">128 products · top 10</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="179.25" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">85.36</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">10 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="153.02" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">72.87</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">50 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="143.98" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">68.56</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">128 products · top 50</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="197.88" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">94.23</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">10 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="186.30" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">88.72</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">50 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="193.18" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">91.99</text>
+</g>
+<path d="M20 307H400" stroke="var(--rail)"/>
+<text x="20" y="331" font-weight="650">2,877 products · top 10</text>
+<g transform="translate(20 357)">
+<text fill="var(--dim)">Text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="152.37" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">72.56</text>
+</g>
+<g transform="translate(20 383)">
+<text fill="var(--dim)">10 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="145.86" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">69.46</text>
+</g>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">50 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="148.47" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">70.70</text>
+</g>
+<path d="M20 424H400" stroke="var(--rail)"/>
+<text x="20" y="448" font-weight="650">2,877 products · top 50</text>
+<g transform="translate(20 474)">
+<text fill="var(--dim)">Text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="188.51" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">89.77</text>
+</g>
+<g transform="translate(20 500)">
+<text fill="var(--dim)">10 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="186.72" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">88.91</text>
+</g>
+<g transform="translate(20 526)">
+<text fill="var(--dim)">50 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="187.37" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">89.22</text>
+</g>
+</g>
+</svg>

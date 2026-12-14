@@ -159,6 +159,18 @@ vs **106.88 ms** and **64.83 MiB** for dense scoring. Same item IDs and
 scores for 3,138 shoppers. [Three-run medians on an Apple M5 Pro](benchmarks/README.md#candidate-retrieval),
 before reranking.
 
+### What if product names share no words?
+
+```sh
+cargo xtask related
+```
+
+[Explore shared buyers](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/related.html).
+On 2,877 products, a ten-link graph raised validation recall@50 from
+**31.58% for text to 33.16%**, but reached 11 fewer buyers. Sparse and
+dense graphs returned identical candidates at **18.19 vs 49.77 MiB**
+peak RAM. On the bundled 128 products, dense built the graph faster.
+
 ## Which news section comes next?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html"><img src="docs/assets/clicks.webp" width="100%" alt="Five requests at a desktop computer lead to three possible news sections"></a>

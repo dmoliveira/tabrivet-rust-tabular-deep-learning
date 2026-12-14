@@ -19,3 +19,9 @@ The [candidate search illustration](../docs/assets/candidates.webp)
 uses the same Codex subscription and Rust WebP pipeline. The three
 alarm clocks are the first shopper’s strongest text matches. The grid
 and catalog cards are schematic.
+
+The [shared buyers illustration](../docs/assets/related.webp) connects a
+green alarm clock to ivory kitchen scales. These are products 82 and 68
+in the bundled catalog. The baskets symbolize shared buyers. Codex Image
+generated the 1920 × 640 original via `--provider codex`. Rust resized it
+to 1200 × 400 using Lanczos3 and encoded the reduced palette as WebP.

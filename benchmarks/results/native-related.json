@@ -1,0 +1,863 @@
+{
+  "compact_rerank": [
+    {
+      "candidates_sha256": "b4a4ad1a91f0f63451edf976bac5df16f3c87b83fc4a84baa92484c8a42bb084",
+      "example": {
+        "closest": [
+          {
+            "cosine": 0.6972386837005615,
+            "item": 83,
+            "name": "ALARM CLOCK BAKELIKE RED"
+          },
+          {
+            "cosine": 0.5925817489624023,
+            "item": 84,
+            "name": "ALARM CLOCK BAKELIKE PINK"
+          },
+          {
+            "cosine": 0.227793350815773,
+            "item": 68,
+            "name": "IVORY KITCHEN SCALES"
+          }
+        ],
+        "item": 82,
+        "name": "ALARM CLOCK BAKELIKE GREEN"
+      },
+      "graph_sha256": "bf037098d8b05ab466ba4cf1d70de5ca8280c82aac54bb0a1cac4d0292ccab61",
+      "neighbors": 10,
+      "ranking": {
+        "model_content_sha256": "a3f12c98e1b434b31435c4f242bcd2a0a27e33be1a65d4e46d3fdc793efb0440",
+        "validation": {
+          "at_k": [
+            {
+              "groups_with_hit": 943,
+              "hit_rate": 0.8122308354866494,
+              "hits": 3495,
+              "k": 10,
+              "mrr": 0.593247474126028,
+              "ndcg": 0.45684208497036954,
+              "precision": 0.30103359173126676,
+              "recall": 0.4256090759980477,
+              "returned": 11610
+            }
+          ],
+          "groups": 2920,
+          "kind": "ranking",
+          "mrr_at_10": 0.593247474126028,
+          "ndcg_at_10": 0.45684208497036954,
+          "positive_rows": 9215,
+          "rows": 29200,
+          "skipped_zero_gain": 1759
+        }
+      }
+    },
+    {
+      "candidates_sha256": "a07b5ca50cd232c81791a3671463174eaf2c043cfb50244b9b6fd84de8d785d0",
+      "example": {
+        "closest": [
+          {
+            "cosine": 0.6972386837005615,
+            "item": 83,
+            "name": "ALARM CLOCK BAKELIKE RED"
+          },
+          {
+            "cosine": 0.5925817489624023,
+            "item": 84,
+            "name": "ALARM CLOCK BAKELIKE PINK"
+          },
+          {
+            "cosine": 0.227793350815773,
+            "item": 68,
+            "name": "IVORY KITCHEN SCALES"
+          }
+        ],
+        "item": 82,
+        "name": "ALARM CLOCK BAKELIKE GREEN"
+      },
+      "graph_sha256": "7da725d143cdcbef376fd3f859c36f832883a849b431d1fb9bf70a088732e8db",
+      "neighbors": 50,
+      "ranking": {
+        "model_content_sha256": "a3f12c98e1b434b31435c4f242bcd2a0a27e33be1a65d4e46d3fdc793efb0440",
+        "validation": {
+          "at_k": [
+            {
+              "groups_with_hit": 953,
+              "hit_rate": 0.8208440999138673,
+              "hits": 3471,
+              "k": 10,
+              "mrr": 0.6025491161150084,
+              "ndcg": 0.45894114728469704,
+              "precision": 0.2989664082687342,
+              "recall": 0.42646398332294727,
+              "returned": 11610
+            }
+          ],
+          "groups": 2920,
+          "kind": "ranking",
+          "mrr_at_10": 0.6025491161150084,
+          "ndcg_at_10": 0.45894114728469704,
+          "positive_rows": 9215,
+          "rows": 29200,
+          "skipped_zero_gain": 1759
+        }
+      }
+    }
+  ],
+  "cpu": "Apple M5 Pro",
+  "os": "macOS 26.4.1",
+  "revision": "853cff3",
+  "rustc": "1.100.1",
+  "studies": [
+    {
+      "catalog_sha256": "e7930b667a46c1edcc6b210a4565f79f9657bd9c1d76c4b6999a9f8f83fe6b40",
+      "events_sha256": "7e90e2226f7b5b04cc965e274f1192e047c581d4158f2deedced6542d9655703",
+      "results": [
+        {
+          "report": {
+            "candidates": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.2756180436643836,
+              "nonzero": 103015,
+              "rows": 2920,
+              "sparse_bytes": 847488
+            },
+            "candidates_sha256": "b4a4ad1a91f0f63451edf976bac5df16f3c87b83fc4a84baa92484c8a42bb084",
+            "example": {
+              "closest": [
+                {
+                  "cosine": 0.3802156150341034,
+                  "item": 104,
+                  "name": "DOORMAT HEARTS"
+                },
+                {
+                  "cosine": 0.36404547095298767,
+                  "item": 102,
+                  "name": "DOORMAT UNION FLAG"
+                },
+                {
+                  "cosine": 0.3447739779949188,
+                  "item": 20,
+                  "name": "DOORMAT SPOTTY HOME SWEET HOME"
+                }
+              ],
+              "item": 0,
+              "name": "DOORMAT RED RETROSPOT"
+            },
+            "graph": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "graph_sha256": "bf037098d8b05ab466ba4cf1d70de5ca8280c82aac54bb0a1cac4d0292ccab61",
+            "history": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.08279644691780821,
+              "nonzero": 30946,
+              "rows": 2920,
+              "sparse_bytes": 270936
+            },
+            "min_shared": 1,
+            "neighbors": 10,
+            "pool": 50,
+            "ranking": null,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 846,
+                  "hit_rate": 0.7286821705426356,
+                  "hits": 2589,
+                  "k": 10,
+                  "mrr": 0.41080862146753555,
+                  "ndcg": 0.29787080714259234,
+                  "precision": 0.22299741602067089,
+                  "recall": 0.2999664700942326,
+                  "returned": 11610
+                },
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 6230,
+                  "k": 50,
+                  "mrr": 0.4199543944862675,
+                  "ndcg": 0.41232074690100035,
+                  "precision": 0.12625386020396515,
+                  "recall": 0.638132212837437,
+                  "returned": 46312
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.41080862146753555,
+              "ndcg_at_10": 0.29787080714259234,
+              "positive_rows": 9215,
+              "rows": 103015,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "graph_seconds": 0.000228625,
+              "method": "dense",
+              "peak_at_exit_bytes": 7553024,
+              "peak_rss_bytes": 7487488,
+              "round": 1,
+              "total_seconds": 0.009819458,
+              "wall_seconds": 0.143626167
+            },
+            {
+              "graph_seconds": 0.000677792,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7553024,
+              "peak_rss_bytes": 7487488,
+              "round": 1,
+              "total_seconds": 0.010360792,
+              "wall_seconds": 0.012075125
+            },
+            {
+              "graph_seconds": 0.000576416,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7569408,
+              "peak_rss_bytes": 7503872,
+              "round": 2,
+              "total_seconds": 0.01003725,
+              "wall_seconds": 0.011882792
+            },
+            {
+              "graph_seconds": 0.000196375,
+              "method": "dense",
+              "peak_at_exit_bytes": 7487488,
+              "peak_rss_bytes": 7421952,
+              "round": 2,
+              "total_seconds": 0.009537916,
+              "wall_seconds": 0.011173084
+            },
+            {
+              "graph_seconds": 0.000208625,
+              "method": "dense",
+              "peak_at_exit_bytes": 7454720,
+              "peak_rss_bytes": 7389184,
+              "round": 3,
+              "total_seconds": 0.009663875,
+              "wall_seconds": 0.011295916
+            },
+            {
+              "graph_seconds": 0.000573833,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7438336,
+              "peak_rss_bytes": 7372800,
+              "round": 3,
+              "total_seconds": 0.00984475,
+              "wall_seconds": 0.0115555
+            },
+            {
+              "graph_seconds": 0.0006355,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7536640,
+              "peak_rss_bytes": 7471104,
+              "round": 4,
+              "total_seconds": 0.009886917,
+              "wall_seconds": 0.011441
+            },
+            {
+              "graph_seconds": 0.000216583,
+              "method": "dense",
+              "peak_at_exit_bytes": 7569408,
+              "peak_rss_bytes": 7503872,
+              "round": 4,
+              "total_seconds": 0.009629417,
+              "wall_seconds": 0.011170292
+            },
+            {
+              "graph_seconds": 0.000198417,
+              "method": "dense",
+              "peak_at_exit_bytes": 7602176,
+              "peak_rss_bytes": 7536640,
+              "round": 5,
+              "total_seconds": 0.009469542,
+              "wall_seconds": 0.010892167
+            },
+            {
+              "graph_seconds": 0.000562291,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7553024,
+              "peak_rss_bytes": 7487488,
+              "round": 5,
+              "total_seconds": 0.009782583,
+              "wall_seconds": 0.011208583
+            }
+          ]
+        },
+        {
+          "report": {
+            "candidates": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.390625,
+              "nonzero": 146000,
+              "rows": 2920,
+              "sparse_bytes": 1191368
+            },
+            "candidates_sha256": "a07b5ca50cd232c81791a3671463174eaf2c043cfb50244b9b6fd84de8d785d0",
+            "example": {
+              "closest": [
+                {
+                  "cosine": 0.3802156150341034,
+                  "item": 104,
+                  "name": "DOORMAT HEARTS"
+                },
+                {
+                  "cosine": 0.36404547095298767,
+                  "item": 102,
+                  "name": "DOORMAT UNION FLAG"
+                },
+                {
+                  "cosine": 0.3447739779949188,
+                  "item": 20,
+                  "name": "DOORMAT SPOTTY HOME SWEET HOME"
+                }
+              ],
+              "item": 0,
+              "name": "DOORMAT RED RETROSPOT"
+            },
+            "graph": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.390625,
+              "nonzero": 6400,
+              "rows": 128,
+              "sparse_bytes": 52232
+            },
+            "graph_sha256": "7da725d143cdcbef376fd3f859c36f832883a849b431d1fb9bf70a088732e8db",
+            "history": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.08279644691780821,
+              "nonzero": 30946,
+              "rows": 2920,
+              "sparse_bytes": 270936
+            },
+            "min_shared": 1,
+            "neighbors": 50,
+            "pool": 50,
+            "ranking": null,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 796,
+                  "hit_rate": 0.6856158484065461,
+                  "hits": 2274,
+                  "k": 10,
+                  "mrr": 0.3880261952613369,
+                  "ndcg": 0.2625703012743089,
+                  "precision": 0.19586563307493446,
+                  "recall": 0.24959184347101984,
+                  "returned": 11610
+                },
+                {
+                  "groups_with_hit": 1068,
+                  "hit_rate": 0.9198966408268734,
+                  "hits": 6235,
+                  "k": 50,
+                  "mrr": 0.3997087552729551,
+                  "ndcg": 0.3993524829394605,
+                  "precision": 0.1074074074074075,
+                  "recall": 0.6693388975766086,
+                  "returned": 58050
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.3880261952613369,
+              "ndcg_at_10": 0.2625703012743089,
+              "positive_rows": 9215,
+              "rows": 146000,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "graph_seconds": 0.000231292,
+              "method": "dense",
+              "peak_at_exit_bytes": 7733248,
+              "peak_rss_bytes": 7667712,
+              "round": 1,
+              "total_seconds": 0.011932708,
+              "wall_seconds": 0.013450042
+            },
+            {
+              "graph_seconds": 0.00066275,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7749632,
+              "peak_rss_bytes": 7684096,
+              "round": 1,
+              "total_seconds": 0.012285917,
+              "wall_seconds": 0.01385475
+            },
+            {
+              "graph_seconds": 0.000628625,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7766016,
+              "peak_rss_bytes": 7700480,
+              "round": 2,
+              "total_seconds": 0.012543916,
+              "wall_seconds": 0.014195792
+            },
+            {
+              "graph_seconds": 0.000246125,
+              "method": "dense",
+              "peak_at_exit_bytes": 7815168,
+              "peak_rss_bytes": 7749632,
+              "round": 2,
+              "total_seconds": 0.012455959,
+              "wall_seconds": 0.014009583
+            },
+            {
+              "graph_seconds": 0.000240709,
+              "method": "dense",
+              "peak_at_exit_bytes": 7831552,
+              "peak_rss_bytes": 7766016,
+              "round": 3,
+              "total_seconds": 0.012470041,
+              "wall_seconds": 0.014225292
+            },
+            {
+              "graph_seconds": 0.000678334,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7815168,
+              "peak_rss_bytes": 7749632,
+              "round": 3,
+              "total_seconds": 0.012878042,
+              "wall_seconds": 0.01450775
+            },
+            {
+              "graph_seconds": 0.000627542,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7798784,
+              "peak_rss_bytes": 7733248,
+              "round": 4,
+              "total_seconds": 0.012462584,
+              "wall_seconds": 0.013965875
+            },
+            {
+              "graph_seconds": 0.000239708,
+              "method": "dense",
+              "peak_at_exit_bytes": 7667712,
+              "peak_rss_bytes": 7602176,
+              "round": 4,
+              "total_seconds": 0.011915959,
+              "wall_seconds": 0.013436167
+            },
+            {
+              "graph_seconds": 0.000228084,
+              "method": "dense",
+              "peak_at_exit_bytes": 7684096,
+              "peak_rss_bytes": 7618560,
+              "round": 5,
+              "total_seconds": 0.012106834,
+              "wall_seconds": 0.013603625
+            },
+            {
+              "graph_seconds": 0.000612125,
+              "method": "sparse",
+              "peak_at_exit_bytes": 7782400,
+              "peak_rss_bytes": 7716864,
+              "round": 5,
+              "total_seconds": 0.012392916,
+              "wall_seconds": 0.0140905
+            }
+          ]
+        }
+      ],
+      "worker_sha256": "d726c898074d95b9fa6838facd26a9cced81d1bb3fbcfa612361655f03691ca0"
+    },
+    {
+      "catalog_sha256": "3812cab97d025bea1dbd771266adb215d69fde731142128fbd909a821bbee7c8",
+      "events_sha256": "3dfbd477f43d5efba1730a7d7919666ee1da7ac261553dc34214c3b054d3649a",
+      "results": [
+        {
+          "report": {
+            "candidates": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.016330812516490316,
+              "nonzero": 147435,
+              "rows": 3138,
+              "sparse_bytes": 1204592
+            },
+            "candidates_sha256": "3338e303ffd1b3f4cd55e10dfce86e90954f9d4061353dd86bd2a125831b1035",
+            "example": {
+              "closest": [
+                {
+                  "cosine": 0.19764235615730286,
+                  "item": 779,
+                  "name": "EIGHT PIECE DINOSAUR SET"
+                },
+                {
+                  "cosine": 0.1972026526927948,
+                  "item": 315,
+                  "name": "SET/6 RED SPOTTY PAPER CUPS"
+                },
+                {
+                  "cosine": 0.18981415033340454,
+                  "item": 536,
+                  "name": "BASKET OF TOADSTOOLS"
+                }
+              ],
+              "item": 0,
+              "name": "INFLATABLE POLITICAL GLOBE"
+            },
+            "graph": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.0034694397054824203,
+              "nonzero": 28717,
+              "rows": 2877,
+              "sparse_bytes": 252760
+            },
+            "graph_sha256": "49cc7db37c3ccfdcec1e8d47c91b39f63052c15cf57508a097adf88f0b0e5054",
+            "history": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.01484344418148552,
+              "nonzero": 134007,
+              "rows": 3138,
+              "sparse_bytes": 1097168
+            },
+            "min_shared": 1,
+            "neighbors": 10,
+            "pool": 50,
+            "ranking": null,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 896,
+                  "hit_rate": 0.6945736434108527,
+                  "hits": 3091,
+                  "k": 10,
+                  "mrr": 0.41771902300972086,
+                  "ndcg": 0.2669965001231787,
+                  "precision": 0.23961240310077522,
+                  "recall": 0.1360423365013396,
+                  "returned": 12900
+                },
+                {
+                  "groups_with_hit": 1147,
+                  "hit_rate": 0.8891472868217054,
+                  "hits": 8953,
+                  "k": 50,
+                  "mrr": 0.4280916991073208,
+                  "ndcg": 0.2863413886514027,
+                  "precision": 0.14135329124054677,
+                  "recall": 0.3315679281985241,
+                  "returned": 62371
+                }
+              ],
+              "groups": 3138,
+              "kind": "ranking",
+              "mrr_at_10": 0.41771902300972086,
+              "ndcg_at_10": 0.2669965001231787,
+              "positive_rows": 33459,
+              "rows": 147435,
+              "skipped_zero_gain": 1848
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "graph_seconds": 0.034289875,
+              "method": "dense",
+              "peak_at_exit_bytes": 52166656,
+              "peak_rss_bytes": 52101120,
+              "round": 1,
+              "total_seconds": 0.070706292,
+              "wall_seconds": 0.187044542
+            },
+            {
+              "graph_seconds": 0.025261416,
+              "method": "sparse",
+              "peak_at_exit_bytes": 19054592,
+              "peak_rss_bytes": 18989056,
+              "round": 1,
+              "total_seconds": 0.055373958,
+              "wall_seconds": 0.057287
+            },
+            {
+              "graph_seconds": 0.025272166,
+              "method": "sparse",
+              "peak_at_exit_bytes": 19120128,
+              "peak_rss_bytes": 19054592,
+              "round": 2,
+              "total_seconds": 0.055505084,
+              "wall_seconds": 0.05743275
+            },
+            {
+              "graph_seconds": 0.036805209,
+              "method": "dense",
+              "peak_at_exit_bytes": 52559872,
+              "peak_rss_bytes": 52477952,
+              "round": 2,
+              "total_seconds": 0.068575083,
+              "wall_seconds": 0.071344
+            },
+            {
+              "graph_seconds": 0.032985708,
+              "method": "dense",
+              "peak_at_exit_bytes": 52183040,
+              "peak_rss_bytes": 52101120,
+              "round": 3,
+              "total_seconds": 0.063238,
+              "wall_seconds": 0.0656855
+            },
+            {
+              "graph_seconds": 0.026044041,
+              "method": "sparse",
+              "peak_at_exit_bytes": 19070976,
+              "peak_rss_bytes": 19005440,
+              "round": 3,
+              "total_seconds": 0.056967417,
+              "wall_seconds": 0.059055
+            },
+            {
+              "graph_seconds": 0.025751792,
+              "method": "sparse",
+              "peak_at_exit_bytes": 19103744,
+              "peak_rss_bytes": 19021824,
+              "round": 4,
+              "total_seconds": 0.056213583,
+              "wall_seconds": 0.058233166
+            },
+            {
+              "graph_seconds": 0.033558417,
+              "method": "dense",
+              "peak_at_exit_bytes": 52199424,
+              "peak_rss_bytes": 52117504,
+              "round": 4,
+              "total_seconds": 0.063875208,
+              "wall_seconds": 0.066346958
+            },
+            {
+              "graph_seconds": 0.036165916,
+              "method": "dense",
+              "peak_at_exit_bytes": 52150272,
+              "peak_rss_bytes": 52084736,
+              "round": 5,
+              "total_seconds": 0.067727375,
+              "wall_seconds": 0.070590875
+            },
+            {
+              "graph_seconds": 0.025605125,
+              "method": "sparse",
+              "peak_at_exit_bytes": 19070976,
+              "peak_rss_bytes": 18989056,
+              "round": 5,
+              "total_seconds": 0.056073708,
+              "wall_seconds": 0.058161875
+            }
+          ]
+        },
+        {
+          "report": {
+            "candidates": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.01737921445950643,
+              "nonzero": 156900,
+              "rows": 3138,
+              "sparse_bytes": 1280312
+            },
+            "candidates_sha256": "b94961c9eb0f5022e753103d2a88c3aa07c36a1b75554856f41dc89124283001",
+            "example": {
+              "closest": [
+                {
+                  "cosine": 0.19764235615730286,
+                  "item": 779,
+                  "name": "EIGHT PIECE DINOSAUR SET"
+                },
+                {
+                  "cosine": 0.1972026526927948,
+                  "item": 315,
+                  "name": "SET/6 RED SPOTTY PAPER CUPS"
+                },
+                {
+                  "cosine": 0.18981415033340454,
+                  "item": 536,
+                  "name": "BASKET OF TOADSTOOLS"
+                }
+              ],
+              "item": 0,
+              "name": "INFLATABLE POLITICAL GLOBE"
+            },
+            "graph": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.01723532398733909,
+              "nonzero": 142659,
+              "rows": 2877,
+              "sparse_bytes": 1164296
+            },
+            "graph_sha256": "9294b97058687127c488fd0d3d2849efe39c0a70911f7f717fae2f853f4b7d7c",
+            "history": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.01484344418148552,
+              "nonzero": 134007,
+              "rows": 3138,
+              "sparse_bytes": 1097168
+            },
+            "min_shared": 1,
+            "neighbors": 50,
+            "pool": 50,
+            "ranking": null,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 912,
+                  "hit_rate": 0.7069767441860465,
+                  "hits": 2947,
+                  "k": 10,
+                  "mrr": 0.4163778146917678,
+                  "ndcg": 0.253579322428539,
+                  "precision": 0.2284496124031009,
+                  "recall": 0.1248820454395295,
+                  "returned": 12900
+                },
+                {
+                  "groups_with_hit": 1151,
+                  "hit_rate": 0.8922480620155039,
+                  "hits": 8498,
+                  "k": 50,
+                  "mrr": 0.4259876954242473,
+                  "ndcg": 0.27164316239250064,
+                  "precision": 0.13175193798449633,
+                  "recall": 0.31725670957443625,
+                  "returned": 64500
+                }
+              ],
+              "groups": 3138,
+              "kind": "ranking",
+              "mrr_at_10": 0.4163778146917678,
+              "ndcg_at_10": 0.253579322428539,
+              "positive_rows": 33459,
+              "rows": 156900,
+              "skipped_zero_gain": 1848
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "graph_seconds": 0.033777292,
+              "method": "dense",
+              "peak_at_exit_bytes": 53329920,
+              "peak_rss_bytes": 53264384,
+              "round": 1,
+              "total_seconds": 0.077578875,
+              "wall_seconds": 0.080284041
+            },
+            {
+              "graph_seconds": 0.025984709,
+              "method": "sparse",
+              "peak_at_exit_bytes": 21299200,
+              "peak_rss_bytes": 21233664,
+              "round": 1,
+              "total_seconds": 0.069389208,
+              "wall_seconds": 0.071450917
+            },
+            {
+              "graph_seconds": 0.026364333,
+              "method": "sparse",
+              "peak_at_exit_bytes": 21168128,
+              "peak_rss_bytes": 21102592,
+              "round": 2,
+              "total_seconds": 0.07031475,
+              "wall_seconds": 0.072416292
+            },
+            {
+              "graph_seconds": 0.03569275,
+              "method": "dense",
+              "peak_at_exit_bytes": 53280768,
+              "peak_rss_bytes": 53198848,
+              "round": 2,
+              "total_seconds": 0.079793333,
+              "wall_seconds": 0.082291292
+            },
+            {
+              "graph_seconds": 0.034409416,
+              "method": "dense",
+              "peak_at_exit_bytes": 53297152,
+              "peak_rss_bytes": 53231616,
+              "round": 3,
+              "total_seconds": 0.0782245,
+              "wall_seconds": 0.0807785
+            },
+            {
+              "graph_seconds": 0.027221,
+              "method": "sparse",
+              "peak_at_exit_bytes": 21315584,
+              "peak_rss_bytes": 21250048,
+              "round": 3,
+              "total_seconds": 0.072152708,
+              "wall_seconds": 0.07414975
+            },
+            {
+              "graph_seconds": 0.026870166,
+              "method": "sparse",
+              "peak_at_exit_bytes": 21315584,
+              "peak_rss_bytes": 21250048,
+              "round": 4,
+              "total_seconds": 0.071110084,
+              "wall_seconds": 0.073168375
+            },
+            {
+              "graph_seconds": 0.035779,
+              "method": "dense",
+              "peak_at_exit_bytes": 53313536,
+              "peak_rss_bytes": 53248000,
+              "round": 4,
+              "total_seconds": 0.080217209,
+              "wall_seconds": 0.082724958
+            },
+            {
+              "graph_seconds": 0.033364958,
+              "method": "dense",
+              "peak_at_exit_bytes": 53264384,
+              "peak_rss_bytes": 53198848,
+              "round": 5,
+              "total_seconds": 0.076900958,
+              "wall_seconds": 0.079274875
+            },
+            {
+              "graph_seconds": 0.02629875,
+              "method": "sparse",
+              "peak_at_exit_bytes": 21282816,
+              "peak_rss_bytes": 21217280,
+              "round": 5,
+              "total_seconds": 0.069869958,
+              "wall_seconds": 0.0719705
+            }
+          ]
+        }
+      ],
+      "worker_sha256": "d726c898074d95b9fa6838facd26a9cced81d1bb3fbcfa612361655f03691ca0"
+    }
+  ],
+  "threads": 1
+}

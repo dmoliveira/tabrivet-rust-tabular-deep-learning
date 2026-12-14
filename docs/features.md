@@ -160,6 +160,8 @@ Text search can miss a teapot when the search term is “mug”. Try
 **co-purchase** instead. If 100 shoppers bought a mug, 25 bought a
 teapot and 15 bought both, their similarity is `15 / √(100 × 25) = 0.30`.
 Each shopper counts once per item, even after repeat purchases.
+[Explore all 128 products](related.md#explore-the-links) and see which
+links survive a higher minimum buyer count.
 
 ```rust,ignore
 // One row per product: up to ten OTHER products sharing at least two buyers.

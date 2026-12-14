@@ -252,12 +252,13 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 24 benchmark SVGs from the
+`cargo xtask charts --write` renders the 30 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
 [shortlist reports](results/native-retail-shortlists.json),
 [candidate trials](results/native-candidates.json),
+[co-purchase graphs](results/native-related.json), [history windows](results/native-window.json),
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
@@ -360,6 +361,80 @@ calculation rebuilt TF-IDF, evaluated **9,401,786** direct dot products,
 sorted each row and matched all four CSV exports and validation summaries.
 The catalogs have different vocabularies, shoppers and labels. Compare
 methods within a row.
+
+### Shared buyers
+
+```sh
+cargo xtask related
+cargo xtask retail --all-items
+cargo xtask related data/shopping/retail-full
+```
+
+The [40 trials](results/native-related.json) use `853cff3`, Rust 1.100.1,
+Apple M5 Pro, macOS 26.4.1 and one CPU thread. Build release without
+default features. For each catalog and link limit, alternate dense first
+and sparse first over five rounds. Use a fresh process for each trial.
+Report the median of each column, keeping the first 143.63 ms wall time.
+
+<p align="center">
+  <img width="48%" src="../docs/assets/benchmark-related-time.svg" alt="Ten links per product: dense and sparse took 0.21 and 0.58 ms for 128 products, 34.29 and 25.61 ms for 2,877. Lower is better.">
+  <img width="48%" src="../docs/assets/benchmark-related-ram.svg" alt="Ten links per product: dense and sparse used 7.20 and 7.20 MiB for 128 products, 49.77 and 18.19 MiB for 2,877. Lower is better.">
+</p>
+
+| Products · links per item | Links kept | Pool rows | Dense wall ↓ | Sparse wall ↓ | Recall@50 ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · 10 | 1,280 | 103,015 | 11.17 ms | 11.56 ms | 63.81% |
+| 128 · 50 | 6,400 | 146,000 | 13.60 ms | 14.09 ms | 66.93% |
+| 2,877 · 10 | 28,717 | 147,435 | 70.59 ms | 58.16 ms | 33.16% |
+| 2,877 · 50 | 142,659 | 156,900 | 80.78 ms | 72.42 ms | 31.73% |
+
+- **Graph time ↓** covers co-purchase cosine and selecting the strongest
+  links, excluding self-matches. Require at least one shared shopper.
+  Dense materializes every cosine first. CSR counts one product’s
+  neighbors at a time, including the transpose in the timer.
+- **Wall time ↓** additionally covers startup, data preparation including
+  the same TF-IDF catalog, history × graph, top 50, validation, hashing,
+  reporting and exit. **Peak RAM ↓** is high-water RSS at exit. The
+  separate `peak_rss_bytes` reading is from inside the worker.
+- **Quality ↑** uses the same history, labels and August–September window
+  as text retrieval. A separate Rust check intersected buyer bitsets,
+  summed contributions into dense rows and sorted every score. It matched
+  all **179,056** links and **553,350** candidates across four settings.
+  The two SHA-256 digests use the column-order encoding above.
+- **Optional reranking** runs separately on the 128 products. Run
+  [the related example](../examples/README.md#find-products-with-shared-buyers)
+  with `--model` and the two neighbor counts. Sorting full-catalog
+  validation predictions inside each pool reproduced the five
+  [shortlist metrics](../docs/related.md#let-ranknet-pick-ten) within 1e-12.
+  The two model runs are outside the timed study.
+
+`cargo xtask charts` rebuilds the bundled buyer counts and both graph
+digests from the source CSVs. With `--write` it also regenerates the
+[interactive explorer’s data](../design/shared-buyers.json): product
+names and the lower triangle of the shared-buyer matrix, including
+each product’s total buyer count on the diagonal.
+
+### History without a dense graph
+
+The [20 trials](results/native-window.json) use the same machine,
+profile and window. Before `ed1361f`, `PurchaseLog::window` always
+computed the dense product similarities. A matched local Rust worker
+timed the call against `02003e2` and the deferred implementation, alternating
+order over five rounds. Every shopper ID, purchase-day count and label
+matched. Hash each `u64` shopper ID followed by the history and label rows
+in the same little-endian format as candidate retrieval.
+
+| Products | Window ↓ | Wall ↓ | Process peak ↓ |
+| --- | ---: | ---: | ---: |
+| 128 · before → deferred | 2.36 → 1.96 ms | 9.39 → 8.14 ms | 6.06 → 6.05 MiB |
+| 2,877 · before → deferred | 21.02 → 5.28 ms | 40.15 → 23.63 ms | 47.84 → 16.22 MiB |
+
+The medians include all runs, including the 363 ms first deferred wall
+time. [Compare the charts](../docs/related.md#when-you-only-need-history).
+The [current window example](../examples/window.rs) reproduces both
+output digests. `--with-pairs` builds the table just after the split,
+inside the timer. That flag measures the extra work on the current build;
+the archive used separate binaries.
 
 ### Reranking a smaller pool
 

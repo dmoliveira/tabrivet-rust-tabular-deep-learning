@@ -24,6 +24,7 @@
 - [Rank and recommend](ranking.md)
 - [Online Retail study](retail.md)
 - [Retrieve, then rerank](candidates.md)
+- [Find products with shared buyers](related.md)
 - [Predict the next section](clicks.md)
 - [Embeddings and importance](embeddings.md)
 

@@ -16,6 +16,7 @@ and writes `comparison.csv`. One run took **2.33 s** and **11.86 MiB**
 peak RAM after compilation.
 
 [Time the ranker](#time-the-ranking-step) · [Search 2,877 products](#compare-speed-and-ram)
+· [Compare text with shared buyers](related.md#text-or-shared-buyers)
 
 ## Where does a match get lost?
 

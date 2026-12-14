@@ -52,6 +52,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <img width="1200" height="400" src="assets/candidates.webp" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Retrieval</span><strong>Which products reach the ranker? →</strong>Search 2,877 products with less RAM. See what a shorter list costs in missed purchases.</span>
 </a>
+<a class="tr-study" href="related.html">
+<img width="1200" height="400" src="assets/related.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Shared buyers</span><strong>Why clocks and kitchen scales? →</strong>Follow product links, change the minimum buyer count and compare purchase history with text search.</span>
+</a>
 </div>
 
 ## Follow the workflow

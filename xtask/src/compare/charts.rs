@@ -8,6 +8,7 @@ use std::{fmt::Write, fs, path::Path};
 
 mod candidates;
 mod clicks;
+mod related;
 mod rerank;
 mod retail;
 mod scans;
@@ -92,7 +93,7 @@ fn scaled_panel(
             let paint = match label {
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" => "trees",
-                "Stream" | "All 128" | "Direct" => "dim",
+                "Stream" | "All 128" | "Direct" | "50 links" => "dim",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -312,7 +313,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
     figures.extend(timings::figures(data)?);
-    figures.extend(candidates::figures(data)?);
+    figures.extend(candidates::figures(data, write)?);
     // Both sides of the buffer-reuse comparison must describe the exact
     // seeds and validation-selected models in the quality archive.
     for revision in ["75510fc", "5199d9a"] {

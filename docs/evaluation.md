@@ -96,6 +96,23 @@ three fresh processes on an Apple M5 Pro. [Change the catalog, list
 length and timer](candidates.md#compare-speed-and-ram) and check what
 the list captured on validation.
 
+### Build a product graph
+
+Find products with [shared buyers](related.md). With ten links per
+product, **dense was faster on 128 products**. At 2,877 products, sparse
+construction took **25.61 vs 34.29 ms** and used **63% less peak RAM**.
+The graphs and all 147,435 candidate scores matched.
+
+<div class="tr-figures">
+<img src="assets/benchmark-related-time.svg" alt="Graph time in ms for ten links, dense vs sparse: 128 items 0.21 vs 0.58; 2,877 items 34.29 vs 25.61. With 50 links: 0.24 vs 0.63 and 34.41 vs 26.36. Lower is better.">
+<img src="assets/benchmark-related-ram.svg" alt="Peak process RAM in MiB for ten links, dense vs sparse: 128 items 7.20 vs 7.20; 2,877 items 49.77 vs 18.19. With 50 links: 7.38 vs 7.42 and 50.83 vs 20.31. Lower is better.">
+</div>
+
+These five-run medians time **building the graph**. Peak RAM covers
+the full process, including retrieval and validation. [Inspect the
+individual runs](related.md#time-the-graph-and-measure-ram) or see
+[how to skip the graph entirely](related.md#when-you-only-need-history).
+
 ### Rank without intermediate files
 
 For the **128-product** catalog, all three paths returned the same

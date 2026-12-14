@@ -14,11 +14,11 @@ struct Evidence {
     studies: [Study; 2],
 }
 
-fn count(v: &Value) -> Result<u64> {
+pub(super) fn count(v: &Value) -> Result<u64> {
     v.as_u64().context("missing candidate count")
 }
 
-fn matrix(m: &Value, rows: u64, columns: u64) -> Result<()> {
+pub(super) fn matrix(m: &Value, rows: u64, columns: u64) -> Result<()> {
     let n = count(&m["nonzero"])?;
     let cells = rows * columns;
     ensure!(
@@ -33,7 +33,7 @@ fn matrix(m: &Value, rows: u64, columns: u64) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn figures(data: &Path) -> Result<Vec<(&'static str, String)>> {
+pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let Evidence {
         revision,
         threads,
@@ -125,7 +125,9 @@ pub(super) fn figures(data: &Path) -> Result<Vec<(&'static str, String)>> {
                 title,
                 bars: vec![],
             };
-            for m in result.published_medians()? {
+            let medians = result.published_medians()?;
+            ensure!(medians.len() == 3, "expected three search methods");
+            for m in medians {
                 let name = match m.method {
                     "dense" => "Dense",
                     "stream" => "Stream",
@@ -165,5 +167,6 @@ pub(super) fn figures(data: &Path) -> Result<Vec<(&'static str, String)>> {
         ),
     ];
     figures.extend(super::rerank::figures(data, &small)?);
+    figures.extend(super::related::figures(data, [&small, &large], write)?);
     Ok(figures)
 }

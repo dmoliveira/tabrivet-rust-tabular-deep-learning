@@ -109,15 +109,88 @@
     draw();
     root.hidden = false;
   }
-  // The two studies rotate three methods through three fresh-process rounds.
-  // RankNet returns scored lists; the retrieval study stops at text matches.
+  // One triangle of the distinct buyer counts, with supports on the diagonal.
+  function neighbors(root, { names, shared }) {
+    const { choose, plot } = panel(root, draw);
+    const labels = names.map(s => s.charAt(0) + s.slice(1).toLowerCase());
+    const item = choose("Starting product", labels.map((s, i) => [i, `${i} · ${s}`]));
+    item.value = "82";
+    const minimum = choose("Min. shared buyers", [1, 10, 25, 50, 100, 250].map(n => [n, n]));
+    const sort = choose("Rank by", [["cosine", "Cosine"], ["buyers", "Shared buyers"]]);
+    const title = element("strong");
+    const head = element("div", undefined, "tr-plot-heading");
+    head.append(title, element("span", "Through July 2011"));
+    const note = element("p", undefined, "tr-meaning");
+    plot.append(head, note);
+    const slots = Array.from({length: 3}, () => {
+      const button = element("button");
+      button.type = "button";
+      const name = element("span");
+      const value = element("strong");
+      const track = element("span", undefined, "tr-track");
+      track.setAttribute("aria-hidden", "true");
+      const fill = element("span");
+      const detail = element("small");
+      track.append(fill);
+      button.append(name, value, track, detail);
+      button.addEventListener("click", () => {
+        item.value = button.value;
+        draw();
+        item.focus({ preventScroll: true });
+      });
+      plot.append(button);
+      return (row, rank, cosine, support) => {
+        button.hidden = !row;
+        if (!row) return;
+        const { id, score, both, buyers } = row;
+        button.value = id;
+        name.textContent = `${rank} · ${labels[id]} →`;
+        value.textContent = cosine ? number(score, 4) : `${both} shared`;
+        fill.dataset.model = cosine ? "sparse" : "dense";
+        fill.style.width = 100 * (cosine ? score : both / support) + "%";
+        const formula = `${both} / √(${support} × ${buyers})`;
+        detail.textContent = cosine ? `${both} shared · ${buyers} buyers · ${formula}`
+          : `${buyers} buyers · cosine ${formula} = ${number(score, 4)}`;
+      };
+    });
+    function draw() {
+      const i = Number(item.value);
+      const support = shared[i][i];
+      const cosine = sort.value === "cosine";
+      const rows = [];
+      for (let id = 0; id < names.length; id++) {
+        const both = shared[Math.max(i, id)][Math.min(i, id)];
+        if (i === id || both < Number(minimum.value)) continue;
+        const buyers = shared[id][id];
+        // Match the two float32 rounding steps of the Rust worker.
+        const score = Math.fround(both / Math.fround(Math.sqrt(support * buyers)));
+        rows.push({ id, score, both, buyers });
+      }
+      const key = cosine ? "score" : "both";
+      rows.sort((a, b) => b[key] - a[key] || a.id - b.id);
+      title.textContent = `${labels[i]} · ${support} buyers`;
+      const scale = cosine ? "Cosine runs from 0 to 1." : `A full bar means all ${support} buyers bought both.`;
+      note.textContent = rows.length
+        ? `Showing ${Math.min(3, rows.length)} of ${rows.length} matches. ${scale} Select a product to follow its links.`
+        : "No product meets this minimum. Lower the buyer count to see more matches.";
+      slots.forEach((show, j) => show(rows[j], j + 1, cosine, support));
+    }
+    draw();
+    root.hidden = false;
+  }
+  // Matched processes rotate the order of the methods in each round.
   function candidates(root, { studies, study }) {
     const ranking = root.hasAttribute("data-rerank");
+    const graph = root.hasAttribute("data-graph");
     const methods = ranking ? { csv: "CSV", direct: "Direct", sparse: "Sparse" }
+      : graph ? { dense: "Dense", sparse: "Sparse · CSR" }
       : { dense: "Dense", stream: "Stream", sparse: "Sparse · CSR" };
     const measures = ranking ? {
       rank_seconds: ["Ranking time", 1000, "ms", "Build features, run RankNet and collect scored lists. CSV includes writing and reading both files."],
       wall_seconds: ["Wall time", 1000, "ms", "Start the process, load inputs and model, retrieve if needed, rank, validate and exit."],
+    } : graph ? {
+      graph_seconds: ["Graph time", 1000, "ms", "Count shared buyers, compute cosines and keep the best links per product. Both methods return a sparse graph."],
+      wall_seconds: ["Wall time", 1000, "ms", "Start the worker, prepare histories, build the graph, retrieve up to 50 products, validate and exit."],
     } : {
       search_seconds: ["Search time", 1000, "ms", "Multiply profiles, keep the best matches and include any dense index conversion."],
       wall_seconds: ["Wall time", 1000, "ms", "Start the process, read the catalog, build profiles, retrieve, validate and exit."],
@@ -126,15 +199,20 @@
     if (ranking) measures.csv_bytes = ["CSV files", 1 / 1048576, "MiB", "Combined size of temporary candidate and result files. The model and source data are separate."];
     const { choose, plot } = panel(root, draw);
     let catalog, size, round;
+    const field = graph ? "neighbors" : "top_k";
+    const rounds = graph ? 5 : 3;
     if (ranking) {
       size = choose("Products to rank", study.results.map(({ report }) =>
         [report.pool ?? "all", report.pool ? `Up to ${report.pool}` : `All ${report.products}`]));
       size.value = "50";
-      round = choose("Show", [["0", "Median"], [1, "Run 1"], [2, "Run 2"], [3, "Run 3"]]);
     } else {
       catalog = choose("Catalog", studies.map((s, i) =>
-        [i, `${number(s.results[0].report.items.rows)} products`]).reverse());
-      size = choose("Pool limit", studies[0].results.map(({ report }) => [report.top_k, report.top_k]));
+        [i, `${number(s.results[0].report.history.columns)} products`]).reverse());
+      size = choose(graph ? "Links per item" : "Pool limit",
+        studies[0].results.map(({ report }) => [report[field], report[field]]));
+    }
+    if (ranking || graph) {
+      round = choose("Show", [["0", "Median"], ...Array.from({length: rounds}, (_, i) => [i + 1, `Run ${i + 1}`])]);
     }
     const metric = choose("Measure", Object.entries(measures).map(([key, [name]]) => [key, name]));
     const head = element("div", undefined, "tr-plot-heading");
@@ -148,25 +226,34 @@
     const quality = element("div", undefined, "tr-plot-heading");
     quality.append(heading, element("span", "↑ Higher is better"));
     plot.append(counts, quality);
-    const recall = bar(plot, "sparse", "Mean recall");
-    const qualityScore = bar(plot, "sparse", ranking ? "NDCG@10" : "Hit rate");
+    const recall = bar(plot, "sparse", graph ? "Recall@10" : "Mean recall");
+    const qualityScore = bar(plot, "sparse", graph ? "Recall@50" : ranking ? "NDCG@10" : "Hit rate");
     const detail = element("p");
     plot.append(detail);
     function draw() {
       const { report, trials } = ranking ? study.results[size.selectedIndex]
-        : studies[catalog.value].results.find(r => r.report.top_k === +size.value);
+        : studies[catalog.value].results.find(r => r.report[field] === +size.value);
       const { history, candidates, validation: v } = report;
       const [label, factor, unit, meaning] = measures[metric.value];
-      const run = ranking && +round.value;
+      const run = round ? +round.value : 0;
       const selected = run ? trials.filter(t => t.round === run) : trials;
       const values = bars.map(([key]) => selected.filter(t => t.method === key)
-        .map(t => t[metric.value] * factor).sort((a, b) => a - b)[run ? 0 : 1]);
+        .map(t => t[metric.value] * factor).sort((a, b) => a - b)[run ? 0 : Math.floor(rounds / 2)]);
       title.textContent = `${label} · ${number(ranking ? v.groups : history.rows)} shoppers`;
       const scope = run ? `Run ${run}: ${selected.map(t => methods[t.method]).join(" → ")}.`
-        : "Median of three runs per method.";
+        : `Median of ${rounds} runs per method.`;
       note.textContent = `${meaning} ${scope}`;
       bars.forEach(([, update], i) =>
         update(values[i] / Math.max(...values), `${number(values[i], 2)} ${unit}`));
+      if (graph) {
+        const [ten, fifty] = v.at_k;
+        counts.textContent = `Both methods returned the same ${number(report.graph.nonzero)} links and ${number(candidates.nonzero)} candidate scores.`;
+        heading.textContent = `Validation · up to ${size.value} links per product`;
+        recall(ten.recall, `${number(100 * ten.recall, 2)}%`);
+        qualityScore(fifty.recall, `${number(100 * fifty.recall, 2)}%`);
+        detail.textContent = `With 50 slots, ${number(fifty.groups_with_hit)} of ${number(v.groups - v.skipped_zero_gain)} buyers got a match. Each buyer counts equally in recall.`;
+        return;
+      }
       if (ranking) {
         const scores = v.at_k[0];
         counts.textContent = `${number(report.network_rows)} products scored across shoppers. All methods returned the same ${number(v.rows)} IDs and scores in the same order.`;
@@ -264,7 +351,8 @@
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
-    if (root.matches("[data-candidates],[data-rerank]")) return candidates(root, JSON.parse(source));
+    if (root.hasAttribute("data-neighbors")) return neighbors(root, JSON.parse(source));
+    if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
