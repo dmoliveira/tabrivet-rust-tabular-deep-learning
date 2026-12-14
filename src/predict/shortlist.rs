@@ -1,6 +1,7 @@
 //! Fixed-size classifier shortlists. Rank raw scores and retain the
 //! probabilities from the full distribution, without renormalizing.
 use super::{Predictor, Row, data, metrics, storage};
+use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::path::Path;
@@ -100,11 +101,33 @@ impl Predictor {
         self.check_classes(k)?;
         let inputs = self.encode_batch(rows.iter().copied())?;
         let logits = self.net.score(&inputs, rows.len())?;
+        Ok(self.shortlists(&logits, k, scale))
+    }
+
+    /// Class shortlists for a fitted CSR batch on CPU. Rank raw logits,
+    /// keeping probabilities from the full distribution. The input layout
+    /// and limits are the same as [`Self::predict_sparse`].
+    pub fn top_classes_sparse(&self, inputs: &CsrMatrix, k: usize) -> Result<Vec<Vec<ClassScore>>> {
+        self.top_classes_sparse_at(inputs, k, 1.)
+    }
+
+    pub(super) fn top_classes_sparse_at(
+        &self,
+        inputs: &CsrMatrix,
+        k: usize,
+        scale: f64,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        self.check_classes(k)?;
+        let logits = self.run_sparse(inputs, false)?;
+        Ok(self.shortlists(&logits, k, scale))
+    }
+
+    fn shortlists(&self, logits: &[f32], k: usize, scale: f64) -> Vec<Vec<ClassScore>> {
         let mut list = Shortlist::default();
-        Ok(logits
+        logits
             .chunks_exact(self.profile.schema.outputs())
             .map(|row| list.select(row, k, scale).to_vec())
-            .collect())
+            .collect()
     }
 
     /// Stream class ID and probability pairs to a new CSV. Rank numbers

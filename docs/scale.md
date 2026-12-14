@@ -180,6 +180,9 @@ Check free space before generating large datasets.
   activation estimate at 64 MiB each. The native trainer also caps replicated
   gradients at 64 MiB. These estimates exclude derivative buffers, thread
   stacks, allocator headroom and any optional LibTorch runtime.
+- [Sparse CPU prediction](predict.md#score-sparse-inputs-on-cpu) allows
+  up to 64 MiB of CSR pairs and row offsets, independently of the dense
+  size. Hidden and output vectors still count toward the activation limit.
 
 Start on CPU with one thread, a small batch and a short shuffle block.
 Compare time to a fixed score, memory and recovery cost before scaling up.

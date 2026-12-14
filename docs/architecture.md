@@ -40,6 +40,7 @@ CLI or Rust caller
 | `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
+| `predict/transform.rs` | Export fitted features and score dense or compressed sparse inputs |
 | `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
 | `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
@@ -92,11 +93,18 @@ Tests compare both kernels with an independent fixed model and a range of
 depths, widths, missing values and output shapes. Different float32 reduction
 orders can affect the last digits or a class decision near a tie.
 
+For [sparse prediction](predict.md#score-sparse-inputs-on-cpu), the packed
+first layer starts with the bias and visits each stored column in order.
+Each column selects one contiguous vector of weights. An empty row starts
+from the bias alone. The remaining layers, probability decoding and
+shortlists use the same operations as dense Rust inference. LibTorch CPU
+models outside the compact cache are packed per sparse call.
+
 ## Model and optimizer
 
 Each numeric input has one standardized value and one missingness indicator.
-Each text column uses a bounded training vocabulary and a dense one-hot
-representation. Its input weights act as learned vectors. The
+Each text column uses a bounded training vocabulary and a one-hot
+representation, dense during training. Its input weights act as learned vectors. The
 network uses a linear projection and SiLU, followed by zero or more residual
 blocks and one output layer. Each block adds a learned linear transformation
 with SiLU activation to its input. Regression minimizes mean squared error

@@ -195,6 +195,50 @@ Try step 5 of `cargo notebooks regression` to see the missing horsepower
 flag. The [regression loss study](robust.md#time-and-peak-ram) uses
 these same inputs for neural networks and boosted trees.
 
+## Score sparse inputs on CPU
+
+If each row activates only a few of the model’s channels, store just
+their positions and values. `transform_sparse` applies the saved
+preprocessing directly to each raw row. The first network layer reads
+those pairs in order, without building a dense input matrix.
+
+```rust,ignore
+use tabrivet::Row;
+
+let books = [
+    Row::new(&[], &[Some("Ada"), Some("science"), Some("print")]),
+    Row::new(&[], &[Some("Ada"), Some("science"), None]),
+];
+let x = model.transform_sparse(&books, 1024)?;
+println!("{:?}", x.summary());
+let scores = model.predict_sparse(&x)?;
+let vectors = model.embed_sparse(&x)?;
+```
+
+Use a [Bookshelf ranker](ranking.md#recommend-books) for this example. Classifiers
+also offer `model.top_classes_sparse(&x, 3)?` for the three leading
+classes. Both `predict_sparse` and `top_classes_sparse` work with a
+[temperature-scaled classifier](classification.md#adjust-the-probabilities).
+Embeddings are dense in either case. For a cached dense input matrix
+use `predict_transformed` and `embed_transformed`.
+
+**A missing value and a zero are different.** Omitted CSR entries are
+zeros *after* preprocessing. A missing number sets its flag. A number
+at the training mean sets neither the value nor the flag. An unseen
+category contributes no entry, but a missing category activates ID 0.
+Supply a custom `CsrMatrix` only if it follows the fitted layout exactly.
+
+`max_bytes` covers the logical CSR output. On a 64-bit machine allow
+eight bytes per stored entry and eight per row offset, including the
+initial offset. Use 1–65,536 rows per batch. The 64 MiB input limit
+applies to the actual pairs and offsets; [activations have a separate
+limit](scale.md#what-uses-memory). Small dense rows can take less space.
+Compare `x.summary().sparse_bytes` with `x.summary().dense_bytes`.
+
+Use `with_threads` for parallel native scoring. With `--features torch`,
+load on CPU for these sparse calls. They use the Rust kernel, packing
+larger models on each call. Dense LibTorch calls can round differently.
+
 ## In-process latency
 
 Use `benchmark` with a real CSV. This Rust command works with every

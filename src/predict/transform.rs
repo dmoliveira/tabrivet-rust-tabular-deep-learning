@@ -1,5 +1,12 @@
-use super::{Predictor, Row};
-use crate::{data, matrix::DenseMatrix, metrics::Prediction, storage};
+use super::{Kernel, Predictor, Row, normalized};
+use crate::{
+    Embeddings,
+    config::MAX_BATCH_BYTES,
+    data,
+    matrix::{CsrBuilder, CsrMatrix, DenseMatrix},
+    metrics::Prediction,
+    storage,
+};
 use anyhow::{Result, ensure};
 use std::path::Path;
 
@@ -13,19 +20,128 @@ impl Predictor {
         )
     }
 
-    /// Score inputs already encoded with this model's fitted preprocessing.
-    /// The caller must ensure identical feature order, scales and category IDs.
-    /// Matching width alone is insufficient; prefer [`Self::transform_batch`].
-    pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
-        let (rows, width) = inputs.shape();
+    /// Apply the same fitted preprocessing as [`Self::transform_batch`],
+    /// writing only nonzeros directly into compressed sparse rows (CSR).
+    /// A missing number sets a flag; a number at the fitted mean sets no
+    /// flag. An unseen category contributes no entry, unlike a missing one.
+    ///
+    /// `max_bytes` bounds the pairs and offsets, excluding spare capacity.
+    /// A batch must also fit the 64 MiB CSR and activation limits separately.
+    /// It need not fit as a dense matrix.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// use tabrivet::Row;
+    /// let books = [
+    ///     Row::new(&[], &[Some("Ada"), Some("science"), Some("print")]),
+    ///     Row::new(&[], &[Some("Ada"), Some("science"), None]),
+    /// ];
+    /// let x = model.transform_sparse(&books, 1024)?;
+    /// println!("{:?}", x.summary());
+    /// let scores = model.predict_sparse(&x)?;
+    /// let vectors = model.embed_sparse(&x)?;
+    /// assert_eq!(vectors.shape().0, scores.len());
+    /// # Ok(()) }
+    /// ```
+    pub fn transform_sparse(&self, rows: &[Row<'_>], max_bytes: usize) -> Result<CsrMatrix> {
+        let p = &self.profile;
+        p.model.validate_activations(&p.schema, rows.len())?;
+        let mut csr = CsrBuilder::new(p.inputs(), max_bytes.min(MAX_BATCH_BYTES))?;
+        let n = p.columns.len();
+        for (i, row) in rows.iter().enumerate() {
+            row.validate(p, i + 1)?;
+            // Emit the three blocks in channel order, without sorting or
+            // allocating a temporary one-hot vector for each row.
+            let values = row.numeric.iter().enumerate().filter_map(|(j, &v)| {
+                v.map(|x| normalized(x, p.columns[j], i + 1).map(|x| (j, x)))
+            });
+            let flags = row
+                .numeric
+                .iter()
+                .enumerate()
+                .filter_map(|(j, v)| v.is_none().then_some(Ok((n + j, 1.))));
+            let levels = p
+                .category_indices(2 * n, row.categorical.iter().copied())
+                .map(|j| Ok((j, 1.)));
+            csr.try_push_row(values.chain(flags).chain(levels))?;
+        }
+        csr.finish()
+    }
+
+    fn check_width(&self, width: usize) -> Result<()> {
         ensure!(
             width == self.profile.inputs(),
             "expected transformed width {}, got {width}",
             self.profile.inputs()
         );
+        Ok(())
+    }
+
+    /// Score inputs already encoded with this model's fitted preprocessing.
+    /// The caller must ensure identical feature order, scales and category IDs.
+    /// Matching width alone is insufficient; prefer [`Self::transform_batch`].
+    pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
+        let (rows, width) = inputs.shape();
+        self.check_width(width)?;
         self.profile.validate_batch(rows)?;
         let logits = self.net.score(inputs.as_flat(), rows)?;
         Ok(self.decode_batch(&logits, 1.))
+    }
+
+    /// Extract last-hidden-layer vectors from the same fitted inputs as
+    /// [`Self::predict_transformed`], preserving row order.
+    pub fn embed_transformed(&self, inputs: &DenseMatrix) -> Result<Embeddings> {
+        let (rows, width) = inputs.shape();
+        self.check_width(width)?;
+        self.profile.validate_batch(rows)?;
+        Embeddings::from_flat(
+            self.profile.model.width,
+            self.net.embed(inputs.as_flat(), rows)?,
+        )
+    }
+
+    /// Score a fitted CSR batch on CPU without expanding it. Omitted cells
+    /// mean zero **after** preprocessing, not missing measurements. Use
+    /// [`Self::transform_sparse`] or supply exactly the model's channel order,
+    /// scales, missing flags and category IDs. Width alone cannot verify them.
+    ///
+    /// The packed Rust kernel visits stored columns in ascending order.
+    /// With `torch`, load on CPU; larger models pack weights per call.
+    pub fn predict_sparse(&self, inputs: &CsrMatrix) -> Result<Vec<Prediction>> {
+        self.predict_sparse_at(inputs, 1.)
+    }
+
+    pub(super) fn predict_sparse_at(
+        &self,
+        inputs: &CsrMatrix,
+        scale: f64,
+    ) -> Result<Vec<Prediction>> {
+        let logits = self.run_sparse(inputs, false)?;
+        Ok(self.decode_batch(&logits, scale))
+    }
+
+    /// Extract last-hidden-layer vectors on CPU from the fitted CSR inputs
+    /// described in [`Self::predict_sparse`]. The embeddings are dense.
+    pub fn embed_sparse(&self, inputs: &CsrMatrix) -> Result<Embeddings> {
+        Embeddings::from_flat(self.profile.model.width, self.run_sparse(inputs, true)?)
+    }
+
+    pub(super) fn run_sparse(&self, inputs: &CsrMatrix, embed: bool) -> Result<Vec<f32>> {
+        let (rows, width) = inputs.shape();
+        self.check_width(width)?;
+        let p = &self.profile;
+        p.model.validate_activations(&p.schema, rows)?;
+        ensure!(
+            inputs.summary().sparse_bytes <= MAX_BATCH_BYTES,
+            "sparse batch exceeds 64 MiB, reduce batch_size"
+        );
+        match Kernel::new(self)? {
+            Kernel::Native(net) => net.sparse(inputs, embed),
+            #[cfg(feature = "torch")]
+            Kernel::Packed(net) => net.sparse(inputs, embed),
+            #[cfg(feature = "torch")]
+            Kernel::Accelerator(_) => anyhow::bail!("sparse inputs require a CPU predictor"),
+        }
     }
 
     /// Stream pre-network float32 features in input order to a new CSV, without labels.

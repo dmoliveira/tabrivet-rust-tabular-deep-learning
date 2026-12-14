@@ -3,6 +3,7 @@
 mod fit;
 
 use super::{Benchmark, ClassScore, Metrics, Prediction, Predictor, Row, data, metrics, storage};
+use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -200,6 +201,11 @@ impl TemperatureScaled<'_> {
         self.model.predict_batch_at(rows, self.scale)
     }
 
+    /// Adjust probabilities for fitted CSR inputs on CPU, as in [`Predictor::predict_sparse`].
+    pub fn predict_sparse(&self, inputs: &CsrMatrix) -> Result<Vec<Prediction>> {
+        self.model.predict_sparse_at(inputs, self.scale)
+    }
+
     /// Write class IDs and all probabilities to a new CSV. Labels are optional.
     pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
         self.model
@@ -214,6 +220,11 @@ impl TemperatureScaled<'_> {
     /// Return the `k` highest scoring classes for each row of a nonempty batch.
     pub fn top_classes_batch(&self, rows: &[Row<'_>], k: usize) -> Result<Vec<Vec<ClassScore>>> {
         self.model.top_classes_batch_at(rows, k, self.scale)
+    }
+
+    /// CPU class shortlists from fitted CSR inputs with adjusted probabilities.
+    pub fn top_classes_sparse(&self, inputs: &CsrMatrix, k: usize) -> Result<Vec<Vec<ClassScore>>> {
+        self.model.top_classes_sparse_at(inputs, k, self.scale)
     }
 
     /// Stream shortlists to a new CSV. Labels are optional.

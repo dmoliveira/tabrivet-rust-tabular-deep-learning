@@ -58,6 +58,8 @@
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //! - [`Predictor::transform_batch`] extracts normalized features, missing flags
 //!   and category channels before the first network layer.
+//! - [`Predictor::transform_sparse`] writes the same channels directly to CSR
+//!   for [`Predictor::predict_sparse`] and [`Predictor::embed_sparse`] on CPU.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`

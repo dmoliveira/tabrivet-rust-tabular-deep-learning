@@ -1232,6 +1232,10 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         assert_eq!(batch.len(), 2);
         let row_views = rows.each_ref().map(|x| tabrivet::Row::new(x, &[]));
         let lists = model.top_classes_batch(&row_views, 2)?;
+        let sparse = model.transform_sparse(&row_views, 1024)?;
+        let direct = model.top_classes_sparse(&sparse, 2)?;
+        assert!(model.top_classes_sparse(&sparse, 0).is_err());
+        assert!(model.top_classes_sparse(&sparse, k + 1).is_err());
         let short = format!("{task}-short.csv");
         run(
             p,
@@ -1265,6 +1269,8 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
                 assert_eq!(short[2 * j + 1].parse::<f64>()?, probabilities[id]);
                 assert_eq!(lists[i][j].class, id);
                 assert_eq!(lists[i][j].probability, probabilities[id]);
+                assert_eq!(direct[i][j].class, id);
+                assert!((direct[i][j].probability - probabilities[id]).abs() < 1e-5);
             }
             assert_eq!(
                 batch[i],
@@ -1478,6 +1484,16 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
     let total: f64 = original.iter().map(|c| c.probability.sqrt().sqrt()).sum();
     let adjusted = scaled.top_classes(row, 3)?;
     let prediction = scaled.predict(row)?;
+    let sparse = classifier.transform_sparse(&[row], 64)?;
+    assert_eq!(
+        scaled.predict_sparse(&sparse)?,
+        std::slice::from_ref(&prediction)
+    );
+    let compact = scaled.top_classes_sparse(&sparse, 2)?;
+    for (a, b) in compact[0].iter().zip(&adjusted) {
+        assert_eq!(a.class, b.class);
+        assert!((a.probability - b.probability).abs() < 1e-5);
+    }
     assert_eq!(
         scaled.predict_batch(&[row])?,
         std::slice::from_ref(&prediction)

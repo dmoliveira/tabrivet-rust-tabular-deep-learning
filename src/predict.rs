@@ -44,6 +44,28 @@ impl<'a> Row<'a> {
             categorical,
         }
     }
+
+    fn validate(self, profile: &Profile, number: usize) -> Result<()> {
+        ensure!(
+            self.numeric.len() == profile.columns.len(),
+            "row {number} width differs from model"
+        );
+        ensure!(
+            self.categorical.len() == profile.vocabularies.len(),
+            "row {number} category count differs from model; use predict_mixed for text columns"
+        );
+        Ok(())
+    }
+}
+
+fn normalized(x: f32, scale: data::Scale, number: usize) -> Result<f32> {
+    ensure!(
+        x.is_finite(),
+        "non-finite input in row {number}, use None for missing values"
+    );
+    let value = scale.normalize(x);
+    ensure!(value.is_finite(), "feature overflow after normalization");
+    Ok(value)
 }
 
 /// A reusable model with fitted normalization and no training state.
@@ -190,7 +212,7 @@ impl Predictor {
             let width = self.profile.model.width;
             let mut encoded = [0.; 2 * row::MAX_FEATURES];
             let input = &mut encoded[..self.profile.inputs()];
-            self.encode(row.numeric, row.categorical, input, 1)?;
+            self.encode(row, input, 1)?;
             let mut raw = [0.; row::MAX_WIDTH];
             let logits = &mut raw[..self.profile.schema.outputs()];
             single.forward(
@@ -202,7 +224,7 @@ impl Predictor {
             return Ok(metrics::decode_at(&self.profile, logits, scale));
         }
         let mut input = vec![0.; self.profile.inputs()];
-        self.encode(row.numeric, row.categorical, &mut input, 1)?;
+        self.encode(row, &mut input, 1)?;
         let logits = self.net.score(&input, 1)?;
         Ok(metrics::decode_at(&self.profile, &logits, scale))
     }
@@ -269,43 +291,28 @@ impl Predictor {
         let width = profile.inputs();
         let mut inputs = vec![0.; rows.len() * width];
         for (i, (row, out)) in rows.zip(inputs.chunks_exact_mut(width)).enumerate() {
-            self.encode(row.numeric, row.categorical, out, i + 1)?;
+            self.encode(row, out, i + 1)?;
         }
         Ok(inputs)
     }
 
     // Same [normalized values, missing flags] layout as CSV batches. Write
     // straight into a zeroed model input without placeholder targets.
-    fn encode(
-        &self,
-        row: &[Option<f32>],
-        categories: &[Option<&str>],
-        out: &mut [f32],
-        number: usize,
-    ) -> Result<()> {
+    fn encode(&self, row: Row<'_>, out: &mut [f32], number: usize) -> Result<()> {
+        row.validate(&self.profile, number)?;
         let scales = &self.profile.columns;
-        ensure!(
-            row.len() == scales.len(),
-            "row {number} width differs from model"
-        );
-        ensure!(
-            categories.len() == self.profile.vocabularies.len(),
-            "row {number} category count differs from model; use predict_mixed for text columns"
-        );
         let (numeric, levels) = out.split_at_mut(2 * scales.len());
         self.profile
-            .encode_categories(categories.iter().copied(), levels);
+            .encode_categories(row.categorical.iter().copied(), levels);
         let (values, missing) = numeric.split_at_mut(scales.len());
-        for ((&input, scale), (value, flag)) in
-            row.iter().zip(scales).zip(values.iter_mut().zip(missing))
+        for ((&input, scale), (value, flag)) in row
+            .numeric
+            .iter()
+            .zip(scales)
+            .zip(values.iter_mut().zip(missing))
         {
             if let Some(x) = input {
-                ensure!(
-                    x.is_finite(),
-                    "non-finite input in row {number}, use None for missing values"
-                );
-                *value = scale.normalize(x);
-                ensure!(value.is_finite(), "feature overflow after normalization");
+                *value = normalized(x, *scale, number)?;
             } else {
                 *flag = 1.;
             }
@@ -419,7 +426,7 @@ impl Predictor {
         categories: &[Option<&str>],
     ) -> Result<Vec<f32>> {
         let mut input = vec![0.; self.profile.inputs()];
-        self.encode(row, categories, &mut input, 1)?;
+        self.encode(Row::new(row, categories), &mut input, 1)?;
         self.net.embed(&input, 1)
     }
 

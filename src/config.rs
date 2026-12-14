@@ -199,14 +199,19 @@ impl Model {
         Ok(())
     }
 
-    // Both callers validate the model and schema first. Bound inputs and
-    // activations separately so a wide table cannot surprise a scoring job.
+    // Bound inputs and activations separately. CSR callers check the actual
+    // pairs and offsets in place of the dense input estimate.
     pub(crate) fn validate_batch(&self, schema: &Schema, size: usize) -> Result<()> {
-        ensure!((1..=65_536).contains(&size), "batch_size must be 1..65536");
+        self.validate_activations(schema, size)?;
         ensure!(
             size * (2 * schema.features.len() + 1) <= MAX_BATCH_BYTES / 4,
             "batch inputs exceed 64 MiB, reduce batch_size"
         );
+        Ok(())
+    }
+
+    pub(crate) fn validate_activations(&self, schema: &Schema, size: usize) -> Result<()> {
+        ensure!((1..=65_536).contains(&size), "batch_size must be 1..65536");
         let activations = size * (self.width * (self.blocks + 1) + schema.outputs());
         ensure!(
             activations <= MAX_BATCH_BYTES / 4,

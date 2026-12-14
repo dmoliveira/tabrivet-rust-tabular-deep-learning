@@ -318,6 +318,62 @@ fn categorical_levels_are_training_only_and_encoded_as_one_projection() -> Resul
 }
 
 #[test]
+#[ignore = "requires the pinned Lean toolchain"]
+fn lean_one_hot_columns_match_the_fitted_encoder() -> Result<()> {
+    let out = std::process::Command::new("lean")
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+        .args(["--run", "OneHot.lean"])
+        .output()?;
+    ensure!(
+        out.status.success(),
+        "Lean failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = std::str::from_utf8(&out.stdout)?;
+    ensure!(text.lines().count() == 1875, "incomplete one-hot fixture");
+    // Level 1 occurs once; the others occur twice and get their own IDs.
+    let names = ["rare", "a", "b", "c", "d"];
+    let vocab = |width: usize| -> Result<Vocabulary> {
+        let mut counts = categories::Counts::new(1);
+        counts.observe(["rare"].into_iter())?;
+        for &name in &names[1..width - 1] {
+            counts.observe([name].into_iter())?;
+            counts.observe([name].into_iter())?;
+        }
+        Ok(counts.finish(2).pop().unwrap())
+    };
+    let value = |id| match id {
+        -1 => Some("unseen"),
+        0 => None,
+        _ => Some(names[id as usize - 1]),
+    };
+    let scale = Scale { mean: 0., std: 1. };
+    for line in text.lines() {
+        let fields = line
+            .split_ascii_whitespace()
+            .map(str::parse::<i32>)
+            .collect::<Result<Vec<_>, _>>()?;
+        let [offset, a, b, x, y, n, ref columns @ ..] = fields[..] else {
+            anyhow::bail!("invalid one-hot fixture")
+        };
+        assert_eq!(columns.len(), n as usize);
+        let p = Profile {
+            schema: Schema {
+                categorical: vec!["a".into(), "b".into()],
+                ..Schema::new(Task::Regression, "y", vec![])
+            },
+            columns: vec![],
+            target: scale,
+            model: Model::default(),
+            vocabularies: vec![vocab(a as usize)?, vocab(b as usize)?],
+        };
+        let ids = p.category_indices(offset as usize, [value(x), value(y)].into_iter());
+        assert!(ids.eq(columns.iter().map(|&j| j as usize)), "{line}");
+    }
+    Ok(())
+}
+
+#[test]
 fn sorted_query_merge_rejects_leakage_no_signal_and_oversized_groups() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let mut c = example(dir.path(), "q,x,y\nb,1,0\nb,3,1\nd,4,2\nd,6,3\n");

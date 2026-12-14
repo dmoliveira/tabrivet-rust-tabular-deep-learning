@@ -170,6 +170,11 @@ plus all previous pairs and offsets fit. Rust checks the product and
 streaming builder on 625 signed inputs at the exact byte budget and one
 byte below. Separate randomized tests
 compare all three float32 retrieval paths with direct dot products.
+`proofs/OneHot.lean` proves that directly emitting the active positions
+of categorical blocks gives the same columns as scanning the dense
+expansion. Positions increase and stay in bounds, including after an
+unseen level. Rust checks 1,875 cases with two fitted vocabularies,
+three prefix offsets and all missing, rare, retained and unseen choices.
 `proofs/Exclusion.lean` proves that zeroing excluded columns before
 positive selection preserves the remaining candidates and that no
 excluded ID reaches the shortlist. Rust checks dense and sparse products

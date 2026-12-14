@@ -1,5 +1,5 @@
 //! Inference on frozen float32 weights, with separate scratch space per shard.
-use crate::{artifact::Verified, data::Profile};
+use crate::{artifact::Verified, data::Profile, matrix::CsrMatrix};
 use anyhow::{Result, ensure};
 
 pub(crate) const MAX_FEATURES: usize = 128;
@@ -56,10 +56,25 @@ impl Layer {
         }
         for (&x, weights) in input.iter().zip(self.weights.chunks_exact(out.len())) {
             if x != 0. {
-                for (y, &w) in out.iter_mut().zip(weights) {
-                    *y += x * w;
-                }
+                Self::add(out, x, weights);
             }
+        }
+    }
+
+    fn sparse(&self, input: &[(u32, f32)], out: &mut [f32]) {
+        out.copy_from_slice(&self.bias);
+        // CSR guarantees unique columns in ascending order. The nonzero
+        // products therefore reach each accumulator in the dense order.
+        let width = out.len();
+        for &(column, x) in input {
+            let start = column as usize * width;
+            Self::add(out, x, &self.weights[start..start + width]);
+        }
+    }
+
+    fn add(out: &mut [f32], x: f32, weights: &[f32]) {
+        for (y, &w) in out.iter_mut().zip(weights) {
+            *y += x * w;
         }
     }
 }
@@ -137,7 +152,12 @@ impl RowNetwork {
         delta: &mut [f32],
         logits: &mut [f32],
     ) -> Result<()> {
-        self.hidden(input, x, delta);
+        self.layers[0].linear(input, x);
+        self.residual(x, delta);
+        self.output(x, logits)
+    }
+
+    fn output(&self, x: &[f32], logits: &mut [f32]) -> Result<()> {
         self.layers[self.layers.len() - 1].linear(x, logits);
         ensure!(
             logits.iter().all(|v| v.is_finite()),
@@ -146,8 +166,7 @@ impl RowNetwork {
         Ok(())
     }
 
-    fn hidden(&self, input: &[f32], x: &mut [f32], delta: &mut [f32]) {
-        self.layers[0].linear(input, x);
+    fn residual(&self, x: &mut [f32], delta: &mut [f32]) {
         for value in &mut *x {
             *value = silu(*value);
         }
@@ -161,38 +180,56 @@ impl RowNetwork {
     }
 
     pub fn score(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
-        self.run(values, rows, false)
+        self.dense(values, rows, false)
     }
 
     #[cfg(not(feature = "torch"))]
     pub fn embed(&self, values: &[f32], rows: usize) -> Result<Vec<f32>> {
-        self.run(values, rows, true)
+        self.dense(values, rows, true)
     }
 
-    fn run(&self, values: &[f32], rows: usize, embed: bool) -> Result<Vec<f32>> {
-        let width = self.layers[0].bias.len();
+    fn dense(&self, values: &[f32], rows: usize, embed: bool) -> Result<Vec<f32>> {
         let inputs = values.len() / rows;
+        self.run(rows, embed, |i, x| {
+            self.layers[0].linear(&values[i * inputs..(i + 1) * inputs], x);
+            Ok(())
+        })
+    }
+
+    pub fn sparse(&self, inputs: &CsrMatrix, embed: bool) -> Result<Vec<f32>> {
+        self.run(inputs.shape().0, embed, |i, x| {
+            self.layers[0].sparse(inputs.row(i)?, x);
+            Ok(())
+        })
+    }
+
+    fn run(
+        &self,
+        rows: usize,
+        embed: bool,
+        project: impl Fn(usize, &mut [f32]) -> Result<()> + Sync,
+    ) -> Result<Vec<f32>> {
+        let width = self.layers[0].bias.len();
         let outputs = if embed {
             width
         } else {
             self.layers[self.layers.len() - 1].bias.len()
         };
         let mut result = vec![0.; outputs * rows];
-        let process = |(inputs_slice, out): (&[f32], &mut [f32])| -> Result<()> {
-            let mut hidden = vec![0.; width];
+        let process = |base: usize, out: &mut [f32]| -> Result<()> {
+            let mut hidden = vec![0.; if embed { 0 } else { width }];
             let mut delta = vec![0.; width];
-            for (row, dst) in inputs_slice
-                .chunks_exact(inputs)
-                .zip(out.chunks_exact_mut(outputs))
-            {
+            for (i, dst) in out.chunks_exact_mut(outputs).enumerate() {
+                let x = if embed { &mut *dst } else { &mut hidden[..] };
+                project(base + i, x)?;
+                self.residual(x, &mut delta);
                 if embed {
-                    self.hidden(row, dst, &mut delta);
                     ensure!(
                         dst.iter().all(|x| x.is_finite()),
                         "non-finite row embedding"
                     );
                 } else {
-                    self.forward(row, &mut hidden, &mut delta, dst)?;
+                    self.output(&hidden, dst)?;
                 }
             }
             Ok(())
@@ -206,14 +243,14 @@ impl RowNetwork {
                 .len()
                 .max(32);
             pool.install(|| {
-                values
-                    .par_chunks(size * inputs)
-                    .zip(result.par_chunks_mut(size * outputs))
-                    .try_for_each(process)
+                result
+                    .par_chunks_mut(size * outputs)
+                    .enumerate()
+                    .try_for_each(|(i, out)| process(i * size, out))
             })?;
             return Ok(result);
         }
-        process((values, &mut result))?;
+        process(0, &mut result)?;
         Ok(result)
     }
 

@@ -6,8 +6,10 @@ use safetensors::{
 };
 use std::{collections::HashMap, fs, path::Path};
 use tabrivet::{
-    Calibration, PermutationOptions, Predictor, Region, Row, artifact, device::Backend,
-    matrix::DenseMatrix, metrics::Prediction,
+    Calibration, PermutationOptions, Predictor, Region, Row, artifact,
+    device::Backend,
+    matrix::{CsrMatrix, DenseMatrix},
+    metrics::Prediction,
 };
 
 fn fixture(path: &Path) -> Result<()> {
@@ -98,6 +100,25 @@ fn mixed_features_round_trip_through_csv_and_score_like_raw_rows() -> Result<()>
         model.predict_transformed(&inputs)?,
         model.predict_mixed_batch(&rows)?
     );
+    assert_eq!(model.embed_transformed(&inputs)?, model.embed_batch(&rows)?);
+    let budget = 5 * size_of::<usize>() + 6 * 8;
+    let sparse = model.transform_sparse(&rows, budget)?;
+    assert!(model.transform_sparse(&rows, budget - 1).is_err());
+    assert_eq!(sparse.to_dense(80)?, inputs);
+    assert_eq!(sparse.row(1)?, [(1, 1.), (3, 1.)]);
+    assert_eq!(sparse.row(3)?, [(0, -1.)]);
+    let direct = model.predict_sparse(&sparse)?;
+    for (y, row) in direct.iter().zip(&rows) {
+        assert_eq!(y, &model.predict_mixed(row.numeric, row.categorical)?);
+    }
+    let embedded = model.embed_sparse(&sparse)?;
+    for (a, b) in embedded
+        .as_flat()
+        .iter()
+        .zip(model.embed_batch(&rows)?.as_flat())
+    {
+        assert!((a - b).abs() < 1e-5);
+    }
 
     let csv = dir.path().join("rows.csv");
     let out = dir.path().join("features.csv");
@@ -115,6 +136,125 @@ fn mixed_features_round_trip_through_csv_and_score_like_raw_rows() -> Result<()>
         .deserialize::<[f32; 5]>()
         .collect::<csv::Result<Vec<_>>>()?;
     assert_eq!(records.as_flattened(), inputs.as_flat());
+    Ok(())
+}
+
+#[test]
+#[cfg(not(feature = "torch"))]
+fn signed_sparse_projections_match_dense_across_shard_boundaries() -> Result<()> {
+    use rand::{RngExt, SeedableRng};
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("projection.safetensors");
+    let header = serde_json::json!({"version":1, "profile":{
+        "schema":{"task":"regression","target":"y","features":["a","b","c","d","e"]},
+        "model":{"width":2,"blocks":1},"columns":vec![serde_json::json!({"mean":0.0,"std":1.0}); 5],
+        "target":{"mean":0.0,"std":1.0}}, "progress":null});
+    let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(614);
+    let weights = (0..20).map(|_| rng.random_range(-1.0..1.0)).collect();
+    write_fixture(&path, &header.to_string(), weights, None)?;
+    let serial = Predictor::load(&path, Backend::Cpu)?;
+    let parallel = Predictor::load(&path, Backend::Cpu)?.with_threads(4)?;
+    for n in [1, 63, 64, 65, 127, 129, 1003] {
+        let cells = (0..10 * n)
+            .map(|_| {
+                if rng.random_bool(0.7) {
+                    0.0
+                } else {
+                    rng.random_range(-5.0..5.0)
+                }
+            })
+            .collect();
+        let dense = DenseMatrix::from_flat(10, cells)?;
+        let csr =
+            CsrMatrix::from_sorted_rows(10, dense.rows().map(|r| r.iter().copied().enumerate()))?;
+        let scores = serial.predict_transformed(&dense)?;
+        let vectors = serial.embed_transformed(&dense)?;
+        for model in [&serial, &parallel] {
+            assert_eq!(model.predict_sparse(&csr)?, scores);
+            assert_eq!(model.embed_sparse(&csr)?, vectors);
+            assert!(model.top_classes_sparse(&csr, 1).is_err());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "torch")]
+#[test]
+fn sparse_scoring_rejects_an_accelerator_instead_of_moving_weights_to_cpu() -> Result<()> {
+    let device = Backend::Auto.resolve()?;
+    if device == Backend::Cpu {
+        return Ok(());
+    }
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("accelerator.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, device)?;
+    let csr = model.transform_sparse(&[Row::new(&[Some(1.)], &[])], 64)?;
+    for error in [
+        model.predict_sparse(&csr).unwrap_err(),
+        model.embed_sparse(&csr).unwrap_err(),
+    ] {
+        assert!(
+            error
+                .to_string()
+                .contains("sparse inputs require a CPU predictor")
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn sparse_batches_can_exceed_the_dense_limit_and_preserve_empty_rows() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("wide.safetensors");
+    let levels: std::collections::BTreeMap<_, _> =
+        (0..512).map(|i| (format!("key{i:03}"), i + 2)).collect();
+    let header = serde_json::json!({"version":1, "profile":{
+        "schema":{"task":"regression","target":"y","features":[],"categorical":["key"]},
+        "model":{"width":2,"blocks":1},"columns":[],
+        "vocabularies":[{"levels":levels,"width":514}],
+        "target":{"mean":0.0,"std":1.0}},"progress":null});
+    let mut weights = vec![0.; 514 * 2];
+    weights[0] = 1.;
+    weights[513] = -1.;
+    write_fixture(&path, &header.to_string(), weights, None)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let cases = [
+        Row::new(&[], &[Some("key511")]),
+        Row::new(&[], &[Some("other")]),
+        Row::new(&[], &[None]),
+    ];
+    let reference = model.transform_batch(&cases)?;
+    let predicted = model.predict_transformed(&reference)?;
+    let embeddings = model.embed_transformed(&reference)?;
+    assert_ne!(predicted[0], predicted[1]);
+    assert_ne!(predicted[1], predicted[2]);
+    let mut rows: Vec<_> = cases.into_iter().cycle().take(65_535).collect();
+    assert!(model.transform_batch(&rows).is_err());
+    let sparse = model.transform_sparse(&rows, 1 << 20)?;
+    assert_eq!(sparse.row(0)?, [(513, 1.)]);
+    assert!(sparse.row(1)?.is_empty());
+    assert_eq!(sparse.row(2)?, [(0, 1.)]);
+    #[cfg(not(feature = "torch"))]
+    let model = model.with_threads(4)?;
+    let scores = model.predict_sparse(&sparse)?;
+    let vectors = model.embed_sparse(&sparse)?;
+    assert_eq!(scores.len(), rows.len());
+    assert_eq!(vectors.shape(), (rows.len(), 2));
+    for (i, (score, vector)) in scores.iter().zip(vectors.rows()).enumerate() {
+        let Prediction::Regression { prediction: a } = score else {
+            unreachable!()
+        };
+        let Prediction::Regression { prediction: b } = predicted[i % 3] else {
+            unreachable!()
+        };
+        assert!((a - b).abs() < 1e-6);
+        for (x, y) in vector.iter().zip(embeddings.row(i % 3)?) {
+            assert!((x - y).abs() < 1e-6);
+        }
+    }
+    rows.extend([cases[0], cases[1]]);
+    assert!(model.transform_sparse(&rows, usize::MAX).is_err());
     Ok(())
 }
 
@@ -173,6 +313,24 @@ fn transformed_batches_enforce_input_and_scoring_limits() -> Result<()> {
     assert!(model.predict_transformed(&wrong_width).is_err());
     let oversized = DenseMatrix::from_flat(2, vec![0.; 2 * 65_537])?;
     assert!(model.predict_transformed(&oversized).is_err());
+    assert!(model.embed_transformed(&wrong_width).is_err());
+    for invalid in [
+        Row::new(&[Some(f32::INFINITY)], &[]),
+        Row::new(&[Some(f32::NAN)], &[]),
+        Row::new(&[None], &[Some("extra")]),
+        Row::default(),
+    ] {
+        assert!(model.transform_sparse(&[invalid], 1024).is_err());
+    }
+    assert!(model.transform_sparse(&[], 1024).is_err());
+    for invalid in [
+        CsrMatrix::from_triplets(1, 1, [])?,
+        CsrMatrix::from_triplets(65_537, 2, [])?,
+        CsrMatrix::from_triplets(1, 2, [(0, 0, f32::MAX)])?,
+    ] {
+        assert!(model.predict_sparse(&invalid).is_err());
+        assert!(model.embed_sparse(&invalid).is_err());
+    }
     Ok(())
 }
 

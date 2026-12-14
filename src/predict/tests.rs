@@ -60,6 +60,18 @@ fn close(left: &Prediction, right: &Prediction) {
     }
 }
 
+fn check_embedding(model: &Predictor, row: &[Option<f32>]) -> Result<()> {
+    let rows = [Row::new(row, &[])];
+    let x = model.transform_sparse(&rows, 2048)?;
+    let packed = model.embed_sparse(&x)?;
+    let torch = model.embed_batch(&rows)?;
+    assert_eq!(packed.shape(), torch.shape());
+    for (&a, &b) in packed.as_flat().iter().zip(torch.as_flat()) {
+        assert!((a - b).abs() < 1e-5 * (1. + b.abs()), "{a} != {b}");
+    }
+    Ok(())
+}
+
 #[test]
 fn single_cpu_kernel_matches_csv_transform_and_libtorch() -> Result<()> {
     for (task, classes) in [
@@ -89,6 +101,9 @@ fn single_cpu_kernel_matches_csv_transform_and_libtorch() -> Result<()> {
                 let one = model.predict(&row)?;
                 let packed = model.single.as_ref().unwrap().score(&csv.x, 1)?;
                 assert_eq!(one, metrics::decode(model.profile(), &packed));
+                let sparse = model.transform_sparse(&[Row::new(&row, &[])], 2048)?;
+                assert_eq!(model.predict_sparse(&sparse)?, std::slice::from_ref(&one));
+                check_embedding(&model, &row)?;
                 close(&one, &reference);
                 assert_eq!(model.predict_batch(&[&row])?, [one]);
                 close(&model.predict_batch(&[&row, &row])?[1], &reference);
@@ -110,6 +125,12 @@ fn large_cpu_models_fall_back_to_libtorch() -> Result<()> {
         assert!(model.single.is_none());
         let row = vec![Some(0.25); features];
         let logits = model.score(&[&row])?;
+        let sparse = model.transform_sparse(&[Row::new(&row, &[])], 2048)?;
+        check_embedding(&model, &row)?;
+        close(
+            &model.predict_sparse(&sparse)?[0],
+            &metrics::decode(model.profile(), &logits),
+        );
         assert_eq!(
             model.predict(&row)?,
             metrics::decode(model.profile(), &logits)
@@ -148,5 +169,10 @@ fn both_call_shapes_reject_invalid_rows_and_overflow() -> Result<()> {
     let overflow = &[None, Some(1.)][..];
     assert!(model.predict(overflow).is_err());
     assert!(model.predict_batch(&[valid, overflow]).is_err());
+    assert!(
+        model
+            .transform_sparse(&[Row::new(overflow, &[])], 256)
+            .is_err()
+    );
     Ok(())
 }

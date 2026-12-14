@@ -153,17 +153,30 @@ impl Profile {
         self.huber_threshold(settings)
     }
 
+    // Skip unseen levels but advance by the entire fitted block, including
+    // its missing and rare channels. See proofs/OneHot.lean.
+    pub(crate) fn category_indices<'a>(
+        &self,
+        mut offset: usize,
+        values: impl Iterator<Item = Option<&'a str>>,
+    ) -> impl Iterator<Item = usize> {
+        self.vocabularies
+            .iter()
+            .zip(values)
+            .filter_map(move |(vocab, value)| {
+                let column = vocab.id(value).map(|id| offset + id);
+                offset += vocab.width;
+                column
+            })
+    }
+
     pub(crate) fn encode_categories<'a>(
         &self,
         values: impl Iterator<Item = Option<&'a str>>,
         out: &mut [f32],
     ) {
-        let mut offset = 0;
-        for (vocab, value) in self.vocabularies.iter().zip(values) {
-            if let Some(id) = vocab.id(value) {
-                out[offset + id] = 1.;
-            }
-            offset += vocab.width;
+        for column in self.category_indices(0, values) {
+            out[column] = 1.;
         }
     }
 
