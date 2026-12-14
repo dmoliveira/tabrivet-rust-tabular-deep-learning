@@ -42,6 +42,7 @@
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
 //! - [`features::Associations`] measures support, confidence and lift for item pairs.
 //! - [`metrics::ClassificationScores`] compares a baseline with the same reports.
+//! - [`Predictor::fit_temperature`] adjusts classifier confidence on a separate split.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
 //! - [`matrix`] combines sparse interactions with text or embeddings and retrieves
 //!   the [top positive scores](matrix::CsrMatrix::mul_sparse_top_k) per row.
@@ -85,7 +86,8 @@ pub use metrics::{
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
-    DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, Row, Thresholded,
+    DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, Row, Temperature,
+    TemperatureFit, TemperatureScaled, Thresholded,
 };
 pub use ranking::{ExposureAtK, RankingAtK, RankingReport, RecommendationReport};
 #[cfg(feature = "train")]

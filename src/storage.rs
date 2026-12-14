@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use tempfile::NamedTempFile;
 
-/// Conformal and decision thresholds each fit comfortably in one page.
+/// Conformal cutoffs, binary rules and temperatures each fit in one page.
 pub(crate) fn read_sidecar<T: serde::de::DeserializeOwned>(path: &Path, kind: &str) -> Result<T> {
     let file =
         File::open(path).with_context(|| format!("cannot open {kind} {}", path.display()))?;

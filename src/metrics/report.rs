@@ -1,6 +1,6 @@
 //! Optional classifier diagnostics. The training loop only uses the summary
 //! reducer, so it never sorts validation scores or opens temporary files.
-use super::{Class, Metrics, Network, Profile, Reducer, curves, data};
+use super::{Metrics, Network, Profile, Reducer, curves, data};
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::path::Path;
@@ -102,10 +102,7 @@ impl ClassificationScores {
     pub fn new(classes: usize) -> Result<Self> {
         ensure!((2..=256).contains(&classes), "expected 2..256 classes");
         Ok(Self {
-            summary: Reducer {
-                classes: (0..classes).map(|_| Class::default()).collect(),
-                ..Default::default()
-            },
+            summary: Reducer::classifier(classes),
             confusion: vec![vec![0; classes]; classes],
             ranks: vec![0; classes],
             bands: Default::default(),
@@ -127,14 +124,21 @@ impl ClassificationScores {
             "expected finite logits matching the classifier width"
         );
         ensure!(self.summary.rows < u64::MAX, "too many observations");
-        self.add(actual, logits)
+        self.add(actual, logits, 1.)
     }
 
-    fn add(&mut self, actual: usize, logits: &[f32]) -> Result<()> {
+    pub(crate) fn add(
+        &mut self,
+        actual: usize,
+        logits: &[f32],
+        inverse_temperature: f64,
+    ) -> Result<()> {
         self.weights.clear();
         let (best, sum) = self
             .summary
-            .add_class(actual, logits, |w| self.weights.push(w));
+            .add_class(actual, logits, inverse_temperature, |w| {
+                self.weights.push(w)
+            });
         self.confusion[actual][best] += 1;
         // One histogram gives cumulative hits for every k without sorting.
         self.ranks[super::class_rank(logits, best, actual)] += 1;
@@ -247,7 +251,7 @@ pub(crate) fn classification_report(
             .iter()
             .zip(outputs.chunks_exact(profile.schema.outputs()))
         {
-            report.add(actual as usize, scores)?;
+            report.add(actual as usize, scores, 1.)?;
         }
         Ok(())
     })?;

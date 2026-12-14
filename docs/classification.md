@@ -139,8 +139,64 @@ Small bins are noisy; use more data before drawing conclusions.
   For multiclass it sums the squared errors of all probabilities per row
   before averaging. Lower is better for both metrics.
 
-These numbers describe probability quality. To return several possible
-answers per row, see [prediction sets](calibration.md#predict-a-set-of-classes).
+## Adjust the probabilities
+
+If a model makes **confident mistakes**, try temperature scaling on a
+separate labeled CSV. The network stays frozen. A single number **T**
+adjusts the probabilities of every class, keeping their order and ties.
+For example, at **T = 2**, a binary prediction of 90% becomes 75%: the
+odds change from 9:1 to 3:1. At **T = 1**, nothing changes.
+
+Use the model from [Shortlist three letters](#shortlist-three-letters).
+Validation chose its epoch. Now fit T on **calibration** rows, then compare
+both versions on the same **test** rows.
+
+```sh
+cargo tabrivet temperature runs/letters/best.safetensors examples/letters/calibration.csv -o runs/letters/temperature.json
+cargo tabrivet evaluate runs/letters/best.safetensors examples/letters/test.csv --detailed
+cargo tabrivet evaluate runs/letters/best.safetensors examples/letters/test.csv --detailed --temperature runs/letters/temperature.json
+cargo tabrivet predict runs/letters/best.safetensors examples/letters/test.csv --top-k 3 --temperature runs/letters/temperature.json -o runs/letters/adjusted.csv
+```
+
+- **T > 1** spreads probability across more classes. **T < 1** concentrates
+  it on the leading classes. The fit minimizes **log loss ↓** on calibration
+  rows over `0.25 ≤ T ≤ 4`. It requires at least two different labels.
+- Check **test log loss ↓**, **Brier score ↓** and **calibration error ↓**.
+  They can move in different directions. Accuracy and top-k hits stay
+  the same for the same logits. The fit’s own before/after values describe
+  only the calibration rows.
+- Use **one** saved adjustment per command. For different binary actions,
+  use an [alert threshold](decisions.md). For a set of plausible labels
+  at a target coverage, use [class sets](calibration.md#predict-a-set-of-classes).
+
+In Rust, call `model.fit_temperature(path, 512)?` to get a `Temperature`
+and a fit summary. Save it with `temperature.save(path)?`. For later use:
+
+```rust,ignore
+use tabrivet::{Backend, Predictor, Temperature};
+
+fn main() -> anyhow::Result<()> {
+    let model = Predictor::load("runs/letters/best.safetensors".as_ref(), Backend::Cpu)?;
+    let t = Temperature::load("runs/letters/temperature.json".as_ref())?;
+    let scaled = model.temperature_scaled(&t)?;
+    let test = "examples/letters/test.csv".as_ref();
+    let report = scaled.classification_report(test, 512)?;
+    println!("T = {:.3}, test log loss = {:.4}", t.value(), report.metrics.score());
+    Ok(())
+}
+```
+
+The JSON has a checksum and identifies the exact model and calibration
+file. Evaluation rejects a byte-for-byte copy of that file. When a
+checkpoint records training and validation hashes, fitting also rejects
+copies of those files. `best.safetensors` may lack those hashes. Keep
+splits separate yourself: a hash cannot detect partial overlap or reordered
+rows.
+
+The fitter reads the CSV once and reuses the raw scores. Each row takes
+5 bytes for binary classification or `1 + 4 × classes` bytes for multiclass.
+Above 8 MiB it moves the entire score cache to a temporary file. Check
+`fit.spill_bytes`, `elapsed_seconds` and `peak_rss_mib` in the output.
 
 ## Use the report in Rust
 

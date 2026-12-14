@@ -20,10 +20,10 @@ struct Shortlist {
 }
 
 impl Shortlist {
-    fn select(&mut self, logits: &[f32], k: usize) -> &[ClassScore] {
+    fn select(&mut self, logits: &[f32], k: usize, scale: f64) -> &[ClassScore] {
         self.result.clear();
         if k == 1 {
-            let (class, _, sum) = metrics::class_stats(logits, |_| {});
+            let (class, _, sum) = metrics::class_stats(logits, scale, |_| {});
             self.result.push(ClassScore {
                 class,
                 probability: 1. / sum,
@@ -33,7 +33,7 @@ impl Shortlist {
         let mut binary = [0.; 2];
         let scores = metrics::class_logits(logits, &mut binary);
         self.weights.clear();
-        let (_, _, sum) = metrics::class_stats(scores, |w| self.weights.push(w));
+        let (_, _, sum) = metrics::class_stats(scores, scale, |w| self.weights.push(w));
         self.order.clear();
         self.order.extend(0..scores.len());
         let cmp = |&a: &usize, &b: &usize| metrics::class_order(scores, a, b);
@@ -68,24 +68,42 @@ impl Predictor {
     /// Return the `k` most likely classes, highest first. Tied logits favor
     /// smaller IDs. The probabilities sum to at most one for a partial list.
     pub fn top_classes(&self, row: Row<'_>, k: usize) -> Result<Vec<ClassScore>> {
+        self.top_classes_at(row, k, 1.)
+    }
+
+    pub(super) fn top_classes_at(
+        &self,
+        row: Row<'_>,
+        k: usize,
+        scale: f64,
+    ) -> Result<Vec<ClassScore>> {
         self.check_classes(k)?;
         let inputs = self.encode_batch(std::iter::once(row))?;
         let logits = self.net.score(&inputs, 1)?;
         let mut list = Shortlist::default();
-        list.select(&logits, k);
+        list.select(&logits, k, scale);
         Ok(list.result)
     }
 
     /// One ranked shortlist per row, in input order, with a single batched
     /// forward pass. Accepts numeric, categorical and mixed rows.
     pub fn top_classes_batch(&self, rows: &[Row<'_>], k: usize) -> Result<Vec<Vec<ClassScore>>> {
+        self.top_classes_batch_at(rows, k, 1.)
+    }
+
+    pub(super) fn top_classes_batch_at(
+        &self,
+        rows: &[Row<'_>],
+        k: usize,
+        scale: f64,
+    ) -> Result<Vec<Vec<ClassScore>>> {
         self.check_classes(k)?;
         let inputs = self.encode_batch(rows.iter().copied())?;
         let logits = self.net.score(&inputs, rows.len())?;
         let mut list = Shortlist::default();
         Ok(logits
             .chunks_exact(self.profile.schema.outputs())
-            .map(|row| list.select(row, k).to_vec())
+            .map(|row| list.select(row, k, scale).to_vec())
             .collect())
     }
 
@@ -97,6 +115,17 @@ impl Predictor {
         output: &Path,
         batch_size: usize,
         k: usize,
+    ) -> Result<u64> {
+        self.top_classes_csv_at(input, output, batch_size, k, 1.)
+    }
+
+    pub(super) fn top_classes_csv_at(
+        &self,
+        input: &Path,
+        output: &Path,
+        batch_size: usize,
+        k: usize,
+        scale: f64,
     ) -> Result<u64> {
         self.check_classes(k)?;
         storage::atomic(output, false, |file| {
@@ -110,7 +139,7 @@ impl Predictor {
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 let logits = self.net.logits(batch)?;
                 for row in logits.chunks_exact(self.profile.schema.outputs()) {
-                    writer.serialize(list.select(row, k))?;
+                    writer.serialize(list.select(row, k, scale))?;
                 }
                 Ok(())
             })?;
@@ -151,12 +180,18 @@ mod tests {
             let logits = [a, b, c, d].map(|v| v as f32);
             let actual = usize::try_from(actual)?;
             let rank = usize::try_from(rank)?;
-            let (winner, _, _) = metrics::class_stats(&logits, |_| {});
+            let (winner, _, _) = metrics::class_stats(&logits, 1., |_| {});
             assert_eq!(metrics::class_rank(&logits, winner, actual), rank, "{line}");
-            for k in 1..=logits.len() {
-                let guesses = list.select(&logits, k);
-                let found = guesses.iter().position(|v| v.class == actual);
-                assert_eq!(found, (rank < k).then_some(rank), "{line} k={k}");
+            for scale in [0.25, 1., 4.] {
+                for k in 1..=logits.len() {
+                    let guesses = list.select(&logits, k, scale);
+                    let found = guesses.iter().position(|v| v.class == actual);
+                    assert_eq!(
+                        found,
+                        (rank < k).then_some(rank),
+                        "{line} k={k} scale={scale}"
+                    );
+                }
             }
         }
         Ok(())
@@ -165,20 +200,20 @@ mod tests {
     #[test]
     fn ties_signed_zero_and_underflow_keep_logit_order() {
         let mut list = Shortlist::default();
-        let scores = list.select(&[-1001., -1000., 0., -0., 0.], 4);
+        let scores = list.select(&[-1001., -1000., 0., -0., 0.], 4, 1.);
         assert_eq!(
             scores.iter().map(|s| s.class).collect::<Vec<_>>(),
             [2, 3, 4, 1]
         );
         assert_eq!(scores[3].probability, 0.);
         assert_eq!(
-            list.select(&[-0.], 1),
+            list.select(&[-0.], 1, 1.),
             [ClassScore {
                 class: 0,
                 probability: 0.5
             }]
         );
-        let first = list.select(&[1., 1., 1.], 2);
+        let first = list.select(&[1., 1., 1.], 2, 1.);
         assert_eq!(
             first[1],
             ClassScore {

@@ -59,6 +59,9 @@ or call `Predictor::classification_report`. The report adds per-class
 errors, confidence bands, Brier score and binary ROC AUC and average precision.
 It also measures [top-k accuracy](classification.md#shortlist-three-letters)
 for every list length. Export a fixed shortlist with `predict --top-k 3`.
+To [adjust classifier probabilities](classification.md#adjust-the-probabilities)
+on separate data, fit `temperature` and pass `--temperature file.json` to
+`predict`, `evaluate` or `benchmark`.
 
 Need to show uncertainty? Fit a cutoff with `calibrate`, then pass
 `--calibration file.json` to `predict` for [intervals or class sets](calibration.md).
@@ -168,6 +171,10 @@ separately. Use 1–1,000 passes. Every timed batch counts, even in a
 run with millions of calls.
 For large tables, try `--batch-size 1024 --threads 4` and compare with one
 thread. Use the same data and batch size in both runs.
+
+For `benchmark --temperature file.json`, `load_us` includes loading and
+checking the JSON. `temperature_bytes` gives its size separately. Each
+timed call includes decoding the adjusted probabilities.
 
 **Peak RAM ↓**: `timings.peak_rss_mib` includes the loaded model, CSV
 buffers and timing samples. `timings.peak_rss_bytes` is the exact counter;

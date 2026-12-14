@@ -61,7 +61,8 @@ target/inference/tabrivet evaluate runs/flowers/best.safetensors examples/iris/v
 
 The separate output directory keeps your training CLI intact. Use the same
 model, feature names and CSV format in all builds. The standalone CLI
-offers `init`, `check`, `inspect`, `predict`, `evaluate`, `calibrate`, `threshold`,
+offers `init`, `check`, `describe`, `inspect`, `predict`, `evaluate`,
+`calibrate`, [`temperature`](classification.md#adjust-the-probabilities), `threshold`,
 `importance`, `embed`, `neighbors`, `benchmark`, `rank` and `recommend`.
 It accepts CPU and resolves `auto` to CPU.
 

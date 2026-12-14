@@ -3,10 +3,12 @@ mod benchmark;
 mod calibration;
 mod order;
 mod shortlist;
+mod temperature;
 mod threshold;
 pub use benchmark::Benchmark;
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
 pub use shortlist::ClassScore;
+pub use temperature::{Temperature, TemperatureFit, TemperatureScaled};
 pub use threshold::{
     BinaryDecision, BinaryThreshold, DecisionMetrics, DecisionReport, ErrorCosts, Thresholded,
 };
@@ -176,6 +178,10 @@ impl Predictor {
         values: &[Option<f32>],
         categories: &[Option<&str>],
     ) -> Result<Prediction> {
+        self.predict_at(Row::new(values, categories), 1.)
+    }
+
+    fn predict_at(&self, row: Row<'_>, scale: f64) -> Result<Prediction> {
         #[cfg(feature = "torch")]
         let single = self.single.as_ref();
         #[cfg(not(feature = "torch"))]
@@ -184,7 +190,7 @@ impl Predictor {
             let width = self.profile.model.width;
             let mut encoded = [0.; 2 * row::MAX_FEATURES];
             let input = &mut encoded[..self.profile.inputs()];
-            self.encode(values, categories, input, 1)?;
+            self.encode(row.numeric, row.categorical, input, 1)?;
             let mut raw = [0.; row::MAX_WIDTH];
             let logits = &mut raw[..self.profile.schema.outputs()];
             single.forward(
@@ -193,12 +199,12 @@ impl Predictor {
                 &mut [0.; row::MAX_WIDTH][..width],
                 logits,
             )?;
-            return Ok(metrics::decode(&self.profile, logits));
+            return Ok(metrics::decode_at(&self.profile, logits, scale));
         }
         let mut input = vec![0.; self.profile.inputs()];
-        self.encode(values, categories, &mut input, 1)?;
+        self.encode(row.numeric, row.categorical, &mut input, 1)?;
         let logits = self.net.score(&input, 1)?;
-        Ok(metrics::decode(&self.profile, &logits))
+        Ok(metrics::decode_at(&self.profile, &logits, scale))
     }
 
     /// Score a nonempty batch with one forward pass. Returns one prediction
@@ -208,7 +214,7 @@ impl Predictor {
             return Ok(vec![self.predict(row.as_ref())?]);
         }
         let logits = self.score(rows)?;
-        Ok(self.decode_batch(&logits))
+        Ok(self.decode_batch(&logits, 1.))
     }
 
     /// Predict a nonempty batch with numeric and categorical inputs, in order.
@@ -226,17 +232,21 @@ impl Predictor {
     /// # Ok(()) }
     /// ```
     pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
-        if let [row] = rows {
-            return Ok(vec![self.predict_mixed(row.numeric, row.categorical)?]);
-        }
-        let logits = self.score_rows(rows.iter().copied())?;
-        Ok(self.decode_batch(&logits))
+        self.predict_batch_at(rows, 1.)
     }
 
-    fn decode_batch(&self, logits: &[f32]) -> Vec<Prediction> {
+    fn predict_batch_at(&self, rows: &[Row<'_>], scale: f64) -> Result<Vec<Prediction>> {
+        if let [row] = rows {
+            return Ok(vec![self.predict_at(*row, scale)?]);
+        }
+        let logits = self.score_rows(rows.iter().copied())?;
+        Ok(self.decode_batch(&logits, scale))
+    }
+
+    fn decode_batch(&self, logits: &[f32], scale: f64) -> Vec<Prediction> {
         logits
             .chunks_exact(self.profile.schema.outputs())
-            .map(|row| metrics::decode(&self.profile, row))
+            .map(|row| metrics::decode_at(&self.profile, row, scale))
             .collect()
     }
 
@@ -518,6 +528,16 @@ impl Predictor {
 
     /// Write predictions in input order. Refuse to overwrite an existing path.
     pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
+        self.predict_csv_at(input, output, batch_size, 1.)
+    }
+
+    fn predict_csv_at(
+        &self,
+        input: &Path,
+        output: &Path,
+        batch_size: usize,
+        scale: f64,
+    ) -> Result<u64> {
         storage::atomic(output, false, |file| {
             let mut writer = csv::Writer::from_writer(file);
             let mut headers = vec![
@@ -538,7 +558,7 @@ impl Predictor {
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 let raw = self.net.logits(batch)?;
                 for logits in raw.chunks_exact(self.profile.schema.outputs()) {
-                    match metrics::decode(&self.profile, logits) {
+                    match metrics::decode_at(&self.profile, logits, scale) {
                         Prediction::Regression { prediction }
                         | Prediction::Ranking { score: prediction } => {
                             writer.serialize((prediction,))?

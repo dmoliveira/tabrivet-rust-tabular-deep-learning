@@ -9,8 +9,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{
-    BinaryThreshold, Calibrated, Calibration, ErrorCosts, Predictor, artifact, config::Config,
-    data, device::Backend,
+    BinaryThreshold, Calibrated, Calibration, ErrorCosts, Predictor, Temperature, artifact,
+    config::Config, data, device::Backend,
 };
 #[cfg(feature = "train")]
 use tabrivet::{
@@ -211,6 +211,17 @@ enum Command {
         /// Compare a saved binary decision rule with the default on fresh rows.
         #[arg(long, conflicts_with_all = ["calibration", "detailed"])]
         threshold: Option<PathBuf>,
+        /// Evaluate a temperature-scaled classifier, optionally with --detailed.
+        #[arg(long, conflicts_with_all = ["calibration", "threshold", "top_k"])]
+        temperature: Option<PathBuf>,
+    },
+    /// Fit a classifier temperature on a separate labeled calibration CSV.
+    Temperature {
+        #[command(flatten)]
+        scoring: Scoring,
+        /// New temperature JSON bound to the exact classifier.
+        #[arg(long, short)]
+        output: PathBuf,
     },
     /// Select a binary decision rule on labeled rows, reserving test data.
     Threshold {
@@ -247,6 +258,9 @@ enum Command {
         /// Whole-file passes (1–1000). Percentiles include every timed batch.
         #[arg(long, default_value_t = 1)]
         passes: usize,
+        /// Include temperature scaling when decoding classifier probabilities.
+        #[arg(long)]
+        temperature: Option<PathBuf>,
     },
     /// Measure the validation loss change when each input is masked or shuffled.
     Importance {
@@ -274,6 +288,9 @@ enum Command {
         /// Apply a saved binary decision rule, keeping the model probabilities.
         #[arg(long, conflicts_with_all = ["calibration", "top_k"])]
         threshold: Option<PathBuf>,
+        /// Scale class probabilities with a saved temperature, including for --top-k.
+        #[arg(long, conflicts_with_all = ["calibration", "threshold"])]
+        temperature: Option<PathBuf>,
         /// Output CSV, must not exist.
         #[arg(long, short)]
         output: PathBuf,
@@ -448,6 +465,7 @@ fn main() -> Result<()> {
             detailed,
             mut top_k,
             threshold,
+            temperature,
         } => {
             let predictor = s.predictor()?;
             if let Some(path) = threshold {
@@ -457,6 +475,14 @@ fn main() -> Result<()> {
                         .thresholded(&rule)?
                         .evaluate(&s.input, s.batch_size)?,
                 );
+            } else if let Some(path) = temperature {
+                let fitted = Temperature::load(&path)?;
+                let scaled = predictor.temperature_scaled(&fitted)?;
+                if detailed {
+                    serde_json::to_value(scaled.classification_report(&s.input, s.batch_size)?)?
+                } else {
+                    serde_json::to_value(scaled.evaluate(&s.input, s.batch_size)?)?
+                }
             } else if let Some(path) = &regions.calibration {
                 serde_json::to_value(regions.apply(&s, &predictor, path, |view| {
                     view.evaluate(&s.input, s.batch_size)
@@ -473,6 +499,19 @@ fn main() -> Result<()> {
             } else {
                 serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
             }
+        }
+        Command::Temperature { scoring: s, output } => {
+            let model = s.predictor()?;
+            let start = std::time::Instant::now();
+            let (temperature, fit) = model.fit_temperature(&s.input, s.batch_size)?;
+            let elapsed_seconds = start.elapsed().as_secs_f64();
+            temperature.save(&output)?;
+            let memory = tabrivet::ProcessMemory::capture();
+            json!({
+                "output": output, "temperature": temperature, "fit": fit,
+                "elapsed_seconds": elapsed_seconds, "peak_rss_bytes": memory.peak_rss_bytes,
+                "peak_rss_mib": memory.peak_rss_mib,
+            })
         }
         Command::Threshold {
             scoring: s,
@@ -517,17 +556,35 @@ fn main() -> Result<()> {
             calibration.save(&output)?;
             json!({"output":output, "calibration":calibration})
         }
-        Command::Benchmark { scoring: s, passes } => {
+        Command::Benchmark {
+            scoring: s,
+            passes,
+            temperature,
+        } => {
             let start = std::time::Instant::now();
             let predictor = s.predictor()?;
+            let fitted = temperature.as_deref().map(Temperature::load).transpose()?;
+            let scaled = fitted
+                .as_ref()
+                .map(|t| predictor.temperature_scaled(t))
+                .transpose()?;
             let load_us = start.elapsed().as_secs_f64() * 1e6;
-            let timings = predictor.benchmark(&s.input, s.batch_size, passes)?;
-            json!({
+            let timings = if let Some(view) = scaled {
+                view.benchmark(&s.input, s.batch_size, passes)?
+            } else {
+                predictor.benchmark(&s.input, s.batch_size, passes)?
+            };
+            let mut result = json!({
                 "engine": if cfg!(feature = "torch") { "torch" } else { "rust" },
                 "device": s.device.resolve()?, "threads": s.threads,
                 "model_bytes": s.model.metadata()?.len(), "load_us": load_us,
                 "timings": timings
-            })
+            });
+            if let (Some(path), Some(t)) = (temperature, fitted) {
+                result["temperature"] = t.value().into();
+                result["temperature_bytes"] = path.metadata()?.len().into();
+            }
+            result
         }
         Command::Importance {
             scoring: s,
@@ -557,6 +614,7 @@ fn main() -> Result<()> {
             regions,
             top_k,
             threshold,
+            temperature,
         } => {
             let predictor = s.predictor()?;
             let rows = if let Some(path) = threshold {
@@ -564,6 +622,14 @@ fn main() -> Result<()> {
                 predictor
                     .thresholded(&rule)?
                     .predict_csv(&s.input, &output, s.batch_size)?
+            } else if let Some(path) = temperature {
+                let fitted = Temperature::load(&path)?;
+                let scaled = predictor.temperature_scaled(&fitted)?;
+                if let Some(k) = top_k {
+                    scaled.top_classes_csv(&s.input, &output, s.batch_size, k)?
+                } else {
+                    scaled.predict_csv(&s.input, &output, s.batch_size)?
+                }
             } else if let Some(path) = &regions.calibration {
                 regions.apply(&s, &predictor, path, |view| {
                     view.predict_csv(&s.input, &output, s.batch_size)

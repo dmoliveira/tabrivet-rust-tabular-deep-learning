@@ -351,6 +351,9 @@ the cost of a false alarm and a miss, then apply the saved rule with
 with a confusion matrix, per-class scores, top-k accuracy, Brier score and confidence bands.
 Binary reports also include exact ROC AUC and average precision.
 Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification.md#shortlist-three-letters).
+To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),
+fit `temperature` on separate labeled rows. Use the saved JSON with
+`predict --temperature`, `evaluate --temperature` or `benchmark --temperature`.
 
 For a ranking model, `evaluate --top-k 1,3,5,10` compares [shortlist lengths](docs/ranking.md#compare-shortlist-lengths)
 in one pass. Hit rate ↑ counts queries with a match, precision ↑ measures
@@ -371,7 +374,7 @@ For a smaller deployment, run `cargo build --locked --profile inference --no-def
 for Apple MPS or compatible CUDA installations.
 
 See the [coverage and gaps](docs/plan.md#coverage-and-gaps) for sample
-weights, cross-validation, probability calibration, Parquet and larger
+weights, cross-validation, Parquet and larger
 ranking benchmarks.
 
 ## What we measured

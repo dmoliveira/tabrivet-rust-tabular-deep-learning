@@ -12,7 +12,7 @@ and [next-section prediction](clicks.md).
 
 | Area | Available now | Next improvement |
 | --- | --- | --- |
-| Classification | [Binary and multiclass reports](classification.md), class weights, [alert thresholds](decisions.md), top-k, ROC AUC, AP, class sets | Add per-row weights and probability recalibration. Validate rare events on real logs across time windows. |
+| Classification | [Binary and multiclass reports](classification.md), [temperature scaling](classification.md#adjust-the-probabilities), class weights, [alert thresholds](decisions.md), top-k, ROC AUC, AP, class sets | Add per-row weights. Validate rare events and calibration on real logs across time windows. |
 | Regression | Continuous values, quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add robust losses for outliers, Poisson exposure offsets and rolling time splits. |
 | Ranking | [RankNet and shortlist metrics](ranking.md#compare-shortlist-lengths), [catalog coverage](ranking.md#how-much-of-the-catalog-appeared), [sampled alternatives](ranking.md#sample-training-alternatives), diner ratings, [purchases](retail.md) and [web visits](msweb.md) | Test larger search logs, new-item splits and position-weighted losses. |
 | Retrieval | [Exact cosine search](embeddings.md#find-similar-rows), [two-stage ranking](candidates.md), [shared-buyer graphs](related.md), [hybrid retrieval across time](hybrid.md), [parallel index reuse](indexing.md) and [small batches of new shoppers](requests.md) | Benchmark recall and latency against an approximate index. Measure queueing under concurrent requests. |
@@ -135,8 +135,7 @@ support table from the first release.
 ## Beyond the first release
 
 The [paired quantile example](calibration.md#vary-the-width-by-row) measures
-coverage and interval width on Abalone. Next, evaluate probability calibration
-and compare
+coverage and interval width on Abalone. Next, compare
 [numerical embeddings](https://arxiv.org/abs/2203.05556) and
 [TabM-style ensembles](https://arxiv.org/abs/2410.24210) against the same
 simple network. Consider a Transformer, multi-label outputs, survival analysis

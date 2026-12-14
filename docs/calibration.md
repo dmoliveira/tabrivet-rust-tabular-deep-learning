@@ -100,7 +100,9 @@ tabrivet evaluate runs/notes/best.safetensors examples/banknote/test.csv \
 
 For binary or multiclass data, the score is `1 − probability of the true
 class`. Include each class whose score is at or below the cutoff. This
-leaves the original probabilities alone. Read the three output columns:
+leaves the original probabilities alone. To adjust the probabilities
+themselves, use [temperature scaling](classification.md#adjust-the-probabilities).
+Read the three output columns:
 
 - `prediction`: the single highest-probability class.
 - `set_size`: how many classes pass the cutoff.

@@ -118,6 +118,16 @@ impl Predictor {
     /// If more than 1,048,576 calls fall outside the 8,192 ns histogram
     /// window, their timings use a temporary file (8 bytes per such call).
     pub fn benchmark(&self, path: &Path, batch_size: usize, passes: usize) -> Result<Benchmark> {
+        self.benchmark_at(path, batch_size, passes, 1.)
+    }
+
+    pub(super) fn benchmark_at(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        passes: usize,
+        scale: f64,
+    ) -> Result<Benchmark> {
         ensure!((1..=1000).contains(&passes), "passes must be 1..1000");
         let mut samples: Timings = Timings::default();
         let mut first = None;
@@ -127,7 +137,7 @@ impl Predictor {
             let read = data::batches(path, &self.profile, false, batch_size, |batch| {
                 let score = || -> Result<()> {
                     let logits = self.net.logits(black_box(batch))?;
-                    black_box(self.decode_batch(&logits));
+                    black_box(self.decode_batch(&logits, scale));
                     Ok(())
                 };
                 if first.is_none() {

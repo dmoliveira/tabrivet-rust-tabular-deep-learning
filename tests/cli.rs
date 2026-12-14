@@ -1167,6 +1167,184 @@ fn binary_threshold_uses_whole_ties_and_only_changes_decisions() -> Result<()> {
 }
 
 #[test]
+fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Result<()> {
+    use tabrivet::{Row, Temperature};
+    let tmp = tempfile::tempdir()?;
+    let p = tmp.path();
+    let iris = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/iris");
+    let cfg = iris.join("multiclass.toml");
+    run(
+        p,
+        &["train", cfg.to_str().unwrap(), "--run", "model", "--quiet"],
+    )?;
+    let model = "model/best.safetensors";
+    let header = "sepal_length,sepal_width,petal_length,petal_width";
+    let x = "5,3.3,1,0.3";
+    // Equal frequencies for a single input favor the softest allowed model.
+    fs::write(
+        p.join("cal.csv"),
+        format!("{header},species\n{x},0\n{x},1\n{x},2\n"),
+    )?;
+    fs::write(p.join("fresh.csv"), format!("{header},species\n{x},1\n"))?;
+    fs::write(p.join("inputs.csv"), format!("{header}\n{x}\n"))?;
+    let fit = ["temperature", model, "cal.csv", "-o", "scale.json"];
+    let result = run(p, &fit)?;
+    check_peak_ram(&result);
+    let stats = &result["fit"];
+    assert_eq!(stats["rows"], 3);
+    assert!(stats["log_loss_after"].as_f64().unwrap() < stats["log_loss_before"].as_f64().unwrap());
+    reject(p, &fit, "exists")?;
+    let t = Temperature::load(&p.join("scale.json"))?;
+    assert_eq!(t.value(), 4.);
+    let classifier = Predictor::load(&p.join(model), Backend::Cpu)?;
+    let scaled = classifier.temperature_scaled(&t)?;
+    let values = [5., 3.3, 1., 0.3].map(Some);
+    let row = Row::new(&values, &[]);
+    let original = classifier.top_classes(row, 3)?;
+    let total: f64 = original.iter().map(|c| c.probability.sqrt().sqrt()).sum();
+    let adjusted = scaled.top_classes(row, 3)?;
+    let prediction = scaled.predict(row)?;
+    assert_eq!(
+        scaled.predict_batch(&[row])?,
+        std::slice::from_ref(&prediction)
+    );
+    let Prediction::Classification {
+        prediction,
+        probabilities,
+    } = prediction
+    else {
+        unreachable!()
+    };
+    assert_eq!(prediction, original[0].class);
+    for (old, new) in original.iter().zip(&adjusted) {
+        assert_eq!(old.class, new.class);
+        assert!((old.probability.sqrt().sqrt() / total - new.probability).abs() < 1e-14);
+        assert!((probabilities[new.class] - new.probability).abs() < 1e-5);
+    }
+    assert_eq!(scaled.top_classes_batch(&[row], 2)?[0], adjusted[..2]);
+    run(
+        p,
+        &[
+            "predict",
+            model,
+            "inputs.csv",
+            "--temperature",
+            "scale.json",
+            "--top-k",
+            "2",
+            "-o",
+            "top.csv",
+        ],
+    )?;
+    let mut csv = csv::Reader::from_path(p.join("top.csv"))?;
+    let (i, a, j, b) = csv
+        .deserialize::<(usize, f64, usize, f64)>()
+        .next()
+        .unwrap()?;
+    assert_eq!([i, j], [adjusted[0].class, adjusted[1].class]);
+    assert_eq!([a, b], [adjusted[0].probability, adjusted[1].probability]);
+    let report = run(
+        p,
+        &[
+            "evaluate",
+            model,
+            "fresh.csv",
+            "--temperature",
+            "scale.json",
+            "--detailed",
+        ],
+    )?;
+    let loss = -adjusted
+        .iter()
+        .find(|c| c.class == 1)
+        .unwrap()
+        .probability
+        .ln();
+    assert!((report["log_loss"].as_f64().unwrap() - loss).abs() < 1e-12);
+    assert_eq!(
+        report["log_loss"],
+        scaled.evaluate(&p.join("fresh.csv"), 1)?.score()
+    );
+    let timed = run(
+        p,
+        &[
+            "benchmark",
+            model,
+            "inputs.csv",
+            "--temperature",
+            "scale.json",
+            "--passes",
+            "5",
+        ],
+    )?;
+    assert_eq!(timed["temperature"], t.value());
+    assert_eq!(
+        timed["temperature_bytes"],
+        p.join("scale.json").metadata()?.len()
+    );
+    assert_eq!(timed["timings"]["batches"], 5);
+    check_peak_ram(&timed["timings"]);
+    fs::copy(p.join("cal.csv"), p.join("copy.csv"))?;
+    reject(
+        p,
+        &["evaluate", model, "copy.csv", "--temperature", "scale.json"],
+        "different rows",
+    )?;
+    reject(
+        p,
+        &[
+            "evaluate",
+            "model/latest.safetensors",
+            "fresh.csv",
+            "--temperature",
+            "scale.json",
+        ],
+        "different model",
+    )?;
+    reject(
+        p,
+        &["temperature", model, "fresh.csv", "-o", "new.json"],
+        "two distinct labels",
+    )?;
+    reject(
+        p,
+        &[
+            "temperature",
+            "model/latest.safetensors",
+            iris.join("validation.csv").to_str().unwrap(),
+            "-o",
+            "new.json",
+        ],
+        "separate split",
+    )?;
+    reject(
+        p,
+        &[
+            "predict",
+            model,
+            "inputs.csv",
+            "--temperature",
+            "scale.json",
+            "--calibration",
+            "set.json",
+            "-o",
+            "bad.csv",
+        ],
+        "cannot be used",
+    )?;
+    let mut edited = result["temperature"].clone();
+    edited["parameters"]["temperature"] = 1.5.into();
+    fs::write(p.join("bad.json"), serde_json::to_vec(&edited)?)?;
+    reject(
+        p,
+        &["evaluate", model, "fresh.csv", "--temperature", "bad.json"],
+        "checksum",
+    )?;
+    assert!(!p.join("new.json").exists() && !p.join("bad.csv").exists());
+    Ok(())
+}
+
+#[test]
 fn class_sets_include_threshold_ties_and_bind_to_the_selected_model() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let p = tmp.path();

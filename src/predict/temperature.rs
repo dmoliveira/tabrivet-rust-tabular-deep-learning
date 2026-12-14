@@ -1,0 +1,276 @@
+//! Post-hoc probability calibration for a frozen classifier. A single positive
+//! temperature changes the softmax probabilities, never the class order.
+mod fit;
+
+use super::{Benchmark, ClassScore, Metrics, Prediction, Predictor, Row, data, metrics, storage};
+use anyhow::{Result, ensure};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::path::Path;
+
+// The interval is also [MIN, MAX] in inverse-temperature space. Bound the
+// correction even if a small calibration split happens to be separable.
+const MIN: f64 = 0.25;
+const MAX: f64 = 4.;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Parameters {
+    version: u32,
+    model_sha256: String,
+    calibration_sha256: String,
+    rows: u64,
+    temperature: f64,
+}
+
+impl Parameters {
+    fn digest(&self) -> Result<String> {
+        let mut hash = Sha256::new();
+        hash.update(b"tabrivet-temperature-v1\0");
+        hash.update(serde_json::to_vec(self)?);
+        Ok(hex::encode(hash.finalize()))
+    }
+}
+
+/// A checksummed temperature bound to one classifier and its preprocessing.
+/// Fit with [`Predictor::fit_temperature`], apply with [`Predictor::temperature_scaled`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Temperature {
+    parameters: Parameters,
+    sha256: String,
+}
+
+impl Temperature {
+    /// Divide the logits by this number before softmax. Above one softens
+    /// probabilities; below one sharpens them. One is the original model.
+    pub fn value(&self) -> f64 {
+        self.parameters.temperature
+    }
+
+    fn validate(&self) -> Result<()> {
+        let p = &self.parameters;
+        ensure!(
+            p.version == 1
+                && p.rows >= 2
+                && (MIN..=MAX).contains(&p.temperature)
+                && [&p.model_sha256, &p.calibration_sha256]
+                    .iter()
+                    .all(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())),
+            "invalid temperature parameters"
+        );
+        ensure!(p.digest()? == self.sha256, "temperature checksum mismatch");
+        Ok(())
+    }
+
+    /// Atomically create a new JSON file.
+    pub fn save(&self, path: &Path) -> Result<()> {
+        self.validate()?;
+        storage::atomic(path, false, |file| {
+            Ok(serde_json::to_writer_pretty(file, self)?)
+        })
+    }
+
+    /// Check the file size, format, temperature range and checksum.
+    pub fn load(path: &Path) -> Result<Self> {
+        let value: Self = storage::read_sidecar(path, "temperature")?;
+        value.validate()?;
+        Ok(value)
+    }
+}
+
+/// In-sample log loss on the calibration split, **not** a test estimate.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TemperatureFit {
+    pub rows: u64,
+    pub log_loss_before: f64,
+    pub log_loss_after: f64,
+    /// Passes over stored scores. The network runs once per input batch.
+    pub evaluations: usize,
+    /// Temporary file size, zero if all scores fit in memory.
+    pub spill_bytes: u64,
+}
+
+impl Predictor {
+    fn scan_classifier(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        mut visit: impl FnMut(usize, &[f32]) -> Result<()>,
+    ) -> Result<data::Dataset> {
+        let outputs = self.profile.schema.outputs();
+        data::scan_batches(path, &self.profile, batch_size, |batch| {
+            let raw = self.net.logits(batch)?;
+            for (&label, row) in batch.y.iter().zip(raw.chunks_exact(outputs)) {
+                visit(label as usize, row)?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Minimize mean log loss over temperatures from 0.25 to 4 on a labeled
+    /// CSV containing at least two distinct labels. Keep these examples
+    /// separate from training, model selection and final evaluation.
+    ///
+    /// Reads the input once. Above 8 MiB of cached scores, fitting uses a
+    /// temporary file of `1 + 4 * output_width` bytes per example.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// let (temperature, fit) =
+    ///     model.fit_temperature("examples/letters/calibration.csv".as_ref(), 256)?;
+    /// temperature.save("temperature.json".as_ref())?;
+    /// let scaled = model.temperature_scaled(&temperature)?;
+    /// let report = scaled.classification_report("examples/letters/test.csv".as_ref(), 256)?;
+    /// println!("T = {:.3}, test log loss = {:.4}", temperature.value(), report.metrics.score());
+    /// # Ok(()) }
+    /// ```
+    pub fn fit_temperature(
+        &self,
+        path: &Path,
+        batch_size: usize,
+    ) -> Result<(Temperature, TemperatureFit)> {
+        let schema = &self.profile.schema;
+        ensure!(
+            schema.task.is_classification(),
+            "temperature scaling requires a classifier"
+        );
+        let mut scores = fit::Scores::new(schema.outputs(), 8 << 20);
+        let split = self.scan_classifier(path, batch_size, |label, logits| {
+            scores.push(label as u8, logits)
+        })?;
+        if let Some(inputs) = &self.checkpoint_inputs {
+            ensure!(
+                split.sha256 != inputs.train.sha256 && split.sha256 != inputs.validation.sha256,
+                "temperature calibration requires a separate split from training and validation"
+            );
+        }
+        let (temperature, fit) = scores.fit(split.rows)?;
+        let parameters = Parameters {
+            version: 1,
+            model_sha256: self.content_sha256.clone(),
+            calibration_sha256: split.sha256,
+            rows: split.rows,
+            temperature,
+        };
+        Ok((
+            Temperature {
+                sha256: parameters.digest()?,
+                parameters,
+            },
+            fit,
+        ))
+    }
+
+    /// Verify the temperature and model identity once, before serving rows.
+    pub fn temperature_scaled<'a>(
+        &'a self,
+        temperature: &'a Temperature,
+    ) -> Result<TemperatureScaled<'a>> {
+        temperature.validate()?;
+        ensure!(
+            self.profile.schema.task.is_classification()
+                && self.content_sha256 == temperature.parameters.model_sha256,
+            "temperature belongs to a different model"
+        );
+        Ok(TemperatureScaled {
+            model: self,
+            scale: temperature.value().recip(),
+            calibration_sha256: &temperature.parameters.calibration_sha256,
+        })
+    }
+}
+
+/// A classifier with temperature-adjusted probabilities. Class IDs, ranks
+/// and tie breaks use the original logits, even if probabilities underflow.
+pub struct TemperatureScaled<'a> {
+    model: &'a Predictor,
+    scale: f64,
+    calibration_sha256: &'a str,
+}
+
+impl TemperatureScaled<'_> {
+    /// Score one row in schema order.
+    pub fn predict(&self, row: Row<'_>) -> Result<Prediction> {
+        self.model.predict_at(row, self.scale)
+    }
+
+    /// Score a nonempty batch, retaining input order.
+    pub fn predict_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
+        self.model.predict_batch_at(rows, self.scale)
+    }
+
+    /// Write class IDs and all probabilities to a new CSV. Labels are optional.
+    pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
+        self.model
+            .predict_csv_at(input, output, batch_size, self.scale)
+    }
+
+    /// Keep probabilities from the full distribution, not just the shortlist.
+    pub fn top_classes(&self, row: Row<'_>, k: usize) -> Result<Vec<ClassScore>> {
+        self.model.top_classes_at(row, k, self.scale)
+    }
+
+    /// Return the `k` highest scoring classes for each row of a nonempty batch.
+    pub fn top_classes_batch(&self, rows: &[Row<'_>], k: usize) -> Result<Vec<Vec<ClassScore>>> {
+        self.model.top_classes_batch_at(rows, k, self.scale)
+    }
+
+    /// Stream shortlists to a new CSV. Labels are optional.
+    pub fn top_classes_csv(
+        &self,
+        input: &Path,
+        output: &Path,
+        batch_size: usize,
+        k: usize,
+    ) -> Result<u64> {
+        self.model
+            .top_classes_csv_at(input, output, batch_size, k, self.scale)
+    }
+
+    /// Time scoring and scaled probability decoding just as in [`Predictor::benchmark`].
+    pub fn benchmark(&self, path: &Path, batch_size: usize, passes: usize) -> Result<Benchmark> {
+        self.model
+            .benchmark_at(path, batch_size, passes, self.scale)
+    }
+
+    fn scan(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        visit: impl FnMut(usize, &[f32]) -> Result<()>,
+    ) -> Result<()> {
+        let split = self.model.scan_classifier(path, batch_size, visit)?;
+        ensure!(
+            split.sha256 != self.calibration_sha256,
+            "evaluate on different rows from temperature calibration"
+        );
+        Ok(())
+    }
+
+    /// Evaluate log loss and class decisions on a fresh labeled split.
+    pub fn evaluate(&self, path: &Path, batch_size: usize) -> Result<Metrics> {
+        let mut summary =
+            metrics::Reducer::classifier(self.model.profile.schema.classes.unwrap_or(2));
+        self.scan(path, batch_size, |label, logits| {
+            summary.add_class(label, logits, self.scale, |_| {});
+            Ok(())
+        })?;
+        summary.finish()
+    }
+
+    /// Evaluate confidence bins, Brier score, class errors and ranking metrics
+    /// on fresh labels. Binary curves may require temporary disk space.
+    pub fn classification_report(
+        &self,
+        path: &Path,
+        batch_size: usize,
+    ) -> Result<metrics::ClassificationReport> {
+        let mut report =
+            metrics::ClassificationScores::new(self.model.profile.schema.classes.unwrap_or(2))?;
+        self.scan(path, batch_size, |label, logits| {
+            report.add(label, logits, self.scale)
+        })?;
+        report.finish()
+    }
+}
