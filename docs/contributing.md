@@ -100,6 +100,11 @@ rows. Rust compares 512 groups, including counts above 2³².
 gives an in-bounds rank, that better scores come first and that distinct
 IDs break ties. Rust compares the report rank and every shortlist length
 on 2,500 cases, including scores whose probabilities round to zero.
+`proofs/Recall.lean` proves that the match count in a ranked prefix
+never exceeds the number returned or the number of positives. It cannot
+decrease with a longer list and reaches every positive when the list
+includes all candidates. Rust checks 1,530 cases, including tied scores
+and requests longer than the list.
 `proofs/Dropout.lean` proves that activation offsets from different layers
 cannot collide, that resuming at a shard boundary preserves the offset and
 that the addresses fit in the generator's word range. Rust compares 90

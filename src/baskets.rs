@@ -13,7 +13,7 @@
 //! # Ok::<(), anyhow::Error>(())
 //! ```
 use crate::{
-    Metrics,
+    Metrics, RankingReport,
     matrix::{CsrMatrix, DenseMatrix, normalize},
     ranking::RankMetrics,
     storage,
@@ -51,13 +51,24 @@ pub enum Split {
 
 /// Scores on the exact same rows and in the same tie order as the exported file.
 #[derive(Debug, serde::Serialize)]
-pub struct Baselines {
+pub struct Baselines<T = Metrics> {
     /// Number of different shoppers who bought the product before the cutoff.
-    pub popularity: Metrics,
+    pub popularity: T,
     /// Number of earlier days on which this shopper bought the product.
-    pub repeats: Metrics,
+    pub repeats: T,
     /// Cosine of the item vector and the shopper's purchase-weighted profile.
-    pub content: Metrics,
+    pub content: T,
+}
+
+impl Baselines<RankingReport> {
+    /// Keep just the standard NDCG@10 and MRR@10 reports.
+    pub fn into_metrics(self) -> Baselines {
+        Baselines {
+            popularity: self.popularity.metrics,
+            repeats: self.repeats.metrics,
+            content: self.content.metrics,
+        }
+    }
 }
 
 impl PurchaseLog {
@@ -137,6 +148,21 @@ impl PurchaseLog {
         windows: &[Range<u32>],
         split: Split,
     ) -> Result<Baselines> {
+        Ok(self
+            .write_csv_with_report(path, windows, split, &[10])?
+            .into_metrics())
+    }
+
+    /// As [`Self::write_csv`], with matched shortlist diagnostics for each
+    /// baseline in the same pass. Use the same `cutoffs` with
+    /// [`crate::Predictor::ranking_report`] to compare a fitted model.
+    pub fn write_csv_with_report(
+        &self,
+        path: &Path,
+        windows: &[Range<u32>],
+        split: Split,
+        cutoffs: &[usize],
+    ) -> Result<Baselines<RankingReport>> {
         ensure!(
             !windows.is_empty()
                 && windows.iter().all(|w| !w.is_empty())
@@ -148,9 +174,9 @@ impl PurchaseLog {
                 .has_headers(false)
                 .from_writer(file);
             writer.write_record([COLUMNS.as_slice(), &["bought"]].concat())?;
-            let mut popularity = RankMetrics::new()?;
-            let mut repeats = RankMetrics::new()?;
-            let mut content = RankMetrics::new()?;
+            let mut popularity = RankMetrics::with_cutoffs(cutoffs)?;
+            let mut repeats = RankMetrics::with_cutoffs(cutoffs)?;
+            let mut content = RankMetrics::with_cutoffs(cutoffs)?;
             for window in windows {
                 let snapshot = self.before(window.start)?;
                 let start = self.events.partition_point(|e| e.0 < window.start);
@@ -179,9 +205,9 @@ impl PurchaseLog {
             }
             writer.flush()?;
             Ok(Baselines {
-                popularity: popularity.finish()?,
-                repeats: repeats.finish()?,
-                content: content.finish()?,
+                popularity: popularity.report()?,
+                repeats: repeats.report()?,
+                content: content.report()?,
             })
         })
     }

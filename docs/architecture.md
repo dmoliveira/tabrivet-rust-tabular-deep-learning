@@ -35,7 +35,7 @@ CLI or Rust caller
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
 | `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
-| `ranking.rs` | Sample ordered pairs, score whole queries, select top-k and scan embeddings |
+| `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram |
 
 ## CPU training in Rust
 

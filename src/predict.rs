@@ -310,6 +310,30 @@ impl Predictor {
         metrics::classification_report(&self.net, &self.profile, path, batch_size)
     }
 
+    /// Compare hit rate, precision, recall, MRR and NDCG for several
+    /// shortlist sizes in one labeled CSV pass. Queries can cross batch
+    /// boundaries. See [`crate::ranking::report_scores`] for cutoff limits.
+    pub fn ranking_report(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        cutoffs: &[usize],
+    ) -> Result<ranking::RankingReport> {
+        ensure!(
+            self.profile.schema.task == Task::Ranking,
+            "top-k evaluation requires a ranking model"
+        );
+        let mut stats = ranking::RankMetrics::with_cutoffs(cutoffs)?;
+        data::batches(path, &self.profile, true, batch_size, |batch| {
+            let scores = self.net.logits(batch)?;
+            for ((&first, &grade), score) in batch.new_group.iter().zip(&batch.y).zip(scores) {
+                stats.add(first, grade, score)?;
+            }
+            Ok(())
+        })?;
+        stats.report()
+    }
+
     /// Evaluate the change in validation loss when each numeric input is
     /// replaced by its training mean or each category by an unseen level.
     pub fn importance(&self, path: &Path, batch_size: usize) -> Result<metrics::Importance> {
@@ -443,11 +467,13 @@ impl Predictor {
             let mut written = 0;
             let mut current = String::new();
             let mut flush = |group: &str, top: &mut TopK<String>| -> Result<()> {
-                for (i, entry) in top.take().into_iter().enumerate() {
-                    writer.serialize((group, i + 1, entry.value, entry.score))?;
-                    written += 1;
-                }
-                Ok(())
+                top.with_sorted(|entries| {
+                    for (i, entry) in entries.iter().enumerate() {
+                        writer.serialize((group, i + 1, &entry.value, entry.score))?;
+                        written += 1;
+                    }
+                    Ok(())
+                })
             };
             data::read_batches(
                 input,

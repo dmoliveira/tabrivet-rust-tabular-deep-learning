@@ -15,6 +15,7 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
 For classifiers, open `classification.json` for the [confusion matrix and per-class scores](classification.md).
+For rankers, `ranking.json` compares [four shortlist lengths](ranking.md#compare-shortlist-lengths).
 The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
 

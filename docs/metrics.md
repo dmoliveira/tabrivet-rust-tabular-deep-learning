@@ -49,15 +49,18 @@ RMSE is **5 mpg** because the larger miss counts more.
 | --- | --- |
 | **NDCG@10 ↑** | How close the first ten results are to the ideal ordering, with more credit for high grades near the top. Best: 1. |
 | **MRR@10 ↑** | Mean reciprocal rank of the first positive result. First place scores 1, second ½, no hit in ten scores 0. |
+| **Hit rate@k ↑** | Share of eligible queries with at least one relevant item in the first k results. |
+| **Precision@k ↑** | Average share of each returned list that was relevant. |
+| **Recall@k ↑** | Average share of each query’s relevant items found in the first k. |
 | **Cosine similarity ↑** | How closely two embedding vectors point in the same direction. A score of 1 means the same direction, not necessarily the same item. |
 | **Quantile coverage ◎** | Fraction at or below the predicted percentile. For a 90th percentile, look for about 90%. |
 | **Interval or set coverage ◎** | Fraction of true answers inside the predicted region. Check against the chosen coverage level. |
 | **Mean width or set size ↓** | How much uncertainty remains. Prefer smaller regions **at comparable coverage**. |
 
-[Ranking](ranking.md#check-the-first-ten-results) averages over eligible
+[Ranking](ranking.md#compare-shortlist-lengths) averages over eligible
 queries, not rows. In [Online Retail](retail.md), 1,521 of 3,351 test
 shoppers bought something from the catalog. Only those 1,521 contribute to
-NDCG and MRR. The tuning score is **1 − NDCG@10 ↓** so all searches
+the five ranking scores. The tuning score is **1 − NDCG@10 ↓** so all searches
 minimize a loss. [Coverage](calibration.md#check-coverage-and-size-together)
 alone can be misleading: returning every label covers every answer.
 

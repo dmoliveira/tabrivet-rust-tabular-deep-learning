@@ -2,7 +2,7 @@
 use anyhow::{Result, ensure};
 use clap::Parser;
 use std::{fs, path::Path};
-use tabrivet::{Backend, Config, ErrorCosts, Predictor, fit};
+use tabrivet::{Backend, Config, ErrorCosts, Predictor, RankingReport, Task, fit};
 
 #[derive(Parser)]
 struct Args {
@@ -40,11 +40,17 @@ fn shopping(out: &Path, test: bool) -> Result<()> {
         if name == "test" && !test {
             break;
         }
-        let scores = log.write_csv(
+        let reports = log.write_csv_with_report(
             &out.join(format!("{name}.csv")),
             std::slice::from_ref(&window),
             Split::Evaluate,
+            RankingReport::DEFAULT_CUTOFFS,
         )?;
+        fs::write(
+            out.join(format!("{name}-top-k.json")),
+            serde_json::to_vec_pretty(&reports)?,
+        )?;
+        let scores = reports.into_metrics();
         fs::write(
             out.join(format!("{name}-baselines.json")),
             serde_json::to_vec_pretty(&scores)?,
@@ -124,6 +130,13 @@ fn main() -> Result<()> {
             }
             fs::write(
                 run.join("classification.json"),
+                serde_json::to_vec_pretty(&report)?,
+            )?;
+            report.metrics
+        } else if model.profile().schema.task == Task::Ranking {
+            let report = model.ranking_report(&input, 256, RankingReport::DEFAULT_CUTOFFS)?;
+            fs::write(
+                run.join("ranking.json"),
                 serde_json::to_vec_pretty(&report)?,
             )?;
             report.metrics

@@ -118,6 +118,51 @@ tabrivet importance runs/search/best.safetensors examples/cars/validation.csv \
   --permutations 10 --seed 42
 ```
 
+## Compare shortlist lengths
+
+How many products should you display? For a ranker, `evaluate --detailed`
+scores lists of 1, 3, 5 and 10. Use `--top-k` to choose your own lengths.
+For example, after [training on diner ratings](#rank-restaurants-for-new-diners):
+
+```sh
+cargo tabrivet evaluate runs/dining/best.safetensors examples/restaurants/validation.csv --top-k 1,2,3
+```
+
+Suppose the ranked grades for one diner are **0, 2, 0, 1**. Any grade
+above zero counts as relevant. The first three positions contain one
+match. There are two relevant venues in total.
+
+| At k = 3 | How to read it | Example |
+| --- | --- | ---: |
+| Hit rate ↑ | Did at least one recommendation match? | Yes (1) |
+| Precision ↑ | What fraction of the returned list was relevant? | 1/3 |
+| Recall ↑ | What fraction of all relevant items did we find? | 1/2 |
+| MRR ↑ | How early was the first match? | 1/2 |
+
+Each `at_k` entry averages these values and NDCG **per eligible query**.
+NDCG gives higher grades extra credit. All five metrics skip queries
+with no positive grade. Precision uses the actual length if a list has
+fewer than k items. `hits`, `returned` and `groups_with_hit` are totals
+over those same eligible queries. Dividing `hits` by `positive_rows`
+weights queries with more positives more heavily than mean recall does.
+
+Read the results in increasing k order. The top-level `ndcg_at_10` and
+`mrr_at_10` always refer to ten, even when you request different cutoffs.
+Use validation to choose the metric and list length before testing.
+
+```rust,ignore
+let report = model.ranking_report(&validation, 256, &[1, 3, 10])?;
+for list in report.at_k {
+    println!("Recall@{}: {:.1}%", list.k, list.recall * 100.);
+}
+```
+
+For a baseline, `tabrivet::ranking::report_scores(rows, &[1, 3, 10])?`
+takes sorted `(group, grade, score)` triples. Both APIs accept 1–64
+distinct lengths from 1 to 65,536. They share a single top-k buffer sized
+for the largest requested length or ten, whichever is greater. A query
+can span many scoring batches.
+
 ## Recommend books
 
 The synthetic shelf data records reading preferences by visit. A reader

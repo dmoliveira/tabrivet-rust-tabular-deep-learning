@@ -1353,6 +1353,44 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(result["baseline"]["groups"], 4);
     assert_eq!(result["baseline"]["skipped_zero_gain"], 1);
     assert_eq!(result["baseline"]["ndcg_at_10"], stats["ndcg_at_10"]);
+    // A visit straddles several batches, including the trailing zero-gain visit.
+    let detail = run(
+        p,
+        &[
+            "evaluate",
+            model,
+            "more-visits.csv",
+            "--detailed",
+            "--batch-size",
+            "1",
+        ],
+    )?;
+    let custom = run(
+        p,
+        &[
+            "evaluate",
+            model,
+            "more-visits.csv",
+            "--top-k",
+            "10,5,3,1",
+            "--batch-size",
+            "7",
+        ],
+    )?;
+    assert_eq!(detail, custom);
+    for (key, value) in result["baseline"].as_object().unwrap() {
+        assert_eq!(&detail[key], value);
+    }
+    assert_eq!(detail["positive_rows"], 6);
+    assert_eq!(detail["at_k"][1]["k"], 3);
+    assert_eq!(detail["at_k"][1]["hits"], 6);
+    assert_eq!(detail["at_k"][3]["returned"], 9);
+    assert_eq!(detail["at_k"][3]["recall"], 1.);
+    reject(
+        p,
+        &["evaluate", model, "more-visits.csv", "--top-k", "3,0"],
+        "top-k cutoffs",
+    )?;
     assert_eq!(result["rows_seen"], 11);
     let effects = result["features"].as_array().unwrap();
     assert!(effects[0]["loss_increase"].as_f64().unwrap() > 0.);

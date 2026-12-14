@@ -92,22 +92,24 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
 
     let test = run.join("test.csv");
     let october = 304..365;
-    let rules = log.write_csv(&test, std::slice::from_ref(&october), Split::Evaluate)?;
-    let scores = model.evaluate(&test, 128)?;
+    let cutoffs = [1, 3, 5, 10];
+    let rules = log.write_csv_with_report(&test, &[october], Split::Evaluate, &cutoffs)?;
+    let report = model.ranking_report(&test, 128, &cutoffs)?;
     if let Metrics::Ranking {
         groups,
         skipped_zero_gain,
         ..
-    } = &scores
+    } = &report.metrics
     {
         println!(
             "{} of {groups} shoppers bought a catalog item · {skipped_zero_gain} skipped",
             groups - skipped_zero_gain
         );
         for baseline in [&rules.popularity, &rules.repeats, &rules.content] {
-            assert_eq!(scores.rows(), baseline.rows());
+            assert_eq!(report.metrics.rows(), baseline.metrics.rows());
+            assert_eq!(report.positive_rows, baseline.positive_rows);
             assert!(
-                matches!(baseline, Metrics::Ranking { groups: n, skipped_zero_gain: z, .. }
+                matches!(&baseline.metrics, Metrics::Ranking { groups: n, skipped_zero_gain: z, .. }
                 if n == groups && z == skipped_zero_gain)
             );
         }
@@ -116,15 +118,42 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         &run.join("quality.svg"),
         "Test · NDCG@10 ↑",
         &[
-            ("Popularity", 1. - rules.popularity.score()),
-            ("Repeats", 1. - rules.repeats.score()),
-            ("Text profile", 1. - rules.content.score()),
-            ("RankNet", 1. - scores.score()),
+            ("Popularity", 1. - rules.popularity.metrics.score()),
+            ("Repeats", 1. - rules.repeats.metrics.score()),
+            ("Text profile", 1. - rules.content.metrics.score()),
+            ("RankNet", 1. - report.metrics.score()),
         ],
         4,
     )?;
 
-    // ## 🔎 6 · Read a shortlist and time the model
+    // ## 📏 6 · Three slots or ten?
+    // **Hit rate ↑** asks how many eligible shoppers get at least one match. **Precision ↑** asks what share of the recommended list they bought. **Recall ↑** asks what share of their purchases we found. Compute each per shopper, then average.
+    //
+    // Compare the same two models at every length. Which one reaches more shoppers at three slots? Does the answer change at ten?
+
+    let mut rates = Vec::new();
+    println!("RankNet · k   shoppers hit   precision   recall");
+    for (net, repeat) in report.at_k.iter().zip(&rules.repeats.at_k) {
+        println!(
+            "{:>11}   {:>12}   {:>8.1}%   {:>5.1}%",
+            net.k,
+            net.groups_with_hit,
+            100. * net.precision,
+            100. * net.recall
+        );
+        rates.push((format!("Repeats@{}", net.k), 100. * repeat.hit_rate));
+        rates.push((format!("RankNet@{}", net.k), 100. * net.hit_rate));
+    }
+    lab::bars(
+        &run.join("shortlists.svg"),
+        "Test · hit rate (%) ↑",
+        &rates,
+        1,
+    )?;
+
+    // Repeats reached more shoppers at three, while RankNet found more purchases in total. At ten, RankNet led on both counts. Choose the list size and metric on **validation**, before opening the test period.
+
+    // ## 🔎 7 · Read a shortlist and time the model
     // Recreate October 1 without future labels. Display the first shopper's top three. **p99 ↓** measures the slow end of encoded-batch scoring. **Rows/s ↑** includes CSV input. Neither includes top-k sorting.
 
     let ranked = run.join("ranked.csv");

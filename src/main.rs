@@ -186,9 +186,12 @@ enum Command {
         scoring: Scoring,
         #[command(flatten)]
         regions: Regions,
-        /// Add confusion counts, per-class scores, Brier score and binary ROC AUC/AP.
+        /// Add classifier diagnostics or ranking metrics at k = 1, 3, 5 and 10.
         #[arg(long, conflicts_with = "calibration")]
         detailed: bool,
+        /// Ranking only: report up to 64 list sizes in one pass (e.g. 1,5,20).
+        #[arg(long, value_delimiter = ',', conflicts_with_all = ["calibration", "threshold"])]
+        top_k: Vec<usize>,
         /// Compare a saved binary decision rule with the default on fresh rows.
         #[arg(long, conflicts_with_all = ["calibration", "detailed"])]
         threshold: Option<PathBuf>,
@@ -361,6 +364,7 @@ fn main() -> Result<()> {
             scoring: s,
             regions,
             detailed,
+            mut top_k,
             threshold,
         } => {
             let predictor = s.predictor()?;
@@ -375,6 +379,13 @@ fn main() -> Result<()> {
                 serde_json::to_value(regions.apply(&s, &predictor, path, |view| {
                     view.evaluate(&s.input, s.batch_size)
                 })?)?
+            } else if !top_k.is_empty()
+                || detailed && predictor.profile().schema.task == tabrivet::Task::Ranking
+            {
+                if top_k.is_empty() {
+                    top_k.extend_from_slice(tabrivet::RankingReport::DEFAULT_CUTOFFS);
+                }
+                serde_json::to_value(predictor.ranking_report(&s.input, s.batch_size, &top_k)?)?
             } else if detailed {
                 serde_json::to_value(predictor.classification_report(&s.input, s.batch_size)?)?
             } else {

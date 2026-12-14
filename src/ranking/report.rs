@@ -1,0 +1,351 @@
+//! One bounded heap shared by all requested list lengths. Reconstruct the ideal
+//! order from the 32 allowed grades, including positives outside the heap.
+use super::{Entry, Metrics, TopK};
+use anyhow::{Result, ensure};
+use serde::Serialize;
+
+/// Ranker diagnostics from one pass, with equal weight per positive-gain
+/// group. A positive is any candidate with relevance greater than zero.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct RankingReport {
+    /// The same summary as [`crate::Predictor::evaluate`], always at 10.
+    #[serde(flatten)]
+    pub metrics: Metrics,
+    /// Number of positive candidates in the input, across all groups.
+    pub positive_rows: u64,
+    /// Exactly the requested cutoffs, in increasing order.
+    pub at_k: Vec<RankingAtK>,
+}
+
+impl RankingReport {
+    /// List lengths used by `evaluate --detailed` and the playbook.
+    pub const DEFAULT_CUTOFFS: &[usize] = &[1, 3, 5, 10];
+}
+
+/// Counts and macro averages over eligible groups only. Ties preserve input
+/// order. A query with fewer than `k` candidates returns every candidate.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct RankingAtK {
+    pub k: usize,
+    /// Total candidates returned, excluding zero-gain queries.
+    pub returned: u64,
+    /// Total positives among the returned candidates.
+    pub hits: u64,
+    pub groups_with_hit: u64,
+    /// Fraction of eligible queries with at least one positive returned.
+    pub hit_rate: f64,
+    /// Mean of `hits / min(k, candidates)` per query.
+    pub precision: f64,
+    /// Mean of `hits / all positives` per query.
+    pub recall: f64,
+    /// Mean reciprocal rank of the first positive, zero for a miss.
+    pub mrr: f64,
+    /// Mean discounted gain relative to the ideal ordering at this cutoff.
+    pub ndcg: f64,
+}
+
+/// Compare external scores at multiple list lengths. Supply `(group, grade,
+/// score)` in ascending trimmed group order with grades in 0..=31. Each
+/// cutoff must be distinct and in 1..=65,536; supply 1–64 cutoffs. Memory
+/// depends on the largest cutoff (at least ten), not the number of rows.
+///
+/// ```
+/// use tabrivet::ranking::report_scores;
+/// let rows = [("a", 1, 0.9), ("a", 0, 0.8), ("a", 2, 0.7)];
+/// let report = report_scores(rows, &[1, 3])?;
+/// assert_eq!(report.at_k[0].recall, 0.5); // found one of two
+/// assert_eq!(report.at_k[1].precision, 2. / 3.);
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub fn report_scores<G: AsRef<str>>(
+    rows: impl IntoIterator<Item = (G, u8, f32)>,
+    cutoffs: &[usize],
+) -> Result<RankingReport> {
+    let mut metrics = RankMetrics::with_cutoffs(cutoffs)?;
+    let mut previous = String::new();
+    for (group, grade, score) in rows {
+        let key = group.as_ref().trim();
+        ensure!(
+            (1..=256).contains(&key.len()) && !key.contains(char::is_control),
+            "expected a group of 1..256 bytes without control characters"
+        );
+        ensure!(key >= previous.as_str(), "groups must be sorted");
+        ensure!(grade <= 31, "expected relevance in 0..31");
+        let changed = key != previous;
+        metrics.add(changed, grade.into(), score)?;
+        if changed {
+            key.clone_into(&mut previous);
+        }
+    }
+    metrics.report()
+}
+
+pub(crate) struct RankMetrics {
+    predicted: TopK<u8>,
+    grades: Box<[u64; 32]>,
+    rows: u64,
+    groups: u64,
+    skipped: u64,
+    positive_rows: u64,
+    at_k: Vec<RankingAtK>,
+    requested_ten: bool,
+}
+
+impl RankMetrics {
+    pub fn new() -> Result<Self> {
+        Self::with_cutoffs(&[10])
+    }
+
+    pub fn with_cutoffs(cutoffs: &[usize]) -> Result<Self> {
+        ensure!(
+            (1..=64).contains(&cutoffs.len()) && cutoffs.iter().all(|k| (1..=65_536).contains(k)),
+            "expected 1..64 top-k cutoffs in 1..65536"
+        );
+        let requested_ten = cutoffs.contains(&10);
+        let mut at_k = Vec::with_capacity(cutoffs.len() + usize::from(!requested_ten));
+        for k in cutoffs
+            .iter()
+            .copied()
+            .chain((!requested_ten).then_some(10))
+        {
+            at_k.push(RankingAtK {
+                k,
+                ..Default::default()
+            });
+        }
+        at_k.sort_unstable_by_key(|row| row.k);
+        ensure!(
+            at_k.windows(2).all(|w| w[0].k != w[1].k),
+            "expected distinct top-k cutoffs"
+        );
+        Ok(Self {
+            predicted: TopK::new(at_k.last().unwrap().k)?,
+            grades: Box::default(),
+            rows: 0,
+            groups: 0,
+            skipped: 0,
+            positive_rows: 0,
+            at_k,
+            requested_ten,
+        })
+    }
+
+    // The CSV reader and report_scores both validate integral grades 0..31.
+    pub fn add(&mut self, new_group: bool, label: f32, score: f32) -> Result<()> {
+        if new_group {
+            self.flush();
+        }
+        self.predicted.add(score.into(), label as u8)?;
+        self.grades[label as usize] += 1;
+        self.rows += 1;
+        Ok(())
+    }
+
+    fn flush(&mut self) {
+        let n = self.predicted.rows;
+        if n == 0 {
+            return;
+        }
+        self.groups += 1;
+        let positives = n - self.grades[0];
+        if positives == 0 {
+            self.skipped += 1;
+            self.predicted.heap.clear();
+            self.predicted.rows = 0;
+        } else {
+            self.positive_rows += positives;
+            self.predicted.with_sorted(|entries| {
+                accumulate(entries, &mut self.grades, positives, &mut self.at_k)
+            });
+        }
+        self.grades.fill(0);
+    }
+
+    pub fn finish(self) -> Result<Metrics> {
+        Ok(self.report()?.metrics)
+    }
+
+    pub fn report(mut self) -> Result<RankingReport> {
+        self.flush();
+        let evaluated = (self.groups - self.skipped) as f64;
+        ensure!(
+            evaluated > 0.,
+            "ranking evaluation needs at least one positive relevance"
+        );
+        for row in &mut self.at_k {
+            row.hit_rate = row.groups_with_hit as f64 / evaluated;
+            row.precision /= evaluated;
+            row.recall /= evaluated;
+            row.mrr /= evaluated;
+            row.ndcg /= evaluated;
+        }
+        let ten = self.at_k.iter().find(|r| r.k == 10).unwrap();
+        let metrics = Metrics::Ranking {
+            rows: self.rows,
+            groups: self.groups,
+            skipped_zero_gain: self.skipped,
+            ndcg_at_10: ten.ndcg,
+            mrr_at_10: ten.mrr,
+        };
+        if !self.requested_ten {
+            self.at_k.retain(|r| r.k != 10);
+        }
+        Ok(RankingReport {
+            metrics,
+            positive_rows: self.positive_rows,
+            at_k: self.at_k,
+        })
+    }
+}
+
+fn accumulate(
+    entries: &[Entry<u8>],
+    grades: &mut [u64; 32],
+    positives: u64,
+    at_k: &mut [RankingAtK],
+) {
+    let mut best = 31;
+    let mut seen = 0;
+    let mut hits = 0;
+    let mut reciprocal = 0.;
+    let mut dcg = 0.;
+    let mut ideal = 0.;
+    for row in at_k {
+        let end = row.k.min(entries.len());
+        for entry in &entries[seen..end] {
+            while grades[best] == 0 {
+                best -= 1;
+            }
+            grades[best] -= 1;
+            seen += 1;
+            let divisor = ((seen + 1) as f64).log2();
+            ideal += f64::from((1u32 << best) - 1) / divisor;
+            if entry.value > 0 {
+                dcg += f64::from((1u32 << entry.value) - 1) / divisor;
+                hits += 1;
+                if hits == 1 {
+                    reciprocal = 1. / seen as f64;
+                }
+            }
+        }
+        row.returned += seen as u64;
+        row.hits += hits;
+        row.groups_with_hit += u64::from(hits != 0);
+        row.precision += hits as f64 / seen as f64;
+        row.recall += hits as f64 / positives as f64;
+        row.mrr += reciprocal;
+        row.ndcg += (dcg / ideal).min(1.);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    #[test]
+    fn unequal_lists_use_query_means_and_only_positive_groups() -> Result<()> {
+        let rows = [
+            ("a", 0, 1.),
+            ("a", 2, 1.),
+            ("a", 1, -1.),
+            ("b", 0, 3.),
+            ("c", 31, -2.),
+        ];
+        let report = report_scores(rows, &[4, 1, 2])?;
+        assert_eq!(report.positive_rows, 3);
+        assert!(matches!(
+            report.metrics,
+            Metrics::Ranking {
+                rows: 5,
+                groups: 3,
+                skipped_zero_gain: 1,
+                mrr_at_10: 0.75,
+                ..
+            }
+        ));
+        let [one, two, four] = report.at_k[..] else {
+            panic!()
+        };
+        assert_eq!((one.k, one.groups_with_hit, one.hits), (1, 1, 1));
+        assert_eq!(
+            (one.hit_rate, one.recall, one.precision, one.ndcg),
+            (0.5, 0.5, 0.5, 0.5)
+        );
+        assert_eq!((two.k, two.returned, two.hits), (2, 3, 2));
+        assert_eq!(
+            (two.hit_rate, two.precision, two.recall, two.mrr),
+            (1., 0.75, 0.75, 0.75)
+        );
+        assert_eq!(
+            (four.k, four.returned, four.hits, four.recall),
+            (4, 4, 3, 1.)
+        );
+        assert_eq!(four.precision, (2. / 3. + 1.) / 2.);
+        assert_eq!(four.ndcg, 1. - report.metrics.score());
+        for bad in [&[][..], &[0], &[1, 1], &[65_537], &[10; 65]] {
+            assert!(report_scores(rows, bad).is_err());
+        }
+        assert!(report_scores([("x", 0, 1.)], &[1]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_recall_spec_matches_short_queries_and_stable_ties() -> Result<()> {
+        let out = std::process::Command::new("lean")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "Recall.lean"])
+            .output()?;
+        ensure!(
+            out.status.success(),
+            "Lean failed\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = std::str::from_utf8(&out.stdout)?;
+        ensure!(text.lines().count() == 1530, "incomplete recall fixture");
+        for line in text.lines() {
+            let values = line
+                .split_ascii_whitespace()
+                .map(str::parse::<u64>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let [a, b, c, d, k, returned, hits, positives] = values[..] else {
+                anyhow::bail!("malformed recall fixture")
+            };
+            let rows = [a, b, c, d].map(|g| ("one", g as u8, 1.));
+            let report = report_scores(rows, &[k as usize])?;
+            let list = report.at_k[0];
+            assert_eq!(
+                (list.returned, list.hits, report.positive_rows),
+                (returned, hits, positives)
+            );
+            assert_eq!(list.precision, hits as f64 / returned as f64);
+            assert_eq!(list.recall, hits as f64 / positives as f64);
+        }
+        Ok(())
+    }
+
+    proptest! {
+        #[test]
+        fn prefixes_match_full_stable_sort(
+            mut values in prop::collection::vec((0u8..=31, -3i8..=3), 1..150),
+        ) {
+            values.push((1, 0)); // at least one positive
+            let report = report_scores(values.iter().map(|&(g, s)| ("x", g, s as f32)), &[1, 3, 10, 37]).unwrap();
+            let mut ideal = values.clone();
+            ideal.sort_by_key(|v| std::cmp::Reverse(v.0));
+            values.sort_by_key(|v| std::cmp::Reverse(v.1));
+            for row in report.at_k {
+                let dcg = |v: &[(u8, i8)]| v.iter().take(row.k).enumerate()
+                    .map(|(i, &(g, _))| (2f64.powi(g as i32) - 1.) / ((i+2) as f64).log2())
+                    .sum::<f64>();
+                let first = values.iter().take(row.k).position(|v| v.0 != 0);
+                prop_assert_eq!(row.mrr, first.map_or(0., |i| 1. / (i+1) as f64));
+                prop_assert!((row.ndcg - dcg(&values) / dcg(&ideal)).abs() < 1e-12);
+                prop_assert_eq!(row.hits, values.iter().take(row.k).filter(|v| v.0 != 0).count() as u64);
+                prop_assert_eq!(row.recall, row.hits as f64 / report.positive_rows as f64);
+            }
+        }
+    }
+}

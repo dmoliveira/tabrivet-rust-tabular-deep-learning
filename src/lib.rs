@@ -75,6 +75,7 @@ pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
     DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, Row, Thresholded,
 };
+pub use ranking::{RankingAtK, RankingReport};
 #[cfg(feature = "train")]
 pub use train::fit;
 #[cfg(feature = "train")]

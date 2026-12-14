@@ -32,7 +32,8 @@ output files. A timer next to a model covers just that operation. See
 
 For a validation-only retail run use `cargo playbook --only retail`.
 The [notebook](retail.ipynb) also scores the final two months with a fixed
-recipe, writes unlabeled candidates and times batches of 128 items.
+recipe, compares four shortlist lengths, writes unlabeled candidates and
+times batches of 128 items.
 
 ## Work cell by cell
 

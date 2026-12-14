@@ -13,7 +13,7 @@ Ranking covers new diners and returning shoppers on a fixed catalog.
 | --- | --- | --- |
 | Classification | [Binary and multiclass reports](classification.md), class weights, [alert thresholds](decisions.md), top-k, ROC AUC, AP, class sets | Add per-row weights and probability recalibration. Validate rare events on real logs across time windows. |
 | Regression | Continuous values, quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add robust losses for outliers, Poisson exposure offsets and rolling time splits. |
-| Ranking | [RankNet and NDCG@10](ranking.md) on diner ratings, [purchase history](retail.md), car queries and synthetic visits | Test larger search logs, new-item splits, recall at k and position-weighted losses. |
+| Ranking | [RankNet and shortlist metrics](ranking.md#compare-shortlist-lengths) on diner ratings, [purchase history](retail.md), car queries and synthetic visits | Test larger search logs, new-item splits, catalog coverage and position-weighted losses. |
 | Retrieval | Hidden vectors, [exact cosine search](embeddings.md#find-similar-rows) and top-k recommendations | Benchmark recall and latency against an approximate index. Evaluate retrieval separately from re-ranking. |
 | Tuning | [Paired seeds and feature sets](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time) with within-query shuffles | Add grouped shuffles for correlated features and per-row explanations with stability checks. |

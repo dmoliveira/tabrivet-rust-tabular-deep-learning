@@ -4,6 +4,10 @@ use anyhow::{Result, ensure};
 use rayon::prelude::*;
 use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
+mod report;
+pub(crate) use report::RankMetrics;
+pub use report::{RankingAtK, RankingReport, report_scores};
+
 /// Unflatten a pair offset within one relevance stratum. The first `prefix`
 /// candidates have lower grades. See proofs/Pairs.lean.
 #[cfg(feature = "train")]
@@ -127,6 +131,15 @@ impl<T> TopK<T> {
     pub fn take(&mut self) -> Vec<Entry<T>> {
         self.rows = 0;
         mem::take(&mut self.heap).into_sorted_vec()
+    }
+
+    /// Reuse the backing allocation when processing many consecutive queries.
+    pub(crate) fn with_sorted<R>(&mut self, read: impl FnOnce(&[Entry<T>]) -> R) -> R {
+        let mut entries = self.take();
+        let result = read(&entries);
+        entries.clear();
+        self.heap = BinaryHeap::from(entries);
+        result
     }
 }
 
@@ -285,20 +298,10 @@ pub struct Neighbor {
     pub cosine: f64,
 }
 
-pub(crate) struct RankMetrics {
-    predicted: TopK<f32>,
-    ideal: TopK<f32>,
-    rows: u64,
-    groups: u64,
-    skipped: u64,
-    ndcg: f64,
-    mrr: f64,
-}
-
 /// Evaluate external scores with the same NDCG@10, MRR@10 and stable tie
 /// handling as [`crate::Predictor::evaluate`]. Supply `(group, relevance,
-/// score)` in ascending group order. Larger scores rank first. Only the
-/// current key and two top-ten lists are retained.
+/// score)` in ascending group order. Larger scores rank first. For precision,
+/// recall and hit rate at other list lengths, use [`report_scores`].
 ///
 /// ```
 /// use tabrivet::ranking::evaluate_scores;
@@ -309,84 +312,7 @@ pub(crate) struct RankMetrics {
 pub fn evaluate_scores<G: AsRef<str>>(
     rows: impl IntoIterator<Item = (G, u8, f32)>,
 ) -> Result<Metrics> {
-    let mut metrics = RankMetrics::new()?;
-    let mut previous = String::new();
-    for (group, grade, score) in rows {
-        let key = group.as_ref().trim();
-        ensure!(
-            (1..=256).contains(&key.len()),
-            "expected a group of 1..256 bytes"
-        );
-        ensure!(key >= previous.as_str(), "groups must be sorted");
-        ensure!(grade <= 31, "expected relevance in 0..31");
-        ensure!(score.is_finite(), "expected a finite score");
-        let changed = key != previous;
-        metrics.add(changed, grade.into(), score)?;
-        if changed {
-            key.clone_into(&mut previous);
-        }
-    }
-    metrics.finish()
-}
-
-impl RankMetrics {
-    pub fn new() -> Result<Self> {
-        Ok(Self {
-            predicted: TopK::new(10)?,
-            ideal: TopK::new(10)?,
-            rows: 0,
-            groups: 0,
-            skipped: 0,
-            ndcg: 0.,
-            mrr: 0.,
-        })
-    }
-
-    pub fn add(&mut self, new_group: bool, label: f32, score: f32) -> Result<()> {
-        if new_group && self.rows != 0 {
-            self.flush();
-        }
-        self.rows += 1;
-        self.predicted.add(score.into(), label)?;
-        self.ideal.add(label.into(), label)
-    }
-
-    fn flush(&mut self) {
-        let dcg = |entries: &[Entry<f32>]| {
-            entries
-                .iter()
-                .enumerate()
-                .map(|(i, e)| (2f64.powi(e.value as i32) - 1.) / ((i + 2) as f64).log2())
-                .sum::<f64>()
-        };
-        let predicted = self.predicted.take();
-        let ideal = dcg(&self.ideal.take());
-        self.groups += 1;
-        if ideal == 0. {
-            self.skipped += 1;
-        } else {
-            self.ndcg += (dcg(&predicted) / ideal).min(1.);
-            if let Some(i) = predicted.iter().position(|p| p.value > 0.) {
-                self.mrr += 1. / (i + 1) as f64;
-            }
-        }
-    }
-
-    pub fn finish(mut self) -> Result<Metrics> {
-        self.flush();
-        let evaluated = (self.groups - self.skipped) as f64;
-        ensure!(
-            evaluated > 0.,
-            "ranking evaluation needs at least one positive relevance"
-        );
-        Ok(Metrics::Ranking {
-            rows: self.rows,
-            groups: self.groups,
-            skipped_zero_gain: self.skipped,
-            ndcg_at_10: self.ndcg / evaluated,
-            mrr_at_10: self.mrr / evaluated,
-        })
-    }
+    Ok(report_scores(rows, &[10])?.metrics)
 }
 
 #[cfg(test)]
