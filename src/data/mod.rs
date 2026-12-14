@@ -1,6 +1,7 @@
 //! Training-only statistics, streaming batches and deterministic block shuffling.
 mod categories;
 mod csv;
+mod describe;
 #[cfg(test)]
 mod tests;
 
@@ -14,6 +15,10 @@ use anyhow::{Context, Result, ensure};
 pub use categories::Vocabulary;
 pub use csv::infer_features;
 use csv::{Record, Rows};
+pub use describe::{
+    CategoryCounts, CategorySummary, ColumnSummary, Correlation, Description, NumericSummary,
+    TargetSummary, describe, describe_csv,
+};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -35,9 +40,14 @@ impl Moments {
         self.m2 += delta * (f64::from(value) - self.mean);
     }
 
+    fn population_std(self) -> Option<f64> {
+        (self.n != 0).then(|| (self.m2.max(0.) / self.n as f64).sqrt())
+    }
+
     fn finish(self, name: &str) -> Result<Scale> {
-        ensure!(self.n != 0, "training column {name} has no observed values");
-        let std = (self.m2.max(0.) / self.n as f64).sqrt();
+        let std = self
+            .population_std()
+            .with_context(|| format!("training column {name} has no observed values"))?;
         Ok(Scale {
             mean: self.mean,
             std: if std == 0. { 1. } else { std },

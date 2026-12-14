@@ -145,6 +145,19 @@ enum Command {
         #[arg(long)]
         from: Option<PathBuf>,
     },
+    /// Summarize training data and compare incoming features without fitting a model.
+    Describe {
+        config: PathBuf,
+        /// Compare this CSV instead of validation. Only feature columns are needed.
+        #[arg(long)]
+        compare: Option<PathBuf>,
+        /// Pearson correlations on training rows only (2–32 numeric names).
+        #[arg(long, value_delimiter = ',', value_name = "COLUMNS")]
+        correlate: Vec<String>,
+        /// Write a new standalone SVG of the training correlations.
+        #[arg(long, requires = "correlate", value_name = "FILE.svg")]
+        heatmap: Option<PathBuf>,
+    },
     /// Start a new run with a YAML or TOML config.
     #[cfg(feature = "train")]
     Train {
@@ -328,6 +341,38 @@ fn main() -> Result<()> {
                 data::inspect(&config)?
             };
             serde_json::to_value(inspection)?
+        }
+        Command::Describe {
+            config,
+            compare,
+            correlate,
+            heatmap,
+        } => {
+            let config = Config::load(&config)?;
+            let names = correlate.iter().map(String::as_str).collect::<Vec<_>>();
+            let start = std::time::Instant::now();
+            let report = data::describe_csv(
+                &config.schema,
+                &config.data.train,
+                compare.as_deref().unwrap_or(&config.data.validation),
+                &names,
+            )?;
+            if let Some(path) = heatmap {
+                report.save_heatmap(&path)?;
+            }
+            #[derive(serde::Serialize)]
+            struct Summary {
+                #[serde(flatten)]
+                report: data::Description,
+                elapsed_seconds: f64,
+                #[serde(flatten)]
+                memory: tabrivet::ProcessMemory,
+            }
+            return print_json(&Summary {
+                report,
+                elapsed_seconds: start.elapsed().as_secs_f64(),
+                memory: tabrivet::ProcessMemory::capture(),
+            });
         }
         #[cfg(feature = "train")]
         Command::Train {

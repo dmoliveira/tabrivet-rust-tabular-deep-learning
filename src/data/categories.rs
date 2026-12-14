@@ -63,8 +63,12 @@ impl Counts {
         Ok(())
     }
 
-    pub fn finish(self, minimum: u32) -> Vec<Vocabulary> {
+    pub fn into_columns(self) -> Vec<BTreeMap<String, u64>> {
         self.columns
+    }
+
+    pub fn finish(self, minimum: u32) -> Vec<Vocabulary> {
+        self.into_columns()
             .into_iter()
             .map(|counts| {
                 let mut width = FIRST;

@@ -39,6 +39,130 @@ fn training_statistics_ignore_validation_and_keep_missing_indicators() -> Result
 }
 
 #[test]
+fn describe_distinguishes_missing_constant_and_shifted_columns() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(
+        dir.path(),
+        "x,flat,empty,y\n0,5,,8\n2,5,NA,4\n,5,null,100\n",
+    );
+    c.schema.features.extend(["flat".into(), "empty".into()]);
+    fs::write(
+        &c.data.validation,
+        "empty,x,flat\n9,-1,NA\n,2,5\n,5,6\n,,\n",
+    )?;
+    let report = describe(&c, &["y", "x", "flat", "empty"])?;
+    let x = &report.numeric[0];
+    assert_eq!(
+        (x.train.zeros, x.train.missing, x.train.observed),
+        (1, 1, 2)
+    );
+    assert_eq!((x.train.mean, x.train.std), (Some(1.), Some(1.)));
+    assert_eq!((x.comparison.mean, x.mean_shift_std), (Some(2.), Some(1.)));
+    assert_eq!((x.below_train_min, x.above_train_max), (Some(1), Some(1)));
+    let flat = &report.numeric[1];
+    assert_eq!((flat.train.std, flat.mean_shift_std), (Some(0.), None));
+    assert_eq!(flat.above_train_max, Some(1));
+    let empty = &report.numeric[2];
+    assert_eq!(
+        (empty.train.mean, empty.train.std, empty.above_train_max),
+        (None, None, None)
+    );
+    assert_eq!(report.target.numeric.unwrap().max, Some(100.));
+    assert_eq!(report.correlations.len(), 6);
+    assert_eq!(report.correlations[0].pairs, 2);
+    assert_eq!(report.correlations[0].pearson, Some(-1.));
+    assert!(report.correlations[1..].iter().all(|p| p.pearson.is_none()));
+    for names in [&["x"][..], &["x", "x"], &["other", "x"], &["x"; 33]] {
+        assert!(describe(&c, names).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn describe_counts_unseen_levels_without_extending_the_training_vocabulary() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let mut c = example(
+        dir.path(),
+        "q,city,y\na,b,0\na,b,0\na,a,0\na,d,0\nb,c,0\nb,e,0\nb,東京,0\nb,,0\n",
+    );
+    c.schema = Schema::new(Task::Ranking, "y", vec![]);
+    c.schema.group = Some("q".into());
+    c.schema.categorical.push("city".into());
+    c.schema.min_frequency = Some(2);
+    let mut incoming = String::from("city,y\n b ,not-a-grade\n東京,1\nNA,0\n");
+    for id in 0..5000 {
+        writeln!(incoming, "city-{id},0")?;
+    }
+    fs::write(&c.data.validation, incoming)?;
+    let report = describe(&c, &[])?;
+    assert_eq!(report.train.groups, Some(2));
+    assert_eq!(report.target.counts[0], 8);
+    assert!(report.target.numeric.is_none());
+    let city = &report.categorical[0];
+    assert_eq!(
+        (city.train_levels, city.train_missing, city.train_rare),
+        (6, 1, 5)
+    );
+    assert_eq!(
+        (
+            city.comparison_unseen,
+            city.comparison_missing,
+            city.comparison_rare
+        ),
+        (5000, 1, 1)
+    );
+    assert_eq!(
+        city.top
+            .iter()
+            .map(|l| l.value.as_str())
+            .collect::<Vec<_>>(),
+        ["b", "a", "c", "d", "e"]
+    );
+    assert_eq!((city.top[0].train, city.top[0].comparison), (2, 1));
+    assert!(describe(&c, &["y", "city"]).is_err());
+    assert!(inspect(&c).is_err());
+    Ok(())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(48))]
+    #[test]
+    fn describe_correlations_match_two_pass_complete_pairs(
+        values in prop::collection::vec((prop::option::of(-50i32..50), prop::option::of(-50i32..50)), 1..100)
+    ) {
+        use std::fmt::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let mut csv = String::from("x,z,y\n");
+        let mut pairs = vec![];
+        for (x, z) in values {
+            // A large offset makes E[X²] - E[X]² susceptible to cancellation.
+            let x = x.map(|x| x + 10_000_000);
+            let text = |n: Option<i32>| n.map(|n| n.to_string()).unwrap_or_default();
+            writeln!(csv, "{},{},0", text(x), text(z)).unwrap();
+            if let (Some(a), Some(b)) = (x, z) {
+                pairs.push((f64::from(a), f64::from(b)));
+            }
+        }
+        let mut c = example(dir.path(), csv);
+        c.schema.features.push("z".into());
+        fs::write(&c.data.validation, "z,x\n0,0\n").unwrap();
+        let r = &describe(&c, &["x", "z"]).unwrap().correlations[0];
+        prop_assert_eq!(r.pairs, pairs.len() as u64);
+        let mx = pairs.iter().map(|(x, _)| x).sum::<f64>() / pairs.len() as f64;
+        let mz = pairs.iter().map(|(_, z)| z).sum::<f64>() / pairs.len() as f64;
+        let xx = pairs.iter().map(|(x, _)| (x - mx).powi(2)).sum::<f64>();
+        let zz = pairs.iter().map(|(_, z)| (z - mz).powi(2)).sum::<f64>();
+        let xz = pairs.iter().map(|(x, z)| (x - mx) * (z - mz)).sum::<f64>();
+        if xx * zz > 0. {
+            prop_assert!((r.pearson.unwrap() - xz / (xx * zz).sqrt()).abs() < 1e-8);
+        } else {
+            prop_assert_eq!(r.pearson, None);
+        }
+    }
+}
+
+#[test]
 fn rejects_invalid_rows_and_oversized_records() -> Result<()> {
     let dir = tempfile::tempdir()?;
     for bad in [

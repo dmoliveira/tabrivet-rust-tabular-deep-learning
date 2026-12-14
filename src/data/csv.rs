@@ -241,6 +241,11 @@ impl<'a> Rows<'a> {
             self.group.is_none() || self.has_positive,
             "ranking evaluation needs at least one positive relevance"
         );
+        self.fingerprint()
+    }
+
+    // Descriptive scans must also be able to diagnose a table with no gains.
+    pub(super) fn fingerprint(self) -> Result<Dataset> {
         let source = self.decoder.file.into_inner();
         let hash = source.digest.context("missing scan digest")?;
         Ok(Dataset {

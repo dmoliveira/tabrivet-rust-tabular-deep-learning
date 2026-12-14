@@ -84,6 +84,62 @@ checkpoint_steps = 4
     Ok(())
 }
 
+#[test]
+fn describe_keeps_training_references_when_comparing_unlabeled_inputs() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let check = run(p, &["check", "tables/reg.toml"])?;
+    let report = run(p, &["describe", "tables/reg.toml", "--correlate", "x,x2,y"])?;
+    check_peak_ram(&report);
+    assert_eq!(report["train"], check["inputs"]["train"]);
+    assert_eq!(report["comparison"], check["inputs"]["validation"]);
+    assert_eq!(
+        report["numeric"][0]["train"]["mean"],
+        check["profile"]["columns"][0]["mean"]
+    );
+    fs::write(p.join("batch.csv"), "x2,x\n,100\n2,200\n")?;
+    let other = run(
+        p,
+        &[
+            "describe",
+            "tables/reg.toml",
+            "--compare",
+            "batch.csv",
+            "--correlate",
+            "x,x2,y",
+            "--heatmap",
+            "pairs.svg",
+        ],
+    )?;
+    assert_eq!(other["correlations"], report["correlations"]);
+    assert_eq!(other["target"], report["target"]);
+    assert_eq!(other["comparison"]["rows"], 2);
+    assert_eq!(other["numeric"][0]["above_train_max"], 2);
+    assert_eq!(other["numeric"][1]["comparison"]["missing"], 1);
+    let svg = fs::read_to_string(p.join("pairs.svg"))?;
+    assert!(svg.contains("x and y:") && svg.contains("(40 pairs)"));
+    reject(
+        p,
+        &[
+            "describe",
+            "tables/reg.toml",
+            "--correlate",
+            "x,y",
+            "--heatmap",
+            "pairs.svg",
+        ],
+        "exists",
+    )?;
+    assert_eq!(fs::read_to_string(p.join("pairs.svg"))?, svg);
+    reject(
+        p,
+        &["describe", "tables/reg.toml", "--correlate", "x"],
+        "2..32",
+    )?;
+    Ok(())
+}
+
 fn same_tensors(a: &Path, b: &Path) -> Result<()> {
     let left = fs::read(a)?;
     let right = fs::read(b)?;

@@ -36,6 +36,7 @@
 //! # Choose an entry point
 //!
 //! - [`config::Config::load`] resolves CSV paths against the YAML or TOML file.
+//! - [`data::describe`] compares incoming features with the training distribution.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
