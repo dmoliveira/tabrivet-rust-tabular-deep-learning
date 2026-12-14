@@ -144,6 +144,8 @@ Nos rótulos originais, o MSE venceu.
 
 Com os mesmos rótulos alterados e Huber δ=0,25, o [escalonamento robusto](scaling.md) reduziu o RMSE médio de validação de 2,086 para 2,017 anéis. Verifique com `cargo xtask robust --scaling --archive`.
 
+Agora, em vez de fixar δ, adicione `huber_cutoff: 1.0` em `training` para [fixar o limiar de Huber em um anel](scaling.md#hold-the-cutoff-at-one-ring). Com as mesmas contagens alteradas, o RMSE médio de validação (quanto menor, melhor) caiu de 2,058 anéis com o escalonamento padrão para 2,017 com o robusto. O escalonamento robusto venceu nas três sementes.
+
 Execute `cargo notebooks classification` para ver os erros por espécie.
 Nos [notebooks em Rust](notebooks.md), você também pode [comparar configurações](tuning.md)
 com as mesmas sementes, sem usar os dados de teste.

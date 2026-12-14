@@ -107,6 +107,8 @@
 
 使用同一组修改后的标签和 Huber δ=0.25 时，[稳健缩放](scaling.md)将平均验证 RMSE 从 2.086 环降至 2.017 环。运行 `cargo xtask robust --scaling --archive` 验证。
 
+这次不再固定 δ，而是在 `training` 下设置 `huber_cutoff: 1.0`，将 [Huber 损失的转折点固定在 1 环](scaling.md#hold-the-cutoff-at-one-ring)。沿用同一组修改后的环数，平均验证 RMSE（越低越好）从标准缩放的 2.058 环降至稳健缩放的 2.017 环。三个随机种子下都是稳健缩放表现更好。
+
 运行 `cargo notebooks classification` 查看每个品种的分类错误。
 在 [Rust 笔记本](notebooks.md)中，你还可以用相同的随机种子[比较不同配置](tuning.md)，无需使用测试数据。
 

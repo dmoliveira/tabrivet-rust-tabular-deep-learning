@@ -156,6 +156,8 @@ Avec les étiquettes d’origine, MSE l’emportait.
 
 Avec les mêmes étiquettes modifiées et Huber δ=0,25, la [mise à l’échelle robuste](scaling.md) a réduit le RMSE moyen de validation de 2,086 à 2,017 anneaux. Vérifiez avec `cargo xtask robust --scaling --archive`.
 
+Au lieu de fixer δ, ajoutez `huber_cutoff: 1.0` sous `training` pour [fixer le seuil de Huber à un anneau](scaling.md#hold-the-cutoff-at-one-ring). Avec les mêmes comptages modifiés, le RMSE moyen de validation (plus il est bas, mieux c’est) est passé de 2,058 anneaux avec la mise à l’échelle standard à 2,017 avec la mise à l’échelle robuste. Cette dernière l’emporte pour chacune des trois graines.
+
 Lancez `cargo notebooks classification` pour voir les erreurs par espèce.
 Les [carnets Rust](notebooks.md) permettent aussi de [comparer les réglages](tuning.md)
 avec les mêmes graines aléatoires, sans utiliser les données de test.

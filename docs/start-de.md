@@ -151,6 +151,8 @@ Bei den ursprünglichen Labels gewann MSE.
 
 Bei denselben veränderten Labels und Huber δ=0,25 senkte die [robuste Skalierung](scaling.md) den mittleren Validierungs-RMSE von 2,086 auf 2,017 Ringe. Prüfe das mit `cargo xtask robust --scaling --archive`.
 
+Setze nun unter `training` den Wert `huber_cutoff: 1.0`, um statt δ [den Huber-Übergang bei einem Ring festzulegen](scaling.md#hold-the-cutoff-at-one-ring). Bei denselben veränderten Muscheldaten sank der mittlere Validierungs-RMSE (je niedriger, desto besser) von 2,058 Ringen mit Standardskalierung auf 2,017 mit robuster Skalierung. Die robuste Skalierung schnitt bei allen drei Seeds besser ab.
+
 Mit `cargo notebooks classification` siehst du die Fehler je Art.
 In den [Rust-Notebooks](notebooks.md) kannst du auch [Einstellungen vergleichen](tuning.md).
 Verwende dieselben Startwerte für den Zufallsgenerator und lass die Testdaten außen vor.

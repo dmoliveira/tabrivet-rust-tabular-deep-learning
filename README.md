@@ -397,6 +397,8 @@ Does [robust target scaling](https://dmoliveira.github.io/tabrivet-rust-tabular-
 help? On the altered shells with Huber δ 0.25, validation RMSE ↓ fell
 from **2.086 to 2.017 rings**. With squared error it rose from **4.323
 to 5.090**. Run `cargo xtask robust --scaling --archive` to compare.
+For the [same cutoff in rings or mpg](docs/scaling.md#hold-the-cutoff-at-one-ring),
+run `cargo xtask robust --cutoffs --archive`.
 
 For [rare events](docs/decisions.md), `class_weights` changes training.
 The `threshold` command changes the alert decision after fitting. Set

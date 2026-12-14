@@ -136,10 +136,13 @@ includes all ten intervals.
 In [Robust regression](robust.ipynb), open `limits.svg` to see what δ
 means in rings under [two target scales](../docs/scaling.md).
 Compare `means.svg` with the per-seed `scores.csv`.
-Set `delta` to `0.5` or `1.0` in step 6 to redraw the paired chart
+Set `compare` to `0.5` or `1.0` in step 6 to redraw the paired chart
 without training again. For [Auto MPG](../docs/robust.md#why-did-the-cars-improve),
 start a fresh folder and change `dataset` from `"abalone"` to `"mpg"`.
 Repeat with `TargetScaling::Robust` in step 1. Does the same loss win?
+Set `fixed_cutoff = true` before fitting to use [cutoffs in rings or
+mpg](../docs/scaling.md#hold-the-cutoff-at-one-ring). Step 3 then plots
+the fitted δ for a fixed cutoff. `scores.csv` records both units.
 
 ## Work cell by cell
 

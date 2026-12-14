@@ -150,6 +150,8 @@ Con le etichette originali ha vinto MSE.
 
 Con le stesse etichette alterate e Huber δ=0,25, la [scalatura robusta](scaling.md) ha ridotto l’RMSE medio di validazione da 2,086 a 2,017 anelli. Verifica con `cargo xtask robust --scaling --archive`.
 
+Ora, invece di fissare δ, aggiungi `huber_cutoff: 1.0` sotto `training` per [fissare la soglia di Huber a un anello](scaling.md#hold-the-cutoff-at-one-ring). Con gli stessi conteggi alterati, l’RMSE medio di validazione (più basso è, meglio è) è sceso da 2,058 anelli con la scalatura standard a 2,017 con quella robusta. La scalatura robusta ha dato risultati migliori con tutti e tre i seed.
+
 Esegui `cargo notebooks classification` per vedere gli errori per specie.
 Nei [notebook Rust](notebooks.md) puoi anche [confrontare le impostazioni](tuning.md)
 con gli stessi semi casuali, senza usare i dati di test.

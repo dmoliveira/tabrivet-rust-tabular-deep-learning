@@ -252,6 +252,9 @@ The table uses the standard deviation of the training labels. In the
 [paired scaling study](scaling.md), using the median and interquartile
 range lowered mean RMSE on altered shells at δ 0.25 but raised it on
 altered cars at δ 0.5. Check both the scale and the loss.
+To hold the error size fixed, compare the models at [one ring or one
+mpg](scaling.md#hold-the-cutoff-at-one-ring). The direction still differed
+between datasets, with all three seeds in agreement on each.
 
 ## Inference speed
 

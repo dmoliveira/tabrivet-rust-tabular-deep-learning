@@ -332,10 +332,39 @@ the CSVs and checked all eight selections. [Validation scores](../design/scaling
 measurements](../design/scaling-response.md) come from the same manifest.
 
 In the [interactive study](../docs/scaling.md), hold the loss and seed
-fixed to compare the two transforms. A fixed δ does **not** hold the
-raw cutoff fixed. To use a cutoff in target units, divide by the fitted
-divisor. A change in RMSE can reflect the change in training dynamics
-as well as the change in the raw cutoff.
+fixed to compare the two transforms. A fixed δ changes the cutoff in
+target units whenever the fitted divisor changes.
+
+### Cutoffs in rings and mpg
+
+```sh
+cargo xtask robust --cutoffs --archive
+cargo xtask robust --cutoffs --xgboost PATH
+```
+
+The [cutoff session](results/native-cutoffs.json) uses the trainer in
+`9b51c63` and [a second grid](../examples/abalone/cutoffs.yaml). On both
+scales try MSE and cutoffs of 0.5, 1 and 2 in original units. Each fit
+uses δ = cutoff / training divisor. The driver checks the two reported
+units and the selected seed. The same validation splits, label edits,
+seeds, inputs and tree settings apply. A separate Rust audit verified
+the matrices, checkpoint and model identities, all eight selections,
+96 neural prediction vectors and [1,080,000 request samples](results/native-cutoffs.jsonl.gz).
+The 24 MSE and 12 tree control models and their prediction vectors
+matched the scaling session exactly.
+
+At a [one-ring cutoff](../docs/scaling.md#hold-the-cutoff-at-one-ring)
+on altered shells, mean validation RMSE ↓ moved from 2.0576 to 2.0169
+rings under robust scaling. At one mpg on altered cars it moved from
+4.6574 to 5.0503 mpg. Each direction held across all three seeds.
+[Full scores](../design/cutoffs-scores.md) · [training](../design/cutoffs-grids.md)
+· [one-row inference](../design/cutoffs-response.md).
+
+The eight 12-fit grids took 3.13–15.26 s and peaked at 10.45–11.30 MiB.
+Each ran once in a fresh process with other work on the host. Keep
+the two measurement sessions separate when reading times and peaks.
+`cargo xtask charts` checks shared controls before merging the scores
+in the explorer.
 
 ### Quartiles at the spill boundary
 

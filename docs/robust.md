@@ -119,10 +119,12 @@ and labels. It does not enter the neural grid.
 
 In [lesson 17](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/robust.ipynb),
 open `limits.svg` for the change in scale and `scores.csv` for all 24
-neural fits. Change `delta` in step 6 to `0.5` or `1.0` and rerun just
+neural fits. Change `compare` in step 6 to `0.5` or `1.0` and rerun just
 that cell. To try the cars, start a new output folder and set `dataset`
 to `"mpg"` in step 1. Both experiments use [UCI data](recipes.md)
 and leave the test and calibration rows out.
+To [specify a cutoff in rings or mpg](scaling.md#hold-the-cutoff-at-one-ring),
+set `fixed_cutoff = true` before fitting.
 
 ## Time and peak RAM
 

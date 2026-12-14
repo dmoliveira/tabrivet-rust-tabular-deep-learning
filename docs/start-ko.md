@@ -109,6 +109,8 @@
 
 동일하게 변경한 라벨과 Huber δ=0.25를 사용한 상태에서 [강건 스케일링](scaling.md)을 적용하자 고리 수의 평균 검증 RMSE가 2.086개에서 2.017개로 낮아졌습니다. `cargo xtask robust --scaling --archive`로 확인하세요.
 
+이번에는 δ를 고정하는 대신 `training` 아래에 `huber_cutoff: 1.0`을 추가해 [Huber 손실의 전환점을 고리 한 개로 고정해 보세요](scaling.md#hold-the-cutoff-at-one-ring). 앞에서 고리 수를 바꾼 데이터를 그대로 사용했을 때 평균 검증 RMSE(낮을수록 좋음)는 표준 스케일링에서 2.058개, 강건 스케일링에서 2.017개였습니다. 세 시드 모두 강건 스케일링에서 더 낮았습니다.
+
 `cargo notebooks classification`을 실행하면 품종별 분류 오류를 확인할 수 있습니다.
 [Rust 노트북](notebooks.md)에서는 테스트 데이터를 사용하지 않고 같은 난수 시드로 [설정을 비교](tuning.md)할 수도 있습니다.
 

@@ -108,6 +108,8 @@
 
 同じ改変済みラベルと Huber δ=0.25 を使うと、[頑健なスケーリング](scaling.md)で検証 RMSE の平均が 2.086 輪から 2.017 輪に下がりました。`cargo xtask robust --scaling --archive` で確認できます。
 
+今度は δ を固定する代わりに、`training` に `huber_cutoff: 1.0` を指定して、[Huber 損失の切り替え点を 1 輪に固定](scaling.md#hold-the-cutoff-at-one-ring)してみましょう。同じ改変済みの輪数データで、検証 RMSE の平均（低いほど良い）は標準スケーリングの 2.058 輪から頑健なスケーリングの 2.017 輪に下がりました。3 つのシードすべてで頑健なスケーリングが優位でした。
+
 `cargo notebooks classification` を実行すると、品種ごとの誤分類を確認できます。
 [Rust ノートブック](notebooks.md)では、テストデータを使わず、同じ乱数シードで[設定を比較](tuning.md)することもできます。
 

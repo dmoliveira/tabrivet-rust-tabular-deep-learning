@@ -183,11 +183,12 @@ In lesson 16, change `every` to `2`, then `5` and rerun steps 6–8.
 [Which display rule](repeats.md#let-ranknet-fill-the-shelf) finds at
 least 450 first purchases with NDCG@10 of 0.47 or higher?
 
-In lesson 17, change `delta` in step 6 to `0.5` and rerun just that
+In lesson 17, change `compare` in step 6 to `0.5` and rerun just that
 cell. Which seed benefits least? Start again with `dataset = "mpg"` to
 [compare the shells with the cars](robust.md). In a fresh folder try
 `TargetScaling::Robust` in step 1. Does [a steadier scale](scaling.md)
-give better predictions?
+give better predictions? For a fixed threshold in rings or mpg, set
+`fixed_cutoff = true` before fitting. Check both units in `scores.csv`.
 
 ## Time and memory
 

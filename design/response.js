@@ -1411,7 +1411,10 @@
     const { choose, plot } = panel(root, draw);
     const table = choose("Dataset", [[2, "Abalone"], [0, "Auto MPG"]]);
     const labels = choose("Training labels", [[1, "5% altered"], [0, "Original"]]);
-    const loss = choose("Training loss", [[1, "Huber δ 0.25"], [2, "Huber δ 0.5"], [3, "Huber δ 1"], [0, "MSE"]]);
+    const loss = choose("Training loss", [
+      [1, "Huber δ 0.25"], [2, "Huber δ 0.5"], [3, "Huber δ 1"],
+      [4, "Huber 0.5 rings"], [5, "Huber 1 ring"], [6, "Huber 2 rings"], [0, "MSE"],
+    ]);
     const seed = choose("Seed", [["mean", "All three"], ...seeds.map((s, i) => [i, s])]);
     function heading(detail) {
       const head = element("div", undefined, "tr-plot-heading");
@@ -1433,15 +1436,24 @@
       const pair = cases.slice(+table.value, +table.value + 2);
       const current = pair[+labels.value], { unit, modes, trees } = current;
       const index = +loss.value, delta = [null, .25, .5, 1][index];
+      const cutoffs = [.5, 1, 2], fixed = cutoffs[index - 4];
+      cutoffs.forEach((x, i) => {
+        const label = `Huber ${x} ${x === 1 && unit === "rings" ? "ring" : unit}`;
+        if (loss.options[3 + i].text !== label) loss.options[3 + i].text = label;
+      });
       const limit = Math.max(...pair.flatMap(c => c.modes.map(m => m.divisor)));
       const max = Math.max(...pair.flatMap(c => [...c.modes.flatMap(m => m.scores), c.trees].flatMap(s => s.seeds)));
-      scale.textContent = `${delta ? "Huber cutoff" : "One scaled unit"} · ${unit}`;
+      scale.textContent = `${index ? "Huber cutoff" : "One scaled unit"} · ${unit}`;
       modes.forEach(({ divisor }, i) => {
-        const x = divisor * (delta ?? 1);
+        const x = fixed ?? divisor * (delta ?? 1);
         rulers[i](x / limit, number(x, 3));
       });
-      note.textContent = `${current.changed} labels changed. Mean ${number(modes[0].center, 2)} · median ${number(modes[1].center, 2)} ${unit}. `
-        + (delta ? `Cutoff = ${delta} × divisor. A shorter bar means the slope levels off sooner.` : "Squared error has no cutoff.");
+      const centers = `${current.changed} labels changed. Mean ${number(modes[0].center, 2)} · median ${number(modes[1].center, 2)} ${unit}. `;
+      if (fixed) {
+        note.textContent = centers + `Same cutoff, different δ: standard ${number(fixed / modes[0].divisor, 4)}, robust ${number(fixed / modes[1].divisor, 4)}.`;
+      } else {
+        note.textContent = centers + (delta ? `Cutoff = ${delta} × divisor. A shorter bar means the slope levels off sooner.` : "Squared error has no cutoff.");
+      }
       const mean = seed.value === "mean";
       const scope = mean ? "Mean validation" : `Seed ${seeds[+seed.value]} · validation`;
       metric.textContent = `${scope} RMSE ↓ · ${unit}`;

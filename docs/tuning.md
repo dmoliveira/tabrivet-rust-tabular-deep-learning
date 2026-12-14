@@ -158,6 +158,11 @@ Check `leaderboard[].huber`: both trials use `cutoff: 1.0` but different
 `delta` values. `selected.yaml` retains the requested cutoff. If you
 train from scratch on a new table, the fitted delta can change.
 
+On the original shells, the standard and robust deltas were **0.3069**
+and **0.4497**. The six fits used **10.66 MiB** peak RAM on an Apple M5
+Pro. Mean validation RMSE ↓ was nearly tied: **2.0180** and **2.0185**
+rings. [Try the same cutoff with altered labels](scaling.md#hold-the-cutoff-at-one-ring).
+
 To compare several cutoffs on your recipe’s scale, use this grid instead:
 
 ```yaml

@@ -170,6 +170,12 @@ With the same altered labels and Huber δ 0.25, [robust scaling](scaling.md)
 lowered mean validation RMSE from 2.086 to 2.017 rings. Check with
 `cargo xtask robust --scaling --archive`.
 
+Now set `huber_cutoff: 1.0` under `training` to [hold the Huber transition
+at one ring](scaling.md#hold-the-cutoff-at-one-ring) instead of fixing δ.
+On the same altered shells, mean validation RMSE (lower is better) fell
+from 2.058 rings with standard scaling to 2.017 with robust scaling.
+All three seeds favored robust scaling.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

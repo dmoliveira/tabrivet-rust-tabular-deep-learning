@@ -1,6 +1,4 @@
-use super::{
-    CALLS, Case, DELTAS, Fit, GRID, NAMES, Protocol, Raw, SEEDS, SETS, Scale, Study, alter, labels,
-};
+use super::{CALLS, Case, Fit, LossGrid, Protocol, Raw, SEEDS, SETS, Scale, Study, alter, labels};
 use crate::{
     compare::{WARMUP, Worker, digest, invoke, save},
     replay::timed,
@@ -115,6 +113,7 @@ impl Model<'_> {
 }
 
 struct Workers<'a> {
+    losses: &'static LossGrid,
     cli: &'a Path,
     rust: Worker,
     trees: Option<Worker>,
@@ -155,7 +154,7 @@ impl Workers<'_> {
             Command::new(self.cli)
                 .arg("tune")
                 .arg(&recipe)
-                .args(["--grid", GRID, "--run"])
+                .args(["--grid", self.losses.path, "--run"])
                 .arg(&grid),
             None,
             0,
@@ -171,7 +170,8 @@ impl Workers<'_> {
         );
         let board = report["leaderboard"].as_array().context("missing grid")?;
         ensure!(
-            board.len() == DELTAS.len() && report["selected_model"] == board[0]["runs"][0]["model"],
+            board.len() == self.losses.thresholds.len()
+                && report["selected_model"] == board[0]["runs"][0]["model"],
             "wrong grid size or seed"
         );
         let selected = board[0]["number"]
@@ -208,19 +208,38 @@ impl Workers<'_> {
                 &v,
             )?,
         ];
+        let scale = |key: &str| {
+            profile["target"][key]
+                .as_f64()
+                .context("missing target scale")
+        };
+        let divisor = scale("std")?;
         let mut fits = Vec::new();
-        for (j, delta) in DELTAS.into_iter().enumerate() {
+        for (j, value) in self.losses.thresholds.into_iter().enumerate() {
             let trial = board
                 .iter()
                 .find(|r| r["number"] == j + 1)
                 .context("missing loss")?;
             ensure!(
-                trial["training"]["huber_delta"] == serde_json::to_value(delta)?
+                trial["training"][self.losses.field] == serde_json::to_value(value)?
                     && trial["target_scaling"] == mode.name()
                     && trial["training"]["threads"] == 1
                     && trial["training"]["seed"] == SEEDS[0],
                 "different grid"
             );
+            if let Some(v) = value {
+                let (delta, cutoff) = if self.losses.field == "huber_delta" {
+                    (v, v * divisor)
+                } else {
+                    (v / divisor, v)
+                };
+                ensure!(
+                    trial["huber"]["delta"] == delta && trial["huber"]["cutoff"] == cutoff,
+                    "wrong Huber threshold or units"
+                );
+            } else {
+                ensure!(trial.get("huber").is_none(), "expected squared error");
+            }
             for (k, seed) in SEEDS.into_iter().enumerate() {
                 let run = &trial["runs"][k];
                 let path = Path::new(run["model"].as_str().context("missing model path")?);
@@ -233,7 +252,7 @@ impl Workers<'_> {
                     worker: &self.rust,
                     path,
                     seed,
-                    method: NAMES[j],
+                    method: self.losses.names[j],
                     fit_seconds: run["elapsed_seconds"]
                         .as_f64()
                         .context("missing fit time")?,
@@ -252,7 +271,7 @@ impl Workers<'_> {
                             .abs()
                             < 1e-10,
                     "encoded scoring disagrees with validation: {name} {} seed {seed}, RMSE {} vs {}",
-                    NAMES[j],
+                    self.losses.names[j],
                     run["score"],
                     fit.summary.rmse
                 );
@@ -302,11 +321,6 @@ impl Workers<'_> {
                 fits.push(fit);
             }
         }
-        let scale = |key: &str| {
-            profile["target"][key]
-                .as_f64()
-                .context("missing target scale")
-        };
         Ok(Case {
             dataset: name.into(),
             changed: if changed { n / 20 } else { 0 },
@@ -316,7 +330,7 @@ impl Workers<'_> {
             matrix_sha256,
             target_scaling: mode,
             center: scale("mean")?,
-            divisor: scale("std")?,
+            divisor,
             quartiles,
             grid_wall_seconds: job["wall_seconds"].as_f64().context("missing grid time")?,
             grid_peak_bytes: job["peak_rss_bytes"].as_u64(),
@@ -329,6 +343,7 @@ impl Workers<'_> {
 pub(super) fn run(library: Option<&Path>, protocol: &Protocol) -> Result<std::path::PathBuf> {
     let cli = crate::build("tabrivet", true)?;
     let workers = Workers {
+        losses: protocol.grid,
         cli: &cli,
         rust: Worker::rust(
             "TabRivet",
@@ -340,7 +355,7 @@ pub(super) fn run(library: Option<&Path>, protocol: &Protocol) -> Result<std::pa
         Ok((
             digest(&cli)?,
             digest(&workers.rust.bin)?,
-            digest(Path::new(GRID))?,
+            digest(Path::new(protocol.grid.path))?,
             library.map(digest).transpose()?,
         ))
     };

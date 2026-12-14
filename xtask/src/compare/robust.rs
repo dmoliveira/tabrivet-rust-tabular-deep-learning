@@ -23,13 +23,33 @@ pub struct Args {
     /// Repeat each loss grid with median/IQR scaling, sharing the tree reference.
     #[arg(long)]
     scaling: bool,
+    /// Compare both scales at the same cutoffs in rings or mpg, instead of fitted units.
+    #[arg(long, conflicts_with = "scaling")]
+    cutoffs: bool,
 }
 
-const GRID: &str = "examples/mpg/losses.yaml";
 const CALLS: usize = 10_000;
 const SEEDS: [u64; 3] = [42, 7, 123];
-const DELTAS: [Option<f64>; 4] = [None, Some(0.25), Some(0.5), Some(1.)];
 pub(super) const NAMES: [&str; 5] = ["MSE", "δ 0.25", "δ 0.5", "δ 1", "XGBoost"];
+struct LossGrid {
+    path: &'static str,
+    field: &'static str,
+    thresholds: [Option<f64>; 4],
+    names: [&'static str; 5],
+}
+
+const SCALED: LossGrid = LossGrid {
+    path: "examples/mpg/losses.yaml",
+    field: "huber_delta",
+    thresholds: [None, Some(0.25), Some(0.5), Some(1.)],
+    names: NAMES,
+};
+const ORIGINAL_UNITS: LossGrid = LossGrid {
+    path: "examples/abalone/cutoffs.yaml",
+    field: "huber_cutoff",
+    thresholds: [None, Some(0.5), Some(1.), Some(2.)],
+    names: ["MSE", "cutoff 0.5", "cutoff 1", "cutoff 2", "XGBoost"],
+};
 const SETS: [(&str, &str, usize, usize, usize); 2] = [
     ("mpg", "mpg", 280, 58, 17),
     ("abalone", "rings", 2_440, 453, 19),
@@ -67,6 +87,7 @@ impl Scale {
 }
 
 pub(super) struct Protocol {
+    grid: &'static LossGrid,
     prefix: &'static str,
     file: &'static str,
     raw: &'static str,
@@ -75,6 +96,7 @@ pub(super) struct Protocol {
 }
 
 pub(super) const LOSSES: Protocol = Protocol {
+    grid: &SCALED,
     prefix: "robust.",
     file: "native-robust.json",
     raw: "native-robust.jsonl.gz",
@@ -82,10 +104,19 @@ pub(super) const LOSSES: Protocol = Protocol {
     scales: &[Scale::Standard],
 };
 pub(super) const SCALING: Protocol = Protocol {
+    grid: &SCALED,
     prefix: "scaling.",
     file: "native-scaling.json",
     raw: "native-scaling.jsonl.gz",
     audited: "01e60de76e73b8b9bd0c1b0da87647b4b4d14cde6e13e8636b45d0083fe6fcde",
+    scales: &[Scale::Standard, Scale::Robust],
+};
+pub(super) const CUTOFFS: Protocol = Protocol {
+    grid: &ORIGINAL_UNITS,
+    prefix: "cutoffs.",
+    file: "native-cutoffs.json",
+    raw: "native-cutoffs.jsonl.gz",
+    audited: "5b2feb0984301e3a44b4dcde527e86cbe06cc3b2f86a368e62a4deb6cb52d266",
     scales: &[Scale::Standard, Scale::Robust],
 };
 
@@ -277,7 +308,7 @@ pub(super) fn verify(dir: &Path, archived: bool, protocol: &Protocol) -> Result<
     ensure!(
         valid_hash(&study.cli_sha256)
             && valid_hash(&study.response_sha256)
-            && study.grid_sha256 == digest(Path::new(GRID))?
+            && study.grid_sha256 == digest(Path::new(protocol.grid.path))?
             && trees.is_none_or(valid_hash)
             && (!archived || trees.is_some())
             && study.samples_sha256 == digest(&dir.join(protocol.raw))?
@@ -313,7 +344,8 @@ pub(super) fn verify(dir: &Path, archived: bool, protocol: &Protocol) -> Result<
                 && c.matrix_sha256 == study.cases[i - i % (2 * scales)].matrix_sha256
                 && c.grid_wall_seconds > 0.
                 && c.grid_peak_bytes != Some(0)
-                && c.fits.len() == (DELTAS.len() + usize::from(with_trees)) * SEEDS.len(),
+                && c.fits.len()
+                    == (protocol.grid.thresholds.len() + usize::from(with_trees)) * SEEDS.len(),
             "unexpected split, scale, matrix or measurement: {name}"
         );
         verify_scale(c, y)?;
@@ -323,7 +355,7 @@ pub(super) fn verify(dir: &Path, archived: bool, protocol: &Protocol) -> Result<
             let observed = raw.summary(&v)?;
             let saved = &fit.summary;
             ensure!(
-                fit.method == NAMES[j / 3]
+                fit.method == protocol.grid.names[j / 3]
                     && fit.seed == SEEDS[j % 3]
                     && (1..=if j < 12 { 40 } else { 2000 }).contains(&fit.epoch_or_round)
                     && valid_hash(&fit.model_sha256)
@@ -356,8 +388,46 @@ pub(super) fn verify(dir: &Path, archived: bool, protocol: &Protocol) -> Result<
     Ok(study.cases)
 }
 
+/// The explorer shows a single MSE and tree control across two separately
+/// measured sessions. Require the same splits, encoding and control fits.
+pub(super) fn matched_scales(dir: &Path) -> Result<[Vec<Case>; 2]> {
+    let scaled = verify(dir, true, &SCALING)?;
+    let fixed = verify(dir, true, &CUTOFFS)?;
+    for (a, b) in scaled.iter().zip(&fixed) {
+        ensure!(
+            a.train_sha256 == b.train_sha256
+                && a.validation_sha256 == b.validation_sha256
+                && a.matrix_sha256 == b.matrix_sha256
+                && a.center == b.center
+                && a.divisor == b.divisor
+                && a.quartiles == b.quartiles,
+            "cutoff study changed inputs or scaling"
+        );
+        for (x, y) in a.fits.iter().zip(&b.fits) {
+            if matches!(x.method.as_str(), "MSE" | "XGBoost") {
+                ensure!(
+                    x.model_sha256 == y.model_sha256
+                        && x.epoch_or_round == y.epoch_or_round
+                        && x.summary.rmse == y.summary.rmse
+                        && x.summary.mae == y.summary.mae
+                        && x.summary.r2 == y.summary.r2,
+                    "cutoff study changed {} control",
+                    x.method
+                );
+            }
+        }
+    }
+    Ok([scaled, fixed])
+}
+
 pub fn run(args: Args) -> Result<()> {
-    let protocol = if args.scaling { &SCALING } else { &LOSSES };
+    let protocol = if args.cutoffs {
+        &CUTOFFS
+    } else if args.scaling {
+        &SCALING
+    } else {
+        &LOSSES
+    };
     let dir = if args.archive {
         PathBuf::from("benchmarks/results")
     } else {
@@ -373,7 +443,7 @@ pub fn run(args: Args) -> Result<()> {
             c.divisor,
             c.grid_wall_seconds,
             format_mib(c.grid_peak_bytes.map(|n| n as f64 / 1_048_576.)),
-            NAMES[c.selected]
+            protocol.grid.names[c.selected]
         );
         for group in c.fits.as_chunks::<3>().0 {
             let mut p50 = group

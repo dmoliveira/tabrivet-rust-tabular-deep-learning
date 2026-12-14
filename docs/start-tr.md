@@ -142,6 +142,8 @@ Orijinal etiketlerde MSE kazanmıştır.
 
 Değiştirilmiş aynı etiketler ve Huber δ=0,25 ile [dayanıklı ölçeklendirme](scaling.md) ortalama doğrulama RMSE’sini 2,086’dan 2,017 halkaya düşürdü. `cargo xtask robust --scaling --archive` ile doğrulayın.
 
+Şimdi δ’yı sabitlemek yerine `training` altına `huber_cutoff: 1.0` ekleyerek [Huber eşiğini bir halkada sabitleyin](scaling.md#hold-the-cutoff-at-one-ring). Aynı değiştirilmiş halka sayılarıyla ortalama doğrulama RMSE’si (ne kadar düşükse o kadar iyi) standart ölçeklendirmede 2,058 halkadan dayanıklı ölçeklendirmede 2,017 halkaya düştü. Dayanıklı ölçeklendirme üç tohumda da daha iyi sonuç verdi.
+
 Türlere göre sınıflandırma hatalarını görmek için `cargo notebooks classification` çalıştırın.
 [Rust not defterlerinde](notebooks.md) aynı rastgele sayı tohumlarıyla test verilerini kullanmadan
 [ayarları karşılaştırabilirsiniz](tuning.md).

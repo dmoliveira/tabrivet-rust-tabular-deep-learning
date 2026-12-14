@@ -145,6 +145,8 @@ Pada label asli, MSE yang menang.
 
 Dengan perubahan label yang sama dan Huber δ=0,25, [penskalaan robust](scaling.md) menurunkan RMSE validasi rata-rata dari 2,086 menjadi 2,017 cincin. Periksa dengan `cargo xtask robust --scaling --archive`.
 
+Sekarang, alih-alih menetapkan nilai δ, tambahkan `huber_cutoff: 1.0` di bawah `training` untuk [menetapkan ambang Huber pada satu cincin](scaling.md#hold-the-cutoff-at-one-ring). Dengan data jumlah cincin yang sama setelah diubah, RMSE validasi rata-rata (makin rendah makin baik) turun dari 2,058 cincin dengan penskalaan standar menjadi 2,017 dengan penskalaan robust. Penskalaan robust unggul pada ketiga seed.
+
 Jalankan `cargo notebooks classification` untuk melihat kesalahan per spesies.
 Di [notebook Rust](notebooks.md), Anda juga dapat [membandingkan pengaturan](tuning.md)
 dengan nilai awal acak yang sama tanpa menggunakan data uji.
