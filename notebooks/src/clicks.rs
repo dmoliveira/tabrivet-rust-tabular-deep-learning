@@ -180,11 +180,18 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         2,
     )?;
 
-    // ## 🔎 7 · Read a row and reuse the batch
-    // Reuse `x` for two jobs. The first returns three suggestions per visitor; the second returns a **dense** vector of 32 learned features for each visitor.
+    // ## 🔎 7 · Turn nine inputs into 32 learned features
+    // `embed_sparse` gives us a **dense** vector per visitor. With `reuse = true`, we send it straight to the output layer. Try `false` to get the same suggestions by running the hidden layers again.
 
-    let suggestions = lab::timed("Three suggestions each", || model.top_classes_sparse(&x, 3))?;
+    let reuse = true;
     let vectors = lab::timed("Extract embeddings", || model.embed_sparse(&x))?;
+    let suggestions = lab::timed("Three suggestions each", || {
+        if reuse {
+            model.top_classes_embeddings(&vectors, 3)
+        } else {
+            model.top_classes_sparse(&x, 3)
+        }
+    })?;
     assert_eq!(vectors.shape(), (batch, 32));
     assert_eq!(suggestions[7][0].class, choices[0].class);
     println!("Embedding shape: {:?}", vectors.shape());
@@ -211,14 +218,105 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
 
     // Each of the five positions has its own vocabulary. Visitor 8 activates columns 10, 29, 53, 67 and 91. **Column 0** is the first count. A negative value means the count is below the training mean.
+
+    // ## 🧭 8 · Does length matter?
     //
-    // **Try next:** Run the printed command from the checkout to compare dense and sparse CPU inference with [fresh process timings and peak RAM](../docs/sparse-inputs.md#choose-a-batch). For a stronger two-section rule and a breakdown by switches and repeats, run `cargo playbook --only msnbc`.
+    // ![One punched card supplies both a similarity search and a prediction](../docs/assets/embedding-reuse.webp)
+    //
+    // **Cosine similarity ↑** compares directions. Among the first ten visitors, find the nearest other visitor. Now shrink or stretch a **copy** of each vector to length one. Does the model still give its original favorite the same probability?
+
+    let ten = vectors.select_rows(&(0..10).collect::<Vec<_>>(), 10 * 32 * 4)?;
+    let mut unit = ten.clone();
+    unit.normalize_rows();
+    let changed = model.top_classes_embeddings(&unit, names.len())?;
+
+    // Ask for two neighbors because one can be the visitor themselves. Keep the best **other** match. Compare that same pair again with both vectors at unit length.
+
+    let mut pairs = Vec::new();
+    for (i, row) in ten.rows().enumerate() {
+        let closest = tabrivet::ranking::neighbors(row, ten.rows(), 2)?;
+        let (other, cosine) = closest.into_iter().find(|&(j, _)| j as usize != i).unwrap();
+        let peer = unit.row(other as usize)?;
+        let unit_cosine = tabrivet::ranking::neighbors(unit.row(i)?, [peer], 1)?[0].1;
+        let first = &suggestions[i][0];
+        let same = changed[i].iter().find(|s| s.class == first.class).unwrap();
+        pairs.push((other + 1, cosine, unit_cosine, same.probability));
+    }
+
+    // Try `reader = 2` or any number from 1 to 10. Both bars track **the same section**. The unit-length copy is a demonstration; always send the original embedding to the trained model.
+
+    let reader = 8usize;
+    assert!((1..=10).contains(&reader));
+    let (near, before, after, p) = pairs[reader - 1];
+    let pick = suggestions[reader - 1][0];
+    println!("Neighbor {near} · cosine {before:.5} → {after:.5}");
+    println!(
+        "Unit-length favorite: {}",
+        names[changed[reader - 1][0].class]
+    );
+    lab::bars(
+        &run.join("length.svg"),
+        &format!(
+            "Visitor {reader} · probability of {} (%)",
+            names[pick.class]
+        ),
+        &[
+            ("Original", 100. * pick.probability),
+            ("Unit length", 100. * p),
+        ],
+        2,
+    )?;
+
+    // **Export for later.** Keep the original vectors, model identity, neighbors and both sets of scores in `vectors.csv`. Compare your results with the [interactive example](../docs/embedding-reuse.md#keep-the-original-vector).
+
+    {
+        let mut csv = csv::Writer::from_path(run.join("vectors.csv"))?;
+        let header = [
+            "visitor",
+            "neighbor",
+            "cosine",
+            "unit_cosine",
+            "favorite",
+            "probability",
+            "unit_probability",
+            "unit_favorite",
+            "unit_best_probability",
+            "model_content_sha256",
+        ];
+        csv.write_record(
+            header
+                .map(String::from)
+                .into_iter()
+                .chain((0..ten.width()).map(|i| format!("embedding_{i}"))),
+        )?;
+        for (i, row) in ten.rows().enumerate() {
+            let (near, before, after, p) = pairs[i];
+            let first = suggestions[i][0];
+            csv.serialize((
+                i + 1,
+                near,
+                before,
+                after,
+                first.class,
+                first.probability,
+                p,
+                changed[i][0].class,
+                changed[i][0].probability,
+                model.content_sha256(),
+                row,
+            ))?;
+        }
+        csv.flush()?;
+    }
+
+    // **Try next:** Run the commands below from the checkout to measure [batch size](../docs/sparse-inputs.md#choose-a-batch) and [embedding reuse](../docs/embedding-reuse.md#time-both-outputs) in fresh processes. For a stronger two-section rule and a breakdown by switches and repeats, run `cargo playbook --only msnbc`.
 
     {
         let checkpoint = run.join("next/best.safetensors").canonicalize()?;
         let root = std::path::Path::new("..").canonicalize()?;
         let file = checkpoint.strip_prefix(&root).unwrap_or(&checkpoint);
         println!("cargo xtask sparse-inputs \"{}\"", file.display());
+        println!("cargo xtask embedding-reuse \"{}\"", file.display());
     }
     Ok(())
 }

@@ -20,7 +20,7 @@ and [next-section prediction](clicks.md).
 | Tuning | [Paired seeds and feature sets](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats and within-query comparisons | Add per-row explanations with stability checks. |
 | Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, CPU threads and [checkpoint replay](scale.md) | Add Parquet projection, direct sparse training and shard-aware resume. Verify CUDA on hardware. |
-| Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), checksummed bundles, unlabeled input comparisons and an inference-only build | Publish a compatibility policy, monitor changes over time and measure service-level tail latency. |
+| Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), checksummed bundles, unlabeled input comparisons and an inference-only build | Publish a compatibility policy, monitor changes over time and measure service-level tail latency. |
 
 For a first contribution, start with **sample weights** or **validation
 splits**. Both affect many tasks. Specify how weighted means and missing

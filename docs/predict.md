@@ -257,7 +257,8 @@ probabilities computed over all classes. Both methods also work on
 Keep the row IDs and `model.content_sha256()` with cached vectors.
 The library checks the width, but two unrelated models can have the same
 width. **Do not normalize these vectors before scoring.** Cosine uses
-the direction; the output layer uses the length too.
+the direction; the output layer uses the length too. [Try both on
+one visitor](embedding-reuse.md#keep-the-original-vector).
 
 Each batch must have 1–65,536 rows. Its float32 vectors and logits
 together must fit in 64 MiB. The native CPU build respects `with_threads`.

@@ -25,6 +25,7 @@ indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product 
 requests	Time a recommendation request in Rust · TabRivet	Set a deadline for batches of 1, 4 or 16 shoppers. Compare on-time rates, p50, p99, throughput and peak RAM for a reusable session and one or four threads.
 clicks	Predict the next news section in Rust · TabRivet	Use five recorded requests to predict the sixth. Explore MSNBC click sequences, compare three rules and see how often a network anticipates a switch.
 sparse-inputs	Sparse CPU inference in Rust · TabRivet	Follow five requests into nine stored values. Compare dense and sparse inputs for prediction and embeddings with measured times and peak RAM at three batch sizes.
+embedding-reuse	Reuse learned embeddings in Rust · TabRivet	Compare cosine similarity and class probabilities as a vector changes length. Measure time and peak RAM when prediction reuses the learned features.
 msweb	Recover a hidden web visit in Rust · TabRivet	Explore support, confidence and lift on Microsoft Web visits. Rank unseen areas with RankNet, compare five rules and measure latency and peak RAM.
 peer-votes	Peer votes for recommendations in Rust · TabRivet	Share one vote among related items in a sparse graph. Compare RankNet hits on Microsoft Web and see where higher retail recall costs early matches.
 embeddings	Embeddings and feature importance · TabRivet	Export vectors and find similar rows. Compare ten paired shuffles on cars, purchases and web visits. See how score reuse affects wall time and RAM.

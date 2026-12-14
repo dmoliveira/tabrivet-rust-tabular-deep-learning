@@ -117,6 +117,12 @@ compresso per righe (CSR). Con batch da 8.192 e un solo thread, la mediana
 dei picchi di utilizzo della RAM ↓ dell’intero processo è scesa da 10,33
 a 7,24 MiB. Le previsioni sono rimaste identiche.
 
+Esegui `cargo xtask embedding-reuse --archive` e [riutilizza gli embedding originali non normalizzati](embedding-reuse.md#keep-the-original-vector)
+anziché attraversare due volte gli strati nascosti. Per gli stessi 37.053
+visitatori, con le impostazioni CSR di prima, la mediana del tempo totale ↓
+per calcolare embedding e previsioni è scesa da 21,91 a 14,40 ms.
+Le previsioni sono rimaste identiche.
+
 Esegui `cargo notebooks links` e [confronta i grafi della lezione 15](graph-sweep.md).
 Con 128 prodotti e un voto per cliente, 50 collegamenti per prodotto danno il
 miglior recall@50 ↑ in validazione (70,84%). Con 5 collegamenti gli acquisti

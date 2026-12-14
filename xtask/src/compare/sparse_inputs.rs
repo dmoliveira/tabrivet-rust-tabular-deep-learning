@@ -1,4 +1,6 @@
 //! Frozen lesson 10 validation pass, with one encoded matrix per batch.
+pub(crate) mod reuse;
+
 use super::{
     digest, read_json,
     report::median,
@@ -35,7 +37,7 @@ const PAIRS: [(usize, usize); 3] = [(0, 1), (1, 2), (0, 2)];
 
 #[derive(Serialize, Deserialize, PartialEq)]
 pub(super) struct Report {
-    model_content_sha256: String,
+    pub model_content_sha256: String,
     validation_sha256: String,
     visitors: usize,
     inputs: usize,
@@ -94,6 +96,34 @@ struct Sample {
     timing: Timing,
 }
 
+impl Sample {
+    fn check(&self, batch: usize, i: usize, offset_bytes: usize) -> Result<[f64; 4]> {
+        let t = &self.timing;
+        let stages = [
+            t.transform_seconds,
+            t.predict_seconds,
+            t.embed_seconds,
+            t.check_seconds,
+        ];
+        // CSR uses one (u32, f32) per entry plus native row offsets.
+        let bytes = if i == 0 {
+            batch * 103 * 4
+        } else {
+            batch * 9 * 8 + (batch + 1) * offset_bytes
+        };
+        ensure!(
+            t.threads == THREADS[i]
+                && t.max_input_bytes == bytes
+                && stages.iter().all(|&s| s > 0.)
+                && stages.iter().sum::<f64>() <= t.total_seconds
+                && t.total_seconds <= self.trial.wall_seconds(),
+            "invalid {} timing, threads or input bytes at batch {batch}",
+            MODES[i]
+        );
+        Ok(stages)
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Case {
     batch: usize,
@@ -108,14 +138,28 @@ struct Study {
     cases: [Case; 3],
 }
 
-fn measure(bin: &Path, model: &Path, batch: usize, reference: &mut Option<Report>) -> Result<Case> {
-    let mut trials = Vec::new();
-    for (round, mode) in trials::schedule(&MODES) {
-        let mut worker = Command::new(bin);
+struct Worker<'a> {
+    bin: &'a Path,
+    model: &'a Path,
+    reference: Option<Report>,
+}
+
+impl Worker<'_> {
+    fn sample(
+        &mut self,
+        batch: usize,
+        mode: &str,
+        round: usize,
+        pass: Option<&str>,
+    ) -> Result<Sample> {
+        let mut worker = Command::new(self.bin);
         worker
-            .arg(model)
+            .arg(self.model)
             .args(["--mode", mode, "--batch"])
             .arg(batch.to_string());
+        if let Some(pass) = pass {
+            worker.args(["--pass", pass]);
+        }
         let mut job = timed(&worker, None, 0)?;
         let mut result = job["result"].take();
         let report: Report = serde_json::from_value(result["report"].take())?;
@@ -123,18 +167,47 @@ fn measure(bin: &Path, model: &Path, batch: usize, reference: &mut Option<Report
         ensure!(
             result["mode"] == mode
                 && result["batch"] == batch
-                && reference.as_ref().is_none_or(|r| *r == report),
-            "different sparse-input results: batch {batch}, {mode}, round {round}"
+                && result["pass"].as_str() == pass
+                && self.reference.as_ref().is_none_or(|r| *r == report),
+            "different validation results: batch {batch}, {mode}, {pass:?}, round {round}"
         );
-        reference.get_or_insert(report);
-        if round > 0 {
-            trials.push(Sample {
-                trial: Trial::new(round, mode, &job)?,
-                timing: serde_json::from_value(result)?,
-            });
-        }
+        self.reference.get_or_insert(report);
+        Ok(Sample {
+            trial: Trial::new(round, pass.unwrap_or(mode), &job)?,
+            timing: serde_json::from_value(result)?,
+        })
     }
-    Ok(Case { batch, trials })
+
+    fn measure(&mut self, batch: usize) -> Result<Case> {
+        let mut trials = Vec::new();
+        for (round, mode) in trials::schedule(&MODES) {
+            let sample = self.sample(batch, mode, round, None)?;
+            if round > 0 {
+                trials.push(sample);
+            }
+        }
+        Ok(Case { batch, trials })
+    }
+}
+
+fn study<T>(
+    model: &Path,
+    measure: impl FnOnce(&mut Worker<'_>) -> Result<T>,
+) -> Result<(String, Report, T)> {
+    let bin = crate::artifact("sparse_inputs", &["--release", "--no-default-features"])?;
+    let hash = digest(&bin)?;
+    let mut worker = Worker {
+        bin: &bin,
+        model,
+        reference: None,
+    };
+    let cases = measure(&mut worker)?;
+    ensure!(digest(&bin)? == hash, "sparse-input worker changed");
+    Ok((
+        hash,
+        worker.reference.context("no validation results")?,
+        cases,
+    ))
 }
 
 /// Per-mode medians in dense/1, CSR/1, CSR/4 order. Peak is process MiB.
@@ -198,35 +271,13 @@ pub(super) fn comparisons(dir: &Path, archive: bool) -> Result<(Report, Vec<Comp
             (wall_ms[i], peak[i]) =
                 trials::measurements(&times, mode).context("missing timings")?;
             let samples = case.trials.iter().filter(|s| s.trial.mode() == mode);
-            for (j, Sample { trial, timing: t }) in samples.enumerate() {
-                let stages = [
-                    t.transform_seconds,
-                    t.predict_seconds,
-                    t.embed_seconds,
-                    t.check_seconds,
-                ];
-                ensure!(
-                    t.threads == THREADS[i]
-                        && stages.iter().all(|&s| s > 0.)
-                        && stages.iter().sum::<f64>() <= t.total_seconds
-                        && t.total_seconds <= trial.wall_seconds(),
-                    "invalid {mode} timing or threads at batch {batch}"
-                );
-                // CSR uses one (u32, f32) per entry plus native row offsets.
-                let bytes = if i == 0 {
-                    batch * 103 * 4
-                } else {
-                    batch * 9 * 8 + (batch + 1) * offset_bytes
-                };
-                ensure!(
-                    t.max_input_bytes == bytes,
-                    "invalid {mode} input bytes at batch {batch}"
-                );
-                max_input_bytes[i] = t.max_input_bytes;
+            for (j, sample) in samples.enumerate() {
+                let stages = sample.check(batch, i, offset_bytes)?;
+                max_input_bytes[i] = sample.timing.max_input_bytes;
                 for (stage, seconds) in stages.into_iter().enumerate() {
                     values[i][stage][j] = 1e3 * seconds;
                 }
-                values[i][4][j] = 1e3 * (trial.wall_seconds() - t.check_seconds);
+                values[i][4][j] = 1e3 * (sample.trial.wall_seconds() - sample.timing.check_seconds);
             }
         }
         // Schedule validation guarantees six matching rounds in each mode.
@@ -258,18 +309,13 @@ pub(super) fn comparisons(dir: &Path, archive: bool) -> Result<(Report, Vec<Comp
 
 pub fn run(args: Args) -> Result<()> {
     let dir = if let Some(model) = args.model {
-        let worker = crate::artifact("sparse_inputs", &["--release", "--no-default-features"])?;
-        let worker_sha256 = digest(&worker)?;
-        let mut reference = None;
-        let mut case = |batch| measure(&worker, &model, batch, &mut reference);
-        let cases = [case(BATCHES[0])?, case(BATCHES[1])?, case(BATCHES[2])?];
-        ensure!(
-            digest(&worker)? == worker_sha256,
-            "sparse-input worker changed"
-        );
+        let (worker_sha256, report, cases) = study(&model, |w| {
+            let [a, b, c] = BATCHES;
+            Ok([w.measure(a)?, w.measure(b)?, w.measure(c)?])
+        })?;
         let study = Study {
             worker_sha256,
-            report: reference.context("no validation results")?,
+            report,
             cases,
         };
         let dir = crate::output_dir("sparse-inputs.")?;

@@ -116,6 +116,12 @@ matriks jarang yang dikompresi per baris (CSR). Dengan ukuran batch
 median penggunaan RAM puncak ↓ untuk keseluruhan proses turun dari
 10,33 menjadi 7,24 MiB. Prediksi tetap sama.
 
+Jalankan `cargo xtask embedding-reuse --archive` dan [gunakan kembali embedding asli yang belum dinormalisasi](embedding-reuse.md#keep-the-original-vector)
+agar data cukup melewati lapisan tersembunyi sekali. Untuk 37.053
+pengunjung yang sama dengan pengaturan CSR di atas, median waktu total ↓
+untuk menghasilkan embedding dan prediksi turun dari 21,91 menjadi
+14,40 ms. Prediksi tetap sama.
+
 Jalankan `cargo notebooks links` dan [ubah jumlah tautan per produk di pelajaran 15](graph-sweep.md).
 Dengan 128 produk dan satu suara per pembeli, recall@50 ↑ tertinggi pada data validasi
 dicapai dengan 50 tautan (70,84%). Sebelum pemeringkatan ulang, NDCG@10 ↑ tertinggi

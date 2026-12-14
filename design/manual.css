@@ -515,11 +515,39 @@ body, .menu-title, .sidebar, .content {
   padding: 10px 14px; border: 1px solid var(--tr-accent); border-radius: 8px; cursor: pointer;
 }
 .tr-response:is([data-diversity],[data-sparse-row]) button:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
-.tr-response:is([data-sparse-row],[data-sparse-batches]) .tr-controls {
+.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times]) .tr-controls {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: end;
 }
-.tr-response:is([data-sparse-row],[data-sparse-batches]) label { grid-column: auto; }
-.tr-response:is([data-sparse-row],[data-sparse-batches]) .tr-plot { margin-bottom: 0; }
+.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times]) label { grid-column: auto; }
+.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times]) .tr-plot { margin-bottom: 0; }
+.tr-vector {
+  display: grid; grid-template-columns: repeat(32, 1fr); height: 138px; margin-block: 12px;
+  background: linear-gradient(transparent calc(50% - .5px), var(--tr-muted) calc(50% - .5px) calc(50% + .5px), transparent 0);
+}
+.tr-vector span { position: relative; }
+.tr-vector .tr-selected {
+  background: color-mix(in srgb, var(--tr-accent) 12%, transparent);
+  outline: 1px dashed var(--tr-muted); border-radius: 3px;
+}
+.tr-vector span::after {
+  content: ""; position: absolute; left: 12%; width: 76%; bottom: 50%; height: calc(46% * var(--amount));
+  background: var(--tr-accent); border-radius: 2px 2px 0 0;
+}
+.tr-vector .tr-negative::after { top: 50%; background: var(--tr-copper); border-radius: 0 0 2px 2px; }
+.tr-response label.tr-coordinate {
+  display: flex; align-items: center; gap: 4px 14px; justify-content: space-between; flex-wrap: wrap;
+}
+.tr-coordinate input { flex: 1 1 160px; min-width: 0; margin: 0; height: 40px; accent-color: var(--tr-accent); }
+.tr-coordinate input:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
+.tr-coordinate output { color: var(--fg); font: 600 14px ui-monospace, monospace; min-width: 14ch; text-align: right; }
+@container (max-width: 470px) {
+  .tr-coordinate input { order: 1; flex-basis: 100%; }
+  .tr-vector { height: 106px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-vector span::after { transition: height .32s ease-out; }
+  .tr-response:is([data-learned-vector],[data-embedding-times]) .tr-track span { transition: width .32s ease-out; }
+}
 .tr-response[data-sparse-row] button { min-height: 44px; }
 .tr-response[data-sparse-row] .tr-plot > strong { font-size: 19px; }
 .tr-encoding { display: grid; gap: 6px; margin-bottom: 16px; }

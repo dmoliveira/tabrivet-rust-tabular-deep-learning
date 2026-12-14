@@ -5,8 +5,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::json;
 use std::{fmt::Write, path::Path};
 
-pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let (report, cases) = comparisons(dir, true)?;
+pub(super) fn section_names() -> Result<Vec<String>> {
     let mut names = Vec::new();
     for entry in csv::Reader::from_path("examples/msnbc/sections.csv")?.deserialize() {
         let (id, name): (usize, String) = entry?;
@@ -14,6 +13,12 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         names.push(name);
     }
     ensure!(names.len() == 17);
+    Ok(names)
+}
+
+pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let (report, cases) = comparisons(dir, true)?;
+    let names = section_names()?;
     // Vocabulary IDs start at 2 and follow lexical order ("10" before "2").
     let mut levels = (0..17).map(|i| i.to_string()).collect::<Vec<_>>();
     levels.sort();

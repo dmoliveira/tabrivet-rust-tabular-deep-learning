@@ -112,6 +112,12 @@ esparso comprimido por linha (CSR). Com lotes de 8.192 e uma única thread,
 a mediana dos picos de uso de RAM ↓ do processo inteiro caiu de 10,33
 para 7,24 MiB. As previsões foram idênticas.
 
+Execute `cargo xtask embedding-reuse --archive` e [reutilize os embeddings originais sem normalização](embedding-reuse.md#keep-the-original-vector)
+em vez de passar os dados duas vezes pelas camadas ocultas. Para os mesmos
+37.053 visitantes, com a configuração CSR anterior, a mediana do tempo
+total ↓ para gerar os embeddings e as previsões caiu de 21,91 para
+14,40 ms. As previsões foram idênticas.
+
 Execute `cargo notebooks links` e [compare os grafos da lição 15](graph-sweep.md).
 Com 128 produtos e um voto por cliente, 50 links por produto deram o melhor
 recall@50 ↑ na validação (70,84%). Com 5 links, as compras apareceram mais cedo

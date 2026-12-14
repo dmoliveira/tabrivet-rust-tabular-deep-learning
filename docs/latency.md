@@ -7,6 +7,7 @@ predictions, check **rows per second ↑**. For a memory budget, check
 For recommendation searches, [set a deadline and count late calls](requests.md#try-a-deadline).
 For a wide classifier, [compare dense and sparse inputs](sparse-inputs.md#choose-a-batch)
 on the same rows with one or four scoring threads.
+When you also need embeddings, [time both outputs together](embedding-reuse.md#time-both-outputs).
 
 ## Native Rust and XGBoost
 

@@ -120,6 +120,12 @@ von 8.192 und einem Thread sank der Spitzenverbrauch an RAM ↓
 für den gesamten Prozess im Median von
 10,33 auf 7,24 MiB. Die Vorhersagen blieben gleich.
 
+Starte `cargo xtask embedding-reuse --archive` und [verwende die ursprünglichen, nicht normalisierten Embeddings erneut](embedding-reuse.md#keep-the-original-vector),
+statt die verborgenen Schichten zweimal zu durchlaufen. Für dieselben
+37.053 Besucher sank mit den CSR-Einstellungen von oben die Gesamtzeit ↓
+für Embedding und Vorhersage im Median von 21,91 auf 14,40 ms.
+Die Vorhersagen blieben gleich.
+
 Starte `cargo notebooks links` und [vergleiche die Graphen aus Lektion 15](graph-sweep.md).
 Bei 128 Produkten und einer Stimme pro Käufer ergaben 50 Verbindungen pro Produkt
 den höchsten Recall@50 ↑ auf den Validierungsdaten (70,84 %). Vor der Neusortierung

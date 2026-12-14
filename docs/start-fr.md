@@ -124,6 +124,12 @@ compressé par ligne (CSR). Avec des lots de 8 192 et un seul thread,
 la médiane des pics de RAM ↓ pour l’ensemble du processus est passée
 de 10,33 à 7,24 MiB. Les prédictions sont restées identiques.
 
+Lancez `cargo xtask embedding-reuse --archive` et [réutilisez les plongements d’origine non normalisés](embedding-reuse.md#keep-the-original-vector)
+au lieu de traverser deux fois les couches cachées. Pour les mêmes
+37 053 visiteurs, avec les réglages CSR ci-dessus, la médiane du temps
+total ↓ de calcul des plongements et des prédictions est passée de
+21,91 à 14,40 ms. Les prédictions sont restées identiques.
+
 Lancez `cargo notebooks links` et [comparez les graphes de la leçon 15](graph-sweep.md).
 Avec 128 produits et une voix par client, 50 liens par produit donnent le meilleur
 rappel en validation (recall@50 ↑ : 70,84 %). Avec 5 liens, les achats remontent

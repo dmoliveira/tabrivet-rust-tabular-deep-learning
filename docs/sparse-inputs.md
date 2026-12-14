@@ -71,7 +71,9 @@ assert_eq!(vectors.shape(), (1, 32));
 `choices[0]` ranks frontpage just ahead of sports. Sports came next:
 a miss with one slot and a hit with three. Use `predict_sparse` for
 all probabilities. The [32 learned features](embeddings.md) are dense.
-The two calls reuse the inputs but each runs the network.
+The two calls reuse the inputs but each runs the network. To get both
+outputs faster, [extract the vectors first](embedding-reuse.md) and
+call `model.top_classes_embeddings(&vectors, 3)?`.
 
 ## Choose a batch
 

@@ -10,6 +10,7 @@ mod candidates;
 mod clicks;
 mod confidence;
 mod diversity;
+mod embedding_reuse;
 mod hybrid;
 mod index;
 mod lessons;
@@ -399,6 +400,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
     figures.extend(sparse_inputs::figures(data, write)?);
+    figures.extend(embedding_reuse::figures(data, write)?);
     figures.extend(confidence::figures(data, write)?);
     figures.extend(shuffles::figures(data, write)?);
     figures.extend(web::figures(data, write)?);

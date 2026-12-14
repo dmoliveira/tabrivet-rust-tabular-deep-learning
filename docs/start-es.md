@@ -114,6 +114,12 @@ disperso comprimido por filas (CSR). Con lotes de 8192 y un solo hilo,
 la mediana del consumo máximo de RAM ↓ de todo el proceso bajó de 10,33
 a 7,24 MiB. Las predicciones no cambiaron.
 
+Ejecuta `cargo xtask embedding-reuse --archive` y [reutiliza los embeddings originales sin normalizar](embedding-reuse.md#keep-the-original-vector)
+en vez de pasar dos veces por las capas ocultas. Para los mismos 37 053
+visitantes y con la configuración CSR anterior, la mediana del tiempo total ↓
+para generar los embeddings y las predicciones bajó de 21,91 a 14,40 ms.
+Las predicciones no cambiaron.
+
 Ejecuta `cargo notebooks links` y [compara los grafos de la lección 15](graph-sweep.md).
 Con 128 productos y un voto por cliente, 50 enlaces por producto dieron el mejor
 recall@50 ↑ en validación (70,84 %). Con 5 enlaces, las compras aparecieron antes

@@ -83,6 +83,9 @@
 `cargo xtask sparse-inputs --archive`를 실행하고 MSNBC 검증 데이터의 동일한 방문자들을 대상으로 [CPU에서 밀집 입력과 압축 희소 행(CSR) 입력을 비교해 보세요](sparse-inputs.md#follow-one-visitor).
 배치 크기 8,192에 스레드 하나를 사용했을 때 프로세스 전체의 최대 RAM 사용량 중앙값 ↓이 10.33 MiB에서 7.24 MiB로 줄었습니다. 예측 결과는 같았습니다.
 
+`cargo xtask embedding-reuse --archive`를 실행하고 은닉층 연산을 두 번 하는 대신 [정규화 전의 원본 임베딩을 재사용해 보세요](embedding-reuse.md#keep-the-original-vector).
+앞서 사용한 CSR 설정으로 같은 방문자 37,053명을 처리했을 때 임베딩 생성과 예측에 걸린 총시간의 중앙값 ↓이 21.91 ms에서 14.40 ms로 줄었습니다. 예측 결과는 같았습니다.
+
 `cargo notebooks links`를 실행하고 [15과에서 상품당 링크 수를 바꿔 보세요](graph-sweep.md).
 상품 128개에 대해 구매자마다 한 표씩 주면 검증 데이터의 recall@50 ↑는 링크가 50개일 때 가장 높았습니다(70.84%).
 재정렬 전 NDCG@10 ↑는 5개일 때 가장 높았습니다(0.3180). 두 지표 모두 높을수록 좋습니다.

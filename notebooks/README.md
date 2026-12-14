@@ -81,7 +81,10 @@ fit a 17-section network and compare it with the last-section rule.
 In step 6, try `batch = 8192` and check `inputs.svg`. Step 7 uses
 [nine stored values per visitor](../docs/sparse-inputs.md) to make
 suggestions and extract 32 learned features. Change `visitor` to `2`
-and inspect `channels.csv`.
+and inspect `channels.csv`. Toggle `reuse` to score the vectors or run
+the hidden layers twice. In step 8, set `reader = 6` to [compare vector
+lengths](../docs/embedding-reuse.md#keep-the-original-vector). Open `vectors.csv`
+for the first ten learned vectors and their neighbors.
 Run `cargo playbook --only msnbc` for two more rules and results split
 by whether the visitor changed sections.
 

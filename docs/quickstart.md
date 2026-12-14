@@ -153,6 +153,11 @@ requests into nine values](sparse-inputs.md#follow-one-visitor). With
 compressed sparse rows (CSR) cut median process peak RAM ↓ from **10.33
 to 7.24 MiB**. Predictions for all 37,053 MSNBC validation visitors matched.
 
+Try `cargo xtask embedding-reuse --archive`. With the same CSR settings,
+[reusing the original vectors](embedding-reuse.md#keep-the-original-vector)
+cut median embedding plus prediction time ↓ from **21.91 to 14.40 ms**.
+All predictions matched.
+
 Run `cargo notebooks links` and [change the link limit in lesson 15](graph-sweep.md).
 With 128 products and one vote per buyer, 50 links gave the best validation
 recall@50 ↑ (70.84%), but five gave the best raw NDCG@10 ↑ (0.3180).

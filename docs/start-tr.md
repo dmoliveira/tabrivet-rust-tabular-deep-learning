@@ -113,6 +113,12 @@ yoğun ve satır bazında sıkıştırılmış seyrek (CSR). Yığın boyutu 8.1
 tek iş parçacığıyla tüm sürecin en yüksek RAM kullanımının medyanı ↓
 10,33 MiB’den 7,24 MiB’ye düştü. Tahminler değişmedi.
 
+`cargo xtask embedding-reuse --archive` komutunu çalıştır ve verileri gizli
+katmanlardan iki kez geçirmek yerine [özgün gömme vektörlerini normalleştirmeden yeniden kullan](embedding-reuse.md#keep-the-original-vector).
+Yukarıdaki CSR ayarlarıyla aynı 37.053 ziyaretçi için gömme vektörlerini
+oluşturma ve tahmin yapma süreleri toplamının medyanı ↓ 21,91 ms’den
+14,40 ms’ye düştü. Tahminler değişmedi.
+
 `cargo notebooks links` komutunu çalıştır ve [15. derste ürün başına bağlantı sayısını değiştir](graph-sweep.md).
 128 ürün için her alıcıya bir oy verildiğinde doğrulama verisinde en yüksek recall@50 ↑
 50 bağlantıyla (%70,84), yeniden sıralamadan önce en yüksek NDCG@10 ↑ ise

@@ -1662,6 +1662,92 @@
     draw();
     root.hidden = false;
   }
+  function learnedVector(root, { names, readers }) {
+    const { choose, plot } = panel(root, draw);
+    const visitor = choose("Validation visitor", readers.map(r => [r.visitor, `Visitor ${r.visitor}`]));
+    const form = choose("Send to the output layer", [["raw", "Original vector"], ["unit", "Unit-length copy"]]);
+    visitor.value = "8";
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), length = element("span");
+    head.append(title, length);
+    const chart = element("div", undefined, "tr-vector");
+    chart.setAttribute("aria-hidden", "true");
+    const columns = Array.from({ length: 32 }, () => {
+      const column = element("span");
+      chart.append(column);
+      return column;
+    });
+    const ruler = element("label", "Inspect a coordinate", "tr-coordinate");
+    const slider = element("input"), value = element("output");
+    Object.assign(slider, { type: "range", min: "0", max: "31", step: "1", value: "0" });
+    ruler.append(slider, value);
+    const neighbor = element("p", "", "tr-meaning");
+    const label = element("strong", "", "tr-size");
+    plot.append(head, chart, ruler, neighbor, label);
+    const probability = bar(plot, "network", "Probability");
+    const winner = element("p");
+    plot.append(winner);
+    let vector;
+    function inspect() {
+      const j = slider.valueAsNumber;
+      columns.forEach((c, i) => c.classList.toggle("tr-selected", i === j));
+      value.value = `#${j} · ${number(vector[j], 4)}`;
+      slider.setAttribute("aria-valuetext", `Coordinate ${j}: ${number(vector[j], 4)}`);
+    }
+    slider.addEventListener("input", inspect);
+    function draw() {
+      const row = readers[visitor.selectedIndex], unit = form.value === "unit";
+      const norm = Math.sqrt(row.vector.reduce((s, x) => s + x * x, 0));
+      vector = unit ? row.vector.map(x => Math.fround(x / norm)) : row.vector;
+      // Hold the scale fixed across both views of a visitor. Zero is the center line.
+      const limit = Math.max(...row.vector.map(Math.abs)) / Math.min(1, norm);
+      columns.forEach((c, i) => {
+        c.style.setProperty("--amount", Math.abs(vector[i]) / limit);
+        c.classList.toggle("tr-negative", vector[i] < 0);
+        c.title = `#${i}: ${number(vector[i], 4)}`;
+      });
+      title.textContent = "32 learned features";
+      length.textContent = `Vector length ${number(unit ? 1 : norm, 3)}`;
+      inspect();
+      const cosine = unit ? row.unit_cosine : row.cosine;
+      neighbor.textContent = `Cosine with visitor ${row.neighbor}: ${number(cosine, 5)}. This is the closest other visitor to the original vector among the first ten.`;
+      label.textContent = `Chance of ${names[row.favorite]} · original first choice`;
+      const p = unit ? row.unit_probability : row.probability;
+      probability(p, `${number(100 * p, 2)}%`);
+      const best = unit ? row.unit_favorite : row.favorite;
+      winner.textContent = best === row.favorite ? `${names[best]} ranks first.` :
+        `The first choice changed to ${names[best]} (${number(100 * row.unit_best_probability, 2)}%).`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function embeddingTimes(root, cases) {
+    const { choose, plot } = panel(root, draw);
+    const input = choose("Input and CPU threads", [["dense", "Dense · 1 thread"], ["csr", "CSR · 1 thread"], ["parallel", "CSR · 4 threads"]]);
+    input.value = "csr";
+    const round = choose("Measurement", [[0, "All six · medians"],
+      ...cases[0].by_round_ms.map((_, i) => [i + 1, `Round ${i + 1}`])]);
+    const head = element("div", undefined, "tr-plot-heading");
+    const scope = element("span");
+    head.append(element("strong", "Embed + predict (ms) ↓"), scope);
+    plot.append(head);
+    const update = [bar(plot, "dense", "Separate"), bar(plot, "network", "Reuse")];
+    const note = element("p");
+    plot.append(note);
+    function draw() {
+      const c = cases.find(c => c.mode === input.value);
+      const i = round.selectedIndex;
+      const pair = i ? c.by_round_ms[i - 1] : c.combined_ms;
+      const max = Math.max(...c.by_round_ms.flat());
+      update.forEach((updateBar, j) => updateBar(pair[j] / max, number(pair[j], 2)));
+      scope.textContent = `Reuse faster in ${c.faster} of 6 rounds`;
+      note.textContent = i ?
+        `Round ${i}: reuse saved ${number(pair[0] - pair[1], 2)} ms. ${i % 2 ? "Separate" : "Reuse"} ran first.` :
+        `Median saving across the six pairs: ${number(-c.paired_ms, 2)} ms. The bars show medians for each method.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     if (root.hasAttribute("data-slopes")) return slopes(root);
@@ -1670,6 +1756,8 @@
     if (!source) return;
     if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-batches")) return sparseBatches(root, JSON.parse(source));
+    if (root.hasAttribute("data-learned-vector")) return learnedVector(root, JSON.parse(source));
+    if (root.hasAttribute("data-embedding-times")) return embeddingTimes(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));

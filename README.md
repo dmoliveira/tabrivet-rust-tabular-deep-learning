@@ -293,6 +293,11 @@ peak RAM from **10.33 to 7.24 MiB**. Predictions and embeddings matched
 for all 37,053 validation visitors. Run `cargo xtask sparse-inputs --archive`
 for all three batch sizes and the four-thread comparison.
 
+Need both outputs? [Use the same embedding for prediction and search](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/embedding-reuse.html).
+With sparse inputs on one CPU thread, median time to produce both the
+vectors and predictions fell from **21.91 to 14.40 ms**. Peak RAM was
+**8.07 vs 8.03 MiB**. Inspect all six pairs with `cargo xtask embedding-reuse --archive`.
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

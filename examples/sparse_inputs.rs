@@ -1,4 +1,4 @@
-//! One fresh, native lesson 10 validation pass for `cargo xtask sparse-inputs MODEL`.
+//! Fresh lesson 10 validation pass for `xtask sparse-inputs` and `xtask embedding-reuse`.
 #[cfg(feature = "torch")]
 fn main() -> anyhow::Result<()> {
     anyhow::bail!("sparse_inputs requires the native CPU build")
@@ -34,6 +34,13 @@ mod native {
         Parallel,
     }
 
+    #[derive(Clone, Copy, ValueEnum, Serialize)]
+    #[serde(rename_all = "lowercase")]
+    enum Pass {
+        Separate,
+        Reuse,
+    }
+
     #[derive(Parser)]
     struct Args {
         model: PathBuf,
@@ -41,6 +48,10 @@ mod native {
         mode: Mode,
         #[arg(long)]
         batch: usize,
+        /// Embed first for both arms of the reuse experiment. Without this
+        /// flag, preserve the prediction-first order of the sparse study.
+        #[arg(long, value_enum)]
+        pass: Option<Pass>,
     }
 
     // Hash exactly the bytes consumed by the CSV reader, including the header.
@@ -140,8 +151,40 @@ mod native {
         result
     }
 
+    #[derive(Default)]
+    struct Calls {
+        predict: Duration,
+        embed: Duration,
+    }
+
+    impl Calls {
+        fn run(
+            &mut self,
+            model: &Predictor,
+            pass: Option<Pass>,
+            predict: impl FnOnce() -> Result<Vec<Prediction>>,
+            embed: impl FnOnce() -> Result<Embeddings>,
+        ) -> Result<(Vec<Prediction>, Embeddings)> {
+            let Some(pass) = pass else {
+                let scores = measure(&mut self.predict, predict)?;
+                return Ok((scores, measure(&mut self.embed, embed)?));
+            };
+            let vectors = measure(&mut self.embed, embed)?;
+            let scores = measure(&mut self.predict, || match pass {
+                Pass::Separate => predict(),
+                Pass::Reuse => model.predict_embeddings(&vectors),
+            })?;
+            Ok((scores, vectors))
+        }
+    }
+
     pub fn run() -> Result<()> {
-        let Args { model, mode, batch } = Args::parse();
+        let Args {
+            model,
+            mode,
+            batch,
+            pass,
+        } = Args::parse();
         ensure!(matches!(batch, 256 | 8192 | VISITORS));
         let start = Instant::now();
         let threads = if matches!(mode, Mode::Parallel) { 4 } else { 1 };
@@ -163,7 +206,8 @@ mod native {
         ));
         let mut records = csv.deserialize::<[u8; 10]>();
         let mut checks = Checks::default();
-        let [mut transform, mut predict, mut embed, mut check] = [Duration::ZERO; 4];
+        let [mut transform, mut check] = [Duration::ZERO; 2];
+        let mut calls = Calls::default();
         for first in (0..VISITORS).step_by(batch) {
             let len = batch.min(VISITORS - first);
             let mut visitors = Vec::with_capacity(len);
@@ -187,8 +231,12 @@ mod native {
             match mode {
                 Mode::Dense => {
                     let x = measure(&mut transform, || model.transform_batch(&rows))?;
-                    let p = measure(&mut predict, || model.predict_transformed(&x))?;
-                    let z = measure(&mut embed, || model.embed_transformed(&x))?;
+                    let (p, z) = calls.run(
+                        &model,
+                        pass,
+                        || model.predict_transformed(&x),
+                        || model.embed_transformed(&x),
+                    )?;
                     measure(&mut check, || {
                         ensure!(x.shape() == (len, 103));
                         checks.max_input_bytes =
@@ -205,8 +253,12 @@ mod native {
                 }
                 Mode::Csr | Mode::Parallel => {
                     let x = measure(&mut transform, || model.transform_sparse(&rows, 64 << 20))?;
-                    let p = measure(&mut predict, || model.predict_sparse(&x))?;
-                    let z = measure(&mut embed, || model.embed_sparse(&x))?;
+                    let (p, z) = calls.run(
+                        &model,
+                        pass,
+                        || model.predict_sparse(&x),
+                        || model.embed_sparse(&x),
+                    )?;
                     measure(&mut check, || {
                         ensure!(x.shape() == (len, 103));
                         checks.max_input_bytes =
@@ -233,10 +285,10 @@ mod native {
         println!(
             "{}",
             json!({
-                "report": report, "mode": mode, "threads": threads, "batch": batch,
+                "report": report, "mode": mode, "threads": threads, "batch": batch, "pass": pass,
                 "max_input_bytes": checks.max_input_bytes,
-                "transform_seconds": transform.as_secs_f64(), "predict_seconds": predict.as_secs_f64(),
-                "embed_seconds": embed.as_secs_f64(), "check_seconds": check.as_secs_f64(),
+                "transform_seconds": transform.as_secs_f64(), "predict_seconds": calls.predict.as_secs_f64(),
+                "embed_seconds": calls.embed.as_secs_f64(), "check_seconds": check.as_secs_f64(),
                 "total_seconds": start.elapsed().as_secs_f64(),
                 "peak_rss_bytes": ProcessMemory::capture().peak_rss_bytes,
             })

@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="embedding-reuse.html">
+<img width="1200" height="400" src="assets/embedding-reuse.webp" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Embeddings</span><strong>Can one vector do two jobs? →</strong>Find a similar reader and predict a news section. Shorten the vector and see which result changes.</span>
+</a>
 <a class="tr-study" href="sparse-inputs.html">
 <img width="1200" height="400" src="assets/sparse-inputs.webp" alt="">
 <span><span class="tr-eyebrow">Matrix lab / MSNBC</span><strong>Why store 94 zeros? →</strong>Pack one visitor’s inputs into nine pairs. Check how much RAM that saves for a batch of 256, 8,192 or all 37,053 visitors.</span>

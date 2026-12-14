@@ -107,3 +107,12 @@ resized it to 1200 × 400 with Lanczos3, rounded the color channels to
 multiples of four and verified every decoded pixel of the lossless WebP.
 The illustration is conceptual. The animated grid in the chapter uses
 the fitted columns for the first ten validation visitors.
+
+## Embedding reuse
+
+Codex Image generated the [card punch](../docs/assets/embedding-reuse.webp)
+at 1920 × 640 through the Codex subscription (`--provider codex`).
+Rust resized the image with Lanczos3, rounded each color channel to a
+multiple of four and verified the decoded 1200 × 400 WebP pixel by pixel.
+The card illustrates reuse. The chapter’s animated coordinates are
+the actual float32 outputs of the lesson 10 network.

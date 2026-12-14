@@ -1024,6 +1024,67 @@ at one and **32,333** at three. The archive check binds the measured
 record to the original validation CSV, checkpoint content and both hit
 counts. New runs compare their own checkpoint across all settings.
 
+## Reuse the last hidden layer
+
+[Interactive vectors](../docs/embedding-reuse.md) · [Timing records](results/native-embedding-reuse.json) · [First ten visitors](results/embedding-vectors.csv) · [Worker](../examples/sparse_inputs.rs)
+
+```sh
+cargo xtask embedding-reuse --archive
+cargo notebooks clicks --output runs/my-vectors
+cargo xtask embedding-reuse runs/my-vectors/next/best.safetensors
+```
+
+The first command verifies the archive. The next two train and measure
+locally. This is a **separate measurement session** from [sparse CPU
+inputs](#sparse-cpu-inputs). The model content, validation CSV, all
+333,477 nonzeros, 629,901 probabilities and 1,185,696 embedding values
+match that study by SHA-256. The supervisor requires the same report
+from every worker, including the six discarded warm-ups, and saves
+one copy with the 36 measured trials.
+
+Both methods encode each batch once and **embed first**. `--pass separate`
+then predicts from the same encoded matrix. `--pass reuse` calls
+`predict_embeddings` with the unmodified float32 vectors. Both return
+and retain the embeddings and all 17 decoded probabilities until the
+checks finish. No neighbor search or normalization enters this workload.
+Each worker handles 37,053 visitors in four batches of 8,192 plus 4,285.
+
+Run six pairs per configuration, alternating which goes first after
+one warm-up per method. Every run uses a fresh release process with
+`--no-default-features`. **Both** sums the two calls per worker before
+taking the median. **Paired Δ** is the median of the six within-round
+changes (reuse − separate); negative means faster. Percentages compare
+the unrounded group medians. **Peak** is the median whole-process peak
+RSS at exit, with exact bytes per trial in `peak_at_exit_bytes`.
+
+Apple M5 Pro · macOS 26.4.1 · Rust 1.100.1 · separate → reuse:
+
+| Input | Both ms ↓ | Change | Paired Δ ms ↓ | Wall ms ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dense · 1 thread | 24.55 → 15.72 | −35.95% | −8.87 | 44.29 → 35.34 | 10.33 → 10.32 |
+| CSR · 1 thread | 21.91 → 14.40 | −34.27% | −7.52 | 36.53 → 28.80 | 8.07 → 8.03 |
+| CSR · 4 threads | 8.59 → 6.46 | −24.71% | −2.10 | 23.02 → 20.84 | 8.29 → 8.27 |
+
+An independent Rust check reproduced the model content hash, worker
+and input identities, all medians and all 18 paired differences.
+The winner was the same in every pair. These numbers apply when the
+caller already needs both outputs. For scores alone the direct route
+does not need to return the 1 MiB embedding matrix for each full batch.
+
+Separately, an independent Rust output-layer calculation checked the
+binary, multiclass, regression, quantile, Poisson and ranking tasks.
+Across signed, zero, repeated and reordered vectors, the native one-
+and four-thread routes matched 6,253 predictions and 9,381 ordered
+class–probability pairs, including 87 occurrences of an exact binary tie.
+
+For the **vector length exercise**, we independently decoded the network
+and recomputed the first ten validation embeddings from the CSV. All
+320 float32 bit patterns, nearest other visitor IDs, cosines, favorite
+classes and probabilities matched the notebook export. Compute lengths
+in float64, divide each coordinate by its row length and round the
+result to float32 for the unit-length copy. The interactive figure
+compares the same neighbor and the same original class in both views.
+
 ## Recovering hidden web visits
 
 [Microsoft Web guide](../docs/msweb.md) · [Raw results](results/native-msweb-c91c05c.json) · [Data and split](../examples/README.md#recover-a-hidden-site-area)
@@ -1881,7 +1942,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-sparse-inputs.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-embedding-reuse.csv)
 
 The eighteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -1890,15 +1951,18 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **61 best models and 53 lesson SVGs**.
+On the Apple M5 Pro we counted **61 best models and 54 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- All 61 model content digests matched the [diversity suite](results/notebooks-diversity.csv).
-  The new suite took **62.456 s** combined. Lesson 10 took **2.56 s** with
+- All 61 model content digests matched the [sparse suite](results/notebooks-sparse-inputs.csv).
+  The embedding reuse suite took **62.852 s** combined. Lesson 10 took
+  **2.68 s** with **12,206,080 bytes (11.64 MiB)** peak RSS.
+- In the sparse suite all 61 model content digests matched the [diversity suite](results/notebooks-diversity.csv).
+  That suite took **62.456 s** combined. Lesson 10 took **2.56 s** with
   **12,107,776 bytes (11.55 MiB)** peak RSS. Evcxr ran 13 code cells.
   All four default SVGs and `channels.csv` matched Cargo byte for byte.
   Editing the batch size reproduced the six input sizes in SVG and text;

@@ -7,6 +7,7 @@ sparse interactions](features.md#choose-a-matrix) to build profiles.
 Already encoded the inputs? Pass the matrix to `embed_transformed` for
 dense inputs or `embed_sparse` for CSR on CPU. [Lesson 10](sparse-inputs.md)
 turns nine nonzeros per visitor into 32 dense features.
+Already have the vectors? [Reuse them to predict and find similar rows](embedding-reuse.md).
 
 ## Export row vectors
 
@@ -52,8 +53,7 @@ fits the shelf model and compares a query with three new books. It uses the
 same vectors for two questions: **which books are similar**, and **how
 strongly does the ranker prefer each one**? `predict_embeddings` borrows
 the vectors and runs [just the output layer](predict.md#score-learned-vectors).
-For numeric
-data use `model.embed(&row)`. For mixed rows use
+For numeric data use `model.embed(&row)`. For mixed rows use
 `model.embed_mixed(&numeric, &categories)`. `ranking::neighbors` accepts
 an iterator of finite nonzero vectors and returns `(index, cosine)` pairs.
 The index is zero-based. It scans the catalog once and keeps at most k

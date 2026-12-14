@@ -81,6 +81,9 @@
 `cargo xtask sparse-inputs --archive` を実行し、MSNBC の検証用データに含まれる同じ訪問者について、[CPU で密形式と圧縮行格納形式（CSR）の入力を比べましょう](sparse-inputs.md#follow-one-visitor)。
 バッチサイズ 8,192、1 スレッドで、プロセス全体のピーク RAM 使用量の中央値 ↓ は 10.33 MiB から 7.24 MiB に下がりました。予測結果は同じでした。
 
+`cargo xtask embedding-reuse --archive` を実行し、隠れ層の計算を 2 回行う代わりに、[正規化前の元の埋め込みベクトルを再利用しましょう](embedding-reuse.md#keep-the-original-vector)。
+同じ訪問者 37,053 人を対象に、先ほどの CSR の設定で測ると、埋め込みの生成と予測にかかる合計時間の中央値 ↓ は 21.91 ms から 14.40 ms に短縮されました。予測結果は同じでした。
+
 `cargo notebooks links` を実行し、[第15課で商品ごとのリンク数を変えてみましょう](graph-sweep.md)。
 128 商品を対象に購入者 1 人につき 1 票とすると、検証データの recall@50 ↑ は 50 本で最高（70.84%）でした。
 一方、並べ替え前の NDCG@10 ↑ は 5 本で最高（0.3180）でした。どちらも値が高いほど良好です。
