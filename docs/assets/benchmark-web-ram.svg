@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="321" viewBox="0 0 420 321" role="img">
+<title>Peak RAM (MiB)</title>
+<desc>1,004,991 test rows · median of six processes. ↓ Lower is better. Score CSV · no output file: 1 row 7.92. 32 rows 7.90. 256 rows 7.92. Rank CSV · write 34,530 suggestions: 1 row 7.90. 32 rows 7.88. 256 rows 7.91.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="321" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Peak RAM (MiB)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">1,004,991 test rows · median of six processes</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Score CSV · no output file</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">1 row</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">7.92</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">32 rows</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.38" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">7.90</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">256 rows</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">7.92</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">Rank CSV · write 34,530 suggestions</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">1 row</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.38" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">7.90</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">32 rows</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="208.96" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">7.88</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">256 rows</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.59" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">7.91</text>
+</g>
+</g>
+</svg>

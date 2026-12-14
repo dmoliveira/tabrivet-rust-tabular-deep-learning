@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="373" viewBox="0 0 420 373" role="img">
+<title>NDCG@10</title>
+<desc>Microsoft Web · validation only. ↑ Higher is better. Mean · seeds 42, 7 and 123: Base 0.43199. + cosine 0.52640. No text 0.54970. All eight 0.55030. Seed 42 · fixed before selection: Base 0.43302. + cosine 0.52687. No text 0.55006. All eight 0.54914.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="373" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">NDCG@10</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Microsoft Web · validation only</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Mean · seeds 42, 7 and 123</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Base</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="90.72" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.43199</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">+ cosine</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="110.54" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.52640</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">No text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="115.44" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.54970</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">All eight</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="115.56" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.55030</text>
+</g>
+<path d="M20 216H400" stroke="var(--rail)"/>
+<text x="20" y="240" font-weight="650">Seed 42 · fixed before selection</text>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Base</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="90.93" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.43302</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">+ cosine</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="110.64" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.52687</text>
+</g>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">No text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="115.51" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.55006</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">All eight</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="115.32" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.54914</text>
+</g>
+</g>
+</svg>

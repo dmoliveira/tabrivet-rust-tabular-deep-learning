@@ -176,6 +176,23 @@ matches when readers changed sections but lost 14 on repeats.
 [Compare one slot with three](clicks.md#who-benefits-from-three-slots)
 or [check inference time and peak RAM](clicks.md#runtime-and-peak-ram).
 
+### Recover an unordered visit
+
+On [Microsoft Web](msweb.md), RankNet found **2,665 of 3,453** hidden
+areas in ten slots. Co-visit cosine found **2,614**, but confidence
+ranked matches earlier on average. **NDCG@10 ↑** rewards early hits.
+**Hit rate@10 ↑** counts a hit in any of the ten positions.
+
+<div class="tr-figures">
+<img src="assets/benchmark-web-ndcg.svg" alt="Test NDCG@10: popularity 0.4066, text 0.0764, co-visits 0.5181, confidence 0.5298, hybrid 0.3970, RankNet 0.5575.">
+<img src="assets/benchmark-web-hit.svg" alt="Test hit rate@10: popularity 63.39%, text 14.28%, co-visits 75.70%, confidence 74.83%, hybrid 67.54%, RankNet 77.18%.">
+</div>
+
+These are the same visitors and unseen areas for all six methods. We
+[selected eight inputs on validation](msweb.md#which-features-helped)
+and evaluated the first declared seed. [Check who gained or lost](msweb.md#who-gained-and-who-lost)
+or [compare batch sizes and peak RAM](msweb.md#time-and-peak-ram).
+
 ## Inference speed
 
 **p99 latency ↓** is the time within which 99% of warm calls finish.

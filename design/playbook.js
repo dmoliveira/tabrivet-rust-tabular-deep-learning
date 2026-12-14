@@ -225,7 +225,7 @@
       "clicks.html", "msnbc", "msnbc", "playbook"],
     ["Discover", "Microsoft Web · Recover a hidden area",
       "Hide one visit, exclude the areas still visible and rank all the remaining choices. Check hit rate and how early the match appeared.",
-      "recipes.html#recover-a-hidden-site-area", "msweb", "msweb", "playbook"],
+      "msweb.html", "msweb", "msweb", "playbook"],
   ]);
   addGroup("Online Retail", [
     ["Retail", "Online Retail · Rank the next basket",

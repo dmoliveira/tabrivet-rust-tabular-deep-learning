@@ -1,5 +1,5 @@
 //! Validate the visitor counts, paired decisions and timing samples shown in the manual.
-use super::{Group, panel, scaled_panel, verify_trials};
+use super::{Group, check_peak, panel, scaled_panel, verify_trials};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -21,17 +21,6 @@ struct Hits {
 
 fn number(v: &Value) -> Result<f64> {
     v.as_f64().context("missing MSNBC measurement")
-}
-
-fn check_peak(record: &Value) -> Result<()> {
-    let bytes = number(&record["peak_rss_bytes"])?;
-    ensure!(
-        bytes > 0.
-            && (bytes * 100. / 1_048_576.).round_ties_even() / 100.
-                == number(&record["peak_rss_mib"])?,
-        "inconsistent MSNBC peak RAM"
-    );
-    Ok(())
 }
 
 fn check_runs(data: &Value) -> Result<()> {

@@ -257,6 +257,8 @@ rows** before hiding items for a recommendation task. Check `shared`
 alongside lift: two rare items can look impressive after one co-purchase.
 If an item was never observed, lift is `None`. If both appeared but never
 together, it’s `Some(0.)`. Empty baskets count in the total.
+Try [swapping two site areas](msweb.md#read-a-co-visit-rule) on 19,522
+reference visitors to see which rates change.
 
 The buffer stores each pair once and each item’s count on the diagonal:
 `4 × items × (items + 1) / 2` bytes. For 294 items, that’s **173,460

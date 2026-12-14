@@ -15,6 +15,7 @@ mod rerank;
 mod retail;
 mod scans;
 mod timings;
+mod web;
 
 const TASKS: [(&str, &str); 3] = [
     ("binary", "Iris · binary"),
@@ -107,7 +108,8 @@ fn labeled_panel(
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",
                 "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched"
-                | "1 thread" => "dim",
+                | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
+                "Confidence" | "1 row" | "Base" => "trees",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -255,16 +257,13 @@ struct Replay {
     train_sha256: String,
 }
 
-/// The two recommendation studies choose inputs by mean validation loss
+/// Recommendation studies choose inputs by mean validation loss
 /// and deploy the first seed of that trial, not its luckiest seed.
-fn verify_trials(search: &Value, omissions: [Value; 3]) -> Result<()> {
+fn verify_trials<const N: usize>(search: &Value, omissions: [Value; N]) -> Result<()> {
     let trials = search["leaderboard"]
         .as_array()
         .context("missing feature study")?;
-    ensure!(
-        trials.len() == omissions.len(),
-        "expected three feature sets"
-    );
+    ensure!(trials.len() == omissions.len(), "expected {N} feature sets");
     let number = |v: &Value| v.as_f64().context("missing validation loss");
     let mut previous = 0.;
     for (trial, omitted) in trials.iter().zip(omissions) {
@@ -300,6 +299,32 @@ fn verify_trials(search: &Value, omissions: [Value; 3]) -> Result<()> {
     Ok(())
 }
 
+fn check_peak(record: &Value) -> Result<()> {
+    let bytes = record["peak_rss_bytes"]
+        .as_u64()
+        .context("missing peak RSS")?;
+    ensure!(
+        bytes > 0
+            && record["peak_rss_mib"].as_f64()
+                == Some((bytes as f64 * 100. / 1_048_576.).round_ties_even() / 100.),
+        "inconsistent peak RAM"
+    );
+    Ok(())
+}
+
+#[derive(Deserialize)]
+struct Shortlist {
+    k: u64,
+    returned: u64,
+    hits: u64,
+    groups_with_hit: u64,
+    hit_rate: f64,
+    precision: f64,
+    recall: f64,
+    mrr: f64,
+    ndcg: f64,
+}
+
 pub(crate) fn published(write: bool) -> Result<()> {
     let data = Path::new("benchmarks/results");
     let manifest: Value =
@@ -326,6 +351,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
+    figures.extend(web::figures(data, write)?);
     figures.extend(timings::figures(data)?);
     figures.extend(candidates::figures(data, write)?);
     // Both sides of the buffer-reuse comparison must describe the exact

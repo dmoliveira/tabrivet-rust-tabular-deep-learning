@@ -679,6 +679,96 @@ executable and includes file exports. Inference alternated batch order
 times. Latency covers scoring and decoding; throughput includes CSV input.
 This original run at `be2e577` stored one timing sample per batch.
 
+## Recovering hidden web visits
+
+[Microsoft Web guide](../docs/msweb.md) · [Raw results](results/native-msweb-c91c05c.json) · [Data and split](../examples/README.md#recover-a-hidden-site-area)
+
+Run the validation playbook first. Substitute its printed output folder
+for `VALID` below. The playbook expands the compact sets into candidate
+tables with the same 31 sampled alternatives per training visitor.
+
+```sh
+cargo playbook --only msweb
+cargo tabrivet tune VALID/msweb/study.yaml --grid examples/msweb/ablation.yaml --run runs/web-study
+```
+
+Four feature sets × three seeds, chosen by mean **validation NDCG@10 ↑**.
+The stored loss is `1 − NDCG@10`. A second search reproduced all twelve
+validation scores, best epochs and `content_sha256` digests. The eight
+inputs won by **0.00060** over behavior alone. We fixed the first seed,
+42, for test. The repeated search took 24.88 s and peaked at 10.08 MiB
+at exit. Three fresh refits of the selected configuration gave the same
+model digest, with median wall time 2.72 s and exit peak 9.52 MiB.
+
+```sh
+cargo playbook --only msweb --test
+```
+
+Replace `TEST` with the **new** output folder. The two runs had identical
+training and validation CSVs. The scoring commands below use the same
+checkpoint and all **1,004,991** unseen visitor–area pairs. From the
+repository root:
+
+```sh
+cargo tabrivet train TEST/msweb/ranking.yaml --run runs/web-fit --quiet
+cargo tabrivet inspect runs/web-fit/best.safetensors
+cargo tabrivet benchmark runs/web-fit/best.safetensors TEST/msweb/test.csv --batch-size 32 --passes 1
+cargo tabrivet rank runs/web-fit/best.safetensors TEST/msweb/test.csv --item area --batch-size 32 --top-k 10 --output runs/web-32.csv
+```
+
+For process measurements build `cargo build --locked --release --bin tabrivet`.
+Replace `cargo tabrivet` above with `cargo xtask measure target/release/tabrivet`.
+This Rust supervisor measures its single child through exit. Use fresh
+output names for each fit and ranked CSV.
+
+### Same rows, different batch sizes
+
+Native Rust `c91c05c`, one CPU thread, Apple M5 Pro, macOS 26.4.1,
+Rust 1.100.1. Each round ran `benchmark` then `rank` in separate processes
+for each size. Six rounds covered all six orders of 1, 32 and 256.
+All 18 ranked CSVs matched the playbook byte for byte, including the
+34,530 scores. Separate `predict` runs also matched every candidate
+score for each batch size.
+
+| Rows/call | p50 ↓ | p95 ↓ | p99 ↓ | Rows/s ↑ | Score wall ↓ | Rank wall ↓ | Rank peak ↓ |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.166 µs | 0.167 µs | 0.209 µs | 2,764,972 | 366.38 ms | 397.32 ms | 7.90 MiB |
+| 32 | 3.458 µs | 3.708 µs | 4.083 µs | 3,305,110 | 307.08 ms | 361.14 ms | 7.88 MiB |
+| 256 | 27.751 µs | 29.271 µs | 33.125 µs | 3,309,185 | 307.03 ms | 358.88 ms | 7.91 MiB |
+
+Medians of six process readings, averaging the middle two. Latencies
+time an **encoded batch** including score decoding. Throughput includes
+CSV parsing but excludes the first warm-up call. Wall time includes
+startup. `benchmark` discards scores; `rank` reads IDs, selects ten and
+writes a CSV. Neither includes feature generation. The small wall-time
+difference between 32 and 256 rows changed direction in round four.
+
+### Audit the comparison
+
+- `source_sha256` covers all seven compact inputs and recipes. `train`,
+  `validation` and `test` contain expanded row counts and digests.
+  Independent Rust checks rebuilt all 37,711 visitor sets from the
+  source ZIP, counted co-visits by bitset intersection, recomputed all
+  **17,433,520** feature values, sorted candidates and checked the 68,510
+  exported ID/score pairs across validation and test.
+- `methods` compares **returned lists** against every hidden area.
+  `ranking.rows` here counts returned items, whereas `ranking.json`
+  in the playbook counts every scored candidate. `paired` counts
+  `[neither, RankNet only, confidence only, both]` for each cutoff in
+  `schema.ks`. `cohorts` splits these counts by 1, 2–3 or 4+ visible
+  areas. `examples` covers the first twelve validation visitors.
+- `development_comparison` records a separate pre-commit experiment.
+  Five alternating pairs compared a buffered loader with the streaming
+  CSR builder and fixed-size sample buffer. Full validation-playbook
+  median peak RSS **at report time** fell from 13.83 to 11.92 MiB
+  (−13.8%). Wall time was nearly flat, 4.130 vs 4.138 s. CSVs,
+  reports and model content matched. The record identifies both
+  binaries by digest; the buffered prototype is not a released revision.
+
+Run `cargo xtask charts` to verify the source hashes, paired trials,
+denominators, exposure, timings, six SVGs and the reference triangle
+used by the [interactive explorer](../docs/msweb.md#read-a-co-visit-rule).
+
 ## Exact CSV latency percentiles
 
 The [91 timing trials](results/native-timing-ram.csv) measure the cost of

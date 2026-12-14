@@ -1,7 +1,6 @@
 //! Validate the retail study's paired fits and denominators before drawing it.
-use super::{Group, panel, scaled_panel};
+use super::{Group, Shortlist, panel, scaled_panel};
 use anyhow::{Context, Result, ensure};
-use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{fs::File, path::Path};
 
@@ -38,19 +37,6 @@ fn verify_selection(study: &Value) -> Result<()> {
         "retail refit disagrees with the first seed of the selected trial"
     );
     Ok(())
-}
-
-#[derive(Deserialize)]
-struct Shortlist {
-    k: u64,
-    returned: u64,
-    hits: u64,
-    groups_with_hit: u64,
-    hit_rate: f64,
-    precision: f64,
-    recall: f64,
-    mrr: f64,
-    ndcg: f64,
 }
 
 fn verify_shortlists(study: &Value, data: &Value) -> Result<()> {

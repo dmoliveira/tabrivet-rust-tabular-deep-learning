@@ -102,7 +102,7 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 | `shelf/recommend/books.csv` | Two titles per reader |
 | `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |
 | `msnbc/next/shortlist.csv` | Three sections per visitor; check `baselines.json` for repeats and switches |
-| `msweb/ranking/comparison.json` | [Recover a hidden site area](docs/recipes.md#recover-a-hidden-site-area) with RankNet and five rules. Run `cargo playbook --only msweb`. |
+| `msweb/ranking/comparison.json` | [Recover a hidden site area](docs/msweb.md) with RankNet and five rules. Run `cargo playbook --only msweb`. |
 | `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
 | `maintenance/classifier/threshold.json` | A binary decision rule that counts a missed failure as ten false alarms |
 
@@ -217,6 +217,21 @@ with **85.62%** for the best of three rules. The network gained 628 matches
 when readers switched sections and lost 14 when they stayed.
 [Explore five click paths](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html)
 or [inspect the paired results and RAM measurements](benchmarks/results/native-msnbc-be2e577.json).
+
+## What if the visits have no order?
+
+<a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>
+
+```sh
+cargo playbook --only msweb
+```
+
+Hide one visit, exclude the visible areas and rank every remaining
+choice. On **3,453 held-out Microsoft Web visitors**, RankNet found
+**77.18%** of hidden visits in ten slots, versus **75.70%** for co-visit
+cosine. **NDCG@10 ↑** rewards earlier hits: **0.5575** vs **0.5181**.
+[Explore confidence and lift](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html#read-a-co-visit-rule)
+or [compare latency and peak RAM on a million candidates](benchmarks/README.md#recovering-hidden-web-visits).
 
 ## Use the library
 

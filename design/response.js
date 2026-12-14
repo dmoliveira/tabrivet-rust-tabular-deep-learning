@@ -576,6 +576,140 @@
     draw();
     root.hidden = false;
   }
+  // A visitor's set has no timestamps. Keep it unordered; only the
+  // recommendations have positions. Never use a model logit as a probability.
+  function hiddenVisits(root, { examples, schema, names }, methods) {
+    const { choose, plot } = panel(root, draw);
+    const visitor = choose("Validation visitor", examples.map(e => [e.visitor, e.visitor]));
+    const size = choose("Slots", schema.ks.map(n => [n, n]));
+    const method = choose("Method", Object.entries(methods));
+    method.value = "ranknet";
+    size.value = "3";
+    const visible = element("ul");
+    visible.setAttribute("aria-label", "Visible site areas, unordered");
+    const reveal = element("details");
+    const answer = element("strong");
+    const ranked = element("ol");
+    const credit = element("p");
+    reveal.append(element("summary", "Reveal the missing area and ranking"), answer, ranked, credit);
+    plot.append(element("strong", "Visible visits"), visible, reveal);
+    function draw(event) {
+      const { seen, target, lists } = examples[visitor.selectedIndex];
+      if (!event || event.target === visitor) {
+        reveal.open = false;
+        visible.replaceChildren(...seen.map(id => element("li", names[id])));
+      }
+      const k = Number(size.value);
+      const ids = lists[schema.examples.indexOf(method.value)].slice(0, k);
+      const rank = ids.indexOf(target) + 1;
+      answer.textContent = `${names[target]} · ${rank ? `hit at rank ${rank}` : `miss at ${k}`}`;
+      ranked.replaceChildren(...ids.map((id, i) => {
+        const row = element("li", names[id]);
+        if (id === target) {
+          row.className = "tr-found";
+          row.append(element("span", " ✓ Match"));
+        }
+        row.style.setProperty("--step", i);
+        return row;
+      }));
+      const gain = rank ? `1 / log₂(${rank + 1}) = ${number(1 / Math.log2(rank + 1), 3)}` : "0";
+      credit.textContent = `NDCG@${k} for this visitor: ${gain}. ${ids.length} of ${k} slots filled.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function webPairs(root, { names, shared, population }) {
+    const { choose, plot } = panel(root, draw);
+    const options = names.map((s, i) => [i, `${i} · ${s}`]);
+    const from = choose("A · Given this visit", options);
+    const to = choose("B · Also visited", options);
+    from.value = "1";
+    to.value = "3";
+    const swap = element("button", "⇄ Swap areas");
+    swap.type = "button";
+    swap.addEventListener("click", () => {
+      [from.value, to.value] = [to.value, from.value];
+      draw();
+    });
+    root.querySelector(".tr-controls").append(swap);
+    const counts = element("strong");
+    const support = element("p", undefined, "tr-meaning");
+    const lift = element("strong");
+    const note = element("p");
+    plot.append(counts, support);
+    const overall = bar(plot, "other", "B · overall");
+    const given = bar(plot, "match", "B given A");
+    plot.append(lift, note);
+    const percent = x => `${number(100 * x, 2)}%`;
+    function draw() {
+      const a = Number(from.value), b = Number(to.value);
+      for (const option of from.options) option.disabled = Number(option.value) === b;
+      for (const option of to.options) option.disabled = Number(option.value) === a;
+      const left = shared[a][a], right = shared[b][b], both = shared[Math.max(a, b)][Math.min(a, b)];
+      counts.textContent = `${names[a]} → ${names[b]}`;
+      support.textContent = `Support: ${number(both)} of ${number(population)} visitors saw both (${percent(both / population)}).`;
+      overall(right / population, percent(right / population));
+      given(left ? both / left : 0, left ? percent(both / left) : "Undefined");
+      const ratio = left && right ? both * population / (left * right) : null;
+      lift.textContent = ratio === null ? "Lift: undefined" : `Lift: ${number(ratio, 2)}×`;
+      note.textContent = `${number(left)} saw A; ${number(right)} saw B. ` +
+        (!left ? "No one saw A, so there is no conditional rate." :
+          `Confidence = ${number(both)} / ${number(left)}. ` +
+          (!right ? "B’s overall rate is zero, so lift is undefined." :
+            ratio === 0 ? "Both were observed, but never together." :
+            `B was ${ratio === 1 ? "equally" : ratio > 1 ? "more" : "less"} common among visitors who saw A than overall.`));
+    }
+    draw();
+    root.hidden = false;
+  }
+  function web(root, data) {
+    const methods = { popularity: "Popularity", text: "Text", cosine: "Co-visits", confidence: "Confidence", hybrid: "Hybrid", ranknet: "RankNet" };
+    const measures = {
+      hit_rate: ["Hit rate", "How often did the list include the hidden area? Here recall is identical."],
+      ndcg: ["NDCG", "A hit at rank r earns 1 / log₂(r + 1). A miss earns zero."],
+      mrr: ["MRR", "First place earns 1, second ½, third ⅓. A miss earns zero."],
+      catalog_coverage: ["Catalog coverage", "Share of the 294 areas shown at least once. Check how many hits those lists earned."],
+      lists_shorter_than_k: ["Short lists", "Visitors with fewer suggestions than slots. The bars span all visitors."],
+    };
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Visitors", [["test", "Held-out test"], ["validation", "Validation"]]);
+    const size = choose("Slots", data.schema.ks.map(n => [n, n]));
+    size.value = "10";
+    const metric = choose("Metric", Object.entries(measures).map(([k, [title]]) => [k, title]));
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    const direction = element("span");
+    head.append(title, direction);
+    const meaning = element("p", undefined, "tr-meaning");
+    const note = element("p");
+    plot.append(head, meaning);
+    const bars = Object.entries(methods).map(([key, label]) => [key, bar(plot, key, label)]);
+    plot.append(note);
+    function draw() {
+      const { groups, methods, paired } = data[split.value];
+      const i = size.selectedIndex, key = metric.value;
+      const count = key === "lists_shorter_than_k";
+      const percent = key === "catalog_coverage" || key === "hit_rate";
+      title.textContent = `${measures[key][0]}@${size.value} · ${split.value}`;
+      direction.textContent = count ? "↓ Fewer gaps" : key === "catalog_coverage" ? "◎ Check relevance" : "↑ Higher is better";
+      meaning.textContent = `${measures[key][1]} ${number(groups)} visitors.`;
+      for (const [id, update] of bars) {
+        const m = methods[id];
+        const v = m.ranking.at_k[i][key] ?? m.exposure[i][key];
+        update(count ? v / groups : v, count ? number(v) : percent ? `${number(v * 100, 2)}%` : number(v, 4));
+      }
+      const [miss, net, rule, both] = paired[i];
+      note.textContent = `Hits at ${size.value} · RankNet only: ${number(net)}. Confidence only: ${number(rule)}. Both: ${number(both)}. Neither: ${number(miss)}.`;
+    }
+    draw();
+    root.hidden = false;
+    const visits = document.querySelector("[data-visits]");
+    const pairs = document.querySelector("[data-web-pairs]");
+    if (visits && pairs && !location.pathname.endsWith("/print.html")) {
+      hiddenVisits(visits, data, methods);
+      webPairs(pairs, data);
+    }
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     // Keep embedded measurements out of the book's full-text search.
@@ -586,6 +720,7 @@
     if (root.hasAttribute("data-indexing")) return indexing(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
+    if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));

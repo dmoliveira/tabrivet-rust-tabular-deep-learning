@@ -65,6 +65,10 @@ the five ranking scores. The tuning score is **1 − NDCG@10 ↓** so all search
 minimize a loss. [Coverage](calibration.md#check-coverage-and-size-together)
 alone can be misleading: returning every label covers every answer.
 
+With [one hidden visit per query](msweb.md#compare-six-methods), recall
+equals hit rate. A match at rank two earns 1 for a hit, 0.631 for NDCG
+and 0.5 for reciprocal rank. Try changing the list length.
+
 For [two-stage recommendations](candidates.md), measure recall on the
 **retrieved pool** and again on the **displayed list**. Keep the same
 shoppers and all purchases in both denominators. An item lost during

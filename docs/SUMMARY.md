@@ -28,6 +28,7 @@
 - [Combine text and shared buyers](hybrid.md)
 - [Reuse a hybrid index](indexing.md)
 - [Predict the next section](clicks.md)
+- [Recover a hidden web visit](msweb.md)
 - [Embeddings and importance](embeddings.md)
 
 # Measure
