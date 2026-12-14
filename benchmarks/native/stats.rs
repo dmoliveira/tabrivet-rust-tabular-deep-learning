@@ -32,35 +32,40 @@ pub struct Samples {
 impl Samples {
     /// The raw record is written in request order before the in-place sort.
     pub fn stats(&mut self, wall_ns: u64) -> Result<BTreeMap<&'static str, f64>> {
-        let n = self.ns.len();
-        let sum = self.ns.iter().map(|&v| u128::from(v)).sum::<u128>();
-        ensure!(
-            (1..=1_000_000).contains(&n)
-                && (1..=1024).contains(&self.batch)
-                && wall_ns > 0
-                && sum <= u128::from(wall_ns),
-            "invalid timing samples or duration"
-        );
-        self.ns.sort_unstable();
-        let at = |p: usize| self.ns[(n * p).div_ceil(1000) - 1] as f64 / 1000.;
-        let rate = |units: u64| {
-            ((n as u64 * units) as f64 * 1e9 / wall_ns as f64 * 100.).round_ties_even() / 100.
-        };
-        let mut stats = BTreeMap::from([
-            ("mean_us", (sum as f64 / n as f64).round_ties_even() / 1000.),
-            ("p50_us", at(500)),
-            ("p90_us", at(900)),
-            ("p95_us", at(950)),
-            ("p99_us", at(990)),
-            ("max_us", at(1000)),
-            ("calls_per_second", rate(1)),
-            ("rows_per_second", rate(self.batch)),
-        ]);
-        if n >= 10_000 {
-            stats.insert("p999_us", at(999));
-        }
-        Ok(stats)
+        summarize(&mut self.ns, self.batch, wall_ns)
     }
+}
+
+/// Nearest-rank times and rates over the supplied measurement interval.
+pub fn summarize(ns: &mut [u64], batch: u64, wall_ns: u64) -> Result<BTreeMap<&'static str, f64>> {
+    let n = ns.len();
+    let sum = ns.iter().map(|&v| u128::from(v)).sum::<u128>();
+    ensure!(
+        (1..=1_000_000).contains(&n)
+            && (1..=1024).contains(&batch)
+            && wall_ns > 0
+            && sum <= u128::from(wall_ns),
+        "invalid timing samples or duration"
+    );
+    ns.sort_unstable();
+    let at = |p: usize| ns[(n * p).div_ceil(1000) - 1] as f64 / 1000.;
+    let rate = |units: u64| {
+        ((n as u64 * units) as f64 * 1e9 / wall_ns as f64 * 100.).round_ties_even() / 100.
+    };
+    let mut stats = BTreeMap::from([
+        ("mean_us", (sum as f64 / n as f64).round_ties_even() / 1000.),
+        ("p50_us", at(500)),
+        ("p90_us", at(900)),
+        ("p95_us", at(950)),
+        ("p99_us", at(990)),
+        ("max_us", at(1000)),
+        ("calls_per_second", rate(1)),
+        ("rows_per_second", rate(batch)),
+    ]);
+    if n >= 10_000 {
+        stats.insert("p999_us", at(999));
+    }
+    Ok(stats)
 }
 
 #[cfg(test)]

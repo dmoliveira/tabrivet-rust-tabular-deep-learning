@@ -3,6 +3,7 @@
 pub(crate) mod charts;
 mod fixtures;
 mod report;
+pub(crate) mod requests;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
 

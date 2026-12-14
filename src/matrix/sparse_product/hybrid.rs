@@ -2,6 +2,7 @@
 //! query's two lists before moving on, instead of storing either matrix.
 use super::{
     Cell, CsrMatrix, Output, Positions, fusion, highest_first, keep_positive, length, output_limit,
+    validate_k,
 };
 use crate::model;
 use anyhow::{Context, Result, ensure};
@@ -88,8 +89,8 @@ impl HybridIndex {
     /// Recommend only items absent from each query. Every nonzero input
     /// still contributes to the profile and graph search, but is removed
     /// from **both** source lists before truncation and rank voting.
-    /// Applies to [`Self::search`] and [`Self::search_each`]. By default,
-    /// repeat recommendations are allowed (e.g. for recurring purchases).
+    /// Applies to batch and session searches. By default, repeat
+    /// recommendations are allowed (e.g. for recurring purchases).
     #[must_use]
     pub fn exclude_seen(mut self) -> Self {
         self.exclude_seen = true;
@@ -102,6 +103,16 @@ impl HybridIndex {
     pub fn with_threads(mut self, threads: usize) -> Result<Self> {
         self.pool = model::pool(threads)?;
         Ok(self)
+    }
+
+    /// Reuse one worker's buffers across individual requests. Create a
+    /// session per concurrent caller; all borrow the same read-only index.
+    /// Use [`Self::search_each`] to split a batch across the thread pool.
+    pub fn session(&self) -> HybridSession<'_> {
+        HybridSession {
+            index: self,
+            scratch: Scratch::new(self),
+        }
     }
 
     /// For queries **X**, item features **T** and graph **G**, take up to
@@ -139,8 +150,7 @@ impl HybridIndex {
             queries.width == self.graph.width,
             "query item count mismatch"
         );
-        ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
-        Ok(())
+        validate_k(k)
     }
 
     fn visit(
@@ -152,13 +162,7 @@ impl HybridIndex {
     ) -> Result<()> {
         let rows = queries.shape().0;
         let query = |scratch: &mut Scratch, i| -> Result<()> {
-            scratch.score(self, queries.row(i)?, i, k)?;
-            if ranked {
-                scratch.votes.sort_unstable_by(highest_first);
-            } else {
-                scratch.votes.sort_unstable_by_key(|e| e.0);
-            }
-            Ok(())
+            scratch.score(self, queries.row(i)?, i, k, ranked)
         };
         let Some(pool) = self.pool.as_ref().filter(|_| rows > 1) else {
             let mut scratch = Scratch::new(self);
@@ -200,6 +204,62 @@ impl HybridIndex {
     }
 }
 
+/// A single caller's working memory for a [`HybridIndex`]. Query weights
+/// are independent across calls. The session keeps the lookup tables and
+/// row capacities as they grow. Drop it to release those buffers.
+///
+/// ```
+/// use tabrivet::{features::Tfidf, matrix::{CsrMatrix, HybridIndex}};
+/// let text = Tfidf::fit(["red mug", "green mug", "tea"], 16)?
+///     .transform(["red mug", "green mug", "tea"])?;
+/// let past = CsrMatrix::from_sorted_rows(3, [[(0, 1.), (2, 1.)]])?;
+/// let graph = past.presence_neighbors(10, 1, 1024)?;
+/// let index = HybridIndex::new(text, graph, 4096)?.exclude_seen();
+/// let mut session = index.session();
+/// // The other mug and the tea tie. Smaller item ID wins.
+/// let hits = session.search(&[(0, 2.)], 2)?;
+/// assert_eq!(hits, [(1, 1. / 61.), (2, 1. / 61.)]);
+/// assert!(session.search(&[], 2)?.is_empty());
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub struct HybridSession<'a> {
+    index: &'a HybridIndex,
+    scratch: Scratch,
+}
+
+impl HybridSession<'_> {
+    /// Search one sparse history on the caller's thread. Supply `(item,
+    /// weight)` pairs in strictly increasing item order, as returned by
+    /// [`CsrMatrix::row`]. Weights must be finite and nonzero. An empty
+    /// history returns an empty list. `k` must be 1–65,536.
+    ///
+    /// Returns the same best-first scores as [`HybridIndex::search_each`].
+    /// The slice borrows session storage; use `.to_vec()` to keep it across
+    /// searches. After an error the session can handle the next request.
+    pub fn search(&mut self, history: &[(u32, f32)], k: usize) -> Result<&[(u32, f32)]> {
+        validate_k(k)?;
+        let mut previous = None;
+        for &(item, weight) in history {
+            ensure!(
+                (item as usize) < self.index.graph.width && previous.is_none_or(|p| p < item),
+                "expected unique, sorted item IDs in bounds"
+            );
+            ensure!(
+                weight.is_finite() && weight != 0.,
+                "expected a finite nonzero item weight"
+            );
+            previous = Some(item);
+        }
+        if let Err(error) = self.scratch.score(self.index, history, 0, k, true) {
+            // A failed product or vote can leave partially filled lookup
+            // tables. Never let a subsequent request see those positions.
+            self.scratch = Scratch::new(self.index);
+            return Err(error);
+        }
+        Ok(&self.scratch.votes)
+    }
+}
+
 struct Scratch {
     features: Positions,
     products: Positions,
@@ -223,7 +283,14 @@ impl Scratch {
         }
     }
 
-    fn score(&mut self, index: &HybridIndex, input: &[Cell], i: usize, k: usize) -> Result<()> {
+    fn score(
+        &mut self,
+        index: &HybridIndex,
+        input: &[Cell],
+        i: usize,
+        k: usize,
+        ranked: bool,
+    ) -> Result<()> {
         let excluded = if index.exclude_seen { input } else { &[] };
         if index.weights[0] > 0. {
             self.features
@@ -264,6 +331,11 @@ impl Scratch {
             "rank fusion overflow in row {i}"
         );
         keep_positive(&mut self.votes, k);
+        if ranked {
+            self.votes.sort_unstable_by(highest_first);
+        } else {
+            self.votes.sort_unstable_by_key(|e| e.0);
+        }
         Ok(())
     }
 }
@@ -346,9 +418,50 @@ mod tests {
             let index = HybridIndex::new(t, g, 2048).unwrap().with_fusion(weights, constant).unwrap();
             let index = if exclude_seen { index.exclude_seen() } else { index };
             let size = expected.summary().sparse_bytes;
+            let mut session = index.session();
+            for i in 0..x.shape().0 {
+                let mut row = expected.row(i).unwrap().to_vec();
+                row.sort_unstable_by(highest_first);
+                prop_assert_eq!(session.search(x.row(i).unwrap(), k).unwrap(), &row);
+            }
             prop_assert_eq!(index.search(&x, k, size).unwrap(), expected);
             prop_assert!(index.search(&x, k, size - 1).is_err());
         }
+    }
+
+    #[test]
+    fn session_isolates_requests_after_invalid_input_overflow_and_underflow() -> Result<()> {
+        let text = CsrMatrix::from_sorted_rows(2, [[(0, f32::MAX)], [(1, 1.)]])?;
+        let graph = CsrMatrix::from_sorted_rows(2, [vec![(0, 1.), (1, 1.)], vec![(0, 1.)]])?;
+        let index = HybridIndex::new(text, graph, 1024)?
+            .with_fusion([1., f32::from_bits(1)], 0)?
+            .with_threads(2)?;
+        let mut session = index.session();
+        let valid = [(1, -1.)];
+        for invalid in [
+            &[(0, 1.), (0, 1.)][..],
+            &[(1, 1.), (0, 1.)],
+            &[(2, 1.)],
+            &[(0, 0.)],
+            &[(0, -0.)],
+            &[(0, f32::NAN)],
+            &[(0, f32::INFINITY)],
+        ] {
+            assert!(session.search(invalid, 2).is_err());
+        }
+        for k in [0, 65_537] {
+            assert!(session.search(&valid, k).is_err());
+        }
+        let expected = [(1, 1.), (0, f32::from_bits(1))];
+        for (weight, cause) in [(2., "overflow"), (1., "underflow")] {
+            let err = session.search(&[(0, weight)], 2).unwrap_err();
+            assert!(err.to_string().contains(cause));
+            assert!(session.search(&valid, 1)?.is_empty());
+            assert_eq!(session.search(&[(1, 1.)], 65_536)?, expected);
+            assert_eq!(session.search(&[(0, 1.)], 1)?, [(0, 1.)]);
+            assert!(session.search(&[], 2)?.is_empty());
+        }
+        Ok(())
     }
 
     #[test]

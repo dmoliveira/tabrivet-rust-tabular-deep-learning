@@ -568,6 +568,51 @@ index bytes from the [text vectors](results/native-candidates.json),
 their transpose and the [graph](results/native-related.json): 23,472
 and 494,480 logical CSR bytes. Process RAM includes other allocations.
 
+### Warm requests from new shoppers
+
+```sh
+cargo xtask requests
+cargo xtask requests data/shopping/retail-full
+```
+
+Use the same [August window](#reusing-a-hybrid-index), with a different
+graph. For each catalog separately, even-numbered shoppers supply the
+ten-link graph. Odd-numbered shoppers supply the requests. They have
+prior purchases, but none contributed to the graph. IDs are local to
+each extraction. The catalog still uses product text known before
+April. August and September purchases are validation labels only.
+
+1. `serial` calls `search_each` once per request. `session` calls
+   `HybridSession::search` for each shopper, keeping one workspace
+   across requests. `parallel` calls `search_each` with four threads
+   for batches of four and sixteen. One row always runs on the caller.
+2. Use eight fresh processes per round, one per method and batch size.
+   Over eight rounds each case occupies each position once. Each
+   ordered pair of different cases occurs once in adjacent positions
+   within a round. Each worker loads the CSVs and builds its own index.
+3. Warm up on one sweep through the incoming rows, wrapping to fill
+   the last batch. Restart at row zero. Time **32 complete passes**,
+   wrapping between passes so all requests have the same batch size.
+   Every incoming shopper appears exactly 32 times, including those
+   with no later purchase. All measurements use the same ID order.
+4. Start the request timer **after** preparing a CSR batch. Include
+   profile construction, text and graph searches, rank fusion and
+   copying up to 50 best-first `(ID, score)` pairs per shopper into
+   reusable buffers. Stop before comparing every returned list with
+   the separately materialized matrix products. No neural reranking.
+5. Each process reports nearest-rank percentiles for complete requests.
+   Shoppers/s uses the sum of timed intervals. Process wall time covers
+   loading, reference calculations, warm-up, input assembly, searches,
+   checks, serialization and exit. Peak RAM covers that whole worker.
+   Report the median of eight process values for each column, averaging
+   the two middle values. Preserve slow rounds.
+
+The [supervisor](../xtask/src/compare/requests.rs) checks input, graph
+and output digests, ranking and exposure across all 64 processes.
+It reads back `samples.jsonl.gz` in trial order to reproduce every
+duration summary in `study.json`. Each compressed record contains the
+round, method, batch size and the raw `ns` array in request order.
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and

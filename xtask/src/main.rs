@@ -121,6 +121,12 @@ enum Action {
         #[arg(default_value = "examples/retail")]
         directory: PathBuf,
     },
+    /// Time warm hybrid requests for 1, 4 and 16 shoppers unseen by the graph.
+    Requests {
+        /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
+        #[arg(default_value = "examples/retail")]
+        directory: PathBuf,
+    },
     /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
     Rerank {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
@@ -368,6 +374,7 @@ fn main() -> Result<()> {
         Action::Related { directory } => candidates::run(&directory, candidates::Job::Graph),
         Action::Hybrid { directory } => candidates::run(&directory, candidates::Job::Hybrid),
         Action::Index { directory } => candidates::run(&directory, candidates::Job::Index),
+        Action::Requests { directory } => compare::requests::run(&directory),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

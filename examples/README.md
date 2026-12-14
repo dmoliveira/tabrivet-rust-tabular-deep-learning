@@ -367,6 +367,26 @@ optional larger catalog use `cargo xtask index data/shopping/retail-full`
 after preparing it. [Inspect the nine rounds](../docs/indexing.md#compare-nine-rounds)
 or [stream the results](../docs/features.md#7-reuse-the-catalog-across-batches).
 
+### Search one history at a time
+
+```sh
+cargo xtask requests
+```
+
+Compare requests for **1, 4 or 16 shoppers** on an already built
+index. Even-numbered shoppers supply the reference graph. Odd-numbered
+shoppers supply the requests. All histories stop before August 2011.
+Use `cargo xtask requests data/shopping/retail-full` to run the same
+experiment on the larger catalog.
+
+`serial` calls `search_each` once per batch. `session` reuses one
+caller’s scratch buffers, scoring each row in turn. `parallel` runs
+`search_each` with four threads for batches of four or sixteen. Open
+`runs/requests.*/study.json` for per-process results or
+`samples.jsonl.gz` for individual request times in nanoseconds.
+See [the Rust API](../docs/indexing.md#one-shopper-at-a-time) and
+[how to read p99](../docs/metrics.md#is-p99-the-slowest-call).
+
 ## Detect rare events
 
 [AI4I 2020 Predictive Maintenance Dataset](https://doi.org/10.24432/C5HS5C)

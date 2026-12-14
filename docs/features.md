@@ -27,6 +27,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
 | Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |
 | Repeated hybrid searches | `HybridIndex::new(text, graph, budget)?` [reuses both indexes](#7-reuse-the-catalog-across-batches) across batches. |
+| A single shopper | `index.session()` [reuses one caller’s buffers](indexing.md#one-shopper-at-a-time). |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 | Unordered baskets | `Associations::fit(&history, budget)?` estimates [support, confidence and lift](#is-a-pair-more-common-than-chance). |
 
@@ -54,6 +55,29 @@ Use `push_row([(2, 1.), (5, 3.)])` for already parsed cells. IDs must
 increase within a row. If parsing, validation or the [byte budget](#check-the-memory-budget)
 fails, the row does not count. Fix and retry it, or propagate the error
 with `?` to keep visitor IDs aligned with labels.
+
+### Select the same rows from two matrices
+
+Use one list of indices to gather a mini-batch from dense features
+and sparse labels. Selection keeps the order you specify. Repeated
+indices sample a row more than once. Empty histories still take a row.
+
+```rust,ignore
+use tabrivet::matrix::{CsrMatrix, DenseMatrix};
+
+let x = DenseMatrix::from_flat(1, vec![5., 8., 3.])?;
+let y = CsrMatrix::from_triplets(3, 20, [(1, 4, 1.)])?;
+let ids = [1, 2, 1];
+let features = x.select_rows(&ids, 12)?;
+let labels = y.select_rows(&ids, 48)?;
+assert_eq!(features.into_flat(), [8., 3., 8.]);
+assert!(labels.row_lengths().eq([1, 0, 1]));
+```
+
+Each byte limit applies to that output alone. Here three floats take
+12 bytes. Two sparse pairs and four 64-bit offsets take 48 bytes.
+Both methods reject an empty selection or an invalid index. To inspect
+one row without copying, use `x.row(1)?` or `y.row(1)?`.
 
 ## 1. Turn text into product vectors
 

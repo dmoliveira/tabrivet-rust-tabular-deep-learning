@@ -7,7 +7,8 @@
 //! candidates directly with [`CsrMatrix::mul_sparse_top_k`]. To find
 //! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
 //! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`] or
-//! [reuse both indexes](HybridIndex) for many batches.
+//! [reuse both indexes](HybridIndex) for many batches. For one query
+//! at a time, keep a [`HybridSession`] per caller.
 //!
 //! ```
 //! use tabrivet::matrix::{CsrMatrix, DenseMatrix};
@@ -26,7 +27,7 @@ mod builder;
 mod presence;
 mod sparse_product;
 pub use builder::CsrBuilder;
-pub use sparse_product::HybridIndex;
+pub use sparse_product::{HybridIndex, HybridSession};
 
 /// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].
 #[derive(Debug, Clone, PartialEq)]
@@ -49,7 +50,7 @@ impl DenseMatrix {
         Ok(Self { values, width })
     }
 
-    fn zeros(rows: usize, width: usize, max_bytes: usize) -> Result<Self> {
+    fn empty_buffer(rows: usize, width: usize, max_bytes: usize) -> Result<Vec<f32>> {
         let n = rows
             .checked_mul(width)
             .context("matrix dimensions overflow")?;
@@ -59,7 +60,12 @@ impl DenseMatrix {
         );
         let mut values = Vec::new();
         values.try_reserve_exact(n)?;
-        values.resize(n, 0.);
+        Ok(values)
+    }
+
+    fn zeros(rows: usize, width: usize, max_bytes: usize) -> Result<Self> {
+        let mut values = Self::empty_buffer(rows, width, max_bytes)?;
+        values.resize(rows * width, 0.);
         Ok(Self { values, width })
     }
 
@@ -83,6 +89,21 @@ impl DenseMatrix {
         self.values.chunks_exact(self.width)
     }
 
+    /// Copy a nonempty selection of rows in the requested order, including
+    /// duplicates. `max_bytes` bounds the new float32 buffer. Use the same
+    /// indices with [`CsrMatrix::select_rows`] to keep sparse labels aligned.
+    pub fn select_rows(&self, rows: &[usize], max_bytes: usize) -> Result<Self> {
+        check_rows(rows, self.shape().0)?;
+        let mut values = Self::empty_buffer(rows.len(), self.width, max_bytes)?;
+        for &i in rows {
+            values.extend_from_slice(self.row(i)?);
+        }
+        Ok(Self {
+            width: self.width,
+            values,
+        })
+    }
+
     /// Scale each nonzero vector to unit L2 length. Empty profiles stay zero.
     pub fn normalize_rows(&mut self) {
         for row in self.values.chunks_exact_mut(self.width) {
@@ -94,6 +115,15 @@ impl DenseMatrix {
     pub fn into_flat(self) -> Vec<f32> {
         self.values
     }
+}
+
+fn check_rows(rows: &[usize], height: usize) -> Result<()> {
+    ensure!(!rows.is_empty(), "expected at least one row index");
+    ensure!(
+        rows.iter().all(|&i| i < height),
+        "row selection out of bounds"
+    );
+    Ok(())
 }
 
 pub(crate) fn normalize(row: &mut [f32]) {
@@ -230,6 +260,50 @@ impl CsrMatrix {
         Ok(&self.entries[self.offsets[index]..self.offsets[index + 1]])
     }
 
+    /// Copy a nonempty selection of rows without densifying. Preserves
+    /// order, duplicates, empty rows and the original column count.
+    /// `max_bytes` covers the selected pairs and offsets. For just one row
+    /// prefer borrowing with [`Self::row`].
+    ///
+    /// ```
+    /// use tabrivet::matrix::{CsrMatrix, DenseMatrix};
+    /// let features = DenseMatrix::from_flat(1, vec![5., 8., 3.])?;
+    /// let labels = CsrMatrix::from_triplets(3, 20, [(1, 4, 1.)])?;
+    /// let ids = [1, 2, 1]; // e.g. a sample with replacement
+    /// assert_eq!(features.select_rows(&ids, 12)?.into_flat(), [8., 3., 8.]);
+    /// let y = labels.select_rows(&ids, 48)?;
+    /// assert_eq!(y.shape(), (3, 20));
+    /// assert!(y.row_lengths().eq([1, 0, 1]));
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn select_rows(&self, rows: &[usize], max_bytes: usize) -> Result<Self> {
+        check_rows(rows, self.shape().0)?;
+        let limit = sparse_product::output_limit((rows.len(), self.width), None, max_bytes)?;
+        let mut offsets = Vec::new();
+        offsets.try_reserve_exact(rows.len() + 1)?;
+        offsets.push(0usize);
+        let mut n = 0;
+        for &i in rows {
+            let len = self.offsets[i + 1] - self.offsets[i];
+            ensure!(
+                len <= limit - n,
+                "selected rows exceed sparse output budget"
+            );
+            n += len;
+            offsets.push(n);
+        }
+        let mut entries = Vec::new();
+        entries.try_reserve_exact(n)?;
+        for &i in rows {
+            entries.extend_from_slice(self.row(i)?);
+        }
+        Ok(Self {
+            width: self.width,
+            offsets,
+            entries,
+        })
+    }
+
     /// Look up a single cell. A valid, absent coordinate returns zero.
     pub fn get(&self, row: usize, column: usize) -> Result<f32> {
         ensure!(column < self.width, "sparse column out of bounds");
@@ -354,6 +428,24 @@ mod tests {
 
     proptest! {
         #[test]
+        fn sampling_with_replacement_keeps_dense_and_sparse_rows_aligned(
+            cells in prop::collection::vec(-1i8..=1, 9 * 7),
+            ids in prop::collection::vec(0usize..9, 1..32),
+        ) {
+            let x = DenseMatrix::from_flat(7, cells.iter().copied().map(f32::from).collect()).unwrap();
+            let sparse = x.to_sparse(1024).unwrap();
+            let expected: Vec<_> = ids.iter().flat_map(|&i| cells[i*7..i*7+7].iter().copied().map(f32::from)).collect();
+            let dense_bytes = size_of_val(expected.as_slice());
+            let sparse_bytes = (ids.len() + 1) * size_of::<usize>() + 8 * expected.iter().filter(|&&v| v != 0.).count();
+            let dense = x.select_rows(&ids, dense_bytes).unwrap();
+            let selected = sparse.select_rows(&ids, sparse_bytes).unwrap();
+            prop_assert_eq!(selected.to_dense(dense_bytes).unwrap(), dense.clone());
+            prop_assert_eq!(dense.into_flat(), expected);
+            prop_assert!(x.select_rows(&ids, dense_bytes - 1).is_err());
+            prop_assert!(sparse.select_rows(&ids, sparse_bytes - 1).is_err());
+        }
+
+        #[test]
         fn sparse_projection_matches_dense_reference(
             entries in prop::collection::vec((0..9usize, 0..7usize, -5..6i16), 0..130),
             weights in prop::collection::vec(-3..4i16, 21),
@@ -383,6 +475,22 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn select_sparse_rows_never_allocates_by_catalog_width() -> Result<()> {
+        let width = i32::MAX as usize;
+        let x = CsrMatrix::from_triplets(2, width, [(0, width - 1, -2.)])?;
+        let y = x.select_rows(&[1, 0, 0], 48)?;
+        assert_eq!(y.shape(), (3, width));
+        assert!(y.row(0)?.is_empty());
+        assert_eq!(y.get(2, width - 1)?, -2.);
+        let dense = DenseMatrix::from_flat(1, vec![1., 2.])?;
+        for ids in [&[][..], &[2], &[1, usize::MAX]] {
+            assert!(dense.select_rows(ids, 128).is_err());
+            assert!(x.select_rows(ids, 128).is_err());
+        }
+        Ok(())
     }
 
     #[test]

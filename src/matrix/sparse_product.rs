@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 mod fusion;
 mod hybrid;
-pub use hybrid::HybridIndex;
+pub use hybrid::{HybridIndex, HybridSession};
 
 type Cell = (u32, f32);
 
@@ -360,6 +360,11 @@ impl CsrMatrix {
     }
 }
 
+fn validate_k(k: usize) -> Result<()> {
+    ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
+    Ok(())
+}
+
 pub(super) fn output_limit(
     (rows, width): (usize, usize),
     k: Option<usize>,
@@ -370,7 +375,7 @@ pub(super) fn output_limit(
         "invalid sparse dimensions"
     );
     if let Some(k) = k {
-        ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
+        validate_k(k)?;
     }
     Ok((rows + 1)
         .checked_mul(size_of::<usize>())

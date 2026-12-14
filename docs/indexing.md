@@ -68,8 +68,8 @@ RAM **and** ran faster than the matrices.
 
 **For frequent batches**, try four threads. On the larger catalog the
 nine repeat times ranged from **30.65 to 279.39 ms**. These are times
-for a whole batch on one Apple M5 Pro. A single shopper’s response time
-needs a separate measurement.
+for a whole batch on one Apple M5 Pro. To measure a single shopper,
+use [the request benchmark](#one-shopper-at-a-time).
 
 ## What if I only search once?
 
@@ -132,6 +132,44 @@ batch. Rebuild it when the catalog or reference graph changes.
 On the larger catalog, `index.sparse_bytes()` is **494,480 bytes**.
 This counts the three matrices. The process also needs input data,
 per-thread buffers and the output.
+
+## One shopper at a time
+
+```sh
+cargo xtask requests
+```
+
+This measures batches of **1, 4 and 16** on a warm index. Each
+request starts with a prepared sparse history for every shopper in
+the batch and ends when all the ranked results have been copied.
+
+Use `index.session()` when histories arrive one by one. A session
+reuses its temporary buffers. Each answer depends only on the current
+history and the shared index. With the three products above:
+
+```rust,ignore
+let index = index.exclude_seen();
+let mut session = index.session();
+let found = session.search(&[(0, 2.)], 3)?;
+for &(id, score) in found {
+    println!("{}: {score:.4}", names[id as usize]);
+}
+assert!(session.search(&[], 3)?.is_empty());
+```
+
+The shopper already bought the red mug on two days. The green mug
+matches its description and the teapot shares a buyer. Both score
+`1 / 61`, so the lower ID puts the green mug first.
+
+- Supply `(item ID, weight)` pairs in increasing ID order. Use each ID
+  once, with a finite, nonzero weight. A [sparse row](features.md#read-one-row-at-a-time)
+  such as `history.row(i)?` already has this format.
+- The answer borrows the session’s memory. Read it before the next
+  search or call `.to_vec()` to keep a copy. An empty history needs
+  a separate fallback, for example popular products.
+- Create one session per concurrent caller. A single search runs on
+  the caller’s thread. Buffers grow to accommodate larger histories;
+  drop the session to release them.
 
 ## Reproduce the larger run
 

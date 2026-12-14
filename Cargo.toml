@@ -28,6 +28,10 @@ name = "response"
 path = "benchmarks/native/tabrivet.rs"
 
 [[example]]
+name = "requests"
+path = "benchmarks/native/requests.rs"
+
+[[example]]
 name = "verify"
 path = "benchmarks/native/verify.rs"
 
