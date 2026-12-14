@@ -241,7 +241,7 @@ enum Command {
     Benchmark {
         #[command(flatten)]
         scoring: Scoring,
-        /// Whole-file passes. Include at most one million batches in total.
+        /// Whole-file passes (1–1000). Percentiles include every timed batch.
         #[arg(long, default_value_t = 1)]
         passes: usize,
     },

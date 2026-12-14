@@ -115,6 +115,10 @@ that the addresses fit in the generator's word range. Rust compares 90
 addresses. `proofs/Threshold.lean` proves the alert sweep keeps the lowest
 cost, retains the earlier candidate on ties and fits total error cost in
 `u128`. Rust compares costs and boundaries in 2,025 two-score cases.
+`proofs/Latency.lean` proves that the nearest-rank percentile selects the
+first index reaching the requested fraction, and that skipping complete
+histogram buckets preserves the offset within a bucket or the remaining
+tail. Rust checks 5,100 cases through `u64::MAX`.
 
 These proofs cover a mathematical model. CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.

@@ -157,7 +157,8 @@ tabrivet benchmark runs/flowers/best.safetensors examples/iris/validation.csv \
 Each timed call scores encoded rows and decodes the predictions. The last
 short batch counts as one call. **Throughput ↑**: `rows_per_second` includes reading and
 encoding the CSV on each pass. Model load and one warm-up call are timed
-separately. Use 1–1,000 passes and at most one million calls altogether.
+separately. Use 1–1,000 passes. Every timed batch counts, even in a
+run with millions of calls.
 For large tables, try `--batch-size 1024 --threads 4` and compare with one
 thread. Use the same data and batch size in both runs.
 
@@ -166,6 +167,23 @@ buffers and timing samples. `timings.peak_rss_bytes` is the exact counter;
 `model_bytes` is just the file size. Use a fresh command for each batch
 size. In Rust, `Predictor::benchmark` returns the same process-wide
 measurement in `Benchmark::memory`.
+
+### How exact percentiles fit in memory
+
+If 100 calls are sorted from fastest to slowest, p95 is the 95th call.
+For 101 calls, round up to the 96th. TabRivet finds that value without
+sorting the whole run or sampling a subset of calls.
+
+- **Below 8,192 ns:** one counter for each exact nanosecond. A million
+  calls taking 458 ns all increment the same counter. The table uses 64 KiB.
+- **8,192 ns or longer:** keep the actual durations, up to 1,048,576
+  entries (8 MiB). Beyond that, a temporary file holds all these longer
+  timings at eight bytes each. It closes when the benchmark finishes.
+
+`timings.timing_spill_bytes` is zero when the benchmark stayed in memory.
+CSV throughput includes collecting timings and any temporary writes.
+Percentile selection happens afterwards. The latency timer covers scoring
+and decoding only.
 
 The [interactive CPU comparison](latency.md) measures Rust and XGBoost
 with prepared rows. Its per-request timing also includes each model’s

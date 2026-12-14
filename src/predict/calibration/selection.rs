@@ -1,10 +1,6 @@
-//! Exact order statistics. Nonnegative finite float64 scores have the same
-//! order as their unsigned bits, so large inputs need only four radix scans.
-use anyhow::{Context, Result, ensure};
-use std::{
-    fs::File,
-    io::{BufWriter, Read, Seek, Write},
-};
+//! Nonnegative finite float64 scores have the same order as their unsigned bits.
+use crate::predict::order;
+use anyhow::{Result, ensure};
 
 /// Zero-based index of ceil((n + 1) * coverage / 100). A rank of n + 1
 /// has no finite empirical cutoff. See `proofs/Calibration.lean`.
@@ -16,13 +12,8 @@ pub(super) fn index(n: u64, coverage: u8) -> Option<u64> {
     (rank <= u128::from(n)).then(|| rank as u64 - 1)
 }
 
-const IN_MEMORY: usize = 1 << 20;
-
 #[derive(Default)]
-pub(super) struct Scores {
-    values: Vec<f64>,
-    spill: Option<BufWriter<File>>,
-}
+pub(super) struct Scores(order::Buffer);
 
 impl Scores {
     pub(super) fn push(&mut self, value: f64) -> Result<()> {
@@ -30,75 +21,19 @@ impl Scores {
             value.is_finite() && value >= 0.,
             "invalid calibration score"
         );
-        let value = value.abs(); // canonicalize negative zero for radix order
-        if self.values.len() == IN_MEMORY {
-            let mut writer = BufWriter::with_capacity(128 << 10, tempfile::tempfile()?);
-            for score in std::mem::take(&mut self.values) {
-                writer.write_all(&score.to_le_bytes())?;
-            }
-            self.spill = Some(writer);
-        }
-        if let Some(writer) = &mut self.spill {
-            writer.write_all(&value.to_le_bytes())?;
-        } else {
-            self.values.push(value);
-        }
-        Ok(())
+        self.0.push(value.abs().to_bits()) // canonicalize negative zero
     }
 
-    pub(super) fn select(mut self, mut k: u64) -> Result<f64> {
-        let Some(mut file) = self.spill else {
-            ensure!(k < self.values.len() as u64, "missing calibration score");
-            return Ok(*self
-                .values
-                .select_nth_unstable_by(k as usize, f64::total_cmp)
-                .1);
-        };
-        file.flush()?;
-        let file = file.get_mut();
-        let bytes = file.metadata()?.len();
-        ensure!(
-            bytes.is_multiple_of(8) && k < bytes / 8,
-            "incomplete calibration spill"
-        );
-        let mut block = vec![[0_u8; 8]; 16 * 1024];
-        let mut buckets = vec![0_u64; 65536];
-        let (mut prefix, mut mask) = (0_u64, 0_u64);
-        for shift in [48, 32, 16, 0] {
-            file.rewind()?;
-            buckets.fill(0);
-            let mut remaining = bytes / 8;
-            while remaining > 0 {
-                let n = remaining.min(block.len() as u64) as usize;
-                file.read_exact(block[..n].as_flattened_mut())?;
-                for &value in &block[..n] {
-                    let bits = u64::from_le_bytes(value);
-                    if bits & mask == prefix {
-                        buckets[((bits >> shift) & 0xffff) as usize] += 1;
-                    }
-                }
-                remaining -= n as u64;
-            }
-            let digit = buckets
-                .iter()
-                .position(|&n| {
-                    if k < n {
-                        return true;
-                    }
-                    k -= n;
-                    false
-                })
-                .context("missing calibration bucket")?;
-            prefix |= (digit as u64) << shift;
-            mask |= 0xffff_u64 << shift;
-        }
-        Ok(f64::from_bits(prefix))
+    pub(super) fn select(self, k: u64) -> Result<f64> {
+        Ok(f64::from_bits(self.0.finish()?.select(k)?))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anyhow::Context;
+    use order::IN_MEMORY;
 
     #[test]
     fn spill_selects_exact_value_with_ties_and_short_last_block() -> Result<()> {

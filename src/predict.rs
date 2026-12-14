@@ -1,6 +1,7 @@
 //! Reuse one loaded network for in-process or CSV inference.
 mod benchmark;
 mod calibration;
+mod order;
 mod shortlist;
 mod threshold;
 pub use benchmark::Benchmark;
