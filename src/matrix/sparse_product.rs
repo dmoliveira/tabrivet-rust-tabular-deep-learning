@@ -83,6 +83,19 @@ impl Positions {
         }
     }
 
+    fn accumulate_product(
+        &mut self,
+        input: &[Cell],
+        rhs: &CsrMatrix,
+        row: &mut Vec<Cell>,
+    ) -> Result<()> {
+        row.clear();
+        for &(col, weight) in input {
+            self.accumulate(row, weight, rhs.row(col as usize)?);
+        }
+        Ok(())
+    }
+
     fn product(
         &mut self,
         input: &[Cell],
@@ -91,10 +104,7 @@ impl Positions {
         row: &mut Vec<Cell>,
         i: usize,
     ) -> Result<()> {
-        row.clear();
-        for &(col, weight) in input {
-            self.accumulate(row, weight, rhs.row(col as usize)?);
-        }
+        self.accumulate_product(input, rhs, row)?;
         ensure!(
             row.iter().all(|&(_, v)| v.is_finite()),
             "matrix product overflow in row {i}"
@@ -257,6 +267,59 @@ impl CsrMatrix {
     /// ```
     pub fn mul_sparse_top_k(&self, rhs: &Self, k: usize, max_bytes: usize) -> Result<Self> {
         self.sparse_product(rhs, None, Some(k), max_bytes)
+    }
+
+    /// Keep up to `k` positive scores per row of `self × rhs + weight × extra`.
+    /// Add the sparse adjustment **before** truncation: even a column absent
+    /// from the product can win. `extra` must match the output shape. The
+    /// weight can be any finite float, including a negative penalty.
+    ///
+    /// Each product accumulates in ascending inner-index order, followed by
+    /// the weighted addition, all in float32. No full product is stored.
+    /// To reuse a full product across weights, see [`Self::add_scaled_top_k`].
+    /// The byte budget, scratch, tie order and limits on `k` are as in
+    /// [`Self::mul_sparse_top_k`]. Use [`Self::fuse_ranks`] instead when
+    /// scores from different sources are hard to compare.
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// // A shopper bought a mug on two days. The graph suggests tea.
+    /// let past = CsrMatrix::from_sorted_rows(2, [[(0, 2.)]])?;
+    /// let graph = CsrMatrix::from_sorted_rows(2, [[(1, 0.25)], [(0, 1.)]])?;
+    /// assert_eq!(past.mul_sparse_top_k(&graph, 1, 256)?.row(0)?, [(1, 0.5)]);
+    /// // Let repeat purchases compete with the suggestions.
+    /// let hits = past.mul_sparse_add_top_k(&graph, &past, 0.5, 1, 256)?;
+    /// assert_eq!(hits.row(0)?, [(0, 1.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn mul_sparse_add_top_k(
+        &self,
+        rhs: &Self,
+        extra: &Self,
+        weight: f32,
+        k: usize,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        let shape = self.product_shape(rhs.shape(), None)?;
+        ensure!(
+            extra.shape() == shape,
+            "adjustment must match product shape {shape:?}"
+        );
+        ensure!(weight.is_finite(), "non-finite adjustment weight");
+        if weight == 0. {
+            return self.mul_sparse_top_k(rhs, k, max_bytes);
+        }
+        let mut positions = Positions::new(rhs.width);
+        build_rows(shape, Some(k), max_bytes, |i, row| {
+            positions.accumulate_product(self.row(i)?, rhs, row)?;
+            positions.accumulate(row, weight, extra.row(i)?);
+            positions.reset(row);
+            ensure!(
+                row.iter().all(|&(_, v)| v.is_finite()),
+                "adjusted product overflow in row {i}"
+            );
+            Ok(())
+        })
     }
 
     /// Like [`Self::mul_sparse_top_k`], but remove the nonzero locations in
@@ -465,6 +528,7 @@ mod tests {
             a in prop::collection::vec(-2..=2i16, 7 * 5),
             b in prop::collection::vec(-2..=2i16, 5 * 11),
             mask in prop::collection::vec(-1..=1i16, 7 * 11),
+            weight in -4i16..=4,
             k in 1..=14usize,
         ) {
             let csr = |v: &[i16], width| CsrMatrix::from_sorted_rows(
@@ -476,6 +540,8 @@ mod tests {
             let short = left.mul_sparse_top_k(&right, k, 1024).unwrap();
             let dense = right.to_dense(1024).unwrap();
             let exclude = csr(&mask, 11);
+            let adjusted = left.mul_sparse_add_top_k(&right, &exclude, f32::from(weight), k, 1024).unwrap();
+            prop_assert_eq!(result.add_scaled_top_k(&exclude, f32::from(weight), k, 1024).unwrap(), adjusted.clone());
             let visible = left.mul_sparse_top_k_excluding(&right, &exclude, k, 1024).unwrap();
             let streamed = left.mul_dense_top_k_excluding(&dense, &exclude, k, 1024).unwrap();
             prop_assert_eq!(&visible, &streamed);
@@ -489,14 +555,23 @@ mod tests {
             for (i, row) in a.as_chunks::<5>().0.iter().enumerate() {
                 left.mul_sparse_row(i, &right, &mut buffer).unwrap();
                 let mut expected = Vec::new();
+                let mut with_extra = Vec::new();
                 for col in 0..11 {
                     let dot = (0..5).map(|j| row[j] * b[j * 11 + col]).sum::<i16>();
+                    let sum = dot + weight * mask[i * 11 + col];
+                    if sum > 0 {
+                        with_extra.push((col as u32, f32::from(sum)));
+                    }
                     prop_assert_eq!(buffer[col], f32::from(dot));
                     if dot != 0 {
                         expected.push((col as u32, f32::from(dot)));
                     }
                 }
                 prop_assert_eq!(result.row(i).unwrap(), expected.as_slice());
+                with_extra.sort_by(|a, b| b.1.total_cmp(&a.1));
+                with_extra.truncate(k);
+                with_extra.sort_by_key(|e| e.0);
+                prop_assert_eq!(adjusted.row(i).unwrap(), with_extra.as_slice());
                 expected.retain(|e| e.1 > 0.);
                 expected.sort_by(|a, b| b.1.total_cmp(&a.1));
                 let mut allowed = expected.iter().copied()
@@ -541,6 +616,15 @@ mod tests {
                 [(0, last, -1.), (0, 0, 2.), (1, 3, 1.), (2, 3, 1.)],
             )?;
             let exact = bytes - size_of::<Cell>();
+            let adjusted_bytes = bytes + size_of::<Cell>();
+            let adjusted = left.mul_sparse_add_top_k(&right, &mask, 1., 2, adjusted_bytes)?;
+            assert_eq!(adjusted.row(0)?, [(0, 2.), (last as u32, 2.)]);
+            assert_eq!(adjusted.row(1)?, [(3, 1.)]);
+            assert_eq!(adjusted.row(2)?, [(3, 2.), (last as u32, 2.)]);
+            assert!(
+                left.mul_sparse_add_top_k(&right, &mask, 1., 2, adjusted_bytes - 1)
+                    .is_err()
+            );
             let filtered = left.mul_sparse_top_k_excluding(&right, &mask, 2, exact)?;
             assert_eq!(filtered.row(0)?, [(1, 1.), (3, 1.)]);
             assert!(filtered.row(1)?.is_empty());
@@ -554,9 +638,38 @@ mod tests {
             assert!(left.mul_sparse_top_k(&right, 65_537, bytes).is_err());
             let product = left.mul_sparse(&right, bytes + 2 * size_of::<Cell>())?;
             assert_eq!(
+                product.add_scaled_top_k(&mask, 1., 2, adjusted_bytes)?,
+                adjusted
+            );
+            assert!(
+                product
+                    .add_scaled_top_k(&mask, 1., 2, adjusted_bytes - 1)
+                    .is_err()
+            );
+            assert_eq!(
                 product.row(0)?,
                 [(1, 1.), (3, 1.), (5, -1.), (last as u32, 3.)]
             );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn apply_adjustments_after_accumulation_but_before_selection() -> Result<()> {
+        let x = CsrMatrix::from_sorted_rows(2, [[(0, 1.), (1, 1.)]])?;
+        let y =
+            CsrMatrix::from_sorted_rows(3, [vec![(0, 1e20), (1, 2.), (2, 1.)], vec![(0, -1e20)]])?;
+        // The product cancels at column 0. Adding 3 before the dot product
+        // finishes would lose it to rounding. Column 1 gets a penalty.
+        let z = CsrMatrix::from_sorted_rows(3, [[(0, -3.), (1, 1.)]])?;
+        let adjusted = x.mul_sparse_add_top_k(&y, &z, -1., 2, 256)?;
+        assert_eq!(adjusted.row(0)?, [(0, 3.), (1, 1.)]);
+        assert!(x.mul_sparse_add_top_k(&y, &x, 0., 2, 256).is_err());
+        let product = x.mul_sparse(&y, 256)?;
+        assert!(product.add_scaled_top_k(&x, 0., 2, 256).is_err());
+        for w in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX] {
+            assert!(x.mul_sparse_add_top_k(&y, &z, w, 1, 256).is_err());
+            assert!(product.add_scaled_top_k(&z, w, 1, 256).is_err());
         }
         Ok(())
     }

@@ -261,6 +261,29 @@ it measures only what could reach the ranker. Wider coverage alone
 doesn’t tell you whether the suggestions were relevant. [Compare products
 shown with buyers reached](hybrid.md#ten-slots-products-or-people).
 
+## Did the list find anything new?
+
+A shopper bought a mug before the cutoff. Later, they bought another mug,
+tea and a strainer. The top two suggestions were the mug and tea.
+
+```rust,ignore
+use tabrivet::{matrix::CsrMatrix, ranking::report_discovery};
+
+let past = CsrMatrix::from_triplets(1, 4, [(0, 1, 3.)])?;
+let bought = CsrMatrix::from_sorted_rows(4, [[(1, 1.), (2, 1.), (3, 1.)]])?;
+let r = report_discovery(&past, &bought, [[1, 2]], &[1, 2])?;
+let two = r.at_k[1];
+assert_eq!((two.repeat_hits, r.repeat_positives), (1, 1));
+assert_eq!((two.new_hits, r.new_positives), (1, 2));
+```
+
+That’s **1 of 1 repeats** and **1 of 2 first-time purchases**. Tea counts
+at rank 2, not rank 1. “New” means absent from this shopper’s recorded
+history. A shopper can contribute to both `groups_with_repeat_hit` and
+`groups_with_new_hit`. Read `r.recommendations` for the original ranking
+and exposure metrics. Mean recall ↑ gives each labeled shopper the same
+weight; dividing total hits by total positives weights purchases equally.
+
 ## Recommend books
 
 The synthetic shelf data records reading preferences by visit. A reader

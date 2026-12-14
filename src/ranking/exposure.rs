@@ -57,6 +57,15 @@ pub fn report_recommendations(
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
     cutoffs: &[usize],
 ) -> Result<RecommendationReport> {
+    with_observer(relevance, lists, cutoffs, |_, _, _| Ok(()))
+}
+
+pub(super) fn with_observer(
+    relevance: &CsrMatrix,
+    lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    cutoffs: &[usize],
+    mut observe: impl FnMut(usize, &[u32], &[u8]) -> Result<()>,
+) -> Result<RecommendationReport> {
     let metrics = RankMetrics::with_cutoffs(cutoffs)?;
     let mut exposure: Vec<_> = cutoffs
         .iter()
@@ -68,7 +77,7 @@ pub fn report_recommendations(
     exposure.sort_unstable_by_key(|row| row.k);
     let limit = exposure.last().unwrap().k;
     let mut first = HashMap::<u32, usize>::new();
-    let ranking = evaluate_lists(relevance, lists, metrics, |ids| {
+    let ranking = evaluate_lists(relevance, lists, metrics, |query, ids, grades| {
         for row in &mut exposure {
             row.returned += ids.len().min(row.k) as u64;
             row.lists_shorter_than_k += u64::from(ids.len() < row.k);
@@ -77,6 +86,7 @@ pub fn report_recommendations(
             let best = first.entry(id).or_insert(index);
             *best = (*best).min(index);
         }
+        observe(query, ids, grades)
     })?;
     // A zero-based position i is visible exactly when k > i. Credit the
     // first such cutoff, then carry counts forward to every larger cutoff.

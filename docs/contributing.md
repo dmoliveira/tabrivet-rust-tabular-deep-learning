@@ -124,6 +124,10 @@ cutoff exactly when at least one list showed it there, and that extending
 the cutoff preserves visibility. Rust checks 500 cases, including products
 absent from all three lists. Randomized tests compare coverage against
 unions of prefixes and fused scores against pairwise rank counts.
+`proofs/Discovery.lean` proves that repeat and first-time matches add
+up to all hits at every cutoff. A relevant item counts once even if
+its grade exceeds one. Rust checks 960 prefixes across all histories
+and nonempty sets of relevant items in a four-product catalog.
 `proofs/Dropout.lean` proves that activation offsets from different layers
 cannot collide, that resuming at a shard boundary preserves the offset and
 that the addresses fit in the generator's word range. Rust compares 90

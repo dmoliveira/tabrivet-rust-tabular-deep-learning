@@ -1,7 +1,38 @@
 //! Reduce an existing sparse result without rebuilding the graph, computing
 //! another product or allocating scratch proportional to the catalog width.
 use super::{Cell, CsrMatrix, Output, highest_first};
-use anyhow::Result;
+use anyhow::{Result, ensure};
+
+// Consume a column-ordered stream. Once a block is full, later columns
+// also lose ties with every entry on the retained score boundary.
+fn select(
+    kept: &mut Vec<Cell>,
+    k: usize,
+    bound: usize,
+    cells: impl Iterator<Item = Cell>,
+) -> Result<()> {
+    kept.clear();
+    if kept.capacity() < bound.min(2 * k) {
+        kept.try_reserve_exact(bound.max(2 * kept.capacity()).min(2 * k))?;
+    }
+    let mut floor = 0.;
+    for (id, score) in cells {
+        if score > floor {
+            kept.push((id, score));
+            if kept.len() == 2 * k {
+                let (_, worst, _) = kept.select_nth_unstable_by(k - 1, highest_first);
+                floor = worst.1;
+                kept.truncate(k);
+            }
+        }
+    }
+    if kept.len() > k {
+        kept.select_nth_unstable_by(k, highest_first);
+        kept.truncate(k);
+    }
+    kept.sort_unstable_by_key(|e| e.0);
+    Ok(())
+}
 
 impl CsrMatrix {
     /// Keep each row's largest `k` **positive** entries, preferring smaller
@@ -39,27 +70,68 @@ impl CsrMatrix {
                 continue;
             }
 
-            kept.clear();
-            if kept.capacity() < source.len().min(2 * k) {
-                kept.try_reserve_exact(source.len().max(2 * kept.capacity()).min(2 * k))?;
-            }
-            let mut floor = 0.;
-            for &(id, score) in source {
-                // Later IDs lose ties to every entry in the retained prefix.
-                if score > floor {
-                    kept.push((id, score));
-                    if kept.len() == 2 * k {
-                        let (_, worst, _) = kept.select_nth_unstable_by(k - 1, highest_first);
-                        floor = worst.1;
-                        kept.truncate(k);
+            select(&mut kept, k, source.len(), source.iter().copied())?;
+            output.push(&kept)?;
+        }
+        Ok(output.matrix)
+    }
+
+    /// Keep the `k` largest positive entries of `self + weight × extra` in
+    /// each row. Both matrices must have the same shape. The weight may be
+    /// any finite float. Ties, order and output budget match [`Self::top_k`].
+    ///
+    /// Merges sorted rows with at most `2 * k` pairs of selection scratch.
+    /// Use this when you can cache a **full** product across many weights.
+    /// To skip storing that product use [`Self::mul_sparse_add_top_k`].
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let scores = CsrMatrix::from_sorted_rows(3, [[(0, 4.), (1, 3.)]])?;
+    /// let extra = CsrMatrix::from_sorted_rows(3, [[(1, 4.), (2, 6.)]])?;
+    /// let hits = scores.add_scaled_top_k(&extra, 0.5, 1, 128)?;
+    /// assert_eq!(hits.row(0)?, [(1, 5.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn add_scaled_top_k(
+        &self,
+        extra: &Self,
+        weight: f32,
+        k: usize,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        ensure!(self.shape() == extra.shape(), "adjustment shape mismatch");
+        ensure!(weight.is_finite(), "non-finite adjustment weight");
+        if weight == 0. {
+            return self.top_k(k, max_bytes);
+        }
+        let mut output = Output::new(self.shape(), Some(k), max_bytes)?;
+        let mut kept = Vec::new();
+        for i in 0..self.shape().0 {
+            let (mut a, mut b) = (self.row(i)?, extra.row(i)?);
+            let bound = a.len() + b.len();
+            let mut overflow = false;
+            let merged = std::iter::from_fn(|| {
+                let (id, score) = match (a.first(), b.first()) {
+                    (Some(&(x, v)), Some(&(y, w))) if x == y => {
+                        a = &a[1..];
+                        b = &b[1..];
+                        (x, v + weight * w)
                     }
-                }
-            }
-            if kept.len() > k {
-                kept.select_nth_unstable_by(k, highest_first);
-                kept.truncate(k);
-            }
-            kept.sort_unstable_by_key(|e| e.0);
+                    (Some(&(x, v)), right) if right.is_none_or(|&(y, _)| x < y) => {
+                        a = &a[1..];
+                        return Some((x, v));
+                    }
+                    (_, Some(&(y, w))) => {
+                        b = &b[1..];
+                        (y, weight * w)
+                    }
+                    _ => return None,
+                };
+                overflow |= !score.is_finite();
+                Some((id, score))
+            });
+            select(&mut kept, k, bound, merged)?;
+            ensure!(!overflow, "adjusted sum overflow in row {i}");
             output.push(&kept)?;
         }
         Ok(output.matrix)

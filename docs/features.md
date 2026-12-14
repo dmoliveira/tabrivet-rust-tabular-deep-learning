@@ -177,6 +177,23 @@ result with `to_sparse(max_bytes)` for all nonzeros or
 top-k methods accept 1–65,536. [Compare three search strategies on
 2,877 products](candidates.md#compare-speed-and-ram).
 
+### Let a previous purchase compete
+
+Suppose a shopper bought a mug twice. Other buyers suggest tea with
+score 0.5, but the mug has no incoming links. Add half a point per
+purchase day **before choosing the winner**. The mug now scores 1.0.
+
+```rust,ignore
+let pool = history.mul_sparse_add_top_k(&graph, &history, 0.5, 50, budget)?;
+```
+
+This keeps one row of scores at a time. If you have room to keep the
+**full** product `let scores = history.mul_sparse(&graph, budget)?;`,
+try several weights with `scores.add_scaled_top_k(&history, weight, 50, budget)?`.
+Truncating the product first can discard the eventual winner. The
+adjustment can also be a penalty: pass a negative weight. [Count which
+hits were new to each shopper](ranking.md#did-the-list-find-anything-new).
+
 ### Recommend only unseen items
 
 Suppose the two highest scores are for pages already visited. Taking

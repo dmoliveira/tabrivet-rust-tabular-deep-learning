@@ -113,7 +113,7 @@ pub fn report_shortlists(
         relevance,
         lists,
         RankMetrics::with_cutoffs(cutoffs)?,
-        |_| {},
+        |_, _, _| Ok(()),
     )
 }
 
@@ -121,7 +121,7 @@ pub(super) fn evaluate_lists(
     relevance: &CsrMatrix,
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
     mut metrics: RankMetrics,
-    mut observe: impl FnMut(&[u32]),
+    mut observe: impl FnMut(usize, &[u32], &[u8]) -> Result<()>,
 ) -> Result<RankingReport> {
     let (queries, items) = relevance.shape();
     let mut lists = lists.into_iter();
@@ -153,7 +153,9 @@ pub(super) fn evaluate_lists(
                 ranked.push(relevance.get(row, item as usize)? as u8);
             }
         }
-        observe(ids);
+        // IDs cover the entire list, while grades cover only the evaluated
+        // prefix of a labeled query. Unlabeled queries still count for reach.
+        observe(row, ids, &ranked)?;
         metrics.groups += 1;
         metrics.rows += ids.len() as u64;
         if labels.is_empty() {
