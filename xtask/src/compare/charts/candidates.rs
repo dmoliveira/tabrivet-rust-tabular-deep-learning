@@ -132,7 +132,7 @@ pub(super) fn figures(data: &Path) -> Result<Vec<(&'static str, String)>> {
                     "sparse" => "CSR",
                     _ => anyhow::bail!("unknown candidate method"),
                 };
-                time.bars.push((name, m.search_seconds * 1000.));
+                time.bars.push((name, m.step_seconds * 1000.));
                 peak.bars.push((
                     name,
                     m.peak_bytes.context("missing candidate RAM")? as f64 / 1_048_576.,

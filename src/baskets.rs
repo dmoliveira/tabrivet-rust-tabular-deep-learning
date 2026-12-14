@@ -1,12 +1,13 @@
 //! Rank purchases from earlier shopping behavior and a fixed product catalog.
 //! All items, including repeats, compete by default. For two-stage search,
-//! [`Snapshot::shortlist_csv`] emits features only for retrieved products.
+//! [`Snapshot::rerank`] scores retrieved products in memory and
+//! [`Snapshot::shortlist_csv`] exports the same features for offline use.
 //!
 //! ```
 //! use tabrivet::{baskets::PurchaseLog, features::Tfidf};
 //! let catalog = ["green mug", "green teapot", "blue bag"];
 //! let text = Tfidf::fit(catalog, 100)?.transform(catalog)?;
-//! let log = PurchaseLog::new(text.to_dense(1024)?, [(2, 75, 0), (5, 75, 1)])?;
+//! let log = PurchaseLog::from_sparse(text, [(2, 75, 0), (5, 75, 1)])?;
 //! let before = log.before(5)?; // day 5 is not yet visible
 //! assert_eq!(before.shoppers(), [75]);
 //! assert_eq!(before.history().row(0)?, [(0, 1.)]);
@@ -21,17 +22,55 @@ use crate::{
 use anyhow::{Result, ensure};
 use std::{ops::Range, path::Path};
 
+mod rerank;
+pub use rerank::ProductScore;
+
 /// One event is a `(day, shopper ID, zero-based item index)` triple.
 /// Product rows must describe the catalog as known at the earliest cutoff.
 pub struct PurchaseLog {
-    items: DenseMatrix,
+    items: Catalog,
     events: Vec<(u32, u64, usize)>,
+}
+
+enum Catalog {
+    Dense(DenseMatrix),
+    Sparse(CsrMatrix),
+}
+
+impl Catalog {
+    fn shape(&self) -> (usize, usize) {
+        match self {
+            Self::Dense(x) => x.shape(),
+            Self::Sparse(x) => x.shape(),
+        }
+    }
+
+    fn similarity(&self, item: usize, profile: &[f32]) -> Result<f32> {
+        let score = match self {
+            Self::Dense(x) => profile
+                .iter()
+                .zip(x.row(item)?)
+                .map(|(a, b)| a * b)
+                .sum::<f32>(),
+            Self::Sparse(x) => x
+                .row(item)?
+                .iter()
+                .fold(0., |sum, &(j, w)| sum + profile[j as usize] * w),
+        };
+        Ok(score.clamp(-1., 1.))
+    }
+}
+
+#[derive(Default)]
+struct Scratch {
+    profile: Vec<f32>,
+    associations: Vec<f32>,
 }
 
 /// A frozen prefix of the event stream. Contains no future outcomes.
 pub struct Snapshot<'a> {
     cutoff: u32,
-    items: &'a DenseMatrix,
+    items: &'a Catalog,
     shoppers: Vec<u64>,
     history: CsrMatrix,
     ages: Vec<Vec<u32>>,
@@ -76,19 +115,42 @@ impl PurchaseLog {
     /// Item vectors are L2-normalized once. A zero vector gives no content signal.
     /// Use 2–4096 products to bound the item × item matrix to 64 MiB.
     pub fn new(
-        mut items: DenseMatrix,
+        items: DenseMatrix,
         events: impl IntoIterator<Item = (u32, u64, usize)>,
     ) -> Result<Self> {
-        let mut events: Vec<_> = events.into_iter().collect();
+        Self::build(Catalog::Dense(items), events)
+    }
+
+    /// As [`Self::new`], but keep product vectors in CSR, e.g. the output
+    /// of [`crate::features::Tfidf::transform`]. Each pass reuses one dense
+    /// shopper profile of up to 2²⁰ floats (4 MiB). The co-purchase table
+    /// is still dense and supports 2–4096 products.
+    pub fn from_sparse(
+        items: CsrMatrix,
+        events: impl IntoIterator<Item = (u32, u64, usize)>,
+    ) -> Result<Self> {
         ensure!(
-            (2..=4096).contains(&items.shape().0),
+            items.shape().1 <= 1 << 20,
+            "sparse catalog profile exceeds 4 MiB"
+        );
+        Self::build(Catalog::Sparse(items), events)
+    }
+
+    fn build(
+        mut items: Catalog,
+        events: impl IntoIterator<Item = (u32, u64, usize)>,
+    ) -> Result<Self> {
+        let n = items.shape().0;
+        ensure!(
+            (2..=4096).contains(&n),
             "expected a shortlist of 2..4096 items"
         );
-        ensure!(
-            events.iter().all(|e| e.2 < items.shape().0),
-            "unknown item index"
-        );
-        items.normalize_rows();
+        let mut events: Vec<_> = events.into_iter().collect();
+        ensure!(events.iter().all(|e| e.2 < n), "unknown item index");
+        match &mut items {
+            Catalog::Dense(x) => x.normalize_rows(),
+            Catalog::Sparse(x) => x.normalize_rows(),
+        }
         events.sort_unstable();
         events.dedup();
         Ok(Self { items, events })
@@ -204,6 +266,7 @@ impl PurchaseLog {
             let mut popularity = RankMetrics::with_cutoffs(cutoffs)?;
             let mut repeats = RankMetrics::with_cutoffs(cutoffs)?;
             let mut content = RankMetrics::with_cutoffs(cutoffs)?;
+            let mut scratch = Scratch::default();
             for window in windows {
                 let (snapshot, labels) = self.window(window.clone())?;
                 for row in 0..snapshot.shoppers.len() {
@@ -214,10 +277,11 @@ impl PurchaseLog {
                         continue;
                     }
                     let mut hits = bought.iter().peekable();
-                    snapshot.visit(row, None, |key, candidate| {
+                    let key = snapshot.key(row);
+                    snapshot.visit(row, None, &mut scratch, |candidate| {
                         let label =
                             u8::from(hits.next_if(|e| e.0 as usize == candidate.item).is_some());
-                        writer.serialize((key, &candidate, label))?;
+                        writer.serialize((&key, &candidate, label))?;
                         let first = candidate.item == 0;
                         popularity.add(first, label.into(), candidate.buyers as f32)?;
                         repeats.add(first, label.into(), candidate.days)?;
@@ -282,11 +346,20 @@ impl Snapshot<'_> {
     /// matrix select membership only; features match [`Self::candidates_csv`].
     /// The same product co-purchase table is shared across all shoppers.
     pub fn shortlist_csv(&self, path: &Path, shortlist: &CsrMatrix) -> Result<()> {
+        self.check_shape(shortlist)?;
+        self.write_candidates(path, Some(shortlist))
+    }
+
+    fn check_shape(&self, shortlist: &CsrMatrix) -> Result<()> {
         ensure!(
             shortlist.shape() == self.history.shape(),
             "expected a shortlist with the same shopper × item shape as the history"
         );
-        self.write_candidates(path, Some(shortlist))
+        Ok(())
+    }
+
+    fn key(&self, row: usize) -> String {
+        format!("{:010}-{:020}", self.cutoff, self.shoppers[row])
     }
 
     fn write_candidates(&self, path: &Path, shortlist: Option<&CsrMatrix>) -> Result<()> {
@@ -295,10 +368,12 @@ impl Snapshot<'_> {
                 .has_headers(false)
                 .from_writer(file);
             writer.write_record(COLUMNS)?;
+            let mut scratch = Scratch::default();
             for row in 0..self.shoppers.len() {
                 let selected = shortlist.map(|m| m.row(row)).transpose()?;
-                self.visit(row, selected, |key, candidate| {
-                    Ok(writer.serialize((key, candidate))?)
+                let key = self.key(row);
+                self.visit(row, selected, &mut scratch, |candidate| {
+                    Ok(writer.serialize((&key, candidate))?)
                 })?;
             }
             Ok(writer.flush()?)
@@ -309,45 +384,43 @@ impl Snapshot<'_> {
         &self,
         row: usize,
         selected: Option<&[(u32, f32)]>,
-        mut emit: impl FnMut(&str, Candidate) -> Result<()>,
+        scratch: &mut Scratch,
+        mut emit: impl FnMut(Candidate) -> Result<()>,
     ) -> Result<()> {
         if selected.is_some_and(<[_]>::is_empty) {
             return Ok(());
         }
-        let key = format!("{:010}-{:020}", self.cutoff, self.shoppers[row]);
-        let mut profile = vec![0.; self.items.width()];
-        self.history.mul_dense_row(row, self.items, &mut profile)?;
-        normalize(&mut profile);
+        let Scratch {
+            profile,
+            associations,
+        } = scratch;
+        profile.resize(self.items.shape().1, 0.);
+        match self.items {
+            Catalog::Dense(x) => self.history.mul_dense_row(row, x, profile)?,
+            Catalog::Sparse(x) => self.history.mul_sparse_row(row, x, profile)?,
+        }
+        normalize(profile);
         let purchases = self.history.row(row)?;
         let total = purchases.iter().map(|p| p.1).sum::<f32>();
         let mut iter = purchases.iter().zip(&self.ages[row]).peekable();
-        let mut candidate = |item: usize, vector: &[f32], association: f32| {
+        let mut candidate = |item: usize, association: f32| {
             while iter.peek().is_some_and(|(p, _)| (p.0 as usize) < item) {
                 iter.next();
             }
             let (days, days_since) = iter
                 .next_if(|(p, _)| p.0 as usize == item)
                 .map_or((0., None), |(p, &age)| (p.1, Some(age)));
-            let similarity = profile
-                .iter()
-                .zip(vector)
-                .map(|(a, b)| a * b)
-                .sum::<f32>()
-                .clamp(-1., 1.);
-            emit(
-                &key,
-                Candidate {
-                    item,
-                    buyers: self.buyers[item],
-                    recent_buyers: self.recent[item],
-                    days,
-                    distinct_items: purchases.len(),
-                    similarity,
-                    // Exclude the product's perfect similarity to itself.
-                    co_purchase: ((association - days) / total).clamp(0., 1.),
-                    days_since,
-                },
-            )
+            emit(Candidate {
+                item,
+                buyers: self.buyers[item],
+                recent_buyers: self.recent[item],
+                days,
+                distinct_items: purchases.len(),
+                similarity: self.items.similarity(item, profile)?,
+                // Exclude the product's perfect similarity to itself.
+                co_purchase: ((association - days) / total).clamp(0., 1.),
+                days_since,
+            })
         };
         if let Some(list) = selected {
             for &(item, _) in list {
@@ -359,14 +432,14 @@ impl Snapshot<'_> {
                     .iter()
                     .map(|&(i, days)| days * related[i as usize])
                     .sum();
-                candidate(item, self.items.row(item)?, sum)?;
+                candidate(item, sum)?;
             }
         } else {
-            let mut associations = vec![0.; self.items.shape().0];
+            associations.resize(self.items.shape().0, 0.);
             self.history
-                .mul_dense_row(row, &self.related, &mut associations)?;
-            for (item, vector) in self.items.rows().enumerate() {
-                candidate(item, vector, associations[item])?;
+                .mul_dense_row(row, &self.related, associations)?;
+            for (item, &sum) in associations.iter().enumerate() {
+                candidate(item, sum)?;
             }
         }
         Ok(())
@@ -439,6 +512,8 @@ mod tests {
         let path = dir.path().join("table.csv");
         let items = DenseMatrix::from_flat(1, vec![1., 2.])?;
         assert!(PurchaseLog::new(items.clone(), [(0, 0, 2)]).is_err());
+        let wide = CsrMatrix::from_triplets(2, (1 << 20) + 1, [])?;
+        assert!(PurchaseLog::from_sparse(wide, []).is_err());
         let log = PurchaseLog::new(items, [(2, 0, 1), (20, 0, 0)])?;
         assert!(log.before(2).is_err());
         assert!(
@@ -450,6 +525,44 @@ mod tests {
                 .is_err()
         );
         assert!(!path.exists());
+        Ok(())
+    }
+
+    #[test]
+    fn sparse_and_dense_catalogs_emit_identical_training_and_serving_features() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let items = CsrMatrix::from_triplets(
+            4,
+            10,
+            [(0, 0, 3.), (0, 9, -4.), (1, 0, -3.), (1, 9, 4.), (3, 9, 2.)],
+        )?;
+        // First shopper's profile cancels, and the third product has no text.
+        let events = [
+            (1, 8, 0),
+            (1, 8, 1),
+            (2, 16, 0),
+            (3, 16, 0),
+            (3, 24, 2),
+            (5, 8, 3),
+            (6, 16, 1),
+            (7, 24, 3),
+            (9, 8, 1),
+        ];
+        let dense = PurchaseLog::new(items.to_dense(160)?, events)?;
+        let sparse = PurchaseLog::from_sparse(items, events)?;
+        for (n, log) in [dense, sparse].iter().enumerate() {
+            log.write_csv(
+                &dir.path().join(format!("{n}.csv")),
+                &[5..8, 8..10],
+                Split::Train,
+            )?;
+            let now = log.before(8)?;
+            now.shortlist_csv(&dir.path().join(format!("pool-{n}.csv")), now.history())?;
+        }
+        for prefix in ["", "pool-"] {
+            let read = |i| std::fs::read(dir.path().join(format!("{prefix}{i}.csv")));
+            assert_eq!(read(0)?, read(1)?);
+        }
         Ok(())
     }
 

@@ -156,6 +156,35 @@ impl CsrMatrix {
         self.sparse_product(rhs, None, max_bytes)
     }
 
+    /// Multiply one row by a sparse right-hand side. Overwrite a reusable
+    /// **dense** buffer with one float per output column. Both matrices
+    /// stay sparse. For very wide outputs use [`Self::mul_sparse`] instead.
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let purchases = CsrMatrix::from_sorted_rows(2, [[(0, 3.), (1, 1.)]])?;
+    /// let text = CsrMatrix::from_sorted_rows(4, [[(0, 1.)], [(3, 1.)]])?;
+    /// let mut profile = [0.; 4];
+    /// purchases.mul_sparse_row(0, &text, &mut profile)?;
+    /// assert_eq!(profile, [3., 0., 0., 1.]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn mul_sparse_row(&self, row: usize, rhs: &Self, out: &mut [f32]) -> Result<()> {
+        ensure!(
+            self.width == rhs.shape().0 && out.len() == rhs.width,
+            "matrix shape mismatch"
+        );
+        let input = self.row(row)?;
+        out.fill(0.);
+        for &(col, weight) in input {
+            for &(j, value) in rhs.row(col as usize)? {
+                out[j as usize] += weight * value;
+            }
+        }
+        ensure!(out.iter().all(|v| v.is_finite()), "matrix product overflow");
+        Ok(())
+    }
+
     /// Keep up to `k` **positive** scores per product row, without forming
     /// the full matrix. Ties prefer smaller column IDs. Result rows retain
     /// CSR column order, not score order. Empty queries stay empty.
@@ -295,10 +324,13 @@ mod tests {
             prop_assert_eq!(left.mul_dense_top_k(&dense, k, 1024).unwrap(), short.clone());
             prop_assert_eq!(result.shape(), (7, 11));
             prop_assert_eq!(short.shape(), result.shape());
+            let mut buffer = [f32::NAN; 11];
             for (i, row) in a.as_chunks::<5>().0.iter().enumerate() {
+                left.mul_sparse_row(i, &right, &mut buffer).unwrap();
                 let mut expected = Vec::new();
                 for col in 0..11 {
                     let dot = (0..5).map(|j| row[j] * b[j * 11 + col]).sum::<i16>();
+                    prop_assert_eq!(buffer[col], f32::from(dot));
                     if dot != 0 {
                         expected.push((col as u32, f32::from(dot)));
                     }
@@ -378,6 +410,10 @@ mod tests {
         assert!(x.mul_sparse(&x, 0).is_err());
         assert!(x.mul_sparse_top_k(&y, 1, 1024).is_err());
         assert!(x.mul_sparse(&y, 1024).is_err());
+        assert!(x.mul_sparse_row(0, &y, &mut [0.; 2]).is_err());
+        assert!(x.mul_sparse_row(1, &x, &mut [0.]).is_err());
+        assert!(x.mul_sparse_row(0, &x, &mut []).is_err());
+        assert!(y.mul_sparse_row(0, &x, &mut [0.]).is_err());
         Ok(())
     }
 
@@ -413,6 +449,9 @@ mod tests {
                 ],
             )?;
             let budget = 2 * size_of::<usize>() + bytes as usize;
+            let mut single = [f32::NAN; 2];
+            left.mul_sparse_row(0, &right, &mut single)?;
+            assert_eq!(single, [x as f32, y as f32]);
             let product = left.mul_sparse(&right, budget)?;
             assert_eq!(product.to_dense(8)?.row(0)?, [x as f32, y as f32]);
             assert!(left.mul_sparse(&right, budget - 1).is_err());

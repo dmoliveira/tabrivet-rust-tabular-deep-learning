@@ -229,8 +229,7 @@ impl Predictor {
         if let [row] = rows {
             return Ok(vec![self.predict_mixed(row.numeric, row.categorical)?]);
         }
-        let inputs = self.encode_batch(rows.iter().copied())?;
-        let logits = self.net.score(&inputs, rows.len())?;
+        let logits = self.score_rows(rows.iter().copied())?;
         Ok(self.decode_batch(&logits))
     }
 
@@ -242,8 +241,16 @@ impl Predictor {
     }
 
     fn score(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<f32>> {
-        let inputs = self.encode_batch(rows.iter().map(|row| Row::new(row.as_ref(), &[])))?;
-        self.net.score(&inputs, rows.len())
+        self.score_rows(rows.iter().map(|row| Row::new(row.as_ref(), &[])))
+    }
+
+    pub(crate) fn score_rows<'a>(
+        &self,
+        rows: impl ExactSizeIterator<Item = Row<'a>>,
+    ) -> Result<Vec<f32>> {
+        let count = rows.len();
+        let inputs = self.encode_batch(rows)?;
+        self.net.score(&inputs, count)
     }
 
     fn encode_batch<'a>(&self, rows: impl ExactSizeIterator<Item = Row<'a>>) -> Result<Vec<f32>> {

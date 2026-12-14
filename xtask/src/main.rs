@@ -98,6 +98,14 @@ enum Action {
         #[arg(default_value = "examples/retail")]
         directory: PathBuf,
     },
+    /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
+    Rerank {
+        /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
+        model: PathBuf,
+        /// Prepared catalog and events used for this model.
+        #[arg(long, default_value = "examples/retail")]
+        data: PathBuf,
+    },
     /// Run validation benchmarks, optionally against a live XGBoost library.
     Compare(compare::Args),
     /// Verify published benchmark records, or all raw timings in a local run.
@@ -332,7 +340,8 @@ fn main() -> Result<()> {
         Action::Maintenance { directory } => datasets::maintenance(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Scan { config, correlate } => scan::run(&config, &correlate),
-        Action::Candidates { directory } => candidates::run(&directory),
+        Action::Candidates { directory } => candidates::run(&directory, None),
+        Action::Rerank { model, data } => candidates::run(&data, Some(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {
             if directory.is_none() {
