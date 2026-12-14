@@ -210,6 +210,37 @@ directly with `presence_neighbors` avoids building the dense table. Its
 scratch holds a CSR transpose, four bytes per product for counts and one
 row of touched products.
 
+### Is a pair more common than chance?
+
+Suppose 100 of **1,000** shoppers bought a mug, 25 bought a teapot
+and 15 bought both. The direction matters if you’re using one purchase
+to suggest another.
+
+```rust,ignore
+use tabrivet::features::Associations;
+
+let pairs = Associations::fit(&history, 1 << 20)?; // up to 1 MiB
+let rule = pairs.rule(mug, pot)?;
+println!("{} together · lift {:?}", rule.shared, rule.lift);
+```
+
+| Statistic | Mug → pot | Pot → mug | Read it as |
+| --- | ---: | ---: | --- |
+| Support | 1.5% | 1.5% | 15 out of 1,000 bought both. |
+| Confidence | 15% | 60% | Among buyers of the first item, how many bought the second? |
+| Lift | 6× | 6× | Compared with the second item’s overall rate. 1× means no association. |
+
+This describes baskets, not purchase order. Fit on **separate reference
+rows** before hiding items for a recommendation task. Check `shared`
+alongside lift: two rare items can look impressive after one co-purchase.
+If an item was never observed, lift is `None`. If both appeared but never
+together, it’s `Some(0.)`. Empty baskets count in the total.
+
+The buffer stores each pair once and each item’s count on the diagonal:
+`4 × items × (items + 1) / 2` bytes. For 294 items, that’s **173,460
+bytes**. `storage_bytes()` reports this buffer, not process RAM. Prefer
+the sparse neighbor graph for a wide catalog.
+
 ## 6. Combine two rankings
 
 Text returns a cosine. A buyer graph returns a sum across purchases.

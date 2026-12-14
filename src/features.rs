@@ -1,5 +1,5 @@
-//! Count events in a [`History`] or fit text features on a reference collection
-//! and reuse the same column IDs and document frequencies on new rows.
+//! Count ordered events in a [`History`], learn unordered [`Associations`] or
+//! fit text features on a reference collection and reuse them on new rows.
 //!
 //! ```
 //! use tabrivet::features::Tfidf;
@@ -11,10 +11,12 @@
 //! # Ok::<(), anyhow::Error>(())
 //! ```
 
+mod associations;
 mod history;
 mod transitions;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
+pub use associations::{Association, Associations};
 pub use history::History;
 use std::collections::BTreeMap;
 pub use transitions::Transitions;

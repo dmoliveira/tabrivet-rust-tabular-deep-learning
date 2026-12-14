@@ -177,6 +177,11 @@ mod tests {
                 2,
                 (0..4).map(|i| [(0, ((a >> i) & 1) as f32), (1, ((b >> i) & 1) as f32)]),
             )?;
+            let rule = crate::features::Associations::fit(&x, 12)?.rule(0, 1)?;
+            assert_eq!(
+                [rule.from_count, rule.to_count, rule.shared],
+                [left as u32, right as u32, shared as u32]
+            );
             for minimum in 1..=5 {
                 let graph = x.presence_neighbors(1, minimum, 64)?;
                 let expected = if shared >= minimum {

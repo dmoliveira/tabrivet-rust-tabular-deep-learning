@@ -40,6 +40,7 @@
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
+//! - [`features::Associations`] measures support, confidence and lift for item pairs.
 //! - [`metrics::ClassificationScores`] compares a baseline with the same reports.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
 //! - [`matrix`] combines sparse interactions with text or embeddings and retrieves

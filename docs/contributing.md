@@ -140,8 +140,10 @@ excluded ID reaches the shortlist. Rust checks dense and sparse products
 against 1,536 signed-score, mask and cutoff combinations.
 `proofs/Presence.lean` bounds the number of shared rows by both column
 supports. For every retained edge it proves a positive denominator and
-a squared cosine at most one before rounding. Rust checks 256 binary
-column pairs at five minimum support levels.
+a squared cosine at most one before rounding. It also proves that packed
+association rows cannot overlap or exceed the buffer. Rust checks 256
+binary column pairs, five minimum support levels and 81 packed positions
+at widths up to 2³¹ − 1.
 
 These proofs cover a mathematical model. CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
