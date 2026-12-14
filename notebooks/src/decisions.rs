@@ -1,9 +1,9 @@
 pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
-    // # 08 · When should a classifier raise an alert?
+    // # 🔔 08 · When should a classifier raise an alert?
     //
-    // **AI4I 2020 · imbalanced binary classification** · Use the Rust kernel in `notebooks/` or `cargo notebooks decisions`. Re-run setup before refitting.
+    // **AI4I 2020 · `cargo notebooks decisions`** · [Failure classifier](../examples/maintenance/classifier.yaml) · [Class weights](../examples/maintenance/grid.yaml)
 
-    // ## Define the decision before looking at scores
+    // ## ⚖️ 1 · Define the decision before looking at scores
     // The table is synthetic. Detect a failure **at this observation** from five measurements and one product type. IDs and the five failure flags are excluded. Suppose a miss costs ten times as much as a false alarm.
 
     use tabrivet::{Backend, BinaryThreshold, Config, ErrorCosts, Grid, Predictor, tune};
@@ -13,15 +13,16 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     };
     let base = Config::load("../examples/maintenance/classifier.yaml".as_ref())?;
     let grid = Grid::load("../examples/maintenance/grid.yaml".as_ref())?;
+    lab::settings!(base);
     println!(
         "Inputs: {:?} + {:?}",
         base.schema.features, base.schema.categorical
     );
 
-    // ## Compare class weights on validation
+    // ## 🔎 2 · Compare class weights on validation
     // Train on the first 6,000 rows. On the next 1,500 compare mean **log loss ↓** over three seeds. Lower is better: confident mistakes cost more. Also inspect seed 42 at the default boundary. Always saying “no failure” would already be 98% accurate.
 
-    let search = tune(&base, &grid, run.join("weights"))?;
+    let search = lab::timed("Search 6 fits", || tune(&base, &grid, run.join("weights")))?;
     println!("Weights       Mean log loss ↓  Caught ↑  False alarms ↓");
     for trial in &search.leaderboard {
         let weights = trial.training.class_weights.as_ref().unwrap();
@@ -37,7 +38,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     assert_eq!(search.leaderboard.len(), 2);
 
-    // ## Freeze the model, then choose the alert rule
+    // ## 🎯 3 · Freeze the model, then choose the alert rule
     // Use the first seed of the lowest-loss setting. On 1,250 separate **decision** rows find the cutoff that minimizes `false alarms + 10 × misses`. Save it alongside the model. Choosing the boundary changes decisions, not the probabilities.
 
     let model = Predictor::load(&search.selected_model, Backend::Cpu)?;
@@ -50,7 +51,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     assert!(selection.selected.total_cost <= selection.default.total_cost);
     rule.save(&run.join("threshold.json"))?;
 
-    // ## Compare the two decisions on the final rows
+    // ## 📊 4 · Compare the two decisions on the final rows
     // Run this after freezing both choices. Inspect misses and false alarms separately. A lower total cost can still mean more work for the people reviewing alerts.
 
     let saved = BinaryThreshold::load(&run.join("threshold.json"))?;
@@ -61,13 +62,21 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         detector.predict_csv(&test, &run.join("alerts.csv"), 256)?;
         report
     };
-    println!("Test       Caught ↑  Misses ↓  False alarms ↓  Cost ↓");
+    println!("Test       Caught ↑  Misses ↓  False alarms ↓");
+    let mut totals = Vec::new();
     for (name, scores) in [("Default", &result.default), ("Selected", &result.selected)] {
         println!(
-            "{name:10}   {:6}    {:6}    {:12}    {:4}",
-            scores.true_positive, scores.false_negative, scores.false_positive, scores.total_cost
+            "{name:10}   {:6}    {:6}    {:12}",
+            scores.true_positive, scores.false_negative, scores.false_positive
         );
+        totals.push((name, scores.total_cost as f64));
     }
+    lab::bars(
+        &run.join("cost.svg"),
+        "Test · false alarms + 10 × misses ↓",
+        &totals,
+        0,
+    )?;
 
     // **Discuss:** only 24 test rows have a failure. This exercise demonstrates the cost tradeoff, not a forecast. Estimate costs and check new time windows before relying on any threshold. Keep the final test data out of those choices.
     Ok(())

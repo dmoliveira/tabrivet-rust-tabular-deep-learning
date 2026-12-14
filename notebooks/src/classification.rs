@@ -1,29 +1,38 @@
 pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
-    // # 01 · When is a second guess useful?
+    // # 🌸 01 · When is a second guess useful?
     //
-    // **Iris · multiclass and binary classification** · Run from `notebooks/` with the Rust kernel, or `cargo notebooks classification` from the checkout. Each run needs a fresh output folder. Re-run the setup cell before refitting.
+    // **Iris · `cargo notebooks classification`** · [Three species](../examples/iris/multiclass.toml) · [One vs. rest](../examples/iris/binary.toml)
 
-    // ## Fit on 90 flowers
+    // ## 🌱 1 · Fit on 90 flowers
     // Four measurements predict one of three species. The separate `virginica` column is derived from the label. Keep both labels out of the features.
 
     use tabrivet::{Config, Row, fit};
     let config = Config::load("../examples/iris/multiclass.toml".as_ref())?;
     println!("Inputs: {:?}", config.schema.features);
-    let model = fit(&config, run.join("species"))?;
+    lab::settings!(config);
+    let model = lab::timed("Fit species", || fit(&config, run.join("species")))?;
 
-    // ## Inspect mistakes
+    // ## 📊 2 · Inspect mistakes
     // Rows are true species, columns are predictions. **Top-k accuracy ↑** is the share of flowers whose true species appears among the first k guesses. How many misses does a second guess recover?
 
     let report = model.classification_report(&config.data.validation, 32)?;
     for (class, counts) in report.confusion_matrix.iter().enumerate() {
         println!("Actual {class} → {counts:?}");
     }
-    for k in &report.top_k_accuracy[..2] {
-        println!("Top-{} hits ↑: {}/{}", k.k, k.hits, report.metrics.rows());
-    }
     assert_eq!(report.metrics.rows(), 30);
+    let hits = report
+        .top_k_accuracy
+        .iter()
+        .map(|k| k.hits as f64)
+        .collect::<Vec<_>>();
+    lab::bars(
+        &run.join("shortlist.svg"),
+        "Validation · correct out of 30 ↑",
+        &[("First guess", hits[0]), ("Either guess", hits[1])],
+        0,
+    )?;
 
-    // ## Score one flower
+    // ## 🔎 3 · Score one flower
     // The first validation row is virginica. Alter petal width (the last measurement) and check the shortlist. The two probabilities retain their share of the full three-class distribution.
 
     let flower = [7.7, 3.0, 6.1, 2.3].map(Some);
@@ -34,16 +43,16 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     assert!(shortlist[0].probability >= shortlist[1].probability);
 
-    // ## Ask a binary question instead
+    // ## 🎯 4 · Ask a binary question instead
     // Fit a separate model for “is this virginica?”. **ROC AUC ↑** rewards ranking positives above negatives. **Average precision ↑** rewards finding positives early. Higher is better for both. **Brier score ↓** measures squared probability error, so lower is better.
 
     let binary = Config::load("../examples/iris/binary.toml".as_ref())?;
-    let detector = fit(&binary, run.join("binary"))?;
+    lab::settings!(binary);
+    let detector = lab::timed("Fit detector", || fit(&binary, run.join("binary")))?;
     let scores = detector.classification_report(&binary.data.validation, 32)?;
-    println!(
-        "ROC AUC ↑: {:?} · average precision ↑: {:?}",
-        scores.roc_auc, scores.average_precision
-    );
+    if let (Some(auc), Some(ap)) = (scores.roc_auc, scores.average_precision) {
+        println!("ROC AUC ↑: {auc:.4} · average precision ↑: {ap:.4}");
+    }
     println!("Brier ↓: {:.4}", scores.brier_score);
     assert!(scores.roc_auc.is_some() && scores.average_precision.is_some());
 

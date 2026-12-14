@@ -1,5 +1,5 @@
 [workspace]
-members = ["xtask"]
+members = ["xtask", "notebooks/lab"]
 default-members = ["."]
 resolver = "3"
 
@@ -72,6 +72,7 @@ toml = "1"
 
 [dev-dependencies]
 flate2 = "1"
+lab = { package = "tabrivet-lab", path = "notebooks/lab" }
 proptest = "1"
 
 [profile.dev]

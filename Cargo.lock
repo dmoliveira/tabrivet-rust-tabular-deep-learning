@@ -1818,10 +1818,15 @@ dependencies = [
  "serde-saphyr",
  "serde_json",
  "sha2 0.11.3",
+ "tabrivet-lab",
  "tch",
  "tempfile",
  "toml",
 ]
+
+[[package]]
+name = "tabrivet-lab"
+version = "0.0.0"
 
 [[package]]
 name = "tar"

@@ -1,8 +1,8 @@
 # TabRivet · Rust notebooks
 
-Run a lesson with `cargo notebooks ranking` from the checkout. Run all
-eight with `cargo notebooks`. Each lesson trains on the included CSVs,
-prints its results and saves models under a fresh `runs/lab.*/`.
+Run a lesson with `cargo notebooks retail` from the checkout. Run all
+nine with `cargo notebooks`. Each lesson trains on the included CSVs,
+prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
 **↓ Lower is better** · **↑ Higher is better** · Compare coverage with its
@@ -18,6 +18,21 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [06 · Retrieval](retrieval.ipynb) | Which books score highest? Which have similar embeddings? | `retrieval` |
 | [07 · Tuning](tuning.ipynb) | Does dropout help across three paired seeds? | `tuning` |
 | [08 · Decisions](decisions.ipynb) | What if one missed failure costs ten false alarms? | `decisions` |
+| [09 · Online Retail](retail.ipynb) | Do purchase histories and product text beat recommending repeats? | `retail` |
+
+## Read the output
+
+The Cargo runner uses a fresh process per lesson. `lesson.json` records
+elapsed seconds after compilation and the process’s peak resident RAM in
+bytes and MiB. The lab timer includes CSV work, training, evaluation and
+output files. A timer next to a model covers just that operation. See
+[example runtimes and memory](../docs/notebooks.md#time-and-memory).
+
+![Shopping history becomes a sparse matrix and a product shortlist](../docs/assets/retail.webp)
+
+For a validation-only retail run use `cargo playbook --only retail`.
+The [notebook](retail.ipynb) also scores the final two months with a fixed
+recipe, writes unlabeled candidates and times batches of 128 items.
 
 ## Work cell by cell
 
@@ -33,7 +48,10 @@ Open an `.ipynb` from this folder, choose **Rust**, and set the kernel's
 working directory to `notebooks/`. The first cell compiles the local
 library from `..` and can take a few minutes. Run the cells in order.
 Rerun the output-folder cell before repeating a fit or writing a CSV.
+The local [lab helpers](lab/src/lib.rs) display SVGs with text alternatives.
 Interactive dependencies resolve separately from the Cargo lockfile.
+Kernel RAM includes earlier cells and loaded code. Use Cargo to compare
+lessons in isolation.
 
 ## Edit a lesson
 

@@ -5,3 +5,12 @@ The [README and manual artwork](../docs/assets/tabrivet.webp) was created with t
 ## Generation prompt
 
 > Use case: logo-brand. Create a finished panoramic GitHub README hero banner for the open source Rust neural network library TabRivet. Extra-wide 3:1 landscape composition. A confident Swiss engineering manual cover, printed on an edge-to-edge deep midnight petrol background, with subtle paper grain. One and only one word, typeset exactly “TabRivet” (capital T and R, no space) in large, bold, clean, off-white geometric sans-serif, aligned toward the left and vertically centered, with comfortable margins. On the right an original technical illustration: an isometric matrix of small seafoam and blue-green rectangular cells in orderly rows, unfolding into a few elegant copper-orange lines and circles like a neural network. Connectors terminate in precisely drawn circular copper rivets. Flat spot colors, restrained tactile screen print, crisp high contrast, legible when reduced to 800 pixels wide. Balance the type and the artwork. No other words, letters, numbers, icons, panels, borders, drop shadows, gradient glow or mockup. Keep the entire wordmark visible.
+
+## Online Retail
+
+The [retail illustration](../docs/assets/retail.webp) was generated through
+the Codex subscription (`codex-image --provider codex`) and encoded in
+Rust as a 1200 × 400 WebP. A basket, a sparse purchase matrix and a
+shortlist use the same petrol, copper and seafoam palette as the banner.
+The artwork carries no measurements; Rust draws the score charts from
+the experiment records.

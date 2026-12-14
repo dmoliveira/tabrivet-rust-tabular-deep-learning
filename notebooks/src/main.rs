@@ -11,6 +11,7 @@ mod decisions;
 mod intervals;
 mod ranking;
 mod regression;
+mod retail;
 mod retrieval;
 mod tuning;
 
@@ -18,7 +19,7 @@ mod tuning;
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -30,6 +31,7 @@ struct Args {
 
 const KERNEL: &str = r#":opt 2
 :dep tabrivet = { path = ".." }
+:dep lab = { package = "tabrivet-lab", path = "lab", features = ["evcxr"] }
 :dep tempfile = "3"
 :dep csv = "1.4""#;
 const SETUP: &str = r#"std::fs::create_dir_all("../runs")?;
@@ -76,10 +78,16 @@ fn notebook(source: &str) -> Result<String> {
         cells.push(cell(cells.len(), markdown, &lines.join("\n")));
         if cells.len() == 1 {
             ensure!(markdown, "start each lesson with a title");
-            cells.push(cell(1, false, KERNEL));
-            cells.push(cell(2, false, SETUP));
+            cells.push(cell(1, true, "## ⚙️ Setup\nUse the Rust kernel in `notebooks/`. The first code cell compiles dependencies. Rerun the output-folder cell before refitting.\n\n**↑ Higher is better · ↓ Lower is better · ◎ Check the target.** Timers exclude compilation. Charts are saved as SVGs. Peak RAM covers the running kernel process."));
+            cells.push(cell(2, false, KERNEL));
+            cells.push(cell(3, false, SETUP));
         }
     }
+    cells.push(cell(
+        cells.len(),
+        false,
+        r#"println!("📦 {} · outputs: {}", tabrivet::ProcessMemory::capture(), run.display());"#,
+    ));
     let nb = json!({
         "cells": cells,
         "metadata": {
@@ -116,6 +124,7 @@ fn main() -> Result<()> {
         lesson!(retrieval),
         lesson!(tuning),
         lesson!(decisions),
+        lesson!(retail),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;
@@ -124,6 +133,17 @@ fn main() -> Result<()> {
         if args.write {
             fs::write(&path, notebook(source)?)?;
             println!("Wrote notebooks/{path}");
+            continue;
+        }
+        // Peak RSS covers an entire process. Give each lesson a fresh one
+        // even when running the full suite, so earlier fits cannot bias it.
+        if args.lesson.is_none() {
+            let mut child = std::process::Command::new(env::current_exe()?);
+            child.arg(name);
+            if args.check {
+                child.arg("--check");
+            }
+            ensure!(child.status()?.success(), "lesson failed: {path}");
             continue;
         }
         if args.check {
@@ -136,8 +156,19 @@ fn main() -> Result<()> {
             .prefix("lab.")
             .tempdir_in("../runs")?
             .keep();
-        println!("\n{name} · {}", dir.display());
+        println!("\n📓 {name} · {}", dir.display());
+        let start = std::time::Instant::now();
         run(&dir).with_context(|| path)?;
+        let elapsed = start.elapsed().as_secs_f64();
+        let memory = tabrivet::ProcessMemory::capture();
+        println!("⏱ Lesson · {:.1} ms · 📦 {memory}", elapsed * 1000.);
+        let report = json!({
+            "lesson": name,
+            "elapsed_seconds": elapsed,
+            "peak_rss_bytes": memory.peak_rss_bytes,
+            "peak_rss_mib": memory.peak_rss_mib,
+        });
+        fs::write(dir.join("lesson.json"), serde_json::to_vec_pretty(&report)?)?;
     }
     Ok(())
 }
