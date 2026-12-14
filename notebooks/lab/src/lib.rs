@@ -3,6 +3,9 @@
 
 use std::{fmt::Write, fs, io, path::Path, time::Instant};
 
+mod changes;
+pub use changes::changes;
+
 /// Print resolved values, including defaults omitted from a short recipe.
 #[macro_export]
 macro_rules! settings {

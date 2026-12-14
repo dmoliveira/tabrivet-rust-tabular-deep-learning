@@ -12,7 +12,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{fmt::Write, fs, path::Path, process::Command};
 
-const MODES: [&str; 3] = ["detailed", "svg", "previous"];
+fn schedule(previous: bool) -> impl Iterator<Item = (usize, &'static str)> {
+    trials::schedule(if previous {
+        &["detailed", "svg", "previous"]
+    } else {
+        &["detailed", "svg"]
+    })
+}
 const VARIANTS: [&str; 2] = ["original", "scaled"];
 const RECORD: &str = "native-reliability.json";
 
@@ -58,7 +64,7 @@ pub(super) fn measure(root: &Path, bin: &Path, previous: Option<&Path>) -> Resul
             let mut trials = Vec::new();
             let mut svg = None;
             // Warm up each mode once, including an actual file write for SVG.
-            for (round, mode) in trials::schedule(MODES, previous.is_some()) {
+            for (round, mode) in schedule(previous.is_some()) {
                 let worker = if mode == "previous" {
                     previous.context("missing control")?
                 } else {
@@ -161,7 +167,7 @@ impl Run {
                     && c.svg_bytes > 0,
                 "wrong reliability inputs or report"
             );
-            trials::check(&c.trials, MODES, previous).context("reliability trials")?;
+            trials::check(&c.trials, schedule(previous)).context("reliability trials")?;
             for (mode, label) in [
                 ("previous", "Previous JSON"),
                 ("detailed", "JSON"),

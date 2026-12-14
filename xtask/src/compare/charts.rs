@@ -121,7 +121,7 @@ fn labeled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
-                "Original" => "trees",
+                "Original" | "Full" => "trees",
                 "Both" => "rust",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"

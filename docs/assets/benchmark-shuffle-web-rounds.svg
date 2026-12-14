@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-changes" width="426" height="365" viewBox="0 0 426 365" role="img">
+<title>Text · validation NDCG@10</title>
+<desc>Shuffled score minus original. Higher is better. Round 1: +0.00106. Round 2: +0.00047. Round 3: +0.00110. Round 4: +0.00010. Round 5: +0.00043. Round 6: +0.00051. Round 7: +0.00039. Round 8: -0.00014. Round 9: +0.00037. Round 10: +0.00021. Mean: +0.00045. </desc>
+<style>
+.tr-changes { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --up:#087367; --down:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-changes { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --up:#8fdec5; --down:#ffac78; }
+}
+</style>
+<rect width="426" height="365" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="15">
+<text x="20" y="32" font-size="20" font-weight="700">Text · validation NDCG@10</text>
+<g fill="var(--dim)" font-size="14" font-weight="600">
+<text x="20" y="63">Round</text><text x="92" y="63">Lower</text>
+<text x="202" y="63" text-anchor="middle">0</text><text x="312" y="63" text-anchor="end">Higher</text>
+<text x="406" y="63" text-anchor="end">Change ↑</text>
+</g>
+<g transform="translate(0 92)">
+<title>1: +0.00106</title>
+<text x="20">1</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="105.290" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00106</text>
+</g>
+<g transform="translate(0 116)">
+<title>2: +0.00047</title>
+<text x="20">2</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="46.456" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00047</text>
+</g>
+<g transform="translate(0 140)">
+<title>3: +0.00110</title>
+<text x="20">3</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="110.000" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00110</text>
+</g>
+<g transform="translate(0 164)">
+<title>4: +0.00010</title>
+<text x="20">4</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="10.007" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00010</text>
+</g>
+<g transform="translate(0 188)">
+<title>5: +0.00043</title>
+<text x="20">5</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="43.316" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00043</text>
+</g>
+<g transform="translate(0 212)">
+<title>6: +0.00051</title>
+<text x="20">6</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="50.764" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00051</text>
+</g>
+<g transform="translate(0 236)">
+<title>7: +0.00039</title>
+<text x="20">7</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="38.871" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00039</text>
+</g>
+<g transform="translate(0 260)">
+<title>8: -0.00014</title>
+<text x="20">8</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="187.786" y="-11" width="14.214" height="11" rx="2" fill="var(--down)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">-0.00014</text>
+</g>
+<g transform="translate(0 284)">
+<title>9: +0.00037</title>
+<text x="20">9</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="36.823" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00037</text>
+</g>
+<g transform="translate(0 308)">
+<title>10: +0.00021</title>
+<text x="20">10</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="20.659" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00021</text>
+</g>
+<g transform="translate(0 344)">
+<title>Mean: +0.00045</title>
+<text x="20">Mean</text>
+<rect x="92" y="-11" width="220" height="11" rx="3" fill="var(--rail)"/>
+<rect x="202.000" y="-11" width="44.797" height="11" rx="2" fill="var(--up)"/>
+<text x="406" text-anchor="end" font-family="ui-monospace,monospace" font-weight="650">+0.00045</text>
+</g>
+<path d="M202 73V316 M202 325V351 M20 321H406" stroke="var(--dim)" stroke-opacity=".7"/>
+</g>
+</svg>

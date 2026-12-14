@@ -1,5 +1,5 @@
-//! Compare one-input permutations with a focused list of joint and singleton
-//! shuffles. The validation playbook supplies the models and Rust API outputs.
+//! Compare different shuffle requests, or two rankers on the same requests.
+//! The validation playbook supplies the models and Rust API outputs.
 use super::{
     digest, invoke, save,
     trials::{self, Trial},
@@ -24,16 +24,21 @@ pub struct Args {
     /// Also run all individual inputs on an older release CLI.
     #[arg(long, requires = "playbook")]
     previous: Option<PathBuf>,
-    /// Check the two published studies offline.
+    /// Compare identical ranking requests with a previous grouped-shuffle CLI.
+    #[arg(long, requires = "playbook", conflicts_with = "previous")]
+    rank_control: Option<PathBuf>,
+    /// Check the published studies offline.
     #[arg(long)]
     archive: bool,
 }
 
-const MODES: [&str; 3] = ["all", "focused", "previous"];
 const FILE: &str = "native-shuffles.json";
 const REPEAT: &str = "native-shuffles-repeat.json";
+const RANK_FILE: &str = "native-shuffles-rank.json";
+const RANK_REPEAT: &str = "native-shuffles-rank-repeat.json";
 const DRAWS: usize = 10;
 
+#[derive(Clone, Copy)]
 struct Task {
     dataset: &'static str,
     recipe: &'static str,
@@ -81,6 +86,58 @@ const TASKS: [Task; 3] = [
     },
 ];
 
+const RANKS: [Task; 3] = [
+    TASKS[1],
+    TASKS[2],
+    Task {
+        dataset: "msweb",
+        recipe: "ranking",
+        rows: 989_271,
+        inputs: &[
+            "log_visitors",
+            "seen_count",
+            "text",
+            "cosine",
+            "mean_confidence",
+            "max_confidence",
+            "log_lift",
+            "log_shared",
+        ],
+        groups: &["text", "cosine", "text,cosine"],
+    },
+];
+
+#[derive(Clone, Copy, PartialEq)]
+enum Comparison {
+    Workloads,
+    Rankers,
+}
+
+impl Comparison {
+    fn tasks(self) -> &'static [Task] {
+        match self {
+            Self::Workloads => &TASKS,
+            Self::Rankers => &RANKS,
+        }
+    }
+
+    fn schedule(self, previous: bool) -> Vec<(usize, &'static str)> {
+        match self {
+            Self::Workloads => trials::schedule(if previous {
+                &["all", "focused", "previous"]
+            } else {
+                &["all", "focused"]
+            })
+            .collect(),
+            // Warm up each distinct request and alternate the order within
+            // each pair, so the amount of work is fixed on both sides.
+            Self::Rankers => trials::schedule(&["previous_all", "all"])
+                .chain(trials::schedule(&["previous_focused", "focused"]))
+                .collect(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Study {
     worker_sha256: String,
@@ -103,7 +160,7 @@ pub(super) struct Group {
     pub features: Vec<String>,
     pub loss_increase: f64,
     stddev: f64,
-    per_shuffle: [f64; DRAWS],
+    pub per_shuffle: [f64; DRAWS],
 }
 
 #[derive(Deserialize, Serialize)]
@@ -119,9 +176,15 @@ fn json(path: &Path) -> Result<Value> {
 }
 
 impl Task {
-    fn measure(&self, root: &Path, bin: &Path, previous: Option<&Path>) -> Result<Case> {
+    fn measure(
+        &self,
+        root: &Path,
+        bin: &Path,
+        previous: Option<&Path>,
+        comparison: Comparison,
+    ) -> Result<Case> {
         let dir = root.join(self.dataset).join(self.recipe);
-        let csv = if self.dataset == "retail" {
+        let csv = if matches!(self.dataset, "retail" | "msweb") {
             root
         } else {
             Path::new("examples")
@@ -148,8 +211,8 @@ impl Task {
         );
         let mut all = None;
         let mut trials = Vec::new();
-        for (round, mode) in trials::schedule(MODES, previous.is_some()) {
-            let worker = if mode == "previous" {
+        for (round, mode) in comparison.schedule(previous.is_some()) {
+            let worker = if mode.starts_with("previous") {
                 previous.context("missing control")?
             } else {
                 bin
@@ -165,14 +228,15 @@ impl Task {
                 "--permutations",
                 "10",
             ]);
-            if mode == "focused" {
+            let joint = mode.ends_with("focused");
+            if joint {
                 for spec in self.groups {
                     cmd.args(["--shuffle-group", spec]);
                 }
             }
             let job = timed(&cmd, None, 0)?;
             let report = &job["result"];
-            let expected = if mode == "focused" {
+            let expected = if joint {
                 &focused
             } else {
                 all.get_or_insert_with(|| report.clone())
@@ -203,6 +267,19 @@ impl Task {
 }
 
 impl Case {
+    fn same_reports(&self, other: &Self) -> Result<()> {
+        ensure!(
+            self.dataset == other.dataset
+                && self.content_sha256 == other.content_sha256
+                && self.validation_sha256 == other.validation_sha256
+                && self.all == other.all
+                && self.focused == other.focused,
+            "different models, inputs or results for {}",
+            self.dataset
+        );
+        Ok(())
+    }
+
     fn check(&self, task: &Task) -> Result<Focus> {
         let focus: Focus = serde_json::from_value(self.focused.clone())?;
         let base = &focus.baseline;
@@ -223,12 +300,17 @@ impl Case {
                 "wrong shuffle settings"
             );
         }
-        if self.dataset == "retail" {
+        if matches!(self.dataset.as_str(), "retail" | "msweb") {
+            let (groups, skipped) = if self.dataset == "retail" {
+                (2920, 1759)
+            } else {
+                (3398, 0)
+            };
             ensure!(
                 valid_hash(&self.validation_sha256)
-                    && base["groups"] == 2920
-                    && base["skipped_zero_gain"] == 1759,
-                "wrong retail validation queries"
+                    && base["groups"] == groups
+                    && base["skipped_zero_gain"] == skipped,
+                "wrong validation queries"
             );
         } else {
             let csv = Path::new("examples")
@@ -259,6 +341,17 @@ impl Case {
                 }),
             "incomplete single-input report"
         );
+        for effect in singles {
+            if matches!(
+                effect["feature"].as_str(),
+                Some("distinct_items" | "seen_count")
+            ) {
+                ensure!(
+                    effect["loss_increase"] == 0. && effect["stddev"] == 0.,
+                    "query-constant input changed the scores"
+                );
+            }
+        }
         ensure!(
             focus
                 .groups
@@ -315,14 +408,17 @@ impl Case {
 
 const HEAD: &str =
     "| Data | Inputs tested | Wall ms ↓ | Peak MiB ↓ |\n| --- | --- | ---: | ---: |\n";
+const RANK_HEAD: &str = "| Data | Inputs tested | Full ms ↓ | Reuse ms ↓ | Paired Δ ms | Faster | Peak MiB ↓ · full → reuse |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |\n";
 
 impl Study {
-    fn summary(&self) -> Result<(Vec<Focus>, String)> {
-        let mut table = String::from(HEAD);
+    fn summary(&self, comparison: Comparison) -> Result<(Vec<Focus>, String)> {
+        let ranking = comparison == Comparison::Rankers;
+        let mut table = String::from(if ranking { RANK_HEAD } else { HEAD });
         let mut examples = Vec::new();
         let previous = self.previous_sha256.is_some();
         ensure!(
-            self.cases.len() == TASKS.len()
+            self.cases.len() == comparison.tasks().len()
+                && (!ranking || previous)
                 && valid_hash(&self.worker_sha256)
                 && self
                     .previous_sha256
@@ -330,9 +426,9 @@ impl Study {
                     .is_none_or(|h| valid_hash(h) && h != self.worker_sha256),
             "invalid shuffle workers or missing dataset"
         );
-        for (case, task) in self.cases.iter().zip(&TASKS) {
+        for (case, task) in self.cases.iter().zip(comparison.tasks()) {
             examples.push(case.check(task).with_context(|| task.dataset)?);
-            trials::check(&case.trials, MODES, previous).context(task.dataset)?;
+            trials::check(&case.trials, comparison.schedule(previous)).context(task.dataset)?;
             for mode in ["previous", "all", "focused"] {
                 let Some((wall, peak)) = trials::medians(&case.trials, mode) else {
                     continue;
@@ -342,25 +438,47 @@ impl Study {
                     "all" => format!("{} singles", task.inputs.len()),
                     _ => format!("{} groups", task.groups.len()),
                 };
-                writeln!(table, "| {} | {label} | {wall:.3} | {peak} |", task.dataset)?;
+                if ranking {
+                    let control = format!("previous_{mode}");
+                    let (before, ram) = trials::medians(&case.trials, &control)
+                        .context("missing ranking control")?;
+                    let (change, faster) = trials::paired_ms(&case.trials, &control, mode)?;
+                    writeln!(
+                        table,
+                        "| {} | {label} | {before:.3} | {wall:.3} | {change:+.3} | {faster}/6 | {ram} → {peak} |",
+                        task.dataset
+                    )?;
+                } else {
+                    writeln!(table, "| {} | {label} | {wall:.3} | {peak} |", task.dataset)?;
+                }
             }
         }
         Ok((examples, table))
     }
 }
 
-pub(super) fn published(dir: &Path) -> Result<(Vec<Focus>, String)> {
+pub(super) struct Published {
+    pub examples: Vec<Focus>,
+    pub workloads: String,
+    pub ranking: String,
+    // [all or focused][dataset][session] · percent of the matched control.
+    pub time_percent: [[[f64; 2]; 3]; 2],
+}
+
+pub(super) fn published(dir: &Path) -> Result<Published> {
     let read = |file| -> Result<Study> { Ok(serde_json::from_value(json(&dir.join(file))?)?) };
     let first = read(FILE)?;
     let second = read(REPEAT)?;
-    let (examples, a) = first.summary()?;
-    let (_, b) = second.summary()?;
+    let (mut examples, a) = first.summary(Comparison::Workloads)?;
+    let (_, b) = second.summary(Comparison::Workloads)?;
     // Require the original control binary for these published sessions.
     // A local playbook on another CPU may produce different trained weights.
     ensure!(
         first.previous_sha256.as_deref()
             == Some("6e61b73dfbf3b6076d35f9198c7fb491d787f6efdd24696f1b7af8153ffb34ec")
             && second.previous_sha256.is_none()
+            && first.worker_sha256
+                == "9f58b8738464583b2ce31a1a2a60282eab03de7eeb4db657c5be1b6a60ce5f0d"
             && first.worker_sha256 == second.worker_sha256,
         "unexpected control or repeat worker"
     );
@@ -373,38 +491,82 @@ pub(super) fn published(dir: &Path) -> Result<(Vec<Focus>, String)> {
         "wrong published retail ranker, input or baseline"
     );
     for (x, y) in first.cases.iter().zip(&second.cases) {
-        ensure!(
-            x.content_sha256 == y.content_sha256
-                && x.validation_sha256 == y.validation_sha256
-                && x.all == y.all
-                && x.focused == y.focused,
-            "mismatched repeat for {}",
-            x.dataset
-        );
+        x.same_reports(y)?;
     }
-    Ok((
+    let mut ranking = String::new();
+    let mut time_percent = [[[0.; 2]; 3]; 2];
+    let ranks = [read(RANK_FILE)?, read(RANK_REPEAT)?];
+    let web = json(&dir.join("native-msweb-c91c05c.json"))?;
+    for (i, study) in ranks.iter().enumerate() {
+        let (mut results, table) = study.summary(Comparison::Rankers)?;
+        if i > 0 {
+            ranking.push('\n');
+        }
+        write!(ranking, "**Session {}**\n\n{table}", i + 1)?;
+        ensure!(
+            study.previous_sha256.as_ref() == Some(&first.worker_sha256)
+                && study.worker_sha256
+                    == "4a672dc9b827a532bf2ea3f5eae8e64c7ee81c20d0868b424c58c6eadde027e8",
+            "wrong rank-shuffle workers"
+        );
+        let site = &study.cases[2];
+        ensure!(
+            site.content_sha256 == web["content_sha256"]
+                && site.validation_sha256 == web["validation"]["sha256"]
+                && site.focused["baseline"] == web["refits"][0]["result"]["best"]["metrics"],
+            "wrong Microsoft Web model, split or score"
+        );
+        for (j, case) in study.cases.iter().enumerate() {
+            if i == 0 && j < 2 {
+                case.same_reports(&first.cases[j + 1])?;
+            } else if i == 1 {
+                case.same_reports(&ranks[0].cases[j])?;
+            }
+            for (k, mode) in ["all", "focused"].iter().enumerate() {
+                let wall = |name| trials::medians(&case.trials, name).context("missing time");
+                time_percent[k][j][i] = 100. * wall(mode)?.0 / wall(&format!("previous_{mode}"))?.0;
+            }
+        }
+        if i == 0 {
+            examples.push(results.pop().context("missing Web example")?);
+        }
+    }
+    Ok(Published {
         examples,
-        format!("**Session 1 · with historical control**\n\n{a}\n**Session 2**\n\n{b}"),
-    ))
+        workloads: format!("**Session 1 · with historical control**\n\n{a}\n**Session 2**\n\n{b}"),
+        ranking,
+        time_percent,
+    })
 }
 
 pub fn run(args: Args) -> Result<()> {
     if args.archive {
-        let (_, table) = published(Path::new("benchmarks/results"))?;
-        println!("{table}\nVerified both shuffle studies.");
+        let study = published(Path::new("benchmarks/results"))?;
+        println!(
+            "{}\n{}\nVerified all four shuffle studies.",
+            study.workloads, study.ranking
+        );
         return Ok(());
     }
     let root = args.playbook.context("missing playbook")?;
     let bin = crate::build("tabrivet", true)?;
-    let previous = args.previous.as_deref();
+    let (comparison, previous, filename) = if let Some(control) = args.rank_control.as_deref() {
+        (Comparison::Rankers, Some(control), RANK_FILE)
+    } else {
+        (Comparison::Workloads, args.previous.as_deref(), FILE)
+    };
     let out = crate::output_dir("shuffles.")?;
     let mut study = Study {
         worker_sha256: digest(&bin)?,
         previous_sha256: previous.map(digest).transpose()?,
         cases: Vec::new(),
     };
-    for task in &TASKS {
-        let case = task.measure(&root, &bin, previous)?;
+    ensure!(
+        study.previous_sha256.as_ref() != Some(&study.worker_sha256),
+        "expected a different control build"
+    );
+    for task in comparison.tasks() {
+        let case = task.measure(&root, &bin, previous, comparison)?;
         case.check(task)?;
         println!(
             "{} · {} validation rows · {} timed processes",
@@ -419,8 +581,8 @@ pub fn run(args: Args) -> Result<()> {
             && study.previous_sha256 == previous.map(digest).transpose()?,
         "worker changed during measurement"
     );
-    let (_, table) = study.summary()?;
-    save(&out.join(FILE), &serde_json::to_value(&study)?)?;
+    let (_, table) = study.summary(comparison)?;
+    save(&out.join(filename), &serde_json::to_value(&study)?)?;
     println!("{table}\nVerified {}", out.display());
     Ok(())
 }

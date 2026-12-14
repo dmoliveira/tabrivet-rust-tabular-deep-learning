@@ -6,11 +6,13 @@ use anyhow::{Context, Result, ensure};
 use std::path::Path;
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let (examples, table) = shuffles::published(data)?;
-    generated("design/shuffle-times.md", &table, write)?;
+    let study = shuffles::published(data)?;
+    let examples = &study.examples;
+    generated("design/shuffle-times.md", &study.workloads, write)?;
+    generated("design/shuffle-rank-times.md", &study.ranking, write)?;
     generated(
         "design/shuffle-examples.json",
-        &format!("{}\n", serde_json::to_string(&examples)?),
+        &format!("{}\n", serde_json::to_string(examples)?),
         write,
     )?;
     let mut plots = Vec::new();
@@ -46,6 +48,16 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
                 ("Both", "similarity,co_purchase"),
             ][..],
         ),
+        (
+            "shuffle-msweb",
+            "NDCG@10",
+            "Microsoft Web · 3,398 visitors",
+            &[
+                ("Text", "text"),
+                ("Co-visits", "cosine"),
+                ("Both", "text,cosine"),
+            ][..],
+        ),
     ]) {
         let ranking = case.baseline["kind"] == "ranking";
         let score = case.baseline[if ranking { "ndcg_at_10" } else { "rmse" }]
@@ -58,6 +70,12 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
                 .iter()
                 .find(|g| g.features.join(",") == columns)
                 .context("missing shuffle effect")?;
+            if columns == "text" {
+                // The report records a loss increase; readers see score gains.
+                let gains = effect.per_shuffle.map(|drop| -drop);
+                let (svg, _) = lab::changes("Text · validation NDCG@10", &gains)?;
+                plots.push(("shuffle-web-rounds", svg));
+            }
             let value = if ranking {
                 score - effect.loss_increase
             } else {
@@ -72,12 +90,45 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
                 title,
                 population,
                 ranking,
-                if ranking { 4 } else { 2 },
+                if name == "shuffle-msweb" {
+                    5
+                } else if ranking {
+                    4
+                } else {
+                    2
+                },
                 &[Group {
                     title: "Validation · mean over ten shuffles",
                     bars,
                 }],
                 if ranking { 1. } else { 0. },
+            )?,
+        ));
+    }
+    for ((name, title), results) in [
+        ("shuffle-rank-all", "All inputs"),
+        ("shuffle-rank-focused", "Chosen groups"),
+    ]
+    .into_iter()
+    .zip(study.time_percent)
+    {
+        let groups = ["Car Evaluation", "Online Retail", "Microsoft Web"]
+            .into_iter()
+            .zip(results)
+            .map(|(title, [a, b])| Group {
+                title,
+                bars: vec![("Full", 100.), ("Reuse · 1", a), ("Reuse · 2", b)],
+            })
+            .collect::<Vec<_>>();
+        plots.push((
+            name,
+            scaled_panel(
+                title,
+                "Wall time · % of full scoring in each session",
+                false,
+                1,
+                &groups,
+                100.,
             )?,
         ));
     }

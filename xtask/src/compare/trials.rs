@@ -14,12 +14,12 @@ pub(super) struct Trial {
 }
 
 pub(super) fn schedule(
-    modes: [&'static str; 3],
-    previous: bool,
+    modes: &'static [&'static str],
 ) -> impl Iterator<Item = (usize, &'static str)> {
-    let n = if previous { 3 } else { 2 };
-    let warm = modes.into_iter().take(n).map(|mode| (0, mode));
-    warm.chain(orders(previous).flat_map(move |(round, order)| {
+    let n = modes.len();
+    assert!(matches!(n, 2 | 3));
+    let warm = modes.iter().map(|&mode| (0, mode));
+    warm.chain(orders(n == 3).flat_map(move |(round, order)| {
         order
             .into_iter()
             .take(n)
@@ -40,8 +40,11 @@ impl Trial {
     }
 }
 
-pub(super) fn check(trials: &[Trial], modes: [&'static str; 3], previous: bool) -> Result<()> {
-    let mut timed = schedule(modes, previous).filter(|(r, _)| *r != 0);
+pub(super) fn check(
+    trials: &[Trial],
+    schedule: impl IntoIterator<Item = (usize, &'static str)>,
+) -> Result<()> {
+    let mut timed = schedule.into_iter().filter(|(r, _)| *r != 0);
     for t in trials {
         ensure!(
             timed.next() == Some((t.round, t.mode.as_str()))
@@ -55,6 +58,29 @@ pub(super) fn check(trials: &[Trial], modes: [&'static str; 3], previous: bool) 
     }
     ensure!(timed.next().is_none(), "incomplete timing schedule");
     Ok(())
+}
+
+/// Median of six within-round changes, not a difference of group medians.
+pub(super) fn paired_ms(trials: &[Trial], before: &str, after: &str) -> Result<(f64, usize)> {
+    let times = |mode: &str| {
+        trials
+            .iter()
+            .filter(|t| t.mode == mode)
+            .map(|t| (t.round, t.wall_seconds))
+            .collect::<Vec<_>>()
+    };
+    let a = times(before);
+    let b = times(after);
+    ensure!(a.len() == 6 && b.len() == 6, "missing paired timings");
+    let mut changes = Vec::new();
+    for ((round, x), (other, y)) in a.into_iter().zip(b) {
+        ensure!(round == other, "unmatched pair");
+        changes.push((y - x) * 1e3);
+    }
+    Ok((
+        median(&mut changes),
+        changes.iter().filter(|&&d| d < 0.).count(),
+    ))
 }
 
 /// Median wall ms and peak MiB. Don't take the median of partial RAM data.

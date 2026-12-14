@@ -1,6 +1,8 @@
 //! Held-out sensitivity to breaking input associations with the label.
 //! Sample globally for ordinary tasks, and never swap rows across queries.
 mod groups;
+#[cfg(all(test, feature = "train", not(feature = "torch")))]
+mod lean;
 use super::{Accumulator, Channels, Metrics, Network, Profile, channels, data};
 use crate::config::MAX_BATCH_BYTES;
 use anyhow::{Result, ensure};
