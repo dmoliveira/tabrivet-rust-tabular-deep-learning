@@ -40,6 +40,18 @@ theorem full (xs : List (Row × Row)) :
     rcases pair with ⟨a, b⟩
     by_cases same : a = b <;> simp [compact, restore, same, ih]
 
+-- If every candidate has the same selected channels as the first one,
+-- any within-query donor leaves the entire ordered score function intact.
+-- No restriction on the remaining channels or on ties is necessary.
+theorem constantQuery {Index Selected Other : Type}
+    (selected : Index → Selected) (other : Index → Other) (first : Index)
+    (same : ∀ i, selected i = selected first) (donor : Index → Index)
+    (predict : Selected → Other → Score) :
+    (fun i => predict (selected (donor i)) (other i)) =
+    (fun i => predict (selected i) (other i)) := by
+  funext i
+  rw [same (donor i), same i]
+
 -- Three numeric states (observed zero, one, missing) and three categorical
 -- states (unseen, first level, second level). Move one or both fields.
 def replace (mask row donor : Nat) : Nat :=

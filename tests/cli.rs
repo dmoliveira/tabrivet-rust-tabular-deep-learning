@@ -1948,18 +1948,33 @@ training: {epochs: 2, batch_size: 8}
     )?;
     // Give the CSV and query-local scorers identical batch shapes: LibTorch
     // GEMM rounding can break ties differently on a short tile. Native scoring
-    // below also exercises unaligned boundaries. The zero-gain query in the
-    // middle must not consume a draw.
+    // below also exercises unaligned boundaries. Query 1 has all scores
+    // tied and unequal grades: it must consume draws even though all sets
+    // are constant. The zero-gain query right after it must consume none.
     let size = 19;
-    let queries = [(7 * size, true), (2 * size, false), (size, true), (1, true)];
+    let queries = [
+        (size, true),
+        (2 * size, true),
+        (2 * size, false),
+        (size, true),
+        (7 * size, true),
+        (1, true),
+    ];
     let rows = |replay: Option<&[Vec<usize>]>, columns: &[&str]| -> Result<String> {
         let mut text = header.to_owned();
         for (q, (n, active)) in queries.into_iter().enumerate() {
             for i in 0..n {
                 let j = replay.map_or(i, |order| order[q][i]);
                 let index = |name| if columns.contains(&name) { j } else { i };
-                let x = ["0", "", "0", "0", "-1", "1"][index("x") % 6];
-                let genre = ["art", "art", "poetry", "history", "", "math"][index("genre") % 6];
+                let x = match q {
+                    0 | 1 => "0",
+                    3 => ["0", ""][index("x") % 2],
+                    _ => ["0", "", "0", "0", "-1", "1"][index("x") % 6],
+                };
+                let genre = match q {
+                    1 | 3 => ["poetry", "history"][index("genre") % 2], // both unseen
+                    _ => ["art", "art", "poetry", "history", "", "math"][index("genre") % 6],
+                };
                 let grade = if active { (i + 1) % 4 } else { 0 };
                 writeln!(text, "{q},{x},{genre},{grade}")?;
             }
@@ -1994,6 +2009,14 @@ training: {epochs: 2, batch_size: 8}
     };
     let baseline = model.evaluate(&csv, size)?;
     assert_eq!(report.baseline, baseline);
+    assert!(matches!(
+        baseline,
+        tabrivet::Metrics::Ranking {
+            groups: 6,
+            skipped_zero_gain: 1,
+            ..
+        }
+    ));
     assert_eq!(report.groups.len(), groups.len());
     for group in &report.groups {
         let columns = group

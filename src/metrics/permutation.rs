@@ -152,6 +152,14 @@ struct RankCache {
 }
 
 impl RankCache {
+    // Complete encoded spans matter: zero and a missing value can have
+    // the same standardized value but different missing bits.
+    fn constant(rows: &[f32], width: usize, columns: &[Channels]) -> bool {
+        let (first, rest) = rows.split_at(width);
+        rest.chunks_exact(width)
+            .all(|row| columns.iter().all(|col| col.same(first, row)))
+    }
+
     fn shuffled(
         &mut self,
         net: &Network,
@@ -373,20 +381,38 @@ fn measure(
     let mut rng = ChaCha8Rng::seed_from_u64(seed);
     rng.set_stream(1);
     let mut order = Vec::new();
+    let mut varying = (0..sets.len()).collect::<Vec<_>>();
     let mut measure = |block: &data::Batch| -> Result<()> {
         scorer.add(&mut baseline, block, None)?;
-        if grouped && !block.y.iter().any(|&y| y > 0.) {
-            return Ok(()); // The baseline counts but skips zero-gain groups.
+        if let Accumulator::Ranking(stats) = &mut baseline {
+            let Some(ndcg) = stats.finish_query() else {
+                return Ok(()); // Count zero-gain queries, but don't draw donors.
+            };
+            if scorer.ranking.is_some() {
+                varying.clear();
+                for (i, cols) in sets.iter().enumerate() {
+                    if RankCache::constant(&block.x, width, cols.as_ref()) {
+                        // Every permutation leaves this query unchanged. Add
+                        // its contribution in the original floating-point order.
+                        for value in &mut effects[i] {
+                            *value += ndcg;
+                        }
+                    } else {
+                        varying.push(i);
+                    }
+                }
+            }
         }
         for repeat in 0..repeats {
+            // Even a wholly constant query consumes its draws: changing the
+            // requested sets must never change the next query's donors.
             order.clear();
             order.extend(0..block.y.len());
             order.shuffle(&mut rng);
-            // Draw once per repeat, independent of the number or order of
-            // requested groups. Every member of a group uses the same donor.
-            for (cols, values) in sets.iter().zip(&mut effects) {
+            for &i in &varying {
+                let (cols, values) = (sets[i].as_ref(), &mut effects[i]);
                 let mut stats = Accumulator::new(profile)?;
-                scorer.add(&mut stats, block, Some((cols.as_ref(), &order)))?;
+                scorer.add(&mut stats, block, Some((cols, &order)))?;
                 values[repeat] += match stats.finish()? {
                     Metrics::Ranking { ndcg_at_10, .. } => ndcg_at_10,
                     metric => metric.score(),

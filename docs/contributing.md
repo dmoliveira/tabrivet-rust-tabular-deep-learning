@@ -168,7 +168,9 @@ rows: all 512 ordered three-basket histories, three sources and three
 cutoffs. Larger catalogs also have randomized comparisons to direct sums.
 `proofs/Shuffle.lean` proves that scoring only changed rows and restoring
 their positions yields the full score list in order, provided the scorer
-depends only on the row. Rust checks 13,122 triples of numeric and
+depends only on the row. A second proof covers any donor map when the
+selected channels are constant within a query. Rust checks constancy
+against 2,187 cyclic swaps and checks 13,122 triples of numeric and
 categorical inputs, donor orders and column choices at three batch sizes.
 The [native ranker](embeddings.md#reusing-unchanged-scores) uses this
 shortcut. LibTorch keeps the original batch shape to avoid changing

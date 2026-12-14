@@ -226,7 +226,7 @@ impl RankMetrics {
     // The CSV reader and report_scores both validate integral grades 0..31.
     pub fn add(&mut self, new_group: bool, label: f32, score: f32) -> Result<()> {
         if new_group {
-            self.flush();
+            self.finish_query();
         }
         self.predicted.add(score.into(), label as u8)?;
         self.grades[label as usize] += 1;
@@ -234,29 +234,33 @@ impl RankMetrics {
         Ok(())
     }
 
-    fn flush(&mut self) {
+    /// Record this query and return its individual NDCG@10, without
+    /// subtracting rounded totals. Empty and zero-gain queries return None.
+    pub(crate) fn finish_query(&mut self) -> Option<f64> {
         let n = self.predicted.rows;
         if n == 0 {
-            return;
+            return None;
         }
         self.groups += 1;
         let positives = n - self.grades[0];
-        if positives == 0 {
+        let ndcg = if positives == 0 {
             self.skipped += 1;
             self.predicted.heap.clear();
             self.predicted.rows = 0;
+            None
         } else {
             self.positive_rows += positives;
-            self.predicted.with_sorted(|entries| {
+            Some(self.predicted.with_sorted(|entries| {
                 accumulate(
                     entries.iter().map(|e| e.value),
                     &mut self.grades,
                     positives,
                     &mut self.at_k,
                 )
-            });
-        }
+            }))
+        };
         self.grades.fill(0);
+        ndcg
     }
 
     pub fn finish(self) -> Result<Metrics> {
@@ -264,7 +268,7 @@ impl RankMetrics {
     }
 
     pub fn report(mut self) -> Result<RankingReport> {
-        self.flush();
+        self.finish_query();
         let evaluated = (self.groups - self.skipped) as f64;
         ensure!(
             evaluated > 0.,
@@ -301,7 +305,7 @@ fn accumulate(
     grades: &mut [u64; 32],
     positives: u64,
     at_k: &mut [RankingAtK],
-) {
+) -> f64 {
     let mut best = 31;
     let mut ideal_seen = 0;
     let mut seen = 0;
@@ -309,6 +313,8 @@ fn accumulate(
     let mut reciprocal = 0.;
     let mut dcg = 0.;
     let mut ideal = 0.;
+    // with_cutoffs always includes 10, even for a single shorter list.
+    let mut ndcg_at_10 = 0.;
     for row in at_k {
         for grade in ranked.by_ref().take(row.k - seen) {
             seen += 1;
@@ -336,8 +342,13 @@ fn accumulate(
         row.precision += hits as f64 / seen.max(1) as f64;
         row.recall += hits as f64 / positives as f64;
         row.mrr += reciprocal;
-        row.ndcg += (dcg / ideal).min(1.);
+        let ndcg = (dcg / ideal).min(1.);
+        if row.k == 10 {
+            ndcg_at_10 = ndcg;
+        }
+        row.ndcg += ndcg;
     }
+    ndcg_at_10
 }
 
 #[cfg(test)]

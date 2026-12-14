@@ -58,6 +58,15 @@ fn lean_restoring_changed_rows_matches_full_scoring() -> Result<()> {
             cache.original.push(scores[id]);
         }
         let donors = [i, j, k];
+        let constant = RankCache::constant(&block.x, 4, cols);
+        // A three-cycle visits every row, so it leaves the encodings
+        // unchanged exactly when the selected fields are constant.
+        if donors == [1, 2, 0] {
+            assert_eq!(constant, changed == 0, "{line}");
+        }
+        if constant {
+            assert_eq!(changed, 0, "{line}");
+        }
         let expected = [x, y, z].map(|id| scores[id]);
         for size in 1..=3 {
             let mut count = 0;
