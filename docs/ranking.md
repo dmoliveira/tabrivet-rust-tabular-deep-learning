@@ -191,6 +191,36 @@ the best possible order from the whole label matrix for that query.
 `metrics.rows()` counts the supplied IDs, `positive_rows` counts all
 positive labels. [Run the two-stage shopping example](candidates.md).
 
+## How much of the catalog appeared?
+
+**Catalog coverage@k** is the fraction of products appearing at least
+once in any top-k list. Count every list, even for people who did not
+buy. For relevance scores such as recall, only buyers count.
+
+```rust,ignore
+use tabrivet::{matrix::CsrMatrix, ranking::report_recommendations};
+
+// Four products. Only the first shopper bought anything: product 2.
+let labels = CsrMatrix::from_triplets(2, 4, [(0, 2, 1.)])?;
+let r = report_recommendations(&labels, [vec![2, 0], vec![3]], &[1, 2])?;
+assert_eq!(r.ranking.at_k[0].recall, 1.);
+assert_eq!(r.exposure[0].catalog_coverage, 0.5);
+assert_eq!(r.exposure[1].catalog_coverage, 0.75);
+assert_eq!(r.exposure[1].lists_shorter_than_k, 1);
+```
+
+The first slot showed products 2 and 3. Adding a second slot brought in
+product 0, but one shopper still got just one suggestion. **Coverage
+rose from 50% to 75%**. The buyer’s only purchase was already first,
+so recall stayed at 100%.
+
+Supply one list per shopper and at least one positive label overall.
+The report tracks the best position of each distinct ID up to your
+largest cutoff. Use `exposure` on the **final lists** to measure what
+people could see. On a [combined pool](features.md#6-combine-two-rankings)
+it measures only what could reach the ranker. Wider coverage alone
+doesn’t tell you whether the suggestions were relevant.
+
 ## Recommend books
 
 The synthetic shelf data records reading preferences by visit. A reader

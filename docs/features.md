@@ -24,6 +24,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
+| Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 
 **Dense** stores every cell as a 32-bit float. **CSR** (compressed sparse
@@ -191,10 +192,41 @@ directly with `presence_neighbors` avoids building the dense table. Its
 scratch holds a CSR transpose, four bytes per product for counts and one
 row of touched products.
 
-TabRivet uses these matrices for feature engineering and retrieval.
-The neural trainer reads the resulting **named columns** from CSV.
-See [the retail notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb)
-for the complete path from events to predictions.
+## 6. Combine two rankings
+
+Text returns a cosine. A buyer graph returns a sum across purchases.
+Adding those numbers directly can let the larger scale dominate.
+**Reciprocal rank fusion** gives each item a vote based on its place
+in each list: `weight / (constant + rank)`, starting at rank 1.
+An absent item gets no vote.
+
+```rust,ignore
+use tabrivet::matrix::CsrMatrix;
+
+// Same shopper and same three product IDs in both matrices.
+let text = CsrMatrix::from_sorted_rows(3, [[(0, 0.9), (1, 0.7)]])?;
+let buyers = CsrMatrix::from_sorted_rows(3, [[(1, 7.), (2, 12.)]])?;
+let sources = [(&text, 1.), (&buyers, 1.)];
+let pool = CsrMatrix::fuse_ranks(&sources, 1, 60, 256)?;
+assert_eq!(pool.row(0)?, [(1, 2. / 62.)]);
+```
+
+Item 1 placed **second twice**. Its combined score, `2 / 62`, beats
+the two first-place items at `1 / 61` each. With a constant of zero
+all three tie at 1, so item 0 wins. Raise a source’s weight to give it
+more influence. Choose settings on earlier windows.
+
+- Align shopper and item IDs first. Equal shapes alone do not guarantee
+  that column 1 means the same product.
+- Stored scores, including negatives, count. CSR drops zeros. Weights
+  must be finite and nonnegative, with at least one positive.
+- The output budget covers pairs and offsets. Scratch holds one ranked
+  input row, one combined row and the [column lookup](#check-the-memory-budget).
+  Truncate **after** summing votes. Ties favor smaller IDs.
+
+Use `pool.ranked_columns()` to [measure relevance and catalog coverage](ranking.md#how-much-of-the-catalog-appeared).
+Or pass `Some(&pool)` to [RankNet](candidates.md#send-only-retrieved-rows-to-ranknet)
+to learn the final order from named features.
 
 ## From clicks to transitions
 

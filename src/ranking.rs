@@ -4,7 +4,9 @@ use anyhow::{Result, ensure};
 use rayon::prelude::*;
 use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
+mod exposure;
 mod report;
+pub use exposure::{ExposureAtK, RecommendationReport, report_recommendations};
 pub(crate) use report::RankMetrics;
 pub use report::{RankingAtK, RankingReport, report_scores, report_shortlists};
 

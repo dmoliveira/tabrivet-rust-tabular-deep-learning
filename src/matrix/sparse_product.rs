@@ -5,10 +5,18 @@ use super::{CsrMatrix, DenseMatrix};
 use anyhow::{Context, Result, ensure};
 use std::collections::HashMap;
 
+mod fusion;
+
 type Cell = (u32, f32);
 
 fn highest_first(a: &Cell, b: &Cell) -> std::cmp::Ordering {
     b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0))
+}
+
+fn rank_row(cells: &[Cell], scratch: &mut Vec<Cell>) {
+    scratch.clear();
+    scratch.extend_from_slice(cells);
+    scratch.sort_unstable_by(highest_first);
 }
 
 // Index the active row directly for ordinary vocabularies. Extremely wide
@@ -104,9 +112,7 @@ impl CsrMatrix {
     pub fn ranked_columns(&self) -> impl ExactSizeIterator<Item = Vec<u32>> + '_ {
         let mut scratch = Vec::new();
         self.offsets.windows(2).map(move |range| {
-            scratch.clear();
-            scratch.extend_from_slice(&self.entries[range[0]..range[1]]);
-            scratch.sort_unstable_by(highest_first);
+            rank_row(&self.entries[range[0]..range[1]], &mut scratch);
             scratch.iter().map(|&(id, _)| id).collect()
         })
     }

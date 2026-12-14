@@ -6,6 +6,7 @@
 //! For a sparse vocabulary use [`CsrMatrix::mul_sparse`] and retrieve
 //! candidates directly with [`CsrMatrix::mul_sparse_top_k`]. To find
 //! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
+//! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`].
 //!
 //! ```
 //! use tabrivet::matrix::{CsrMatrix, DenseMatrix};

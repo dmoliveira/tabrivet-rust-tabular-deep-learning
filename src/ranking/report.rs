@@ -87,6 +87,8 @@ pub fn report_scores<G: AsRef<str>>(
 /// and entries are integer grades 1..=31 (absent means zero). Supply one
 /// list per row with unique zero-based IDs, including an empty list for a
 /// missed query. Only queries with no positive label are skipped.
+/// To also count how much of the catalog was shown across **all** queries,
+/// use [`super::report_recommendations`].
 ///
 /// `metrics.rows()` counts supplied IDs. Recall and the ideal NDCG ordering
 /// use every positive label. Precision uses the actual length up to `k`;
@@ -107,7 +109,20 @@ pub fn report_shortlists(
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
     cutoffs: &[usize],
 ) -> Result<RankingReport> {
-    let mut metrics = RankMetrics::with_cutoffs(cutoffs)?;
+    evaluate_lists(
+        relevance,
+        lists,
+        RankMetrics::with_cutoffs(cutoffs)?,
+        |_| {},
+    )
+}
+
+pub(super) fn evaluate_lists(
+    relevance: &CsrMatrix,
+    lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    mut metrics: RankMetrics,
+    mut observe: impl FnMut(&[u32]),
+) -> Result<RankingReport> {
     let (queries, items) = relevance.shape();
     let mut lists = lists.into_iter();
     let mut seen = HashSet::new();
@@ -138,6 +153,7 @@ pub fn report_shortlists(
                 ranked.push(relevance.get(row, item as usize)? as u8);
             }
         }
+        observe(ids);
         metrics.groups += 1;
         metrics.rows += ids.len() as u64;
         if labels.is_empty() {

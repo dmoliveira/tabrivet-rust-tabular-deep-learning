@@ -111,6 +111,11 @@ includes all candidates. Matches after reranking plus the omitted
 positives cannot exceed the positives in the full catalog. Rust checks
 1,530 cases twice, once with all candidates and once with an incomplete
 or empty pool, including tied scores and requests longer than the list.
+`proofs/Exposure.lean` proves that an item's best position is inside a
+cutoff exactly when at least one list showed it there, and that extending
+the cutoff preserves visibility. Rust checks 500 cases, including products
+absent from all three lists. Randomized tests compare coverage against
+unions of prefixes and fused scores against pairwise rank counts.
 `proofs/Dropout.lean` proves that activation offsets from different layers
 cannot collide, that resuming at a shard boundary preserves the offset and
 that the addresses fit in the generator's word range. Rust compares 90

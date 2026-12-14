@@ -52,6 +52,7 @@ RMSE is **5 mpg** because the larger miss counts more.
 | **Hit rate@k ↑** | Share of eligible queries with at least one relevant item in the first k results. |
 | **Precision@k ↑** | Average share of each returned list that was relevant. |
 | **Recall@k ↑** | Average share of each query’s relevant items found in the first k. |
+| **[Catalog coverage@k](ranking.md#how-much-of-the-catalog-appeared)** | Fraction of products shown at least once across **all** top-k lists. Higher means wider exposure. Check relevance alongside it. |
 | **Cosine similarity ↑** | How closely two embedding vectors point in the same direction. A score of 1 means the same direction, not necessarily the same item. |
 | **Quantile coverage ◎** | Fraction at or below the predicted percentile. For a 90th percentile, look for about 90%. |
 | **Interval or set coverage ◎** | Fraction of true answers inside the predicted region. Check against the chosen coverage level. |

@@ -45,6 +45,8 @@
 //! - [`matrix`] combines sparse interactions with text or embeddings and retrieves
 //!   the [top positive scores](matrix::CsrMatrix::mul_sparse_top_k) per row.
 //! - [`matrix::CsrMatrix::presence_neighbors`] finds items with similar buyers.
+//! - [`matrix::CsrMatrix::fuse_ranks`] combines differently scaled retrieval scores.
+//! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
 //! - [`baskets::Snapshot::rerank`] scores retrieved products directly in memory.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //!
@@ -81,7 +83,7 @@ pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
     DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, Row, Thresholded,
 };
-pub use ranking::{RankingAtK, RankingReport};
+pub use ranking::{ExposureAtK, RankingAtK, RankingReport, RecommendationReport};
 #[cfg(feature = "train")]
 pub use train::fit;
 #[cfg(feature = "train")]

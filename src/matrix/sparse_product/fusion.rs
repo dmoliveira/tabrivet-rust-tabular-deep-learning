@@ -1,0 +1,159 @@
+//! Weighted reciprocal rank fusion for aligned CSR shortlists.
+use super::{CsrMatrix, Positions, build_rows, rank_row};
+use anyhow::{Result, ensure};
+
+impl CsrMatrix {
+    /// Combine independent retrieval scores without comparing their scales.
+    /// Each `(scores, weight)` uses the same rows (queries) and columns
+    /// (items). An item at one-based rank `r` contributes
+    /// `weight / (rank_constant + r)`. Missing items contribute nothing.
+    /// Stored negative scores participate, as in [`Self::ranked_columns`].
+    ///
+    /// A larger constant gives more influence to overlap between lists.
+    /// Try 60 for a starting point, or 0 for steep reciprocal discounts.
+    /// Weights must be finite and nonnegative, with at least one positive.
+    /// Contributions round to float32 and sum in source order. Reject
+    /// overflow or a positive vote that would round to zero.
+    ///
+    /// Keep up to `k` (1–65,536) items per query **after** combining all
+    /// votes. Ties in each source and in the result prefer smaller IDs.
+    /// The output stays in CSR column order. `max_bytes` bounds pairs and
+    /// offsets. Scratch holds a ranked source row, one row of accumulated
+    /// votes and the same lookup table as [`Self::mul_sparse`].
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// // Item 1 is second in both lists; each first choice appears just once.
+    /// let text = CsrMatrix::from_sorted_rows(3, [[(0, 0.9), (1, 0.7)]])?;
+    /// let visits = CsrMatrix::from_sorted_rows(3, [[(1, 7.), (2, 12.)]])?;
+    /// let pool = CsrMatrix::fuse_ranks(&[(&text, 1.), (&visits, 1.)], 1, 60, 256)?;
+    /// assert_eq!(pool.row(0)?, [(1, 2. / 62.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn fuse_ranks(
+        sources: &[(&Self, f32)],
+        k: usize,
+        rank_constant: u16,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        ensure!(
+            sources.iter().any(|&(_, weight)| weight > 0.),
+            "rank fusion needs a positive weight"
+        );
+        let shape = sources[0].0.shape();
+        for &(source, weight) in sources {
+            ensure!(source.shape() == shape, "rank fusion shape mismatch");
+            ensure!(
+                weight.is_finite() && weight >= 0.,
+                "expected finite nonnegative rank weights"
+            );
+        }
+        let mut ranked = Vec::new();
+        let mut positions = Positions::new(shape.1);
+        build_rows(shape, Some(k), max_bytes, |i, row| {
+            for &(source, weight) in sources {
+                if weight == 0. {
+                    continue;
+                }
+                rank_row(source.row(i)?, &mut ranked);
+                for (j, (_, vote)) in ranked.iter_mut().enumerate() {
+                    let denominator = usize::from(rank_constant) + j + 1;
+                    *vote = (f64::from(weight) / denominator as f64) as f32;
+                    ensure!(*vote > 0., "rank vote underflow in row {i}");
+                }
+                positions.accumulate(row, 1., &ranked);
+            }
+            positions.reset(row);
+            ensure!(
+                row.iter().all(|&(_, v)| v.is_finite()),
+                "rank fusion overflow in row {i}"
+            );
+            Ok(())
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn signed_sources_match_pairwise_rank_counts(
+            cells in prop::collection::vec(-2i8..=2, 3 * 5 * 9),
+            weights in [0u8..=5, 1u8..=5, 0u8..=5],
+            k in 1..=12usize,
+            constant in 0..=u16::MAX,
+        ) {
+            let sources: Vec<_> = cells.as_chunks::<45>().0.iter().map(|v|
+                CsrMatrix::from_sorted_rows(9, v.as_chunks::<9>().0.iter().map(|r|
+                    r.iter().copied().map(f32::from).enumerate()
+                )).unwrap()
+            ).collect();
+            let inputs: Vec<_> = sources.iter().zip(weights.map(f32::from)).collect();
+            let fused = CsrMatrix::fuse_ranks(&inputs, k, constant, 1024).unwrap();
+            for row in 0..5 {
+                let mut expected = vec![];
+                for item in 0..9 {
+                    let mut total = 0f32;
+                    for (s, &weight) in weights.iter().enumerate() {
+                        let start = s * 45 + row * 9;
+                        let v = &cells[start..start + 9];
+                        if v[item] == 0 { continue; }
+                        let ahead = (0..9).filter(|&j|
+                            v[j] != 0 && (v[j] > v[item] || (j < item && v[j] == v[item]))
+                        ).count();
+                        total += f32::from(weight) / (f32::from(constant) + 1. + ahead as f32);
+                    }
+                    if total > 0. { expected.push((item as u32, total)); }
+                }
+                expected.sort_by(|a, b| b.1.total_cmp(&a.1));
+                expected.truncate(k);
+                expected.sort_by_key(|e| e.0);
+                prop_assert_eq!(fused.row(row).unwrap(), expected);
+            }
+            let size = fused.summary().sparse_bytes;
+            prop_assert!(CsrMatrix::fuse_ranks(&inputs, k, constant, size - 1).is_err());
+            prop_assert_eq!(fused, CsrMatrix::fuse_ranks(&inputs, k, constant, size).unwrap());
+        }
+    }
+
+    #[test]
+    fn overlap_survives_truncation_and_ties_are_stable_in_wide_catalogs() -> Result<()> {
+        for width in [4, i32::MAX as usize] {
+            let last = width - 1;
+            let a = CsrMatrix::from_sorted_rows(width, [vec![(1, 1.), (last, -1.)], vec![]])?;
+            let b = CsrMatrix::from_sorted_rows(width, [vec![(0, 1.), (last, 1.)], vec![]])?;
+            let inputs = [(&a, 1.), (&b, 1.)];
+            let overlap = CsrMatrix::fuse_ranks(&inputs, 1, 2, 128)?;
+            assert_eq!(overlap.row(0)?, [(last as u32, 0.5)]);
+            assert!(overlap.row(1)?.is_empty());
+            let ties = CsrMatrix::fuse_ranks(&inputs, 2, 0, 128)?;
+            assert_eq!(ties.row(0)?, [(0, 1.), (1, 1.)]);
+            let weighted = CsrMatrix::fuse_ranks(&[(&a, 3.), (&b, 1.)], 1, 0, 128)?;
+            assert_eq!(weighted.row(0)?, [(1, 3.)]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn reject_bad_shapes_weights_and_unrepresentable_votes() -> Result<()> {
+        let a = CsrMatrix::from_sorted_rows(2, [[(0, 1.)]])?;
+        let b = CsrMatrix::from_triplets(2, 2, [])?;
+        let c = CsrMatrix::from_triplets(1, 3, [])?;
+        let fuse = |sources: &[(&CsrMatrix, f32)]| CsrMatrix::fuse_ranks(sources, 1, 0, 128);
+        assert!(fuse(&[]).is_err());
+        assert!(fuse(&[(&a, 0.)]).is_err());
+        for other in [&b, &c] {
+            assert!(fuse(&[(&a, 1.), (other, 0.)]).is_err());
+        }
+        for weight in [-1., f32::INFINITY, f32::NAN, f32::MAX] {
+            assert!(fuse(&[(&a, f32::MAX), (&a, weight)]).is_err());
+        }
+        assert!(CsrMatrix::fuse_ranks(&[(&a, f32::from_bits(1))], 1, 60, 128).is_err());
+        assert!(CsrMatrix::fuse_ranks(&[(&a, 1.)], 0, 0, 128).is_err());
+        assert!(CsrMatrix::fuse_ranks(&[(&a, 1.)], 65_537, 0, 128).is_err());
+        Ok(())
+    }
+}
