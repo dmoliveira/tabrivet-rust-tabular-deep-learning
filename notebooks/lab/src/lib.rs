@@ -22,6 +22,28 @@ macro_rules! settings {
     }};
 }
 
+/// Plot the 12 largest shifts and include every input in the text alternative.
+#[macro_export]
+macro_rules! category_shift {
+    ($path:expr, $report:expr) => {{
+        let report = &$report;
+        let mut table = format!(
+            "{} training rows · {} incoming rows\nInput         Raw TV   Encoded TV   Unseen rows\n",
+            report.train.rows, report.comparison.rows
+        );
+        for c in &report.categorical {
+            table.push_str(&format!(
+                "{:12} {:6.2}%      {:6.2}%   {}\n",
+                c.name,
+                c.shift.total_variation * 100.,
+                c.shift.encoded_total_variation * 100.,
+                c.comparison_unseen
+            ));
+        }
+        $crate::save_svg($path, &report.category_shift_svg()?, &table)
+    }};
+}
+
 /// Time the actual work inside a cell, excluding interactive compilation and reading time.
 pub fn timed<T>(name: &str, run: impl FnOnce() -> T) -> T {
     let start = Instant::now();

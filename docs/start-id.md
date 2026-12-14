@@ -75,6 +75,11 @@ berat cenderung menempuh jarak lebih pendek per galon bahan bakar
 (**r = −0,89**). Dua mobil tidak memiliki data daya mesin, jadi sel
 yang melibatkan daya mesin hanya mencakup 278 mobil.
 
+Buka `runs/calendar.svg` untuk melihat [data penyewaan sepeda](analysis.md#plot-category-shift).
+Sebanyak 92 dari 547 hari pelatihan dan seluruh 92 hari validasi jatuh
+pada bulan Juli hingga September. Angka **83,18%** mengukur perubahan
+distribusi hari per bulan, bukan galat prediksi.
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

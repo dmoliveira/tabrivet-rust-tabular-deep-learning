@@ -208,6 +208,38 @@ as were the input files. The full summaries and six correlations matched.
 Timing varied more between sessions than between modes. Machine load,
 cache and thermal state were uncontrolled. See the [18 raw measurements](results/native-describe.json).
 
+### Adding categorical total variation
+
+The [category study](results/native-category-shift.json) compares the default
+release CLI at `c47c4f4` and `8e50259` on eight bundled recipes. We built
+each with `cargo build --locked --release --bin tabrivet` and preserved
+the earlier executable separately. `before` and `after` in the archive
+are executable SHA-256 values. To run an individual measurement:
+
+```sh
+cargo xtask measure target/release/tabrivet describe examples/msnbc/next.yaml
+```
+
+For each recipe run `describe examples/RECIPE.yaml` with both executables.
+Only `shelf/recommend` needs `--compare examples/shelf/candidates.csv`.
+All previous summary fields matched exactly after removing times and
+process memory. An independent Rust CSV reader built full histograms,
+including comparison-only levels, and computed half the sum of absolute
+share differences before and after encoding. All **32** inputs agreed
+within 1e−12. `cargo xtask verify` reopens the files and checks both
+fingerprints, both TV values and the largest signed change per input.
+
+Use the first seven pairs for correctness only. For MSNBC, start one
+untimed process per build, then time **ten pairs** on the same 172,530
+training and 37,053 validation visitors. Use a new process for each
+measurement, baseline first on odd pairs and second on even pairs.
+No correlations or SVG output. On an Apple M5 Pro, median scan time was
+**35.39 → 35.51 ms**, wall time **39.11 → 39.56 ms** and exit peak RSS
+**8.22 → 8.27 MiB**. Wall times ranged from 38.56 to 41.14 ms before
+and 38.92 to 41.66 ms after. The [paired changes](../docs/analysis.md#category-shifts-on-real-visits)
+are medians of the ten relative changes. `cargo xtask charts` checks
+trial order, time and RAM fields and the published comparison table.
+
 ## Published records
 
 The [native test and validation comparison](results/native-quality-2026-12-14.json)
@@ -264,7 +296,7 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json),
 [Microsoft Web](results/native-msweb-c91c05c.json),
-[notebook measurements](results/notebooks-msweb.csv) and
+[notebook measurements](results/notebooks-shift.csv) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
@@ -922,7 +954,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-msweb.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-shift.csv)
 
 The thirteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -931,17 +963,26 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **32 best models and 28 lesson SVGs**.
+On the Apple M5 Pro we counted **32 best models and 30 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 
+- All 32 best-model content digests matched the [earlier suite](results/notebooks-msweb.csv).
+  That run predates the calendar and format charts and the single-shopper
+  session exercise in Hybrid.
+- Counts and Retrieval: Cargo and Evcxr matched the CLI calendar chart
+  and all 12 rows of the [format comparison](../design/shelf-formats.csv).
+  The quarterly deviance chart, six recommendations, nine embedding
+  vectors and cosine chart were byte-identical to the earlier run.
 - Microsoft Web: both Cargo and Evcxr matched the [archive](results/native-msweb-c91c05c.json)
   on the two expanded input files (1,174,199 candidate rows), 33,980
   exported top-ten ID/score pairs and the model content digest. All
   192 comparison fields matched across six methods and four cutoffs.
 - Hybrid: all 230 measurements in 23 CSV rows and the model content digest
-  matched the [archive](results/native-hybrid.json).
+  matched the [archive](results/native-hybrid.json). Step 10 reproduced
+  the [request study](results/native-requests.json) on 1,460 incoming
+  shoppers: 65,345 scores, 77.95% recall@50 and 0.3881 NDCG@10.
 - The [previous twelve-lesson run](results/notebooks-index.csv) predates
   Microsoft Web and the suite summary.
 

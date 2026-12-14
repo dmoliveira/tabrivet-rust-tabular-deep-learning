@@ -37,7 +37,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <article>
 <div class="tr-eyebrow">03 / Daily bike rentals</div>
 <h3>Does error change with the season?</h3>
-<p>Compare mean Poisson deviance ↓ in two 92-day windows. Zero means the counts match exactly.</p>
+<p>Plot the change in calendar inputs. Compare mean Poisson deviance ↓ in two 92-day windows.</p>
 <div class="tr-reading"><span>Validation <b>105.49</b></span><span>Test <b>306.69</b></span></div>
 <code>cargo notebooks counts</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/counts.ipynb">Open counts ↗</a>
@@ -61,8 +61,8 @@ is required. [See runtime and RAM](#time-and-memory) or
 <article>
 <div class="tr-eyebrow">06 / Bookshelf · Synthetic</div>
 <h3>Similar books or favorite books?</h3>
-<p>Pick two titles per reader. Search by cosine similarity ↑ and see what identical features do.</p>
-<div class="tr-reading"><span>Candidates <b>9 books</b></span><span>Vector size <b>16 values</b></span></div>
+<p>Check the mix of book formats, recommend two titles per reader and search by cosine similarity ↑.</p>
+<div class="tr-reading"><span>Candidates <b>9 rows</b></span><span>Vector size <b>16 values</b></span></div>
 <code>cargo notebooks retrieval</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retrieval.ipynb">Open retrieval ↗</a>
 </article>
@@ -134,6 +134,10 @@ These observations come from the bundled native CPU recipes. See the
 [retail shortlists](retail.md#three-slots-or-ten), [retrieval misses](candidates.md), [section switches](clicks.md#who-benefits-from-three-slots), [alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
 before running a lesson’s final test comparison.
 
+To compare incoming features before scoring, try the [Bike Sharing
+calendar chart](analysis.md#plot-category-shift) in lesson 3 and
+[change the rare group](analysis.md#what-does-pooling-hide) in lesson 6.
+
 ## Time and memory
 
 ```sh
@@ -148,14 +152,14 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-msweb.csv)
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-shift.csv)
 on an Apple M5 Pro, the longest lesson was **Tuning**: 12 fits in
-**11.81 s**. **Hybrid** had the highest peak RAM at **16.31 MiB**.
+**11.72 s**. **Hybrid** had the highest peak RAM at **17.67 MiB**.
 It keeps two indexes for comparison. Different lessons do different work.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.15 s, Microsoft Web 3.42 s and tuning 11.81 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.36 MiB, Microsoft Web 12.42 MiB and hybrid 16.31 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.13 s, Microsoft Web 3.49 s and tuning 11.72 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.33 MiB, Microsoft Web 12.75 MiB and hybrid 17.67 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

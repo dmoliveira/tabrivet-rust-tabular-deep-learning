@@ -72,6 +72,11 @@ Abra o [mapa de correlações](analysis.md) em `runs/cars.svg`. Os carros
 mais pesados tendiam a percorrer menos milhas por galão (**r = −0,89**).
 As células de potência incluem só 278 carros porque faltam duas medições.
 
+Em `runs/calendar.svg`, veja os [dados de aluguel de bicicletas](analysis.md#plot-category-shift).
+O período de julho a setembro inclui 92 dos 547 dias de treino e todos os 92 dias
+de validação. Os **83,18%** medem a mudança na distribuição dos dias
+por mês, não o erro de previsão.
+
 ## 5. Confira um intervalo de predição
 
 O modelo estima o número de anéis da concha de um abalone. Use

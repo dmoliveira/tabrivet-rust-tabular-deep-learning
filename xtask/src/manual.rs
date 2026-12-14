@@ -46,6 +46,25 @@ pub fn guide() -> Result<()> {
                     && report["inputs"]["validation"]["rows"] == 30,
                 "unexpected Iris split"
             ),
+            "describe" if line.contains("--category-shift") => {
+                let months = report["categorical"]
+                    .as_array()
+                    .and_then(|cols| cols.iter().find(|c| c["name"] == "mnth"))
+                    .context("missing month distribution")?;
+                ensure!(
+                    report["train"]["rows"] == 547
+                        && report["comparison"]["rows"] == 92
+                        && months["comparison_unseen"] == 0
+                        && months["shift"]["total_variation"].as_f64() == Some(455. / 547.),
+                    "unexpected Bike Sharing split or month shift"
+                );
+                ensure!(
+                    fs::read(dir.join("calendar.svg"))?
+                        == fs::read("docs/assets/bikes-category-shift.svg")?,
+                    "the published category chart differs from the guide output"
+                );
+                println!("Bike Sharing: verified the category chart and 83.18% month shift");
+            }
             "describe" => {
                 ensure!(
                     report["train"]["rows"] == 280

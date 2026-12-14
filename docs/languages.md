@@ -1,7 +1,7 @@
 # Choose a language
 
-Train a classifier, restart it, compare two guesses, recommend books
-and check prediction intervals. Choose a quickstart below. The reference
+Train a classifier, restart it, compare two guesses, recommend books,
+plot input changes and check prediction intervals. Choose a quickstart below. The reference
 chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">

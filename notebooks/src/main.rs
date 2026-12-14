@@ -253,6 +253,13 @@ fn main() -> Result<()> {
         println!("⏱ Lesson · {:.1} ms · 📦 {memory}", elapsed * 1000.);
         let (fits, charts) = outputs(dir)?;
         ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");
+        if args.check && name == "retrieval" {
+            ensure!(
+                fs::read(dir.join("formats.csv"))?
+                    == fs::read(root.join("design/shelf-formats.csv"))?,
+                "the format comparisons in the playbook differ from the retrieval notebook"
+            );
+        }
         let report = Measurement {
             lesson: name.to_owned(),
             fits,

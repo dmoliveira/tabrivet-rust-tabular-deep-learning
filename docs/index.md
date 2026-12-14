@@ -88,7 +88,8 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 </div>
 
 New to tabular models? Start with [key concepts](concepts.md).
-Before fitting, [compare two CSVs and draw a correlation heatmap](analysis.md).
+Before fitting, [draw a training heatmap](analysis.md) or [compare category
+shares in two CSVs](analysis.md#plot-category-shift).
 
 ## Read the evidence
 

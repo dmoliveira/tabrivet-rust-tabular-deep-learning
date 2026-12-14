@@ -24,6 +24,7 @@ cargo tabrivet embed runs/books/best.safetensors examples/shelf/candidates.csv -
 
 # ANCHOR: analyze
 cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg --heatmap runs/cars.svg
+cargo tabrivet describe examples/bikes/poisson.yaml --category-shift runs/calendar.svg
 # ANCHOR_END: analyze
 
 # ANCHOR: intervals

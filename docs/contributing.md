@@ -19,9 +19,11 @@ cargo xtask docs
 Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
 checks, Clippy, unit tests, properties and process-level CLI tests.
 `cargo xtask guide` runs the commands shared by the translated quickstarts
-and checks the five CSV outputs and Auto MPG heatmap. `cargo notebooks --check` compares
+and checks five CSV outputs, the Auto MPG heatmap and the Bike Sharing
+category chart. `cargo notebooks --check` compares
 the `.ipynb` files with the Rust lessons in `notebooks/src/` and runs
-each lesson. Use `cargo notebooks --write` after editing the Rust sources.
+each lesson. It also compares the Bookshelf lesson’s `formats.csv` with
+`design/shelf-formats.csv`. Use `cargo notebooks --write` after editing the Rust sources.
 After fetching dependencies, `cargo test --locked --offline --workspace` works offline.
 The `check`, `test-torch`, `guide` and `demo` tasks take turns using the
 CLI executable. Run direct `cargo test` commands with different features

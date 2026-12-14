@@ -46,6 +46,15 @@ The [regression lesson](regression.ipynb) saves a [correlation heatmap](../docs/
 and an error chart. It shows why a pair involving horsepower uses 278
 training cars while weight and fuel economy use 280.
 
+In [Counts](counts.ipynb), open `calendar.svg`. Although all months are
+familiar, their shares changed by **83.18% total variation**. Compare that
+with `quarters.svg` to distinguish changes in the inputs from prediction
+errors.
+
+In [Retrieval](retrieval.ipynb), open `candidates.svg` and compare book
+formats before ranking. Step 6 writes `formats.csv` for three batches and
+four choices of `min_frequency`. [Try the interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/analysis.html#what-does-pooling-hide).
+
 ![Shopping history becomes a sparse matrix and a product shortlist](../docs/assets/retail.webp)
 
 For a validation-only retail run use `cargo playbook --only retail`.

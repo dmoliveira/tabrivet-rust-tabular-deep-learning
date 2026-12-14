@@ -28,7 +28,7 @@ jobs:
         run: rustup toolchain install 1.100.1 --profile minimal --component clippy --component rustfmt
       - name: Lint and test training, inference and the benchmark evidence
         run: cargo xtask check
-      - name: Exercise the multilingual quickstarts on Iris, Bookshelf, Auto MPG and Abalone
+      - name: Exercise the multilingual quickstarts on five datasets
         run: cargo xtask guide
       - name: Verify notebook cells and run the Rust lessons
         if: runner.os == 'Linux'

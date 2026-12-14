@@ -73,6 +73,11 @@ Abre el [mapa de correlaciones](analysis.md) en `runs/cars.svg`. Los coches
 más pesados solían recorrer menos millas por galón (**r = −0,89**). Las
 celdas de potencia solo incluyen 278 coches porque faltan dos mediciones.
 
+En `runs/calendar.svg`, mira los [datos de alquiler de bicicletas](analysis.md#plot-category-shift).
+Entre julio y septiembre se concentran 92 de
+los 547 días de entrenamiento y los 92 de validación. El **83,18 %** mide
+el cambio en la distribución de los días, no el error de predicción.
+
 ## 5. Comprueba un intervalo de predicción
 
 El modelo estima el número de anillos de una concha de abulón. Usa

@@ -88,8 +88,8 @@ ranking, retrieval, [tuning across seeds](tuning.md) and [rare events](decisions
 
 ## Try regression
 
-Start with the bundled Auto MPG data. The command reads the inputs and
-saves a [heatmap of training correlations](analysis.md).
+Start with two bundled datasets. Compare training and validation inputs
+before fitting either model.
 
 ```sh
 {{#include ../design/start.txt:analyze}}
@@ -98,6 +98,11 @@ saves a [heatmap of training correlations](analysis.md).
 Open `runs/cars.svg`. Weight and fuel economy move in opposite directions
 **(r = −0.89)**. The cells involving horsepower show **278** cars because
 two of the 280 training cars lack that measurement.
+
+Open `runs/calendar.svg` for the [daily bike rentals](analysis.md#plot-category-shift).
+July–September account for 92 of 547 training days and all 92 validation
+days. That explains the **83.18%** change in month shares. This figure
+measures a change in the inputs, not prediction error.
 
 For a larger example, predict how many bikes people rent in an hour:
 

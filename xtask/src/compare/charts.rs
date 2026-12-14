@@ -455,6 +455,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
         .deserialize()
         .collect::<csv::Result<Vec<Replay>>>()?;
     figures.extend(scans::figures(data, &runs)?);
+    scans::category_times(data, write)?;
     for (name, title, unit, rate) in [
         (
             "training",

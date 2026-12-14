@@ -76,10 +76,10 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | --- | --- | --- |
 | [01 · Classification](notebooks/classification.ipynb) | Read an Iris confusion matrix and shortlist species | `cargo notebooks classification` |
 | [02 · Regression](notebooks/regression.ipynb) | Plot correlations, handle missing horsepower and measure feature importance | `cargo notebooks regression` |
-| [03 · Counts](notebooks/counts.ipynb) | Predict daily bike rentals across seasons | `cargo notebooks counts` |
+| [03 · Counts](notebooks/counts.ipynb) | Plot calendar shifts and predict daily bike rentals across seasons | `cargo notebooks counts` |
 | [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
 | [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against two baselines | `cargo notebooks ranking` |
-| [06 · Retrieval](notebooks/retrieval.ipynb) | Recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
+| [06 · Retrieval](notebooks/retrieval.ipynb) | Compare candidate formats, recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
 | [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
 | [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
 | [09 · Online Retail](notebooks/retail.ipynb) | Turn sparse purchase histories and product descriptions into a ranked list | `cargo notebooks retail` |
@@ -112,7 +112,7 @@ The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
 Use `cargo playbook --test` after model selection. For a single classifier
 run `cargo xtask demo`. Run `cargo xtask guide` to execute the multilingual
-quickstarts and check five CSV outputs and the Auto MPG heatmap.
+quickstarts and check five CSV outputs, the Auto MPG heatmap and the Bike Sharing category chart.
 
 </details>
 

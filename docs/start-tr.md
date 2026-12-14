@@ -74,6 +74,11 @@ Daha ağır araçlar genellikle bir galon yakıtla daha az mil yol katetmiş
 (**r = −0,89**). İki aracın motor gücü bilgisi eksik olduğu için motor
 gücüyle ilgili hücrelerde yalnızca 278 araç hesaba katılır.
 
+`runs/calendar.svg` dosyasında [bisiklet kiralama verilerini](analysis.md#plot-category-shift)
+inceleyin. 547 eğitim gününün 92’si ve 92 doğrulama gününün tamamı
+temmuz–eylül dönemine denk gelir. **%83,18** değeri tahmin hatasını
+değil, günlerin aylara göre dağılımındaki değişimi gösterir.
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

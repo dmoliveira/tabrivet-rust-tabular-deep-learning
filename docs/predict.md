@@ -16,6 +16,11 @@ does not. The result contains one row per input row. The writer commits a
 new output only after the entire file succeeds. Existing files are never
 overwritten by `predict`.
 
+If you have the recipe and training CSV, [compare the incoming
+features](analysis.md#check-classes-and-categories) with `describe --compare`
+before scoring. It can flag a change in category shares even when the
+batch contains no unseen levels.
+
 The CLI uses one CPU thread by default. Pass `--threads N` (1–256) to
 change this. Native Rust batches keep input order across worker threads.
 To reproduce validation scores match the build, device, thread count and

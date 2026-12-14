@@ -75,6 +75,11 @@ Le auto più pesanti tendevano a percorrere meno miglia per gallone
 (**r = −0,89**). Nelle celle relative alla potenza compaiono solo
 278 auto perché mancano due misurazioni.
 
+Apri `runs/calendar.svg` per i [noleggi di biciclette](analysis.md#plot-category-shift).
+Tra luglio e settembre ricadono 92 dei 547 giorni di addestramento e
+tutti i 92 giorni di validazione. L’**83,18%** misura il cambiamento
+nella distribuzione dei giorni per mese, non l’errore di previsione.
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

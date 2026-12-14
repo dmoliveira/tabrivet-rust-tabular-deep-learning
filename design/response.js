@@ -69,6 +69,53 @@
       value.textContent = text;
     };
   }
+  // The Bookshelf notebook measures each batch and pooling rule in Rust.
+  function formats(root, records) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const batch = choose("Compare training with", [
+      ["candidates", "9 candidates"], ["validation", "9 validation rows"],
+      ["extra", "Candidates + ebook + blank"],
+    ]);
+    const minimum = choose("Minimum training count", [[1, "1"], [2, "2 · recipe"], [20, "20"], [21, "21"]]);
+    minimum.value = "2";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const scope = element("span");
+    heading.append(element("strong", "Book formats"), scope);
+    const groups = element("ul");
+    plot.append(heading, groups);
+    const formats = [["Print", 20], ["Audio", 19], ["Braille", 1]].map(([name, count]) => {
+      const item = element("li");
+      const channel = element("span");
+      item.append(element("b", `${name} · ${count}`), channel);
+      groups.append(item);
+      return { item, count, channel };
+    });
+    const raw = bar(plot, "raw", "Raw TV");
+    const encoded = bar(plot, "encoded", "Encoded TV");
+    const note = element("p", undefined, "tr-meaning");
+    const counts = element("p");
+    plot.append(note, counts);
+    function draw() {
+      const v = records.find(r => r.batch === batch.value && r.minimum === minimum.value);
+      scope.textContent = `40 training rows · ${v.rows} incoming`;
+      for (const { item, count, channel } of formats) {
+        const pooled = count < +v.minimum;
+        item.classList.toggle("pooled", pooled);
+        channel.textContent = pooled ? "Rare group" : "Own input";
+      }
+      raw(+v.raw, `${number(100 * v.raw, 2)}%`);
+      encoded(+v.encoded, `${number(100 * v.encoded, 2)}%`);
+      const hidden = 100 * (v.raw - v.encoded);
+      note.textContent = hidden > 0
+        ? `Pooling hides ${number(hidden, 2)} percentage points of the shift.`
+        : "The full change in shares is still visible after encoding.";
+      counts.textContent = `Rare group: ${v.train_rare}/40 training rows and ${v.rare}/${v.rows} incoming rows. ` +
+        `Incoming blanks: ${v.missing}. Unseen formats: ${v.unseen}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function shortlists(root, data) {
     const methods = { popularity: "Popularity", repeats: "Repeats", content: "Text cosine", ranknet: "RankNet" };
     const scores = {
@@ -784,6 +831,7 @@
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));
+    if (root.hasAttribute("data-formats")) return formats(root, records);
     if (!records.some(r => r.model === "TabRivet")) return;
     const { choose, plot } = panel(root, draw);
     const task = choose("Task", Object.entries(tasks).filter(([t]) => records.some(r => r.task === t)));

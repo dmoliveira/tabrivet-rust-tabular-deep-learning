@@ -130,6 +130,29 @@ one means no overlap. Each row counts once, including blanks.
   All unseen values form one bucket. Ties prefer known values in UTF-8
   order, then missing, then unseen. Identical shares give `null`.
 
+### What does pooling hide?
+
+Change the minimum training count from **2** to **20** and then **21**.
+The cards show how the encoder groups the same 40 training rows. Both
+bars use the full 0–100% scale.
+
+<div class="tr-response" data-formats hidden>
+<template><!--
+{{#include ../design/shelf-formats.csv}}
+--></template>
+</div>
+
+At **20**, audio and braille share one input. The change visible after
+encoding drops from **19.17% to 16.67%**. At **21** even print joins the
+group, and encoded TV falls to zero. The candidates still contain more
+audio. The model has lost the ability to tell those formats apart.
+
+Now add an ebook and a blank. Each gets a different encoding from the
+rare group, so **2/11 = 18.18%** remains visible even at 21.
+`cargo notebooks retrieval` reproduces all 12 cases in `formats.csv`.
+These are diagnostic examples. Choose the actual minimum using validation
+ranking quality.
+
 ## Plot category shift
 
 ```sh
@@ -179,7 +202,8 @@ report.save_category_shift("origins.svg".as_ref())?;
 Use `data::describe_csv(&schema, &train, &incoming, &[])` to pass
 paths directly and skip correlations. `report.correlation_svg()?` and
 `report.category_shift_svg()?` return strings for embedding the plots.
-Try the heatmap in `cargo notebooks regression`.
+Try the heatmap in `cargo notebooks regression` and the calendar chart
+in `cargo notebooks counts`.
 
 ## What the scan checks
 
@@ -198,6 +222,24 @@ These are comparisons of individual columns. They can miss changes
 in combinations of values, such as which readers prefer audio.
 
 ## Speed and peak RAM
+
+### Category shifts on real visits
+
+How much does TV add to a summary? We compared the two builds on the
+same **209,583** [MSNBC visitors](clicks.md), using five categorical
+and four numeric inputs. Each column below is a median of ten values
+on one Apple M5 Pro CPU thread.
+
+{{#include ../design/category-times.md}}
+
+We alternated which build ran first. **Paired change** compares each
+new run with its partner before taking the median. The scan times
+overlapped: 34.54–37.18 ms before and 34.97–37.23 ms with TV. The whole
+process includes startup and JSON output. Neither build drew a chart.
+[Inspect the measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-category-shift.json)
+or run `cargo xtask verify` to recompute the shifts on eight datasets.
+
+### Numeric summaries at scale
 
 On **100 million generated training rows**, the summary took **18.05 s**
 with **7.80 MiB** peak RAM. Adding six correlations took **19.47 s**

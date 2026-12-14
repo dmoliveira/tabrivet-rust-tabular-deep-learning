@@ -258,6 +258,11 @@ The synthetic shelf data records reading preferences by visit. A reader
 can return in another visit. The model sees the reader, topic and format.
 It never sees the title or visit ID as an input.
 
+Try `cargo notebooks retrieval` to [compare formats](analysis.md#what-does-pooling-hide)
+before recommending anything. Audio rises from 19 of 40 training rows to
+6 of 9 candidates. You can check this change without knowing which books
+the readers will choose.
+
 ```sh
 tabrivet train examples/shelf/recommend.yaml --run runs/books
 tabrivet recommend runs/books/best.safetensors examples/shelf/candidates.csv \

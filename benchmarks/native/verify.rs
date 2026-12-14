@@ -348,6 +348,68 @@ fn check_samples(path: &Path, rows: &[Row]) -> Result<()> {
     Ok(())
 }
 
+// Re-read the bundled files with the inference-only library. The comparison
+// CSV for Bookshelf is unlabeled. Other recipes use validation.
+fn check_category_shifts(dir: &Path) -> Result<()> {
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let archive: Value =
+        serde_json::from_reader(File::open(dir.join("native-category-shift.json"))?)?;
+    let runs = archive["runs"]
+        .as_array()
+        .context("missing category scans")?;
+    let recipes = [
+        "shelf/recommend",
+        "cars/classifier",
+        "maintenance/classifier",
+        "abalone/regression",
+        "restaurants/ranking",
+        "mpg/regression",
+        "bikes/poisson",
+        "msnbc/next",
+    ];
+    ensure!(runs.len() == recipes.len(), "expected eight category scans");
+    let mut columns = 0;
+    for recipe in recipes {
+        let saved = runs
+            .iter()
+            .find(|run| run["recipe"] == recipe)
+            .with_context(|| format!("missing category scan for {recipe}"))?;
+        let config = tabrivet::Config::load(&examples.join(format!("{recipe}.yaml")))?;
+        let incoming = if recipe == "shelf/recommend" {
+            ensure!(
+                saved["compare"] == "examples/shelf/candidates.csv",
+                "expected shelf candidates"
+            );
+            examples.join("shelf/candidates.csv")
+        } else {
+            ensure!(
+                saved["compare"].is_null(),
+                "expected validation for {recipe}"
+            );
+            config.data.validation
+        };
+        let report =
+            tabrivet::data::describe_csv(&config.schema, &config.data.train, &incoming, &[])?;
+        let shifts = report
+            .categorical
+            .iter()
+            .map(|c| (&c.name, &c.shift))
+            .collect::<BTreeMap<_, _>>();
+        ensure!(
+            serde_json::to_value(report.train)? == saved["train"]
+                && serde_json::to_value(report.comparison)? == saved["comparison"]
+                && serde_json::to_value(&shifts)? == saved["shift"],
+            "inputs or category shifts changed for {recipe}"
+        );
+        columns += shifts.len();
+    }
+    ensure!(columns == 32, "incomplete category measurements");
+    println!(
+        "Category shift: verified raw and encoded TV and largest changes for {columns} inputs across eight recipes."
+    );
+    Ok(())
+}
+
 #[derive(clap::Parser)]
 struct Args {
     /// Run directory containing raw samples. Omit to verify the published records.
@@ -369,6 +431,7 @@ fn main() -> Result<()> {
         return Ok(());
     }
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("benchmarks/results");
+    check_category_shifts(&dir)?;
     for prefix in ["response", "native-response"] {
         let stem = format!("{prefix}-2026-12-13");
         let meta: Manifest =

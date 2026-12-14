@@ -1,0 +1,746 @@
+{
+  "after": "e86f3d7b534e0741a7de595fc4fadc81d74d24d21eda158fd5cd128f3bf21258",
+  "baseline_revision": "c47c4f49402e26d4b3dae23a2efbcf05f2522ba5",
+  "before": "8c49129583b7b10a7f839536421dcfe2c31458f706ddc1533a41f5d3540e84d7",
+  "machine": "Apple M5 Pro, macOS 26.4.1, Rust 1.100.1",
+  "protocol": "Single-threaded release describe without SVG or correlations. A fresh process for each trial; base and new alternate first in each pair. MSNBC has one extra unmeasured pass per build before 10 pairs. Peak RSS before output and at process exit, in bytes. See benchmarks/README.md.",
+  "revision": "8e502591cc5c8f811b0496677d23e43331784ed2",
+  "runs": [
+    {
+      "compare": "examples/shelf/candidates.csv",
+      "comparison": {
+        "rows": 9,
+        "sha256": "a9233eb70c8754aecc2b74684a733cff99f12e17eb6441204e6e26afbd0684fb"
+      },
+      "recipe": "shelf/recommend",
+      "shift": {
+        "format": {
+          "encoded_total_variation": 0.19166666666666668,
+          "largest": {
+            "comparison": 6,
+            "kind": "level",
+            "share_change": 0.19166666666666668,
+            "train": 19,
+            "value": "audio"
+          },
+          "total_variation": 0.19166666666666668
+        },
+        "reader": {
+          "encoded_total_variation": 0.016666666666666666,
+          "largest": {
+            "comparison": 3,
+            "kind": "level",
+            "share_change": -0.016666666666666666,
+            "train": 14,
+            "value": "Kai"
+          },
+          "total_variation": 0.016666666666666666
+        },
+        "topic": {
+          "encoded_total_variation": 0.016666666666666666,
+          "largest": {
+            "comparison": 3,
+            "kind": "level",
+            "share_change": -0.016666666666666666,
+            "train": 14,
+            "value": "art"
+          },
+          "total_variation": 0.016666666666666666
+        }
+      },
+      "train": {
+        "groups": 12,
+        "rows": 40,
+        "sha256": "d6bf82b1962aafc16956fb8546a15ba38d74d39737896eab69641e95638b897a"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.000227875,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.007229875
+        },
+        {
+          "elapsed_seconds": 0.000089792,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8650752,
+          "peak_rss_bytes": 8486912,
+          "wall_seconds": 0.004334625
+        }
+      ]
+    },
+    {
+      "compare": null,
+      "comparison": {
+        "rows": 288,
+        "sha256": "6efe1689856e3d30b3d708db6f67edf909cf44e1ae515c7a96383a3b859132ee"
+      },
+      "recipe": "cars/classifier",
+      "shift": {
+        "boot": {
+          "encoded_total_variation": 0.1875,
+          "largest": {
+            "comparison": 144,
+            "kind": "level",
+            "share_change": 0.1875,
+            "train": 360,
+            "value": "small"
+          },
+          "total_variation": 0.1875
+        },
+        "doors": {
+          "encoded_total_variation": 0.15625,
+          "largest": {
+            "comparison": 36,
+            "kind": "level",
+            "share_change": -0.125,
+            "train": 288,
+            "value": "3"
+          },
+          "total_variation": 0.15625
+        },
+        "maintenance": {
+          "encoded_total_variation": 0.0,
+          "largest": null,
+          "total_variation": 0.0
+        },
+        "price": {
+          "encoded_total_variation": 0.34375,
+          "largest": {
+            "comparison": 0,
+            "kind": "level",
+            "share_change": -0.34375,
+            "train": 396,
+            "value": "low"
+          },
+          "total_variation": 0.34375
+        },
+        "safety": {
+          "encoded_total_variation": 0.0,
+          "largest": null,
+          "total_variation": 0.0
+        },
+        "seats": {
+          "encoded_total_variation": 0.0,
+          "largest": null,
+          "total_variation": 0.0
+        }
+      },
+      "train": {
+        "rows": 1152,
+        "sha256": "5dcf434d22d4d547458e83456383bcb3066480e972ff6a9a43062d7547aaec4d"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.000799042,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8585216,
+          "peak_rss_bytes": 8404992,
+          "wall_seconds": 0.005529333
+        },
+        {
+          "elapsed_seconds": 0.000394542,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.004568125
+        }
+      ]
+    },
+    {
+      "compare": null,
+      "comparison": {
+        "rows": 1500,
+        "sha256": "ee332e730993026be0edf1904609b6c6fe9f66fe562721c9d3247bc5fc8f322e"
+      },
+      "recipe": "maintenance/classifier",
+      "shift": {
+        "type": {
+          "encoded_total_variation": 0.0155,
+          "largest": {
+            "comparison": 471,
+            "kind": "level",
+            "share_change": 0.0155,
+            "train": 1791,
+            "value": "M"
+          },
+          "total_variation": 0.0155
+        }
+      },
+      "train": {
+        "rows": 6000,
+        "sha256": "c615c4a4be8a671709b04b82cf7218309e679607cbcb967bffda7f8b9d4022c6"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.00163975,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8568832,
+          "peak_rss_bytes": 8388608,
+          "wall_seconds": 0.005614083
+        },
+        {
+          "elapsed_seconds": 0.000955083,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8601600,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.004505167
+        }
+      ]
+    },
+    {
+      "compare": null,
+      "comparison": {
+        "rows": 453,
+        "sha256": "5cac2d78d33e5d0658ff9f576ffe6e352445d18f88aa453dd7936d09d89df39f"
+      },
+      "recipe": "abalone/regression",
+      "shift": {
+        "sex": {
+          "encoded_total_variation": 0.031097781637896716,
+          "largest": {
+            "comparison": 155,
+            "kind": "level",
+            "share_change": 0.031097781637896716,
+            "train": 759,
+            "value": "F"
+          },
+          "total_variation": 0.031097781637896716
+        }
+      },
+      "train": {
+        "rows": 2440,
+        "sha256": "af037f0064ef1caa3c3a7cd2e3170de460efe27db0b7ec4a0b0e996fdb7cfd9b"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.001043416,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8552448,
+          "peak_rss_bytes": 8372224,
+          "wall_seconds": 0.005618209
+        },
+        {
+          "elapsed_seconds": 0.000654417,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.004439042
+        }
+      ]
+    },
+    {
+      "compare": null,
+      "comparison": {
+        "rows": 238,
+        "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+      },
+      "recipe": "restaurants/ranking",
+      "shift": {
+        "ambience": {
+          "encoded_total_variation": 0.04069431051108968,
+          "largest": {
+            "comparison": 217,
+            "kind": "level",
+            "share_change": -0.04069431051108968,
+            "train": 581,
+            "value": "familiar"
+          },
+          "total_variation": 0.04069431051108968
+        },
+        "area": {
+          "encoded_total_variation": 0.026257060201129633,
+          "largest": {
+            "comparison": 206,
+            "kind": "level",
+            "share_change": -0.026257060201129633,
+            "train": 544,
+            "value": "closed"
+          },
+          "total_variation": 0.026257060201129633
+        },
+        "budget": {
+          "encoded_total_variation": 0.1445102631216421,
+          "largest": {
+            "comparison": 127,
+            "kind": "level",
+            "share_change": -0.11064884970381596,
+            "train": 393,
+            "value": "medium"
+          },
+          "total_variation": 0.1445102631216421
+        },
+        "company": {
+          "encoded_total_variation": 0.06162005785920926,
+          "largest": {
+            "comparison": 70,
+            "kind": "level",
+            "share_change": -0.06162005785920926,
+            "train": 217,
+            "value": "friends"
+          },
+          "total_variation": 0.06162005785920926
+        },
+        "dress_code": {
+          "encoded_total_variation": 0.022950819672131147,
+          "largest": {
+            "comparison": 0,
+            "kind": "level",
+            "share_change": -0.022950819672131147,
+            "train": 14,
+            "value": "formal"
+          },
+          "total_variation": 0.022950819672131147
+        },
+        "franchise": {
+          "encoded_total_variation": 0.0085824493731919,
+          "largest": {
+            "comparison": 210,
+            "kind": "level",
+            "share_change": 0.0085824493731919,
+            "train": 533,
+            "value": "f"
+          },
+          "total_variation": 0.0085824493731919
+        },
+        "preferred_dress": {
+          "encoded_total_variation": 0.1102493456398953,
+          "largest": {
+            "comparison": 62,
+            "kind": "level",
+            "share_change": -0.08867612618818019,
+            "train": 213,
+            "value": "formal"
+          },
+          "total_variation": 0.1102493456398953
+        },
+        "price": {
+          "encoded_total_variation": 0.053657528585204575,
+          "largest": {
+            "comparison": 36,
+            "kind": "level",
+            "share_change": -0.053657528585204575,
+            "train": 125,
+            "value": "high"
+          },
+          "total_variation": 0.053657528585204575
+        }
+      },
+      "train": {
+        "groups": 72,
+        "rows": 610,
+        "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.000600625,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8601600,
+          "peak_rss_bytes": 8421376,
+          "wall_seconds": 0.00397175
+        },
+        {
+          "elapsed_seconds": 0.000251458,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.003865584
+        }
+      ]
+    },
+    {
+      "compare": null,
+      "comparison": {
+        "rows": 58,
+        "sha256": "0cb279352ce0697fb4788e554ae3f571c21a63342d75b2a4d81a7660f76a8ccd"
+      },
+      "recipe": "mpg/regression",
+      "shift": {
+        "origin": {
+          "encoded_total_variation": 0.14704433497536945,
+          "largest": {
+            "comparison": 30,
+            "kind": "level",
+            "share_change": -0.14704433497536945,
+            "train": 186,
+            "value": "1"
+          },
+          "total_variation": 0.14704433497536945
+        }
+      },
+      "train": {
+        "rows": 280,
+        "sha256": "619a2a0f659b5089a1042c6b709eca8659ef89a5a2f701acb0971afa13ee7f18"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.000122375,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8568832,
+          "peak_rss_bytes": 8388608,
+          "wall_seconds": 0.003387625
+        },
+        {
+          "elapsed_seconds": 0.000116584,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8601600,
+          "peak_rss_bytes": 8421376,
+          "wall_seconds": 0.0033555
+        }
+      ]
+    },
+    {
+      "compare": null,
+      "comparison": {
+        "rows": 92,
+        "sha256": "9c3406006167f34619ebb6d7217a6399888a73edfbf5a85d00e083630bdbe590"
+      },
+      "recipe": "bikes/poisson",
+      "shift": {
+        "holiday": {
+          "encoded_total_variation": 0.005683173038709165,
+          "largest": {
+            "comparison": 90,
+            "kind": "level",
+            "share_change": 0.005683173038709165,
+            "train": 532,
+            "value": "0"
+          },
+          "total_variation": 0.005683173038709165
+        },
+        "mnth": {
+          "encoded_total_variation": 0.8318098720292505,
+          "largest": {
+            "comparison": 31,
+            "kind": "level",
+            "share_change": 0.28028376122724746,
+            "train": 31,
+            "value": "7"
+          },
+          "total_variation": 0.8318098720292505
+        },
+        "season": {
+          "encoded_total_variation": 0.7229155075113266,
+          "largest": {
+            "comparison": 84,
+            "kind": "level",
+            "share_change": 0.7229155075113266,
+            "train": 104,
+            "value": "3"
+          },
+          "total_variation": 0.7229155075113266
+        },
+        "weathersit": {
+          "encoded_total_variation": 0.0793657101979175,
+          "largest": {
+            "comparison": 66,
+            "kind": "level",
+            "share_change": 0.0793657101979175,
+            "train": 349,
+            "value": "1"
+          },
+          "total_variation": 0.0793657101979175
+        },
+        "weekday": {
+          "encoded_total_variation": 0.00957793498132104,
+          "largest": {
+            "comparison": 14,
+            "kind": "level",
+            "share_change": 0.00957793498132104,
+            "train": 78,
+            "value": "0"
+          },
+          "total_variation": 0.00957793498132104
+        },
+        "workingday": {
+          "encoded_total_variation": 0.0007749781416421588,
+          "largest": {
+            "comparison": 29,
+            "kind": "level",
+            "share_change": 0.0007749781416421588,
+            "train": 172,
+            "value": "0"
+          },
+          "total_variation": 0.0007749781416421588
+        },
+        "yr": {
+          "encoded_total_variation": 0.6672760511882998,
+          "largest": {
+            "comparison": 0,
+            "kind": "level",
+            "share_change": -0.6672760511882998,
+            "train": 365,
+            "value": "0"
+          },
+          "total_variation": 0.6672760511882998
+        }
+      },
+      "train": {
+        "rows": 547,
+        "sha256": "2ca2cc66e9b3ce949e0f476886754e2db7eaf56126e2f2039d8c21606192b21e"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.000223667,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.0033835
+        },
+        {
+          "elapsed_seconds": 0.000222292,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8650752,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.003394167
+        }
+      ]
+    },
+    {
+      "compare": null,
+      "comparison": {
+        "rows": 37053,
+        "sha256": "ddf133d0005cba8e2d682938ded8e0ff28c300ea8a549863c7f7472370033489"
+      },
+      "recipe": "msnbc/next",
+      "shift": {
+        "lag1": {
+          "encoded_total_variation": 0.008217144326288327,
+          "largest": {
+            "comparison": 3559,
+            "kind": "level",
+            "share_change": -0.0030847803188375107,
+            "train": 17104,
+            "value": "13"
+          },
+          "total_variation": 0.008217144326288327
+        },
+        "lag2": {
+          "encoded_total_variation": 0.010488894779307865,
+          "largest": {
+            "comparison": 1872,
+            "kind": "level",
+            "share_change": -0.0031553963621960626,
+            "train": 9261,
+            "value": "11"
+          },
+          "total_variation": 0.010488894779307865
+        },
+        "lag3": {
+          "encoded_total_variation": 0.005979694582620806,
+          "largest": {
+            "comparison": 2398,
+            "kind": "level",
+            "share_change": 0.002259403661810492,
+            "train": 10776,
+            "value": "5"
+          },
+          "total_variation": 0.005979694582620806
+        },
+        "lag4": {
+          "encoded_total_variation": 0.005878096118037915,
+          "largest": {
+            "comparison": 2057,
+            "kind": "level",
+            "share_change": -0.0021154840010434374,
+            "train": 9943,
+            "value": "11"
+          },
+          "total_variation": 0.005878096118037915
+        },
+        "lag5": {
+          "encoded_total_variation": 0.0055199603337158865,
+          "largest": {
+            "comparison": 4081,
+            "kind": "level",
+            "share_change": -0.0018815679174670084,
+            "train": 19327,
+            "value": "7"
+          },
+          "total_variation": 0.0055199603337158865
+        }
+      },
+      "train": {
+        "rows": 172530,
+        "sha256": "c6657d6683e6666340d51d831ffe5d69d502edba2495e75e74f3b21e429866a4"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.036886458,
+          "method": "base",
+          "pair": 1,
+          "peak_at_exit_bytes": 8634368,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.041143667
+        },
+        {
+          "elapsed_seconds": 0.035387584,
+          "method": "new",
+          "pair": 1,
+          "peak_at_exit_bytes": 8667136,
+          "peak_rss_bytes": 8470528,
+          "wall_seconds": 0.0395595
+        },
+        {
+          "elapsed_seconds": 0.035261208,
+          "method": "new",
+          "pair": 2,
+          "peak_at_exit_bytes": 8667136,
+          "peak_rss_bytes": 8470528,
+          "wall_seconds": 0.039861083
+        },
+        {
+          "elapsed_seconds": 0.034543792,
+          "method": "base",
+          "pair": 2,
+          "peak_at_exit_bytes": 8667136,
+          "peak_rss_bytes": 8503296,
+          "wall_seconds": 0.038557583
+        },
+        {
+          "elapsed_seconds": 0.035203542,
+          "method": "base",
+          "pair": 3,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.038897458
+        },
+        {
+          "elapsed_seconds": 0.034972,
+          "method": "new",
+          "pair": 3,
+          "peak_at_exit_bytes": 8650752,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.038918375
+        },
+        {
+          "elapsed_seconds": 0.035632458,
+          "method": "new",
+          "pair": 4,
+          "peak_at_exit_bytes": 8634368,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.039771584
+        },
+        {
+          "elapsed_seconds": 0.035207459,
+          "method": "base",
+          "pair": 4,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.039139667
+        },
+        {
+          "elapsed_seconds": 0.035330417,
+          "method": "base",
+          "pair": 5,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.0388855
+        },
+        {
+          "elapsed_seconds": 0.03590875,
+          "method": "new",
+          "pair": 5,
+          "peak_at_exit_bytes": 8667136,
+          "peak_rss_bytes": 8470528,
+          "wall_seconds": 0.039553083
+        },
+        {
+          "elapsed_seconds": 0.035416667,
+          "method": "new",
+          "pair": 6,
+          "peak_at_exit_bytes": 8650752,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.039623209
+        },
+        {
+          "elapsed_seconds": 0.035234042,
+          "method": "base",
+          "pair": 6,
+          "peak_at_exit_bytes": 8634368,
+          "peak_rss_bytes": 8454144,
+          "wall_seconds": 0.039060208
+        },
+        {
+          "elapsed_seconds": 0.035683292,
+          "method": "base",
+          "pair": 7,
+          "peak_at_exit_bytes": 8601600,
+          "peak_rss_bytes": 8421376,
+          "wall_seconds": 0.03941175
+        },
+        {
+          "elapsed_seconds": 0.035621167,
+          "method": "new",
+          "pair": 7,
+          "peak_at_exit_bytes": 8683520,
+          "peak_rss_bytes": 8503296,
+          "wall_seconds": 0.039306625
+        },
+        {
+          "elapsed_seconds": 0.03549575,
+          "method": "new",
+          "pair": 8,
+          "peak_at_exit_bytes": 8667136,
+          "peak_rss_bytes": 8470528,
+          "wall_seconds": 0.039223458
+        },
+        {
+          "elapsed_seconds": 0.035742875,
+          "method": "base",
+          "pair": 8,
+          "peak_at_exit_bytes": 8601600,
+          "peak_rss_bytes": 8421376,
+          "wall_seconds": 0.039272625
+        },
+        {
+          "elapsed_seconds": 0.037181667,
+          "method": "base",
+          "pair": 9,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.040752792
+        },
+        {
+          "elapsed_seconds": 0.037233,
+          "method": "new",
+          "pair": 9,
+          "peak_at_exit_bytes": 8634368,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.041659667
+        },
+        {
+          "elapsed_seconds": 0.035519666,
+          "method": "new",
+          "pair": 10,
+          "peak_at_exit_bytes": 8667136,
+          "peak_rss_bytes": 8470528,
+          "wall_seconds": 0.039525583
+        },
+        {
+          "elapsed_seconds": 0.035450833,
+          "method": "base",
+          "pair": 10,
+          "peak_at_exit_bytes": 8617984,
+          "peak_rss_bytes": 8437760,
+          "wall_seconds": 0.039071833
+        }
+      ]
+    }
+  ]
+}

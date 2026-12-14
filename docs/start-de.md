@@ -75,6 +75,11 @@ Autos fuhren mit einer Gallone Kraftstoff meist weniger Meilen
 (**r = −0,89**). Für zwei Autos fehlt die Motorleistung. Die betreffenden
 Zellen berücksichtigen daher nur 278 Autos.
 
+Öffne `runs/calendar.svg` für die [Fahrradvermietung](analysis.md#plot-category-shift).
+Auf Juli bis September entfallen 92 der 547 Trainingstage und alle 92
+Validierungstage. Die **83,18 %** geben an, wie stark sich die Verteilung
+der Tage auf die Monate ändert. Das ist kein Vorhersagefehler.
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

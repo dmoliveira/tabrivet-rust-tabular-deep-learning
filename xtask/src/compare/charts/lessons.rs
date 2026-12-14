@@ -18,10 +18,10 @@ struct Lesson {
 const LESSONS: [(&str, &str, &str, usize, usize); 13] = [
     ("classification", "01 Iris", "🌸 Classification", 2, 1),
     ("regression", "02 MPG", "🚗 Regression", 1, 2),
-    ("counts", "03 Counts", "🚲 Counts", 1, 1),
+    ("counts", "03 Counts", "🚲 Counts", 1, 2),
     ("intervals", "04 Intervals", "🐚 Intervals", 3, 1),
     ("ranking", "05 Ranking", "🍽️ Ranking", 1, 1),
-    ("retrieval", "06 Retrieval", "📚 Retrieval", 1, 1),
+    ("retrieval", "06 Retrieval", "📚 Retrieval", 1, 2),
     ("tuning", "07 Tuning", "🎛️ Tuning", 12, 1),
     ("decisions", "08 Alerts", "🔔 Decisions", 6, 1),
     ("retail", "09 Retail", "🛒 Retail", 1, 3),
@@ -32,7 +32,7 @@ const LESSONS: [(&str, &str, &str, usize, usize); 13] = [
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let rows = csv::Reader::from_path(data.join("notebooks-msweb.csv"))?
+    let rows = csv::Reader::from_path(data.join("notebooks-shift.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<Lesson>>>()?;
     ensure!(rows.len() == LESSONS.len(), "incomplete notebook suite");

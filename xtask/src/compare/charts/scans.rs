@@ -1,9 +1,10 @@
 //! Check the input identities and complete-pair counts before rendering.
 use super::{Group, Replay, panel};
+use crate::compare::report::median;
 use crate::scan::{Trial, medians};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
-use std::{fs::File, path::Path};
+use std::{fmt::Write, fs::File, path::Path};
 
 #[derive(Deserialize)]
 struct Evidence {
@@ -31,6 +32,96 @@ struct Pair {
     right: String,
     pairs: u32,
     pearson: f64,
+}
+
+#[derive(Deserialize)]
+struct CategoryTrial {
+    pair: usize,
+    method: String,
+    elapsed_seconds: f64,
+    wall_seconds: f64,
+    peak_rss_bytes: u64,
+    peak_at_exit_bytes: u64,
+}
+
+#[derive(Deserialize)]
+struct CategoryScan {
+    recipe: String,
+    train: Input,
+    comparison: Input,
+    trials: Vec<CategoryTrial>,
+}
+
+pub(super) fn category_times(data: &Path, write: bool) -> Result<()> {
+    #[derive(Deserialize)]
+    struct Archive {
+        runs: Vec<CategoryScan>,
+    }
+    let archive: Archive =
+        serde_json::from_reader(File::open(data.join("native-category-shift.json"))?)?;
+    let mut table = String::from(
+        "| Measurement ↓ | Before | With TV | Paired change |\n| --- | ---: | ---: | ---: |\n",
+    );
+    let mut found = false;
+    for run in archive.runs {
+        let repeated = run.recipe == "msnbc/next";
+        let (pairs, rest) = run.trials.as_chunks::<2>();
+        ensure!(
+            rest.is_empty() && pairs.len() == if repeated { 10 } else { 1 },
+            "missing category scan trials"
+        );
+        let mut samples = Vec::new();
+        for (i, pair) in pairs.iter().enumerate() {
+            let ordered = [&pair[i % 2], &pair[1 - i % 2]];
+            for (t, method) in ordered.into_iter().zip(["base", "new"]) {
+                ensure!(
+                    t.method == method
+                        && t.pair == i + 1
+                        && t.elapsed_seconds > 0.
+                        && t.wall_seconds >= t.elapsed_seconds
+                        && t.peak_rss_bytes > 0
+                        && t.peak_at_exit_bytes >= t.peak_rss_bytes,
+                    "invalid category trial for {} pair {}",
+                    run.recipe,
+                    i + 1
+                );
+            }
+            samples.push(ordered);
+        }
+        if repeated {
+            ensure!(
+                !found && (run.train.rows, run.comparison.rows) == (172_530, 37_053),
+                "expected one MSNBC study on the original split"
+            );
+            found = true;
+            let mut row = |name: &str, metric: fn(&CategoryTrial) -> f64| -> Result<()> {
+                let mut base = Vec::new();
+                let mut new = Vec::new();
+                let mut delta = Vec::new();
+                for [a, b] in &samples {
+                    let (a, b) = (metric(a), metric(b));
+                    base.push(a);
+                    new.push(b);
+                    delta.push(100. * (b / a - 1.));
+                }
+                writeln!(
+                    table,
+                    "| {name} | {:.2} | {:.2} | {:+.2}% |",
+                    median(&mut base),
+                    median(&mut new),
+                    median(&mut delta)
+                )?;
+                Ok(())
+            };
+            row("Scan (ms)", |t| 1000. * t.elapsed_seconds)?;
+            row("Whole process (ms)", |t| 1000. * t.wall_seconds)?;
+            row("Peak RAM at exit (MiB)", |t| {
+                t.peak_at_exit_bytes as f64 / 1_048_576.
+            })?;
+        }
+    }
+    ensure!(found, "missing MSNBC category scan");
+    super::generated("design/category-times.md", &table, write)
 }
 
 pub(super) fn figures(data: &Path, runs: &[Replay]) -> Result<Vec<(&'static str, String)>> {

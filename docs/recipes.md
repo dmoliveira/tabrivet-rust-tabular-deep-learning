@@ -142,6 +142,10 @@ tabrivet predict runs/days/best.safetensors examples/bikes/test.csv -o runs/days
 kept dates out of the features. This example uses observed weather.
 A future forecast would need weather available at forecast time.
 
+Run `cargo notebooks counts` to [plot the change in calendar
+inputs](analysis.md#plot-category-shift) before fitting. The mix of
+months changes much more than the mix of weekdays.
+
 Choose the lowest validation `mean_deviance`. A perfect prediction
 has zero deviance. RMSE ↓ and MAE ↓ are in rentals per day. With seed 42
 on the Rust CPU build, epoch 4 had the lowest validation deviance

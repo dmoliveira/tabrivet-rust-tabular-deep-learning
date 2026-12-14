@@ -76,6 +76,11 @@ Les voitures plus lourdes parcouraient en général moins de miles par
 gallon (**r = −0,89**). La puissance manque pour deux voitures : les cases
 correspondantes portent donc sur 278 voitures.
 
+Dans `runs/calendar.svg`, observez les [locations de vélos](analysis.md#plot-category-shift).
+La période de juillet à septembre représente 92 des 547 jours d’entraînement
+et les 92 jours de validation. Les **83,18 %** mesurent le changement de
+répartition des jours par mois, et non l’erreur de prédiction.
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez
