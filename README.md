@@ -87,7 +87,7 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [11 · Candidates](notebooks/candidates.ipynb) | Search by text, rerank with RankNet and count the purchases that search missed | `cargo notebooks candidates` |
 | [12 · Hybrid](notebooks/hybrid.ipynb) | Combine text and shared buyers, match list lengths and check recall over time | `cargo notebooks hybrid` |
 | [13 · Microsoft Web](notebooks/msweb.ipynb) | Hide one visit, sample training alternatives and compare RankNet with five rules | `cargo notebooks msweb` |
-| [14 · Confidence](notebooks/confidence.ipynb) | Adjust probabilities on separate letters and inspect one confident mistake | `cargo notebooks confidence` |
+| [14 · Confidence](notebooks/confidence.ipynb) | Plot confidence before and after scaling, then inspect a misread U | `cargo notebooks confidence` |
 
 Run all fourteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
@@ -352,6 +352,8 @@ the cost of a false alarm and a miss, then apply the saved rule with
 `evaluate --detailed` adds a [classifier report](docs/classification.md)
 with a confusion matrix, per-class scores, top-k accuracy, Brier score and confidence bands.
 Binary reports also include exact ROC AUC and average precision.
+`evaluate --reliability bands.svg` prints the same report and saves a
+[confidence vs accuracy chart](docs/classification.md#plot-reliability) in one pass.
 Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification.md#shortlist-three-letters).
 To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),
 fit `temperature` on separate labeled rows. Use the saved JSON with
@@ -359,7 +361,7 @@ fit `temperature` on separate labeled rows. Use the saved JSON with
 On 3,010 test letters, mean **log loss ↓** across three seeds fell from
 **0.14286 to 0.13957**. Brier score rose slightly on two seeds.
 [Try the dial on a misread U](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/confidence.html#try-a-temperature)
-or run `cargo xtask confidence --archive` for [both timing and RAM studies](benchmarks/README.md#classifier-confidence).
+or run `cargo xtask confidence --archive` for [timing and RAM studies](benchmarks/README.md#classifier-confidence).
 
 For a ranking model, `evaluate --top-k 1,3,5,10` compares [shortlist lengths](docs/ranking.md#compare-shortlist-lengths)
 in one pass. Hit rate ↑ counts queries with a match, precision ↑ measures

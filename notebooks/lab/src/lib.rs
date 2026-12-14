@@ -44,6 +44,16 @@ macro_rules! category_shift {
     }};
 }
 
+/// Display a reliability diagram in Evcxr and the same bands as a text table in Cargo.
+#[macro_export]
+macro_rules! reliability {
+    ($path:expr, $label:expr, $report:expr) => {{
+        let report = &$report;
+        let table = format!("{} · {}", $label, report.reliability_table()?);
+        $crate::save_svg($path, &report.reliability_svg()?, &table)
+    }};
+}
+
 /// Time the actual work inside a cell, excluding interactive compilation and reading time.
 pub fn timed<T>(name: &str, run: impl FnOnce() -> T) -> T {
     let start = Instant::now();

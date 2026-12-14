@@ -170,6 +170,18 @@ including [temperature-adjusted probabilities](#adjust-the-probabilities).
 Run threshold, conformal and ranking evaluations separately. See
 [measured time and peak RAM](confidence.md#what-does-saving-a-diagram-cost).
 
+In Rust, use the same report for a terminal table and a chart:
+
+```rust,ignore
+let report = model.classification_report("examples/letters/test.csv".as_ref(), 256)?;
+print!("{}", report.reliability_table()?);
+report.save_reliability("bands.svg".as_ref())?;
+```
+
+`>99.99%` means very confident, short of certainty. A gap below the
+display precision reads `<0.01 pt`. Try [lessons 1 and 14](notebooks.md)
+to compare the table with an inline chart.
+
 ## Adjust the probabilities
 
 If a model makes **confident mistakes**, try temperature scaling on a

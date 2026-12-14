@@ -1,6 +1,6 @@
 //! Standalone charts for the streaming input comparison.
 use super::Description;
-use crate::svg::percent;
+use crate::svg::{escape, percent};
 use anyhow::{Result, ensure};
 use std::{fmt::Write, path::Path};
 
@@ -9,12 +9,6 @@ pub(super) fn valid_label(name: &str) -> bool {
     (1..=256).contains(&name.len())
         && !name.contains(['\u{fffe}', '\u{ffff}'])
         && !name.contains(char::is_control)
-}
-
-pub(super) fn escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
 }
 
 pub(super) fn label(name: &str, i: usize) -> String {

@@ -32,7 +32,14 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         0,
     )?;
 
-    // ## 🔎 3 · Score one flower
+    // ## 🎯 3 · Was the model sure when it was wrong?
+    // Group the first guesses by probability. Compare mean confidence (circle) with the fraction correct (diamond). **Expected calibration error (ECE) ↓** averages these absolute gaps, giving each band the weight of its row count.
+
+    lab::reliability!(&run.join("reliability.svg"), "Iris validation", report)?;
+
+    // In our run, the only wrong guess was **82% confident**. Its band has just one flower. A 0% success rate on one example tells us little about the next hundred. [Lesson 14](confidence.ipynb) uses 3,010 letters to study confidence.
+
+    // ## 🔎 4 · Score one flower
     // The first validation row is virginica. Alter petal width (the last measurement) and check the shortlist. The two probabilities retain their share of the full three-class distribution.
 
     let flower = [7.7, 3.0, 6.1, 2.3].map(Some);
@@ -43,7 +50,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     assert!(shortlist[0].probability >= shortlist[1].probability);
 
-    // ## 🎯 4 · Ask a binary question instead
+    // ## 🌿 5 · Ask a binary question instead
     // Fit a separate model for “is this virginica?”. **ROC AUC ↑** rewards ranking positives above negatives. **Average precision ↑** rewards finding positives early. Higher is better for both. **Brier score ↓** measures squared probability error, so lower is better.
 
     let binary = Config::load("../examples/iris/binary.toml".as_ref())?;

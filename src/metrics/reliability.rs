@@ -1,6 +1,6 @@
 //! Standalone calibration diagram for classifier reports.
 use super::{ClassificationReport, Metrics};
-use crate::svg::percent;
+use crate::svg::{escape, percent, percent_text};
 use anyhow::{Result, ensure};
 use std::{fmt::Write, path::Path};
 
@@ -9,7 +9,7 @@ fn points(fraction: f64, digits: usize) -> String {
     let x = 100. * fraction;
     let step = 10_f64.powi(-(digits as i32));
     if x > 0. && x < step {
-        format!("&lt;{step:.digits$}")
+        format!("<{step:.digits$}")
     } else {
         format!("{x:.digits$}")
     }
@@ -24,24 +24,31 @@ fn count(n: u64) -> String {
 }
 
 impl ClassificationReport {
-    /// Plot the average winning probability and accuracy in each occupied
-    /// confidence band. A circle to the right of the diamond means the
-    /// classifier was overconfident on those rows. Gaps use percentage points.
-    ///
-    /// Returns a standalone light/dark SVG with a text description. This uses
-    /// the report's ten bands and does not read the dataset again.
-    ///
-    /// ```
-    /// use tabrivet::metrics::ClassificationScores;
-    /// let mut scores = ClassificationScores::new(2)?;
-    /// for actual in [1, 0, 1, 1] {
-    ///     scores.push_logits(actual, &[2.])?;
-    /// }
-    /// let svg = scores.finish()?.reliability_svg()?;
-    /// assert!(svg.contains("accuracy 75.00%"));
-    /// # Ok::<(), anyhow::Error>(())
-    /// ```
-    pub fn reliability_svg(&self) -> Result<String> {
+    /// Format the occupied confidence bands as a plain-text table, with
+    /// absolute gaps and expected calibration error in percentage points.
+    /// Small positive gaps are distinguished from exact agreement.
+    pub fn reliability_table(&self) -> Result<String> {
+        let scope = count(self.check_bands()?);
+        let ece = points(self.expected_calibration_error, 3);
+        let mut table = format!(
+            "{scope} · ECE ↓ {ece} percentage points\nBand       Rows    Confidence   Accuracy      Gap ↓\n"
+        );
+        for b in &self.confidence_bins {
+            let edge = if b.upper == 1. { "" } else { "<" };
+            let band = format!("{:.0}–{edge}{:.0}%", 100. * b.lower, 100. * b.upper);
+            writeln!(
+                table,
+                "{band:<9}{:6}      {:>8}   {:>8}  {:>6} pt",
+                b.rows,
+                percent_text(b.mean_confidence),
+                percent_text(b.accuracy),
+                points((b.accuracy - b.mean_confidence).abs(), 2)
+            )?;
+        }
+        Ok(table)
+    }
+
+    fn check_bands(&self) -> Result<u64> {
         let Metrics::Classification { rows: total, .. } = self.metrics else {
             anyhow::bail!("expected classification metrics")
         };
@@ -75,7 +82,30 @@ impl ClassificationReport {
                 && (error / total as f64 - self.expected_calibration_error).abs() < 1e-12,
             "confidence bands disagree with row count or calibration error"
         );
-        let ece = points(self.expected_calibration_error, 3);
+        Ok(total)
+    }
+
+    /// Plot the average winning probability and accuracy in each occupied
+    /// confidence band. A circle to the right of the diamond means the
+    /// classifier was overconfident on those rows. Gaps use percentage points.
+    ///
+    /// Returns a standalone light/dark SVG with a text description. This uses
+    /// the report's ten bands and does not read the dataset again.
+    ///
+    /// ```
+    /// use tabrivet::metrics::ClassificationScores;
+    /// let mut scores = ClassificationScores::new(2)?;
+    /// for actual in [1, 0, 1, 1] {
+    ///     scores.push_logits(actual, &[2.])?;
+    /// }
+    /// let svg = scores.finish()?.reliability_svg()?;
+    /// assert!(svg.contains("accuracy 75.00%"));
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn reliability_svg(&self) -> Result<String> {
+        let total = self.check_bands()?;
+        let bins = &self.confidence_bins;
+        let ece = escape(&points(self.expected_calibration_error, 3));
         let scope = count(total);
         let mut description = format!(
             "{scope}. Expected calibration error {ece} percentage points; lower is better. \
@@ -94,7 +124,7 @@ impl ClassificationReport {
             };
             let accuracy = percent(bin.accuracy);
             let confidence = percent(bin.mean_confidence);
-            let gap = points((bin.accuracy - bin.mean_confidence).abs(), 2);
+            let gap = escape(&points((bin.accuracy - bin.mean_confidence).abs(), 2));
             let (direction, label) = if bin.accuracy > bin.mean_confidence {
                 ("confidence below accuracy", "below")
             } else if bin.accuracy < bin.mean_confidence {
@@ -238,8 +268,20 @@ mod tests {
         ));
         assert!(svg.contains("gap &lt;0.01 percentage points, confidence below accuracy"));
         assert!(svg.contains("calibration error ↓ &lt;0.001 percentage points"));
+        let table = report.reliability_table()?;
+        assert!(table.contains("1 row · ECE ↓ <0.001 percentage points"));
+        assert_eq!(
+            table
+                .lines()
+                .last()
+                .unwrap()
+                .split_whitespace()
+                .collect::<Vec<_>>(),
+            ["90–100%", "1", ">99.99%", "100.00%", "<0.01", "pt"]
+        );
         report.confidence_bins[0].rows = 2;
         assert!(report.reliability_svg().is_err());
+        assert!(report.reliability_table().is_err());
         report.confidence_bins[0].rows = 1;
         report.expected_calibration_error = 0.5;
         assert!(report.reliability_svg().is_err());

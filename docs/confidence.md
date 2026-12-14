@@ -11,8 +11,9 @@ cargo notebooks confidence
 ```
 
 This trains a classifier on [UCI Letter Recognition](https://doi.org/10.24432/C5ZP40)
-and saves three charts and `comparison.csv`. To see the three-seed results
-without fitting anything, run `cargo xtask confidence --archive`.
+and saves five charts and `comparison.csv`. Start with `before.svg` and
+`after.svg` to compare confidence with accuracy. To see the three-seed
+results without fitting anything, run `cargo xtask confidence --archive`.
 
 ## Try a temperature
 

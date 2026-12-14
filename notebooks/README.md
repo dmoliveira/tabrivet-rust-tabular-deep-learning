@@ -43,6 +43,10 @@ in bytes and MiB. The lab timer includes CSV work, training, evaluation and
 output files. A timer next to a model covers just that operation. See
 [example runtimes and memory](../docs/notebooks.md#time-and-memory).
 
+In [Classification](classification.ipynb), open `reliability.svg`.
+The only wrong first guess was 82% confident. Its band has just one flower.
+Check the counts before deciding how much a gap tells you.
+
 The [regression lesson](regression.ipynb) saves a [correlation heatmap](../docs/analysis.md)
 and an error chart. It shows why a pair involving horsepower uses 278
 training cars while weight and fuel economy use 280.
@@ -93,8 +97,10 @@ candidates. `rules.svg` shows why reversing a pair changes confidence.
 
 In [Confidence](confidence.ipynb), fit a temperature on 2,963 calibration
 letters. Compare test log loss, Brier score and calibration error in
-`comparison.csv`. Open `band.svg` to check how often confident guesses
-are right, then `letters.svg` to see why U still comes second on row 12.
+`comparison.csv`. Start with `band.svg`, then compare all the bands in
+`before.svg` and `after.svg`. Step 6 checks every class rank in batches
+of 256. Change `example` in step 7 to inspect another letter without
+refitting the network.
 
 ## Work cell by cell
 
