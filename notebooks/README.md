@@ -58,8 +58,10 @@ on your fitted model. [Try retrieval on 2,877 products](../docs/candidates.md#co
 In [Hybrid](hybrid.ipynb), change the two vote weights in step 1.
 Compare recall across three windows in `windows.svg`. Check equal
 list lengths in `matched.svg`, then see how RankNet changes the first
-ten in `display.svg`. The [interactive study](../docs/hybrid.md) includes
-timings and peak RAM for the full searches.
+ten in `display.svg`. Step 8 times repeat searches in `reuse.svg` and
+step 9 checks streamed scores. Compare [the two sources](../docs/hybrid.md)
+or [one and four threads](../docs/indexing.md) in fresh processes for
+timings and peak RAM.
 
 ## Work cell by cell
 

@@ -31,3 +31,9 @@ rankings used in [lesson 12](../notebooks/hybrid.ipynb). The teapot
 comes second in both lists. Codex Image generated the 1920 × 640
 original via the Codex subscription. Rust resized it with Lanczos3,
 reduced the palette and verified the 1200 × 400 WebP by decoding it.
+
+The [index illustration](../docs/assets/indexing.webp) shows one catalog
+box and four paths for parallel searches. The product cards are symbolic.
+Codex Image generated the 1920 × 640 original via `--provider codex`.
+Rust resized it with Lanczos3, reduced the palette and verified the
+1200 × 400 WebP against the encoded pixels.

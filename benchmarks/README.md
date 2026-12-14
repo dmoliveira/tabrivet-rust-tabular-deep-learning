@@ -252,14 +252,14 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 38 benchmark SVGs from the
+`cargo xtask charts --write` renders the 44 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
 [shortlist reports](results/native-retail-shortlists.json),
 [candidate trials](results/native-candidates.json),
 [co-purchase graphs](results/native-related.json), [history windows](results/native-window.json),
-[hybrid retrieval](results/native-hybrid.json),
+[hybrid retrieval](results/native-hybrid.json), [index reuse](results/native-index.json),
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
@@ -506,6 +506,68 @@ with `--model` for each method. The same seed-42 checkpoint as the
 Sorting the full-catalog predictions within each pool reproduced the
 metrics for 86,875 displayed slots across the three methods.
 
+### Reusing a hybrid index
+
+```sh
+cargo xtask index
+cargo xtask retail --all-items
+cargo xtask index data/shopping/retail-full
+```
+
+The [index archive](results/native-index.json) records 54 fresh release
+processes at `e69a303`, Rust 1.100.1, macOS 26.4.1, Apple M5 Pro, without
+default features. Use the August validation histories and the [hybrid
+rule](#hybrid-retrieval) above. No training, reranking or length controls.
+
+1. Per catalog run nine rounds, rotating which of **matrices → serial →
+   parallel** starts each round. All three retain the same product vectors,
+   transpose and graph. Matrices uses one thread to compute separate CSR
+   lists before fusion. Serial and parallel use `HybridIndex::search` to
+   combine results per shopper with one and four threads, respectively.
+   All return a complete CSR pool. Only query processing runs in parallel.
+2. Per process time **build** after input, TF-IDF and history preparation.
+   Include the ten-link graph, transpose and pool creation. Time the
+   **first** full search and three more passes separately. Each includes
+   profiling shoppers, two searches, fusion and collecting scores.
+   Stop each timer before hashing and release each result before the next.
+   Evaluate only the last pass, after stopping its timer.
+3. Compute **build + first** from each process’s two measurements.
+   **Repeat** is the median of that process’s last three searches.
+   **Wall** includes startup, input, build, all four searches, validation,
+   JSON and exit. **Peak RAM** is process peak RSS measured at exit.
+   Report each column’s median across nine processes, retaining all trials.
+
+| Products · method | Build ms ↓ | First ms ↓ | Build + first ms ↓ | Repeat ms ↓ | Wall ms ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 · matrices | 1.39 | 18.35 | 19.74 | 17.55 | 102.97 | 11.02 |
+| 128 · serial | 1.38 | 15.17 | 16.34 | 14.34 | 90.80 | **7.25** |
+| 128 · parallel | 1.40 | 5.48 | **6.95** | **4.82** | **51.84** | 8.20 |
+| 2,877 · matrices | 70.19 | 126.00 | 196.19 | 152.35 | 776.52 | 26.52 |
+| 2,877 · serial | 106.76 | 189.44 | 300.02 | 199.78 | 1,100.71 | **18.33** |
+| 2,877 · parallel | 118.65 | 75.99 | **194.65** | **63.19** | **554.15** | 20.20 |
+
+<p align="center">
+  <img width="48%" src="../docs/assets/benchmark-index-reuse.svg" alt="Repeat search ms, matrices, serial, parallel. 128 products: 17.55, 14.34, 4.82. 2,877 products: 152.35, 199.78, 63.19. Lower is better.">
+  <img width="48%" src="../docs/assets/benchmark-index-ram.svg" alt="Peak MiB, matrices, serial, parallel. 128 products: 11.02, 7.25, 8.20. 2,877 products: 26.52, 18.33, 20.20. Lower is better.">
+</p>
+
+The parallel repeat took **58.5% less time** than matrices on 2,877
+products by ratio of medians. It was fastest in seven rounds, slowest
+in rounds 2 and 4, and ranged from 30.65 to 279.39 ms. Build + first
+differed by just 1.54 ms at the median. Even the shared build work
+varied widely. [Inspect each round](../docs/indexing.md#compare-nine-rounds)
+before choosing a thread count. These full-batch timings do not measure
+single-request tails.
+
+All four passes per process matched the August hybrid digests:
+**129,538** scores per compact pass and **156,550** per expanded pass,
+**30,897,504** ID/score pairs across 216 passes. `cargo xtask charts`
+checks the original population and candidate hashes, full quality and
+exposure reports, rotating order, timers and exit peaks. It reconstructs
+index bytes from the [text vectors](results/native-candidates.json),
+their transpose and the [graph](results/native-related.json): 23,472
+and 494,480 logical CSR bytes. Process RAM includes other allocations.
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and
@@ -680,12 +742,18 @@ code also reproduced both Abalone calibration files byte for byte.
 
 ## Notebook runtimes
 
-For [lesson runtimes](results/notebooks-hybrid.csv), `cargo notebooks --check`
-ran each lesson in a fresh process, using the recipe’s thread count. We
+For [lesson runtimes](results/notebooks-index.csv), `cargo notebooks --check`
+ran each lesson in a fresh process, using the recipe’s thread count for fitting. We
 recorded one `lesson.json` per lesson on the same Mac. These timings
 include writing output files and exclude compilation. The twelve lessons
-saved 23 SVGs. The hybrid lesson’s 23 CSV rows matched the archive on
-all ten measured fields, as did its model content digest. The
+saved 24 SVGs. The hybrid lesson’s 23 CSV rows matched the archive on
+all ten measured fields, as did its model content digest.
+
+Since the [first hybrid lesson](results/notebooks-hybrid.csv), step 8
+also warms up one- and four-thread indexes, then alternates the order of
+five timed repeats each in the same process. Every pool and all 129,538
+streamed scores in step 9 matched the reference. Use the [fresh-process
+study](#reusing-a-hybrid-index) to compare RAM by method. The
 [previous run](results/notebooks-direct.csv) predates the hybrid lesson.
 The [first eleven-lesson run](results/notebooks-candidates.csv)
 used a CSV handoff for both shorter pools. The current candidate notebook

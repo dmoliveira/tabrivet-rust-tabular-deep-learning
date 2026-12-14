@@ -12,7 +12,7 @@ cargo notebooks candidates
 
 The [Rust notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/candidates.ipynb)
 uses the bundled products. It trains one network, saves four charts
-and writes `comparison.csv`. One run took **3.21 s** and **12.02 MiB**
+and writes `comparison.csv`. One run took **2.28 s** and **13.98 MiB**
 peak RAM after compilation.
 
 [Time the ranker](#time-the-ranking-step) · [Search 2,877 products](#compare-speed-and-ram)

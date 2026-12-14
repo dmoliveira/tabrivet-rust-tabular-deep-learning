@@ -131,6 +131,24 @@ RankNet, including both searches for the hybrid. Use the text baseline
 from the same study. [Compare the three windows, individual runs and
 catalog coverage](hybrid.md#what-counts-as-a-win).
 
+### Reuse the catalog across batches
+
+Keep the recommendations fixed. How much does it cost to run the same
+search again? All three methods build the text lookup and buyer graph
+once. **Matrices** stores both sets of lists before combining them.
+The **1-thread** and **4-thread** indexes combine them per shopper.
+
+<div class="tr-figures">
+<img src="assets/benchmark-index-reuse.svg" alt="Repeat search in ms, matrices, one and four threads. 128 products: 17.55, 14.34, 4.82. 2,877 products: 152.35, 199.78, 63.19. Lower is better.">
+<img src="assets/benchmark-index-ram.svg" alt="Peak process RAM in MiB, matrices, one and four threads. 128 products: 11.02, 7.25, 8.20. 2,877 products: 26.52, 18.33, 20.20. Lower is better.">
+</div>
+
+Four threads had the fastest repeat in **7 of 9 rounds** for 2,877
+products. The one-thread index used the least RAM in all nine but was
+slower than separate matrices at the median. These are full batches of
+3,138 shoppers. [Compare build, first search, repeats and wall time](indexing.md#compare-nine-rounds)
+or run `cargo xtask index` on the bundled catalog.
+
 ### Rank without intermediate files
 
 For the **128-product** catalog, all three paths returned the same

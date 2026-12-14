@@ -314,6 +314,99 @@
     draw();
     root.hidden = false;
   }
+  // Keep a common scale across rounds so a slow trial stays visible when
+  // switching from a single measurement to the median.
+  function indexing(root, { studies }) {
+    const methods = { matrices: "Matrices", serial: "1 thread", parallel: "4 threads" };
+    const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+    const measures = {
+      repeat: ["Repeat search", "Middle time of passes 2, 3 and 4 within each process.", t => median(t.reused_seconds)],
+      start: ["Build + first", "Add build and first search within each process before taking the median.", t => t.build_seconds + t.first_seconds],
+      build: ["Build index", "Build the buyer graph, transpose the product vectors and start any worker threads.", t => t.build_seconds],
+      first: ["First search", "Pass 1 after building the index. All searches include combining both lists.", t => t.first_seconds],
+      second: ["Pass 2", "First repeat with the same shoppers and index.", t => t.reused_seconds[0]],
+      third: ["Pass 3", "Second repeat with the same shoppers and index.", t => t.reused_seconds[1]],
+      fourth: ["Pass 4", "Last repeat. Quality checks run after this timer stops.", t => t.reused_seconds[2]],
+      wall: ["Wall time", "Process start to exit, including input, build, four searches and verification.", t => t.wall_seconds],
+      ram: ["Peak RAM", "Highest resident memory of the entire process, measured at exit.", t => t.peak_at_exit_bytes],
+    };
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", studies.map((s, i) =>
+      [i, `${number(s.results[0].report.history.columns)} products`]).reverse());
+    const metric = choose("Measure", Object.entries(measures).map(([key, [title]]) => [key, title]));
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    const meaning = element("p", undefined, "tr-meaning");
+    const detail = element("p");
+    head.append(title, element("span", "↓ Lower is better"));
+    plot.append(head, meaning);
+    const bars = Object.entries(methods).map(([id, label]) => bar(plot, id, label));
+    plot.append(detail);
+
+    let selected = 0;
+    const rounds = studies[0].results[0].trials.length / bars.length;
+    const controls = element("div", undefined, "tr-rounds");
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Inspect a benchmark round");
+    const top = element("div");
+    function button(i, label) {
+      const b = element("button", label);
+      b.type = "button";
+      b.addEventListener("click", () => { selected = i; draw(); });
+      return b;
+    }
+    const reset = button(0, "Median");
+    top.append(element("strong", "Pick a round"), reset);
+    controls.append(top);
+    const buttons = Array.from({ length: rounds }, (_, i) => {
+      const b = button(i + 1, i + 1);
+      const group = element("span");
+      group.setAttribute("aria-hidden", "true");
+      for (const id of Object.keys(methods)) {
+        const fill = element("span");
+        fill.dataset.model = id;
+        group.append(fill);
+      }
+      b.prepend(group);
+      controls.append(b);
+      return b;
+    });
+    root.append(controls, element("p", "Left to right: Matrices, 1 thread, 4 threads. All bars start at zero.", "tr-round-key"));
+    function draw() {
+      const { report, trials } = studies[catalog.value].results[0];
+      const [label, explanation, read] = measures[metric.value];
+      const ram = metric.value === "ram";
+      const format = x => `${number(x, 2)} ${ram ? "MiB" : "ms"}`;
+      const rows = Object.keys(methods).map(id => trials.filter(t => t.method === id)
+        .map(t => read(t) * (ram ? 1 / 1048576 : 1000)));
+      const max = Math.max(...rows.flat());
+      const scope = selected ? `Round ${selected}` : `Median of ${rounds}`;
+      title.textContent = `${label} · ${scope}`;
+      meaning.textContent = explanation;
+      bars.forEach((update, i) => {
+        const v = selected ? rows[i][selected - 1] : median(rows[i]);
+        update(v / max, format(v));
+      });
+      const order = trials.filter(t => t.round === selected).map(t => methods[t.method]);
+      const wins = rows[2].filter((v, i) => v < rows[0][i] && v < rows[1][i]).length;
+      const reading = selected ? `Run order: ${order.join(" → ")}.`
+        : `Four threads had the lowest ${ram ? "peak" : "time"} in ${wins} of ${rounds} rounds.`;
+      detail.textContent = `${reading} Same ${number(report.candidates.nonzero)} scores for ${number(report.history.rows)} shoppers.`;
+      reset.setAttribute("aria-pressed", String(!selected));
+      buttons.forEach((b, i) => {
+        const values = rows.map(row => row[i]);
+        const summary = Object.values(methods).map((name, j) => `${name}: ${format(values[j])}`);
+        b.title = `Round ${i + 1}. ${summary.join(", ")}`;
+        b.setAttribute("aria-label", b.title);
+        b.setAttribute("aria-pressed", String(selected === i + 1));
+        Array.from(b.firstChild.children).forEach((fill, j) => {
+          fill.style.height = `${100 * values[j] / max}%`;
+        });
+      });
+    }
+    draw();
+    root.hidden = false;
+  }
   // Matched processes rotate the order of the methods in each round.
   function candidates(root, { studies, study }) {
     const ranking = root.hasAttribute("data-rerank");
@@ -490,6 +583,7 @@
     if (!source) return;
     if (root.hasAttribute("data-neighbors")) return neighbors(root, JSON.parse(source));
     if (root.hasAttribute("data-hybrid")) return hybrid(root, JSON.parse(source));
+    if (root.hasAttribute("data-indexing")) return indexing(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));

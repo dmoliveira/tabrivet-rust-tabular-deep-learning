@@ -26,6 +26,7 @@
 - [Retrieve, then rerank](candidates.md)
 - [Find products with shared buyers](related.md)
 - [Combine text and shared buyers](hybrid.md)
+- [Reuse a hybrid index](indexing.md)
 - [Predict the next section](clicks.md)
 - [Embeddings and importance](embeddings.md)
 

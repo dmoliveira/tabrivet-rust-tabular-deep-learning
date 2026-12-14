@@ -60,6 +60,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <img width="1200" height="400" src="assets/hybrid.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Hybrid recommendations</span><strong>Can two searches beat one? →</strong>Vote on a teapot, compare three two-month windows and see what RankNet puts first.</span>
 </a>
+<a class="tr-study" href="indexing.html">
+<img width="1200" height="400" src="assets/indexing.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Parallel search</span><strong>When do four threads help? →</strong>Reuse a catalog, compare nine rounds and find the tradeoff between speed and peak RAM.</span>
+</a>
 </div>
 
 ## Follow the workflow

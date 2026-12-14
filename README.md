@@ -188,6 +188,20 @@ time rose from **11.25 to 28.25 ms**, peak RAM from **7.97 to 10.44 MiB**.
 [Try the vote weights](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hybrid.html)
 or [inspect all 54 trials](benchmarks/README.md#hybrid-retrieval).
 
+### Can I reuse the catalog?
+
+```sh
+cargo xtask index
+```
+
+All three methods returned identical products and scores. For 3,138
+shoppers and 2,877 products, four threads cut median repeat-search time
+from **152.35 to 63.19 ms** versus separate matrices. Peak RAM fell from
+**26.52 to 20.20 MiB**. One thread used **18.33 MiB** but took **199.78 ms**.
+Including the initial build, the first batch was nearly tied between
+matrices and four threads. [Explore the nine rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/indexing.html#compare-nine-rounds).
+The command uses the bundled 128 products; [run both sizes](benchmarks/README.md#reusing-a-hybrid-index).
+
 ## Which news section comes next?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html"><img src="docs/assets/clicks.webp" width="100%" alt="Five requests at a desktop computer lead to three possible news sections"></a>

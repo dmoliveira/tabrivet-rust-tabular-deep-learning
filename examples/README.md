@@ -302,7 +302,8 @@ and saves all 27 trials under `runs/index.*/study.json`.
 The [second command](index.rs) runs one worker with a two-thread pool.
 Use `--start 121` or `--start 182` for earlier windows. To measure the
 optional larger catalog use `cargo xtask index data/shopping/retail-full`
-after preparing it. See [how to stream the results](../docs/features.md#7-reuse-the-catalog-across-batches).
+after preparing it. [Inspect the nine rounds](../docs/indexing.md#compare-nine-rounds)
+or [stream the results](../docs/features.md#7-reuse-the-catalog-across-batches).
 
 ## Detect rare events
 

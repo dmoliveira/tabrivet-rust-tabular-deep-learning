@@ -345,6 +345,39 @@ body, .menu-title, .sidebar, .content {
   .content a.tr-study:last-child:nth-child(odd) { grid-template-columns: 1fr 1fr; align-items: center; gap: 30px; }
 }
 .tr-study strong { display: block; color: var(--tr-accent); font-size: 1.95rem; line-height: 1.25; margin-block: .25em; }
+.tr-response[data-indexing] .tr-controls { grid-template-columns: 1fr 1fr; }
+.tr-response[data-indexing] label:first-child { grid-column: 1; }
+.tr-response[data-indexing] [data-model="matrices"] { background: var(--tr-copper); }
+.tr-response[data-indexing] [data-model="parallel"] { background: var(--tr-accent); }
+.tr-rounds { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(1px, .85cqw, 8px); }
+.tr-rounds > div {
+  grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between;
+  border-top: 1px solid var(--tr-rule); padding: 14px 0 6px;
+}
+.tr-rounds button {
+  cursor: pointer; color: var(--fg); background: var(--bg); border: 1px solid transparent;
+  border-radius: 6px; padding: 7px 0; font: 600 13px/1.4 system-ui, sans-serif;
+}
+.tr-rounds > div button { padding-inline: 14px; }
+.tr-rounds button:hover, .tr-rounds button[aria-pressed="true"] { border-color: var(--tr-accent); }
+.tr-rounds button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--tr-accent); color: var(--tr-accent); }
+.tr-rounds button:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 2px; }
+.tr-rounds button > span {
+  height: clamp(72px, 17cqw, 124px); display: flex; align-items: flex-end;
+  justify-content: center; gap: clamp(1px, .3cqw, 4px); margin-bottom: 6px;
+}
+.tr-rounds [data-model] { width: min(24%, 14px); background: var(--tr-muted); border-radius: 2px 2px 0 0; }
+.content .tr-round-key { font-size: 13px; color: var(--tr-muted); margin: 9px 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .tr-rounds [data-model] { transition: height .24s ease-out; }
+  .tr-response[data-indexing] .tr-track span { transition: width .24s ease-out; }
+}
+@container (max-width: 360px) {
+  .tr-response[data-indexing] .tr-controls { grid-template-columns: 1fr; }
+}
+@media print {
+  .tr-rounds { print-color-adjust: exact; }
+}
 @container (min-width: 601px) {
   .tr-response[data-graph] .tr-controls { grid-template-columns: 1.4fr 1fr .9fr 1.2fr; }
   .tr-response[data-neighbors] .tr-controls { grid-template-columns: 2fr .95fr 1fr; }

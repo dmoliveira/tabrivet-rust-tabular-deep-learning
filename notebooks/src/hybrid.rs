@@ -194,8 +194,74 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
 
     // Text alone ordered the first ten better than the hybrid. After RankNet, the hybrid reached **1,033 buyers vs 1,027** for text. The small difference came with more work: two searches and **9,686 extra rows** to score.
 
-    // ## 💾 8 · Keep the evidence
-    // `comparison.csv` distinguishes rows across **all shoppers** from hits among **buyers**. Use `cargo xtask hybrid` for fresh-process time and peak RAM, including the cost of building both searches. The fusion timers above cover only combining two ready lists.
+    // ## 🗂️ 8 · Reuse the index
+    // If the catalog and buyer graph stay fixed, build them once. `HybridIndex` combines the two searches one shopper at a time. Try one and four threads on **the same August histories**. Each must reproduce the hybrid pool from step 3, down to the scores.
+
+    use tabrivet::matrix::HybridIndex;
+    let queries = log.before(243)?.history().clone();
+    let graph = queries.presence_neighbors(links, 1, budget)?;
+    let serial =
+        HybridIndex::new(text.clone(), graph.clone(), budget)?.with_fusion(weights, constant)?;
+    println!("{} sparse bytes per index", serial.sparse_bytes());
+
+    // Warm up each index once, then alternate which runs first. The chart shows the **median of five** full searches. Lower is faster. The timer stops before comparing scores. These local timings exclude setup and RankNet.
+    //
+    // In Evcxr, create and use the four-thread pool **in the same cell**. Each cell can load its own copy of the threading runtime.
+
+    let mut times = [[0.; 5]; 2];
+    {
+        let parallel = HybridIndex::new(text.clone(), graph.clone(), budget)?
+            .with_fusion(weights, constant)?
+            .with_threads(4)?;
+        let engines = [&serial, &parallel];
+        for round in 0..=5 {
+            for i in [round % 2, 1 - round % 2] {
+                let start = std::time::Instant::now();
+                let pool = engines[i].search(&queries, pool_size, budget)?;
+                let ms = start.elapsed().as_secs_f64() * 1000.;
+                assert!(pool == validation[2].1);
+                if round > 0 {
+                    times[i][round - 1] = ms;
+                }
+            }
+        }
+    }
+    for row in &mut times {
+        row.sort_unstable_by(f64::total_cmp);
+    }
+    lab::bars(
+        &run.join("reuse.svg"),
+        "Repeat search · median ms ↓",
+        &[("1 thread", times[0][2]), ("4 threads", times[1][2])],
+        2,
+    )?;
+
+    // ## 📬 9 · Read the best matches as they arrive
+    // `search_each` emits lists in shopper order without storing another full pool. Take the first three **after** fusion. Searching with `k = 3` would also shrink both source lists and could change the winners.
+
+    {
+        let reference = &validation[2].1;
+        let mut expected = reference.ranked_columns().enumerate();
+        serial.search_each(&queries, pool_size, |row, ranked| {
+            let (next, ids) = expected.next().unwrap();
+            assert_eq!(row, next);
+            assert!(ranked.iter().map(|p| p.0).eq(ids));
+            for &(id, score) in ranked {
+                assert_eq!(score, reference.get(row, id as usize)?);
+            }
+            if row == 0 {
+                for &(id, score) in ranked.iter().take(3) {
+                    println!("{score:.5} · {}", products[id as usize]);
+                }
+            }
+            Ok(())
+        })?;
+        assert!(expected.next().is_none());
+        println!("{} streamed scores matched", reference.summary().nonzero);
+    }
+
+    // ## 💾 10 · Keep the evidence
+    // `comparison.csv` distinguishes rows across **all shoppers** from hits among **buyers**. Run `cargo xtask hybrid` to compare the sources or `cargo xtask index` for fresh-process build time, repeat searches and peak RAM. This notebook keeps two indexes and reference pools in one process.
 
     let mut file = csv::Writer::from_path(run.join("comparison.csv"))?;
     file.write_record([

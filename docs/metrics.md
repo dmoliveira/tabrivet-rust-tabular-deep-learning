@@ -86,6 +86,10 @@ retail searches](hybrid.md#what-counts-as-a-win).
 bytes. A **median** is the middle result. A **range** shows the smallest
 and largest observations, not a confidence interval.
 
+**Do I count setup?** If you build an index for one batch, time both
+steps together. For an existing index, measure each search on its own.
+[Try both timers on the same recommendations](indexing.md#compare-nine-rounds).
+
 ### Is p99 the slowest call?
 
 Sort 20,000 calls from fastest to slowest. **p99** is the time at

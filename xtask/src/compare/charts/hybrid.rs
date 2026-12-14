@@ -273,7 +273,7 @@ pub(super) fn figures(data: &Path, sources: [&Study; 2]) -> Result<Vec<(&'static
                 == rerank["study"]["results"][1]["report"]["validation"],
         "different RankNet results for earlier pools"
     );
-    Ok(vec![
+    let mut figures = vec![
         (
             "hybrid-compact",
             scaled_panel(
@@ -360,5 +360,7 @@ pub(super) fn figures(data: &Path, sources: [&Study; 2]) -> Result<Vec<(&'static
                 &peaks,
             )?,
         ),
-    ])
+    ];
+    figures.extend(super::index::figures(data, &run.studies, sources, &graphs)?);
+    Ok(figures)
 }

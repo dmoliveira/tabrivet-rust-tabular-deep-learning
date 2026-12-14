@@ -113,7 +113,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/hybrid.webp" width="1200" height="400" loading="lazy" alt="Two rankings agree on a green teapot.">
 <div class="tr-eyebrow">12 / Online Retail · Validation</div>
 <h3>Can two searches beat one?</h3>
-<p>Combine text and shared buyers. Compare recall@50 ↑ with each shopper’s list length fixed. Then train a network to pick ten.</p>
+<p>Combine text and shared buyers. Compare recall@50 ↑ at equal list lengths, train a network to pick ten and time repeat searches.</p>
 <div class="tr-reading"><span>Text <b>74.13%</b></span><span>Hybrid · matched <b>75.79%</b></span></div>
 <code>cargo notebooks hybrid</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/hybrid.ipynb">Open hybrid ↗</a>
@@ -135,27 +135,27 @@ session; different lessons do different work.
 
 | Lesson | Fits | Seconds ↓ | Peak RAM ↓ |
 | --- | ---: | ---: | ---: |
-| 🌸 Classification | 2 | 1.20 | 5.28 MiB |
-| 🚗 Regression | 1 | 0.86 | 5.78 MiB |
-| 🚲 Counts | 1 | 0.28 | 5.56 MiB |
-| 🐚 Intervals | 3 | 1.87 | 5.88 MiB |
-| 🍽️ Ranking | 1 | 0.13 | 5.58 MiB |
-| 📚 Retrieval | 1 | 0.28 | 5.22 MiB |
-| 🎛️ Tuning | 12 | 12.51 | 7.05 MiB |
-| 🔔 Decisions | 6 | 7.89 | 7.00 MiB |
-| 🛒 Retail | 1 | 4.75 | 10.62 MiB |
-| 🖱️ Clicks | 1 | 3.50 | 11.61 MiB |
-| 🕰️ Candidates | 1 | 3.21 | 12.02 MiB |
-| 🫖 Hybrid | 1 | 2.79 | 15.77 MiB |
+| 🌸 Classification | 2 | 1.21 | 5.30 MiB |
+| 🚗 Regression | 1 | 0.82 | 5.58 MiB |
+| 🚲 Counts | 1 | 0.27 | 6.00 MiB |
+| 🐚 Intervals | 3 | 1.93 | 6.19 MiB |
+| 🍽️ Ranking | 1 | 0.12 | 5.62 MiB |
+| 📚 Retrieval | 1 | 0.24 | 5.20 MiB |
+| 🎛️ Tuning | 12 | 11.17 | 6.89 MiB |
+| 🔔 Decisions | 6 | 6.17 | 6.52 MiB |
+| 🛒 Retail | 1 | 2.92 | 11.27 MiB |
+| 🖱️ Clicks | 1 | 2.43 | 11.17 MiB |
+| 🕰️ Candidates | 1 | 2.28 | 13.98 MiB |
+| 🫖 Hybrid | 1 | 2.32 | 16.14 MiB |
 
 Open `lesson.json` for the local time and peak in bytes and MiB.
-[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-hybrid.csv)
-cover 23 SVGs across twelve lessons. The retail
+[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-index.csv)
+cover 24 SVGs across twelve lessons. The retail
 lesson expands the compact events into CSVs on disk, about 98 MiB of output.
 The candidates lesson prints a command to [benchmark in-memory scoring
 against CSV](candidates.md#time-the-ranking-step) with the model you fitted.
-For hybrid, [time both searches](hybrid.md#time-and-peak-ram) separately
-from training.
+For hybrid, [compare the two sources](hybrid.md#time-and-peak-ram)
+or [measure index reuse](indexing.md) separately from training.
 
 ## Run cell by cell
 
@@ -172,6 +172,8 @@ evcxr_jupyter --install
    `..` and may compile dependencies for several minutes.
 3. Run in order. To refit or write the same CSV again, rerun the cell
    that creates a fresh output folder.
+4. In lesson 12, keep the threaded index in its timing cell. Evcxr can
+   load separate copies of the threading runtime for different cells.
 
 Evcxr displays charts inline. Its RAM reading includes earlier work in
 the same process. The kernel resolves dependencies independently. Use the

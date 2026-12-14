@@ -15,6 +15,7 @@ retail	Recommend products from purchase histories · TabRivet	Rank 128 products 
 candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse search on 2,877 products and in-memory RankNet scoring on 128 products. Explore recall, ranking time, peak RAM and temporary CSV size.
 related	Find products with shared buyers in Rust · TabRivet	Explore 128 products, compare shared buyers with text search and measure how a sparse co-purchase graph changes runtime and peak RAM on 2,877 products.
 hybrid	Hybrid recommendations in Rust · TabRivet	Combine product descriptions and shared buyers with reciprocal rank fusion. Compare recall at equal list lengths, rerank with RankNet and measure time and peak RAM.
+indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product descriptions and purchase histories on one or four threads. Explore all nine rounds of build time, repeat searches and peak RAM for two catalogs.
 clicks	Predict the next news section in Rust · TabRivet	Use five recorded requests to predict the sixth. Explore MSNBC click sequences, compare three rules and see how often a network anticipates a switch.
 embeddings	Embeddings and feature importance · TabRivet	Export row vectors, find neighbors with cosine similarity and measure feature importance by masking or shuffling inputs.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.

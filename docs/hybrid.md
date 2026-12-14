@@ -13,8 +13,9 @@ cargo notebooks hybrid
 
 [Lesson 12](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/hybrid.ipynb)
 runs on the bundled [Online Retail](retail.md) data. It fits a neural
-ranker and saves four charts and `comparison.csv`. One run took **2.79 s**
-after compilation and peaked at **15.77 MiB**.
+ranker, checks [streamed scores](indexing.md#stream-new-shoppers) and
+saves five charts and `comparison.csv`. One run took **2.32 s** after
+compilation and peaked at **16.14 MiB**.
 
 ## Why the teapot wins
 
@@ -158,6 +159,10 @@ checksums and exit. **Peak RAM** covers the entire process. All three
 exclude RankNet. Each value is the median of three fresh processes on
 one Apple M5 Pro thread. The larger hybrid search ranged from **201.97
 to 527.52 ms**. Inspect individual runs in the explorer before budgeting.
+
+Running more than one batch? [Build the index once](indexing.md)
+and compare separate matrices with one or four search threads. The
+notebook checks every returned score against the original hybrid pool.
 
 ## Use your own scores
 

@@ -9,6 +9,7 @@ use std::{fmt::Write, fs, path::Path};
 mod candidates;
 mod clicks;
 mod hybrid;
+mod index;
 mod related;
 mod rerank;
 mod retail;
@@ -104,8 +105,9 @@ fn labeled_panel(
             y += 26;
             let paint = match label {
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
-                | "Last two" | "Before" | "Dense" | "Text" | "CSV" => "trees",
-                "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched" => "dim",
+                | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",
+                "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched"
+                | "1 thread" => "dim",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };

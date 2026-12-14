@@ -274,8 +274,8 @@ you want the first ten of the original 50.
 The two byte limits are independent. The constructor checks the product
 vectors, their transpose and the graph together. `search` checks only
 the final pool. Each worker also needs temporary score and lookup buffers.
-Start with the default single thread, then compare local runs with
-`cargo xtask index`. Multiple workers still deliver rows in input order.
+Start with the default single thread, then [compare time and peak RAM](indexing.md)
+with `cargo xtask index`. Multiple workers still deliver rows in input order.
 
 ## From clicks to transitions
 
