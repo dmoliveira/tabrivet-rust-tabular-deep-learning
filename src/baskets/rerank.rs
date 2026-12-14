@@ -390,30 +390,53 @@ mod tests {
             5,
             [(0, 1, 2.), (1, 4, -1.), (1, 2, 2.), (3, 0, 1.), (4, 3, 1.)],
         )?;
+        // Score the hand-built union in the same row order and batch shapes.
+        // With LibTorch even identical products can round differently when
+        // one lands in a partial GEMM tile after adding the other pool.
+        let union = CsrMatrix::from_triplets(
+            5,
+            5,
+            [
+                (0, 1),
+                (1, 2),
+                (1, 3),
+                (1, 4),
+                (3, 0),
+                (3, 1),
+                (3, 2),
+                (4, 3),
+            ]
+            .map(|(r, c)| (r, c, 1.)),
+        )?;
         // Rows 1 and 3 overlap; row 2 is empty everywhere. The same item
         // can change sources while earlier rows are still in the batch.
         for (scorer, view) in [(&model, &past), (&reduced, &fresh)] {
             for (batch, k) in [(1, 1), (3, 2), (8, 10), (64, 8)] {
                 let pools = [&mask, &other, &empty, &mask];
-                let expected = pools
-                    .iter()
-                    .map(|pool| view.rerank(scorer, Some(pool), batch, k))
-                    .collect::<Result<Vec<_>>>()?;
-                assert_eq!(
-                    view.rerank_pools(scorer, pools, batch, k)?.as_slice(),
-                    expected
-                );
+                let mut all = Vec::new();
+                view.rerank_each(scorer, Some(&union), batch, 5, |_, hits| {
+                    all.push(hits.to_vec());
+                    Ok(())
+                })?;
+                let ids = view.rerank_pools(scorer, pools, batch, k)?;
+                if !cfg!(feature = "torch") || batch == 1 {
+                    for (pool, actual) in pools.iter().zip(&ids) {
+                        assert_eq!(*actual, view.rerank(scorer, Some(pool), batch, k)?);
+                    }
+                }
                 let mut row = 0;
                 let count = view.rerank_pools_each(scorer, &pools, batch, k, |id, lists| {
                     assert_eq!(view.shoppers()[row], id);
                     assert_eq!(lists[0], lists[3]);
                     assert!(lists[2].is_empty());
-                    for (hits, reference) in lists.iter().zip(&expected) {
-                        assert!(
-                            hits.iter()
-                                .map(|x| x.item)
-                                .eq(reference[row].iter().copied())
-                        );
+                    for ((hits, pool), items) in lists.iter().zip(pools).zip(&ids) {
+                        let members = pool.row(row)?;
+                        let expected = all[row]
+                            .iter()
+                            .filter(|hit| members.iter().any(|&(item, _)| item == hit.item))
+                            .take(k);
+                        assert!(hits.iter().eq(expected));
+                        assert!(hits.iter().map(|h| h.item).eq(items[row].iter().copied()));
                     }
                     row += 1;
                     Ok(())
