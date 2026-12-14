@@ -198,7 +198,10 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     // If the catalog and buyer graph stay fixed, build them once. `HybridIndex` combines the two searches one shopper at a time. Try one and four threads on **the same August histories**. Each must reproduce the hybrid pool from step 3, down to the scores.
 
     use tabrivet::matrix::HybridIndex;
-    let queries = log.before(243)?.history().clone();
+    let (queries, shopper_ids) = {
+        let past = log.before(243)?;
+        (past.history().clone(), past.shoppers().to_vec())
+    };
     let graph = queries.presence_neighbors(links, 1, budget)?;
     let serial =
         HybridIndex::new(text.clone(), graph.clone(), budget)?.with_fusion(weights, constant)?;
@@ -260,7 +263,38 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         println!("{} streamed scores matched", reference.summary().nonzero);
     }
 
-    // ## 💾 10 · Keep the evidence
+    // ## ⏱️ 10 · Answer one shopper at a time
+    // What if the shopper **never helped build the graph**? Split by shopper ID, not row position. Even IDs supply the graph. Odd IDs arrive one at a time with their own earlier purchases. Keep the August labels in arrival order.
+    //
+    // Create a session once. It reuses memory, not preferences. Read each answer before the next search. Here we copy just the ranked IDs to evaluate them together.
+
+    {
+        let (base, incoming): (Vec<_>, Vec<_>) =
+            (0..shopper_ids.len()).partition(|&i| shopper_ids[i] % 2 == 0);
+        let reference = queries.select_rows(&base, budget)?;
+        let truth = labels.select_rows(&incoming, budget)?;
+        let graph = reference.presence_neighbors(links, 1, budget)?;
+        let service =
+            HybridIndex::new(text.clone(), graph, budget)?.with_fusion(weights, constant)?;
+        let mut session = service.session();
+        let mut lists = Vec::with_capacity(incoming.len());
+        for &row in &incoming {
+            let hits = session.search(queries.row(row)?, pool_size)?;
+            lists.push(hits.iter().map(|&(id, _)| id).collect::<Vec<_>>());
+        }
+        let scores = report_recommendations(&truth, lists, &[10, pool_size])?;
+        println!("{} reference · {} incoming", base.len(), incoming.len());
+        println!(
+            "{} scores · recall@{pool_size} ↑ {:.2}% · NDCG@10 ↑ {:.4}",
+            scores.exposure[1].returned,
+            100. * scores.ranking.at_k[1].recall,
+            scores.ranking.at_k[0].ndcg
+        );
+    }
+
+    // With the defaults, **1,460 incoming shoppers** got 65,345 scores. Recall@50 was **77.95%**. The shoppers and graph changed, so this cannot tell us whether a smaller graph improved recall. [Set a deadline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/requests.html#try-a-deadline) or run `cargo xtask requests --archive 128 --deadline-us 20` for timings on this split.
+
+    // ## 💾 11 · Keep the evidence
     // `comparison.csv` distinguishes rows across **all shoppers** from hits among **buyers**. Run `cargo xtask hybrid` to compare the sources or `cargo xtask index` for fresh-process build time, repeat searches and peak RAM. This notebook keeps two indexes and reference pools in one process.
 
     let mut file = csv::Writer::from_path(run.join("comparison.csv"))?;

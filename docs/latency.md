@@ -4,6 +4,7 @@ For an interactive request, check **p99 latency ↓**. For a file of
 predictions, check **rows per second ↑**. For a memory budget, check
 **peak RAM ↓**. Compare the same task and batch size.
 [See held-out prediction quality](evaluation.md).
+For recommendation searches, [set a deadline and count late calls](requests.md#try-a-deadline).
 
 ## Native Rust and XGBoost
 

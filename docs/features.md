@@ -402,6 +402,12 @@ the final pool. Each worker also needs temporary score and lookup buffers.
 Start with the default single thread, then [compare time and peak RAM](indexing.md)
 with `cargo xtask index`. Multiple workers still deliver rows in input order.
 
+When shoppers arrive one at a time, create [a session](indexing.md#one-shopper-at-a-time)
+once and call `session.search(history.row(i)?, 50)?` for each arrival.
+The best-first slice borrows the session until its next use.
+[Compare p50, p99 and peak RAM](requests.md#one-shopper-at-a-time)
+with starting a separate search for each row.
+
 ## From clicks to transitions
 
 A purchase matrix counts what someone bought. A **transition matrix**

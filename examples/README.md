@@ -384,6 +384,8 @@ caller’s scratch buffers, scoring each row in turn. `parallel` runs
 `search_each` with four threads for batches of four or sixteen. Open
 `runs/requests.*/study.json` for per-process results or
 `samples.jsonl.gz` for individual request times in nanoseconds.
+To [count late calls](../docs/requests.md#try-a-deadline) in the
+bundled measurements, run `cargo xtask requests --archive 128 --deadline-us 20`.
 See [the Rust API](../docs/indexing.md#one-shopper-at-a-time) and
 [how to read p99](../docs/metrics.md#is-p99-the-slowest-call).
 

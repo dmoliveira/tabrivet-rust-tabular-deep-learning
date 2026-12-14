@@ -407,6 +407,65 @@
     draw();
     root.hidden = false;
   }
+  // Count whole requests at or below a deadline, including exact ties.
+  // The Rust verifier computes the counts from integer nanoseconds.
+  function deadlines(root, { studies, us }) {
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", studies.map(({ products }, i) => [i, `${number(products)} products`]).reverse());
+    const size = choose("Shoppers per call", [4, 1, 16].map(n => [n, n]));
+    const deadline = choose("Deadline", us.map(n => [n, `${number(n)} µs`]));
+    deadline.value = "100";
+    const measure = choose("Measure", [["met", "On time"], ["late", "Late calls"]]);
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    const direction = element("span");
+    const context = element("p", undefined, "tr-meaning");
+    head.append(title, direction);
+    plot.append(head, context);
+    const rows = Object.entries({ serial: "Serial", session: "Session", parallel: "Parallel" })
+      .map(([method, label]) => {
+        const row = element("div", undefined, "tr-deadline");
+        const update = bar(row, method, label);
+        const note = element("p");
+        row.append(note);
+        plot.append(row);
+        return { row, method, update, note };
+      });
+    const key = element("p");
+    plot.append(key);
+    function draw() {
+      const { products, cases } = studies[catalog.value];
+      const batch = Number(size.value);
+      const late = measure.value === "late";
+      const group = cases.filter(c => c.batch === batch);
+      const limit = deadline.selectedIndex;
+      const calls = group[0].calls * group[0].met.length;
+      const results = group.map(({ method, met, calls: perRound }) => {
+        const passed = met.reduce((sum, round) => sum + round[limit], 0);
+        const good = met.filter(round => 100 * round[limit] >= 99 * perRound).length;
+        return { method, passed, missed: calls - passed, good, rounds: met.length };
+      });
+      const max = Math.max(1, ...results.map(r => r.missed));
+      title.textContent = `${late ? "Later than" : "Finished within"} ${number(us[limit])} µs`;
+      direction.textContent = late ? "↓ Lower is better" : "↑ Higher is better";
+      context.textContent = `${number(products)} products · ${batch} shopper${batch === 1 ? "" : "s"} per call · ${number(calls)} calls per method`;
+      for (const { row, method, update, note } of rows) {
+        const result = results.find(r => r.method === method);
+        row.hidden = !result;
+        if (!result) continue;
+        const { passed, missed, good, rounds } = result;
+        const pct = 100 * passed / calls;
+        const rate = missed && pct > 99.99 ? ">99.99%" : passed && pct < 0.01 ? "<0.01%" : `${number(pct, 2)}%`;
+        if (late) update(missed / max, number(missed));
+        else update(passed / calls, rate);
+        note.textContent = `${number(passed)} on time · ${number(missed)} late · At least 99% on time in ${good} of ${rounds} rounds.`;
+      }
+      key.textContent = late ? "Bars start at zero and scale to the largest late count in this view."
+        : "A full bar is 100%. Switch to Late calls to compare small differences.";
+    }
+    draw();
+    root.hidden = false;
+  }
   // Matched processes rotate the order of the methods in each round.
   function candidates(root, { studies, study }) {
     const ranking = root.hasAttribute("data-rerank");
@@ -718,6 +777,7 @@
     if (root.hasAttribute("data-neighbors")) return neighbors(root, JSON.parse(source));
     if (root.hasAttribute("data-hybrid")) return hybrid(root, JSON.parse(source));
     if (root.hasAttribute("data-indexing")) return indexing(root, JSON.parse(source));
+    if (root.hasAttribute("data-deadlines")) return deadlines(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

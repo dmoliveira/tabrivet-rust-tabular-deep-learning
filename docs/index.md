@@ -64,6 +64,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <img width="1200" height="400" src="assets/indexing.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Parallel search</span><strong>When do four threads help? →</strong>Reuse a catalog, compare nine rounds and find the tradeoff between speed and peak RAM.</span>
 </a>
+<a class="tr-study" href="requests.html">
+<img width="1200" height="400" src="assets/requests.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Response time</span><strong>Will the batch finish on time? →</strong>Set a deadline, change the number of shoppers and count late calls across eight rounds.</span>
+</a>
 <a class="tr-study" href="msweb.html">
 <img width="1200" height="400" src="assets/msweb.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Microsoft Web</span><strong>Which site area is missing? →</strong>Reveal a hidden visit, swap the direction of a rule and see how much behavioral features help RankNet.</span>

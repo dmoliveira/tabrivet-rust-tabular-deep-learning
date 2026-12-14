@@ -81,6 +81,7 @@ retail searches](hybrid.md#what-counts-as-a-win).
 | Metric | What it tells you |
 | --- | --- |
 | **p50 / p95 / p99 latency ↓** | Time for 50%, 95% or 99% of calls to finish. p50 describes a typical call; p99 describes the slow end. |
+| **On time ↑** | Share of complete calls finishing at or before a chosen deadline. Compare equal deadlines and batch sizes. |
 | **Throughput ↑** | Rows processed per second. One 512-row batch counts as 512 rows but just one request. |
 | **Wall time ↓** | Elapsed time for the whole job at a fixed workload. |
 | **Peak RAM (RSS) ↓** | Most physical memory the process occupied at once, including libraries and buffers. Compare the same workload on the same OS. |
@@ -114,6 +115,14 @@ This is [one recorded Rust CPU run](https://github.com/dmoliveira/tabrivet-rust-
 (seed 7, trial 1). Its p99 differs from the **1.042 µs** median across
 [nine processes](latency.md#native-rust-and-xgboost). Use the same number
 of rows per call and the same timing boundaries when comparing runs.
+
+### Did we meet the deadline?
+
+For the [four-shopper parallel search](requests.md#try-a-deadline),
+99,428 of 100,416 calls finished within 100 µs. That’s **99.02% on time**
+and **988 late calls**. Only six of eight rounds reached 99% on their
+own. A median p99 cannot tell you how many calls missed a deadline;
+count those calls directly.
 
 ### How much RAM should I budget?
 

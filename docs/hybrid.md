@@ -163,6 +163,8 @@ to 527.52 ms**. Inspect individual runs in the explorer before budgeting.
 Running more than one batch? [Build the index once](indexing.md)
 and compare separate matrices with one or four search threads. The
 notebook checks every returned score against the original hybrid pool.
+For one shopper at a time, step 10 creates a session and
+[keeps incoming shoppers out of the buyer graph](requests.md#did-the-recommendations-change).
 
 ## Use your own scores
 

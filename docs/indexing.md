@@ -142,6 +142,9 @@ cargo xtask requests
 This measures batches of **1, 4 and 16** on a warm index. Each
 request starts with a prepared sparse history for every shopper in
 the batch and ends when all the ranked results have been copied.
+[Set a deadline and compare late calls](requests.md#try-a-deadline).
+On 128 products, a session cut single-shopper p50 from **2.83 to
+2.27 µs**. Peak process RAM was **9.41 vs 9.42 MiB**.
 
 Use `index.session()` when histories arrive one by one. A session
 reuses its temporary buffers. Each answer depends only on the current

@@ -167,7 +167,8 @@ The chart counts exclude the two summary plots.
 
 Files on disk are separate. Retail writes about **98 MiB** of output.
 Candidates prints a command to [benchmark in-memory scoring against CSV](candidates.md#time-the-ranking-step).
-For Hybrid, [measure index reuse](indexing.md) separately from training.
+For Hybrid, [measure index reuse](indexing.md) separately from training
+or [time step 10’s incoming shoppers](requests.md).
 For Microsoft Web, [compare scoring and ranking](msweb.md#time-and-peak-ram).
 
 ## Run cell by cell

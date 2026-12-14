@@ -37,3 +37,9 @@ box and four paths for parallel searches. The product cards are symbolic.
 Codex Image generated the 1920 × 640 original via `--provider codex`.
 Rust resized it with Lanczos3, reduced the palette and verified the
 1200 × 400 WebP against the encoded pixels.
+
+The [request illustration](../docs/assets/requests.webp) compares one
+shopping basket with a batch of four. Codex Image generated the
+1920 × 640 original via the Codex subscription. Rust resized it to
+1200 × 400 with Lanczos3, reduced the palette and checked the decoded
+WebP against the pixels before encoding.

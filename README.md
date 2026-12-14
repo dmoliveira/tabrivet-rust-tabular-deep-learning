@@ -205,6 +205,20 @@ Including the initial build, the first batch was nearly tied between
 matrices and four threads. [Explore the nine rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/indexing.html#compare-nine-rounds).
 The command uses the bundled 128 products; [run both sizes](benchmarks/README.md#reusing-a-hybrid-index).
 
+### How long does one shopper wait?
+
+```sh
+cargo xtask requests --archive 2877 --deadline-us 100
+```
+
+Replay the recorded timings offline. For one shopper, reusing a session
+cut median warm search time from **14.85 to 13.65 µs** on 2,877 products.
+Both workers peaked at **22.17 MiB**. With four shoppers per request,
+four threads finished **99.02%** of calls within 100 µs. With sixteen,
+throughput rose but only **49.22%** finished on time.
+[Try another deadline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/requests.html#try-a-deadline)
+or [time your machine](benchmarks/README.md#warm-requests-from-new-shoppers).
+
 ## Which news section comes next?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html"><img src="docs/assets/clicks.webp" width="100%" alt="Five requests at a desktop computer lead to three possible news sections"></a>

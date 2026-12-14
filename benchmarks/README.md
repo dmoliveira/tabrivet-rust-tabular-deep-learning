@@ -252,7 +252,7 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 44 benchmark SVGs from the
+`cargo xtask charts --write` renders the 58 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
@@ -260,8 +260,11 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [candidate trials](results/native-candidates.json),
 [co-purchase graphs](results/native-related.json), [history windows](results/native-window.json),
 [hybrid retrieval](results/native-hybrid.json), [index reuse](results/native-index.json),
+[warm requests](results/native-requests.json),
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
-[MSNBC results](results/native-msnbc-be2e577.json) and
+[MSNBC results](results/native-msnbc-be2e577.json),
+[Microsoft Web](results/native-msweb-c91c05c.json),
+[notebook measurements](results/notebooks-msweb.csv) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
@@ -570,10 +573,32 @@ and 494,480 logical CSR bytes. Process RAM includes other allocations.
 
 ### Warm requests from new shoppers
 
+Read the published timings offline or measure a fresh run:
+
 ```sh
-cargo xtask requests
+cargo xtask requests --archive 2877 --deadline-us 100
+cargo xtask requests --deadline-us 20
 cargo xtask requests data/shopping/retail-full
 ```
+
+The [archive](results/native-requests.json) includes 128 fresh release
+processes at `6c70879` on an Apple M5 Pro, macOS 26.4.1, Rust 1.100.1,
+`--no-default-features`. Individual durations:
+[128 products](results/native-requests-128.jsonl.gz) ·
+[2,877 products](results/native-requests-2877.jsonl.gz).
+
+| Products | Shoppers/call | Method | p50 µs ↓ | p99 µs ↓ | Shoppers/s ↑ | Peak MiB ↓ |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 128 | 1 | Serial | 2.83 | 6.54 | 340,098 | 9.41 |
+| 128 | 1 | Session | 2.27 | 5.75 | 423,093 | 9.42 |
+| 2,877 | 1 | Serial | 14.85 | 40.67 | 62,485 | 22.17 |
+| 2,877 | 1 | Session | 13.65 | 38.40 | 68,109 | 22.17 |
+
+For batches of four, parallel had higher p50 than a session on 128
+products (**14.02 vs 9.23 µs**) but lower p50 on 2,877 (**41.73 vs
+56.25 µs**). On the larger catalog, **988 of 100,416** parallel calls
+took longer than 100 µs. [Try a different deadline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/requests.html#try-a-deadline)
+or [inspect all 16 results](../design/request-times.md).
 
 Use the same [August window](#reusing-a-hybrid-index), with a different
 graph. For each catalog separately, even-numbered shoppers supply the
@@ -605,13 +630,29 @@ April. August and September purchases are validation labels only.
    loading, reference calculations, warm-up, input assembly, searches,
    checks, serialization and exit. Peak RAM covers that whole worker.
    Report the median of eight process values for each column, averaging
-   the two middle values. Preserve slow rounds.
+   the two middle values. Preserve slow rounds. The archive reports peak
+   RSS measured at process exit. Without exit counters the tool uses
+   worker peaks when available.
+6. `--deadline-us N` counts durations **≤ N × 1,000 ns** across all
+   eight rounds. Unlike the per-process percentiles, the percentage is
+   a ratio of counts. Use `--from-run runs/requests.YOUR_RUN` to change
+   the deadline without running another benchmark.
 
 The [supervisor](../xtask/src/compare/requests.rs) checks input, graph
 and output digests, ranking and exposure across all 64 processes.
 It reads back `samples.jsonl.gz` in trial order to reproduce every
 duration summary in `study.json`. Each compressed record contains the
 round, method, batch size and the raw `ns` array in request order.
+
+An independent Rust check reconstructed the earlier purchase days,
+buyer overlaps with bit sets, TF-IDF profiles and both dense score
+rows. Full sorts reproduced all **65,345** and **78,267** ranked pairs
+per pass, the graph and query digests, and ranking and exposure at
+10 and 50. Workers checked **294,117,376** timed ID/score pairs across
+**2,277,808 requests**. A direct scan also verified all 3,712 round
+counts at the explorer’s 29 deadlines, including 50,177 exact ties.
+`cargo xtask charts` rechecks the archives, medians, charts,
+[deadline counts](../design/request-deadlines.json) and table offline.
 
 ### Reranking a smaller pool
 

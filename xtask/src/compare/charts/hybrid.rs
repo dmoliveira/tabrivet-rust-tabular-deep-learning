@@ -32,15 +32,15 @@ fn group(title: &'static str) -> Group {
     }
 }
 
-struct Window {
-    items: u64,
-    shoppers: u64,
-    buyers: u64,
-    purchases: u64,
+pub(super) struct Window {
+    pub items: u64,
+    pub shoppers: u64,
+    pub buyers: u64,
+    pub purchases: u64,
 }
 
 impl Window {
-    fn check(&self, quality: &Value, cutoffs: &[u64]) -> Result<()> {
+    pub fn check(&self, quality: &Value, cutoffs: &[u64]) -> Result<()> {
         let r = &quality["ranking"];
         related::ranking(r, self.shoppers, self.buyers, self.purchases, cutoffs)?;
         let exposure = quality["exposure"].as_array().context("missing exposure")?;
@@ -103,7 +103,11 @@ fn verify_pool(source: &Value, k: usize, pool: &Value, matched: bool) -> Result<
     Ok(())
 }
 
-pub(super) fn figures(data: &Path, sources: [&Study; 2]) -> Result<Vec<(&'static str, String)>> {
+pub(super) fn figures(
+    data: &Path,
+    sources: [&Study; 2],
+    write: bool,
+) -> Result<Vec<(&'static str, String)>> {
     let run: Evidence = serde_json::from_reader(File::open(data.join("native-hybrid.json"))?)?;
     let read = |name: &str| -> Result<Value> {
         Ok(serde_json::from_reader(File::open(data.join(name))?)?)
@@ -362,5 +366,6 @@ pub(super) fn figures(data: &Path, sources: [&Study; 2]) -> Result<Vec<(&'static
         ),
     ];
     figures.extend(super::index::figures(data, &run.studies, sources, &graphs)?);
+    figures.extend(super::requests::figures(data, &run.studies, write)?);
     Ok(figures)
 }

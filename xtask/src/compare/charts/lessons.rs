@@ -2,7 +2,7 @@
 use super::{Group, check_mib, panel};
 use anyhow::{Result, ensure};
 use serde::Deserialize;
-use std::{fmt::Write, fs, path::Path};
+use std::{fmt::Write, path::Path};
 
 #[derive(Deserialize)]
 struct Lesson {
@@ -56,15 +56,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             row.peak_rss_mib
         )?;
     }
-    let path = "design/lesson-times.md";
-    if write {
-        fs::write(path, table)?;
-    } else {
-        ensure!(
-            fs::read_to_string(path)? == table,
-            "stale {path}: run cargo xtask charts --write"
-        );
-    }
+    super::generated("design/lesson-times.md", &table, write)?;
     let groups = |value: fn(&Lesson) -> f64| {
         [
             ("Foundations · 9 fits", 0..6),

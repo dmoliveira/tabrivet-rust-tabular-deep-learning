@@ -12,6 +12,7 @@ mod hybrid;
 mod index;
 mod lessons;
 mod related;
+mod requests;
 mod rerank;
 mod retail;
 mod scans;
@@ -27,6 +28,18 @@ const TASKS: [(&str, &str); 3] = [
 struct Group {
     title: &'static str,
     bars: Vec<(&'static str, f64)>,
+}
+
+fn generated(path: &str, content: &str, write: bool) -> Result<()> {
+    if write {
+        fs::write(path, content)?;
+    } else {
+        ensure!(
+            fs::read_to_string(path).is_ok_and(|s| s == content),
+            "stale or missing {path}: run cargo xtask charts --write"
+        );
+    }
+    Ok(())
 }
 
 fn panel(
@@ -110,7 +123,8 @@ fn labeled_panel(
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",
                 "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched"
                 | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
-                "Confidence" | "1 row" | "Base" => "trees",
+                "Confidence" | "1 row" | "Base" | "Serial" => "trees",
+                "Parallel" => "dim",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -483,14 +497,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     }
     for (name, svg) in &figures {
         let file = format!("docs/assets/benchmark-{name}.svg");
-        if write {
-            fs::write(file, svg)?;
-        } else {
-            ensure!(
-                fs::read_to_string(&file).is_ok_and(|s| s == *svg),
-                "stale or missing {file}: run cargo xtask charts --write"
-            );
-        }
+        generated(&file, svg, write)?;
     }
     println!(
         "{} {} benchmark figures.",

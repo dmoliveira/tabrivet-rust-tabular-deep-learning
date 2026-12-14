@@ -70,9 +70,10 @@ In [Hybrid](hybrid.ipynb), change the two vote weights in step 1.
 Compare recall across three windows in `windows.svg`. Check equal
 list lengths in `matched.svg`, then see how RankNet changes the first
 ten in `display.svg`. Step 8 times repeat searches in `reuse.svg` and
-step 9 checks streamed scores. Compare [the two sources](../docs/hybrid.md)
-or [one and four threads](../docs/indexing.md) in fresh processes for
-timings and peak RAM.
+step 9 checks streamed scores. Step 10 uses a session to recommend
+products to shoppers outside the buyer graph. Compare [the two sources](../docs/hybrid.md),
+[one and four threads](../docs/indexing.md) or [a single request](../docs/requests.md)
+in fresh processes for timings and peak RAM.
 
 In [Microsoft Web](msweb.ipynb), try `alternatives = 7` in step 4 instead
 of 31. Compare training time and NDCG@10 ↑ on the same 989,271 validation

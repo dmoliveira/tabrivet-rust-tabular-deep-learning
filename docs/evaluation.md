@@ -149,6 +149,22 @@ slower than separate matrices at the median. These are full batches of
 3,138 shoppers. [Compare build, first search, repeats and wall time](indexing.md#compare-nine-rounds)
 or run `cargo xtask index` on the bundled catalog.
 
+### Time incoming requests
+
+We kept half the shoppers out of the buyer graph and used their
+earlier purchases as queries. A **session** reuses one caller’s
+temporary buffers. For a single shopper it reduced p50 on both
+catalogs with nearly identical peak RAM. Every product and score matched.
+
+<div class="tr-figures">
+<img src="assets/benchmark-requests-p50.svg" alt="Single shopper p50 in microseconds, serial vs session: 128 products 2.83 vs 2.27; 2,877 products 14.85 vs 13.65. Lower is better.">
+<img src="assets/benchmark-requests-p99.svg" alt="Single shopper p99 in microseconds, serial vs session: 128 products 6.54 vs 5.75; 2,877 products 40.67 vs 38.40. Lower is better.">
+</div>
+
+For four shoppers, four threads beat the session on 2,877 products
+but lost on 128. [Count late requests across eight rounds](requests.md#try-a-deadline)
+or run `cargo xtask requests --archive 128 --deadline-us 20`.
+
 ### Rank without intermediate files
 
 For the **128-product** catalog, all three paths returned the same
