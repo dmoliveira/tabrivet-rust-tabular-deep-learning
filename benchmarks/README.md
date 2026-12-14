@@ -1789,6 +1789,12 @@ a guide for a single run, not a speed comparison against earlier suites.
   all 96 seeds, epochs and validation score sets. The four cutoff bars
   in each run matched the fitted divisors times δ. Editing step 6
   reproduced all 72 RMSE labels in both SVG and text.
+- After adding original units, `cargo notebooks robust --check` took
+  **10.60 s** and **7,159,808 bytes (6.83 MiB)** peak RSS for 24 fits.
+  Eight fresh Evcxr runs crossed cars and shells, both scales and both
+  threshold units. All 192 fit records matched their respective studies,
+  including the resolved thresholds. We checked all 32 preview bars and
+  144 edited RMSE labels against the recorded values.
 - The first 35 model content digests matched the [graph sweep suite](results/notebooks-graph-sweep.csv).
   Repeats trained the same ranker as Links. The first 34 models match the
   [peer-vote suite](results/notebooks-peer-votes.csv).

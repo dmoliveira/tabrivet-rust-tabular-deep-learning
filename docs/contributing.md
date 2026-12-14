@@ -144,6 +144,11 @@ ID. When each source has unique IDs, its first *k* choices suffice to
 fill up to *k* slots with exactly the same order as the full lists.
 Rust compares 3,840 interleavings with Lean, including empty sources,
 overlap, fallback and all valid slot intervals through five.
+`proofs/Diversify.lean` proves that a unique input list can be cut to
+`k + max(0, penalty − 1)` items before [diversity reranking](ranking.md#spread-similar-items-apart).
+The proof uses bounded fixed-point similarities and favors the earlier
+rank on ties. Rust checks 3,136 examples against Lean and compares
+floating-point dense, sparse and cached results with full-list search.
 `proofs/Dropout.lean` proves that activation offsets from different layers
 cannot collide, that resuming at a shard boundary preserves the offset and
 that the addresses fit in the generator's word range. Rust compares 90

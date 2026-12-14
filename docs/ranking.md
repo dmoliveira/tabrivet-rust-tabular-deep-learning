@@ -289,6 +289,37 @@ rules. The callback receives `(row, counts)` once per labeled row and
 cutoff, including misses. [See why 432 buyers lost all their first-time
 hits](repeats.md) even as mean recall went up.
 
+## Spread similar items apart
+
+Two clocks top the list. The second points in the same direction as
+the first in feature space. A cup points in a different direction.
+What if a perfect match to an earlier pick costs two rank positions?
+
+```rust,ignore
+use tabrivet::{matrix::DenseMatrix, ranking::Diversifier};
+
+let items = DenseMatrix::from_flat(2, vec![1., 0., 2., 0., 0., 1.])?;
+let d = Diversifier::dense(&items)?;
+let shelf = d.rerank(&[0, 1, 2], 2, 2)?;
+assert_eq!(shelf, [0, 2]);
+let overlap = d.report_overlap([shelf], 2)?;
+assert_eq!(overlap.mean_positive_cosine, Some(0.));
+```
+
+The first clock stays first. The second now costs **2 + 2 × 1 = 4**,
+so the cup wins with **3 + 2 × 0 = 3**. For each remaining slot,
+use the **largest** positive cosine with any previous pick. Ties keep
+the original order. An item with no features incurs no penalty. The
+overlap report counts pairs involving a zero vector as `missing_pairs`
+and leaves them out of the mean.
+
+Give each item its own row, indexed by zero-based ID. Use dense
+[embeddings](embeddings.md) or `Diversifier::sparse(&features)` for CSR.
+Supply unique IDs in best-first order. For `k` slots, ask the ranker
+for `Diversifier::prefix_len(k, penalty)?` IDs. For example, **17 IDs**
+suffice for ten slots with penalty 8. Only those IDs are checked and
+scored. Run `d.rerank_lists(&lists, k, penalty)?` for several shoppers.
+
 ## Recommend books
 
 The synthetic shelf data records reading preferences by visit. A reader

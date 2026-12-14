@@ -5,11 +5,13 @@ use rayon::prelude::*;
 use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
 mod discovery;
+mod diversity;
 mod exposure;
 mod interleave;
 mod report;
 mod sampling;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};
+pub use diversity::{Diversifier, Overlap};
 pub use exposure::{ExposureAtK, RecommendationReport, report_recommendations};
 pub(crate) use interleave::Slots;
 pub use interleave::interleave_lists;

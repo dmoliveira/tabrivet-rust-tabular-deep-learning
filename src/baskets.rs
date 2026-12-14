@@ -17,7 +17,7 @@
 use crate::{
     Metrics, RankingReport,
     matrix::{CsrMatrix, DenseMatrix, normalize},
-    ranking::RankMetrics,
+    ranking::{Diversifier, RankMetrics},
     storage,
 };
 use anyhow::{Result, ensure};
@@ -337,6 +337,17 @@ impl Snapshot<'_> {
         &self.history
     }
 
+    /// Spread similar products apart using the log's frozen item vectors
+    /// without copying the catalog. For a behavioral alternative, transpose
+    /// [`Self::history`] and pass the item × shopper counts to
+    /// [`Diversifier::sparse`].
+    pub fn content_diversifier(&self) -> Result<Diversifier<'_>> {
+        match self.items {
+            Catalog::Dense(x) => Diversifier::dense(x),
+            Catalog::Sparse(x) => Diversifier::sparse(x),
+        }
+    }
+
     /// Product × product cosines based on shared shoppers, counting each
     /// shopper once per product. This materializes and caches the dense
     /// matrix (up to 64 MiB) on first use. CSV export and models using
@@ -594,6 +605,10 @@ mod tests {
                 Split::Train,
             )?;
             let now = log.before(8)?;
+            let content = now.content_diversifier()?;
+            assert_eq!(content.positive_cosine(0, 1)?, Some(0.));
+            assert_eq!(content.positive_cosine(0, 2)?, None);
+            assert_eq!(content.rerank(&[1, 3, 0], 2, 4)?, [1, 0]);
             now.shortlist_csv(&dir.path().join(format!("pool-{n}.csv")), now.history())?;
         }
         for prefix in ["", "pool-"] {
