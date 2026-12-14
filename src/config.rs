@@ -211,8 +211,18 @@ impl Model {
     }
 
     pub(crate) fn validate_activations(&self, schema: &Schema, size: usize) -> Result<()> {
+        self.validate_vectors(schema, size, self.blocks + 1)
+    }
+
+    pub(crate) fn validate_head(&self, schema: &Schema, size: usize) -> Result<()> {
+        // An already computed embedding and the output logits are the only
+        // layers involved, regardless of the depth of the original network.
+        self.validate_vectors(schema, size, 1)
+    }
+
+    fn validate_vectors(&self, schema: &Schema, size: usize, hidden: usize) -> Result<()> {
         ensure!((1..=65_536).contains(&size), "batch_size must be 1..65536");
-        let activations = size * (self.width * (self.blocks + 1) + schema.outputs());
+        let activations = size * (self.width * hidden + schema.outputs());
         ensure!(
             activations <= MAX_BATCH_BYTES / 4,
             "reduce batch_size or model size to fit activation limits"
@@ -684,6 +694,11 @@ features = ["x"]
         deep.validate(schema)?;
         deep.validate_batch(schema, 4096)?;
         assert!(deep.validate_batch(schema, 8000).is_err());
+        // Scoring saved vectors does not revisit the eight hidden blocks.
+        let last = MAX_BATCH_BYTES / (4 * (deep.width + schema.outputs()));
+        deep.validate_head(schema, last)?;
+        assert!(deep.validate_head(schema, last + 1).is_err());
+        assert!(small.validate_head(schema, 65_537).is_err());
         Ok(())
     }
 }

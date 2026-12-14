@@ -338,14 +338,15 @@ fn main() -> anyhow::Result<()> {
 For repeated requests [load the best model](docs/predict.md#use-the-rust-api)
 once. See [cosine search](examples/neighbors.rs) and [grouped ranking](docs/ranking.md).
 
-When most inputs are zero, [encode once as sparse rows](docs/predict.md#score-sparse-inputs-on-cpu)
-and reuse the result for scores and embeddings:
+When most inputs are zero, [encode once as sparse rows](docs/predict.md#score-sparse-inputs-on-cpu).
+If you need scores and embeddings, [reuse the learned vectors](docs/predict.md#score-learned-vectors)
+to skip a second pass through the hidden layers:
 
 ```rust
 let books = [tabrivet::Row::new(&[], &row)];
 let x = model.transform_sparse(&books, 1024)?; // 1 KiB for these inputs
-let scores = model.predict_sparse(&x)?;
 let vectors = model.embed_sparse(&x)?;
+let scores = model.predict_embeddings(&vectors)?;
 ```
 
 ## Bring your own table

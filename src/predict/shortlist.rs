@@ -1,6 +1,6 @@
 //! Fixed-size classifier shortlists. Rank raw scores and retain the
 //! probabilities from the full distribution, without renormalizing.
-use super::{Predictor, Row, data, metrics, storage};
+use super::{Embeddings, Predictor, Row, data, metrics, storage};
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::Serialize;
@@ -119,6 +119,27 @@ impl Predictor {
     ) -> Result<Vec<Vec<ClassScore>>> {
         self.check_classes(k)?;
         let logits = self.run_sparse(inputs, false)?;
+        Ok(self.shortlists(&logits, k, scale))
+    }
+
+    /// Rank classes from unmodified embeddings, with the same input contract
+    /// as [`Self::predict_embeddings`]. Probabilities use all classes.
+    pub fn top_classes_embeddings(
+        &self,
+        vectors: &Embeddings,
+        k: usize,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        self.top_classes_embeddings_at(vectors, k, 1.)
+    }
+
+    pub(super) fn top_classes_embeddings_at(
+        &self,
+        vectors: &Embeddings,
+        k: usize,
+        scale: f64,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        self.check_classes(k)?;
+        let logits = self.score_embeddings(vectors)?;
         Ok(self.shortlists(&logits, k, scale))
     }
 

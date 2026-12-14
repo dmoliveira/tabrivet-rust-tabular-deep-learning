@@ -1,6 +1,6 @@
 //! Compare candidates for a given reader in one fitted representation.
 use anyhow::Result;
-use tabrivet::{Config, Row, fit, ranking::neighbors};
+use tabrivet::{Config, Prediction, Row, fit, ranking::neighbors};
 
 fn main() -> Result<()> {
     let dir = tempfile::tempdir()?;
@@ -13,8 +13,17 @@ fn main() -> Result<()> {
         Row::new(&[], &[Some("Ada"), Some("art"), Some("print")]),
         Row::new(&[], &[Some("Ada"), Some("fiction"), Some("audio")]),
     ])?;
+    // Reuse the raw vectors for preference scores as well as cosine search.
+    let preferences = model.predict_embeddings(&catalog)?;
     for (index, similarity) in neighbors(&query, catalog.rows(), 2)? {
-        println!("{}: cosine {similarity:.3}", titles[index as usize]);
+        let i = index as usize;
+        let Prediction::Ranking { score } = preferences[i] else {
+            anyhow::bail!("expected a ranking model")
+        };
+        println!(
+            "{}: cosine {similarity:.3} · ranker score {score:.3}",
+            titles[i]
+        );
     }
     Ok(())
 }

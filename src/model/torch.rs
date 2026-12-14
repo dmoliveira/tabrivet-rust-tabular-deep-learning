@@ -76,8 +76,22 @@ impl Network {
 
     fn forward(&self, values: &[f32], rows: usize, step: TrainingStep) -> Result<Tensor> {
         let x = self.hidden(values, rows, step)?;
+        self.project(&x)
+    }
+
+    fn project(&self, x: &Tensor) -> Result<Tensor> {
         let output = &self.weights[self.weights.len() - 2..];
         Ok(x.f_linear(&output[0], Some(&output[1]))?)
+    }
+
+    pub fn score_embeddings(&self, vectors: &crate::Embeddings) -> Result<Vec<f32>> {
+        tch::no_grad(|| {
+            let (rows, width) = vectors.shape();
+            let x = Tensor::f_from_slice(vectors.as_flat())?
+                .f_view([rows as i64, width as i64])?
+                .f_to_device(self.device)?;
+            Self::copy(self.project(&x)?)
+        })
     }
 
     pub fn logits(&self, batch: &Batch) -> Result<Vec<f32>> {

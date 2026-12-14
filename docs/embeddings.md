@@ -48,7 +48,11 @@ cargo run --locked --release --example neighbors
 ```
 
 The [source](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/neighbors.rs)
-fits the shelf model and compares a query with three new books. For numeric
+fits the shelf model and compares a query with three new books. It uses the
+same vectors for two questions: **which books are similar**, and **how
+strongly does the ranker prefer each one**? `predict_embeddings` borrows
+the vectors and runs [just the output layer](predict.md#score-learned-vectors).
+For numeric
 data use `model.embed(&row)`. For mixed rows use
 `model.embed_mixed(&numeric, &categories)`. `ranking::neighbors` accepts
 an iterator of finite nonzero vectors and returns `(index, cosine)` pairs.

@@ -60,6 +60,8 @@
 //!   and category channels before the first network layer.
 //! - [`Predictor::transform_sparse`] writes the same channels directly to CSR
 //!   for [`Predictor::predict_sparse`] and [`Predictor::embed_sparse`] on CPU.
+//! - [`Predictor::predict_embeddings`] and [`Predictor::top_classes_embeddings`]
+//!   reuse the last hidden layer when you need both vectors and scores.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`

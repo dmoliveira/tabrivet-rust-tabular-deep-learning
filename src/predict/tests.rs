@@ -65,6 +65,9 @@ fn check_embedding(model: &Predictor, row: &[Option<f32>]) -> Result<()> {
     let x = model.transform_sparse(&rows, 2048)?;
     let packed = model.embed_sparse(&x)?;
     let torch = model.embed_batch(&rows)?;
+    let expected = model.predict_transformed(&model.transform_batch(&rows)?)?;
+    assert_eq!(model.predict_embeddings(&torch)?, expected);
+    close(&model.predict_embeddings(&packed)?[0], &expected[0]);
     assert_eq!(packed.shape(), torch.shape());
     for (&a, &b) in packed.as_flat().iter().zip(torch.as_flat()) {
         assert!((a - b).abs() < 1e-5 * (1. + b.abs()), "{a} != {b}");

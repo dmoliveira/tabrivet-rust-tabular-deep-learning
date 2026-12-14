@@ -249,8 +249,7 @@ impl Predictor {
     ///     Row::new(&[], &[Some("Ada"), Some("art"), None]),
     /// ];
     /// let scores = model.predict_mixed_batch(&candidates)?;
-    /// let vectors = model.embed_batch(&candidates)?;
-    /// assert_eq!(scores.len(), vectors.rows().len());
+    /// assert_eq!(scores.len(), candidates.len());
     /// # Ok(()) }
     /// ```
     pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
@@ -437,6 +436,45 @@ impl Predictor {
             self.profile.model.width,
             self.net.embed(&inputs, rows.len())?,
         )
+    }
+
+    /// Predict directly from this model's last hidden layer. Use the original
+    /// float32 vectors, before any normalization for cosine search. The width
+    /// check cannot detect an embedding from a different model. Keep the
+    /// [`Self::content_sha256`] alongside cached vectors.
+    ///
+    /// Use this when you need both outputs. For predictions alone prefer
+    /// [`Self::predict_mixed_batch`], which need not retain the hidden matrix.
+    /// A batch has 1–65,536 rows and at most 64 MiB of embeddings plus logits.
+    /// With `torch`, this runs the output layer on the loaded model's device.
+    /// Float32 rounding can differ from the packed CPU kernel.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor, rows: &[tabrivet::Row<'_>]) -> anyhow::Result<()> {
+    /// let vectors = model.embed_batch(rows)?;
+    /// let predictions = model.predict_embeddings(&vectors)?;
+    /// assert_eq!(predictions.len(), vectors.shape().0);
+    /// # Ok(()) }
+    /// ```
+    pub fn predict_embeddings(&self, vectors: &Embeddings) -> Result<Vec<Prediction>> {
+        self.predict_embeddings_at(vectors, 1.)
+    }
+
+    fn predict_embeddings_at(&self, vectors: &Embeddings, scale: f64) -> Result<Vec<Prediction>> {
+        let logits = self.score_embeddings(vectors)?;
+        Ok(self.decode_batch(&logits, scale))
+    }
+
+    fn score_embeddings(&self, vectors: &Embeddings) -> Result<Vec<f32>> {
+        let (rows, width) = vectors.shape();
+        let p = &self.profile;
+        ensure!(
+            width == p.model.width,
+            "expected embedding width {}, got {width}",
+            p.model.width
+        );
+        p.model.validate_head(&p.schema, rows)?;
+        self.net.score_embeddings(vectors)
     }
 
     /// Stream one embedding per input row to a new CSV.

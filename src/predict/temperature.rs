@@ -2,7 +2,9 @@
 //! temperature changes the softmax probabilities, never the class order.
 mod fit;
 
-use super::{Benchmark, ClassScore, Metrics, Prediction, Predictor, Row, data, metrics, storage};
+use super::{
+    Benchmark, ClassScore, Embeddings, Metrics, Prediction, Predictor, Row, data, metrics, storage,
+};
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -206,6 +208,11 @@ impl TemperatureScaled<'_> {
         self.model.predict_sparse_at(inputs, self.scale)
     }
 
+    /// Adjust predictions from the original vectors used by [`Predictor::predict_embeddings`].
+    pub fn predict_embeddings(&self, vectors: &Embeddings) -> Result<Vec<Prediction>> {
+        self.model.predict_embeddings_at(vectors, self.scale)
+    }
+
     /// Write class IDs and all probabilities to a new CSV. Labels are optional.
     pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
         self.model
@@ -225,6 +232,15 @@ impl TemperatureScaled<'_> {
     /// CPU class shortlists from fitted CSR inputs with adjusted probabilities.
     pub fn top_classes_sparse(&self, inputs: &CsrMatrix, k: usize) -> Result<Vec<Vec<ClassScore>>> {
         self.model.top_classes_sparse_at(inputs, k, self.scale)
+    }
+
+    /// Rank classes from unmodified embeddings and adjust their probabilities.
+    pub fn top_classes_embeddings(
+        &self,
+        vectors: &Embeddings,
+        k: usize,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        self.model.top_classes_embeddings_at(vectors, k, self.scale)
     }
 
     /// Stream shortlists to a new CSV. Labels are optional.

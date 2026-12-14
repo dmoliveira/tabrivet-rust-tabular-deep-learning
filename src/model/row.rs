@@ -203,6 +203,17 @@ impl RowNetwork {
         })
     }
 
+    #[cfg(not(feature = "torch"))]
+    pub fn score_embeddings(&self, vectors: &crate::Embeddings) -> Result<Vec<f32>> {
+        let outputs = self.layers.last().unwrap().bias.len();
+        self.collect(vectors.shape().0, outputs, |base, out| {
+            for (x, dst) in vectors.rows().skip(base).zip(out.chunks_exact_mut(outputs)) {
+                self.output(x, dst)?;
+            }
+            Ok(())
+        })
+    }
+
     fn run(
         &self,
         rows: usize,
@@ -215,8 +226,7 @@ impl RowNetwork {
         } else {
             self.layers[self.layers.len() - 1].bias.len()
         };
-        let mut result = vec![0.; outputs * rows];
-        let process = |base: usize, out: &mut [f32]| -> Result<()> {
+        self.collect(rows, outputs, |base, out| {
             let mut hidden = vec![0.; if embed { 0 } else { width }];
             let mut delta = vec![0.; width];
             for (i, dst) in out.chunks_exact_mut(outputs).enumerate() {
@@ -233,7 +243,16 @@ impl RowNetwork {
                 }
             }
             Ok(())
-        };
+        })
+    }
+
+    fn collect(
+        &self,
+        rows: usize,
+        outputs: usize,
+        process: impl Fn(usize, &mut [f32]) -> Result<()> + Sync,
+    ) -> Result<Vec<f32>> {
+        let mut result = vec![0.; outputs * rows];
         #[cfg(not(feature = "torch"))]
         if let Some(pool) = &self.pool
             && rows >= 64

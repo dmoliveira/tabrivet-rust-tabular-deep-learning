@@ -1232,6 +1232,11 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         assert_eq!(batch.len(), 2);
         let row_views = rows.each_ref().map(|x| tabrivet::Row::new(x, &[]));
         let lists = model.top_classes_batch(&row_views, 2)?;
+        let vectors = model.embed_batch(&row_views)?;
+        assert_eq!(model.predict_embeddings(&vectors)?, batch);
+        assert_eq!(model.top_classes_embeddings(&vectors, 2)?, lists);
+        assert!(model.top_classes_embeddings(&vectors, 0).is_err());
+        assert!(model.top_classes_embeddings(&vectors, k + 1).is_err());
         let sparse = model.transform_sparse(&row_views, 1024)?;
         let direct = model.top_classes_sparse(&sparse, 2)?;
         assert!(model.top_classes_sparse(&sparse, 0).is_err());
@@ -1484,6 +1489,22 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
     let total: f64 = original.iter().map(|c| c.probability.sqrt().sqrt()).sum();
     let adjusted = scaled.top_classes(row, 3)?;
     let prediction = scaled.predict(row)?;
+    let vectors = classifier.embed_batch(&[row])?;
+    assert_eq!(
+        scaled.top_classes_embeddings(&vectors, 2)?[0],
+        adjusted[..2]
+    );
+    let from_vectors = scaled.predict_embeddings(&vectors)?;
+    let Prediction::Classification {
+        probabilities: cached,
+        ..
+    } = &from_vectors[0]
+    else {
+        unreachable!()
+    };
+    for entry in &adjusted {
+        assert_eq!(entry.probability, cached[entry.class]);
+    }
     let sparse = classifier.transform_sparse(&[row], 64)?;
     assert_eq!(
         scaled.predict_sparse(&sparse)?,

@@ -172,6 +172,7 @@ fn signed_sparse_projections_match_dense_across_shard_boundaries() -> Result<()>
         for model in [&serial, &parallel] {
             assert_eq!(model.predict_sparse(&csr)?, scores);
             assert_eq!(model.embed_sparse(&csr)?, vectors);
+            assert_eq!(model.predict_embeddings(&vectors)?, scores);
             assert!(model.top_classes_sparse(&csr, 1).is_err());
         }
     }
@@ -190,6 +191,19 @@ fn sparse_scoring_rejects_an_accelerator_instead_of_moving_weights_to_cpu() -> R
     fixture(&path)?;
     let model = Predictor::load(&path, device)?;
     let csr = model.transform_sparse(&[Row::new(&[Some(1.)], &[])], 64)?;
+    let dense = csr.to_dense(8)?;
+    let vectors = model.embed_transformed(&dense)?;
+    let [
+        Prediction::Regression { prediction: a },
+        Prediction::Regression { prediction: b },
+    ] = [
+        model.predict_transformed(&dense)?.remove(0),
+        model.predict_embeddings(&vectors)?.remove(0),
+    ]
+    else {
+        unreachable!()
+    };
+    assert!((a - b).abs() < 1e-5);
     for error in [
         model.predict_sparse(&csr).unwrap_err(),
         model.embed_sparse(&csr).unwrap_err(),
@@ -239,6 +253,7 @@ fn sparse_batches_can_exceed_the_dense_limit_and_preserve_empty_rows() -> Result
     let model = model.with_threads(4)?;
     let scores = model.predict_sparse(&sparse)?;
     let vectors = model.embed_sparse(&sparse)?;
+    let from_vectors = model.predict_embeddings(&vectors)?;
     assert_eq!(scores.len(), rows.len());
     assert_eq!(vectors.shape(), (rows.len(), 2));
     for (i, (score, vector)) in scores.iter().zip(vectors.rows()).enumerate() {
@@ -249,6 +264,10 @@ fn sparse_batches_can_exceed_the_dense_limit_and_preserve_empty_rows() -> Result
             unreachable!()
         };
         assert!((a - b).abs() < 1e-6);
+        let Prediction::Regression { prediction: c } = from_vectors[i] else {
+            unreachable!()
+        };
+        assert!((a - c).abs() < 1e-6);
         for (x, y) in vector.iter().zip(embeddings.row(i % 3)?) {
             assert!((x - y).abs() < 1e-6);
         }
@@ -314,6 +333,8 @@ fn transformed_batches_enforce_input_and_scoring_limits() -> Result<()> {
     let oversized = DenseMatrix::from_flat(2, vec![0.; 2 * 65_537])?;
     assert!(model.predict_transformed(&oversized).is_err());
     assert!(model.embed_transformed(&wrong_width).is_err());
+    assert!(model.predict_embeddings(&wrong_width).is_err());
+    assert!(model.predict_embeddings(&oversized).is_err());
     for invalid in [
         Row::new(&[Some(f32::INFINITY)], &[]),
         Row::new(&[Some(f32::NAN)], &[]),
@@ -331,6 +352,23 @@ fn transformed_batches_enforce_input_and_scoring_limits() -> Result<()> {
         assert!(model.predict_sparse(&invalid).is_err());
         assert!(model.embed_sparse(&invalid).is_err());
     }
+    Ok(())
+}
+
+#[test]
+fn output_layer_preserves_bias_units_and_reordered_embeddings() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    // Output logit = 1 + x / 4 - y / 2. Restore the original units: 10 + 2z.
+    let vectors = DenseMatrix::from_flat(2, vec![0., 0., -8., 2., 4., -1.])?;
+    let selected = vectors.select_rows(&[1, 0, 2, 1], 32)?;
+    assert_eq!(
+        model.predict_embeddings(&selected)?,
+        [6., 12., 15., 6.].map(|prediction| Prediction::Regression { prediction })
+    );
+    assert!(model.top_classes_embeddings(&vectors, 1).is_err());
     Ok(())
 }
 

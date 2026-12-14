@@ -133,8 +133,8 @@ fn main() -> anyhow::Result<()> {
         Row::new(&[], &[Some("Ada"), Some("science"), Some("print")]),
         Row::new(&[], &[Some("Ada"), Some("art"), None]),
     ];
-    let predictions = model.predict_mixed_batch(&candidates)?;
     let vectors = model.embed_batch(&candidates)?;
+    let predictions = model.predict_embeddings(&vectors)?;
     for (score, vector) in predictions.iter().zip(vectors.rows()) {
         println!("{score:?}: {} dimensions", vector.len());
     }
@@ -142,9 +142,11 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
-`embed_batch` stores all the vectors in one row-major buffer. Pass
-`vectors.rows()` to [cosine search](embeddings.md) or call `into_flat()`
-to take ownership of the buffer. Break
+For predictions alone call `model.predict_mixed_batch(&candidates)?`.
+When you need both, `embed_batch` stores the learned vectors in one
+row-major buffer and `predict_embeddings` applies only the output layer.
+Pass `vectors.rows()` to [cosine search](embeddings.md#reuse-a-catalog-in-rust)
+or call `into_flat()` to take ownership of the buffer. Break
 large inputs into chunks, starting at 512 rows per call. The library
 checks the batch size against the input width and model shape. A batch
 must have 1–65,536 rows and fit both [memory estimates](scale.md).
@@ -211,13 +213,14 @@ let books = [
 ];
 let x = model.transform_sparse(&books, 1024)?;
 println!("{:?}", x.summary());
-let scores = model.predict_sparse(&x)?;
 let vectors = model.embed_sparse(&x)?;
+let scores = model.predict_embeddings(&vectors)?;
 ```
 
-Use a [Bookshelf ranker](ranking.md#recommend-books) for this example. Classifiers
-also offer `model.top_classes_sparse(&x, 3)?` for the three leading
-classes. Both `predict_sparse` and `top_classes_sparse` work with a
+Use a [Bookshelf ranker](ranking.md#recommend-books) for this example.
+For scores alone use `model.predict_sparse(&x)?`. Classifiers offer
+`model.top_classes_sparse(&x, 3)?` or, if you already have the vectors,
+`model.top_classes_embeddings(&vectors, 3)?`. Both routes work with a
 [temperature-scaled classifier](classification.md#adjust-the-probabilities).
 Embeddings are dense in either case. For a cached dense input matrix
 use `predict_transformed` and `embed_transformed`.
@@ -240,6 +243,26 @@ when smaller inputs reduce peak RAM.
 Use `with_threads` for parallel native scoring. With `--features torch`,
 load on CPU for these sparse calls. They use the Rust kernel, packing
 larger models on each call. Dense LibTorch calls can round differently.
+
+## Score learned vectors
+
+`predict_embeddings` accepts the **original** dense float32 output of
+`embed_batch`, `embed_transformed` or `embed_sparse`. Skip preprocessing
+and all hidden layers. The result keeps row order, restores regression
+units, converts Poisson outputs to rates and leaves ranking scores raw.
+For a classifier, `top_classes_embeddings` ranks the logits and returns
+probabilities computed over all classes. Both methods also work on
+`TemperatureScaled`.
+
+Keep the row IDs and `model.content_sha256()` with cached vectors.
+The library checks the width, but two unrelated models can have the same
+width. **Do not normalize these vectors before scoring.** Cosine uses
+the direction; the output layer uses the length too.
+
+Each batch must have 1–65,536 rows. Its float32 vectors and logits
+together must fit in 64 MiB. The native CPU build respects `with_threads`.
+With LibTorch, vectors travel from host memory to the loaded model’s
+device; include that transfer when timing an accelerator.
 
 ## In-process latency
 
