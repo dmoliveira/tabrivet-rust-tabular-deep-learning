@@ -6,10 +6,13 @@ use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
 mod discovery;
 mod exposure;
+mod interleave;
 mod report;
 mod sampling;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};
 pub use exposure::{ExposureAtK, RecommendationReport, report_recommendations};
+pub(crate) use interleave::Slots;
+pub use interleave::interleave_lists;
 pub(crate) use report::RankMetrics;
 pub use report::{RankingAtK, RankingReport, report_scores, report_shortlists};
 pub use sampling::sample_unseen;

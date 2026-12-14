@@ -1,6 +1,7 @@
 //! Rank purchases from earlier shopping behavior and a fixed product catalog.
 //! All items, including repeats, compete by default. For two-stage search,
-//! [`Snapshot::rerank`] scores retrieved products in memory and
+//! [`Snapshot::rerank`] scores retrieved products in memory,
+//! [`Snapshot::rerank_pools`] shares scoring across overlapping pools, and
 //! [`Snapshot::shortlist_csv`] exports the same features for offline use.
 //!
 //! ```

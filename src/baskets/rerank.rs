@@ -32,6 +32,7 @@ impl Candidate {
 struct Pending {
     row: usize,
     item: u32,
+    sources: u64,
     values: [Option<f32>; FEATURES],
 }
 
@@ -83,6 +84,80 @@ impl Snapshot<'_> {
         k: usize,
         mut emit: impl FnMut(u64, &[ProductScore]) -> Result<()>,
     ) -> Result<()> {
+        self.rerank_sources(model, pool.as_slice(), batch_size, k, |id, lists| {
+            emit(id, &lists[0])
+        })?;
+        Ok(())
+    }
+
+    /// Rerank 1–64 candidate pools using the same model and snapshot.
+    /// Compute features and a score just once for a product shared by
+    /// several pools **for the same shopper**. Each pool keeps its own
+    /// best `k`, including the same tie order as [`Self::rerank`].
+    ///
+    /// Results follow input pool order, then shopper order, then best
+    /// product first. Retrieval scores select membership only. A shared
+    /// scoring batch can differ in shape from separate calls; on backends
+    /// with batch-dependent rounding, very close ranks may change.
+    ///
+    /// ```no_run
+    /// # use tabrivet::{baskets::Snapshot, matrix::CsrMatrix, Predictor};
+    /// # fn example(past: &Snapshot<'_>, model: &Predictor, main: &CsrMatrix,
+    /// #            unseen: &CsrMatrix) -> anyhow::Result<()> {
+    /// let [regular, new] = past.rerank_pools(model, [main, unseen], 128, 10)?;
+    /// let shelves = tabrivet::ranking::interleave_lists(&regular, &new, 3, 10)?;
+    /// for ids in shelves { println!("{ids:?}"); }
+    /// # Ok(()) }
+    /// ```
+    pub fn rerank_pools<const N: usize>(
+        &self,
+        model: &Predictor,
+        pools: [&CsrMatrix; N],
+        batch_size: usize,
+        k: usize,
+    ) -> Result<[Vec<Vec<u32>>; N]> {
+        let mut output = std::array::from_fn(|_| Vec::new());
+        self.rerank_pools_each(model, &pools, batch_size, k, |_, lists| {
+            for (rows, hits) in output.iter_mut().zip(lists) {
+                rows.push(hits.iter().map(|hit| hit.item).collect());
+            }
+            Ok(())
+        })?;
+        Ok(output)
+    }
+
+    /// Stream [`Self::rerank_pools`] in shopper order. For each shopper,
+    /// `emit` receives the original ID and one scored list per input pool,
+    /// including empty lists. Return the number of shopper–product pairs
+    /// scored. A callback error stops the stream.
+    ///
+    /// Keeps one scoring batch, one top-k heap and output buffer per pool,
+    /// and one shopper's union with a 64-bit membership mask per catalog
+    /// product. No shopper × catalog score matrix is needed.
+    pub fn rerank_pools_each(
+        &self,
+        model: &Predictor,
+        pools: &[&CsrMatrix],
+        batch_size: usize,
+        k: usize,
+        emit: impl FnMut(u64, &[Vec<ProductScore>]) -> Result<()>,
+    ) -> Result<u64> {
+        ensure!(
+            (1..=64).contains(&pools.len()),
+            "expected 1..64 candidate pools"
+        );
+        self.rerank_sources(model, pools, batch_size, k, emit)
+    }
+
+    // Only rerank_each(None) passes an empty slice: one full-catalog ranking.
+    fn rerank_sources(
+        &self,
+        model: &Predictor,
+        pools: &[&CsrMatrix],
+        batch_size: usize,
+        k: usize,
+        mut emit: impl FnMut(u64, &[Vec<ProductScore>]) -> Result<()>,
+    ) -> Result<u64> {
         let profile = model.profile();
         let schema = &profile.schema;
         ensure!(
@@ -90,7 +165,7 @@ impl Snapshot<'_> {
             "expected a ranking model with numeric purchase features"
         );
         profile.validate_batch(batch_size)?;
-        if let Some(pool) = pool {
+        for pool in pools {
             self.check_shape(pool)?;
         }
         let columns = schema
@@ -103,34 +178,46 @@ impl Snapshot<'_> {
                     .with_context(|| format!("unknown purchase feature {name}"))
             })
             .collect::<Result<Vec<_>>>()?;
-        let mut top = TopK::new(k)?;
+        let count = pools.len().max(1);
+        let mut heaps = (0..count)
+            .map(|_| TopK::new(k))
+            .collect::<Result<Vec<_>>>()?;
         let mut next = 0;
-        let mut ranked = Vec::new();
+        let mut ranked = vec![Vec::new(); count];
         // No markers are sent to the network for empty lists. Reconstruct
         // them from gaps between the row numbers of successive candidates.
-        let mut finish_before = |end: usize, top: &mut TopK<u32>| -> Result<()> {
+        let mut finish_before = |end: usize, heaps: &mut [TopK<u32>]| -> Result<()> {
             while next < end {
-                top.with_sorted(|hits| {
-                    ranked.clear();
-                    ranked.extend(hits.iter().map(|entry| ProductScore {
-                        item: entry.value,
-                        score: entry.score as f32,
-                    }));
-                });
+                for (top, list) in heaps.iter_mut().zip(&mut ranked) {
+                    top.with_sorted(|hits| {
+                        list.clear();
+                        list.extend(hits.iter().map(|entry| ProductScore {
+                            item: entry.value,
+                            score: entry.score as f32,
+                        }));
+                    });
+                }
                 emit(self.shoppers[next], &ranked)?;
                 next += 1;
             }
             Ok(())
         };
         let mut batch = Vec::with_capacity(batch_size);
+        let mut scored = 0;
         let mut score = |batch: &mut Vec<Pending>| -> Result<()> {
             let rows = batch
                 .iter()
                 .map(|p| Row::new(&p.values[..columns.len()], &[]));
             let logits = model.score_rows(rows)?;
+            scored += logits.len() as u64;
             for (candidate, logit) in batch.drain(..).zip(logits) {
-                finish_before(candidate.row, &mut top)?;
-                top.add(f64::from(logit), candidate.item)?;
+                finish_before(candidate.row, &mut heaps)?;
+                let mut mask = candidate.sources;
+                while mask != 0 {
+                    let index = mask.trailing_zeros() as usize;
+                    heaps[index].add(f64::from(logit), candidate.item)?;
+                    mask &= mask - 1;
+                }
             }
             Ok(())
         };
@@ -139,8 +226,32 @@ impl Snapshot<'_> {
             skip_co_purchase: !schema.features.iter().any(|name| name == "co_purchase"),
             ..Scratch::default()
         };
+        let mut membership = if count > 1 {
+            vec![0u64; self.items.shape().0]
+        } else {
+            vec![]
+        };
+        let mut union = Vec::new();
         for row in 0..self.shoppers.len() {
-            let selected = pool.map(|m| m.row(row)).transpose()?;
+            let selected = match pools {
+                [] => None,
+                [pool] => Some(pool.row(row)?),
+                _ => {
+                    for (i, pool) in pools.iter().enumerate() {
+                        for &entry in pool.row(row)? {
+                            let sources = &mut membership[entry.0 as usize];
+                            if *sources == 0 {
+                                union.push(entry);
+                            }
+                            *sources |= 1 << i;
+                        }
+                    }
+                    // visit() advances through sorted history; equal model
+                    // scores also rely on ascending item order in every heap.
+                    union.sort_unstable_by_key(|e| e.0);
+                    Some(union.as_slice())
+                }
+            };
             self.visit(row, selected, &mut scratch, |candidate| {
                 let source = candidate.values();
                 let mut values = [None; FEATURES];
@@ -150,6 +261,12 @@ impl Snapshot<'_> {
                 batch.push(Pending {
                     row,
                     item: candidate.item as u32,
+                    // A scoring batch can outlive the current shopper.
+                    sources: if count == 1 {
+                        1
+                    } else {
+                        std::mem::take(&mut membership[candidate.item])
+                    },
                     values,
                 });
                 if batch.len() == batch_size {
@@ -157,11 +274,13 @@ impl Snapshot<'_> {
                 }
                 Ok(())
             })?;
+            union.clear();
         }
         if !batch.is_empty() {
             score(&mut batch)?;
         }
-        finish_before(self.shoppers.len(), &mut top)
+        finish_before(self.shoppers.len(), &mut heaps)?;
+        Ok(scored)
     }
 }
 
@@ -266,6 +385,58 @@ mod tests {
         }
         assert!(fresh.related.get().is_none());
         let empty = CsrMatrix::from_triplets(5, 5, [])?;
+        let other = CsrMatrix::from_triplets(
+            5,
+            5,
+            [(0, 1, 2.), (1, 4, -1.), (1, 2, 2.), (3, 0, 1.), (4, 3, 1.)],
+        )?;
+        // Rows 1 and 3 overlap; row 2 is empty everywhere. The same item
+        // can change sources while earlier rows are still in the batch.
+        for (scorer, view) in [(&model, &past), (&reduced, &fresh)] {
+            for (batch, k) in [(1, 1), (3, 2), (8, 10), (64, 8)] {
+                let pools = [&mask, &other, &empty, &mask];
+                let expected = pools
+                    .iter()
+                    .map(|pool| view.rerank(scorer, Some(pool), batch, k))
+                    .collect::<Result<Vec<_>>>()?;
+                assert_eq!(
+                    view.rerank_pools(scorer, pools, batch, k)?.as_slice(),
+                    expected
+                );
+                let mut row = 0;
+                let count = view.rerank_pools_each(scorer, &pools, batch, k, |id, lists| {
+                    assert_eq!(view.shoppers()[row], id);
+                    assert_eq!(lists[0], lists[3]);
+                    assert!(lists[2].is_empty());
+                    for (hits, reference) in lists.iter().zip(&expected) {
+                        assert!(
+                            hits.iter()
+                                .map(|x| x.item)
+                                .eq(reference[row].iter().copied())
+                        );
+                    }
+                    row += 1;
+                    Ok(())
+                })?;
+                assert_eq!((count, row), (8, 5));
+            }
+        }
+        assert!(fresh.related.get().is_none());
+        let mut many = [&empty; 64];
+        many[63] = &mask;
+        many[0] = &mask;
+        let count = past.rerank_pools_each(&model, &many, 3, 2, |_, rows| {
+            assert_eq!(rows[0], rows[63]);
+            assert!(rows[1..63].iter().all(Vec::is_empty));
+            Ok(())
+        })?;
+        assert_eq!(count, 5);
+        for pools in [&[][..], &[&mask; 65][..]] {
+            assert!(
+                past.rerank_pools_each(&model, pools, 1, 1, |_, _| Ok(()))
+                    .is_err()
+            );
+        }
         assert_eq!(
             fresh.rerank(&model, Some(&empty), 3, 2)?,
             vec![Vec::<u32>::new(); 5]
@@ -274,6 +445,7 @@ mod tests {
         fresh.rerank(&model, Some(&mask), 3, 2)?;
         assert!(fresh.related.get().is_some());
         let wrong = CsrMatrix::from_triplets(4, 5, [])?;
+        assert!(past.rerank_pools(&model, [&mask, &wrong], 4, 2).is_err());
         assert!(past.rerank(&model, Some(&wrong), 4, 2).is_err());
         assert!(past.rerank(&model, None, 0, 2).is_err());
         assert!(past.rerank(&model, None, 4, 0).is_err());

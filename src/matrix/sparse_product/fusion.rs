@@ -1,7 +1,7 @@
 //! Rank fusion and reserved positions for aligned CSR shortlists.
-use super::{Cell, CsrMatrix, Positions, build_rows, rank_row, validate_k};
+use super::{Cell, CsrMatrix, Positions, build_rows, rank_row};
+use crate::ranking::Slots;
 use anyhow::{Result, ensure};
-use std::collections::HashSet;
 
 pub(super) fn validate_weights(weights: impl Iterator<Item = f32>) -> Result<()> {
     let mut positive = false;
@@ -37,6 +37,7 @@ impl CsrMatrix {
     /// supply each source's own top `k`: at most `k - 1` IDs could have
     /// been taken before the final slot. Use `1 <= every <= k <= 65_536`.
     /// Scratch holds one ranked row from each source and up to `k` seen IDs.
+    /// For lists already in display order use [`crate::ranking::interleave_lists`].
     ///
     /// ```
     /// use tabrivet::matrix::CsrMatrix;
@@ -53,33 +54,18 @@ impl CsrMatrix {
         every: usize,
         k: usize,
     ) -> Result<impl ExactSizeIterator<Item = Vec<u32>> + 'a> {
-        validate_k(k)?;
-        ensure!((1..=k).contains(&every), "slot interval must be in 1..=k");
+        let mut slots = Slots::new(every, k)?;
         ensure!(
             self.shape() == alternate.shape(),
             "shortlist shape mismatch"
         );
-        let mut seen = HashSet::new();
         let mut rows = [Vec::new(), Vec::new()];
         Ok((0..self.shape().0).map(move |i| {
-            seen.clear();
-            let mut capacity = 0;
             for (matrix, scratch) in [self, alternate].into_iter().zip(&mut rows) {
                 let source = &matrix.entries[matrix.offsets[i]..matrix.offsets[i + 1]];
                 rank_row(source, scratch);
-                capacity += source.len();
             }
-            let mut lists = rows.each_ref().map(|row| row.iter().map(|e| e.0));
-            let mut result = Vec::with_capacity(capacity.min(k));
-            for position in 1..=k {
-                let first = usize::from(position % every == 0);
-                let mut next = |index: usize| lists[index].find(|&id| seen.insert(id));
-                let Some(id) = next(first).or_else(|| next(1 - first)) else {
-                    break;
-                };
-                result.push(id);
-            }
-            result
+            slots.mix(rows.each_ref().map(|row| row.iter().map(|e| e.0)))
         }))
     }
 

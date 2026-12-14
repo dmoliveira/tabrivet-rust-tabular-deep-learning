@@ -115,6 +115,27 @@ The result has one best-first list per shopper, even if empty. To
 [count misses fairly](ranking.md#count-retrieval-misses), keep **all 9,215**
 distinct shopper–product labels in `bought`.
 
+### Rerank several pools together
+
+When trying several searches on the same shoppers, a product can land in
+more than one pool. `rerank_pools` computes its features and score once
+per shopper. Each list still has its own top ten. Use `interleave_lists`
+to [reserve positions for new products](repeats.md#reserve-every-third-slot)
+**after** reranking:
+
+```rust,ignore
+let [regular, new] = past.rerank_pools(&model, [&pool, &unseen], 128, 10)?;
+let mixed = tabrivet::ranking::interleave_lists(&regular, &new, 3, 10)?;
+let result = tabrivet::ranking::report_discovery(past.history(), &bought, mixed, &[10])?;
+println!("First-time hits: {}", result.at_k[0].new_hits);
+```
+
+For a variable number of pools use `rerank_pools_each`. The callback
+receives one shopper ID and an ordered slice of scored lists, including
+empty lists. The return value counts the pairs actually scored. Supply
+1–64 pools aligned with the same snapshot. Sharing changes scoring batches;
+on backends with batch-dependent rounding, close ranks can change.
+
 <details>
 <summary>Stream scores or inspect the features as CSV</summary>
 
