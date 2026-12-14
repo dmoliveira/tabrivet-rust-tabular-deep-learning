@@ -1,4 +1,6 @@
 //! Run every bundled task with a fresh output directory. No data download.
+mod msnbc;
+
 use anyhow::{Result, ensure};
 use clap::Parser;
 use std::{fs, path::Path};
@@ -10,7 +12,7 @@ struct Args {
     #[arg(long)]
     test: bool,
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
-    #[arg(long, value_parser = ["iris", "wine", "letters", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail"])]
+    #[arg(long, value_parser = ["iris", "wine", "letters", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc"])]
     only: Option<String>,
 }
 
@@ -100,6 +102,7 @@ fn main() -> Result<()> {
         "restaurants/ranking.yaml",
         "shelf/recommend.yaml",
         "retail/ranking.yaml",
+        "msnbc/next.yaml",
     ] {
         if args
             .only
@@ -121,12 +124,16 @@ fn main() -> Result<()> {
         let model = fit(&Config::load(&path)?, &run)?;
         let metrics = if model.profile().schema.task.is_classification() {
             let report = model.classification_report(&input, 256)?;
-            if recipe == "letters/classifier.yaml" {
+            if matches!(recipe, "letters/classifier.yaml" | "msnbc/next.yaml") {
                 model.top_classes_csv(&input, &run.join("shortlist.csv"), 256, 3)?;
-                println!(
-                    "  Letters top 3: {}",
-                    serde_json::to_string(&report.top_k_accuracy[2])?
-                );
+                if recipe == "msnbc/next.yaml" {
+                    msnbc::compare(&dir.join("train.csv"), &input, &run, &report)?;
+                } else {
+                    println!(
+                        "  Letters top 3: {}",
+                        serde_json::to_string(&report.top_k_accuracy[2])?
+                    );
+                }
             }
             fs::write(
                 run.join("classification.json"),

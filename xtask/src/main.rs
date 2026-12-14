@@ -68,6 +68,11 @@ enum Action {
         #[arg(default_value = "data/shopping")]
         directory: PathBuf,
     },
+    /// Rebuild or verify next-section predictions from the UCI MSNBC click log.
+    Msnbc {
+        #[arg(default_value = "data/clicks")]
+        directory: PathBuf,
+    },
     /// Prepare the ordered AI4I rare-event splits without IDs or failure modes.
     Maintenance {
         #[arg(default_value = "data/industry")]
@@ -310,6 +315,7 @@ fn main() -> Result<()> {
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Restaurants { directory } => datasets::restaurants(&directory),
         Action::Retail { directory } => datasets::retail(&directory),
+        Action::Msnbc { directory } => datasets::msnbc(&directory),
         Action::Maintenance { directory } => datasets::maintenance(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Scan { config, correlate } => scan::run(&config, &correlate),

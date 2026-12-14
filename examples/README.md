@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The ten adapted UCI datasets below are available under
+on `test.csv`. The eleven adapted UCI datasets below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -107,6 +107,37 @@ cargo xtask restaurants examples
 
 This checks the ZIP digest and all three CSVs. Omit `examples` to rebuild
 under `data/dining/restaurants`. Set `RESTAURANTS_ARCHIVE` to use a local ZIP.
+
+## Predict the next news section
+
+D. Heckerman, [MSNBC.com Anonymous Web Data](https://doi.org/10.24432/C5390X)
+(1999), UCI [archive](https://archive.ics.uci.edu/static/public/133/msnbc+com+anonymous+web+data.zip),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The
+[Rust extractor](../xtask/src/datasets/msnbc.rs) verifies the ZIP and reads
+the September 28 log in file order: **989,818 visitors, 4,698,794 requests**.
+One line is one visitor. Requests served from caches may be absent.
+
+Keep one row for each of the 246,859 visitors with at least six requests.
+Convert the 17 IDs to zero-based indices in [the sequence file’s own
+header order](msnbc/sections.csv). The prose summary lists the MSN sections
+in different positions. `lag5` through `lag1` are the first through fifth
+requests as categorical inputs. [Four counts](../src/features/history.rs)
+use only those five. `next` is request six. Drop later requests and IDs.
+
+Hash the one-based visitor ordinal among all nonempty sequence lines
+as a big-endian `u64` with SHA-256. Read the first eight digest bytes as
+a big-endian integer modulo 100: 0–69 train, 70–84 validation, 85–99 test.
+Keep source order in each split: **172,530 / 37,053 / 37,276** visitors.
+Different visitors can follow identical paths. There is no across-day test.
+
+```sh
+cargo playbook --only msnbc
+cargo xtask msnbc examples
+```
+
+The first command runs offline. The second rebuilds and checks all four
+CSV files byte for byte. Omit `examples` to rebuild in `data/clicks/msnbc`,
+or set `MSNBC_ARCHIVE` to a local copy of the original ZIP.
 
 ## Recommend products from earlier purchases
 

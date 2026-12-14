@@ -1,0 +1,6 @@
+# Compare the same visitors and seeds. No test rows enter selection.
+drop_features:
+  - [lag5, lag4, lag3, lag2, distinct, switches, streak, last_count]
+  - [distinct, switches, streak, last_count]
+  - []
+seeds: [42, 7, 123]
