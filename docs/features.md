@@ -154,12 +154,40 @@ scratch for one row of touched columns. Its lookup table uses four bytes
 per column up to 2²⁰ columns and a sparse map for wider inputs. The
 streamed dense method needs one additional dense score row.
 
-For item co-purchases, `history.presence_cosines(max_bytes)?` computes
-one value per **pair of products**. It counts shoppers who bought both,
-divided by the geometric mean of the two buyer counts. An empty column
-has zero similarity to every column. The output grows quadratically:
-128 products need 64 KiB; 4,096 need 64 MiB. Shortlist first for large
-catalogs.
+## 5. Find products bought by the same shoppers
+
+Text search can miss a teapot when the search term is “mug”. Try
+**co-purchase** instead. If 100 shoppers bought a mug, 25 bought a
+teapot and 15 bought both, their similarity is `15 / √(100 × 25) = 0.30`.
+Each shopper counts once per item, even after repeat purchases.
+
+```rust,ignore
+// One row per product: up to ten OTHER products sharing at least two buyers.
+let graph = history.presence_neighbors(10, 2, budget)?;
+// Weight those neighbors by the shopper’s purchase days. Keep 50 candidates.
+let pool = history.mul_sparse_top_k(&graph, 50, budget)?;
+```
+
+`presence_neighbors` counts only pairs that share a shopper. It excludes
+the diagonal **before** choosing the highest scores. Ties favor smaller
+item IDs. An item can make another’s top ten without the reverse being
+true. A past purchase can still return via a different product. Use
+`ranked_columns()` to read the lists in score order.
+
+Choose the minimum shared buyers with care: two items bought only by the
+same one shopper have a perfect cosine of 1. Requiring two buyers removes
+that pair but can leave rare items with no neighbors. Build the graph from
+the **past** only and [count retrieval misses](ranking.md#count-retrieval-misses)
+on the entire future label matrix.
+
+For all pairs including self-matches, `history.presence_cosines(max_bytes)?`
+produces a dense square table. An empty column has zero similarity to every
+column. The output grows quadratically: 128 products need 64 KiB; 4,096
+need 64 MiB. On a square similarity matrix, `to_sparse_neighbors(k, budget)`
+drops the diagonal before selecting the top positive scores. Starting
+directly with `presence_neighbors` avoids building the dense table. Its
+scratch holds a CSR transpose, four bytes per product for counts and one
+row of touched products.
 
 TabRivet uses these matrices for feature engineering and retrieval.
 The neural trainer reads the resulting **named columns** from CSV.

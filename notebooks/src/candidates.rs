@@ -106,13 +106,14 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     assert_eq!(reference.positive_rows, labels.summary().nonzero as u64);
 
     // ## ⚡ 5 · Rerank directly in memory
-    // `Some(pool)` sends only those products to RankNet. `None` sends all 128. `rerank` returns one list per shopper, including empty lists. Score every list against the **full** label matrix.
+    // Build the shared co-purchase table once before timing. `Some(pool)` sends only those products to RankNet. `None` sends all 128. `rerank` returns one list per shopper, including empty lists. Score every list against the **full** label matrix.
 
     let batch_size = 128;
     let mut comparisons = vec![("Text only".to_string(), 0, at10)];
     let mut timings = Vec::new();
     {
         let snapshot = log.before(window.start)?;
+        snapshot.co_purchase_cosines()?;
         for (name, pool) in [
             ("10".to_string(), Some(&small)),
             (pool_size.to_string(), Some(&large)),

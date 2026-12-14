@@ -160,7 +160,8 @@ or switch from the median to an individual run.
 | Direct · dense text | 25.25 ms | 38.82 ms | 8.61 MiB | 0 |
 | Sparse · direct | 17.77 ms | 30.43 ms | 8.50 MiB | 0 |
 
-**Rank** covers building features, scoring and collecting the lists.
+**Rank** covers building each candidate’s features, scoring and collecting
+the lists. The shared product-pair table is ready before timing starts.
 **Wall** also includes startup, loading, retrieval when needed, validation
 and exit. **Peak RAM** covers the whole process. Each column shows a
 median of three fresh CPU runs on an Apple M5 Pro, in rotating order.
@@ -234,8 +235,11 @@ The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/
 sets a 64 MiB budget for each matrix output. [Check scratch space and
 storage](features.md#check-the-memory-budget) separately. In the neural
 notebook, `PurchaseLog::from_sparse` keeps text in CSR and reuses one
-dense shopper profile (up to 4 MiB). Its square co-purchase table is
-dense; `PurchaseLog` supports 2–4,096 products.
+dense shopper profile (up to 4 MiB). `PurchaseLog` supports 2–4,096
+products. `before` and `window` defer the square co-purchase table until
+you export features, call `co_purchase_cosines` or score a model using
+`co_purchase`. For retrieval alone you can
+[keep the product graph sparse](features.md#5-find-products-bought-by-the-same-shoppers).
 
 </details>
 

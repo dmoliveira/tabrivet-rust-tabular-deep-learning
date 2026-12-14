@@ -96,6 +96,17 @@ fn main() -> Result<()> {
         Method::Sparse => PurchaseLog::from_sparse(text.clone(), events)?,
     };
     let (snapshot, labels) = log.window(243..304)?;
+    // Keep shared snapshot preparation outside the ranking timer, just as
+    // in the original comparison when this table was built eagerly.
+    if model
+        .profile()
+        .schema
+        .features
+        .iter()
+        .any(|s| s == "co_purchase")
+    {
+        snapshot.co_purchase_cosines()?;
+    }
     let pool = if let Some(k) = args.pool {
         let mut profiles = snapshot.history().mul_sparse(&text, BUDGET)?;
         profiles.normalize_rows();

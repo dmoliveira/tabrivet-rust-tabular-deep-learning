@@ -44,6 +44,8 @@ impl Snapshot<'_> {
     /// The ranking model may use any ordered subset of `buyers`, `recent_buyers`,
     /// `days`, `distinct_items`, `similarity`, `co_purchase` and `days_since`.
     /// The last feature is missing for products the shopper has never bought.
+    /// Omitting `co_purchase` skips the dense co-purchase table. Omitting
+    /// `similarity` skips the text projection.
     ///
     /// ```no_run
     /// # use tabrivet::{baskets::Snapshot, matrix::CsrMatrix, Predictor};
@@ -132,7 +134,11 @@ impl Snapshot<'_> {
             }
             Ok(())
         };
-        let mut scratch = Scratch::default();
+        let mut scratch = Scratch {
+            skip_similarity: !schema.features.iter().any(|name| name == "similarity"),
+            skip_co_purchase: !schema.features.iter().any(|name| name == "co_purchase"),
+            ..Scratch::default()
+        };
         for row in 0..self.shoppers.len() {
             let selected = pool.map(|m| m.row(row)).transpose()?;
             self.visit(row, selected, &mut scratch, |candidate| {
@@ -212,6 +218,11 @@ mod tests {
         )?;
         let model = fit(&config, root.join("model"))?;
         let past = log.before(10)?;
+        // A model without similarity or co_purchase should score the same
+        // rows as CSV without ever building the square table.
+        config.schema.features = vec!["days_since".into(), "buyers".into(), "days".into()];
+        let reduced = fit(&config, root.join("reduced"))?;
+        let fresh = log.before(10)?;
         let mask = CsrMatrix::from_triplets(
             5,
             5,
@@ -224,36 +235,44 @@ mod tests {
                 None => past.candidates_csv(&file)?,
             }
             for (batch, k) in [(1, 1), (2, 3), (3, 2), (64, 8)] {
-                let output = root.join(format!("{name}-{batch}.csv"));
-                model.recommend_csv(&file, &output, batch, "query", "item", k)?;
-                let mut expected = vec![Vec::new(); 5];
-                for record in csv::Reader::from_path(output)?.deserialize() {
-                    let (key, rank, item, score): (String, usize, u32, f64) = record?;
-                    let id = key.split_once('-').unwrap().1.parse()?;
-                    let index = past.shoppers().binary_search(&id).unwrap();
-                    assert_eq!(rank, expected[index].len() + 1);
-                    expected[index].push(ProductScore {
-                        item,
-                        score: score as f32,
-                    });
-                }
-                let mut actual = Vec::new();
-                past.rerank_each(&model, pool, batch, k, |id, hits| {
-                    assert_eq!(past.shoppers()[actual.len()], id);
-                    actual.push(hits.to_vec());
-                    Ok(())
-                })?;
-                assert_eq!(actual, expected);
-                if pool.is_some() && k == 1 {
-                    assert_eq!(actual[1][0].item, 3); // prior scores do not break ties
+                for (variant, scorer, view) in
+                    [("all", &model, &past), ("reduced", &reduced, &fresh)]
+                {
+                    let output = root.join(format!("{variant}-{name}-{batch}.csv"));
+                    scorer.recommend_csv(&file, &output, batch, "query", "item", k)?;
+                    let mut expected = vec![Vec::new(); 5];
+                    for record in csv::Reader::from_path(output)?.deserialize() {
+                        let (key, rank, item, score): (String, usize, u32, f64) = record?;
+                        let id = key.split_once('-').unwrap().1.parse()?;
+                        let index = past.shoppers().binary_search(&id).unwrap();
+                        assert_eq!(rank, expected[index].len() + 1);
+                        expected[index].push(ProductScore {
+                            item,
+                            score: score as f32,
+                        });
+                    }
+                    let mut actual = Vec::new();
+                    view.rerank_each(scorer, pool, batch, k, |id, hits| {
+                        assert_eq!(past.shoppers()[actual.len()], id);
+                        actual.push(hits.to_vec());
+                        Ok(())
+                    })?;
+                    assert_eq!(actual, expected);
+                    if pool.is_some() && k == 1 {
+                        assert_eq!(actual[1][0].item, 3); // prior scores do not break ties
+                    }
                 }
             }
         }
+        assert!(fresh.related.get().is_none());
         let empty = CsrMatrix::from_triplets(5, 5, [])?;
         assert_eq!(
-            past.rerank(&model, Some(&empty), 3, 2)?,
+            fresh.rerank(&model, Some(&empty), 3, 2)?,
             vec![Vec::<u32>::new(); 5]
         );
+        assert!(fresh.related.get().is_none());
+        fresh.rerank(&model, Some(&mask), 3, 2)?;
+        assert!(fresh.related.get().is_some());
         let wrong = CsrMatrix::from_triplets(4, 5, [])?;
         assert!(past.rerank(&model, Some(&wrong), 4, 2).is_err());
         assert!(past.rerank(&model, None, 0, 2).is_err());
@@ -268,6 +287,7 @@ mod tests {
             .unwrap_err();
         assert_eq!(err.to_string(), "sink stopped");
         assert_eq!(emitted, 2);
+
         Ok(())
     }
 }

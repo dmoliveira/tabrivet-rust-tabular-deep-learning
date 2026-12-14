@@ -4,7 +4,8 @@
 //! profile per shopper. [`crate::Predictor::embed_batch`] already returns a
 //! [`DenseMatrix`], so learned embeddings work as **V** without copying.
 //! For a sparse vocabulary use [`CsrMatrix::mul_sparse`] and retrieve
-//! candidates directly with [`CsrMatrix::mul_sparse_top_k`].
+//! candidates directly with [`CsrMatrix::mul_sparse_top_k`]. To find
+//! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
 //!
 //! ```
 //! use tabrivet::matrix::{CsrMatrix, DenseMatrix};
@@ -19,6 +20,7 @@
 
 use anyhow::{Context, Result, ensure};
 
+mod presence;
 mod sparse_product;
 
 /// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].

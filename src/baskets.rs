@@ -20,7 +20,7 @@ use crate::{
     storage,
 };
 use anyhow::{Result, ensure};
-use std::{ops::Range, path::Path};
+use std::{ops::Range, path::Path, sync::OnceLock};
 
 mod rerank;
 pub use rerank::ProductScore;
@@ -65,6 +65,8 @@ impl Catalog {
 struct Scratch {
     profile: Vec<f32>,
     associations: Vec<f32>,
+    skip_similarity: bool,
+    skip_co_purchase: bool,
 }
 
 /// A frozen prefix of the event stream. Contains no future outcomes.
@@ -74,7 +76,7 @@ pub struct Snapshot<'a> {
     shoppers: Vec<u64>,
     history: CsrMatrix,
     ages: Vec<Vec<u32>>,
-    related: DenseMatrix,
+    related: OnceLock<Result<DenseMatrix>>,
     buyers: Vec<usize>,
     recent: Vec<usize>,
 }
@@ -123,8 +125,8 @@ impl PurchaseLog {
 
     /// As [`Self::new`], but keep product vectors in CSR, e.g. the output
     /// of [`crate::features::Tfidf::transform`]. Each pass reuses one dense
-    /// shopper profile of up to 2²⁰ floats (4 MiB). The co-purchase table
-    /// is still dense and supports 2–4096 products.
+    /// shopper profile of up to 2²⁰ floats (4 MiB). The optional co-purchase
+    /// table is dense and supports 2–4096 products.
     pub fn from_sparse(
         items: CsrMatrix,
         events: impl IntoIterator<Item = (u32, u64, usize)>,
@@ -157,7 +159,8 @@ impl PurchaseLog {
     }
 
     /// Build history strictly before `cutoff`. Day numbers need only be
-    /// consistent: the recent buyer count looks back 30 days.
+    /// consistent: the recent buyer count looks back 30 days. Accessing
+    /// the history alone never builds the square co-purchase table.
     pub fn before(&self, cutoff: u32) -> Result<Snapshot<'_>> {
         let prefix = &self.events[..self.events.partition_point(|e| e.0 < cutoff)];
         ensure!(!prefix.is_empty(), "no purchases before day {cutoff}");
@@ -187,14 +190,13 @@ impl PurchaseLog {
             row
         });
         let history = CsrMatrix::from_sorted_rows(n, rows)?;
-        let related = history.presence_cosines(64 << 20)?;
         Ok(Snapshot {
             cutoff,
             items: &self.items,
             shoppers,
             history,
             ages,
-            related,
+            related: OnceLock::new(),
             buyers,
             recent,
         })
@@ -334,6 +336,20 @@ impl Snapshot<'_> {
         &self.history
     }
 
+    /// Product × product cosines based on shared shoppers, counting each
+    /// shopper once per product. This materializes and caches the dense
+    /// matrix (up to 64 MiB) on first use. CSV export and models using
+    /// `co_purchase` share this cache. As with [`CsrMatrix::presence_cosines`],
+    /// at most 2²⁴ shoppers can contribute to the exact counts.
+    /// For sparse item retrieval use [`CsrMatrix::presence_neighbors`] on
+    /// [`Self::history`] instead.
+    pub fn co_purchase_cosines(&self) -> Result<&DenseMatrix> {
+        self.related
+            .get_or_init(|| self.history.presence_cosines(64 << 20))
+            .as_ref()
+            .map_err(|e| anyhow::anyhow!("computing co-purchases: {e:#}"))
+    }
+
     /// Write unlabeled rows for `Predictor::recommend_csv`. The same feature
     /// code produces training, evaluation and serving rows.
     pub fn candidates_csv(&self, path: &Path) -> Result<()> {
@@ -393,13 +409,22 @@ impl Snapshot<'_> {
         let Scratch {
             profile,
             associations,
+            skip_similarity,
+            skip_co_purchase,
         } = scratch;
-        profile.resize(self.items.shape().1, 0.);
-        match self.items {
-            Catalog::Dense(x) => self.history.mul_dense_row(row, x, profile)?,
-            Catalog::Sparse(x) => self.history.mul_sparse_row(row, x, profile)?,
+        let related = if *skip_co_purchase {
+            None
+        } else {
+            Some(self.co_purchase_cosines()?)
+        };
+        if !*skip_similarity {
+            profile.resize(self.items.shape().1, 0.);
+            match self.items {
+                Catalog::Dense(x) => self.history.mul_dense_row(row, x, profile)?,
+                Catalog::Sparse(x) => self.history.mul_sparse_row(row, x, profile)?,
+            }
+            normalize(profile);
         }
-        normalize(profile);
         let purchases = self.history.row(row)?;
         let total = purchases.iter().map(|p| p.1).sum::<f32>();
         let mut iter = purchases.iter().zip(&self.ages[row]).peekable();
@@ -416,7 +441,11 @@ impl Snapshot<'_> {
                 recent_buyers: self.recent[item],
                 days,
                 distinct_items: purchases.len(),
-                similarity: self.items.similarity(item, profile)?,
+                similarity: if *skip_similarity {
+                    0.
+                } else {
+                    self.items.similarity(item, profile)?
+                },
                 // Exclude the product's perfect similarity to itself.
                 co_purchase: ((association - days) / total).clamp(0., 1.),
                 days_since,
@@ -427,19 +456,26 @@ impl Snapshot<'_> {
                 let item = item as usize;
                 // Presence cosines are symmetric: read only the selected
                 // product's row and accumulate in the same purchase order.
-                let related = self.related.row(item)?;
-                let sum = purchases
-                    .iter()
-                    .map(|&(i, days)| days * related[i as usize])
-                    .sum();
+                let sum = if let Some(table) = related {
+                    let weights = table.row(item)?;
+                    purchases
+                        .iter()
+                        .map(|&(i, days)| days * weights[i as usize])
+                        .sum()
+                } else {
+                    0.
+                };
+                candidate(item, sum)?;
+            }
+        } else if let Some(table) = related {
+            associations.resize(self.items.shape().0, 0.);
+            self.history.mul_dense_row(row, table, associations)?;
+            for (item, &sum) in associations.iter().enumerate() {
                 candidate(item, sum)?;
             }
         } else {
-            associations.resize(self.items.shape().0, 0.);
-            self.history
-                .mul_dense_row(row, &self.related, associations)?;
-            for (item, &sum) in associations.iter().enumerate() {
-                candidate(item, sum)?;
+            for item in 0..self.items.shape().0 {
+                candidate(item, 0.)?;
             }
         }
         Ok(())
@@ -595,13 +631,17 @@ mod tests {
         assert!(labels.row(1)?.is_empty());
         assert_eq!(labels.row(2)?, [(1, 1.), (3, 1.)]);
         assert_eq!(snapshot.history().row(2)?, [(0, 1.), (3, 2.)]);
+        assert!(snapshot.related.get().is_none());
         let all = dir.path().join("all.csv");
         let path = dir.path().join("short.csv");
         snapshot.candidates_csv(&all)?;
+        let table = snapshot.co_purchase_cosines()?;
+        assert_eq!(*table, snapshot.history().presence_cosines(64)?);
         let mask = CsrMatrix::from_triplets(3, 4, [(2, 3, 5.), (2, 1, 9.), (1, 2, -1.)])?;
         assert!(snapshot.shortlist_csv(&path, &mask.transpose()?).is_err());
         assert!(!path.exists());
         snapshot.shortlist_csv(&path, &mask)?;
+        assert!(std::ptr::eq(table, snapshot.co_purchase_cosines()?));
         let full = rows(&all)?;
         assert_eq!(rows(&path)?, [6, 9, 11].map(|i| full[i].clone()));
         assert!(snapshot.shortlist_csv(&path, &labels).is_err());

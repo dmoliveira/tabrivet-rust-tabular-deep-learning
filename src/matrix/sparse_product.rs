@@ -239,14 +239,11 @@ impl CsrMatrix {
     }
 }
 
-// The callback fills one row with unique, in-bounds, finite cells. It may
-// leave exact zeros (cancellations) and does not need to sort.
-fn build_rows(
+pub(super) fn output_limit(
     (rows, width): (usize, usize),
     k: Option<usize>,
     max_bytes: usize,
-    mut fill: impl FnMut(usize, &mut Vec<Cell>) -> Result<()>,
-) -> Result<CsrMatrix> {
+) -> Result<usize> {
     ensure!(
         rows.max(width) <= i32::MAX as usize,
         "invalid sparse dimensions"
@@ -254,11 +251,22 @@ fn build_rows(
     if let Some(k) = k {
         ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
     }
-    let limit = (rows + 1)
+    Ok((rows + 1)
         .checked_mul(size_of::<usize>())
         .and_then(|n| max_bytes.checked_sub(n))
         .context("row offsets exceed sparse output budget")?
-        / size_of::<Cell>();
+        / size_of::<Cell>())
+}
+
+// The callback fills one row with unique, in-bounds, finite cells. It may
+// leave exact zeros (cancellations) and does not need to sort.
+pub(super) fn build_rows(
+    (rows, width): (usize, usize),
+    k: Option<usize>,
+    max_bytes: usize,
+    mut fill: impl FnMut(usize, &mut Vec<Cell>) -> Result<()>,
+) -> Result<CsrMatrix> {
+    let limit = output_limit((rows, width), k, max_bytes)?;
     let mut offsets = Vec::new();
     offsets.try_reserve_exact(rows + 1)?;
     offsets.push(0);

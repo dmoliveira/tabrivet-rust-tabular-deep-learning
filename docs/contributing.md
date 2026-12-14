@@ -126,6 +126,10 @@ integer dot product and that each CSR row fits exactly when its pairs
 plus all previous pairs and offsets fit. Rust checks 625 signed inputs
 at the exact byte budget and one byte below. Separate randomized tests
 compare all three float32 retrieval paths with direct dot products.
+`proofs/Presence.lean` bounds the number of shared rows by both column
+supports. For every retained edge it proves a positive denominator and
+a squared cosine at most one before rounding. Rust checks 256 binary
+column pairs at five minimum support levels.
 
 These proofs cover a mathematical model. CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.
