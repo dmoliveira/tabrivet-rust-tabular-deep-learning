@@ -62,6 +62,11 @@ enum Action {
         #[arg(default_value = "data/dining")]
         directory: PathBuf,
     },
+    /// Rebuild the small Online Retail product catalog and purchase history.
+    Retail {
+        #[arg(default_value = "data/shopping")]
+        directory: PathBuf,
+    },
     /// Prepare the ordered AI4I rare-event splits without IDs or failure modes.
     Maintenance {
         #[arg(default_value = "data/industry")]
@@ -267,6 +272,7 @@ fn main() -> Result<()> {
         Action::Letters { directory } => datasets::letters(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Restaurants { directory } => datasets::restaurants(&directory),
+        Action::Retail { directory } => datasets::retail(&directory),
         Action::Maintenance { directory } => datasets::maintenance(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Compare(args) => compare::run(args),

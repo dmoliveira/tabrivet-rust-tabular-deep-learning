@@ -1,5 +1,5 @@
 //! Run every bundled task with a fresh output directory. No data download.
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use clap::Parser;
 use std::{fs, path::Path};
 use tabrivet::{Backend, Config, ErrorCosts, Predictor, fit};
@@ -9,6 +9,54 @@ struct Args {
     /// Score the test splits instead of validation. Use after model selection.
     #[arg(long)]
     test: bool,
+    /// Run only one dataset, e.g. `--only retail` or `--only iris`.
+    #[arg(long, value_parser = ["iris", "wine", "letters", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail"])]
+    only: Option<String>,
+}
+
+// Keep the compact event log in Git and stream the expanded candidate
+// tables into this run. See notebooks/src/retail.rs for a guided version.
+fn shopping(out: &Path, test: bool) -> Result<()> {
+    use tabrivet::{
+        baskets::{PurchaseLog, Split},
+        features::Tfidf,
+    };
+    let source = Path::new("examples/retail");
+    let mut names = Vec::new();
+    for record in csv::Reader::from_path(source.join("catalog.csv"))?.deserialize() {
+        let (id, text): (usize, String) = record?;
+        ensure!(id == names.len(), "product IDs must follow row order");
+        names.push(text);
+    }
+    let text = Tfidf::fit(&names, 1024)?.transform(&names)?;
+    let events = csv::Reader::from_path(source.join("events.csv"))?
+        .deserialize()
+        .collect::<csv::Result<Vec<_>>>()?;
+    let log = PurchaseLog::new(text.to_dense(1 << 20)?, events)?;
+    fs::create_dir(out)?;
+    fs::copy(source.join("ranking.yaml"), out.join("ranking.yaml"))?;
+    log.write_csv(&out.join("train.csv"), &[121..182, 182..243], Split::Train)?;
+    for (name, window) in [("validation", 243..304), ("test", 304..365)] {
+        if name == "test" && !test {
+            break;
+        }
+        let scores = log.write_csv(
+            &out.join(format!("{name}.csv")),
+            std::slice::from_ref(&window),
+            Split::Evaluate,
+        )?;
+        fs::write(
+            out.join(format!("{name}-baselines.json")),
+            serde_json::to_vec_pretty(&scores)?,
+        )?;
+        println!(
+            "  {name} NDCG@10 ↑ · popularity {:.4} · repeats {:.4} · content {:.4}",
+            1. - scores.popularity.score(),
+            1. - scores.repeats.score(),
+            1. - scores.content.score()
+        );
+    }
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -41,8 +89,22 @@ fn main() -> Result<()> {
         "cars/ranking.yaml",
         "restaurants/ranking.yaml",
         "shelf/recommend.yaml",
+        "retail/ranking.yaml",
     ] {
-        let path = Path::new("examples").join(recipe);
+        if args
+            .only
+            .as_ref()
+            .is_some_and(|name| !Path::new(recipe).starts_with(name))
+        {
+            continue;
+        }
+        let start = std::time::Instant::now();
+        let path = if recipe == "retail/ranking.yaml" {
+            shopping(&out.join("retail"), args.test)?;
+            out.join(recipe)
+        } else {
+            Path::new("examples").join(recipe)
+        };
         let dir = path.parent().unwrap();
         let input = dir.join(split);
         let run = out.join(Path::new(recipe).with_extension(""));
@@ -65,6 +127,10 @@ fn main() -> Result<()> {
             model.evaluate(&input, 256)?
         };
         println!("{recipe}: {}", serde_json::to_string(&metrics)?);
+        fs::write(
+            run.join("scores.json"),
+            serde_json::to_vec_pretty(&metrics)?,
+        )?;
         model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
         match recipe {
             "maintenance/classifier.yaml" => {
@@ -119,6 +185,9 @@ fn main() -> Result<()> {
             "restaurants/ranking.yaml" => {
                 model.recommend_csv(&input, &run.join("ranked.csv"), 256, "diner", "venue", 3)?;
             }
+            "retail/ranking.yaml" => {
+                model.recommend_csv(&input, &run.join("ranked.csv"), 128, "query", "item", 10)?;
+            }
             "shelf/recommend.yaml" => {
                 model.recommend_csv(
                     &dir.join("candidates.csv"),
@@ -131,6 +200,11 @@ fn main() -> Result<()> {
             }
             _ => {}
         }
+        println!(
+            "  {:.2} s · {} (process so far)",
+            start.elapsed().as_secs_f64(),
+            tabrivet::ProcessMemory::capture()
+        );
     }
     Ok(())
 }

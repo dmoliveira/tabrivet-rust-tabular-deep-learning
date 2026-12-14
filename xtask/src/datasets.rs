@@ -3,6 +3,9 @@ use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
 
+mod retail;
+pub use retail::retail;
+
 struct Source {
     name: &'static str,
     archive: &'static str,

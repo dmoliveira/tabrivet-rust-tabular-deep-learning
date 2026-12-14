@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The nine adapted UCI tables below are available under
+on `test.csv`. The ten adapted UCI datasets below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -107,6 +107,40 @@ cargo xtask restaurants examples
 
 This checks the ZIP digest and all three CSVs. Omit `examples` to rebuild
 under `data/dining/restaurants`. Set `RESTAURANTS_ARCHIVE` to use a local ZIP.
+
+## Recommend products from earlier purchases
+
+D. Chen, [Online Retail](https://doi.org/10.24432/C5BW33) (2015), UCI
+[archive](https://archive.ics.uci.edu/static/public/352/online+retail.zip),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Rust
+[extractor](../xtask/src/datasets/retail.rs) verifies the archive digest
+and streams the 541,909 invoice lines. Rebuild under `data/shopping/retail`
+with `cargo xtask retail`, or verify both bundled CSVs byte for byte:
+
+```sh
+cargo xtask retail examples
+```
+
+Set `RETAIL_ARCHIVE` to a local ZIP for offline verification. The ordinary
+`cargo playbook --only retail` recipe uses the two bundled CSVs directly.
+
+- Keep December 2010 through November 2011, a known customer, numeric
+  invoice, stock code starting with a digit, positive quantity and price.
+  Ignore canceled lines; this measures purchases, not net sales after returns.
+- Choose the 128 products with the most distinct buyers **before 1 April
+  2011** and a nonempty description by then. Break ties by stock code.
+  Keep the earliest nonempty description (source order within a day).
+  Assign zero-based item IDs in stock-code order in `catalog.csv`.
+- Collapse identical day/customer/item triples. Sort by day, original
+  customer ID, then item. Renumber customers in order of first appearance.
+  `events.csv` keeps **79,150** events for **3,977** shoppers. Day 0 is
+  1 December 2010. Omit times, invoice numbers, original IDs, location,
+  prices and quantities.
+- Predict purchases in four 61-day windows. Train on April–May and
+  June–July, select on August–September and test on October–November.
+  At each cutoff use only earlier events for features and membership.
+  A returning shopper can appear in several windows. Each query ranks all
+  128 products, including repeats. Only training discards constant labels.
 
 ## Detect rare events
 

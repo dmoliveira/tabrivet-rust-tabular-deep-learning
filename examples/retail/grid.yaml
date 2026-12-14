@@ -1,0 +1,3 @@
+# One fixed network, three independent fits on the same purchase windows.
+width: [16]
+seeds: [42, 7, 123]
