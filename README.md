@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-23%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-24%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -374,8 +374,10 @@ The [grid search](docs/tuning.md) writes `report.json` and a reusable
 declared seed of the winning trial.
 
 For regression, [compare Huber loss with squared error](docs/tuning.md#compare-regression-losses).
-Set `training.huber_delta` in units of the training target’s standard
-deviation. Validation **RMSE ↓** stays in the original units.
+`training.huber_delta` uses the training target’s standard deviation by
+default. If a few large values move that scale, [try the median and
+interquartile range](docs/tuning.md#compare-target-scales) with
+`schema.target_scaling: robust`. Validation **RMSE ↓** stays in the original units.
 
 In a [stress test on Abalone and Auto MPG](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/robust.html),
 squared error won on both original tables. After multiplying every twentieth

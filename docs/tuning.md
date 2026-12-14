@@ -119,6 +119,27 @@ On the original 280 training cars, MSE won with **4.6961 mpg** mean
 validation RMSE. With 14 artificially inflated labels, δ 0.5 won with
 **4.0921 mpg**. [Why did the cars improve?](robust.md#why-did-the-cars-improve)
 
+## Compare target scales
+
+Hold the Huber setting and seeds fixed. Change how the training labels
+define one unit of error:
+
+```sh
+cargo tabrivet tune examples/abalone/regression.yaml --grid examples/abalone/scaling.yaml --run runs/abalone-scales
+```
+
+```yaml
+{{#include ../examples/abalone/scaling.yaml}}
+```
+
+These **six fits** compare the [two target scales](config.md#choose-a-target-scale).
+The same δ can mean a different number of rings. On the original Abalone
+split the mean validation RMSE ↓ was **2.0193 rings** for `standard` and
+**2.0190** for `robust`. That gap is smaller than the variation between
+seeds. Check `leaderboard[].target_scaling` and the individual `runs`
+in `report.json`. The winner’s `selected.yaml` omits `target_scaling`
+when the default wins.
+
 ## Compare feature sets
 
 Does a model still work if horsepower is unavailable? Save this grid

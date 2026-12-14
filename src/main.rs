@@ -381,6 +381,22 @@ fn chart_output(path: &Path) -> Result<PathBuf> {
     Ok(parent.join(name))
 }
 
+fn print_measured(report: impl serde::Serialize, start: std::time::Instant) -> Result<()> {
+    #[derive(serde::Serialize)]
+    struct Summary<T> {
+        #[serde(flatten)]
+        report: T,
+        elapsed_seconds: f64,
+        #[serde(flatten)]
+        memory: tabrivet::ProcessMemory,
+    }
+    print_json(&Summary {
+        report,
+        elapsed_seconds: start.elapsed().as_secs_f64(),
+        memory: tabrivet::ProcessMemory::capture(),
+    })
+}
+
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Init(options) => options.write()?,
@@ -388,12 +404,13 @@ fn main() -> Result<()> {
         Command::Doctor { device } => device::doctor(device)?,
         Command::Check { config, from } => {
             let config = Config::load(&config)?;
+            let start = std::time::Instant::now();
             let inspection = if let Some(path) = from {
                 data::inspect_from(&config, &artifact::inspect(&path)?.header.profile)?
             } else {
                 data::inspect(&config)?
             };
-            serde_json::to_value(inspection)?
+            return print_measured(inspection, start);
         }
         Command::Describe {
             config,
@@ -427,19 +444,7 @@ fn main() -> Result<()> {
             if let Some(path) = category_shift {
                 report.save_category_shift(&path)?;
             }
-            #[derive(serde::Serialize)]
-            struct Summary {
-                #[serde(flatten)]
-                report: data::Description,
-                elapsed_seconds: f64,
-                #[serde(flatten)]
-                memory: tabrivet::ProcessMemory,
-            }
-            return print_json(&Summary {
-                report,
-                elapsed_seconds: start.elapsed().as_secs_f64(),
-                memory: tabrivet::ProcessMemory::capture(),
-            });
+            return print_measured(report, start);
         }
         #[cfg(feature = "train")]
         Command::Train {

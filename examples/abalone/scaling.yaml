@@ -1,0 +1,4 @@
+# Hold the Huber threshold and seeds fixed. Only the target transform varies.
+target_scaling: [standard, robust]
+huber_delta: [0.25]
+seeds: [42, 7, 123]

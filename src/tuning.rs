@@ -1,7 +1,7 @@
 //! Compare a small Cartesian grid on a fixed training/validation split.
 //! Each trial gets the same seeds and each fit owns its normal run directory.
 use crate::{
-    Config, Schema, Task,
+    Config, Schema, TargetScaling, Task,
     config::{self, Model, Training},
     data::Inputs,
     storage, train,
@@ -31,7 +31,9 @@ pub struct Grid {
     pub label_smoothing: Option<Vec<f64>>,
     /// Each entry is a full weight vector, in class ID order.
     pub class_weights: Option<Vec<Vec<f32>>>,
-    /// Regression thresholds in target standard deviations. Include `None`
+    /// Point regression target transforms, fitted on training data only.
+    pub target_scaling: Option<Vec<TargetScaling>>,
+    /// Regression thresholds in fitted target-scale units. Include `None`
     /// (YAML `null`) to compare with mean squared error on the same seeds.
     pub huber_delta: Option<Vec<Option<f64>>>,
     /// Each entry omits a group of named base inputs. Use `[]` as one
@@ -58,6 +60,9 @@ pub struct Trial {
     pub model: Model,
     /// Omitted numeric and categorical columns, in lexical order.
     pub drop_features: Vec<String>,
+    /// How the training labels were centered and scaled for point regression.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_scaling: Option<TargetScaling>,
     /// Resolved settings using the first declared seed.
     pub training: Training,
     pub runs: Vec<SeedResult>,
@@ -94,6 +99,7 @@ fn distinct<T: PartialEq>(name: &str, axis: &[T]) -> Result<()> {
 struct Settings {
     model: Model,
     training: Training,
+    target_scaling: TargetScaling,
     drop_features: Vec<String>,
 }
 
@@ -151,6 +157,10 @@ impl Grid {
             self.huber_delta.is_none() || config.schema.task == Task::Regression,
             "huber_delta requires regression"
         );
+        ensure!(
+            self.target_scaling.is_none() || config.schema.task == Task::Regression,
+            "target_scaling requires regression"
+        );
         // Reject oversized vectors before copying them across other axes.
         if let Some(axis) = &self.class_weights {
             ensure!(
@@ -163,6 +173,7 @@ impl Grid {
         let mut trials = vec![Settings {
             model: config.model,
             training: config.training.clone(),
+            target_scaling: config.schema.target_scaling,
             drop_features: Vec::new(),
         }];
         expand(&mut trials, n, "width", self.width.as_deref(), |v, x| {
@@ -216,6 +227,13 @@ impl Grid {
         expand(
             &mut trials,
             n,
+            "target_scaling",
+            self.target_scaling.as_deref(),
+            |v, x| v.target_scaling = x,
+        )?;
+        expand(
+            &mut trials,
+            n,
             "huber_delta",
             self.huber_delta.as_deref(),
             |v, x| v.training.huber_delta = x,
@@ -236,9 +254,9 @@ impl Grid {
             "provide at least two settings or seeds"
         );
         for trial in &trials {
-            trial
-                .training
-                .validate(&subset(&config.schema, &trial.drop_features)?, trial.model)?;
+            let mut schema = subset(&config.schema, &trial.drop_features)?;
+            schema.target_scaling = trial.target_scaling;
+            trial.training.validate(&schema, trial.model)?;
         }
         Ok(trials)
     }
@@ -270,11 +288,13 @@ impl Grid {
             let Settings {
                 model,
                 mut training,
+                target_scaling,
                 drop_features,
             } = trial;
             let number = i + 1;
             config.model = model;
             config.schema = subset(&base.schema, &drop_features)?;
+            config.schema.target_scaling = target_scaling;
             config.training.clone_from(&training);
             let mut runs = Vec::with_capacity(seeds.len());
             for &seed in seeds {
@@ -320,6 +340,7 @@ impl Grid {
                 number,
                 model,
                 drop_features,
+                target_scaling: (config.schema.task == Task::Regression).then_some(target_scaling),
                 training,
                 runs,
                 mean_score,
@@ -330,6 +351,9 @@ impl Grid {
         let winner = &leaderboard[0];
         config.model = winner.model;
         config.schema = subset(&base.schema, &winner.drop_features)?;
+        if let Some(scaling) = winner.target_scaling {
+            config.schema.target_scaling = scaling;
+        }
         config.training.clone_from(&winner.training);
         let report = TuningReport {
             inputs: inputs.context("empty tuning grid")?,

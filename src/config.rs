@@ -37,6 +37,17 @@ impl Task {
     }
 }
 
+/// Affine transform fitted to training labels for point regression.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum TargetScaling {
+    /// Center at the mean and divide by the population standard deviation.
+    #[default]
+    Standard,
+    /// Center at the median and divide by the normal-consistent interquartile range.
+    Robust,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Schema {
@@ -58,6 +69,9 @@ pub struct Schema {
     /// Probability in (0,1), required only for quantile regression.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quantile: Option<f64>,
+    /// Regression only. The fitted transform is frozen in the saved model.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub target_scaling: TargetScaling,
 }
 
 impl Schema {
@@ -73,6 +87,7 @@ impl Schema {
             min_frequency: None,
             group: None,
             quantile: None,
+            target_scaling: TargetScaling::Standard,
         }
     }
 
@@ -82,6 +97,10 @@ impl Schema {
     }
 
     pub fn validate(&self) -> Result<()> {
+        ensure!(
+            self.target_scaling == TargetScaling::Standard || self.task == Task::Regression,
+            "robust target_scaling requires regression"
+        );
         match self.task {
             Task::Multiclass => ensure!(
                 matches!(self.classes, Some(3..=256)),
@@ -226,7 +245,8 @@ pub struct Training {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_weights: Option<Vec<f32>>,
     /// Regression only: switch from squared error to Huber loss. The threshold
-    /// is in training target standard deviations. Validation still uses RMSE.
+    /// is in fitted target-scale units (standard deviations by default).
+    /// Validation still uses RMSE in the original units.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub huber_delta: Option<f64>,
     /// Optional global gradient L2 norm cap, applied before AdamW.
@@ -557,6 +577,35 @@ features = ["x"]
         cfg.training.class_weights = None;
         cfg.training.label_smoothing = 0.1;
         assert!(cfg.validate().is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn robust_scaling_is_opt_in_and_only_for_point_regression() -> Result<()> {
+        let mut cfg: Config = toml::from_str(SAMPLE)?;
+        assert_eq!(cfg.schema.target_scaling, TargetScaling::Standard);
+        assert!(!serde_json::to_string(&cfg)?.contains("target_scaling"));
+        cfg.schema.target_scaling = TargetScaling::Robust;
+        for task in [
+            Task::Binary,
+            Task::Multiclass,
+            Task::Poisson,
+            Task::Ranking,
+            Task::Quantile,
+        ] {
+            cfg.schema.task = task;
+            assert!(
+                cfg.validate()
+                    .unwrap_err()
+                    .to_string()
+                    .contains("target_scaling")
+            );
+        }
+        cfg.schema.task = Task::Regression;
+        cfg.validate()?;
+        let text = toml::to_string(&cfg)?;
+        assert!(text.contains("target_scaling = \"robust\""));
+        assert_eq!(toml::from_str::<Config>(&text)?.schema, cfg.schema);
         Ok(())
     }
 

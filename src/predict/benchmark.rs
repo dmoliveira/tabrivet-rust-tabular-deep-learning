@@ -1,5 +1,5 @@
-use super::{Predictor, order};
-use crate::data;
+use super::Predictor;
+use crate::{data, order};
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use std::{hint::black_box, path::Path, time::Instant};

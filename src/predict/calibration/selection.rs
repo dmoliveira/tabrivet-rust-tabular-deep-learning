@@ -1,5 +1,5 @@
 //! Nonnegative finite float64 scores have the same order as their unsigned bits.
-use crate::predict::order;
+use crate::order;
 use anyhow::{Result, ensure};
 
 /// Zero-based index of ceil((n + 1) * coverage / 100). A rank of n + 1

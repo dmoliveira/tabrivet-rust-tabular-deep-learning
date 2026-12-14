@@ -111,6 +111,12 @@ monotone and agrees with the residual at both joins. The native regression
 test checks loss and gradient against 972 fixed-point cases, including
 both tails and a denominator larger than the local shard.
 
+`proofs/Quartiles.lean` proves that the two interpolation indices of
+each training quartile stay in bounds for every nonempty sample, and
+that the lower index and remainder recover the requested position.
+Rust compares 783 cases through `u64::MAX`. Separate tests compare
+in-memory and spilled selection with a full sort of the labels.
+
 `proofs/Shortlist.lean` proves that counting the labels ahead of a class
 gives an in-bounds rank, that better scores come first and that distinct
 IDs break ties. Multiplying scores by a positive rational preserves the

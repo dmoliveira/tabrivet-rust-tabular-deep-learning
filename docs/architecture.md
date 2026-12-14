@@ -41,7 +41,7 @@ CLI or Rust caller
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
 | `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
-| `predict/benchmark.rs`, `predict/order.rs` | Count common call durations and find exact percentiles. Outlying timings and calibration scores share the same bounded-memory selector |
+| `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
 | `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |
@@ -100,14 +100,25 @@ representation. Its input weights act as learned vectors. The
 network uses a linear projection and SiLU, followed by zero or more residual
 blocks and one output layer. Each block adds a learned linear transformation
 with SiLU activation to its input. Regression minimizes mean squared error
-or [Huber loss](config.md#limit-the-influence-of-large-errors) on standardized
-labels. For residual `e = prediction − target`, Huber uses `e² / 2` when
+or [Huber loss](config.md#limit-the-influence-of-large-errors) on
+[scaled labels](config.md#choose-a-target-scale).
+For residual `e = prediction − target`, Huber uses `e² / 2` when
 `|e| ≤ δ` and `δ × (|e| − δ / 2)` otherwise. Its derivative is `e` clipped
 to `[−δ, δ]`. Each shard divides by the full batch size.
 Binary classification uses a stable loss on logits.
 Multiclass training uses cross-entropy, quantiles use pinball loss and
 ranking uses pairwise logistic loss. A local seeded generator initializes
 weights on CPU before transferring tensors to the chosen backend.
+
+For robust scaling, the quartile at probability `p` interpolates linearly
+at zero-based position `(n − 1) × p` (type 7). TabRivet computes the two
+ranks and the fractional weight with integers, then interpolates float32
+labels in float64. Both signs of zero have the same key. The scan counts
+upper 16-bit prefixes of order-preserving keys and buffers up to 1,048,576
+keys (4 MiB). Above that limit it writes all keys to a temporary file
+(4 bytes per label). One sequential read counts the low bits for up to
+six relevant prefixes. `check` reports temporary file size separately as
+`target_quartiles.spill_bytes`. The file closes before validation.
 
 For [Poisson regression](recipes.md#predict-a-count), the output is a log
 rate. The output bias starts at the logarithm of the training mean, floored

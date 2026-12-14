@@ -2,6 +2,7 @@
 mod categories;
 mod csv;
 mod describe;
+mod quartiles;
 #[cfg(test)]
 mod tests;
 
@@ -10,7 +11,7 @@ mod epoch;
 #[cfg(any(feature = "train", test))]
 pub(crate) use epoch::Epoch;
 
-use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, Task, Training};
+use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, TargetScaling, Task, Training};
 use anyhow::{Context, Result, ensure};
 pub use categories::Vocabulary;
 pub use csv::infer_features;
@@ -19,6 +20,7 @@ pub use describe::{
     CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
     Correlation, Description, NumericSummary, TargetSummary, describe, describe_csv,
 };
+pub use quartiles::TargetQuartiles;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -58,7 +60,10 @@ impl Moments {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scale {
+    /// Center: mean by default, median for robust regression targets.
     pub mean: f64,
+    /// Divisor: population SD by default, rescaled IQR for robust regression.
+    /// A constant scale uses 1.
     pub std: f64,
 }
 
@@ -161,6 +166,9 @@ pub struct Inputs {
 pub struct Inspection {
     pub profile: Profile,
     pub inputs: Inputs,
+    /// Only present when estimating a new robust regression transform.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_quartiles: Option<TargetQuartiles>,
 }
 
 /// Check every row, keeping memory independent of the number of records.
@@ -193,6 +201,9 @@ pub(crate) fn inspect_with(
     let mut stats = vec![Moments::default(); schema.features.len()];
     let mut counts = categories::Counts::new(schema.categorical.len());
     let mut target = Moments::default();
+    let mut labels: Option<quartiles::Labels> = (frozen.is_none()
+        && schema.target_scaling == TargetScaling::Robust)
+        .then(quartiles::Labels::new);
     let mut seen = vec![false; schema.classes.unwrap_or(2)];
     let mut rows = Rows::scan(&config.data.train, schema).context("training header")?;
     let mut validation_rows =
@@ -250,7 +261,11 @@ pub(crate) fn inspect_with(
             if schema.task.is_classification() {
                 seen[row.label as usize] = true;
             }
-            target.add(row.label);
+            if let Some(labels) = &mut labels {
+                labels.push(row.label)?;
+            } else {
+                target.add(row.label);
+            }
         }
         if rows.count.is_multiple_of(65536) {
             progress("training", rows.count)?;
@@ -266,6 +281,9 @@ pub(crate) fn inspect_with(
         "every declared class must occur in training"
     );
     let train = rows.dataset()?;
+    let target_quartiles = labels
+        .map(|labels| labels.finish(train.rows, |n| progress("target quartiles", n)))
+        .transpose()?;
     let profile = if let Some(profile) = frozen {
         profile.clone()
     } else {
@@ -274,7 +292,9 @@ pub(crate) fn inspect_with(
             .zip(&schema.features)
             .map(|(s, n)| s.finish(n))
             .collect::<Result<Vec<_>>>()?;
-        let target = if matches!(
+        let target = if let Some(quartiles) = target_quartiles {
+            quartiles.scale()
+        } else if matches!(
             schema.task,
             Task::Regression | Task::Quantile | Task::Poisson
         ) {
@@ -310,6 +330,7 @@ pub(crate) fn inspect_with(
     Ok(Inspection {
         profile,
         inputs: Inputs { train, validation },
+        target_quartiles,
     })
 }
 

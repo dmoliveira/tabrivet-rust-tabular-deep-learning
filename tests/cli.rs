@@ -735,6 +735,10 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
         ("width: [8, 8]", "duplicate width"),
         ("seeds: []", "seeds cannot be empty"),
         ("huber_delta: [null, null]", "duplicate huber_delta"),
+        (
+            "target_scaling: [robust, robust]",
+            "duplicate target_scaling",
+        ),
         ("huber_delta: [null, 0]", "huber_delta requires regression"),
         ("width: [8, 0]", "model width"),
         ("seeds: [1, 2]\ntest: missing.csv", "invalid YAML"),
@@ -863,6 +867,92 @@ fn huber_resumes_exactly_and_competes_with_squared_error_on_rmse() -> Result<()>
         same_tensors(
             &p.join("part").join(name),
             &p.join("search/trial-002/seed-42").join(name),
+        )?;
+    }
+    Ok(())
+}
+
+#[test]
+fn regression_grid_freezes_the_selected_scale_and_rejects_a_changed_resume_mode() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let mut base = tabrivet::Config::load(&p.join("tables/reg.toml"))?;
+    base.schema.target_scaling = tabrivet::TargetScaling::Robust;
+    base.training.huber_delta = Some(0.25);
+    base.write_new(&p.join("robust.yaml"))?;
+    let checked = run(p, &["check", "robust.yaml"])?;
+    check_peak_ram(&checked);
+    assert!(checked["elapsed_seconds"].as_f64().unwrap() > 0.);
+    assert_eq!(checked["target_quartiles"]["median"], 56.5);
+    assert_eq!(checked["profile"]["target"]["mean"], 56.5);
+    fs::write(
+        p.join("grid.yaml"),
+        "target_scaling: [standard, robust]\nseeds: [42, 7]\n",
+    )?;
+    let report = run(
+        p,
+        &[
+            "tune",
+            "robust.yaml",
+            "--grid",
+            "grid.yaml",
+            "--run",
+            "grid",
+        ],
+    )?;
+    let board = report["leaderboard"].as_array().unwrap();
+    assert_eq!(board.len(), 2);
+    for trial in board {
+        let robust = trial["number"] == 2;
+        assert_eq!(
+            trial["target_scaling"],
+            if robust { "robust" } else { "standard" }
+        );
+        for fit in trial["runs"].as_array().unwrap() {
+            let model = Predictor::load(&p.join(fit["model"].as_str().unwrap()), Backend::Cpu)?;
+            assert_eq!(
+                model.profile().schema.target_scaling == tabrivet::TargetScaling::Robust,
+                robust
+            );
+            assert_eq!(
+                model.evaluate(&base.data.validation, 8)?.score(),
+                fit["score"]
+            );
+        }
+    }
+    let selected = tabrivet::Config::load(&p.join("grid/selected.yaml"))?;
+    assert_eq!(
+        serde_json::to_value(selected.schema.target_scaling)?,
+        board[0]["target_scaling"]
+    );
+    assert_eq!(selected.training.seed, 42);
+    let model = "grid/trial-002/seed-42/best.safetensors";
+    reject(
+        p,
+        &["check", "tables/reg.toml", "--from", model],
+        "warm-start schema",
+    )?;
+    run(
+        p,
+        &["train", "robust.yaml", "--run", "split", "--max-steps", "7"],
+    )?;
+    let recipe = p.join("split/config.toml");
+    let text = fs::read_to_string(&recipe)?;
+    fs::write(
+        &recipe,
+        text.replace(
+            "target_scaling = \"robust\"",
+            "target_scaling = \"standard\"",
+        ),
+    )?;
+    reject(p, &["resume", "split"], "config differs")?;
+    fs::write(recipe, text)?;
+    run(p, &["resume", "split"])?;
+    for file in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(
+            &p.join("split").join(file),
+            &p.join("grid/trial-002/seed-42").join(file),
         )?;
     }
     Ok(())

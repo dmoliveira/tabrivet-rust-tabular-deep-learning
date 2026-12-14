@@ -72,6 +72,7 @@ pub mod matrix;
 mod memory;
 pub mod metrics;
 mod model;
+mod order;
 mod predict;
 pub mod ranking;
 mod storage;
@@ -80,7 +81,7 @@ mod svg;
 pub mod train;
 #[cfg(feature = "train")]
 pub mod tuning;
-pub use config::{Config, Schema, Task};
+pub use config::{Config, Schema, TargetScaling, Task};
 pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;

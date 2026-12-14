@@ -6,7 +6,7 @@ use std::{
     io::{self, BufRead, Write},
     path::PathBuf,
 };
-use tabrivet::{Config, Schema, Task, data};
+use tabrivet::{Config, Schema, TargetScaling, Task, data};
 
 #[derive(Args)]
 pub struct Init {
@@ -48,6 +48,9 @@ pub struct Init {
     /// Probability for a quantile model.
     #[arg(long)]
     quantile: Option<f64>,
+    /// Regression label scaling, estimated on training rows only.
+    #[arg(long, value_enum, default_value = "standard")]
+    target_scaling: TargetScaling,
 }
 
 fn columns(value: &str) -> Vec<String> {
@@ -126,6 +129,7 @@ impl Init {
             classes,
             group,
             quantile,
+            target_scaling: self.target_scaling,
             categorical,
             min_frequency: self.min_frequency,
             ..Schema::new(task, target, features)

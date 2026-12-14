@@ -1,6 +1,5 @@
-//! Exact order statistics shared by calibration scores and latency samples.
-//! In memory, partition at the requested rank. Larger inputs use four radix
-//! scans of one temporary file, independent of key range or input order.
+//! Bounded storage for exact order statistics. Calibration scores and latency
+//! samples use 64-bit keys; regression quartiles use compact 32-bit keys.
 use anyhow::{Context, Result, ensure};
 use std::{
     fs::File,
@@ -21,23 +20,39 @@ pub(super) fn bucket(counts: &[u64], k: &mut u64) -> Option<usize> {
     })
 }
 
+pub(super) trait Key: Copy {
+    fn write_le(self, dst: &mut BufWriter<File>) -> std::io::Result<()>;
+}
+
+impl Key for u64 {
+    fn write_le(self, dst: &mut BufWriter<File>) -> std::io::Result<()> {
+        dst.write_all(&self.to_le_bytes())
+    }
+}
+
+impl Key for u32 {
+    fn write_le(self, dst: &mut BufWriter<File>) -> std::io::Result<()> {
+        dst.write_all(&self.to_le_bytes())
+    }
+}
+
 #[derive(Default)]
-pub(super) struct Buffer<const LIMIT: usize = IN_MEMORY> {
-    values: Vec<u64>,
+pub(super) struct Buffer<const LIMIT: usize = IN_MEMORY, K = u64> {
+    values: Vec<K>,
     spill: Option<BufWriter<File>>,
 }
 
-impl<const LIMIT: usize> Buffer<LIMIT> {
-    pub(super) fn push(&mut self, key: u64) -> Result<()> {
+impl<const LIMIT: usize, K: Key> Buffer<LIMIT, K> {
+    pub(super) fn push(&mut self, key: K) -> Result<()> {
         if self.values.len() == LIMIT && self.spill.is_none() {
             let mut writer = BufWriter::with_capacity(128 << 10, tempfile::tempfile()?);
             for value in std::mem::take(&mut self.values) {
-                writer.write_all(&value.to_le_bytes())?;
+                value.write_le(&mut writer)?;
             }
             self.spill = Some(writer);
         }
         if let Some(writer) = &mut self.spill {
-            writer.write_all(&key.to_le_bytes())?;
+            key.write_le(writer)?;
         } else {
             self.values.push(key);
         }
@@ -46,30 +61,35 @@ impl<const LIMIT: usize> Buffer<LIMIT> {
 
     // Close the write side before selecting any rank. This also reports
     // buffered I/O errors when all requested percentiles fall in the histogram.
-    pub(super) fn finish(self) -> Result<Keys> {
+    pub(super) fn finish(self) -> Result<Keys<K>> {
         let Some(writer) = self.spill else {
             return Ok(Keys::Memory(self.values));
         };
         let file = writer.into_inner().map_err(|e| e.into_error())?;
         let bytes = file.metadata()?.len();
-        ensure!(bytes.is_multiple_of(8), "incomplete order-statistic spill");
+        ensure!(
+            bytes.is_multiple_of(size_of::<K>() as u64),
+            "incomplete order-statistic spill"
+        );
         Ok(Keys::Disk { file, bytes })
     }
 }
 
-pub(super) enum Keys {
-    Memory(Vec<u64>),
+pub(super) enum Keys<K = u64> {
+    Memory(Vec<K>),
     Disk { file: File, bytes: u64 },
 }
 
-impl Keys {
+impl<K> Keys<K> {
     pub(super) fn spill_bytes(&self) -> u64 {
         match self {
             Self::Memory(_) => 0,
             Self::Disk { bytes, .. } => *bytes,
         }
     }
+}
 
+impl Keys<u64> {
     /// Zero-based rank. Selecting one rank leaves every key available for
     /// later queries, including ties and queries in a different order.
     pub(super) fn select(&mut self, mut k: u64) -> Result<u64> {

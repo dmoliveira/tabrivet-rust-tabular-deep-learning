@@ -39,6 +39,45 @@ fn training_statistics_ignore_validation_and_keep_missing_indicators() -> Result
 }
 
 #[test]
+fn robust_target_uses_only_training_quartiles_and_is_frozen_on_warm_start() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,y\n1,-10\n2,9\n3,1\n4,10000\n5,0\n");
+    let standard = inspect(&c)?;
+    assert!(standard.target_quartiles.is_none());
+    c.schema.target_scaling = TargetScaling::Robust;
+    let fit = inspect(&c)?;
+    assert_eq!(fit.inputs, standard.inputs);
+    assert_eq!(fit.profile.columns, standard.profile.columns);
+    assert_eq!(
+        fit.target_quartiles,
+        Some(TargetQuartiles {
+            q1: 0.,
+            median: 1.,
+            q3: 9.,
+            spill_bytes: 0
+        })
+    );
+    assert_eq!(fit.profile.target.mean, 1.);
+    assert_eq!(fit.profile.target.std, 9. / 1.3489795003921634);
+    fs::write(&c.data.validation, "x,y\n0,-100000\n")?;
+    assert_eq!(inspect(&c)?.profile, fit.profile);
+    fs::write(&c.data.train, "x,y\n1,60\n2,60\n3,60\n4,60\n5,99999\n")?;
+    assert_eq!(inspect(&c)?.profile.target, Scale { mean: 60., std: 1. });
+    let frozen = inspect_from(&c, &fit.profile)?;
+    assert_eq!(frozen.profile, fit.profile);
+    assert!(frozen.target_quartiles.is_none());
+    assert!(inspect_from(&c, &standard.profile).is_err());
+    fs::write(&c.data.train, "x,y\n1,0\n2,0\n3,1e-20\n4,1e-20\n5,3e38\n")?;
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("target overflow")
+    );
+    Ok(())
+}
+
+#[test]
 fn describe_distinguishes_missing_constant_and_shifted_columns() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let mut c = example(

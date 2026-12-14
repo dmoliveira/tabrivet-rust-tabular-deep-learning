@@ -173,7 +173,8 @@ or `huber_delta = 0.5` under `[training]` in TOML. In Rust, set
 `config.training.huber_delta = Some(0.5)`. Omit it for mean squared error.
 
 **Huber loss** grows quadratically for small misses and linearly beyond
-the threshold. The threshold is in **training target standard deviations**.
+the threshold. The threshold is in **fitted target units**, one training
+target standard deviation by default.
 If that scale is 6 mpg, `0.5` means 3 mpg. A miss of 30 mpg then has the
 same slope as a miss of 3 mpg in the same direction. Large labels still
 affect the fitted mean and scale. Inspect them before choosing a threshold.
@@ -185,6 +186,40 @@ combined parameter gradients for the whole batch.
 
 [Move the error slider](robust.md#how-much-can-one-mistake-matter) to see
 how the slopes differ and how to convert δ into the units of your labels.
+
+## Choose a target scale
+
+For `task: regression`, TabRivet trains on `(label − center) / divisor`.
+It learns both numbers from training rows and converts predictions back to
+your units. Input scaling is independent of this choice.
+
+| `schema.target_scaling` | Center | Divisor |
+| --- | --- | --- |
+| `standard` (default) | Mean | Population standard deviation |
+| `robust` | Median | Middle 50% span `(Q3 − Q1) / 1.3489795` |
+
+The constant makes the two divisors comparable for normally distributed
+labels. A zero spread uses **1**, even when the middle half is flat but
+the tails vary. Check that fallback before choosing a Huber threshold.
+Neither mode removes or clips labels.
+
+Try this from the repository root:
+
+```sh
+cargo tabrivet init examples/abalone/shells.yaml --target rings --infer --target-scaling robust
+cargo tabrivet check examples/abalone/shells.yaml
+```
+
+Look for `target_quartiles`: Q1 **8**, median **10**, Q3 **11**. The
+divisor is **2.224 rings**. At δ 0.25 the slope levels off at a miss of
+**0.556 rings**. In Rust set `config.schema.target_scaling =
+tabrivet::TargetScaling::Robust`. In an existing recipe add
+`target_scaling: robust` under `schema`. This works with MSE or Huber.
+
+In a saved model, `profile.target.mean` stores the center and
+`profile.target.std` stores the divisor for either mode. `check --from`,
+`train --from` and `resume` reuse the original transform. Start a fresh
+run to [compare modes](tuning.md#compare-target-scales).
 
 ## Regularization and optimization
 

@@ -88,6 +88,12 @@ RMSE and MAE use the original units. [Lower is better for both](metrics.md#numbe
 The reported training interval excludes
 input preflight. Use a process timer for end-to-end runtime.
 
+To measure the scan separately, run `cargo tabrivet check` with the recipe
+path. It reports `elapsed_seconds` for inspection and the process peak RAM.
+For a new [robust target scale](config.md#choose-a-target-scale), it also
+reports training quartiles and temporary disk bytes. A frozen `--from`
+profile skips quartile fitting.
+
 **Peak RAM ↓** appears in the progress lines and the final JSON:
 `peak_rss_bytes` is the highest resident memory the process has used,
 and `peak_rss_mib` is the same value in MiB. That includes the input
