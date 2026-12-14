@@ -8,12 +8,14 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     // Imagine a decimal-place error in one out of twenty training labels. Can we reduce the damage? Compare squared error and Huber loss on **the same validation rows**.
 
     // ## 🧪 1 · Choose the table
-    // Start with `"abalone"` (rings). Try `"mpg"` (miles per gallon) in a fresh output folder. We use the training and validation CSVs only.
+    // Start with `"abalone"` (rings) and `TargetScaling::Standard`. To repeat the experiment, start a fresh output folder and change just one setting: `"mpg"` for cars or `TargetScaling::Robust` for the median and interquartile range. We use only training and validation.
 
-    use tabrivet::{Config, Grid, Metrics, data, tune};
+    use tabrivet::{Config, Grid, Metrics, TargetScaling, data, tune};
     let dataset = "abalone";
+    let scaling = TargetScaling::Standard;
     assert!(matches!(dataset, "abalone" | "mpg"));
-    let base = Config::load(format!("../examples/{dataset}/regression.yaml").as_ref())?;
+    let mut base = Config::load(format!("../examples/{dataset}/regression.yaml").as_ref())?;
+    base.schema.target_scaling = scaling;
     let grid = Grid::load("../examples/mpg/losses.yaml".as_ref())?;
     lab::settings!(base);
     let original = data::inspect(&base)?;
@@ -55,29 +57,42 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     println!("Changed {} training labels", edited.inputs.train.rows / 20);
 
     // ## 📏 3 · Translate δ into real units
-    // Huber loss stops increasing its slope when a miss reaches **δ × training standard deviation**. Change the labels and the same δ can mean a very different number of rings. This chart shows a threshold, not a score.
+    // The Huber slope stops growing at **δ × fitted divisor**. Standard scaling uses the training standard deviation. Robust scaling uses the span from Q1 to Q3 divided by 1.349. Compare the thresholds before fitting a single model. A longer bar means a larger miss is needed to reach the limit.
 
     let unit = base.schema.target.clone();
-    let scales = [original.profile.target, edited.profile.target];
+    let threshold = 0.25;
     let mut limits = Vec::new();
-    for (name, scale) in ["Original", "Altered"].into_iter().zip(scales) {
-        println!(
-            "{name}: mean {:.2} · std {:.2} {unit}",
-            scale.mean, scale.std
-        );
-        limits.push((name, 0.25 * scale.std));
+    for mode in [TargetScaling::Standard, TargetScaling::Robust] {
+        for (name, config) in [("clean", &base), ("edited", &altered)] {
+            let mut check = config.clone();
+            check.schema.target_scaling = mode;
+            let scan = data::inspect(&check)?;
+            let s = scan.profile.target;
+            let label = format!("{mode:?} {name}");
+            println!(
+                "{label}: center {:.2} · divisor {:.2} {unit}",
+                s.mean, s.std
+            );
+            if let Some(q) = scan.target_quartiles {
+                println!("  Q1 {:.2} · median {:.2} · Q3 {:.2}", q.q1, q.median, q.q3);
+            }
+            limits.push((label, threshold * s.std));
+        }
     }
     lab::bars(
         &run.join("limits.svg"),
-        &format!("Huber δ 0.25 · threshold in {unit}"),
+        &format!("Huber δ {threshold} · threshold in {unit}"),
         &limits,
         2,
     )?;
 
     // ## 🧠 4 · Fit two grids
-    // **24 fits** = 2 tables × 4 losses × 3 paired seeds. YAML `null` means mean squared error (MSE). Each model keeps its lowest **validation RMSE ↓**. The winning loss has the lowest mean RMSE across seeds.
+    // **24 fits** = 2 tables × 4 losses × 3 paired seeds, using the scale chosen in step 1. The YAML grid controls training; `threshold` in step 3 changes only the chart. YAML `null` means mean squared error (MSE). Keep each model’s lowest **validation RMSE ↓**, then compare means across seeds.
 
-    println!("Thresholds {:?} · seeds {:?}", grid.huber_delta, grid.seeds);
+    println!(
+        "{scaling:?} · thresholds {:?} · seeds {:?}",
+        grid.huber_delta, grid.seeds
+    );
     let clean = lab::timed("Original · 12 fits", || {
         tune(&base, &grid, run.join("original"))
     })?;
@@ -153,6 +168,6 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         4,
     )?;
 
-    // **What changed?** MSE won on both original tables. With the artificial errors, δ 0.25 won on Abalone and δ 0.5 on Auto MPG. A negative paired difference favors Huber. The best altered car model even beat the best original one. [Why might the date split matter?](../docs/robust.md#why-did-the-cars-improve)
+    // **What changed?** A negative paired difference favors Huber. MSE won on both original tables. With altered labels, δ 0.25 won on Abalone for both scales. On Auto MPG, the winner moved from δ 0.5 to δ 1. [Compare the two scales](../docs/scaling.md) and check [why the date split matters](../docs/robust.md#why-did-the-cars-improve).
     Ok(())
 }

@@ -18,6 +18,7 @@
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)
 - [Handle large regression errors](robust.md)
+- [Choose a target scale](scaling.md)
 - [Predict in Rust or CLI](predict.md)
 - [Read a classifier report](classification.md)
 - [Calibrate class probabilities](confidence.md)

@@ -148,6 +148,8 @@ In questa prova artificiale, moltiplica per dieci il numero di anelli di un esem
 Confronta l’RMSE medio di validazione su tre seed per gli stessi 453 gusci non alterati: l’addestramento con MSE dà 4,32 anelli, quello con Huber δ=0,25 ne dà 2,09; più basso è l’RMSE ↓, meglio è.
 Con le etichette originali ha vinto MSE.
 
+Con le stesse etichette alterate e Huber δ=0,25, la [scalatura robusta](scaling.md) ha ridotto l’RMSE medio di validazione da 2,086 a 2,017 anelli. Verifica con `cargo xtask robust --scaling --archive`.
+
 Esegui `cargo notebooks classification` per vedere gli errori per specie.
 Nei [notebook Rust](notebooks.md) puoi anche [confrontare le impostazioni](tuning.md)
 con gli stessi semi casuali, senza usare i dati di test.

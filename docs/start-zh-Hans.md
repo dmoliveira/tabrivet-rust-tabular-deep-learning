@@ -105,6 +105,8 @@
 对同样 453 个未改动的鲍鱼壳，比较三个随机种子的平均验证 RMSE：用 MSE 训练得到 4.32 环，用 Huber δ=0.25 训练得到 2.09 环；RMSE ↓ 越低越好。
 使用原始标签时，MSE 的表现更好。
 
+使用同一组修改后的标签和 Huber δ=0.25 时，[稳健缩放](scaling.md)将平均验证 RMSE 从 2.086 环降至 2.017 环。运行 `cargo xtask robust --scaling --archive` 验证。
+
 运行 `cargo notebooks classification` 查看每个品种的分类错误。
 在 [Rust 笔记本](notebooks.md)中，你还可以用相同的随机种子[比较不同配置](tuning.md)，无需使用测试数据。
 

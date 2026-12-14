@@ -2,11 +2,23 @@
 use super::{Group, generated, panel};
 use crate::compare::{
     report::median,
-    robust::{NAMES, average, peak, verify},
+    robust::{Fit, LOSSES, NAMES, Summary, average, peak, verify},
 };
 use anyhow::{Context, Result};
 use serde_json::json;
 use std::{fmt::Write, path::Path};
+
+// Average validation scores; take medians of independent process timings.
+pub(super) fn summarize(fits: &[Fit; 3]) -> Summary {
+    Summary {
+        rmse: average(fits, |f| f.summary.rmse),
+        mae: average(fits, |f| f.summary.mae),
+        r2: average(fits, |f| f.summary.r2),
+        latency_us: [0, 1, 2]
+            .map(|k| median(&mut fits.each_ref().map(|f| f.summary.latency_us[k]))),
+        rows_per_second: median(&mut fits.each_ref().map(|f| f.summary.rows_per_second)),
+    }
+}
 
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let mut scores = String::from(
@@ -22,7 +34,7 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
     let mut tail = vec![];
     let mut peaks = vec![];
     let mut explorer = vec![];
-    for (i, case) in verify(dir, true)?.into_iter().enumerate() {
+    for (i, case) in verify(dir, true, &LOSSES)?.into_iter().enumerate() {
         let name = ["Auto MPG", "Abalone"][i / 2];
         let unit = ["mpg", "rings"][i / 2];
         let labels = ["Original", "Altered"][i % 2];
@@ -53,13 +65,14 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         };
         let mut methods = vec![];
         for (method, fits) in NAMES.into_iter().zip(case.fits.as_chunks::<3>().0) {
-            let rmse = average(fits, |f| f.summary.rmse);
-            let mae = average(fits, |f| f.summary.mae);
-            let r2 = average(fits, |f| f.summary.r2);
+            let Summary {
+                rmse,
+                mae,
+                r2,
+                latency_us: [p50, p95, p99],
+                rows_per_second: rate,
+            } = summarize(fits);
             let [a, b, c] = fits.each_ref().map(|f| f.epoch_or_round);
-            let [p50, p95, p99] =
-                [0, 1, 2].map(|k| median(&mut fits.each_ref().map(|f| f.summary.latency_us[k])));
-            let rate = median(&mut fits.each_ref().map(|f| f.summary.rows_per_second));
             let mib = peak(fits).context("response RSS")?;
             writeln!(
                 scores,
@@ -89,7 +102,7 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         tail.push(times);
         peaks.push(ram);
         explorer.push(
-            json!({"name":name,"labels":labels,"changed":case.changed,"std":case.std,
+            json!({"name":name,"labels":labels,"changed":case.changed,"std":case.divisor,
             "unit":unit,"selected":selected,"methods":methods}),
         );
     }

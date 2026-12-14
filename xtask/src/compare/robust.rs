@@ -20,11 +20,12 @@ pub struct Args {
     /// Also fit and time the official XGBoost 3.4.1 reference on the same matrices.
     #[arg(long, conflicts_with = "archive")]
     xgboost: Option<PathBuf>,
+    /// Repeat each loss grid with median/IQR scaling, sharing the tree reference.
+    #[arg(long)]
+    scaling: bool,
 }
 
 const GRID: &str = "examples/mpg/losses.yaml";
-const FILE: &str = "native-robust.json";
-const RAW: &str = "native-robust.jsonl.gz";
 const CALLS: usize = 10_000;
 const SEEDS: [u64; 3] = [42, 7, 123];
 const DELTAS: [Option<f64>; 4] = [None, Some(0.25), Some(0.5), Some(1.)];
@@ -33,6 +34,60 @@ const SETS: [(&str, &str, usize, usize, usize); 2] = [
     ("mpg", "mpg", 280, 58, 17),
     ("abalone", "rings", 2_440, 453, 19),
 ];
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Scale {
+    #[default]
+    Standard,
+    Robust,
+}
+
+impl Scale {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Robust => "robust",
+        }
+    }
+
+    fn recipe(self, base: &Path) -> Result<String> {
+        let source = fs::read_to_string(base.join("regression.yaml"))?;
+        Ok(match self {
+            Self::Standard => source,
+            Self::Robust => {
+                ensure!(
+                    source.matches("schema:\n").count() == 1,
+                    "unexpected schema"
+                );
+                source.replace("schema:\n", "schema:\n  target_scaling: robust\n")
+            }
+        })
+    }
+}
+
+pub(super) struct Protocol {
+    prefix: &'static str,
+    file: &'static str,
+    raw: &'static str,
+    audited: &'static str,
+    scales: &'static [Scale],
+}
+
+pub(super) const LOSSES: Protocol = Protocol {
+    prefix: "robust.",
+    file: "native-robust.json",
+    raw: "native-robust.jsonl.gz",
+    audited: "e6a8828d11b35f4bb16be57e9d9556c041576a631214dcb4cfe71e91fdbf2793",
+    scales: &[Scale::Standard],
+};
+pub(super) const SCALING: Protocol = Protocol {
+    prefix: "scaling.",
+    file: "native-scaling.json",
+    raw: "native-scaling.jsonl.gz",
+    audited: "01e60de76e73b8b9bd0c1b0da87647b4b4d14cde6e13e8636b45d0083fe6fcde",
+    scales: &[Scale::Standard, Scale::Robust],
+};
 
 #[derive(Serialize, Deserialize)]
 struct Study {
@@ -52,8 +107,14 @@ pub(super) struct Case {
     train_sha256: String,
     validation_sha256: String,
     matrix_sha256: [String; 2],
-    pub mean: f64,
-    pub std: f64,
+    #[serde(default)]
+    target_scaling: Scale,
+    #[serde(alias = "mean")]
+    pub center: f64,
+    #[serde(alias = "std")]
+    pub divisor: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quartiles: Option<[f64; 3]>,
     pub grid_wall_seconds: f64,
     pub grid_peak_bytes: Option<u64>,
     pub selected: usize,
@@ -166,34 +227,71 @@ pub(super) fn peak(fits: &[Fit]) -> Option<f64> {
     Some(median(&mut values))
 }
 
-pub(super) fn verify(dir: &Path, archived: bool) -> Result<Vec<Case>> {
+// Use an independent two-pass variance or full sort on these small fixtures.
+fn verify_scale(c: &Case, mut y: Vec<f32>) -> Result<()> {
+    let n = y.len() as f64;
+    let (center, divisor, quartiles) = match c.target_scaling {
+        Scale::Standard => {
+            let mean = y.iter().map(|&x| f64::from(x)).sum::<f64>() / n;
+            let var = y
+                .iter()
+                .map(|&x| (f64::from(x) - mean).powi(2))
+                .sum::<f64>()
+                / n;
+            (mean, var.sqrt(), None)
+        }
+        Scale::Robust => {
+            y.sort_unstable_by(f32::total_cmp);
+            let q = [0.25, 0.5, 0.75].map(|p| {
+                let pos = (n - 1.) * p;
+                let a = f64::from(y[pos.floor() as usize]);
+                let b = f64::from(y[pos.ceil() as usize]);
+                a + pos.fract() * (b - a)
+            });
+            (q[1], (q[2] - q[0]) / 1.3489795003921634, Some(q))
+        }
+    };
+    ensure!(
+        (center - c.center).abs() < 1e-10
+            && (divisor - c.divisor).abs() < 1e-10
+            && c.quartiles == quartiles,
+        "wrong training transform: {} / {}",
+        c.dataset,
+        c.target_scaling.name()
+    );
+    Ok(())
+}
+
+pub(super) fn verify(dir: &Path, archived: bool, protocol: &Protocol) -> Result<Vec<Case>> {
     if archived {
         // The audited manifest also binds every model, both fitted matrices
         // per case, and the full response stream (predictions and timings).
         ensure!(
-            digest(&dir.join(FILE))?
-                == "e6a8828d11b35f4bb16be57e9d9556c041576a631214dcb4cfe71e91fdbf2793",
+            digest(&dir.join(protocol.file))? == protocol.audited,
             "regression archive differs from the audited run"
         );
     }
-    let study: Study = serde_json::from_value(read_json(&dir.join(FILE))?)?;
+    let study: Study = serde_json::from_value(read_json(&dir.join(protocol.file))?)?;
     let trees = study.xgboost_3_4_1_sha256.as_deref();
+    let scales = protocol.scales.len();
     ensure!(
         valid_hash(&study.cli_sha256)
             && valid_hash(&study.response_sha256)
             && study.grid_sha256 == digest(Path::new(GRID))?
             && trees.is_none_or(valid_hash)
             && (!archived || trees.is_some())
-            && study.samples_sha256 == digest(&dir.join(RAW))?
-            && study.cases.len() == SETS.len() * 2,
+            && study.samples_sha256 == digest(&dir.join(protocol.raw))?
+            && study.cases.len() == SETS.len() * 2 * scales,
         "invalid regression study"
     );
-    let mut lines = BufReader::new(GzDecoder::new(fs::File::open(dir.join(RAW))?)).lines();
+    let mut lines = BufReader::new(GzDecoder::new(fs::File::open(dir.join(protocol.raw))?)).lines();
     for (i, c) in study.cases.iter().enumerate() {
-        let (name, key, n, m, _) = SETS[i / 2];
+        let (name, key, n, m, _) = SETS[i / scales / 2];
         let base = Path::new("examples").join(name);
         let train = base.join("train.csv");
-        let altered = i % 2 == 1;
+        let altered = i / scales % 2 == 1;
+        let mode = protocol.scales[i % scales];
+        let with_trees = trees.is_some() && mode == Scale::Standard;
         let source = if altered {
             alter(&train, key)?
         } else {
@@ -202,29 +300,23 @@ pub(super) fn verify(dir: &Path, archived: bool) -> Result<Vec<Case>> {
         let validation = fs::read(base.join("validation.csv"))?;
         let y = labels(&source, key)?;
         let v = labels(&validation, key)?;
-        let mean = y.iter().map(|&x| f64::from(x)).sum::<f64>() / n as f64;
-        let var = y
-            .iter()
-            .map(|&x| (f64::from(x) - mean).powi(2))
-            .sum::<f64>()
-            / n as f64;
         ensure!(
             c.dataset == name
                 && c.changed == if altered { n / 20 } else { 0 }
-                && c.recipe_sha256 == digest(&base.join("regression.yaml"))?
+                && c.target_scaling == mode
+                && c.recipe_sha256 == crate::install::sha256(mode.recipe(&base)?.as_bytes())?
                 && c.train_sha256 == crate::install::sha256(&source[..])?
                 && c.validation_sha256 == crate::install::sha256(&validation[..])?
                 && y.len() == n
                 && v.len() == m
-                && (mean - c.mean).abs() < 1e-10
-                && (var.sqrt() - c.std).abs() < 1e-10
                 && c.matrix_sha256.iter().all(|s| valid_hash(s))
-                && (!altered || c.matrix_sha256 == study.cases[i - 1].matrix_sha256)
+                && c.matrix_sha256 == study.cases[i - i % (2 * scales)].matrix_sha256
                 && c.grid_wall_seconds > 0.
                 && c.grid_peak_bytes != Some(0)
-                && c.fits.len() == (DELTAS.len() + usize::from(trees.is_some())) * SEEDS.len(),
+                && c.fits.len() == (DELTAS.len() + usize::from(with_trees)) * SEEDS.len(),
             "unexpected split, scale, matrix or measurement: {name}"
         );
+        verify_scale(c, y)?;
         for (j, fit) in c.fits.iter().enumerate() {
             let mut raw: Raw =
                 serde_json::from_str(&lines.next().context("missing response sample")??)?;
@@ -265,16 +357,20 @@ pub(super) fn verify(dir: &Path, archived: bool) -> Result<Vec<Case>> {
 }
 
 pub fn run(args: Args) -> Result<()> {
+    let protocol = if args.scaling { &SCALING } else { &LOSSES };
     let dir = if args.archive {
         PathBuf::from("benchmarks/results")
     } else {
-        measure::run(args.xgboost.as_deref())?
+        measure::run(args.xgboost.as_deref(), protocol)?
     };
-    for c in verify(&dir, args.archive)? {
+    for c in verify(&dir, args.archive, protocol)? {
         println!(
-            "\n{} · {} changed labels · 12-fit grid {:.2} s · peak {} MiB · selected {}",
+            "\n{} · {} changed labels · {} (center {:.4}, divisor {:.4}) · 12-fit grid {:.2} s · peak {} MiB · selected {}",
             c.dataset,
             c.changed,
+            c.target_scaling.name(),
+            c.center,
+            c.divisor,
             c.grid_wall_seconds,
             format_mib(c.grid_peak_bytes.map(|n| n as f64 / 1_048_576.)),
             NAMES[c.selected]

@@ -248,6 +248,11 @@ Squared error won on both original tables. [Compare individual seeds](robust.md#
 or [check request latency and peak RAM](robust.md#time-and-peak-ram).
 Run `cargo xtask robust --archive` to verify all 60 sets of predictions.
 
+The table uses the standard deviation of the training labels. In the
+[paired scaling study](scaling.md), using the median and interquartile
+range lowered mean RMSE on altered shells at δ 0.25 but raised it on
+altered cars at δ 0.5. Check both the scale and the loss.
+
 ## Inference speed
 
 **p99 latency ↓** is the time within which 99% of warm calls finish.

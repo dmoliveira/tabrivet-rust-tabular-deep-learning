@@ -166,6 +166,10 @@ On the same 453 validation shells, mean **RMSE ↓** across three seeds was
 4.32 rings with squared error and 2.09 with Huber δ 0.25. Lower is better.
 Squared error won on the original training data.
 
+With the same altered labels and Huber δ 0.25, [robust scaling](scaling.md)
+lowered mean validation RMSE from 2.086 to 2.017 rings. Check with
+`cargo xtask robust --scaling --archive`.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

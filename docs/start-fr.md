@@ -154,6 +154,8 @@ Dans ce test artificiel, multipliez par dix le nombre d’anneaux d’un exemple
 Comparez le RMSE moyen de validation sur trois graines, pour les mêmes 453 coquilles inchangées : l’entraînement avec MSE donne 4,32 anneaux, contre 2,09 avec Huber δ=0,25 ; plus le RMSE ↓ est faible, mieux c’est.
 Avec les étiquettes d’origine, MSE l’emportait.
 
+Avec les mêmes étiquettes modifiées et Huber δ=0,25, la [mise à l’échelle robuste](scaling.md) a réduit le RMSE moyen de validation de 2,086 à 2,017 anneaux. Vérifiez avec `cargo xtask robust --scaling --archive`.
+
 Lancez `cargo notebooks classification` pour voir les erreurs par espèce.
 Les [carnets Rust](notebooks.md) permettent aussi de [comparer les réglages](tuning.md)
 avec les mêmes graines aléatoires, sans utiliser les données de test.

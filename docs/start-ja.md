@@ -106,6 +106,8 @@
 変更していない同じ 453 個の貝殻について、3 つのシードで検証 RMSE の平均を比べると、MSE での学習は 4.32 輪、Huber δ=0.25 での学習は 2.09 輪です。RMSE ↓ は低いほど良い指標です。
 元のラベルでは MSE が勝ちました。
 
+同じ改変済みラベルと Huber δ=0.25 を使うと、[頑健なスケーリング](scaling.md)で検証 RMSE の平均が 2.086 輪から 2.017 輪に下がりました。`cargo xtask robust --scaling --archive` で確認できます。
+
 `cargo notebooks classification` を実行すると、品種ごとの誤分類を確認できます。
 [Rust ノートブック](notebooks.md)では、テストデータを使わず、同じ乱数シードで[設定を比較](tuning.md)することもできます。
 

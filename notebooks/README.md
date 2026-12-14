@@ -134,10 +134,12 @@ The [interactive comparison](../docs/repeats.md#let-ranknet-fill-the-shelf)
 includes all ten intervals.
 
 In [Robust regression](robust.ipynb), open `limits.svg` to see what δ
-means in rings. Compare `means.svg` with the per-seed `scores.csv`.
+means in rings under [two target scales](../docs/scaling.md).
+Compare `means.svg` with the per-seed `scores.csv`.
 Set `delta` to `0.5` or `1.0` in step 6 to redraw the paired chart
 without training again. For [Auto MPG](../docs/robust.md#why-did-the-cars-improve),
 start a fresh folder and change `dataset` from `"abalone"` to `"mpg"`.
+Repeat with `TargetScaling::Robust` in step 1. Does the same loss win?
 
 ## Work cell by cell
 

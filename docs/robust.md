@@ -74,6 +74,7 @@ labels. The artificial mistakes increase that SD from 3.26 to 20.82 rings.
 The same δ starts limiting the slope at **0.81 rings** on the original
 data and **5.21 rings** on the altered copy. Huber limits the influence
 of large misses during training. Large labels can still change the scale.
+What if we use the [middle half of the labels](scaling.md) instead?
 
 ## Why did the cars improve?
 

@@ -186,6 +186,53 @@ Compare time to a fixed score, memory and recovery cost before scaling up.
 The training interval excludes input checks. The Rust replay command
 records end-to-end process times separately in each `.time.json` file.
 
+## Fit a target scale
+
+How much memory does it take to find the middle of a column? With
+[robust scaling](scaling.md), `cargo tabrivet check` finds three exact
+quartiles before training. It keeps up to **1,048,576 labels** in a
+4 MiB buffer. Add **one more row** and it writes all 1,048,577 keys to
+a temporary file, then reads it once. Budget **4 bytes per training
+row** on disk. The file closes before validation. Look for
+`target_quartiles.spill_bytes` in the output.
+
+<div class="tr-figures">
+<img src="assets/benchmark-quartiles-ram.svg" alt="Repeat session, median peak RAM ↓. At the in-memory limit, standard used 7.81 MiB, old robust 15.06 and robust 11.86. After the first spill robust used 13.99 MiB, and at 8,388,609 rows it used 14.03.">
+<img src="assets/benchmark-quartiles-time.svg" alt="Repeat session, median wall time ↓ at 8,388,609 rows. Standard took 1,314 ms, old robust 1,391 and robust 1,251. The first session had a different order.">
+</div>
+
+The new implementation reserves the buffer once and builds a histogram
+only when it spills. At the in-memory limit, median peak RAM fell by
+**3.2 MiB** in both sessions. At 8,388,609 rows, it fell by **1.95 MiB**
+in the first session and **2.23 MiB** in the repeat. Both implementations
+returned identical quartiles and fitted profiles.
+
+**Time varied.** On the largest file, median wall time rose from 1.51 to
+1.57 s in the first session and fell from 1.39 to 1.25 s in the repeat.
+The new code was faster in only three of six matched rounds in the repeat.
+The consistent gain here was lower peak RAM.
+
+<details>
+<summary>Both sessions · scan time, wall time, RAM and disk space</summary>
+
+{{#include ../design/quartiles.md}}
+
+Each number is a median over six fresh processes after one warm-up.
+**Scan** measures the input checks, including validation. **Wall** also
+includes startup and reporting. **Peak** is resident memory through
+process exit, separate from disk usage. **Old robust** is revision
+`cc6da14`. **Standard** fits the mean and standard deviation.
+
+</details>
+
+```sh
+cargo xtask quartiles --archive
+```
+
+Drop `--archive` to generate three two-column CSVs and compare both
+scales locally. The [benchmark protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#quartiles-at-the-spill-boundary)
+explains how to add the old implementation as a control.
+
 ## Fitting a file larger than the memory budget
 
 We tested a Linux x86-64 CPU debug build under emulation on Apple Silicon.

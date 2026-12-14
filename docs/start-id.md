@@ -143,6 +143,8 @@ Dalam uji buatan ini, setiap hitungan cincin ke-20 pada data pelatihan dikalikan
 Bandingkan RMSE validasi rata-rata dari tiga seed pada 453 cangkang yang sama dan tidak diubah: pelatihan MSE menghasilkan 4,32 cincin, sedangkan Huber δ=0,25 menghasilkan 2,09 cincin; RMSE ↓ lebih rendah lebih baik.
 Pada label asli, MSE yang menang.
 
+Dengan perubahan label yang sama dan Huber δ=0,25, [penskalaan robust](scaling.md) menurunkan RMSE validasi rata-rata dari 2,086 menjadi 2,017 cincin. Periksa dengan `cargo xtask robust --scaling --archive`.
+
 Jalankan `cargo notebooks classification` untuk melihat kesalahan per spesies.
 Di [notebook Rust](notebooks.md), Anda juga dapat [membandingkan pengaturan](tuning.md)
 dengan nilai awal acak yang sama tanpa menggunakan data uji.

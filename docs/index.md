@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="scaling.html">
+<img width="1200" height="400" src="assets/scaling.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Regression</span><strong>How big is a large miss? →</strong>Compare two ways to scale the same labels. See why a steadier cutoff can help one model and hurt another.</span>
+</a>
 <a class="tr-study" href="robust.html">
 <img width="1200" height="400" src="assets/robust.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Abalone and Auto MPG</span><strong>What if 8 rings becomes 80? →</strong>Change one training label in twenty. Find out when Huber loss helps and why even a constant prediction can improve.</span>

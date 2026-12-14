@@ -185,7 +185,9 @@ least 450 first purchases with NDCG@10 of 0.47 or higher?
 
 In lesson 17, change `delta` in step 6 to `0.5` and rerun just that
 cell. Which seed benefits least? Start again with `dataset = "mpg"` to
-[compare the shells with the cars](robust.md).
+[compare the shells with the cars](robust.md). In a fresh folder try
+`TargetScaling::Robust` in step 1. Does [a steadier scale](scaling.md)
+give better predictions?
 
 ## Time and memory
 
@@ -218,7 +220,8 @@ them without rebuilding the graphs.
 `cargo notebooks --check` · macOS · Rust 1.100.1. Each lesson ran in a
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation. Peak RAM covers that whole process.
-The chart counts exclude the two summary plots.
+The chart counts exclude the two summary plots. This run predates the
+second scale in lesson 17’s cutoff chart. The default still fits 24 models.
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)
 on validation data. In lesson 13, change `signal` to `"cosine"` in step 10.

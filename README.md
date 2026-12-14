@@ -385,6 +385,11 @@ training label by ten, Huber cut mean validation RMSE from **4.32 to 2.09
 rings** and from **9.29 to 4.09 mpg**. Run `cargo xtask robust --archive`
 for per-loss results, XGBoost baselines, response time and peak RAM.
 
+Does [robust target scaling](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/scaling.html)
+help? On the altered shells with Huber δ 0.25, validation RMSE ↓ fell
+from **2.086 to 2.017 rings**. With squared error it rose from **4.323
+to 5.090**. Run `cargo xtask robust --scaling --archive` to compare.
+
 For [rare events](docs/decisions.md), `class_weights` changes training.
 The `threshold` command changes the alert decision after fitting. Set
 the cost of a false alarm and a miss, then apply the saved rule with
@@ -500,6 +505,7 @@ Training and inference were separate runs on one Apple M5 Pro thread.
 | [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | NDCG@10 ↑ 0.8479 → 0.8481, nearly tied with input order | 26 eligible test diners; two zero-gain groups skipped |
 | [CSV benchmark RAM](docs/latency.md#timing-millions-of-calls) | Peak RAM ↓ 17.61 → 8.11 MiB · p99 0.667 µs both builds | 969,176 single-row calls, same MSNBC model; five-run medians |
 | [CSV analysis](docs/analysis.md#speed-and-peak-ram) | 100M rows · 18.05 s · 7.80 MiB peak RSS | Generated data, one Apple M5 Pro thread; three-run medians |
+| [Exact target quartiles](docs/scale.md#fit-a-target-scale) | Peak RAM ↓ 15.06 → 11.86 MiB · identical quartiles | 1,048,576 labels, six-run medians in the repeat session |
 | [Training and memory charts](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/scale.html) | 100M rows · 86.93 s · 20.34 MiB peak RSS | Generated data, four Apple M5 Pro threads; resumed digests matched |
 
 ```sh

@@ -1,5 +1,5 @@
 use super::{
-    CALLS, Case, DELTAS, FILE, Fit, GRID, NAMES, RAW, Raw, SEEDS, SETS, Study, alter, labels,
+    CALLS, Case, DELTAS, Fit, GRID, NAMES, Protocol, Raw, SEEDS, SETS, Scale, Study, alter, labels,
 };
 use crate::{
     compare::{WARMUP, Worker, digest, invoke, save},
@@ -121,18 +121,26 @@ struct Workers<'a> {
 }
 
 impl Workers<'_> {
-    fn case(&self, out: &Path, set: usize, changed: bool, raw: &mut impl Write) -> Result<Case> {
+    fn case(
+        &self,
+        out: &Path,
+        set: usize,
+        changed: bool,
+        mode: Scale,
+        raw: &mut impl Write,
+    ) -> Result<Case> {
         let (name, target, n, m, width) = SETS[set];
         let base = Path::new("examples").join(name);
         let dir = out.join(format!(
-            "{name}-{}",
-            if changed { "slips" } else { "original" }
+            "{name}-{}{}",
+            if changed { "slips" } else { "original" },
+            if mode == Scale::Robust { "-robust" } else { "" }
         ));
         fs::create_dir(&dir)?;
         let recipe = dir.join("regression.yaml");
         let train = dir.join("train.csv");
         let validation = dir.join("validation.csv");
-        fs::copy(base.join("regression.yaml"), &recipe)?;
+        fs::write(&recipe, mode.recipe(&base)?)?;
         fs::copy(base.join("validation.csv"), &validation)?;
         if changed {
             fs::write(&train, alter(&base.join("train.csv"), target)?)?;
@@ -173,6 +181,22 @@ impl Workers<'_> {
         let first = Path::new(report["selected_model"].as_str().context("missing model")?);
         let reference = invoke(Command::new(self.cli).arg("inspect").arg(first))?;
         let profile = &reference["profile"];
+        let check = invoke(Command::new(self.cli).arg("check").arg(&recipe))?;
+        ensure!(
+            check["profile"] == *profile && check["inputs"] == report["inputs"],
+            "input check disagrees with selected model"
+        );
+        let quartiles = if mode == Scale::Robust {
+            let q = &check["target_quartiles"];
+            ensure!(q["spill_bytes"] == 0, "unexpected spill for small table");
+            Some(serde_json::from_value(serde_json::json!([
+                q["q1"],
+                q["median"],
+                q["q3"]
+            ]))?)
+        } else {
+            None
+        };
         let matrix_sha256 = [
             matrix(self.cli, first, &train, &dir.join("train.f32"), width, &y)?,
             matrix(
@@ -192,6 +216,7 @@ impl Workers<'_> {
                 .context("missing loss")?;
             ensure!(
                 trial["training"]["huber_delta"] == serde_json::to_value(delta)?
+                    && trial["target_scaling"] == mode.name()
                     && trial["training"]["threads"] == 1
                     && trial["training"]["seed"] == SEEDS[0],
                 "different grid"
@@ -234,7 +259,11 @@ impl Workers<'_> {
                 fits.push(fit);
             }
         }
-        if let Some(worker) = &self.trees {
+        // A label transform belongs to the neural network only. Both scales
+        // have the same encoded matrices and raw labels for the tree worker.
+        if mode == Scale::Standard
+            && let Some(worker) = &self.trees
+        {
             for seed in SEEDS {
                 let job = timed(
                     worker.command().arg("fit").arg(&dir).args([
@@ -285,8 +314,10 @@ impl Workers<'_> {
             train_sha256,
             validation_sha256,
             matrix_sha256,
-            mean: scale("mean")?,
-            std: scale("std")?,
+            target_scaling: mode,
+            center: scale("mean")?,
+            divisor: scale("std")?,
+            quartiles,
             grid_wall_seconds: job["wall_seconds"].as_f64().context("missing grid time")?,
             grid_peak_bytes: job["peak_rss_bytes"].as_u64(),
             selected,
@@ -295,7 +326,7 @@ impl Workers<'_> {
     }
 }
 
-pub(super) fn run(library: Option<&Path>) -> Result<std::path::PathBuf> {
+pub(super) fn run(library: Option<&Path>, protocol: &Protocol) -> Result<std::path::PathBuf> {
     let cli = crate::build("tabrivet", true)?;
     let workers = Workers {
         cli: &cli,
@@ -314,19 +345,21 @@ pub(super) fn run(library: Option<&Path>) -> Result<std::path::PathBuf> {
         ))
     };
     let initial = hashes()?;
-    let dir = crate::output_dir("robust.")?;
+    let dir = crate::output_dir(protocol.prefix)?;
     println!(
         "Saving grids, input matrices and response samples in {}",
         dir.display()
     );
     let mut raw = GzEncoder::new(
-        BufWriter::new(fs::File::create_new(dir.join(RAW))?),
+        BufWriter::new(fs::File::create_new(dir.join(protocol.raw))?),
         Compression::fast(),
     );
     let mut cases = vec![];
     for set in 0..SETS.len() {
         for altered in [false, true] {
-            cases.push(workers.case(&dir, set, altered, &mut raw)?);
+            for &mode in protocol.scales {
+                cases.push(workers.case(&dir, set, altered, mode, &mut raw)?);
+            }
         }
     }
     raw.finish()?.flush()?;
@@ -337,9 +370,9 @@ pub(super) fn run(library: Option<&Path>) -> Result<std::path::PathBuf> {
         response_sha256,
         grid_sha256,
         xgboost_3_4_1_sha256,
-        samples_sha256: digest(&dir.join(RAW))?,
+        samples_sha256: digest(&dir.join(protocol.raw))?,
         cases,
     };
-    save(&dir.join(FILE), &serde_json::to_value(study)?)?;
+    save(&dir.join(protocol.file), &serde_json::to_value(study)?)?;
     Ok(dir)
 }

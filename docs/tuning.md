@@ -139,6 +139,7 @@ split the mean validation RMSE ↓ was **2.0193 rings** for `standard` and
 seeds. Check `leaderboard[].target_scaling` and the individual `runs`
 in `report.json`. The winner’s `selected.yaml` omits `target_scaling`
 when the default wins.
+Try the [same comparison with altered labels](scaling.md#keep-the-loss-fixed).
 
 ## Compare feature sets
 

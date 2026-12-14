@@ -304,6 +304,77 @@ models and reproduced the 48 neural prediction vectors from raw CSV.
 `cargo xtask charts` also checks the four SVGs, three tables and explorer
 data against the archive.
 
+### Paired target scales
+
+```sh
+cargo xtask robust --scaling --archive
+cargo xtask robust --scaling --xgboost PATH
+```
+
+The [scaling run](results/native-scaling.json) repeats the four original
+grids with `cc6da14`, then pairs each with the same grid using
+`schema.target_scaling: robust`. The process order within each pair was
+standard then robust. Same machine, settings and splits as above. Each
+neural grid used all four losses and three seeds. The table and encoded
+matrix hashes match across scales. Both share a tree baseline on raw
+labels, fitted and timed once per seed. The 48 standard neural artifacts
+matched the original `content_sha256` values. All 60 standard and tree
+prediction vectors matched the earlier run exactly. Timings belong to
+separate sessions.
+
+The [raw records](results/native-scaling.jsonl.gz) contain all 108
+prediction vectors and 1,080,000 timed calls. The verifier recomputes
+the training scales from CSV, using a full sort to check quartiles. An
+independent Rust audit also rebuilt the matrices, checked model and
+checkpoint identities, replayed all 96 neural prediction vectors from
+the CSVs and checked all eight selections. [Validation scores](../design/scaling-scores.md),
+[grid time and memory](../design/scaling-grids.md) and [inference
+measurements](../design/scaling-response.md) come from the same manifest.
+
+In the [interactive study](../docs/scaling.md), hold the loss and seed
+fixed to compare the two transforms. A fixed δ does **not** hold the
+raw cutoff fixed. To use a cutoff in target units, divide by the fitted
+divisor. A change in RMSE can reflect the change in training dynamics
+as well as the change in the raw cutoff.
+
+### Quartiles at the spill boundary
+
+```sh
+cargo xtask quartiles --archive
+cargo xtask quartiles
+cargo xtask quartiles --previous PATH
+```
+
+The first command verifies the [first session](results/native-quartiles.json)
+and [repeat](results/native-quartiles-repeat.json) offline. The second
+generates the fixtures and times standard and robust `check` on this
+revision. To add the old robust control, use the third with a saved
+release `tabrivet` executable built from `cc6da14`. The driver records
+the executable hashes before measurement and checks them again at the end.
+
+Each table has one integer feature and one signed target with ties and
+extreme values. Outside the timed workers, Rust sorts all labels to
+calculate reference quartiles and uses integer sums and squared sums for
+the standard moments. The comparison checks CSV hashes, rows, profile,
+quartiles and spill bytes for every process, including warm-ups. The
+three validation labels exceed the largest training label. The old and
+new robust profiles must match exactly.
+
+Both sessions used the same release executables on the Apple M5 Pro.
+For each row count the driver excludes one warm-up per mode then runs
+each of the six possible orders once. Each session contributes 54 timed
+processes. The [summary](../design/quartiles.md) gives separate medians
+of CLI inspection time, wall time and exit peak RSS. Fixture generation
+and reference sorting are outside those processes.
+
+At 8,388,609 rows, robust exit peak RSS dropped from 15.93 to 13.98 MiB
+in the first session and 16.26 to 14.03 MiB in the repeat. The spill
+stayed at 33,554,436 bytes. Median **paired** wall change (new minus old)
+was −101.46 ms (faster in 4/6 rounds), then +6.17 ms (3/6). Subtracting
+the two independent medians instead gives +61.64 ms and −140.23 ms.
+These summaries can disagree when the fastest and slowest processes
+fall in different rounds. [See both sessions](../docs/scale.md#fit-a-target-scale).
+
 ## Published records
 
 The [native test and validation comparison](results/native-quality-2026-12-14.json)
@@ -1683,6 +1754,12 @@ a guide for a single run, not a speed comparison against earlier suites.
   each dataset. Editing step 6 reproduced all 36 paired RMSE labels in
   the charts and plain text. Lesson 2 also checks a transformed row
   against the mixed-input API.
+- The recorded timings predate the extra scale comparison in step 3 of
+  lesson 17. With that edit, four independent Evcxr runs (two datasets
+  × two scales) matched the [paired study](#paired-target-scales) on
+  all 96 seeds, epochs and validation score sets. The four cutoff bars
+  in each run matched the fitted divisors times δ. Editing step 6
+  reproduced all 72 RMSE labels in both SVG and text.
 - The first 35 model content digests matched the [graph sweep suite](results/notebooks-graph-sweep.csv).
   Repeats trained the same ranker as Links. The first 34 models match the
   [peer-vote suite](results/notebooks-peer-votes.csv).

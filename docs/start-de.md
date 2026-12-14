@@ -149,6 +149,8 @@ Multipliziere in diesem künstlichen Stresstest bei jedem 20. Trainingsbeispiel 
 Vergleiche den mittleren Validierungs-RMSE über drei Seeds für dieselben 453 unveränderten Schalen: Das Training mit MSE ergibt 4,32 Ringe, mit Huber δ=0,25 sind es 2,09 Ringe; je niedriger der RMSE ↓, desto besser.
 Bei den ursprünglichen Labels gewann MSE.
 
+Bei denselben veränderten Labels und Huber δ=0,25 senkte die [robuste Skalierung](scaling.md) den mittleren Validierungs-RMSE von 2,086 auf 2,017 Ringe. Prüfe das mit `cargo xtask robust --scaling --archive`.
+
 Mit `cargo notebooks classification` siehst du die Fehler je Art.
 In den [Rust-Notebooks](notebooks.md) kannst du auch [Einstellungen vergleichen](tuning.md).
 Verwende dieselben Startwerte für den Zufallsgenerator und lass die Testdaten außen vor.

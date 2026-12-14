@@ -1404,6 +1404,57 @@
     draw();
     root.hidden = false;
   }
+  // Each pair shares the two CSV splits, input matrix and tree reference.
+  // Hold the axes fixed across label edits, seeds and losses for one dataset.
+  function scaling(root, { cases, seeds }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const table = choose("Dataset", [[2, "Abalone"], [0, "Auto MPG"]]);
+    const labels = choose("Training labels", [[1, "5% altered"], [0, "Original"]]);
+    const loss = choose("Training loss", [[1, "Huber δ 0.25"], [2, "Huber δ 0.5"], [3, "Huber δ 1"], [0, "MSE"]]);
+    const seed = choose("Seed", [["mean", "All three"], ...seeds.map((s, i) => [i, s])]);
+    function heading(detail) {
+      const head = element("div", undefined, "tr-plot-heading");
+      const title = element("strong");
+      head.append(title, element("span", detail));
+      plot.append(head);
+      return title;
+    }
+    const modes = ["Standard", "Robust"];
+    const scale = heading("Training labels only");
+    const rulers = modes.map((label, i) => bar(plot, i ? "network" : "standard", label));
+    const note = element("p");
+    plot.append(note);
+    const metric = heading("Lower is better");
+    const scores = [...modes, "XGBoost"].map((label, i) => bar(plot, ["standard", "network", "XGBoost"][i], label));
+    const change = element("p", undefined, "tr-size");
+    plot.append(change);
+    function draw() {
+      const pair = cases.slice(+table.value, +table.value + 2);
+      const current = pair[+labels.value], { unit, modes, trees } = current;
+      const index = +loss.value, delta = [null, .25, .5, 1][index];
+      const limit = Math.max(...pair.flatMap(c => c.modes.map(m => m.divisor)));
+      const max = Math.max(...pair.flatMap(c => [...c.modes.flatMap(m => m.scores), c.trees].flatMap(s => s.seeds)));
+      scale.textContent = `${delta ? "Huber cutoff" : "One scaled unit"} · ${unit}`;
+      modes.forEach(({ divisor }, i) => {
+        const x = divisor * (delta ?? 1);
+        rulers[i](x / limit, number(x, 3));
+      });
+      note.textContent = `${current.changed} labels changed. Mean ${number(modes[0].center, 2)} · median ${number(modes[1].center, 2)} ${unit}. `
+        + (delta ? `Cutoff = ${delta} × divisor. A shorter bar means the slope levels off sooner.` : "Squared error has no cutoff.");
+      const mean = seed.value === "mean";
+      const scope = mean ? "Mean validation" : `Seed ${seeds[+seed.value]} · validation`;
+      metric.textContent = `${scope} RMSE ↓ · ${unit}`;
+      const values = [...modes.map(m => m.scores[index]), trees].map(s => mean ? s.mean : s.seeds[+seed.value]);
+      scores.forEach((update, i) => update(values[i] / max, number(values[i], 6)));
+      const gap = values[1] - values[0];
+      const better = modes[1].scores[index].seeds.filter((x, k) => x < modes[0].scores[index].seeds[k]).length;
+      change.textContent = `Robust − standard: ${gap > 0 ? "+" : ""}${number(gap, 4)} ${unit}. `
+        + `Robust scaling lowered RMSE on ${better} of ${seeds.length} seeds.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     if (root.hasAttribute("data-slopes")) return slopes(root);
@@ -1411,6 +1462,7 @@
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
+    if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));
     if (root.hasAttribute("data-shuffles")) return shuffles(root, JSON.parse(source));
     if (root.hasAttribute("data-query-reuse")) return queryReuse(root, JSON.parse(source));

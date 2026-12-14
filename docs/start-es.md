@@ -144,6 +144,8 @@ En esta prueba artificial, multiplica por diez el número de anillos de cada vig
 Compara el RMSE medio de validación con tres semillas sobre las mismas 453 conchas sin alterar: el entrenamiento con MSE obtuvo 4,32 anillos y con Huber δ=0,25, 2,09; cuanto menor sea el RMSE ↓, mejor.
 Con las etiquetas originales ganó MSE.
 
+Con las mismas etiquetas alteradas y Huber δ=0,25, el [escalado robusto](scaling.md) redujo el RMSE medio de validación de 2,086 a 2,017 anillos. Verifícalo con `cargo xtask robust --scaling --archive`.
+
 Ejecuta `cargo notebooks classification` para ver los errores por especie.
 En los [cuadernos de Rust](notebooks.md) también puedes [comparar ajustes](tuning.md)
 con las mismas semillas y sin usar los datos de prueba.

@@ -113,12 +113,13 @@ weights on CPU before transferring tensors to the chosen backend.
 For robust scaling, the quartile at probability `p` interpolates linearly
 at zero-based position `(n − 1) × p` (type 7). TabRivet computes the two
 ranks and the fractional weight with integers, then interpolates float32
-labels in float64. Both signs of zero have the same key. The scan counts
-upper 16-bit prefixes of order-preserving keys and buffers up to 1,048,576
-keys (4 MiB). Above that limit it writes all keys to a temporary file
-(4 bytes per label). One sequential read counts the low bits for up to
-six relevant prefixes. `check` reports temporary file size separately as
-`target_quartiles.spill_bytes`. The file closes before validation.
+labels in float64. Both signs of zero have the same key. Up to 1,048,576
+keys (4 MiB), it partitions only the suffix beyond each selected rank.
+Above that limit it counts upper 16-bit prefixes while writing all keys
+to a temporary file (4 bytes per label). One sequential read counts the
+low bits for up to six relevant prefixes. `check` reports temporary file
+size separately as `target_quartiles.spill_bytes`. The file closes before
+validation. Compare [measured RAM and disk usage](scale.md#fit-a-target-scale).
 
 For [Poisson regression](recipes.md#predict-a-count), the output is a log
 rate. The output bias starts at the logarithm of the training mean, floored

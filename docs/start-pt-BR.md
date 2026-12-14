@@ -142,6 +142,8 @@ Nesse teste artificial, multiplique por dez a contagem de anéis de cada vigési
 Compare o RMSE médio de validação em três sementes, nas mesmas 453 conchas sem alterações: treino com MSE obteve 4,32 anéis e com Huber δ=0,25, 2,09 anéis; quanto menor o RMSE ↓, melhor.
 Nos rótulos originais, o MSE venceu.
 
+Com os mesmos rótulos alterados e Huber δ=0,25, o [escalonamento robusto](scaling.md) reduziu o RMSE médio de validação de 2,086 para 2,017 anéis. Verifique com `cargo xtask robust --scaling --archive`.
+
 Execute `cargo notebooks classification` para ver os erros por espécie.
 Nos [notebooks em Rust](notebooks.md), você também pode [comparar configurações](tuning.md)
 com as mesmas sementes, sem usar os dados de teste.

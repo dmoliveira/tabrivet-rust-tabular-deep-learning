@@ -77,3 +77,13 @@ a familiar striped mug with a new teapot. Codex Image generated the
 1920 × 640 original through the Codex subscription (`--provider codex`).
 Rust resized it with Lanczos3, reduced the palette and verified every
 pixel after decoding the 1200 × 400 WebP.
+
+## Regression labels
+
+The [loss illustration](../docs/assets/robust.webp) pairs a car and an
+abalone with an outlying point. The [scaling illustration](../docs/assets/scaling.webp)
+shows a caliper measuring the shell. Codex Image generated both 1920 × 640
+originals through the Codex subscription (`--provider codex`). Rust resized
+them with Lanczos3, reduced the palette and checked all 1200 × 400 pixels
+after decoding each WebP. The marks are illustrative. The comparisons
+use the archived predictions and timings.

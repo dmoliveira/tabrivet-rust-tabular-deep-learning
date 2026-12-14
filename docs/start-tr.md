@@ -140,6 +140,8 @@ Bu yapay stres testinde her 20. eğitim örneğinin halka sayısını onla çarp
 Değiştirilmemiş aynı 453 kabukta üç tohumun ortalama doğrulama RMSE değerini karşılaştırın: MSE ile eğitim 4,32 halka, Huber δ=0,25 ile eğitim 2,09 halka verir; RMSE ↓ ne kadar düşükse o kadar iyidir.
 Orijinal etiketlerde MSE kazanmıştır.
 
+Değiştirilmiş aynı etiketler ve Huber δ=0,25 ile [dayanıklı ölçeklendirme](scaling.md) ortalama doğrulama RMSE’sini 2,086’dan 2,017 halkaya düşürdü. `cargo xtask robust --scaling --archive` ile doğrulayın.
+
 Türlere göre sınıflandırma hatalarını görmek için `cargo notebooks classification` çalıştırın.
 [Rust not defterlerinde](notebooks.md) aynı rastgele sayı tohumlarıyla test verilerini kullanmadan
 [ayarları karşılaştırabilirsiniz](tuning.md).
