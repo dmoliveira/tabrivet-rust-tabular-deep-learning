@@ -832,12 +832,32 @@ code also reproduced both Abalone calibration files byte for byte.
 
 ## Notebook runtimes
 
-For [lesson runtimes](results/notebooks-index.csv), `cargo notebooks --check`
-ran each lesson in a fresh process, using the recipe’s thread count for fitting. We
-recorded one `lesson.json` per lesson on the same Mac. These timings
-include writing output files and exclude compilation. The twelve lessons
-saved 24 SVGs. The hybrid lesson’s 23 CSV rows matched the archive on
-all ten measured fields, as did its model content digest.
+```sh
+cargo notebooks --check --output runs/lesson-study
+```
+
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-msweb.csv)
+
+The thirteen lessons run sequentially in fresh processes, each using its
+recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
+collects each child’s `lesson.json` into one table. The child measures
+lesson execution through the final output write, excluding compilation,
+startup, counting the artifacts and writing the timing report. Peak RAM
+is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
+
+On the Apple M5 Pro we counted **32 best models and 28 lesson SVGs**.
+The two additional plots in the parent directory, `time.svg` and `ram.svg`,
+matched the child reports. `cargo xtask charts` checks the archived
+counts and memory units, then verifies the manual’s table and figures.
+
+- Microsoft Web: both Cargo and Evcxr matched the [archive](results/native-msweb-c91c05c.json)
+  on the two expanded input files (1,174,199 candidate rows), 33,980
+  exported top-ten ID/score pairs and the model content digest. All
+  192 comparison fields matched across six methods and four cutoffs.
+- Hybrid: all 230 measurements in 23 CSV rows and the model content digest
+  matched the [archive](results/native-hybrid.json).
+- The [previous twelve-lesson run](results/notebooks-index.csv) predates
+  Microsoft Web and the suite summary.
 
 Since the [first hybrid lesson](results/notebooks-hybrid.csv), step 8
 also warms up one- and four-thread indexes, then alternates the order of

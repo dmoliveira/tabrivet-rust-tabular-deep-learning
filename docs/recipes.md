@@ -90,9 +90,9 @@ eight inputs combine behavior with TF-IDF on titles and paths. Use the
 **generated** `msweb/ranking.yaml` with the CLI; the bundled CSVs contain
 compact visit sets.
 
-Open `msweb/ranking/comparison.json` or [compare all six methods](msweb.md#compare-six-methods).
-On 3,398 validation visitors the
-network found the hidden area in ten slots **77.05%** of the time, versus
+Open `msweb/ranking/comparison.json` or run `cargo notebooks msweb` to
+[compare all six methods](msweb.md#compare-six-methods). On 3,398 validation
+visitors the network found the hidden area in ten slots **77.05%** of the time, versus
 **74.81%** for the sum of conditional visit rates. **Hit rate ↑** counts
 matches anywhere in the list. **NDCG@10 ↑** rewards earlier hits.
 The [source and split notes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md#recover-a-hidden-site-area)

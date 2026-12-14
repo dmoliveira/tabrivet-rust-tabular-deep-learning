@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="542" viewBox="0 0 420 542" role="img">
+<title>Lesson time (s)</title>
+<desc>One fresh process per lesson · Apple M5 Pro. ↓ Lower is better. Foundations · 9 fits: 01 Iris 1.17. 02 MPG 0.80. 03 Counts 0.30. 04 Intervals 2.09. 05 Ranking 0.15. 06 Retrieval 0.27. Model selection and alerts · 18 fits: 07 Tuning 11.81. 08 Alerts 5.99. Recommendations · 5 fits: 09 Retail 2.83. 10 Clicks 2.45. 11 Pools 2.32. 12 Hybrid 2.34. 13 Web 3.42.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="542" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Lesson time (s)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">One fresh process per lesson · Apple M5 Pro</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Foundations · 9 fits</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">01 Iris</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="20.80" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.17</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">02 MPG</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="14.16" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.80</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">03 Counts</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="5.32" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.30</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">04 Intervals</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="37.24" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.09</text>
+</g>
+<g transform="translate(20 227)">
+<text fill="var(--dim)">05 Ranking</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="2.59" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.15</text>
+</g>
+<g transform="translate(20 253)">
+<text fill="var(--dim)">06 Retrieval</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="4.88" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.27</text>
+</g>
+<path d="M20 268H400" stroke="var(--rail)"/>
+<text x="20" y="292" font-weight="650">Model selection and alerts · 18 fits</text>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">07 Tuning</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">11.81</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">08 Alerts</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="106.56" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">5.99</text>
+</g>
+<path d="M20 359H400" stroke="var(--rail)"/>
+<text x="20" y="383" font-weight="650">Recommendations · 5 fits</text>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">09 Retail</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="50.27" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.83</text>
+</g>
+<g transform="translate(20 435)">
+<text fill="var(--dim)">10 Clicks</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="43.64" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.45</text>
+</g>
+<g transform="translate(20 461)">
+<text fill="var(--dim)">11 Pools</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="41.19" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.32</text>
+</g>
+<g transform="translate(20 487)">
+<text fill="var(--dim)">12 Hybrid</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="41.63" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.34</text>
+</g>
+<g transform="translate(20 513)">
+<text fill="var(--dim)">13 Web</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="60.83" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">3.42</text>
+</g>
+</g>
+</svg>

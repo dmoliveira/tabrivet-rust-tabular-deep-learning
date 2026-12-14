@@ -201,10 +201,12 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
             model.recommend_csv(&input, &output, batch_size, "query", "item", 10)?;
         }
     }
-    let path = std::path::Path::new("runs")
-        .join(run.file_name().unwrap())
-        .join("ranker/best.safetensors");
-    println!("cargo xtask rerank {}", path.display());
+    {
+        let checkpoint = run.join("ranker/best.safetensors").canonicalize()?;
+        let root = std::path::Path::new("..").canonicalize()?;
+        let path = checkpoint.strip_prefix(&root).unwrap_or(&checkpoint);
+        println!("cargo xtask rerank \"{}\"", path.display());
+    }
 
     // **Try next:** set `pool_size = 25` in step 2 and rerun with a fresh folder. How much recall do you keep? The [benchmark](../docs/candidates.md#time-the-ranking-step) always uses 10, 50 and the full catalog.
     Ok(())

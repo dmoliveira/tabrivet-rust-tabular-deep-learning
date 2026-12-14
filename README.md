@@ -84,10 +84,12 @@ Use `--compare incoming.csv` to check a batch without labels.
 | [10 · Clicks](notebooks/clicks.ipynb) | Predict the next news section from five requests and compare a transition matrix | `cargo notebooks clicks` |
 | [11 · Candidates](notebooks/candidates.ipynb) | Search by text, rerank with RankNet and count the purchases that search missed | `cargo notebooks candidates` |
 | [12 · Hybrid](notebooks/hybrid.ipynb) | Combine text and shared buyers, match list lengths and check recall over time | `cargo notebooks hybrid` |
+| [13 · Microsoft Web](notebooks/msweb.ipynb) | Hide one visit, sample training alternatives and compare RankNet with five rules | `cargo notebooks msweb` |
 
-Run all twelve with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all thirteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
+The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
 <details>
 <summary><strong>Run all 18 recipes on 14 datasets</strong> · model files, CSVs and reports</summary>

@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-twelve with `cargo notebooks`. Each lesson trains on the included CSVs,
+thirteen with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -22,12 +22,23 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [10 · Clicks](clicks.ipynb) | Can five clicks beat a transition matrix for next-section suggestions? | `clicks` |
 | [11 · Candidates](candidates.ipynb) | Can we rerank 50 products instead of 128 and still find the same purchases? | `candidates` |
 | [12 · Hybrid](hybrid.ipynb) | Does combining text and shared buyers help at equal list lengths? | `hybrid` |
+| [13 · Microsoft Web](msweb.ipynb) | Can RankNet recover a hidden visit more often than a co-visit rule? | `msweb` |
 
 ## Read the output
 
+```sh
+cargo notebooks --output runs/my-lessons
+```
+
+Choose a **new** directory, or omit `--output` for an automatic name.
+The full run creates one subfolder per lesson plus `lessons.csv`,
+`time.svg` and `ram.svg`. Open the CSV to compare numbers of fitted
+models, charts, seconds and peak RAM. If any peak is unavailable its
+CSV cells stay blank and the runner skips the RAM plot.
+
 The Cargo runner uses a fresh process per lesson. `lesson.json` records
-elapsed seconds after compilation and the process’s peak resident RAM in
-bytes and MiB. The lab timer includes CSV work, training, evaluation and
+elapsed seconds after compilation and that process’s peak resident RAM
+in bytes and MiB. The lab timer includes CSV work, training, evaluation and
 output files. A timer next to a model covers just that operation. See
 [example runtimes and memory](../docs/notebooks.md#time-and-memory).
 
@@ -62,6 +73,12 @@ ten in `display.svg`. Step 8 times repeat searches in `reuse.svg` and
 step 9 checks streamed scores. Compare [the two sources](../docs/hybrid.md)
 or [one and four threads](../docs/indexing.md) in fresh processes for
 timings and peak RAM.
+
+In [Microsoft Web](msweb.ipynb), try `alternatives = 7` in step 4 instead
+of 31. Compare training time and NDCG@10 ↑ on the same 989,271 validation
+candidates. `rules.svg` shows why reversing a pair changes confidence.
+`changes.svg` counts visitors where only one method succeeded. Try the
+[interactive visit and rule explorers](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html).
 
 ## Work cell by cell
 

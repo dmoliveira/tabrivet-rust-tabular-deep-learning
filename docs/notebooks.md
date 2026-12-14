@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all twelve. Each prints settings, timings and
+Run `cargo notebooks` for all thirteen. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -118,6 +118,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks hybrid</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/hybrid.ipynb">Open hybrid ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/msweb.webp" width="1200" height="400" loading="lazy" alt="Support and Search lead to a hidden visit to the knowledge base.">
+<div class="tr-eyebrow">13 / Microsoft Web · Validation</div>
+<h3>Which visit is missing?</h3>
+<p>Hide one area per visitor. Build a sparse matrix, swap the direction of a co-visit rule and train RankNet with sampled alternatives. Compare hit rate@10 ↑ over every unseen area.</p>
+<div class="tr-reading"><span>Confidence <b>74.81%</b></span><span>RankNet <b>77.05%</b></span></div>
+<code>cargo notebooks msweb</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/msweb.ipynb">Open Microsoft Web ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -127,35 +136,39 @@ before running a lesson’s final test comparison.
 
 ## Time and memory
 
-One `cargo notebooks --check` run on an Apple M5 Pro, macOS, Rust 1.100.1.
-Each lesson runs in a **fresh process**. Seconds include preparation,
-fits, evaluation and file writes, excluding compilation. Peak RAM is
-the whole process’s resident high-water mark. Use these numbers to plan a
-session; different lessons do different work.
+```sh
+cargo notebooks --output runs/my-lessons
+```
 
-| Lesson | Fits | Seconds ↓ | Peak RAM ↓ |
-| --- | ---: | ---: | ---: |
-| 🌸 Classification | 2 | 1.21 | 5.30 MiB |
-| 🚗 Regression | 1 | 0.82 | 5.58 MiB |
-| 🚲 Counts | 1 | 0.27 | 6.00 MiB |
-| 🐚 Intervals | 3 | 1.93 | 6.19 MiB |
-| 🍽️ Ranking | 1 | 0.12 | 5.62 MiB |
-| 📚 Retrieval | 1 | 0.24 | 5.20 MiB |
-| 🎛️ Tuning | 12 | 11.17 | 6.89 MiB |
-| 🔔 Decisions | 6 | 6.17 | 6.52 MiB |
-| 🛒 Retail | 1 | 2.92 | 11.27 MiB |
-| 🖱️ Clicks | 1 | 2.43 | 11.17 MiB |
-| 🕰️ Candidates | 1 | 2.28 | 13.98 MiB |
-| 🫖 Hybrid | 1 | 2.32 | 16.14 MiB |
+Choose a new folder for the full run. Each lesson gets a subfolder.
+Open **`lessons.csv`** for model counts, charts, seconds and peak RAM.
+View the same timings in **`time.svg`** and memory in **`ram.svg`**.
+If a peak is unavailable, the CSV leaves it blank and the RAM plot is
+omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
-Open `lesson.json` for the local time and peak in bytes and MiB.
-[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-index.csv)
-cover 24 SVGs across twelve lessons. The retail
-lesson expands the compact events into CSVs on disk, about 98 MiB of output.
-The candidates lesson prints a command to [benchmark in-memory scoring
-against CSV](candidates.md#time-the-ranking-step) with the model you fitted.
-For hybrid, [compare the two sources](hybrid.md#time-and-peak-ram)
-or [measure index reuse](indexing.md) separately from training.
+### How long should I allow?
+
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-msweb.csv)
+on an Apple M5 Pro, the longest lesson was **Tuning**: 12 fits in
+**11.81 s**. **Hybrid** had the highest peak RAM at **16.31 MiB**.
+It keeps two indexes for comparison. Different lessons do different work.
+
+<div class="tr-figures">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.15 s, Microsoft Web 3.42 s and tuning 11.81 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.36 MiB, Microsoft Web 12.42 MiB and hybrid 16.31 MiB. All values follow.">
+</div>
+
+{{#include ../design/lesson-times.md}}
+
+`cargo notebooks --check` · macOS · Rust 1.100.1. Each lesson ran in a
+**fresh process**. Seconds include preparation, fitting, evaluation and
+file writes, excluding compilation. Peak RAM covers that whole process.
+The chart counts exclude the two summary plots.
+
+Files on disk are separate. Retail writes about **98 MiB** of output.
+Candidates prints a command to [benchmark in-memory scoring against CSV](candidates.md#time-the-ranking-step).
+For Hybrid, [measure index reuse](indexing.md) separately from training.
+For Microsoft Web, [compare scoring and ranking](msweb.md#time-and-peak-ram).
 
 ## Run cell by cell
 

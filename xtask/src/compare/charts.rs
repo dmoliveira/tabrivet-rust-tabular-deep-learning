@@ -10,6 +10,7 @@ mod candidates;
 mod clicks;
 mod hybrid;
 mod index;
+mod lessons;
 mod related;
 mod rerank;
 mod retail;
@@ -303,10 +304,15 @@ fn check_peak(record: &Value) -> Result<()> {
     let bytes = record["peak_rss_bytes"]
         .as_u64()
         .context("missing peak RSS")?;
+    let mib = record["peak_rss_mib"]
+        .as_f64()
+        .context("missing peak MiB")?;
+    check_mib(bytes, mib)
+}
+
+fn check_mib(bytes: u64, mib: f64) -> Result<()> {
     ensure!(
-        bytes > 0
-            && record["peak_rss_mib"].as_f64()
-                == Some((bytes as f64 * 100. / 1_048_576.).round_ties_even() / 100.),
+        bytes > 0 && mib == (bytes as f64 * 100. / 1_048_576.).round_ties_even() / 100.,
         "inconsistent peak RAM"
     );
     Ok(())
@@ -352,6 +358,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
     figures.extend(web::figures(data, write)?);
+    figures.extend(lessons::figures(data, write)?);
     figures.extend(timings::figures(data)?);
     figures.extend(candidates::figures(data, write)?);
     // Both sides of the buffer-reuse comparison must describe the exact

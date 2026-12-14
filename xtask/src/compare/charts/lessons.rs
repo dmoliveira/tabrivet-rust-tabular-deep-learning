@@ -1,0 +1,102 @@
+//! Present per-lesson measurements from one complete native notebook run.
+use super::{Group, check_mib, panel};
+use anyhow::{Result, ensure};
+use serde::Deserialize;
+use std::{fmt::Write, fs, path::Path};
+
+#[derive(Deserialize)]
+struct Lesson {
+    lesson: String,
+    fits: usize,
+    charts: usize,
+    elapsed_seconds: f64,
+    peak_rss_bytes: u64,
+    peak_rss_mib: f64,
+}
+
+// The short names fit next to the bars. Keep the full titles in the table.
+const LESSONS: [(&str, &str, &str, usize, usize); 13] = [
+    ("classification", "01 Iris", "🌸 Classification", 2, 1),
+    ("regression", "02 MPG", "🚗 Regression", 1, 2),
+    ("counts", "03 Counts", "🚲 Counts", 1, 1),
+    ("intervals", "04 Intervals", "🐚 Intervals", 3, 1),
+    ("ranking", "05 Ranking", "🍽️ Ranking", 1, 1),
+    ("retrieval", "06 Retrieval", "📚 Retrieval", 1, 1),
+    ("tuning", "07 Tuning", "🎛️ Tuning", 12, 1),
+    ("decisions", "08 Alerts", "🔔 Decisions", 6, 1),
+    ("retail", "09 Retail", "🛒 Retail", 1, 3),
+    ("clicks", "10 Clicks", "🖱️ Clicks", 1, 3),
+    ("candidates", "11 Pools", "🕰️ Candidates", 1, 4),
+    ("hybrid", "12 Hybrid", "🫖 Hybrid", 1, 5),
+    ("msweb", "13 Web", "🖥️ Microsoft Web", 1, 4),
+];
+
+pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let rows = csv::Reader::from_path(data.join("notebooks-msweb.csv"))?
+        .deserialize()
+        .collect::<csv::Result<Vec<Lesson>>>()?;
+    ensure!(rows.len() == LESSONS.len(), "incomplete notebook suite");
+    let mut table = String::from(
+        "| Lesson | Fits | Charts | Seconds ↓ | Peak RAM ↓ |\n| --- | ---: | ---: | ---: | ---: |\n",
+    );
+    for (row, (name, _, label, fits, charts)) in rows.iter().zip(LESSONS) {
+        let seconds = row.elapsed_seconds;
+        ensure!(
+            row.lesson == name
+                && row.fits == fits
+                && row.charts == charts
+                && seconds.is_finite()
+                && seconds > 0.,
+            "unexpected lesson measurement: {name}"
+        );
+        check_mib(row.peak_rss_bytes, row.peak_rss_mib)?;
+        writeln!(
+            table,
+            "| {label} | {fits} | {charts} | {seconds:.2} | {:.2} MiB |",
+            row.peak_rss_mib
+        )?;
+    }
+    let path = "design/lesson-times.md";
+    if write {
+        fs::write(path, table)?;
+    } else {
+        ensure!(
+            fs::read_to_string(path)? == table,
+            "stale {path}: run cargo xtask charts --write"
+        );
+    }
+    let groups = |value: fn(&Lesson) -> f64| {
+        [
+            ("Foundations · 9 fits", 0..6),
+            ("Model selection and alerts · 18 fits", 6..8),
+            ("Recommendations · 5 fits", 8..13),
+        ]
+        .map(|(title, range)| Group {
+            title,
+            bars: range.map(|i| (LESSONS[i].1, value(&rows[i]))).collect(),
+        })
+    };
+    let scope = "One fresh process per lesson · Apple M5 Pro";
+    Ok(vec![
+        (
+            "lessons-time",
+            panel(
+                "Lesson time (s)",
+                scope,
+                false,
+                2,
+                &groups(|r| r.elapsed_seconds),
+            )?,
+        ),
+        (
+            "lessons-ram",
+            panel(
+                "Peak RAM (MiB)",
+                scope,
+                false,
+                2,
+                &groups(|r| r.peak_rss_mib),
+            )?,
+        ),
+    ])
+}

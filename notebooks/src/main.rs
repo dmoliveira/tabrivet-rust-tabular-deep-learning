@@ -2,8 +2,12 @@
 //! Blocks of `//` lines become Markdown; blank lines delimit notebook cells.
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{env, fs, path::Path};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 
 mod candidates;
 mod classification;
@@ -12,6 +16,7 @@ mod counts;
 mod decisions;
 mod hybrid;
 mod intervals;
+mod msweb;
 mod ranking;
 mod regression;
 mod retail;
@@ -22,7 +27,7 @@ mod tuning;
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -30,6 +35,9 @@ struct Args {
     /// Regenerate clean .ipynb files instead of running the lessons.
     #[arg(long, conflicts_with = "check")]
     write: bool,
+    /// New output folder. Defaults to a unique runs/lab.* directory.
+    #[arg(long, conflicts_with = "write")]
+    output: Option<PathBuf>,
 }
 
 const KERNEL: &str = r#":opt 2
@@ -103,12 +111,85 @@ fn notebook(source: &str) -> Result<String> {
     Ok(serde_json::to_string_pretty(&nb)? + "\n")
 }
 
+#[derive(Serialize, Deserialize)]
+struct Measurement {
+    lesson: String,
+    fits: usize,
+    charts: usize,
+    elapsed_seconds: f64,
+    peak_rss_bytes: Option<u64>,
+    peak_rss_mib: Option<f64>,
+}
+
+// Count actual outputs, including the model for each tuning trial and seed.
+fn outputs(dir: &Path) -> Result<(usize, usize)> {
+    let mut fits = 0;
+    let mut charts = 0;
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            let (models, plots) = outputs(&entry.path())?;
+            fits += models;
+            charts += plots;
+        } else if kind.is_file() {
+            fits += usize::from(entry.file_name() == "best.safetensors");
+            charts += usize::from(entry.path().extension().is_some_and(|x| x == "svg"));
+        }
+    }
+    Ok((fits, charts))
+}
+
+fn summary(dir: &Path, records: &[Measurement]) -> Result<()> {
+    let mut file = csv::Writer::from_path(dir.join("lessons.csv"))?;
+    let mut times = Vec::new();
+    let mut peaks = Vec::new();
+    for record in records {
+        file.serialize(record)?;
+        times.push((&record.lesson, record.elapsed_seconds));
+        if let Some(peak) = record.peak_rss_mib {
+            peaks.push((&record.lesson, peak));
+        }
+    }
+    file.flush()?;
+    println!("\n📊 {} lessons · {}", records.len(), dir.display());
+    lab::bars(&dir.join("time.svg"), "Time per lesson (s) ↓", &times, 2)?;
+    if peaks.len() == records.len() {
+        lab::bars(
+            &dir.join("ram.svg"),
+            "Peak RAM per lesson (MiB) ↓",
+            &peaks,
+            2,
+        )?;
+    }
+    println!("Measurements: {}", dir.join("lessons.csv").display());
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
-    env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("notebooks"))?;
-    if !args.write {
-        fs::create_dir_all("../runs")?;
-    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let dir = if args.write {
+        None
+    } else if let Some(path) = args.output {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::create_dir(&path)
+            .with_context(|| format!("expected a new output folder: {}", path.display()))?;
+        Some(path.canonicalize()?)
+    } else {
+        let runs = root.join("runs");
+        fs::create_dir_all(&runs)?;
+        Some(
+            tempfile::Builder::new()
+                .prefix("lab.")
+                .tempdir_in(runs)?
+                .keep(),
+        )
+    };
+    env::set_current_dir(root.join("notebooks"))?;
+    let mut suite = Vec::new();
     macro_rules! lesson {
         ($name:ident) => {
             (
@@ -131,25 +212,31 @@ fn main() -> Result<()> {
         lesson!(clicks),
         lesson!(candidates),
         lesson!(hybrid),
+        lesson!(msweb),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;
         }
         let path = format!("{name}.ipynb");
-        if args.write {
+        let Some(dir) = &dir else {
             fs::write(&path, notebook(source)?)?;
             println!("Wrote notebooks/{path}");
             continue;
-        }
+        };
         // Peak RSS covers an entire process. Give each lesson a fresh one
         // even when running the full suite, so earlier fits cannot bias it.
         if args.lesson.is_none() {
             let mut child = std::process::Command::new(env::current_exe()?);
-            child.arg(name);
+            let output = dir.join(name);
+            child.arg(name).arg("--output").arg(&output);
             if args.check {
                 child.arg("--check");
             }
             ensure!(child.status()?.success(), "lesson failed: {path}");
+            let data = fs::read(output.join("lesson.json"))?;
+            let record: Measurement = serde_json::from_slice(&data)?;
+            ensure!(record.lesson == name, "unexpected lesson report");
+            suite.push(record);
             continue;
         }
         if args.check {
@@ -158,23 +245,26 @@ fn main() -> Result<()> {
                 "outdated {path}: regenerate with cargo notebooks --write"
             );
         }
-        let dir = tempfile::Builder::new()
-            .prefix("lab.")
-            .tempdir_in("../runs")?
-            .keep();
         println!("\n📓 {name} · {}", dir.display());
         let start = std::time::Instant::now();
-        run(&dir).with_context(|| path)?;
+        run(dir).with_context(|| path)?;
         let elapsed = start.elapsed().as_secs_f64();
         let memory = tabrivet::ProcessMemory::capture();
         println!("⏱ Lesson · {:.1} ms · 📦 {memory}", elapsed * 1000.);
-        let report = json!({
-            "lesson": name,
-            "elapsed_seconds": elapsed,
-            "peak_rss_bytes": memory.peak_rss_bytes,
-            "peak_rss_mib": memory.peak_rss_mib,
-        });
+        let (fits, charts) = outputs(dir)?;
+        ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");
+        let report = Measurement {
+            lesson: name.to_owned(),
+            fits,
+            charts,
+            elapsed_seconds: elapsed,
+            peak_rss_bytes: memory.peak_rss_bytes,
+            peak_rss_mib: memory.peak_rss_mib,
+        };
         fs::write(dir.join("lesson.json"), serde_json::to_vec_pretty(&report)?)?;
+    }
+    if let Some(dir) = dir.filter(|_| args.lesson.is_none()) {
+        summary(&dir, &suite)?;
     }
     Ok(())
 }

@@ -15,6 +15,8 @@ This offline Rust example fits [RankNet](ranking.md) and compares five
 rules. Start with `msweb/ranking/ranked.csv` in the printed folder.
 Each visitor gets ten suggestions. Look up the `item` IDs in
 [areas.csv](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/msweb/areas.csv).
+To build the features step by step, run `cargo notebooks msweb` or
+[open lesson 13](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/msweb.ipynb).
 
 ## Reveal a visit
 
