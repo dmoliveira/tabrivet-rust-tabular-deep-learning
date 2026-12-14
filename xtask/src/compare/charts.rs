@@ -14,6 +14,7 @@ mod embedding_reuse;
 mod hybrid;
 mod index;
 mod lessons;
+mod letter_neighbors;
 mod links;
 mod pools;
 mod quartiles;
@@ -133,7 +134,8 @@ fn labeled_panel(
             y += 26;
             let paint = match label {
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
-                "Separate" => "trees",
+                "Separate" | "Inputs" | "Single" | "All rows" => "trees",
+                "Batch · 1" | "Network" => "dim",
                 "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
                 "Both" => "rust",
                 _ if group.bars[0].0 == "Original" => "dim",
@@ -401,6 +403,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(clicks::figures(data)?);
     figures.extend(sparse_inputs::figures(data, write)?);
     figures.extend(embedding_reuse::figures(data, write)?);
+    figures.extend(letter_neighbors::figures(data, write)?);
     figures.extend(confidence::figures(data, write)?);
     figures.extend(shuffles::figures(data, write)?);
     figures.extend(web::figures(data, write)?);

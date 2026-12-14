@@ -123,6 +123,12 @@ visitatori, con le impostazioni CSR di prima, la mediana del tempo totale ↓
 per calcolare embedding e previsioni è scesa da 21,91 a 14,40 ms.
 Le previsioni sono rimaste identiche.
 
+Esegui `cargo notebooks similar` e [segui una lettera nella lezione 19](letter-neighbors.md#follow-a-letter).
+La riga 9 dei dati di validazione rappresenta una D. La riga più vicina
+tra i dati di addestramento è una H con gli input standardizzati e una D
+con gli embedding appresi. Prova la riga 12: stavolta trovi la lettera
+giusta con gli input.
+
 Esegui `cargo notebooks links` e [confronta i grafi della lezione 15](graph-sweep.md).
 Con 128 prodotti e un voto per cliente, 50 collegamenti per prodotto danno il
 miglior recall@50 ↑ in validazione (70,84%). Con 5 collegamenti gli acquisti

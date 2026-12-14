@@ -1085,6 +1085,93 @@ in float64, divide each coordinate by its row length and round the
 result to float32 for the unit-length copy. The interactive figure
 compares the same neighbor and the same original class in both views.
 
+## Letter neighbors
+
+[Illustrated guide](../docs/letter-neighbors.md) · [Measurements](results/native-letter-neighbors.json) · [Twelve examples](results/letter-examples.csv) · [Rust worker](../examples/letter_neighbors.rs) · [Data and split](../examples/README.md#recognize-a-letter)
+
+```sh
+cargo xtask letter-neighbors --archive
+cargo xtask letter-neighbors
+cargo notebooks similar
+```
+
+The first command verifies the pinned archive, recipe, input hashes,
+counts and schedules offline. The second builds the release trainer
+and an inference-only worker, then writes `runs/letter-neighbors.*/`.
+The third runs a single-seed teaching example. Measurements below:
+Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, native CPU.
+
+**Quality.** Train the [26-class model](../examples/letters/classifier.yaml)
+with seeds 42, 7 and 123, changing only the seed. Keep identical inputs
+in the same split. Use the 12,136 training rows as the catalog and
+1,891 validation rows for early stopping and queries. Only train and
+validation CSVs enter this study. All three content digests match the
+corresponding classifiers in the [confidence study](../docs/confidence.md).
+
+| Seed | Epoch | Fit wall s ↓ | Peak MiB ↓ | Input nearest ↑ | Learned nearest ↑ | Network ↑ | Learned only / network only |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 42 | 25 | 1.70 | 13.95 | 1,794 | 1,838 | 1,823 | 42 / 27 |
+| 7 | 18 | 0.98 | 13.95 | 1,794 | 1,836 | 1,802 | 61 / 27 |
+| 123 | 22 | 1.15 | 14.52 | 1,794 | 1,828 | 1,819 | 46 / 37 |
+
+These are correct first choices; higher is better. The last column
+counts correct answers missed by the other rule. For precision@k ↑
+divide cumulative matching positions by `1,891 × k`. With seed 42,
+precision@10 rose from 15,932 to 17,637 matches out of 18,910.
+Standardization is fitted once per model on training data and gives
+the same input vectors across seeds. The network learns 96 features
+from 32 channels. Search by exact cosine without labels, preserving
+earlier catalog rows on ties. No tuning on calibration or test data.
+
+**Timing.** Use the first declared seed, 42. Run six fresh quality
+checks (two spaces × three seeds) separately from the balanced series.
+For each space, exclude one warm-up per method, then measure six rounds:
+
+- Search: 512-row preparation, all six permutations of `single`,
+  `batch` and `parallel`. The single-query loop calls `search` on one
+  thread. `search_each` uses one or four threads. Each method appends
+  all 18,910 pairs to the same kind of preallocated buffer.
+- Preparation: fix four-thread search. Alternate which method runs
+  first. `full` encodes one complete split at a time. `chunked` bounds
+  decoded feature and activation batches to 512 rows. Both read each
+  split’s CSV bytes and retain contiguous final matrices.
+
+This gives **60 timed processes plus ten excluded warm-ups**.
+Preparation includes single-thread model loading, file reads, parsing,
+encoding, matrix and CSV hashing. Index time includes building the pool
+when requested. Checking includes rank, tie and duplicate checks, label
+counts and hashing. For embeddings it also scores the original vectors
+with the network head. Wall time includes process launch and shutdown.
+Peak RSS at exit includes the entire worker. The JSON keeps exact bytes
+or null when unavailable; all peaks were available here.
+
+| Space | Change | Median paired search ms ↓ | Median paired wall ms ↓ | Median paired peak MiB ↓ |
+| --- | --- | ---: | ---: | ---: |
+| Inputs | Batch − single | −58.913 | −58.907 | −0.039 |
+| Inputs | Parallel − single | −127.304 | −126.612 | +0.203 |
+| Learned | Batch − single | −404.518 | −407.816 | 0.000 |
+| Learned | Parallel − single | −552.798 | −554.039 | +0.430 |
+| Inputs | Chunked − full | +1.154 | +1.068 | −1.422 |
+| Learned | Chunked − full | +5.585 | +6.840 | −2.328 |
+
+Subtract **within each round**, then take the median. Negative means
+less time or RAM. The [guide](../docs/letter-neighbors.md#time-and-peak-ram)
+shows medians of each method instead. Don’t pool the two series just
+because one configuration occurs in both.
+
+**Checks.** The supervisor compares every worker report, including
+warm-ups, with its seed and space reference before retaining timings.
+The archive stores one reference per seed and space. Pair digests
+concatenate a zero-based little-endian u64 training ID and a little-endian
+f64 cosine for each hit in query then rank order. An independent Rust
+decoder reproduced the three model content hashes, float32 matrices,
+probabilities, all pair digests and all ten cumulative counts. A
+separate audit checked the fit records, worker and trainer binaries,
+schedule, stage bounds, peaks, medians and six paired changes per row.
+The 240 illustrated hits are the first three validation queries in each
+of four nearest-label outcomes at seed 42, intentionally oversampling
+errors. The example CSV counts rows and ranks from one and classes from zero.
+
 ## Recovering hidden web visits
 
 [Microsoft Web guide](../docs/msweb.md) · [Raw results](results/native-msweb-c91c05c.json) · [Data and split](../examples/README.md#recover-a-hidden-site-area)
@@ -1942,23 +2029,31 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-embedding-reuse.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-letter-neighbors.csv)
 
-The eighteen lessons run sequentially in fresh processes, each using its
+The nineteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **61 best models and 54 lesson SVGs**.
+On the Apple M5 Pro we counted **62 best models and 57 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- All 61 model content digests matched the [sparse suite](results/notebooks-sparse-inputs.csv).
+- The first 61 model content digests matched the [embedding reuse suite](results/notebooks-embedding-reuse.csv).
+  Lesson 19 reproduced lesson 14’s classifier. The full run took **62.608 s**.
+  Similar letters took **1.33 s** with **16,252,928 bytes (15.50 MiB)**
+  peak RSS. Evcxr ran all 11 cells and matched Cargo’s three SVGs and
+  240 exported neighbors byte for byte. One and four threads gave the
+  same 37,820 ordered pairs. Changing the letter and depth reproduced
+  all 24 edited bars and text alternatives. Lesson 10’s `related_each`
+  search also reproduced all five SVGs and both CSVs in Evcxr.
+- In the embedding reuse suite all 61 model content digests matched the [sparse suite](results/notebooks-sparse-inputs.csv).
   The embedding reuse suite took **62.852 s** combined. Lesson 10 took
   **2.68 s** with **12,206,080 bytes (11.64 MiB)** peak RSS.
 - In the sparse suite all 61 model content digests matched the [diversity suite](results/notebooks-diversity.csv).

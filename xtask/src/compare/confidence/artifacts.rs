@@ -1,6 +1,6 @@
 //! Evidence retained by a local run, beyond the portable study.
 use super::{Calibration, Model, REPLAYS, Report, SEEDS, Study, TASKS, digest, measure};
-use crate::compare::invoke;
+use crate::compare::{classifier_recipe, invoke};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -13,12 +13,6 @@ use std::{
 fn read(path: &Path) -> Result<Value> {
     serde_json::from_slice(&fs::read(path).with_context(|| path.display().to_string())?)
         .with_context(|| path.display().to_string())
-}
-
-pub(super) fn recipe(data: &Path, seed: u64) -> Result<String> {
-    let text = fs::read_to_string(data.join("classifier.yaml"))?;
-    ensure!(text.matches("seed: 42").count() == 1, "unexpected recipe");
-    Ok(text.replace("seed: 42", &format!("seed: {seed}")))
 }
 
 pub(super) fn replay(bytes: &[u8], times: usize) -> Result<impl Iterator<Item = &[u8]>> {
@@ -324,7 +318,7 @@ impl Study {
                 let config = dir.join(format!("classifier-{}.yaml", m.seed));
                 ensure!(
                     fs::read_to_string(&config).with_context(|| config.display().to_string())?
-                        == recipe(&source, m.seed)?,
+                        == classifier_recipe(&source, m.seed)?,
                     "changed {}",
                     config.display()
                 );

@@ -80,6 +80,10 @@ with at least 256 items. Equal scores keep the earlier row first.
 
 ## Find neighbors for many rows
 
+Try `cargo notebooks similar` to [compare standardized inputs with
+learned features](letter-neighbors.md) on 1,891 validation letters.
+Both searches use the same 12,136 training examples.
+
 For two readers and three books, `matches[0]` contains reader zero’s
 closest books. Each pair gives a **catalog row** and its **cosine ↑**.
 Pass nonzero vectors from the same fitted model.

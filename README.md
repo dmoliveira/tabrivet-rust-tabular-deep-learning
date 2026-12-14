@@ -97,8 +97,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [16 · Repeats](notebooks/repeats.ipynb) | Reserve slots for new products and count first purchases before and after RankNet | `cargo notebooks repeats` |
 | [17 · Robust regression](notebooks/robust.ipynb) | What if 8 rings becomes 80? Compare four losses on original and altered labels | `cargo notebooks robust` |
 | [18 · Diversity](notebooks/diversity.ipynb) | Spread similar products apart and measure the cost in lost matches | `cargo notebooks diversity` |
+| [19 · Similar letters](notebooks/similar.ipynb) | Find the ten closest letters before and after learning features | `cargo notebooks similar` |
 
-Run all eighteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all nineteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -297,6 +298,26 @@ Need both outputs? [Use the same embedding for prediction and search](https://dm
 With sparse inputs on one CPU thread, median time to produce both the
 vectors and predictions fell from **21.91 to 14.40 ms**. Peak RAM was
 **8.07 vs 8.03 MiB**. Inspect all six pairs with `cargo xtask embedding-reuse --archive`.
+
+## Does training make better neighbors?
+
+<a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/letter-neighbors.html#follow-a-letter"><img src="docs/assets/letter-neighbors.webp" width="100%" alt="An H beside a D, with a matching D under a magnifying glass"></a>
+
+```sh
+cargo notebooks similar
+cargo xtask letter-neighbors --archive
+```
+
+On 1,891 validation letters, **precision@10 ↑** rose from **84.25% to
+93.27%** with seed 42. That’s 1,705 more matching letters across
+18,910 slots. [Inspect a D and a Y](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/letter-neighbors.html#follow-a-letter)
+to see why the same method doesn’t win on every row.
+
+For the learned vectors, median search time fell from **613.46 ms**
+for individual queries to **212.48 ms** batched on one thread and
+**63.31 ms** on four. All 18,910 IDs and scores matched. A separate
+[preparation comparison](benchmarks/README.md#letter-neighbors) cut peak
+RAM from **11.70 to 9.38 MiB** by encoding 512 rows at a time.
 
 ## What if the visits have no order?
 

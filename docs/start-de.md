@@ -126,6 +126,11 @@ statt die verborgenen Schichten zweimal zu durchlaufen. Für dieselben
 für Embedding und Vorhersage im Median von 21,91 auf 14,40 ms.
 Die Vorhersagen blieben gleich.
 
+Starte `cargo notebooks similar` und [folge einem Buchstaben in Lektion 19](letter-neighbors.md#follow-a-letter).
+Zeile 9 der Validierungsdaten zeigt ein D. Die nächste Zeile im Trainingssatz
+zeigt bei standardisierten Eingaben ein H, bei gelernten Embeddings ein D.
+Probier Zeile 12 aus: Diesmal liefern die Eingaben den richtigen Buchstaben.
+
 Starte `cargo notebooks links` und [vergleiche die Graphen aus Lektion 15](graph-sweep.md).
 Bei 128 Produkten und einer Stimme pro Käufer ergaben 50 Verbindungen pro Produkt
 den höchsten Recall@50 ↑ auf den Validierungsdaten (70,84 %). Vor der Neusortierung

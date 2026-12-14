@@ -120,6 +120,11 @@ visitantes y con la configuración CSR anterior, la mediana del tiempo total ↓
 para generar los embeddings y las predicciones bajó de 21,91 a 14,40 ms.
 Las predicciones no cambiaron.
 
+Ejecuta `cargo notebooks similar` y [sigue la pista de una letra en la lección 19](letter-neighbors.md#follow-a-letter).
+La fila 9 de validación corresponde a una D. La fila de entrenamiento más
+cercana es una H con las entradas estandarizadas y una D con los embeddings
+aprendidos. Prueba con la fila 12: esta vez aciertan las entradas.
+
 Ejecuta `cargo notebooks links` y [compara los grafos de la lección 15](graph-sweep.md).
 Con 128 productos y un voto por cliente, 50 enlaces por producto dieron el mejor
 recall@50 ↑ en validación (70,84 %). Con 5 enlaces, las compras aparecieron antes

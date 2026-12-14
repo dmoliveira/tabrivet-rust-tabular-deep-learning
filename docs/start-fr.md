@@ -130,6 +130,12 @@ au lieu de traverser deux fois les couches cachées. Pour les mêmes
 total ↓ de calcul des plongements et des prédictions est passée de
 21,91 à 14,40 ms. Les prédictions sont restées identiques.
 
+Lancez `cargo notebooks similar` et [suivez une lettre dans la leçon 19](letter-neighbors.md#follow-a-letter).
+La ligne 9 du jeu de validation représente un D. La ligne d’entraînement
+la plus proche donne un H avec les entrées standardisées et un D avec les
+plongements appris. Essayez la ligne 12 : cette fois, ce sont les entrées
+qui donnent la bonne lettre.
+
 Lancez `cargo notebooks links` et [comparez les graphes de la leçon 15](graph-sweep.md).
 Avec 128 produits et une voix par client, 50 liens par produit donnent le meilleur
 rappel en validation (recall@50 ↑ : 70,84 %). Avec 5 liens, les achats remontent

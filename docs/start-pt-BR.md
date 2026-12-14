@@ -118,6 +118,12 @@ em vez de passar os dados duas vezes pelas camadas ocultas. Para os mesmos
 total ↓ para gerar os embeddings e as previsões caiu de 21,91 para
 14,40 ms. As previsões foram idênticas.
 
+Execute `cargo notebooks similar` e [acompanhe uma letra na lição 19](letter-neighbors.md#follow-a-letter).
+A linha 9 dos dados de validação representa a letra D. A linha de treino
+mais próxima corresponde a H com as entradas padronizadas e a D com os
+embeddings aprendidos. Experimente a linha 12: dessa vez, são as entradas
+que levam à letra certa.
+
 Execute `cargo notebooks links` e [compare os grafos da lição 15](graph-sweep.md).
 Com 128 produtos e um voto por cliente, 50 links por produto deram o melhor
 recall@50 ↑ na validação (70,84%). Com 5 links, as compras apareceram mais cedo

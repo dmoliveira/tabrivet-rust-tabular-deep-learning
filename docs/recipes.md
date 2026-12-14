@@ -73,6 +73,8 @@ The paired recipe saves the shared calibration and interval files under
 `abalone/upper/`. Keep both model files to score new rows.
 The letter classifier also writes `shortlist.csv`. Compare the fixed three
 guesses with the variable number of labels in `regions.csv`.
+To find the closest training examples instead, [compare two searches](letter-neighbors.md)
+with `cargo notebooks similar`.
 
 ### Compare probabilities before and after scaling
 

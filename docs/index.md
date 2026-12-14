@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>18</b> Rust notebooks</a>
+<a href="notebooks.html"><b>19</b> Rust notebooks</a>
 <a href="recipes.html"><b>14</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>19</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="letter-neighbors.html">
+<img width="1200" height="400" src="assets/letter-neighbors.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Letter Recognition</span><strong>Why is a D next to an H? →</strong>Follow one letter through two searches. See when a network brings more D’s together and when it moves the right answer away.</span>
+</a>
 <a class="tr-study" href="embedding-reuse.html">
 <img width="1200" height="400" src="assets/embedding-reuse.webp" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Embeddings</span><strong>Can one vector do two jobs? →</strong>Find a similar reader and predict a news section. Shorten the vector and see which result changes.</span>

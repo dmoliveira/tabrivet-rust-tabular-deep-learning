@@ -146,6 +146,7 @@
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     sparse: "At 8,192 rows per batch on one thread, peak RAM fell from 10.33 to 7.24 MiB. Every probability and embedding matched.",
     vectors: "On one thread with CSR inputs, embedding plus prediction fell from 21.91 to 14.40 ms. Peak RAM was 8.07 vs 8.03 MiB.",
+    typeTray: "For validation row 9, three of the first five matches were D’s using the inputs. All five were D’s using the learned vectors.",
     msweb: "With ten slots, RankNet found 77.05% of hidden areas vs 74.81% for conditional visit rates. Compare the same 3,398 validation visitors in comparison.json.",
     peers: "Validation NDCG@10 rose from 0.54914 to 0.56576 with peer votes. Higher is better: the hidden area appeared earlier on average.",
     links: "Ten links per area used 15% of full graph storage and found 2,622 hidden visits, three fewer than the full rule. Check who gained or lost a hit.",
@@ -189,6 +190,9 @@
       "training.html#pausing-work", "iris/multiclass.toml", "paused", "resume"],
   ]);
   addGroup("Features", [
+    ["Similar letters", "Letters · Find a D among 12,136 letters",
+      "Find neighbors by shape measurements, then by the features a classifier learned. Does the same search win for a Y?",
+      "letter-neighbors.html#follow-a-letter", "similar", "typeTray", "notebooks"],
     ["Analyze", "Auto MPG · Draw a heatmap",
       "Compare the training and validation inputs. Plot relationships between measurements and fuel economy using only the training cars.",
       "analysis.html", "mpg/regression.yaml", "heatmap", "describe",

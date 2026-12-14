@@ -84,6 +84,10 @@
 运行 `cargo xtask embedding-reuse --archive`，[复用未经归一化的原始嵌入向量](embedding-reuse.md#keep-the-original-vector)，这样就不必计算两次隐藏层的输出。
 沿用上面的 CSR 配置，处理同一批 37,053 名访客的数据时，生成嵌入向量和进行预测的总耗时中位数 ↓ 从 21.91 ms 降至 14.40 ms，预测结果不变。
 
+运行 `cargo notebooks similar`，在[第 19 课中追踪一个字母](letter-neighbors.md#follow-a-letter)。
+验证集第 9 行的字母是 D。用标准化后的输入比较，训练集中最近的一行是 H；用模型学到的嵌入向量比较，最近的一行是 D。
+再试试第 12 行：这次反而是用输入找到了正确的字母。
+
 运行 `cargo notebooks links`，在[第 15 课中调整每件商品的链接数](graph-sweep.md)。
 在包含 128 件商品的目录中，每位买家投一票。验证时，每件商品保留 50 条链接的 recall@50 ↑ 最高（70.84%），
 保留 5 条时，重排前的 NDCG@10 ↑ 最高（0.3180）。两个指标都是越高越好。

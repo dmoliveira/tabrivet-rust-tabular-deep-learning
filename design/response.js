@@ -1748,6 +1748,105 @@
     draw();
     root.hidden = false;
   }
+  function typeTray(root, rows) {
+    const { choose, plot } = panel(root, draw);
+    const letter = id => String.fromCharCode(65 + id);
+    const row = choose("Validation letter", rows.map(r => [r.row, `Row ${r.row} · ${letter(r.actual)}`]));
+    const rank = choose("Inspect the same rank", rows[0].inputs.map((_, i) => [i + 1, `Rank ${i + 1}`]));
+    row.value = "9";
+    // Only announce the inspected pair. Each block has its own accessible name.
+    plot.removeAttribute("aria-live");
+    const head = element("div", undefined, "tr-plot-heading");
+    const actual = element("strong"), prediction = element("span");
+    head.append(actual, prediction);
+    plot.append(head);
+    const trays = [["inputs", "Standardized inputs"], ["embeddings", "Learned vectors"]].map(([key, title]) => {
+      const heading = element("div", undefined, "tr-plot-heading tr-tray-title");
+      const total = element("span");
+      heading.append(element("b", title), total);
+      const tray = element("div", undefined, "tr-type-tray");
+      tray.setAttribute("role", "group");
+      tray.setAttribute("aria-label", title);
+      const cells = Array.from({ length: 10 }, (_, i) => {
+        const cell = element("button");
+        cell.type = "button";
+        const face = element("b"), mark = element("small");
+        cell.append(face, mark);
+        function inspect(j) {
+          rank.selectedIndex = j;
+          draw();
+          tray.children[j].focus();
+        }
+        cell.addEventListener("click", () => inspect(i));
+        cell.addEventListener("keydown", event => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          const j = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: 9 }[event.key];
+          if (j === undefined) return;
+          event.preventDefault();
+          event.stopPropagation(); // mdBook also uses the arrow keys to change chapters.
+          inspect(Math.max(0, Math.min(9, j)));
+        });
+        tray.append(cell);
+        return { cell, face, mark };
+      });
+      const note = element("p");
+      plot.append(heading, tray, note);
+      return { key, cells, total, note };
+    });
+    const status = element("strong", "", "tr-size");
+    status.setAttribute("aria-live", "polite");
+    plot.append(status);
+    function draw() {
+      const r = rows[row.selectedIndex], j = rank.selectedIndex;
+      const truth = letter(r.actual);
+      actual.textContent = `Row ${r.row} · true letter ${truth}`;
+      prediction.textContent = `Network predicts ${letter(r.network)}`;
+      for (const { key, cells, total, note } of trays) {
+        let count = 0;
+        r[key].forEach(([id, label, score], i) => {
+          const { cell, face, mark } = cells[i], same = label === r.actual;
+          count += Number(same);
+          face.textContent = letter(label);
+          mark.textContent = same ? "✓" : "×";
+          cell.classList.toggle("tr-same", same);
+          cell.setAttribute("aria-pressed", i === j);
+          cell.tabIndex = i === j ? 0 : -1;
+          const detail = `Rank ${i + 1} · ${letter(label)} · training row ${number(id)} · cosine ${number(score, 6)}`;
+          cell.setAttribute("aria-label", `${detail} · ${same ? "match" : "miss"}`);
+          if (i === j) note.textContent = detail;
+        });
+        total.textContent = `${count} of 10 match`;
+      }
+      status.textContent = `Rank ${j + 1} for ${truth}: inputs find ${letter(r.inputs[j][1])}, learned vectors find ${letter(r.embeddings[j][1])}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function letterPrecision(root, { seeds, queries, inputs }) {
+    const { choose, plot } = panel(root, draw);
+    const seed = choose("Training seed", seeds.map(s => [s.seed, `Seed ${s.seed}`]));
+    const depth = choose("Neighbors per query", inputs.map((_, i) => [i + 1, `k = ${i + 1}`]));
+    depth.value = "5";
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), slots = element("span");
+    head.append(title, slots);
+    plot.append(head);
+    const update = [bar(plot, "dense", "Inputs"), bar(plot, "network", "Learned vectors")];
+    const counts = element("p"), joint = element("p", "", "tr-size");
+    plot.append(counts, joint);
+    function draw() {
+      const s = seeds[seed.selectedIndex], k = Number(depth.value);
+      const total = k * queries;
+      const a = inputs[k - 1], b = s.hits[k - 1];
+      title.textContent = `Precision@${k} ↑`;
+      slots.textContent = `${number(queries)} queries · ${number(total)} slots`;
+      [a, b].forEach((n, i) => update[i](n / total, `${number(100 * n / total, 2)}%`));
+      counts.textContent = `Same-letter matches: ${number(a)} vs ${number(b)}. Difference: ${number(100 * (b - a) / total, 2)} percentage points.`;
+      joint.textContent = `At rank 1, the nearest learned vector got ${number(s.hits[0] - s.both)} letters right that the network missed. The network got ${number(s.network - s.both)} right that the neighbor missed.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     if (root.hasAttribute("data-slopes")) return slopes(root);
@@ -1758,6 +1857,8 @@
     if (root.hasAttribute("data-sparse-batches")) return sparseBatches(root, JSON.parse(source));
     if (root.hasAttribute("data-learned-vector")) return learnedVector(root, JSON.parse(source));
     if (root.hasAttribute("data-embedding-times")) return embeddingTimes(root, JSON.parse(source));
+    if (root.hasAttribute("data-type-tray")) return typeTray(root, JSON.parse(source));
+    if (root.hasAttribute("data-letter-precision")) return letterPrecision(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));

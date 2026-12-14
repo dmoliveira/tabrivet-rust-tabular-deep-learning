@@ -22,6 +22,7 @@
 - [Predict in Rust or CLI](predict.md)
 - [Score sparse inputs](sparse-inputs.md)
 - [Reuse learned vectors](embedding-reuse.md)
+- [Find similar letters](letter-neighbors.md)
 - [Read a classifier report](classification.md)
 - [Calibrate class probabilities](confidence.md)
 - [Choose an alert threshold](decisions.md)

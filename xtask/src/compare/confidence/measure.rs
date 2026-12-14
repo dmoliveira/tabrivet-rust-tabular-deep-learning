@@ -1,10 +1,10 @@
 use super::{
     Calibration, Dataset, Model, REPLAYS, Report, SEEDS, Sample, Study, TASKS, Trial,
-    artifacts::{recipe, replay, sidecar},
+    artifacts::{replay, sidecar},
     digest, inputs, schedule,
 };
 use crate::{
-    compare::{invoke, save},
+    compare::{classifier_recipe, invoke, save},
     replay::timed,
 };
 use anyhow::{Context, Result, ensure};
@@ -298,7 +298,7 @@ pub(super) fn study(bin: &Path, previous: Option<&Path>) -> Result<PathBuf> {
         let mut models = Vec::new();
         for seed in SEEDS {
             let config = dir.join(format!("classifier-{seed}.yaml"));
-            fs::write(&config, recipe(&data, seed)?)?;
+            fs::write(&config, classifier_recipe(&data, seed)?)?;
             let run = dir.join(seed.to_string());
             let train = invoke(
                 Command::new(bin)

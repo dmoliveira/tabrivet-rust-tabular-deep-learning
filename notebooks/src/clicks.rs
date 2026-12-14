@@ -230,18 +230,18 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     unit.normalize_rows();
     let changed = model.top_classes_embeddings(&unit, names.len())?;
 
-    // Ask for two neighbors because one can be the visitor themselves. Keep the best **other** match. Compare that same pair again with both vectors at unit length.
+    // `related_each` skips each visitor’s own row before choosing the closest match. Compare the same pair again at unit length. [Lesson 19](similar.ipynb) compares two spaces on thousands of letters.
 
     let mut pairs = Vec::new();
-    for (i, row) in ten.rows().enumerate() {
-        let closest = tabrivet::ranking::neighbors(row, ten.rows(), 2)?;
-        let (other, cosine) = closest.into_iter().find(|&(j, _)| j as usize != i).unwrap();
-        let peer = unit.row(other as usize)?;
+    tabrivet::ranking::CosineIndex::from_embeddings(ten)?.related_each(1, |i, hits| {
+        let (other, cosine) = hits[0];
+        let peer = unit.row(other)?;
         let unit_cosine = tabrivet::ranking::neighbors(unit.row(i)?, [peer], 1)?[0].1;
         let first = &suggestions[i][0];
         let same = changed[i].iter().find(|s| s.class == first.class).unwrap();
         pairs.push((other + 1, cosine, unit_cosine, same.probability));
-    }
+        Ok(())
+    })?;
 
     // Try `reader = 2` or any number from 1 to 10. Both bars track **the same section**. The unit-length copy is a demonstration; always send the original embedding to the trained model.
 
@@ -287,9 +287,9 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
             header
                 .map(String::from)
                 .into_iter()
-                .chain((0..ten.width()).map(|i| format!("embedding_{i}"))),
+                .chain((0..vectors.width()).map(|i| format!("embedding_{i}"))),
         )?;
-        for (i, row) in ten.rows().enumerate() {
+        for (i, row) in vectors.rows().take(10).enumerate() {
             let (near, before, after, p) = pairs[i];
             let first = suggestions[i][0];
             csv.serialize((

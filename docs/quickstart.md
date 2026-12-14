@@ -158,6 +158,11 @@ Try `cargo xtask embedding-reuse --archive`. With the same CSR settings,
 cut median embedding plus prediction time ↓ from **21.91 to 14.40 ms**.
 All predictions matched.
 
+Run `cargo notebooks similar` and [follow a letter in lesson 19](letter-neighbors.md#follow-a-letter).
+Validation row 9 is a D. Its closest training letter is an H using
+standardized inputs and a D using learned vectors. Try row 12: this
+time the inputs find the right letter.
+
 Run `cargo notebooks links` and [change the link limit in lesson 15](graph-sweep.md).
 With 128 products and one vote per buyer, 50 links gave the best validation
 recall@50 ↑ (70.84%), but five gave the best raw NDCG@10 ↑ (0.3180).

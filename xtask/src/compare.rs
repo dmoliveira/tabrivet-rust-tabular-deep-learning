@@ -4,6 +4,7 @@ pub(crate) mod charts;
 pub(crate) mod confidence;
 pub(crate) mod diversity;
 mod fixtures;
+pub(crate) mod letter_neighbors;
 pub(crate) mod links;
 pub(crate) mod pools;
 pub(crate) mod quartiles;
@@ -95,6 +96,12 @@ pub(super) fn digest(path: &Path) -> Result<String> {
 
 fn valid_hash(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
+fn classifier_recipe(data: &Path, seed: u64) -> Result<String> {
+    let text = fs::read_to_string(data.join("classifier.yaml"))?;
+    ensure!(text.matches("seed: 42").count() == 1, "unexpected recipe");
+    Ok(text.replace("seed: 42", &format!("seed: {seed}")))
 }
 
 // Six balanced rounds: every ordering once with a historical control,

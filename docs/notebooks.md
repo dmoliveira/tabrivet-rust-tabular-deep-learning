@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all eighteen. Each prints settings, timings and
+Run `cargo notebooks` for all nineteen. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -173,6 +173,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks diversity</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/diversity.ipynb">Open diversity ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/letter-neighbors.webp" width="1200" height="400" loading="lazy" alt="A D next to an H, with another D under a magnifying glass.">
+<div class="tr-eyebrow">19 / Letter Recognition · Validation</div>
+<h3>Does training bring D’s together?</h3>
+<p>Find the ten closest training letters for each of 1,891 queries. What fraction match the query’s label? Compare precision@10 ↑ with seed 42.</p>
+<div class="tr-reading"><span>Inputs <b>84.25%</b></span><span>Learned <b>93.27%</b></span></div>
+<code>cargo notebooks similar</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/similar.ipynb">Open similar letters ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -211,6 +220,10 @@ In lesson 18, change `penalty` in step 4 to `32` and rerun that cell.
 Switch `by_text` to `false` in step 6. The scores now compare buyers
 instead of descriptions, without changing a single suggestion.
 
+In lesson 19, change `example` from `9` to `12` in step 6. Set `k = 1`
+and rerun that cell. [Which search gets the Y right?](letter-neighbors.md#follow-a-letter)
+Try `k = 10`. How many of the other nine letters match?
+
 ## Time and memory
 
 ```sh
@@ -225,16 +238,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-embedding-reuse.csv)
-on an Apple M5 Pro, the 18 lessons took **62.85 s** in total.
-**Clicks** took **2.68 s** and peaked at **11.64 MiB**, including training.
-**Tuning** took the longest: **11.30 s** for 12 fits. **Links** used
-the most RAM: **17.64 MiB**. It keeps ten pools so you can switch between
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-letter-neighbors.csv)
+on an Apple M5 Pro, the 19 lessons took **62.61 s** in total.
+**Similar letters** took **1.33 s** and peaked at **15.50 MiB**, including training.
+**Tuning** took the longest: **10.56 s** for 12 fits. **Links** used
+the most RAM: **18.45 MiB**. It keeps ten pools so you can switch between
 them without rebuilding the graphs.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Clicks took 2.68 s, robust regression 11.05 s and Tuning 11.30 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Clicks used 11.64 MiB, Hybrid 16.52 MiB and Links 17.64 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Similar letters took 1.33 s, robust regression 10.20 s and Tuning 10.56 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Similar letters used 15.50 MiB, Hybrid 17.00 MiB and Links 18.45 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

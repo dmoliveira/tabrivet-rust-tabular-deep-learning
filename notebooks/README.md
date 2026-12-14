@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-eighteen with `cargo notebooks`. Each lesson trains on the included CSVs,
+nineteen with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -28,6 +28,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [16 · Repeats](repeats.ipynb) | Can RankNet find more first purchases if we save three slots for new products? | `repeats` |
 | [17 · Robust regression](robust.ipynb) | What happens to validation error when 5% of training labels gain a zero? | `robust` |
 | [18 · Diversity](diversity.ipynb) | Can we spread similar products apart and still predict purchases? | `diversity` |
+| [19 · Similar letters](similar.ipynb) | Which letters move closer when a network learns their shapes? | `similar` |
 
 ## Read the output
 
@@ -157,6 +158,12 @@ step 4. [Follow one clock](../docs/diversity.md#move-the-red-clock).
 In step 6, switch `by_text` to `false` to measure the same lists by their
 buyers. Compare both overlap charts with `ndcg.svg` and `discovery.svg`.
 The 12 rows of `diversity.csv` include the first shopper’s product IDs.
+
+In [Similar letters](similar.ipynb), change `example` from `9` to `12`
+and `k` from `5` to `1` in step 6. [Compare the two first choices](../docs/letter-neighbors.md#follow-a-letter)
+with the network’s prediction. To time single-threaded search, rerun
+from step 2 with `threads = 1` in step 3. The neighbor IDs and scores
+in `examples.csv` should stay the same.
 
 ## Work cell by cell
 

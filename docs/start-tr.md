@@ -119,6 +119,11 @@ Yukarıdaki CSR ayarlarıyla aynı 37.053 ziyaretçi için gömme vektörlerini
 oluşturma ve tahmin yapma süreleri toplamının medyanı ↓ 21,91 ms’den
 14,40 ms’ye düştü. Tahminler değişmedi.
 
+`cargo notebooks similar` komutunu çalıştır ve [19. derste bir harfin izini sür](letter-neighbors.md#follow-a-letter).
+Doğrulama verisinin 9. satırındaki harf D. Eğitim verisindeki en yakın
+satırda standartlaştırılmış girdilere göre H, öğrenilen gömme vektörlerine
+göre D var. 12. satırı dene: Bu kez doğru harfi girdilerle buluyorsun.
+
 `cargo notebooks links` komutunu çalıştır ve [15. derste ürün başına bağlantı sayısını değiştir](graph-sweep.md).
 128 ürün için her alıcıya bir oy verildiğinde doğrulama verisinde en yüksek recall@50 ↑
 50 bağlantıyla (%70,84), yeniden sıralamadan önce en yüksek NDCG@10 ↑ ise

@@ -122,6 +122,12 @@ pengunjung yang sama dengan pengaturan CSR di atas, median waktu total ↓
 untuk menghasilkan embedding dan prediksi turun dari 21,91 menjadi
 14,40 ms. Prediksi tetap sama.
 
+Jalankan `cargo notebooks similar` dan [telusuri satu huruf di pelajaran 19](letter-neighbors.md#follow-a-letter).
+Baris 9 pada data validasi memuat huruf D. Baris terdekat pada data latih
+memuat H jika memakai masukan yang sudah distandardisasi dan D jika memakai
+embedding yang dipelajari model. Coba baris 12: kali ini, masukanlah yang
+menghasilkan huruf yang tepat.
+
 Jalankan `cargo notebooks links` dan [ubah jumlah tautan per produk di pelajaran 15](graph-sweep.md).
 Dengan 128 produk dan satu suara per pembeli, recall@50 ↑ tertinggi pada data validasi
 dicapai dengan 50 tautan (70,84%). Sebelum pemeringkatan ulang, NDCG@10 ↑ tertinggi

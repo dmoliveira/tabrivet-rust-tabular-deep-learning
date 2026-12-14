@@ -515,11 +515,39 @@ body, .menu-title, .sidebar, .content {
   padding: 10px 14px; border: 1px solid var(--tr-accent); border-radius: 8px; cursor: pointer;
 }
 .tr-response:is([data-diversity],[data-sparse-row]) button:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
-.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times]) .tr-controls {
+.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times],[data-type-tray],[data-letter-precision]) .tr-controls {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: end;
 }
-.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times]) label { grid-column: auto; }
-.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times]) .tr-plot { margin-bottom: 0; }
+.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times],[data-type-tray],[data-letter-precision]) label { grid-column: auto; }
+.tr-response:is([data-sparse-row],[data-sparse-batches],[data-learned-vector],[data-embedding-times],[data-type-tray],[data-letter-precision]) .tr-plot { margin-bottom: 0; }
+.tr-tray-title { margin: 20px 0 10px; }
+.tr-type-tray {
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px;
+}
+.tr-type-tray button {
+  display: grid; place-items: center; min-height: 58px; padding: 4px 0;
+  cursor: pointer; color: var(--tr-copper); border: 1px solid currentColor;
+  border-radius: 7px; background-color: color-mix(in srgb, currentColor 7%, var(--tr-surface));
+  box-shadow: 0 3px 0 color-mix(in srgb, currentColor 35%, var(--tr-surface));
+}
+.tr-type-tray button.tr-same { color: var(--tr-accent); }
+.tr-type-tray button:hover { background-color: color-mix(in srgb, currentColor 14%, var(--tr-surface)); }
+.tr-type-tray button[aria-pressed=true] { outline: 2px solid var(--fg); outline-offset: 1px; }
+.tr-type-tray button:focus-visible { outline: 3px dashed var(--fg); outline-offset: 2px; }
+.tr-type-tray b { font: 800 25px/1 Georgia, serif; }
+.tr-type-tray small { font: 700 16px/1 system-ui, sans-serif; }
+.tr-type-tray + p { font-variant-numeric: tabular-nums; }
+@container (max-width: 475px) {
+  .tr-type-tray { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 10px; }
+  .tr-type-tray button { min-height: 49px; }
+  .tr-type-tray b { font-size: 22px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-type-tray button { transition: color .25s, background-color .25s; }
+  .tr-type-tray button[aria-pressed=true] { animation: tr-press .28s ease-out; }
+  @keyframes tr-press { 40% { transform: translateY(3px); box-shadow: none; } }
+  .tr-response[data-letter-precision] .tr-track span { transition: width .28s ease-out; }
+}
 .tr-vector {
   display: grid; grid-template-columns: repeat(32, 1fr); height: 138px; margin-block: 12px;
   background: linear-gradient(transparent calc(50% - .5px), var(--tr-muted) calc(50% - .5px) calc(50% + .5px), transparent 0);

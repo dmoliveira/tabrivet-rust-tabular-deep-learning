@@ -116,3 +116,13 @@ Rust resized the image with Lanczos3, rounded each color channel to a
 multiple of four and verified the decoded 1200 × 400 WebP pixel by pixel.
 The card illustrates reuse. The chapter’s animated coordinates are
 the actual float32 outputs of the lesson 10 network.
+
+## Letter neighbors
+
+The [type tray](../docs/assets/letter-neighbors.webp) illustrates validation
+row 9 in UCI Letter Recognition. Its nearest standardized input is an H;
+its nearest learned vector belongs to a D. The dataset supplies measurements,
+not pictures of the letters. Codex Image generated the original 1920 × 640
+illustration via the subscription (`--provider codex`). Rust resized it to
+1200 × 400 with Lanczos3, rounded the color channels to multiples of four
+and checked the decoded WebP against every pixel.
