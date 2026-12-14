@@ -265,6 +265,30 @@ The buffer stores each pair once and each item’s count on the diagonal:
 bytes**. `storage_bytes()` reports this buffer, not process RAM. Prefer
 the sparse neighbor graph for a wide catalog.
 
+### Turn a set of visits into ranking inputs
+
+For one candidate, summarize the rules from **each** visible area to
+that candidate. `queries` uses the same columns as the reference matrix.
+Each nonzero means present, regardless of its value.
+
+```rust,ignore
+let x = pairs.summarize(&queries, row, candidate)?;
+println!("{} of {} visible areas have history", x.known_count, x.seen_count);
+println!("Mean confidence {:.2}% · strongest lift {:.2}×",
+         100. * x.mean_confidence, x.max_lift);
+```
+
+For Support Desktop and Search → Knowledge Base, the two confidences
+are 39.93% and 15.01%. Their mean is **27.47%**. The maximum describes
+the strongest single rule. These are inputs for the ranker, not a
+probability conditioned on both visits.
+
+`summarize` scans one nonempty row without building a dense similarity
+table. It rejects a candidate already in the row. Missing evidence adds
+zero, including in the mean. Check `known_count` and `candidate_count`
+before interpreting a zero. See the [eight inputs](msweb.md#build-the-ranking-table)
+and [how to draw alternatives](ranking.md#sample-training-alternatives).
+
 ## 6. Combine two rankings
 
 Text returns a cosine. A buyer graph returns a sum across purchases.

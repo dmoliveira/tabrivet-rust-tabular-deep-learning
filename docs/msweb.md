@@ -77,7 +77,8 @@ counts. A query needs at least two areas: one to hide and one to show.
 | Test | 3,453 | Every unseen area · 1,004,991 rows in all |
 
 For each training visitor, sample uniformly **without replacement**.
-Use the same alternatives for every fit. An unobserved visit is a
+[Use a stable key](ranking.md#sample-training-alternatives) to draw
+the same alternatives for every fit. An unobserved visit is a
 comparison item, not an explicit dislike. Validation and test include
 even the areas with zero reference visits.
 
@@ -96,6 +97,19 @@ the network:
 Missing rule values contribute zero in this recipe. Keep the reference
 population separate: including a query’s hidden visit in the counts
 would give the ranker a clue it won’t have at prediction time.
+
+<details>
+<summary>Rust · combine behavior with text for one unseen area</summary>
+
+```rust,ignore
+{{#include ../examples/msweb/mod.rs:features}}
+```
+
+`self.pairs` holds the reference counts. The [summary](features.md#turn-a-set-of-visits-into-ranking-inputs)
+uses one sparse row. `text` is the similarity between the visitor’s
+word profile and the candidate.
+
+</details>
 
 <details>
 <summary>Rust · remove visible areas before selecting ten</summary>

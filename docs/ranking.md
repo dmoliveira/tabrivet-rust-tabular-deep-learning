@@ -101,6 +101,35 @@ epoch can compare different items and resume reproduces the next sample.
 On large queries the Rust trainer runs the network across threads, then
 compares scores across the entire query.
 
+### Sample training alternatives
+
+Suppose a visitor saw areas **1** and **4** and you hid area **3**.
+Block all three when drawing alternatives. Include the hidden area once
+as the positive training row. Do this **before** training so every model
+in a comparison sees the same queries.
+
+```rust,ignore
+use tabrivet::ranking::sample_unseen;
+
+let blocked = [1, 3, 4]; // sorted, distinct, zero-based
+let alternatives = sample_unseen(294, &blocked, 31, "negatives:visitor7")?;
+assert_eq!(alternatives.len(), 31);
+assert!(alternatives.iter().all(|id| !blocked.contains(id)));
+```
+
+The sampler draws uniformly without replacement. It samples **positions**
+among eligible items, then walks the sorted exclusions to recover IDs.
+Here positions `0, 1, 2` map to `0, 2, 5`. You only supply the catalog
+size and blocked IDs, even with millions of items. The output is sorted.
+Use a stable key per query and the same Cargo lockfile for exact replay.
+Asking for more items than are available returns an error.
+
+In the [Microsoft Web recipe](msweb.md#build-the-ranking-table), this
+gives **32 rows per training query**. Each alternative is unobserved,
+not a known dislike. For validation, block only the visible visits and
+rank **all** remaining areas. Sampling away hard alternatives at evaluation
+time can make the same ranker look better.
+
 ## Check the first ten results
 
 - **NDCG@10 ↑** rewards high grades near the top. At one-based position `r`,

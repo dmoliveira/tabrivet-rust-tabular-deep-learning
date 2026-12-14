@@ -183,8 +183,9 @@ The [playbook](msweb/mod.rs) builds visitor counts, cosines and
 from **reference only**. Fit TF-IDF on the area titles and paths. Exclude
 visible areas from every list. Each training query compares the hidden
 area with 31 unobserved areas sampled uniformly without replacement.
-Use ChaCha8 with all 32 SHA-256 bytes of `negatives:<prefixed ID>` as
-the seed. Every model gets the same sample. Validation and test score
+[`sample_unseen`](../docs/ranking.md#sample-training-alternatives) blocks
+the visible IDs and target. It seeds ChaCha8 with all 32 SHA-256 bytes
+of `negatives:<prefixed ID>`. Every model gets the same sample. Validation and test score
 **every unseen area**. Ties prefer lower area IDs.
 
 The CLI expects the expanded CSVs and [recipe](msweb/ranking.yaml) in

@@ -139,6 +139,11 @@ compare all three float32 retrieval paths with direct dot products.
 positive selection preserves the remaining candidates and that no
 excluded ID reaches the shortlist. Rust checks dense and sparse products
 against 1,536 signed-score, mask and cutoff combinations.
+`proofs/Sampling.lean` proves that mapping sorted sample positions back
+to item IDs preserves strict order, stays in bounds and skips every
+blocked ID. Rust checks all 1,024 exclusion masks over ten items and
+compares random samples with an explicitly filtered catalog. The proof
+covers the position mapping, not the random number generator.
 `proofs/Presence.lean` bounds the number of shared rows by both column
 supports. For every retained edge it proves a positive denominator and
 a squared cosine at most one before rounding. It also proves that packed

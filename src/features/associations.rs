@@ -22,6 +22,29 @@ pub struct Association {
     pub lift: Option<f64>,
 }
 
+/// Behavioral inputs for ranking one unseen candidate against a set of
+/// visible items. Missing rules contribute zero. Use `known_count` and
+/// `candidate_count` to distinguish missing evidence from observed zeros.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
+pub struct AssociationSummary {
+    /// Number of distinct items in the query.
+    pub seen_count: usize,
+    /// Visible items that occur in at least one reference basket.
+    pub known_count: usize,
+    /// Reference baskets containing the candidate.
+    pub candidate_count: u32,
+    /// Sum of binary item cosines, one per visible item. Can exceed one.
+    pub cosine_sum: f32,
+    /// Average confidence over all visible items, including unknown ones.
+    pub mean_confidence: f64,
+    /// Largest conditional rate from a visible item to the candidate.
+    pub max_confidence: f64,
+    /// Largest lift across the same rules.
+    pub max_lift: f64,
+    /// Largest number of reference baskets shared with any visible item.
+    pub max_shared: u32,
+}
+
 /// Exact pair counts for a small or medium catalog. Fit once on separate
 /// reference baskets; a query's own hidden items must not enter the counts.
 ///
@@ -129,6 +152,73 @@ impl Associations {
             lift: (from_count > 0 && to_count > 0).then(|| both * n / (a * b)),
         })
     }
+
+    /// Summarize one visible set for an **unseen** candidate. `queries`
+    /// must use the reference catalog's columns. Every nonzero counts
+    /// once, ignoring its weight. The row must be nonempty and must not
+    /// contain `candidate`. Work is linear in the row length with no
+    /// allocation or dense score matrix.
+    ///
+    /// The mean includes a zero for every undefined confidence. Missing
+    /// lifts and cosines also contribute zero. To inspect individual
+    /// undefined rates, use [`Self::rule`]. Cosine uses float32 products,
+    /// square roots and sums in increasing visible-ID order.
+    ///
+    /// ```
+    /// use tabrivet::{features::Associations, matrix::CsrMatrix};
+    /// let reference = CsrMatrix::from_sorted_rows(4, [
+    ///     vec![(0, 1.), (2, 1.)], vec![(0, 1.)], vec![(1, 1.)],
+    /// ])?;
+    /// let pairs = Associations::fit(&reference, 1024)?;
+    /// let seen = CsrMatrix::from_sorted_rows(4, [[(0, 1.), (3, 1.)]])?;
+    /// let x = pairs.summarize(&seen, 0, 2)?;
+    /// assert_eq!((x.seen_count, x.known_count), (2, 1));
+    /// assert_eq!(x.max_confidence, 0.5);
+    /// assert_eq!(x.mean_confidence, 0.25); // no evidence for item 3
+    /// assert_eq!(x.max_lift, 1.5);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn summarize(
+        &self,
+        queries: &CsrMatrix,
+        row: usize,
+        candidate: usize,
+    ) -> Result<AssociationSummary> {
+        ensure!(
+            queries.shape().1 == self.width,
+            "query catalog width mismatch"
+        );
+        let seen = queries.row(row)?;
+        ensure!(!seen.is_empty(), "expected at least one visible item");
+        let mut summary = AssociationSummary {
+            seen_count: seen.len(),
+            known_count: 0,
+            candidate_count: self.count(candidate)?,
+            cosine_sum: 0.,
+            mean_confidence: 0.,
+            max_confidence: 0.,
+            max_lift: 0.,
+            max_shared: 0,
+        };
+        let mut sum = 0.;
+        for &(id, _) in seen {
+            let from = id as usize;
+            ensure!(from != candidate, "candidate is already visible");
+            let rule = self.rule(from, candidate)?;
+            summary.known_count += usize::from(rule.from_count != 0);
+            if rule.shared > 0 {
+                let norm = ((rule.from_count as f32) * (rule.to_count as f32)).sqrt();
+                summary.cosine_sum += rule.shared as f32 / norm;
+                let confidence = rule.confidence.unwrap_or(0.);
+                sum += confidence;
+                summary.max_confidence = summary.max_confidence.max(confidence);
+                summary.max_lift = summary.max_lift.max(rule.lift.unwrap_or(0.));
+                summary.max_shared = summary.max_shared.max(rule.shared);
+            }
+        }
+        summary.mean_confidence = sum / seen.len() as f64;
+        Ok(summary)
+    }
 }
 
 #[cfg(test)]
@@ -137,6 +227,42 @@ mod tests {
     use proptest::prelude::*;
 
     proptest! {
+        #[test]
+        fn summaries_match_binary_cosines_and_direct_basket_counts(
+            cells in prop::collection::vec(any::<bool>(), 13 * 9),
+            mask in 1usize..256,
+        ) {
+            let rows = cells.as_chunks::<9>().0;
+            let x = CsrMatrix::from_sorted_rows(9, rows.iter().map(|r|
+                r.iter().map(|&v| if v {-2.} else {0.}).enumerate()
+            )).unwrap();
+            let ids = (0..8).filter(|i|mask & (1<<i) != 0).collect::<Vec<_>>();
+            let queries = CsrMatrix::from_sorted_rows(9, [ids.iter().map(|&i|(i,-4.))]).unwrap();
+            let pairs = Associations::fit(&x, 180).unwrap();
+            let summary = pairs.summarize(&queries,0,8).unwrap();
+            let cosines = x.presence_cosines(9*9*4).unwrap();
+            let cosine_sum = ids.iter().map(|&i|cosines.row(i).unwrap()[8]).sum::<f32>();
+            prop_assert_eq!(summary.cosine_sum, cosine_sum);
+            let to = rows.iter().filter(|r| r[8]).count();
+            let (mut known, mut sum, mut best, mut shared) = (0, 0., 0_f64, 0);
+            for &i in &ids {
+                let from = rows.iter().filter(|r|r[i]).count();
+                let both = rows.iter().filter(|r|r[i] && r[8]).count();
+                if from > 0 {
+                    known += 1;
+                    let rate = both as f64 / from as f64;
+                    best = best.max(rate);
+                    sum += rate;
+                    shared = shared.max(both);
+                }
+            }
+            prop_assert_eq!((summary.seen_count, summary.known_count), (ids.len(), known));
+            prop_assert_eq!((summary.candidate_count, summary.max_shared), (to as u32, shared as u32));
+            prop_assert_eq!(summary.mean_confidence, sum / ids.len() as f64);
+            prop_assert_eq!(summary.max_confidence, best);
+            prop_assert!((summary.max_lift - 13. * best / to.max(1) as f64).abs()<1e-12);
+        }
+
         #[test]
         fn packed_rules_match_direct_row_counts(cells in prop::collection::vec(-1i8..=1, 11 * 7)) {
             let rows = cells.as_chunks::<7>().0.iter();
@@ -163,6 +289,21 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn summaries_require_nonempty_matching_histories_and_unseen_candidates() -> Result<()> {
+        let queries = CsrMatrix::from_triplets(2, 3, [(0, 1, 2.)])?;
+        let pairs = Associations::fit(&queries, 24)?;
+        assert!(pairs.summarize(&queries, 0, 1).is_err());
+        assert!(pairs.summarize(&queries, 0, 3).is_err());
+        assert!(pairs.summarize(&queries, 1, 0).is_err());
+        assert!(pairs.summarize(&queries, 2, 0).is_err());
+        assert!(pairs.summarize(&queries.transpose()?, 1, 0).is_err());
+        let unknown = pairs.summarize(&queries, 0, 2)?;
+        assert_eq!(unknown.candidate_count, 0);
+        assert_eq!((unknown.cosine_sum, unknown.max_lift), (0., 0.));
+        Ok(())
     }
 
     #[test]

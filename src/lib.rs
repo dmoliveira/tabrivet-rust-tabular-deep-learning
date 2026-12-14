@@ -48,6 +48,7 @@
 //! - [`matrix::CsrMatrix::presence_neighbors`] finds items with similar buyers.
 //! - [`matrix::CsrMatrix::fuse_ranks`] combines differently scaled retrieval scores.
 //! - [`matrix::HybridIndex`] reuses text and neighbor indexes for parallel search.
+//! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
 //! - [`baskets::Snapshot::rerank`] scores retrieved products directly in memory.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.

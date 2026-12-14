@@ -16,7 +16,7 @@ mod history;
 mod transitions;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
-pub use associations::{Association, Associations};
+pub use associations::{Association, AssociationSummary, Associations};
 pub use history::History;
 use std::collections::BTreeMap;
 pub use transitions::Transitions;

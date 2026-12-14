@@ -1,8 +1,5 @@
 //! Unordered site-area visits: rank the one hidden area ahead of unobserved ones.
 use anyhow::{Context, Result, ensure};
-use rand::{SeedableRng, seq::index};
-use rand_chacha::ChaCha8Rng;
-use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, HashSet},
     fs,
@@ -12,7 +9,7 @@ use tabrivet::{
     Config, RankingReport, RecommendationReport,
     features::{Associations, Tfidf},
     matrix::{CsrBuilder, CsrMatrix, DenseMatrix},
-    ranking::report_recommendations,
+    ranking::{report_recommendations, sample_unseen},
 };
 
 const N: usize = 294;
@@ -102,34 +99,17 @@ impl Reference {
     }
 
     // ANCHOR: features
-    fn features(
-        &self,
-        seen: &[(u32, f32)],
-        area: usize,
-        text: f32,
-        cosine: f32,
-    ) -> Result<[f32; 8]> {
-        let mut sum = 0.;
-        let mut best = 0_f64;
-        let mut lift = 0_f64;
-        let mut shared = 0;
-        for &(from, _) in seen {
-            let rule = self.pairs.rule(from as usize, area)?;
-            let confidence = rule.confidence.unwrap_or(0.);
-            sum += confidence;
-            best = best.max(confidence);
-            lift = lift.max(rule.lift.unwrap_or(0.));
-            shared = shared.max(rule.shared);
-        }
+    fn features(&self, seen: &CsrMatrix, row: usize, area: usize, text: f32) -> Result<[f32; 8]> {
+        let x = self.pairs.summarize(seen, row, area)?;
         Ok([
-            (self.pairs.count(area)? as f32).ln_1p(),
-            seen.len() as f32,
+            (x.candidate_count as f32).ln_1p(),
+            x.seen_count as f32,
             text,
-            cosine,
-            (sum / seen.len() as f64) as f32,
-            best as f32,
-            lift.ln_1p() as f32,
-            (shared as f32).ln_1p(),
+            x.cosine_sum,
+            x.mean_confidence as f32,
+            x.max_confidence as f32,
+            x.max_lift.ln_1p() as f32,
+            (x.max_shared as f32).ln_1p(),
         ])
     }
     // ANCHOR_END: features
@@ -140,41 +120,39 @@ impl Reference {
         let mut file = csv::Writer::from_path(out.join(format!("{split}.csv")))?;
         file.serialize((["visitor", "area"], FEATURES, "visited"))?;
         let mut text = [0.; N];
-        let mut cosine = [0.; N];
-        let mut candidates = Vec::with_capacity(N);
+        let mut blocked = Vec::new();
         let mut rows = 0;
         for (i, visitor) in visits.keys.iter().enumerate() {
             let seen = visits.seen.row(i)?;
             let target = visits.hidden[i];
             profiles.mul_sparse_row(i, &self.inverted, &mut text)?;
-            visits.seen.mul_dense_row(i, &self.cosines, &mut cosine)?;
-            candidates.clear();
-            let mut visible = seen.iter().map(|e| e.0 as usize).peekable();
-            for area in 0..N {
-                if visible.next_if_eq(&area).is_none() {
-                    candidates.push(area);
-                }
-            }
-            // ANCHOR: sample
-            if split == "train" {
-                // Fix one uniform sample without replacement across all fits.
-                let seed = Sha256::digest(format!("negatives:{visitor}"));
-                let mut rng = ChaCha8Rng::from_seed(seed.into());
-                candidates.retain(|&area| area != target);
-                ensure!(candidates.len() >= 31, "not enough unobserved areas");
-                let sample = index::sample(&mut rng, candidates.len(), 31);
-                let ids: [_; 31] = std::array::from_fn(|j| candidates[sample.index(j)]);
-                candidates.clear();
-                candidates.extend(ids);
-                candidates.push(target);
-                candidates.sort_unstable();
-            }
-            // ANCHOR_END: sample
-            for &area in &candidates {
-                let values = self.features(seen, area, text[area], cosine[area])?;
+            let mut write = |area: usize| -> Result<()> {
+                let values = self.features(&visits.seen, i, area, text[area])?;
                 file.serialize((visitor, area, values, u8::from(area == target)))?;
                 rows += 1;
+                Ok(())
+            };
+            // ANCHOR: sample
+            if split == "train" {
+                blocked.clear();
+                blocked.extend(seen.iter().map(|e| e.0 as usize));
+                blocked.insert(blocked.partition_point(|&id| id < target), target);
+                let key = format!("negatives:{visitor}");
+                let mut ids = sample_unseen(N, &blocked, 31, key)?;
+                ids.insert(ids.partition_point(|&id| id < target), target);
+                for area in ids {
+                    write(area)?;
+                }
+            } else {
+                // Score every unseen area, including the hidden one.
+                let mut visible = seen.iter().map(|e| e.0 as usize).peekable();
+                for area in 0..N {
+                    if visible.next_if_eq(&area).is_none() {
+                        write(area)?;
+                    }
+                }
             }
+            // ANCHOR_END: sample
         }
         file.flush()?;
         println!(
@@ -290,8 +268,10 @@ impl Evaluation {
 pub fn prepare(source: &Path, out: &Path, test: bool) -> Result<Evaluation> {
     fs::create_dir(out)?;
     let mut used = HashSet::new();
-    let history = Visits::load(source, "reference", &mut used)?.seen;
-    let reference = Reference::fit(source, &history)?;
+    let reference = {
+        let history = Visits::load(source, "reference", &mut used)?.seen;
+        Reference::fit(source, &history)?
+    };
     println!(
         "  {} reference visitors · {} bytes of pair counts",
         reference.pairs.rows(),
