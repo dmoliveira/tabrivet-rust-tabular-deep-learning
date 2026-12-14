@@ -186,6 +186,31 @@ reuses the same seeds. `ranking.yaml` is the separate six-input recipe
 used by the playbook. To vary only the seed, tune that recipe with
 `examples/retail/grid.yaml` instead.
 
+### Retrieve candidates from a larger catalog
+
+```sh
+cargo run --locked --release --no-default-features --example candidates
+cargo xtask retail --all-items
+cargo xtask candidates data/shopping/retail-full
+```
+
+The first command works offline on the bundled 128 products. The second
+uses the same verified UCI workbook, filters and dates, but keeps **all
+2,877 products** with a known description before 1 April. This creates
+`catalog.csv` and `events.csv` in `data/shopping/retail-full/`, with
+**302,614 shopper–product–day events** from **4,277 shoppers**. IDs
+are local to each extraction. Repeating the command verifies both CSVs.
+
+The last command compares three ways to retrieve up to 10 or 50 products
+per returning shopper. [The Rust example](candidates.rs) uses purchase
+days through July and a TF-IDF vocabulary fitted on the frozen catalog.
+Only August and September supply validation labels. A zero similarity
+does not fill an empty slot. For a score-ordered CSV use a new path:
+
+```sh
+cargo run --locked --release --no-default-features --example candidates -- --data data/shopping/retail-full --top-k 50 --output candidates.csv
+```
+
 ## Detect rare events
 
 [AI4I 2020 Predictive Maintenance Dataset](https://doi.org/10.24432/C5HS5C)

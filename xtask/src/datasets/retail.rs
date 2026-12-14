@@ -55,7 +55,7 @@ fn collect(row: &[DataRef<'_>; 8], items: &mut BTreeMap<String, Product>) -> Res
     Ok(())
 }
 
-pub fn retail(root: &Path) -> Result<()> {
+pub fn retail(root: &Path, all_items: bool) -> Result<()> {
     let archive = crate::install::archive(
         "https://archive.ics.uci.edu/static/public/352/online+retail.zip",
         "RETAIL_ARCHIVE",
@@ -106,11 +106,14 @@ pub fn retail(root: &Path) -> Result<()> {
         .into_iter()
         .filter(|(_, p)| p.description.is_some())
         .collect();
-    // Stable ties by stock code. Use code order, not popularity, for ranking ties.
-    items.sort_by_key(|(_, p)| Reverse(p.early_buyers.len()));
     ensure!(items.len() >= PRODUCTS, "too few products");
-    items.truncate(PRODUCTS);
-    items.sort_by(|a, b| a.0.cmp(&b.0));
+    if !all_items {
+        // Stable ties by stock code. Both variants assign IDs in stock code order.
+        items.sort_by_key(|(_, p)| Reverse(p.early_buyers.len()));
+        items.truncate(PRODUCTS);
+        items.sort_by(|a, b| a.0.cmp(&b.0));
+    }
+    let products = items.len();
     let mut catalog = csv::Writer::from_writer(Vec::new());
     catalog.write_record(["item", "description"])?;
     let mut sales = Vec::new();
@@ -125,7 +128,7 @@ pub fn retail(root: &Path) -> Result<()> {
     }
     sales.sort_unstable();
     sales.dedup();
-    ensure!(sales.len() == 79_150, "unexpected purchase count");
+    let purchases = sales.len();
     let mut buyers = BTreeMap::new();
     let mut events = csv::Writer::from_writer(Vec::new());
     events.write_record(["day", "shopper", "item"])?;
@@ -134,12 +137,21 @@ pub fn retail(root: &Path) -> Result<()> {
         let shopper = *buyers.entry(buyer).or_insert(next);
         events.serialize((day, shopper, item))?;
     }
-    ensure!(buyers.len() == 3977, "unexpected shopper count");
+    let (table, expected) = if all_items {
+        ("retail-full", (2877, 302_614, 4277))
+    } else {
+        ("retail", (128, 79_150, 3977))
+    };
+    ensure!(
+        (products, purchases, buyers.len()) == expected,
+        "unexpected product, purchase or shopper count in {table}"
+    );
+    println!("{products} products, {purchases} shopper–product–day events");
     println!("{} shoppers with a positive purchase", buyers.len());
     fs::create_dir_all(root)?;
     super::save(
         root,
-        "retail",
+        table,
         ["catalog", "events"],
         [
             String::from_utf8(catalog.into_inner()?)?,

@@ -1,5 +1,6 @@
 //! Cargo entry point for repository workflows. The library has no dependency
 //! on these downloads, documentation tools or benchmark drivers.
+mod candidates;
 mod cgroup;
 mod compare;
 mod datasets;
@@ -63,10 +64,13 @@ enum Action {
         #[arg(default_value = "data/dining")]
         directory: PathBuf,
     },
-    /// Rebuild the small Online Retail product catalog and purchase history.
+    /// Rebuild the Online Retail product catalog and purchase history.
     Retail {
         #[arg(default_value = "data/shopping")]
         directory: PathBuf,
+        /// Keep every product with a known description before April in retail-full/.
+        #[arg(long)]
+        all_items: bool,
     },
     /// Rebuild or verify next-section predictions from the UCI MSNBC click log.
     Msnbc {
@@ -87,6 +91,12 @@ enum Action {
         /// Choose 2–32 numeric columns, e.g. horsepower,weight,year,mpg.
         #[arg(long, value_name = "COLUMNS")]
         correlate: String,
+    },
+    /// Check dense, streamed and sparse retail shortlists in fresh processes.
+    Candidates {
+        /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
+        #[arg(default_value = "examples/retail")]
+        directory: PathBuf,
     },
     /// Run validation benchmarks, optionally against a live XGBoost library.
     Compare(compare::Args),
@@ -314,11 +324,15 @@ fn main() -> Result<()> {
         Action::Letters { directory } => datasets::letters(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Restaurants { directory } => datasets::restaurants(&directory),
-        Action::Retail { directory } => datasets::retail(&directory),
+        Action::Retail {
+            directory,
+            all_items,
+        } => datasets::retail(&directory, all_items),
         Action::Msnbc { directory } => datasets::msnbc(&directory),
         Action::Maintenance { directory } => datasets::maintenance(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Scan { config, correlate } => scan::run(&config, &correlate),
+        Action::Candidates { directory } => candidates::run(&directory),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {
             if directory.is_none() {
