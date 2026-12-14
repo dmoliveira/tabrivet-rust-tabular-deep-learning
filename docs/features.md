@@ -18,6 +18,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | What you have | Rust operation |
 | --- | --- |
 | A flat buffer, e.g. three coordinates per point | `DenseMatrix::from_flat(3, values)` takes ownership in row order. |
+| Raw rows for a fitted model | `model.transform_batch(&rows)` returns [the exact inputs to the first layer](predict.md#export-and-reuse-network-inputs) as a `DenseMatrix`. |
 | Unordered `(row, column, weight)` triples | `CsrMatrix::from_triplets(rows, columns, entries)` sums duplicates and removes zeros. |
 | A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
 | Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |

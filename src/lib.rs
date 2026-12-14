@@ -55,6 +55,8 @@
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
 //! - [`baskets::Snapshot::rerank`] scores retrieved products directly in memory.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
+//! - [`Predictor::transform_batch`] extracts normalized features, missing flags
+//!   and category channels before the first network layer.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`

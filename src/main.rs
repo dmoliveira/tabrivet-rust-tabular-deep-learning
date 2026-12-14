@@ -301,6 +301,13 @@ enum Command {
         #[arg(long, short)]
         output: PathBuf,
     },
+    /// Write fitted input features before the network to a new CSV.
+    Transform {
+        #[command(flatten)]
+        scoring: Scoring,
+        #[arg(long, short)]
+        output: PathBuf,
+    },
     /// Write last-hidden-layer embeddings in input order.
     Embed {
         #[command(flatten)]
@@ -673,6 +680,18 @@ fn main() -> Result<()> {
                 predictor.predict_csv(&s.input, &output, s.batch_size)?
             };
             json!({"rows":rows,"output":output})
+        }
+        Command::Transform { scoring: s, output } => {
+            let predictor = s.predictor()?;
+            let start = std::time::Instant::now();
+            let rows = predictor.transform_csv(&s.input, &output, s.batch_size)?;
+            let elapsed = start.elapsed().as_secs_f64();
+            let memory = tabrivet::ProcessMemory::capture();
+            json!({
+                "rows": rows, "dimensions": predictor.profile().inputs(), "output": output,
+                "model_content_sha256": predictor.content_sha256(), "elapsed_seconds": elapsed,
+                "peak_rss_bytes": memory.peak_rss_bytes, "peak_rss_mib": memory.peak_rss_mib,
+            })
         }
         Command::Embed { scoring: s, output } => {
             let predictor = s.predictor()?;

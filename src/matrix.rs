@@ -114,6 +114,11 @@ impl DenseMatrix {
         }
     }
 
+    /// Borrow the contiguous row-major buffer.
+    pub fn as_flat(&self) -> &[f32] {
+        &self.values
+    }
+
     /// Consume the matrix and return its row-major buffer.
     pub fn into_flat(self) -> Vec<f32> {
         self.values

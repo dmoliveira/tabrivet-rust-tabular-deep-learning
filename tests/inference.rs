@@ -6,22 +6,24 @@ use safetensors::{
 };
 use std::{collections::HashMap, fs, path::Path};
 use tabrivet::{
-    Calibration, PermutationOptions, Predictor, Region, artifact, device::Backend,
-    metrics::Prediction,
+    Calibration, PermutationOptions, Predictor, Region, Row, artifact, device::Backend,
+    matrix::DenseMatrix, metrics::Prediction,
 };
 
 fn fixture(path: &Path) -> Result<()> {
     // Fixed bytes and digest keep the loader test independent of the writer.
     let header = r#"{"version":1,"profile":{"schema":{"task":"regression","target":"y","features":["x"],"classes":null},"model":{"width":2,"blocks":1},"columns":[{"mean":3.0,"std":2.0}],"target":{"mean":10.0,"std":2.0}},"progress":null}"#;
-    let metadata = HashMap::from([
-        ("tabrivet".to_owned(), header.to_owned()),
-        (
-            "sha256".to_owned(),
-            "e9009ceb0ab29f4a4f6457315762c4a3d9a680e7a6f485aa4c92f8cd44936a72".to_owned(),
-        ),
-    ]);
+    write_fixture(
+        path,
+        header,
+        vec![1., 2., 3., 4.],
+        Some("e9009ceb0ab29f4a4f6457315762c4a3d9a680e7a6f485aa4c92f8cd44936a72"),
+    )
+}
+
+fn write_fixture(path: &Path, header: &str, weights: Vec<f32>, digest: Option<&str>) -> Result<()> {
     let tensors = [
-        ("model.input.weight", vec![2, 2], vec![1., 2., 3., 4.]),
+        ("model.input.weight", vec![2, weights.len() / 2], weights),
         ("model.input.bias", vec![2], vec![0.5, -1.]),
         ("model.block.0.weight", vec![2, 2], vec![0., 1., 1., 0.]),
         ("model.block.0.bias", vec![2], vec![0., 0.]),
@@ -37,11 +39,140 @@ fn fixture(path: &Path) -> Result<()> {
                 .collect::<Vec<_>>(),
         )
     });
+    let digest = digest.map(str::to_owned).unwrap_or_else(|| {
+        use sha2::{Digest, Sha256};
+        let mut hash = Sha256::new();
+        hash.update(b"tabrivet-v1\0");
+        let mut field = |bytes: &[u8]| {
+            hash.update((bytes.len() as u64).to_le_bytes());
+            hash.update(bytes);
+        };
+        field(header.as_bytes());
+        for (name, _, bytes) in &tensors {
+            field(name.as_bytes());
+            field(bytes);
+        }
+        hex::encode(hash.finalize())
+    });
+    let metadata = HashMap::from([
+        ("tabrivet".to_owned(), header.to_owned()),
+        ("sha256".to_owned(), digest),
+    ]);
     let mut views = Vec::new();
     for (name, shape, bytes) in &tensors {
         views.push((*name, TensorView::new(Dtype::F32, shape.clone(), bytes)?));
     }
     fs::write(path, tensor::serialize(views, Some(metadata))?)?;
+    Ok(())
+}
+
+#[test]
+fn mixed_features_round_trip_through_csv_and_score_like_raw_rows() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("mixed.safetensors");
+    let header = r#"{"version":1,"profile":{
+        "schema":{"task":"regression","target":"y","features":["x"],"categorical":["city"],"min_frequency":2,"classes":null},
+        "model":{"width":2,"blocks":1},"columns":[{"mean":3.0,"std":3.0}],
+        "vocabularies":[{"levels":{"Paris":2,"Rome":1},"width":3}],
+        "target":{"mean":10.0,"std":2.0}},"progress":null}"#;
+    write_fixture(
+        &path,
+        header,
+        vec![1., 2., 3., 4., 5., 5., 4., 3., 2., 1.],
+        None,
+    )?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let rows = [
+        Row::new(&[Some(4.)], &[Some("Paris")]),
+        Row::new(&[None], &[Some("Rome")]),
+        Row::new(&[Some(3.)], &[None]),
+        Row::new(&[Some(0.)], &[Some("Tokyo")]),
+    ];
+    let inputs = model.transform_batch(&rows)?;
+    assert_eq!(inputs.shape(), (4, 5));
+    assert_eq!(inputs.row(0)?, [1. / 3., 0., 0., 0., 1.]);
+    assert_eq!(inputs.row(1)?, [0., 1., 0., 1., 0.]);
+    assert_eq!(inputs.row(2)?, [0., 0., 1., 0., 0.]);
+    assert_eq!(inputs.row(3)?, [-1., 0., 0., 0., 0.]);
+    assert_eq!(
+        model.predict_transformed(&inputs)?,
+        model.predict_mixed_batch(&rows)?
+    );
+
+    let csv = dir.path().join("rows.csv");
+    let out = dir.path().join("features.csv");
+    fs::write(&csv, "city,x,y\nParis,4,9\nRome,NA,2\n,3,4\nTokyo,0,7\n")?;
+    assert_eq!(model.transform_csv(&csv, &out, 3)?, 4);
+    let mut reader = csv::Reader::from_path(&out)?;
+    assert!(reader.headers()?.iter().eq([
+        "value_x",
+        "missing_x",
+        "category_0_city",
+        "category_1_city",
+        "category_2_city"
+    ]));
+    let records = reader
+        .deserialize::<[f32; 5]>()
+        .collect::<csv::Result<Vec<_>>>()?;
+    assert_eq!(records.as_flattened(), inputs.as_flat());
+    Ok(())
+}
+
+#[test]
+fn transform_cli_reports_identity_and_preserves_existing_output() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let csv = dir.path().join("rows.csv");
+    let out = dir.path().join("features.csv");
+    fs::write(&csv, "x\n5\nbad\n")?;
+    assert!(model.transform_csv(&csv, &out, 1).is_err());
+    assert!(!out.exists());
+    fs::write(&csv, "x\n5\nNA\n")?;
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+        .arg("transform")
+        .arg(&path)
+        .arg(&csv)
+        .arg("-o")
+        .arg(&out)
+        .args(["--batch-size", "128"])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout)?;
+    assert_eq!(report["rows"], 2);
+    assert_eq!(report["dimensions"], 2);
+    assert_eq!(report["output"], serde_json::json!(out));
+    assert_eq!(report["model_content_sha256"], model.content_sha256());
+    assert!(report["elapsed_seconds"].is_number());
+    assert!(report.get("peak_rss_bytes").is_some() && report.get("peak_rss_mib").is_some());
+    let original = fs::read(&out)?;
+    fs::write(&csv, "x\n1\n")?;
+    assert!(model.transform_csv(&csv, &out, 1).is_err());
+    assert_eq!(fs::read(out)?, original);
+    Ok(())
+}
+
+#[test]
+fn transformed_batches_enforce_input_and_scoring_limits() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    assert!(model.transform_batch(&[]).is_err());
+    assert!(
+        model
+            .transform_batch(&[Row::new(&[Some(f32::NAN)], &[])])
+            .is_err()
+    );
+    let wrong_width = DenseMatrix::from_flat(1, vec![0., 1.])?;
+    assert!(model.predict_transformed(&wrong_width).is_err());
+    let oversized = DenseMatrix::from_flat(2, vec![0.; 2 * 65_537])?;
+    assert!(model.predict_transformed(&oversized).is_err());
     Ok(())
 }
 

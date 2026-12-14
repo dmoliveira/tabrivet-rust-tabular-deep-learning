@@ -44,6 +44,10 @@ pub struct SeedResult {
     pub seed: u64,
     pub best_epoch: u32,
     pub score: f64,
+    /// All validation metrics at this seed's selected epoch, in target units.
+    pub metrics: crate::metrics::Metrics,
+    /// Training, validation and checkpoint time, excluding input preflight.
+    pub elapsed_seconds: f64,
     pub model: PathBuf,
 }
 
@@ -300,6 +304,8 @@ impl Grid {
                     seed,
                     best_epoch: best.epoch,
                     score: best.metrics.score(),
+                    metrics: best.metrics,
+                    elapsed_seconds: fit.elapsed_seconds,
                     model: fit.best_model.context("missing best model")?,
                 });
             }

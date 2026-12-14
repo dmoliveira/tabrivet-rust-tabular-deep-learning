@@ -5,6 +5,7 @@ mod order;
 mod shortlist;
 mod temperature;
 mod threshold;
+mod transform;
 pub use benchmark::Benchmark;
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
 pub use shortlist::ClassScore;

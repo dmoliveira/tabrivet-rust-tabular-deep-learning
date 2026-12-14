@@ -156,6 +156,41 @@ Run `cargo doc --no-deps --open` for the local API reference.
 The alpha exposes in-process inference. The HTTP service, load tests and
 operational limits are a [later milestone](plan.md).
 
+## Export and reuse network inputs
+
+```sh
+cargo tabrivet train examples/mpg/regression.yaml --run runs/fuel-inputs
+cargo tabrivet transform runs/fuel-inputs/best.safetensors examples/mpg/validation.csv \
+  -o runs/fuel-inputs/features.csv --batch-size 128
+```
+
+`transform` and `Predictor::transform_csv` stream the fitted float32 inputs
+before the first network layer. The new CSV preserves row order, omits labels
+and appears only after the full export succeeds. Existing files are never
+overwritten. The JSON summary reports rows, dimensions per row, output path,
+model content SHA-256, elapsed seconds and peak process RAM.
+
+Columns follow model order: normalized `value_NAME` columns (zero if missing),
+then `missing_NAME` flags (one if missing), then one `category_ID_NAME` block
+per categorical feature. ID 0 means missing, 1 pools rare training levels,
+and IDs from 2 identify retained levels. An unseen level leaves its block
+all zero. Auto MPG produces **17 columns**: 6 values, 6 flags and 5
+channels for `origin`. The 58 × 17 matrix takes **3,944 bytes** as
+float32 values in memory, excluding allocation overhead.
+
+In either Rust build, reuse a batch without preprocessing it again:
+
+```rust,ignore
+let inputs = model.transform_batch(&candidates)?;
+let predictions = model.predict_transformed(&inputs)?;
+```
+
+`inputs` is a `tabrivet::matrix::DenseMatrix`; `as_flat()` borrows its
+row-major buffer. **Matching width alone is insufficient.** The caller must
+ensure identical fitted preprocessing, including feature order, scales and
+category IDs. When caching inputs, save `model_content_sha256` alongside them
+and compare it with `model.content_sha256()` before reuse.
+
 ## In-process latency
 
 Use `benchmark` with a real CSV. This Rust command works with every

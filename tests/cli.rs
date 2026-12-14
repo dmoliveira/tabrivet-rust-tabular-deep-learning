@@ -782,6 +782,9 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
                 ],
             )?;
             assert_eq!(score["rmse"], fit["score"]);
+            assert_eq!(score["mae"], fit["metrics"]["mae"]);
+            assert_eq!(score["r2"], fit["metrics"]["r2"]);
+            assert!(fit["elapsed_seconds"].as_f64().unwrap() >= 0.);
             scores.push(score["rmse"].as_f64().unwrap());
         }
         let mean = (scores[0] + scores[1]) * 0.5;

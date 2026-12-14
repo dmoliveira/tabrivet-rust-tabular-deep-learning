@@ -44,9 +44,11 @@ the best of those would overstate what to expect.
 Run `cargo notebooks tuning` to [inspect the individual fits](notebooks.md)
 and the winning model’s probability errors.
 
-- **`report.json`** records input fingerprints, resolved parameters,
-  per-seed scores, best epochs and paths. It sorts trials by the average
-  of their best validation scores. Exact ties keep grid order.
+- **`report.json`** records input fingerprints and resolved parameters.
+  For each seed, `metrics` gives the full validation report at `best_epoch`.
+  `elapsed_seconds` covers training, validation and checkpoints after the
+  input scan. Trials are sorted by the mean of the seeds’ best validation
+  scores. Exact ties keep grid order.
   `peak_rss_mib` measures peak RAM for the **whole search**. Trials share
   a process, so use separate `train` commands to compare their memory use.
 - **`selected.yaml`** contains the winning settings, absolute input paths
