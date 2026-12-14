@@ -103,6 +103,7 @@ The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 | File | Look for |
 | --- | --- |
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
+| `letters/classifier/reliability.svg` | [Confidence vs accuracy](docs/classification.md#plot-reliability) in each band. Add `--only letters --test` for a second chart after scaling. |
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
 | `shelf/recommend/books.csv` | Two titles per reader |
 | `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |

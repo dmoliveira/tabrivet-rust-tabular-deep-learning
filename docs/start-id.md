@@ -55,6 +55,8 @@ yang disisihkan khusus untuk pengujian. Makin kecil nilainya, makin baik.
 {{#include ../design/start.txt:probabilities}}
 ```
 
+Buka `runs/probabilities/before.svg` dan `after.svg`, lalu bandingkan keyakinan rata-rata (lingkaran) dengan akurasi (wajik) pada setiap kelompok. [Pelajari grafik reliabilitas](classification.md#plot-reliability).
+
 ## 4. Rekomendasikan buku dengan YAML
 
 ```yaml

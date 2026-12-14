@@ -40,6 +40,8 @@
 {{#include ../design/start.txt:probabilities}}
 ```
 
+`runs/probabilities/before.svg` と `after.svg` を開き、各帯で平均信頼度（円）と正解率（ひし形）を比べてみましょう。[信頼度プロットについて詳しく見る](classification.md#plot-reliability)。
+
 ## 4. YAML で本の推薦を設定する
 
 ```yaml

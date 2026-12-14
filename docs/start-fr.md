@@ -56,6 +56,10 @@ réservé à l’évaluation. Plus elle est faible, mieux c’est.
 {{#include ../design/start.txt:probabilities}}
 ```
 
+Ouvrez `before.svg` et `after.svg` dans `runs/probabilities/`. Pour chaque
+tranche, comparez la confiance moyenne (cercle) au taux de bonnes réponses
+(losange). [Lire le graphique de fiabilité](classification.md#plot-reliability).
+
 ## 4. Recommander des livres avec YAML
 
 ```yaml

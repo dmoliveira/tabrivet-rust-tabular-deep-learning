@@ -54,6 +54,10 @@ reservado para la evaluación. Cuanto menor sea, mejor.
 {{#include ../design/start.txt:probabilities}}
 ```
 
+Abre `before.svg` y `after.svg` en `runs/probabilities/`. En cada
+intervalo, compara la confianza media (círculo) con la proporción de
+aciertos (rombo). [Cómo leer el gráfico de fiabilidad](classification.md#plot-reliability).
+
 ## 4. Recomienda libros con YAML
 
 ```yaml

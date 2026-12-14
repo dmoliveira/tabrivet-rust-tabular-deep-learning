@@ -40,6 +40,8 @@
 {{#include ../design/start.txt:probabilities}}
 ```
 
+打开 `runs/probabilities/before.svg` 和 `after.svg`，逐个区间比较平均置信度（圆圈）与准确率（菱形）。[了解可靠性图](classification.md#plot-reliability)。
+
 ## 4. 用 YAML 配置图书推荐
 
 ```yaml

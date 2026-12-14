@@ -70,8 +70,11 @@ Compare **log loss ↓** on `test.csv` before and after. Lower is better.
 {{#include ../design/start.txt:probabilities}}
 ```
 
-With seed 42, test log loss fell from **0.1328 to 0.1288** and accuracy
-stayed at **95.85%**. [Try the dial on one mistake](confidence.md#try-a-temperature).
+Open **`before.svg`** and **`after.svg`** in `runs/probabilities/`.
+In each [confidence band](classification.md#plot-reliability), compare
+the circle (mean confidence) with the diamond (accuracy). With seed 42,
+test log loss fell from **0.1328 to 0.1288** and accuracy stayed at
+**95.85%**. [Try the dial on one mistake](confidence.md#try-a-temperature).
 
 ## Recommend two books per reader
 

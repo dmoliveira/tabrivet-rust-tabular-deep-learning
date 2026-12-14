@@ -900,7 +900,8 @@ cargo xtask confidence --from-run runs/confidence.EXAMPLE
 cargo xtask confidence --previous path/to/older/tabrivet
 ```
 
-The first command checks both records offline. The second trains six
+The first command checks both records and the [diagram timings](#reliability-diagrams)
+offline. The second trains six
 classifiers and prints a new directory; use that path in the third.
 The last adds a compatible earlier release CLI as an unscaled control.
 The comparison changes **one probability transform on a frozen network**.
@@ -973,6 +974,50 @@ otherwise use worker readings or report unavailable. 1 MiB = 1,048,576 bytes.
    The second session had five slower scaled rounds out of six (median
    within-round increase **18.99%**). Keep sessions separate: the median
    of paired percentage changes differs from a change in group medians.
+
+### Reliability diagrams
+
+[Full tables](../design/reliability-times.md) · [With control](results/native-reliability.json)
+· [Independent repeat](results/native-reliability-repeat.json)
+
+```sh
+cargo xtask confidence --diagrams runs/confidence.EXAMPLE
+cargo xtask confidence --diagrams runs/confidence.EXAMPLE --previous path/to/older/tabrivet
+```
+
+Use a completed `cargo xtask confidence` directory. The optional CLI must
+already support `--temperature`. The supervisor verifies the saved study,
+then uses its seed-42 classifiers, fitted temperatures and test CSVs.
+Each run creates a new `runs/reliability.*/` directory.
+
+- **Compare one change.** Each process evaluates a whole CSV, on one CPU
+  thread with batches of 512. `--detailed` returns JSON; `--reliability`
+  adds a new SVG. Check every detailed report against the saved JSON and
+  every diagram against the first diagram for those inputs. Do the same
+  on scaled probabilities. No fitting is timed.
+- **Balance the order.** Exclude one warm-up per case and mode. Session 1
+  used all six permutations of JSON, JSON + SVG and the previous build’s
+  JSON (`626c378`). Session 2 used three AB/BA cycles on the independent
+  refit. Across both sessions the 120 measured runs and 20 warm-ups
+  matched their reference reports. All 56 SVGs matched within each case.
+- **Measure the entire process.** Wall time includes launch, model loading,
+  the CSV pass, stdout, file synchronization and exit. Peak RSS is the OS
+  high-water mark at exit, in bytes or `null` when unavailable. The
+  [tables](../design/reliability-times.md) show medians of six per mode.
+  Both used the `fad6bec` release CLI on the same machine and toolchain
+  as the temperature study.
+- **Check paired changes.** For original Letters, saving the plot was
+  slower in five of six rounds in each session. Median within-round
+  changes were **+8.01 ms** and **+4.64 ms**, both **+0.078 MiB**.
+  Even without a chart, the new JSON mode was slower than the historical
+  build in four of six original Letters pairs (median **+2.98 ms**).
+  Scaled Banknote illustrates why the difference of medians can mislead:
+  in session 1 the chart median was **1.99 ms lower**, yet five of six
+  paired writes took longer (median paired change **+12.79 ms**).
+
+`cargo xtask confidence --archive` checks the schedules, model and split
+identities, band counts, calibration errors, repeat hashes and both
+published Letters diagrams. `cargo xtask charts` also verifies the table.
 
 ## Exact CSV latency percentiles
 

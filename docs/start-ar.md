@@ -44,6 +44,8 @@
 {{#include ../design/start.txt:probabilities}}
 ```
 
+افتح `runs/probabilities/before.svg` و`after.svg`، وقارن في كل نطاق بين متوسط الثقة (الدائرة) والدقة (المعين). [تعرّف على مخطط الموثوقية](classification.md#plot-reliability).
+
 ## ٤. استخدم YAML لاقتراح الكتب
 
 ```yaml

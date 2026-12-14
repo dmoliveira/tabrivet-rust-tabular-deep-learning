@@ -2,7 +2,7 @@
 //! improvement cannot hide a regression in an individual comparison.
 use super::{Group, generated, panel};
 use crate::compare::{
-    confidence::{Report, Study, peak},
+    confidence::{Report, Study, diagrams, peak},
     report::median,
 };
 use anyhow::{Context, Result, ensure};
@@ -149,6 +149,11 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     }
     generated("design/confidence-times.md", &table(&study)?, write)?;
     generated("design/confidence-repeat.md", &table(&repeat)?, write)?;
+    generated(
+        "design/reliability-times.md",
+        &diagrams::published(data, &study)?,
+        write,
+    )?;
     let scope = "One row · medians of six fresh processes";
     figures.push((
         "confidence-p99",

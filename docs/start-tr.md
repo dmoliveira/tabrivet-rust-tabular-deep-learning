@@ -54,6 +54,8 @@ ayar öncesi ve sonrası **log loss ↓** değerlerini karşılaştırın. Düş
 {{#include ../design/start.txt:probabilities}}
 ```
 
+`runs/probabilities/before.svg` ve `after.svg` dosyalarını açıp her bantta ortalama güveni (daire) doğrulukla (baklava) karşılaştırın. [Güvenilirlik grafiği hakkında bilgi edinin](classification.md#plot-reliability).
+
 ## 4. YAML ile kitap önerin
 
 ```yaml

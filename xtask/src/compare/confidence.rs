@@ -1,6 +1,7 @@
 //! Fit one scalar on an independent split. The same classifier, examples
 //! and class order must be used on both sides of each comparison.
 mod artifacts;
+pub(super) mod diagrams;
 mod measure;
 
 use super::{digest, report::median};
@@ -13,15 +14,18 @@ use std::{
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// Include a previous release CLI as an unscaled control.
+    /// Include a previous release CLI. With --diagrams it must support --temperature.
     #[arg(long, conflicts_with_all = ["archive", "from_run"])]
     previous: Option<PathBuf>,
-    /// Read both published sessions offline instead of starting workers.
+    /// Check the published calibration and reliability sessions offline.
     #[arg(long, conflicts_with = "from_run")]
     archive: bool,
     /// Check a saved runs/confidence.* folder.
     #[arg(long)]
     from_run: Option<PathBuf>,
+    /// Measure detailed reports with and without SVG output using a saved confidence run.
+    #[arg(long, value_name = "RUN", conflicts_with_all = ["archive", "from_run"])]
+    diagrams: Option<PathBuf>,
 }
 
 const SEEDS: [u64; 3] = [42, 7, 123];
@@ -43,7 +47,7 @@ const REPEAT: &str = "native-confidence-repeat.json";
 
 // Six rounds: every ordering once with a historical control, AB/BA
 // three times without one. Complete a pair or triple before changing size.
-fn schedule(previous: bool) -> impl Iterator<Item = (usize, usize, &'static str)> {
+fn orders(previous: bool) -> impl Iterator<Item = (usize, [usize; 3])> {
     [
         [0, 1, 2],
         [1, 0, 2],
@@ -54,7 +58,7 @@ fn schedule(previous: bool) -> impl Iterator<Item = (usize, usize, &'static str)
     ]
     .into_iter()
     .enumerate()
-    .flat_map(move |(round, order)| {
+    .map(move |(round, order)| {
         let methods = if previous {
             order
         } else if round % 2 == 0 {
@@ -62,6 +66,12 @@ fn schedule(previous: bool) -> impl Iterator<Item = (usize, usize, &'static str)
         } else {
             [1, 0, 2]
         };
+        (round, methods)
+    })
+}
+
+fn schedule(previous: bool) -> impl Iterator<Item = (usize, usize, &'static str)> {
+    orders(previous).flat_map(move |(round, methods)| {
         let batches = if round % 2 == 0 { [1, 32] } else { [32, 1] };
         batches.into_iter().flat_map(move |batch| {
             methods
@@ -436,15 +446,21 @@ impl Dataset {
 
 pub fn run(args: Args) -> Result<()> {
     if args.archive {
-        let [first, repeat] = Study::published(Path::new("benchmarks/results"))?;
+        let dir = Path::new("benchmarks/results");
+        let [first, repeat] = Study::published(dir)?;
+        let diagrams = diagrams::published(dir, &first)?;
         println!("Session 1 · with previous CLI");
         print_study(&first, true);
         println!("Session 2 · identical models and scores · without previous CLI");
         print_study(&repeat, false);
-        println!("Verified {ARCHIVE} and {REPEAT}");
+        println!("Detailed evaluation · reliability diagrams\n{diagrams}");
+        println!("Verified {ARCHIVE}, {REPEAT} and both diagram studies");
         return Ok(());
     }
     let bin = crate::build("tabrivet", true)?;
+    if let Some(root) = args.diagrams {
+        return diagrams::measure(&root, &bin, args.previous.as_deref());
+    }
     let path = match args.from_run {
         Some(dir) => dir.join("study.json"),
         None => measure::study(&bin, args.previous.as_deref())?,

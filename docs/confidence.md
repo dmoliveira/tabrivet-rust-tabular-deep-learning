@@ -81,6 +81,21 @@ the last includes 100%. Seed 42’s overall gap fell from **1.356 to 0.980
 percentage points**. A band with just two letters tells you very little
 about the next hundred.
 
+<details>
+<summary>Read all eight bands after scaling · open the SVG</summary>
+
+<figure class="tr-heatmap">
+<a href="assets/letters-scaled.svg"><img src="assets/letters-scaled.svg" width="664" height="684" loading="lazy" alt="After scaling, 173 letters are in the 80% to under 90% band. Mean confidence is 85.86%, below accuracy of 87.28%. The lowest occupied band has only two letters. Overall calibration error is 0.980 percentage points."></a>
+<figcaption>Seed 42 · T = 1.3825. The circle marks mean confidence, the diamond marks accuracy. A shorter gap is better.</figcaption>
+</figure>
+
+Compare with the [original diagram](assets/letters-reliability.svg).
+Run `cargo playbook --only letters --test` for both SVGs, or
+[plot your own classifier](classification.md#plot-reliability) with
+`evaluate --reliability`.
+
+</details>
+
 ## Does the improvement repeat?
 
 Each pair uses the same fitted network and test rows. Only T changes.
@@ -164,3 +179,27 @@ Apple M5 Pro · native Rust CPU · seed 42 · one scoring thread. Each
 value is the median of six fresh processes, or three per synthetic
 replay. Run `cargo xtask confidence` for a fresh study. See the
 [measurement protocol and records](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#classifier-confidence).
+
+### What does saving a diagram cost?
+
+`evaluate --reliability` uses the same confidence bands as `--detailed`.
+It adds an SVG write. On the 3,010 original test letters, median wall
+time went from **29.02 to 36.85 ms** and peak RAM from **8.41 to
+8.44 MiB**. In a second session these were **40.31 to 46.38 ms** and
+**8.32 to 8.41 MiB**. Both runs produced the same 9,962-byte SVG.
+
+<details>
+<summary>Original and scaled reports · 120 timed CLI runs</summary>
+
+{{#include ../design/reliability-times.md}}
+
+**JSON** and **JSON + SVG** use the same release. **Previous JSON** is
+the earlier `626c378` CLI. Each row reports medians of six processes.
+Wall time includes startup, loading the model, evaluation, JSON output
+and any file write. Compare rows within a session: in the second
+session, even the scaled JSON-only run took 72.55 ms.
+
+All versions returned identical reports for the same inputs and
+temperature. [Repeat the diagram measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#reliability-diagrams).
+
+</details>

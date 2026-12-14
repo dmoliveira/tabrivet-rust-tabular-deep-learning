@@ -53,6 +53,8 @@ para avaliação. Quanto menor, melhor.
 {{#include ../design/start.txt:probabilities}}
 ```
 
+Abra `runs/probabilities/before.svg` e `after.svg` e compare, em cada faixa, a confiança média (círculo) com a acurácia (losango). [Saiba mais sobre o gráfico de confiabilidade](classification.md#plot-reliability).
+
 ## 4. Recomende livros com YAML
 
 ```yaml

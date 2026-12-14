@@ -59,6 +59,9 @@ or call `Predictor::classification_report`. The report adds per-class
 errors, confidence bands, Brier score and binary ROC AUC and average precision.
 It also measures [top-k accuracy](classification.md#shortlist-three-letters)
 for every list length. Export a fixed shortlist with `predict --top-k 3`.
+To [plot confidence against accuracy](classification.md#plot-reliability),
+use `evaluate --reliability bands.svg` on a labeled CSV. This creates a
+new file and includes the detailed JSON report.
 To [adjust classifier probabilities](classification.md#adjust-the-probabilities)
 on separate data, fit `temperature` and pass `--temperature file.json` to
 `predict`, `evaluate` or `benchmark`.

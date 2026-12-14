@@ -55,6 +55,10 @@ riservato alla valutazione. Più è bassa, meglio è.
 {{#include ../design/start.txt:probabilities}}
 ```
 
+Apri `before.svg` e `after.svg` in `runs/probabilities/`. Per ogni fascia,
+confronta la confidenza media (cerchio) con la percentuale di risposte
+corrette (rombo). [Come leggere il grafico di affidabilità](classification.md#plot-reliability).
+
 ## 4. Consiglia libri con YAML
 
 ```yaml

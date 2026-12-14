@@ -14,7 +14,8 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
-For classifiers, open `classification.json` for the [confusion matrix and per-class scores](classification.md).
+For classifiers, open `classification.json` for the [confusion matrix](classification.md)
+and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
 For rankers, `ranking.json` compares [four shortlist lengths](ranking.md#compare-shortlist-lengths).
 The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
@@ -65,8 +66,22 @@ The paired recipe saves the shared calibration and interval files under
 `abalone/upper/`. Keep both model files to score new rows.
 The letter classifier also writes `shortlist.csv`. Compare the fixed three
 guesses with the variable number of labels in `regions.csv`.
-To keep the order of the guesses but [adjust their probabilities](confidence.md),
-run `cargo notebooks confidence` on the same four splits.
+
+### Compare probabilities before and after scaling
+
+```sh
+cargo playbook --only letters --test
+```
+
+Open `letters/classifier/` in the new run. Compare `reliability.svg`
+with `scaled-reliability.svg` and look for the 80–90% band.
+`temperature.json` stores the [fitted adjustment](confidence.md).
+`scaled-classification.json` and `scaled-predictions.csv` give its scores
+and probabilities on the same test rows. The original files have no
+`scaled-` prefix. The class sets in `regions.csv` use the original model.
+
+Try `--only banknote --test` for a binary example or `cargo notebooks
+confidence` for a guided comparison.
 
 One final recipe, `maintenance/classifier.yaml`, uses 6,000 training,
 1,500 validation, 1,250 decision and 1,250 test rows. It saves a

@@ -19,8 +19,8 @@ cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv --to
 # ANCHOR: probabilities
 cargo tabrivet train examples/letters/classifier.yaml --run runs/probabilities
 cargo tabrivet temperature runs/probabilities/best.safetensors examples/letters/calibration.csv -o runs/probabilities/temperature.json
-cargo tabrivet evaluate runs/probabilities/best.safetensors examples/letters/test.csv --detailed
-cargo tabrivet evaluate runs/probabilities/best.safetensors examples/letters/test.csv --detailed --temperature runs/probabilities/temperature.json
+cargo tabrivet evaluate runs/probabilities/best.safetensors examples/letters/test.csv --reliability runs/probabilities/before.svg
+cargo tabrivet evaluate runs/probabilities/best.safetensors examples/letters/test.csv --temperature runs/probabilities/temperature.json --reliability runs/probabilities/after.svg
 # ANCHOR_END: probabilities
 
 # ANCHOR: books

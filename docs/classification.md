@@ -139,6 +139,37 @@ Small bins are noisy; use more data before drawing conclusions.
   For multiclass it sums the squared errors of all probabilities per row
   before averaging. Lower is better for both metrics.
 
+## Plot reliability
+
+If a classifier says “85% sure” a hundred times, how many answers
+does it get right? Use the [Letters model](#shortlist-three-letters)
+or substitute your classifier and a labeled CSV:
+
+```sh
+cargo tabrivet evaluate runs/letters/best.safetensors examples/letters/test.csv \
+  --reliability runs/letters/before.svg
+```
+
+<figure class="tr-heatmap">
+<a href="assets/letters-reliability.svg"><img src="assets/letters-reliability.svg" width="664" height="622" loading="lazy" alt="Seven occupied confidence bands on 3,010 test letters. In the 80% to under 90% band, the model averaged 85.33% confidence but was correct only 73.33% of the time. Overall calibration error was 1.356 percentage points."></a>
+<figcaption>Letters · seed 42 · original probabilities. Open the SVG for the full-size chart and a text description of each band.</figcaption>
+</figure>
+
+1. **Pick a band.** There were 105 first guesses from 80% up to, but
+   excluding, 90% confidence. Only 77 were correct.
+2. **Compare the markers.** The circle (mean confidence) is to the right
+   of the diamond (accuracy). The model was **overconfident** by 11.99
+   percentage points. Gaps use the unrounded rates.
+3. **Check the count.** The 90–100% band contains 2,748 letters, so
+   even its small gap carries more weight in the overall error than a
+   large gap on six letters. [See what changes after scaling](confidence.md#does-85-confidence-mean-85-correct).
+
+`--reliability` writes a **new** SVG and prints the same JSON as
+`--detailed` in one pass. It works for binary and multiclass models,
+including [temperature-adjusted probabilities](#adjust-the-probabilities).
+Run threshold, conformal and ranking evaluations separately. See
+[measured time and peak RAM](confidence.md#what-does-saving-a-diagram-cost).
+
 ## Adjust the probabilities
 
 If a model makes **confident mistakes**, try temperature scaling on a
@@ -151,14 +182,14 @@ odds change from 9:1 to 3:1. At **T = 1**, nothing changes.
 or run `cargo notebooks confidence` to compare the same 3,010 test
 letters before and after scaling.
 
-Use the model from [Shortlist three letters](#shortlist-three-letters).
-Validation chose its epoch. Now fit T on **calibration** rows, then compare
-both versions on the same **test** rows.
+Use the model from [Shortlist three letters](#shortlist-three-letters)
+and [save the original diagram](#plot-reliability). Validation chose
+the epoch. Fit T on **calibration** rows, then compare `before.svg`
+and `after.svg` on the same **test** rows.
 
 ```sh
 cargo tabrivet temperature runs/letters/best.safetensors examples/letters/calibration.csv -o runs/letters/temperature.json
-cargo tabrivet evaluate runs/letters/best.safetensors examples/letters/test.csv --detailed
-cargo tabrivet evaluate runs/letters/best.safetensors examples/letters/test.csv --detailed --temperature runs/letters/temperature.json
+cargo tabrivet evaluate runs/letters/best.safetensors examples/letters/test.csv --temperature runs/letters/temperature.json --reliability runs/letters/after.svg
 cargo tabrivet predict runs/letters/best.safetensors examples/letters/test.csv --top-k 3 --temperature runs/letters/temperature.json -o runs/letters/adjusted.csv
 ```
 
@@ -186,6 +217,7 @@ fn main() -> anyhow::Result<()> {
     let test = "examples/letters/test.csv".as_ref();
     let report = scaled.classification_report(test, 512)?;
     println!("T = {:.3}, test log loss = {:.4}", t.value(), report.metrics.score());
+    report.save_reliability("runs/letters/scaled.svg".as_ref())?;
     Ok(())
 }
 ```
@@ -216,6 +248,10 @@ fn main() -> anyhow::Result<()> {
     Ok(())
 }
 ```
+
+Call `report.reliability_svg()?` for an SVG string or
+`report.save_reliability(path)?` for a new file. Both also work with
+reports built from external logits via `ClassificationScores`.
 
 The report reads the CSV once. Binary ranking uses an 8 MiB score buffer
 and merges sorted temporary files above 1,048,576 rows. Allow up to 16

@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-reliability" width="664" height="684" viewBox="0 0 664 684" role="img" aria-labelledby="reliability-title" aria-describedby="reliability-desc">
+<title id="reliability-title">Calibration · winning confidence and accuracy</title>
+<desc id="reliability-desc">3010 rows. Expected calibration error 0.980 percentage points; lower is better. It is the row-weighted mean absolute difference between accuracy and mean winning confidence. Bands include the lower edge and exclude the upper edge, except 100% is included. Empty bands are omitted.
+Band 20% to &lt;30%: 2 rows; accuracy 0.00%; mean winning confidence 26.31%; gap 26.31 percentage points, confidence above accuracy.
+Band 30% to &lt;40%: 11 rows; accuracy 27.27%; mean winning confidence 35.57%; gap 8.29 percentage points, confidence above accuracy.
+Band 40% to &lt;50%: 40 rows; accuracy 47.50%; mean winning confidence 46.57%; gap 0.93 percentage points, confidence below accuracy.
+Band 50% to &lt;60%: 49 rows; accuracy 48.98%; mean winning confidence 54.96%; gap 5.98 percentage points, confidence above accuracy.
+Band 60% to &lt;70%: 58 rows; accuracy 70.69%; mean winning confidence 65.01%; gap 5.68 percentage points, confidence below accuracy.
+Band 70% to &lt;80%: 96 rows; accuracy 81.25%; mean winning confidence 75.23%; gap 6.02 percentage points, confidence below accuracy.
+Band 80% to &lt;90%: 173 rows; accuracy 87.28%; mean winning confidence 85.86%; gap 1.43 percentage points, confidence below accuracy.
+Band 90% to 100%: 2581 rows; accuracy 99.54%; mean winning confidence 99.02%; gap 0.51 percentage points, confidence below accuracy.
+</desc>
+<style>
+.tr-reliability { --paper:#f2f8f5; --ink:#163b3a; --muted:#446761; --rail:#9ab8ad; --accuracy:#087367; --confidence:#a43c13; --gap:#6b8179; }
+@media (prefers-color-scheme:dark) {
+  .tr-reliability { --paper:#122d2f; --ink:#edf7f2; --muted:#b9d2cc; --rail:#648780; --accuracy:#8fdec5; --confidence:#ffb489; --gap:#a4bcb4; }
+}
+</style>
+<rect width="664" height="684" rx="16" fill="var(--paper)"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="var(--ink)" font-variant-numeric="tabular-nums">
+<text x="22" y="34" font-size="21" font-weight="700">How reliable is the first guess?</text>
+<text x="642" y="34" text-anchor="end" fill="var(--muted)">3010 rows</text>
+<text x="22" y="60">Expected calibration error ↓ 0.980 percentage points · lower is better</text>
+<circle cx="30" cy="88" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<text x="46" y="93" fill="var(--confidence)">Mean winning confidence</text>
+<path d="M275 88 l7 -7 7 7 -7 7Z" fill="var(--accuracy)"/>
+<text x="298" y="93" fill="var(--accuracy)">Accuracy</text>
+<g font-size="14" fill="var(--muted)" font-weight="600">
+<text x="22" y="121">Band</text>
+<text x="148" y="121">0%</text><text x="322" y="121" text-anchor="middle">50%</text><text x="496" y="121" text-anchor="end">100%</text>
+<text x="642" y="121" text-anchor="end">Gap ↓</text>
+</g>
+<path d="M22 132H642" stroke="var(--rail)"/>
+<g transform="translate(0 158)">
+<title>Band 20% to &lt;30%: 2 rows; accuracy 0.00%; mean winning confidence 26.31%; gap 26.31 percentage points, confidence above accuracy.</title>
+<text x="22" y="4" font-weight="700">20–&lt;30%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">2 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M148.000 0H239.567" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="239.567" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M148.000 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 26.31%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 0.00%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">26.31 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">above</text>
+</g>
+<g transform="translate(0 220)">
+<title>Band 30% to &lt;40%: 11 rows; accuracy 27.27%; mean winning confidence 35.57%; gap 8.29 percentage points, confidence above accuracy.</title>
+<text x="22" y="4" font-weight="700">30–&lt;40%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">11 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M242.909 0H271.773" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="271.773" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M242.909 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 35.57%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 27.27%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">8.29 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">above</text>
+</g>
+<g transform="translate(0 282)">
+<title>Band 40% to &lt;50%: 40 rows; accuracy 47.50%; mean winning confidence 46.57%; gap 0.93 percentage points, confidence below accuracy.</title>
+<text x="22" y="4" font-weight="700">40–&lt;50%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">40 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M310.069 0H313.300" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="310.069" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M313.300 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 46.57%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 47.50%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">0.93 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">below</text>
+</g>
+<g transform="translate(0 344)">
+<title>Band 50% to &lt;60%: 49 rows; accuracy 48.98%; mean winning confidence 54.96%; gap 5.98 percentage points, confidence above accuracy.</title>
+<text x="22" y="4" font-weight="700">50–&lt;60%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">49 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M318.449 0H339.264" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="339.264" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M318.449 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 54.96%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 48.98%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">5.98 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">above</text>
+</g>
+<g transform="translate(0 406)">
+<title>Band 60% to &lt;70%: 58 rows; accuracy 70.69%; mean winning confidence 65.01%; gap 5.68 percentage points, confidence below accuracy.</title>
+<text x="22" y="4" font-weight="700">60–&lt;70%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">58 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M374.225 0H394.000" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="374.225" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M394.000 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 65.01%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 70.69%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">5.68 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">below</text>
+</g>
+<g transform="translate(0 468)">
+<title>Band 70% to &lt;80%: 96 rows; accuracy 81.25%; mean winning confidence 75.23%; gap 6.02 percentage points, confidence below accuracy.</title>
+<text x="22" y="4" font-weight="700">70–&lt;80%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">96 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M409.803 0H430.750" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="409.803" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M430.750 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 75.23%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 81.25%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">6.02 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">below</text>
+</g>
+<g transform="translate(0 530)">
+<title>Band 80% to &lt;90%: 173 rows; accuracy 87.28%; mean winning confidence 85.86%; gap 1.43 percentage points, confidence below accuracy.</title>
+<text x="22" y="4" font-weight="700">80–&lt;90%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">173 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M446.779 0H451.746" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="446.779" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M451.746 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 85.86%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 87.28%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">1.43 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">below</text>
+</g>
+<g transform="translate(0 592)">
+<title>Band 90% to 100%: 2581 rows; accuracy 99.54%; mean winning confidence 99.02%; gap 0.51 percentage points, confidence below accuracy.</title>
+<text x="22" y="4" font-weight="700">90–100%</text>
+<text x="22" y="26" fill="var(--muted)" font-size="14">2581 rows</text>
+<path d="M148 0H496 M235 -3v6 M322 -4v8 M409 -3v6" stroke="var(--rail)" stroke-width="2"/>
+<path d="M492.600 0H494.382" stroke="var(--gap)" stroke-width="4"/>
+<circle cx="492.600" cy="-9" r="6" fill="var(--paper)" stroke="var(--confidence)" stroke-width="3"/>
+<path d="M494.382 2 l7 7 -7 7 -7 -7Z" fill="var(--accuracy)"/>
+<text x="148" y="34" font-size="14" fill="var(--confidence)">Confidence 99.02%</text>
+<text x="496" y="34" font-size="14" fill="var(--accuracy)" text-anchor="end">Accuracy 99.54%</text>
+<text x="642" y="4" text-anchor="end" font-weight="700">0.51 pt</text>
+<text x="642" y="26" text-anchor="end" font-size="14" fill="var(--muted)">below</text>
+</g>
+<text x="22" y="666" fill="var(--muted)" font-size="14">Gap = how far confidence is above or below accuracy. Empty bands omitted.</text>
+</g>
+</svg>

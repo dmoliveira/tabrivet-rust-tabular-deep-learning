@@ -55,6 +55,8 @@ Kalibrierung auf den separaten Testdaten in `test.csv`. Je kleiner, desto besser
 {{#include ../design/start.txt:probabilities}}
 ```
 
+Öffne `runs/probabilities/before.svg` und `after.svg` und vergleiche für jedes Band die mittlere Konfidenz (Kreis) mit der Genauigkeit (Raute). [Mehr zum Zuverlässigkeitsdiagramm](classification.md#plot-reliability).
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml

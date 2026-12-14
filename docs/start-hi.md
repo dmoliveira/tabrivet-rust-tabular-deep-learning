@@ -43,6 +43,8 @@
 {{#include ../design/start.txt:probabilities}}
 ```
 
+`runs/probabilities/` में `before.svg` और `after.svg` खोलें। हर बैंड में औसत भरोसे (गोला) की तुलना सही जवाबों के प्रतिशत (हीरे का निशान) से करें। [विश्वसनीयता का ग्राफ़ पढ़ें](classification.md#plot-reliability)।
+
 ## 4. YAML से किताबें सुझाएँ
 
 ```yaml

@@ -42,6 +42,8 @@
 {{#include ../design/start.txt:probabilities}}
 ```
 
+`runs/probabilities/before.svg`와 `after.svg`를 열어 각 구간의 평균 신뢰도(원)와 정확도(마름모)를 비교해 보세요. [신뢰도 그래프 더 알아보기](classification.md#plot-reliability).
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

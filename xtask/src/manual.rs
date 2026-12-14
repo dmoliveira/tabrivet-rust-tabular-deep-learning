@@ -129,6 +129,24 @@ pub fn guide() -> Result<()> {
                 println!("Letters: T = {t:.4} · calibration log loss ↓ {before:.5} → {after:.5}");
             }
             "evaluate" if line.contains("examples/letters/") => {
+                let scaled = line.contains("--temperature");
+                let file = if scaled { "after.svg" } else { "before.svg" };
+                let svg = fs::read_to_string(dir.join("probabilities").join(file))?;
+                let bands = report["confidence_bins"]
+                    .as_array()
+                    .context("missing confidence bands")?;
+                let ece = report["expected_calibration_error"]
+                    .as_f64()
+                    .context("missing calibration error")?;
+                ensure!(
+                    !bands.is_empty()
+                        && svg.matches("<title>Band ").count() == bands.len()
+                        && svg.contains(&format!(
+                            "3010 rows. Expected calibration error {:.3} percentage points",
+                            ece * 100.
+                        )),
+                    "{file} disagrees with the detailed evaluation"
+                );
                 let loss = report["log_loss"]
                     .as_f64()
                     .context("missing test log loss")?;
@@ -139,7 +157,7 @@ pub fn guide() -> Result<()> {
                         && report["confusion_matrix"].is_array(),
                     "expected a detailed report on all 3,010 test letters"
                 );
-                if line.contains("--temperature") {
+                if scaled {
                     let (original_loss, before) = letters_baseline
                         .take()
                         .context("missing original evaluation")?;
@@ -150,7 +168,7 @@ pub fn guide() -> Result<()> {
                         );
                     }
                     println!(
-                        "Letters: test log loss ↓ {original_loss:.5} → {loss:.5} · same top-k hits"
+                        "Letters: test log loss ↓ {original_loss:.5} → {loss:.5} · same top-k hits · verified before.svg and after.svg"
                     );
                 } else {
                     letters_baseline = Some((loss, report));
