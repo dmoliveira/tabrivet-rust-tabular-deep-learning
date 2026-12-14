@@ -1,0 +1,295 @@
+area,vroot,title,path
+0,1000,regwiz,/regwiz
+1,1001,Support Desktop,/support
+2,1002,End User Produced View,/athome
+3,1003,Knowledge Base,/kb
+4,1004,Microsoft.com Search,/search
+5,1005,Norway,/norge
+6,1006,misc,/misc
+7,1007,International IE content,/ie_intl
+8,1008,Free Downloads,/msdownload
+9,1009,Windows Family of OSs,/windows
+10,1010,Visual Basic,/vbasic
+11,1011,MS Office Development,/officedev
+12,1012,Outlook Development,/outlookdev
+13,1013,Visual Basic Support,/vbasicsupport
+14,1014,Office Free Stuff,/officefreestuff
+15,1015,Excel,/msexcel
+16,1016,MS Excel,/excel
+17,1017,Products ,/products
+18,1018,isapi,/isapi
+19,1019,MS PowerPoint,/mspowerpoint
+20,1020,Developer Network,/msdn
+21,1021,Visual C,/visualc
+22,1022,Typography Site,/truetype
+23,1023,Spain,/spain
+24,1024,Internet Information Server,/iis
+25,1025,Web Site Builder's Gallery,/gallery
+26,1026,Internet Site Construction for Developers,/sitebuilder
+27,1027,Internet Development,/intdev
+28,1028,OLE Development,/oledev
+29,1029,Clip Gallery Live,/clipgallerylive
+30,1030,Windows NT Server,/ntserver
+31,1031,MS Office,/msoffice
+32,1032,Games,/games
+33,1033,MS Store Logo Merchandise,/logostore
+34,1034,Internet Explorer,/ie
+35,1035,Windows95 Support,/windowssupport
+36,1036,Corporate Desktop Evaluation,/organizations
+37,1037,Windows 95,/windows95
+38,1038,SiteBuilder Network Membership,/sbnmember
+39,1039,Internet Service Providers,/isp
+40,1040,MS Office Info,/office
+41,1041,Developer Workshop,/workshop
+42,1042,Visual Studio,/vstudio
+43,1043,Connecting Small Business,/smallbiz
+44,1044,Developer Media Development,/mediadev
+45,1045,NetMeeting,/netmeeting
+46,1046,IE Support,/iesupport
+47,1048,MS Publisher,/publisher
+48,1049,Support Network Program Information,/supportnet
+49,1050,Macintosh Office,/macoffice
+50,1051,MS Schedule+ News,/scheduleplus
+51,1052,MS Word News,/word
+52,1053,Jakarta,/visualj
+53,1054,Exchange,/exchange
+54,1055,MSHome Kids Stuff,/kids
+55,1056,sports,/sports
+56,1057,MS PowerPoint News,/powerpoint
+57,1058,SP Referral (ART),/referral
+58,1059,Sweden,/sverige
+59,1060,MS Word,/msword
+60,1061,promo,/promo
+61,1062,MS Access News,/msaccess
+62,1063,Intranet Strategy,/intranet
+63,1064,MS Site Builder Workshop,/activeplatform
+64,1065,Java Strategy and Info,/java
+65,1066,Music Producer,/musicproducer
+66,1067,FrontPage,/frontpage
+67,1068,VBScript Development,/vbscript
+68,1069,Windows CE,/windowsce
+69,1070,ActiveX Technology Development,/activex
+70,1071,N. American Automap,/automap
+71,1072,Visual InterDev,/vinterdev
+72,1073,Taiwan,/taiwan
+73,1074,Windows NT Workstation,/ntworkstation
+74,1075,Job Openings,/jobs
+75,1076,NT Workstation Support,/ntwkssupport
+76,1077,MS Office Support,/msofficesupport
+77,1078,NT Server Support,/ntserversupport
+78,1079,Australia,/australia
+79,1080,Brazil,/brasil
+80,1081,Access Development,/accessdev
+81,1082,MS Access,/access
+82,1083,MS Access Support,/msaccesssupport
+83,1084,UK,/uk
+84,1085,Exchange Support,/exchangesupport
+85,1086,OEM,/oem
+86,1087,MS Proxy Server,/proxy
+87,1088,OutLook,/outlook
+88,1089,Office Reference,/officereference
+89,1090,Games Support,/gamessupport
+90,1091,Windows Hardware Development,/hwdev
+91,1092,Visual FoxPro,/vfoxpro
+92,1093,VBA Development,/vba
+93,1094,Microsoft Home,/mshome
+94,1095,Product Catalog,/catalog
+95,1096,Microsoft Press,/mspress
+96,1097,Latin America Region,/latam
+97,1098,For Developers Only,/devonly
+98,1099,Executive Computing,/cio
+99,1100,MS in Education,/education
+100,1101,Microsoft OLE DB,/oledb
+101,1102,Microsoft Home Essentials,/homeessentials
+102,1103,MS Works,/works
+103,1104,Hong Kong,/hk
+104,1105,France,/france
+105,1106,Czech Republic,/cze
+106,1107,Slovakia,/slovakia
+107,1108,MS TeamManager,/teammanager
+108,1109,TechNet (World Wide Web Edition),/technet
+109,1110,Mastering Series,/mastering
+110,1111,Visual Source Safe,/ssafe
+111,1112,Canada,/canada
+112,1113,Internet Security Framework,/security
+113,1114,Service Advantage,/servad
+114,1115,Hungary,/hun
+115,1116,Switzerland,/switzerland
+116,1117,Sidewinder,/sidewinder
+117,1118,SQL Server,/sql
+118,1119,Corporation Information,/corpinfo
+119,1120,Switching from Competitive Products,/switch
+120,1121,Microsoft Magazine,/magazine
+121,1122,Microsoft User Group Program,/mindshare
+122,1123,Germany,/germany
+123,1124,Industry Marketing Information (Vertical),/industry
+124,1125,ImageComposer,/imagecomposer
+125,1126,Media Manager,/mediamanager
+126,1127,NetShow,/netshow
+127,1128,MS Solutions Framework,/msf
+128,1129,ActiveX Data Objects,/ado
+129,1130,IT Technical Information,/syspro
+130,1131,MS Money Information,/moneyzone
+131,1132,MS Money Support,/msmoneysupport
+132,1133,FrontPage Support,/frontpagesupport
+133,1134,BackOffice,/backoffice
+134,1135,MS Word Support,/mswordsupport
+135,1136,WorldWide Offices - US Districts,/usa
+136,1137,About Microsoft ,/mscorp
+137,1138,Developer Magazine,/mind
+138,1139,MS in K-12 Education,/k-12
+139,1140,Netherlands (Holland),/netherlands
+140,1141,Europe,/europe
+141,1142,South Africa,/southafrica
+142,1143,Site Builder Workshop,/workshoop
+143,1144,For Developers Only News,/devnews
+144,1145,Visual Fox Pro Support,/vfoxprosupport
+145,1146,Microsoft Solution Providers,/msp
+146,1147,Microsoft Financial Forum,/msft
+147,1148,Channel Resources,/channel_resources
+148,1149,Advanced Data Connector,/adc
+149,1150,Internet Information Server News,/infoserv
+150,1151,MS PowerPoint Support,/mspowerpointsupport
+151,1152,Russia,/rus
+152,1153,Venezuela,/venezuela
+153,1154,MS Project,/project
+154,1155,Sidewalk,/sidewalk
+155,1156,Powered by BackOffice,/powered
+156,1157,Windows 32 bit developer,/win32dev
+157,1158,Interactive Media Technologies,/imedia
+158,1159,Transaction Server,/transaction
+159,1160,Visual C Support,/visualcsupport
+160,1161,Works Support,/workssupport
+161,1162,IIS Support,/infoservsupport
+162,1163,Open Type,/opentype
+163,1164,Systems Management Server,/smsmgmt
+164,1165,Poland,/poland
+165,1166,Mexico,/mexico
+166,1167,Windows Hardware Testing,/hwtest
+167,1168,Sales Information (infobase),/salesinfo
+168,1169,MS Project,/msproject
+169,1170,Microsoft Mail,/mail
+170,1171,MS Merchant,/merchant
+171,1172,Belgium,/belgium
+172,1173,Microsoft OnLine Institute,/moli
+173,1174,New Zealand,/nz
+174,1175,MS Project Support,/msprojectsupport
+175,1176,Java Script Development,/jscript
+176,1177,Master Marketing Calendar,/events
+177,1178,msdownload.,/msdownload.
+178,1179,Colombia,/colombia
+179,1180,Slovenija,/slovenija
+180,1181,Kids Support,/kidssupport
+181,1182,Fortran,/fortran
+182,1183,Italy,/italy
+183,1184,MS Excel Support,/msexcelsupport
+184,1185,SNA Server,/sna
+185,1186,Job Listings for Pre-Grads,/college
+186,1187,ODBC Development,/odbc
+187,1188,Korea,/korea
+188,1189,Internet News,/internet
+189,1190,Repository,/repository
+190,1191,Management,/management
+191,1192,Visual J++ Support,/visualjsupport
+192,1193,Office Developer Support,/offdevsupport
+193,1194,China,/china
+194,1195,Portugal,/portugal
+195,1196,ie40,/ie40
+196,1197,SQL Support,/sqlsupport
+197,1198,Picture It,/pictureit
+198,1199,feedback,/feedback
+199,1200,Benelux Region,/benelux
+200,1201,MS Hardware,/hardware
+201,1202,Advanced Technology,/advtech
+202,1203,Denmark,/danmark
+203,1204,MS Schedule+,/msscheduleplus
+204,1205,Hardware Supprt,/hardwaresupport
+205,1206,Volume Purchasing Options,/select
+206,1207,Internet Control Pack ,/icp
+207,1208,Israel,/israel
+208,1209,Turkey,/turkey
+209,1210,SNA Support,/snasupport
+210,1211,SMSMGT Support,/smsmgmtsupport
+211,1212,World Wide Offices,/worldwide
+212,1213,Corporate Customers,/corporate_solutions
+213,1214,MS Financial Services,/finserv
+214,1215,For Developers Only Info,/developer
+215,1216,Virtual Reality Markup Language,/vrml
+216,1217,Ireland,/ireland
+217,1218,MS Publisher Support,/publishersupport
+218,1219,Corporate Advertising Content,/ads
+219,1220,Mac Office Support,/macofficesupport
+220,1221,Microsoft TV Program Information,/mstv
+221,1222,MS Office News,/msofc
+222,1223,Finland,/finland
+223,1224,Authorized Technical Education Center Program,/atec
+224,1225,Anti Piracy Information,/piracy
+225,1226,MS Schedule+ Support,/msschedplussupport
+226,1227,Argentina,/argentina
+227,1228,Visual Test,/vtest
+228,1229,Uruguay,/uruguay
+229,1230,Mail Support,/mailsupport
+230,1231,Windows NT Developer Support,/win32devsupport
+231,1232,SiteBuilder Network Specs & Standards,/standards
+232,1233,vbscripts,/vbscripts
+233,1234,Office Free Stuff News,/off97cat
+234,1235,MS Training Evaluation,/onlineeval
+235,1236,Developing for Global Markets,/globaldev
+236,1237,Developer Days,/devdays
+237,1238,Excel Development,/exceldev
+238,1239,Microsoft Consulting,/msconsult
+239,1240,Thailand,/thailand
+240,1241,India,/india
+241,1242,MS Garden,/msgarden
+242,1243,MS Usability Group,/usability
+243,1244,Developer Newswire,/devwire
+244,1245,Open Financial Connectivity,/ofc
+245,1246,Developer Media Games,/gamesdev
+246,1247,Wine Guide,/wineguide
+247,1248,Softimage ,/softimage
+248,1249,Fortran Support,/fortransupport
+249,1250,Middle East,/middleeast
+250,1251,Reference Support,/referencesupport
+251,1252,Community Affairs,/giving
+252,1253,MS Word Development,/worddev
+253,1254,ie3,/ie3
+254,1255,Message Queue Server,/msmq
+255,1256,Solutions in Action,/sia
+256,1257,Professional Developers Series,/devvideos
+257,1258,Peru,/peru
+258,1259,controls,/controls
+259,1260,Exchange Trial,/trial
+260,1261,MS's Complete Do It Yourself Guide,/diyguide
+261,1262,Chile,/chile
+262,1263,Educational Services & Programs,/services
+263,1264,MS Partner Web,/se_partners
+264,1265,Source Safe Support,/ssafesupport
+265,1266,Licenses and Piracy,/licenses
+266,1267,Caribbean,/caribbean
+267,1268,javascript,/javascript
+268,1269,Customer Guides,/business
+269,1270,developr,/developr
+270,1271,mdsn,/mdsn
+271,1272,softlib,/softlib
+272,1273,mdn,/mdn
+273,1274,Professional Developer Conference,/pdc
+274,1275,security.,/security.
+275,1276,Visual Test Support,/vtestsupport
+276,1277,NetShow for PowerPoint,/stream
+277,1278,MS in Higer Education,/hed
+278,1279,Multimedia Golf,/msgolf
+279,1280,MS Interactive Music Control,/music
+280,1281,IntelliMouse,/intellimouse
+281,1282,home,/home
+282,1283,Cinemainia,/cinemania
+283,1284,partner,/partner
+284,1287,International AutoRoute,/autoroute
+285,1288,library,/library
+286,1289,Master Chef Product Information,/masterchef
+287,1290,Activate the Internet Conference,/devmovies
+288,1291,news,/news
+289,1292,MS North Africa,/northafrica
+290,1293,Encarta,/encarta
+291,1294,Bookshelf,/bookshelf
+292,1295,Training,/train_cert
+293,1297,Central America,/centroam

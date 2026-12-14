@@ -14,8 +14,8 @@
 
 <nav class="tr-facts" aria-label="Explore the playbook">
 <a href="notebooks.html"><b>12</b> Rust notebooks</a>
-<a href="recipes.html"><b>13</b> Datasets</a>
-<a href="recipes.html#try-every-task"><b>17</b> Offline recipes</a>
+<a href="recipes.html"><b>14</b> Datasets</a>
+<a href="recipes.html#try-every-task"><b>18</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
 

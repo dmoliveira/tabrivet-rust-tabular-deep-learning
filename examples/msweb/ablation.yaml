@@ -1,0 +1,7 @@
+# Use the generated study.yaml. Select by mean validation NDCG@10.
+drop_features:
+  - [cosine, mean_confidence, max_confidence, log_lift, log_shared] # popularity, context size, text
+  - [mean_confidence, max_confidence, log_lift, log_shared]         # add shared-visitor cosine
+  - [text]                                                       # all behavioral inputs
+  - []                                                           # also use text
+seeds: [42, 7, 123]

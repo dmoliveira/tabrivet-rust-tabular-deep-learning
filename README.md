@@ -90,9 +90,9 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 
 <details>
-<summary><strong>Run all 17 recipes on 13 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run all 18 recipes on 14 datasets</strong> · model files, CSVs and reports</summary>
 
-`cargo playbook` fits 18 models and reports validation scores. Open the new
+`cargo playbook` fits 19 models and reports validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
@@ -102,6 +102,7 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 | `shelf/recommend/books.csv` | Two titles per reader |
 | `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |
 | `msnbc/next/shortlist.csv` | Three sections per visitor; check `baselines.json` for repeats and switches |
+| `msweb/ranking/comparison.json` | [Recover a hidden site area](docs/recipes.md#recover-a-hidden-site-area) with RankNet and five rules. Run `cargo playbook --only msweb`. |
 | `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
 | `maintenance/classifier/threshold.json` | A binary decision rule that counts a missed failure as ten false alarms |
 

@@ -4,8 +4,10 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
 
 mod msnbc;
+mod msweb;
 mod retail;
 pub use msnbc::msnbc;
+pub use msweb::msweb;
 pub use retail::retail;
 
 struct Source {

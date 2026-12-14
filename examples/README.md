@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The eleven adapted UCI datasets below are available under
+on `test.csv`. The twelve adapted UCI datasets below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -138,6 +138,67 @@ cargo xtask msnbc examples
 The first command runs offline. The second rebuilds and checks all four
 CSV files byte for byte. Omit `examples` to rebuild in `data/clicks/msnbc`,
 or set `MSNBC_ARCHIVE` to a local copy of the original ZIP.
+
+## Recover a hidden site area
+
+J. Breese, D. Heckerman and C. Kadie, [Anonymous Microsoft Web Data](https://doi.org/10.24432/C5VS3Q)
+(1998), UCI [archive](https://archive.ics.uci.edu/static/public/4/anonymous+microsoft+web+data.zip),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each visitor
+has an **unordered set** of site areas visited in one week in February
+1998. There are no timestamps or judgments of dislike.
+
+```sh
+cargo playbook --only msweb
+cargo xtask msweb examples
+```
+
+The first command is offline. The second checks the ZIP digest and all
+five CSVs byte for byte. Set `MSWEB_ARCHIVE` to a local ZIP, or omit
+`examples` to rebuild under `data/web/msweb/`.
+
+The [extractor](../xtask/src/datasets/msweb.rs) checks **32,711** development
+visitors (98,654 visits) and **5,000** test visitors (15,191 visits).
+Both files start at visitor 10001. Prefix the original numbers with
+`d` and `t` respectively; never join them. Check that the catalog agrees,
+then map the 294 noncontiguous Vroot codes to columns 0–293 in numeric
+order. [areas.csv](msweb/areas.csv) keeps titles, paths and original codes.
+
+For each hash, read the first eight SHA-256 bytes as an unsigned big-endian
+integer. Hash the UTF-8 string `split:10001` (substitute the original ID)
+modulo 100 to partition development visitors. Keep the source test file
+separate. Each eligible query hides **one** area: sort the IDs and remove
+the zero-based position given by hashing `hide:d10001` or `hide:t10001`
+modulo the set size. Save the other IDs in `seen` and the removed one in
+`hidden`. A visitor with only one area cannot supply both.
+
+| File | Selection | Visitors |
+| --- | --- | ---: |
+| `reference.csv` | 0–59, full sets including singletons | 19,522 |
+| `train.csv` | 60–84, at least two areas | 5,779 |
+| `validation.csv` | 85–99, at least two areas | 3,398 |
+| `test.csv` | UCI test visitors with at least two areas | 3,453 |
+
+The [playbook](msweb/mod.rs) builds visitor counts, cosines and
+[association rules](../docs/features.md#is-a-pair-more-common-than-chance)
+from **reference only**. Fit TF-IDF on the area titles and paths. Exclude
+visible areas from every list. Each training query compares the hidden
+area with 31 unobserved areas sampled uniformly without replacement.
+Use ChaCha8 with all 32 SHA-256 bytes of `negatives:<prefixed ID>` as
+the seed. Every model gets the same sample. Validation and test score
+**every unseen area**. Ties prefer lower area IDs.
+
+The CLI expects the expanded CSVs and [recipe](msweb/ranking.yaml) in
+the **printed run folder**. Replace `RUN` with that folder:
+
+```sh
+cargo tabrivet tune RUN/msweb/study.yaml --grid examples/msweb/ablation.yaml --run runs/web-grid
+```
+
+Four input sets × three seeds. Select by mean validation NDCG@10 ↑,
+then use the first seed, 42. `cargo playbook --only msweb --test`
+generates the held-out candidates and evaluates that fixed recipe.
+`msweb/ranking/ranked.csv` contains ten IDs per visitor; `comparison.json`
+includes all six methods at 1, 3, 5 and 10 slots.
 
 ## Recommend products from earlier purchases
 

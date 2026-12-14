@@ -5,6 +5,7 @@ for each row. Higher is better within a query. A negative score can win;
 it is not a probability.
 
 Choose a question: [new diners](#rank-restaurants-for-new-diners),
+[hidden site visits](recipes.md#recover-a-hidden-site-area),
 [repeat purchases from real shopping logs](retail.md),
 [retrieval before ranking](#count-retrieval-misses), [car search](#rank-car-options)
 or [synthetic book preferences](#recommend-books).

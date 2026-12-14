@@ -1,0 +1,16 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: ranking
+  group: visitor
+  target: visited
+  features: [log_visitors, seen_count, text, cosine, mean_confidence, max_confidence, log_lift, log_shared]
+model: {width: 16, blocks: 1}
+training:
+  batch_size: 32
+  shuffle_batches: 64
+  epochs: 6
+  patience: 2
+  learning_rate: 0.001
+  checkpoint_steps: 0
+  seed: 42

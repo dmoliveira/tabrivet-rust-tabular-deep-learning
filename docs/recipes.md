@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Thirteen datasets ship with the source. Run these commands from the repository
+Fourteen datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -33,6 +33,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
 | `retail/ranking.yaml` | [Rank products from earlier purchases](retail.md) | 1,884 / 2,920 / 3,351 shopper windows |
 | `msnbc/next.yaml` | [Suggest three news sections from five clicks](clicks.md) | 172,530 / 37,053 / 37,276 visitors |
+| `msweb/ranking.yaml` | [Recover a hidden site area](#recover-a-hidden-site-area) | 5,779 / 3,398 / 3,453 visitors |
 
 For MSNBC, run `cargo playbook --only msnbc`. Compare `msnbc/next/shortlist.csv`
 with `examples/msnbc/sections.csv` to decode the suggestions. In `baselines.json`,
@@ -70,6 +71,31 @@ One final recipe, `maintenance/classifier.yaml`, uses 6,000 training,
 [cost-sensitive alert rule](decisions.md) in `threshold.json`. With
 `--test`, compare `alerts.csv` to `predictions.csv` and check the cost
 of mistakes in `decisions.json`.
+
+## Recover a hidden site area
+
+```sh
+cargo playbook --only msweb
+```
+
+The first validation visitor went to **Support Desktop** and **Microsoft.com
+Search**. Can you guess the missing area? Look up the first item in
+`msweb/ranking/ranked.csv` in the printed folder. Area 3 is **Knowledge
+Base**, the hidden visit. The source records sets, so the order is unknown.
+
+The playbook learns [co-visit rates](features.md#is-a-pair-more-common-than-chance)
+from 19,522 separate reference visitors. It uses 31 sampled alternatives
+per training query and ranks **all** unseen areas on validation. The
+eight inputs combine behavior with TF-IDF on titles and paths. Use the
+**generated** `msweb/ranking.yaml` with the CLI; the bundled CSVs contain
+compact visit sets.
+
+Open `msweb/ranking/comparison.json`. On 3,398 validation visitors the
+network found the hidden area in ten slots **77.05%** of the time, versus
+**74.81%** for the sum of conditional visit rates. **Hit rate ↑** counts
+matches anywhere in the list. **NDCG@10 ↑** rewards earlier hits.
+The [source and split notes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md#recover-a-hidden-site-area)
+show how to reproduce the four-way input comparison.
 
 ## Predict a number
 

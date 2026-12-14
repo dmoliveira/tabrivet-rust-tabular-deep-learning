@@ -134,6 +134,7 @@
     hybrid: "At the same list length for each shopper, validation recall rose from 74.13% for text to 75.79% for the hybrid. With up to 50 slots, the hybrid reached 76.77%.",
     indexing: "All three methods should return the same 129,538 scores. Check which uses the least peak RAM and which finishes a repeat search fastest.",
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
+    msweb: "With ten slots, RankNet found 77.05% of hidden areas vs 74.81% for conditional visit rates. Compare the same 3,398 validation visitors in comparison.json.",
     features: "128 products × 233 terms. Shopper 0’s strongest terms are alarm, bakelike and clock.",
     wine: "35 rows of 16 numbers, in the original CSV order.",
     letters: "Three pairs of class IDs and probabilities per row, out of 26 possible classes.",
@@ -222,6 +223,9 @@
     ["Clicks", "MSNBC · Predict the sixth section",
       "Suggest three sections from five page requests. Check the results for readers who switched sections and those who stayed.",
       "clicks.html", "msnbc", "msnbc", "playbook"],
+    ["Discover", "Microsoft Web · Recover a hidden area",
+      "Hide one visit, exclude the areas still visible and rank all the remaining choices. Check hit rate and how early the match appeared.",
+      "recipes.html#recover-a-hidden-site-area", "msweb", "msweb", "playbook"],
   ]);
   addGroup("Online Retail", [
     ["Retail", "Online Retail · Rank the next basket",

@@ -1,5 +1,6 @@
 //! Run every bundled task with a fresh output directory. No data download.
 mod msnbc;
+mod msweb;
 mod retail;
 
 use anyhow::Result;
@@ -13,7 +14,7 @@ struct Args {
     #[arg(long)]
     test: bool,
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
-    #[arg(long, value_parser = ["iris", "wine", "letters", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc"])]
+    #[arg(long, value_parser = ["iris", "wine", "letters", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
     only: Option<String>,
 }
 
@@ -96,6 +97,7 @@ fn main() -> Result<()> {
         "shelf/recommend.yaml",
         "retail/ranking.yaml",
         "msnbc/next.yaml",
+        "msweb/ranking.yaml",
     ] {
         if args
             .only
@@ -105,8 +107,16 @@ fn main() -> Result<()> {
             continue;
         }
         let start = std::time::Instant::now();
+        let mut web = None;
         let path = if recipe == "retail/ranking.yaml" {
             shopping(&out.join("retail"), args.test)?;
+            out.join(recipe)
+        } else if recipe == "msweb/ranking.yaml" {
+            web = Some(msweb::prepare(
+                Path::new("examples/msweb"),
+                &out.join("msweb"),
+                args.test,
+            )?);
             out.join(recipe)
         } else {
             Path::new("examples").join(recipe)
@@ -135,6 +145,10 @@ fn main() -> Result<()> {
             report.metrics
         } else if model.profile().schema.task == Task::Ranking {
             let report = model.ranking_report(&input, 256, RankingReport::DEFAULT_CUTOFFS)?;
+            if let Some(web) = web {
+                model.recommend_csv(&input, &run.join("ranked.csv"), 256, "visitor", "area", 10)?;
+                web.compare(&run, &report)?;
+            }
             fs::write(
                 run.join("ranking.json"),
                 serde_json::to_vec_pretty(&report)?,
