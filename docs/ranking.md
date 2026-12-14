@@ -4,6 +4,10 @@ A ranker learns which candidate should come first. It returns a **score**
 for each row. Higher is better within a query. A negative score can win;
 it is not a probability.
 
+Choose a question: [new diners](#rank-restaurants-for-new-diners),
+[repeat purchases from real shopping logs](retail.md), [car search](#rank-car-options)
+or [synthetic book preferences](#recommend-books).
+
 ## Rank restaurants for new diners
 
 Each diner in [UCI Restaurant & consumer data](https://doi.org/10.24432/C5DP41)
@@ -83,7 +87,8 @@ the same operation. Output is `group,rank,item,score` with ranks starting at 1.
    uses one whole query. `shuffle_batches` sets the number of queries in
    a shuffle block. Scoring can cross batch boundaries.
 4. At prediction time, supply one row per eligible item. Filter unavailable
-   or previously seen items first. Repeated item IDs count as separate
+   products first. Exclude previously seen items only if repeats are
+   ineligible for your task. Repeated item IDs count as separate
    candidates. Ties keep input order. Groups shorter than k return all items.
 
 TabRivet uses [RankNet](https://www.microsoft.com/en-us/research/publication/learning-to-rank-using-gradient-descent/).

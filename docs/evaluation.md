@@ -55,6 +55,15 @@ gives each class equal weight.
 
 </details>
 
+### Product recommendations
+
+On [UCI Online Retail](retail.md), the six-input neural ranker improved
+held-out **NDCG@10 ↑** from **0.4295** for repeat frequency to **0.4558**.
+Higher means purchases appeared nearer the top. All methods ranked the
+same 128 products per shopper. Of 3,351 shoppers, 1,521 had a purchase in
+that catalog during the test window. This separate study compares three
+shopping rules with one validation-selected RankNet model.
+
 ## Inference speed
 
 **p99 latency ↓** is the time within which 99% of warm calls finish.

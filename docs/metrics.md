@@ -55,7 +55,9 @@ RMSE is **5 mpg** because the larger miss counts more.
 | **Mean width or set size ↓** | How much uncertainty remains. Prefer smaller regions **at comparable coverage**. |
 
 [Ranking](ranking.md#check-the-first-ten-results) averages over eligible
-queries, not rows. The tuning score is **1 − NDCG@10 ↓** so all searches
+queries, not rows. In [Online Retail](retail.md), 1,521 of 3,351 test
+shoppers bought something from the catalog. Only those 1,521 contribute to
+NDCG and MRR. The tuning score is **1 − NDCG@10 ↓** so all searches
 minimize a loss. [Coverage](calibration.md#check-coverage-and-size-together)
 alone can be misleading: returning every label covers every answer.
 

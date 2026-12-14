@@ -3,9 +3,9 @@
 **Roadmap · 14 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [eight Rust notebooks](notebooks.md) or [eleven datasets](recipes.md).
+with the [nine Rust notebooks](notebooks.md) or [twelve datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
-Ranking now includes real ratings, but the test split has only 28 diners.
+Ranking covers new diners and returning shoppers on a fixed catalog.
 
 ## Coverage and gaps
 
@@ -13,11 +13,11 @@ Ranking now includes real ratings, but the test split has only 28 diners.
 | --- | --- | --- |
 | Classification | [Binary and multiclass reports](classification.md), class weights, [alert thresholds](decisions.md), top-k, ROC AUC, AP, class sets | Add per-row weights and probability recalibration. Validate rare events on real logs across time windows. |
 | Regression | Continuous values, quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add robust losses for outliers, Poisson exposure offsets and rolling time splits. |
-| Ranking | [RankNet and NDCG@10](ranking.md) on diner ratings, constructed car queries and synthetic visits | Test larger search logs, new-item splits, recall at k and position-weighted losses. |
+| Ranking | [RankNet and NDCG@10](ranking.md) on diner ratings, [purchase history](retail.md), car queries and synthetic visits | Test larger search logs, new-item splits, recall at k and position-weighted losses. |
 | Retrieval | Hidden vectors, [exact cosine search](embeddings.md#find-similar-rows) and top-k recommendations | Benchmark recall and latency against an approximate index. Evaluate retrieval separately from re-ranking. |
-| Tuning | [Paired seeds](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
+| Tuning | [Paired seeds and feature sets](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time) with within-query shuffles | Add grouped shuffles for correlated features and per-row explanations with stability checks. |
-| Data and scale | Streaming CSV, bounded category vocabularies, CPU threads and [checkpoint replay](scale.md) | Add Parquet projection, sparse inputs and shard-aware resume. Verify CUDA on hardware. |
+| Data and scale | Streaming CSV, [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, CPU threads and [checkpoint replay](scale.md) | Add Parquet projection, direct sparse training and shard-aware resume. Verify CUDA on hardware. |
 | Deployment | [Rust batch and single-row inference](predict.md), checksummed bundles and an inference-only build | Publish a compatibility policy, monitor input drift and measure service-level tail latency. |
 
 For a first contribution, start with **sample weights** or **validation

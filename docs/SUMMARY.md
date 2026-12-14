@@ -13,6 +13,7 @@
 # Train and use a model
 
 - [CSV, YAML and TOML](config.md)
+- [Dense and sparse features](features.md)
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)
 - [Predict in Rust or CLI](predict.md)
@@ -20,6 +21,7 @@
 - [Choose an alert threshold](decisions.md)
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)
+- [Online Retail study](retail.md)
 - [Embeddings and importance](embeddings.md)
 
 # Measure

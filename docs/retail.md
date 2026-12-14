@@ -1,0 +1,191 @@
+# What will shoppers buy next?
+
+Rank 128 products for each returning shopper. Can a neural model using
+past purchases and product descriptions beat simply recommending what
+the shopper bought most often?
+
+<img class="tr-cover" src="assets/retail.webp" width="1200" height="400" alt="A basket of purchases becomes a sparse matrix and a ranked shortlist.">
+
+```sh
+cargo playbook --only retail
+```
+
+This runs offline. It creates the training and validation tables and fits
+RankNet. Open `retail/ranking/ranked.csv` in the printed run folder for
+each shopper’s top ten. Use `cargo notebooks retail`
+for the [guided Rust lesson](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb)
+including the final test, charts and unlabeled scoring.
+
+## Results at a glance
+
+On the last two months, **RankNet scored 0.4558 NDCG@10** versus
+**0.4295 for repeats**, the strongest simple rule. Higher is better.
+All four methods ranked the same products in the same shopper windows.
+
+<div class="tr-figures">
+<img src="assets/benchmark-retail-ndcg.svg" alt="Test NDCG@10: popularity 0.1438, repeats 0.4295, text cosine 0.3961, RankNet 0.4558. Validation: 0.1684, 0.4819, 0.4560, 0.5131.">
+<img src="assets/benchmark-retail-mrr.svg" alt="Test MRR@10: popularity 0.2493, repeats 0.5562, text cosine 0.5192, RankNet 0.5708. Validation: 0.2936, 0.6172, 0.5870, 0.6443.">
+</div>
+
+- **NDCG@10 ↑** rewards putting purchased items near the top. A perfect
+  order scores 1.
+- **MRR@10 ↑** rewards the first match. First place scores 1, second
+  place ½, and no match in ten scores 0.
+- **Who counts?** All 3,351 prior shoppers got a list. Only **1,521**
+  bought a catalog product in the test window. Each counts once. The
+  other 1,830 appear in `skipped_zero_gain` for every method.
+
+The result measures ordering **among shoppers with a recorded purchase**.
+It does not estimate the chance of returning or the effect of showing
+these recommendations. Both model and baselines scored lower on test
+than on validation.
+
+## Move the cutoff
+
+Day zero is 1 December 2010. Freeze the catalog and its descriptions
+before 1 April 2011. For each 61-day window, use only earlier events
+to choose shoppers and build inputs. Purchases inside the window supply
+labels. They can become history for the **next** prediction.
+
+<figure class="tr-window" data-windows>
+<figcaption>Which purchases can the model see?</figcaption>
+<div class="tr-cutoffs" role="group" aria-label="Prediction date in 2011"></div>
+<ol>
+<li data-role="History">Dec–Mar<span>History</span></li>
+<li data-role="History" data-date="1 Apr" data-day="121" data-stage="Train 1" data-end="March">Apr–May<span>History</span></li>
+<li data-role="History" data-date="1 Jun" data-day="182" data-stage="Train 2" data-end="May">Jun–Jul<span>History</span></li>
+<li data-role="Labels" data-date="1 Aug" data-day="243" data-stage="Validate" data-end="July">Aug–Sep<span>Labels</span></li>
+<li data-role="Future" data-date="1 Oct" data-day="304" data-stage="Test" data-end="September">Oct–Nov<span>Future</span></li>
+</ol>
+<p aria-live="polite">Validate · Day 243. Use purchases through July to predict August–September.</p>
+</figure>
+
+| Stage | Days, end excluded | Queries |
+| --- | --- | ---: |
+| Train | `121..182`, `182..243` | 1,884 |
+| Validate | `243..304` | 2,920 |
+| Test | `304..365` | 3,351 |
+
+Fit one model on both training windows. Use validation to select inputs
+and the best epoch. Each query is one shopper at one cutoff, with 128
+products. A shopper can return in later windows. Previously purchased
+items stay eligible. Only training drops
+queries with constant labels: [RankNet](ranking.md#prepare-your-own-groups)
+needs at least one pair with different outcomes.
+
+## Build the six inputs
+
+`catalog.csv` holds the 128 products with the most distinct early buyers.
+`events.csv` contains **79,150 purchase days** across **3,977 shoppers**,
+counting each shopper–product–day once. A label of `1` means the product
+was purchased at least once in the next window; `0` means no purchase was
+recorded. Shopper and product IDs are keys, never inputs.
+
+| Column | Information available at the cutoff |
+| --- | --- |
+| `buyers` | Distinct shoppers who bought the product. This is the **popularity** baseline. |
+| `recent_buyers` | Distinct buyers in the preceding 30 days. |
+| `days` | Days this shopper bought this product. This is the **repeats** baseline. |
+| `distinct_items` | Different catalog products in the shopper’s history. |
+| `similarity` | **Text cosine** between the description and the shopper’s purchase-day-weighted TF-IDF profile. |
+| `co_purchase` | Similarity to other products in the history using shared buyers. Weight by purchase days, exclude the item’s own match, divide by all purchase days. |
+
+See [how the sparse matrix and text vectors work](features.md).
+Each baseline sorts by its single column, highest first. Ties keep catalog
+order. The neural model learns a score from the six columns:
+
+```yaml
+{{#include ../examples/retail/ranking.yaml}}
+```
+
+## Which features helped?
+
+Start with `study.yaml` in the generated `retail/` folder. It adds a
+seventh candidate input: `days_since` the shopper’s last purchase of this
+item, blank for unseen products. Replace `EXAMPLE` with your run suffix.
+
+```sh
+cargo tabrivet tune runs/playbook.EXAMPLE/retail/study.yaml --grid examples/retail/ablation.yaml --run runs/retail-inputs
+```
+
+```yaml
+{{#include ../examples/retail/ablation.yaml}}
+```
+
+Each row below uses the same CSV files, network width, epoch budget and
+three seeds. Convert the [grid’s loss](tuning.md#compare-feature-sets)
+to **validation NDCG@10 ↑** with `1 − score`.
+
+| Inputs | Seed 42 | Seed 7 | Seed 123 | Mean ↑ |
+| --- | ---: | ---: | ---: | ---: |
+| First five | 0.5146 | 0.5127 | 0.5133 | 0.5135 |
+| **Add co-purchases** | **0.5131** | **0.5140** | **0.5162** | **0.5144** |
+| Also add days since | 0.5119 | 0.5154 | 0.5134 | 0.5136 |
+
+Co-purchases helped two seeds and hurt one. The mean gain was only
+**0.0009** on this window. The selected six-input recipe uses the first
+declared seed, 42. Validation chose epoch 5; training stopped at epoch 8.
+The two charts above use that model, **not** the best of three test scores.
+
+## Read a shortlist
+
+After choosing the recipe, `cargo playbook --only retail --test` also
+creates `test.csv` and `test-baselines.json`. Join the `item` column in
+`ranking/ranked.csv` to `examples/retail/catalog.csv`. Here are the first
+three rows for shopper 0 on 1 October. Scores order this shopper’s items;
+they are not probabilities.
+
+<details class="tr-reveal">
+<summary>Rank 1: green alarm clock · Rank 2: red alarm clock · Rank 3: red lunch bag. Which sold?</summary>
+<ol>
+<li><b>Green alarm clock</b>Score 4.274 <strong>Purchased</strong></li>
+<li><b>Red alarm clock</b>Score 4.238 <strong>Purchased</strong></li>
+<li><b>Red lunch bag</b>Score 3.786 <span>No purchase</span></li>
+</ol>
+<p>Both clocks had four previous purchase days. The first match is at rank 1, so this query contributes 1 to MRR@10. Earlier purchases were eligible again.</p>
+</details>
+
+For serving, create a snapshot at the prediction date. The same code
+computes the features, with no `bought` column. In the notebook, after
+training, use fresh output paths:
+
+```rust,ignore
+let next = run.join("december.csv");
+log.before(365)?.candidates_csv(&next)?;
+model.recommend_csv(&next, &run.join("top10.csv"), 128, "query", "item", 10)?;
+```
+
+The event log ends in November; there are no outcomes here to evaluate
+December. New shoppers have no profile. Use a separate fallback such as
+recent popularity. For a large inventory, retrieve a shortlist first:
+the CSV has shoppers × products rows, and `PurchaseLog` accepts 2–4,096
+products.
+
+## Runtime and RAM
+
+Single native Rust CPU runs on an Apple M5 Pro, macOS, Rust 1.100.1, one
+thread. Each row below used a **fresh process**. The runs overlap in
+scope; do not add their times.
+
+| Work | Time ↓ | Peak RAM ↓ |
+| --- | ---: | ---: |
+| Full test recipe, including features, fit and ranked files | 3.52 s | 10.42 MiB |
+| Selected fit, including validation and checkpoints | 2.05 s | 10.02 MiB |
+| Score 428,928 test rows three times | 0.334 s | 7.72 MiB |
+
+```sh
+cargo tabrivet train runs/retail-inputs/selected.yaml --run runs/retail-refit --quiet
+cargo tabrivet benchmark runs/retail-refit/best.safetensors runs/playbook.EXAMPLE/retail/test.csv --batch-size 128 --passes 3
+```
+
+For `test.csv`, use the **test** run’s suffix. The fit timer excludes
+input checks; peak RAM includes them. The saved model was **3,244 bytes**.
+For 10,053 warm 128-row batches, **p50 / p95 / p99 ↓** were **13.88 /
+16.33 / 24.79 µs**. These measure encoded-batch scoring. **Throughput ↑**
+of **3.85 million rows/s** includes reading CSV. Neither includes feature
+building, sorting the top ten or network traffic.
+
+[Measurements, hashes and per-seed scores](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-retail-604eb12.json)
+· [Source and filtering rules](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md#recommend-products-from-earlier-purchases)
+· D. Chen (2015), [Online Retail](https://doi.org/10.24432/C5BW33), UCI,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

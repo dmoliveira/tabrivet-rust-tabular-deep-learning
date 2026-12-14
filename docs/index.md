@@ -13,9 +13,9 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>08</b> Rust notebooks</a>
-<a href="recipes.html"><b>11</b> Datasets</a>
-<a href="recipes.html#try-every-task"><b>15</b> Offline recipes</a>
+<a href="notebooks.html"><b>09</b> Rust notebooks</a>
+<a href="recipes.html"><b>12</b> Datasets</a>
+<a href="recipes.html#try-every-task"><b>16</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
 
@@ -38,6 +38,11 @@ cargo tabrivet evaluate runs/iris/best.safetensors examples/iris/validation.csv
 Run from the [checkout](install.md) with Rust 1.90 or newer. Use a new
 output folder for each fit. The results here are examples from the
 native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md).
+
+<a class="tr-study" href="retail.html">
+<img width="1200" height="400" src="assets/retail.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Online Retail</span><strong>What will shoppers buy next? →</strong>Build a sparse purchase history, add product text and rank 128 products against three simple rules.</span>
+</a>
 
 ## Follow the workflow
 

@@ -6,6 +6,8 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{fmt::Write, fs, path::Path};
 
+mod retail;
+
 const TASKS: [(&str, &str); 3] = [
     ("binary", "Iris · binary"),
     ("multiclass", "Iris · multiclass"),
@@ -72,7 +74,10 @@ fn panel(
         )?;
         for &(label, value) in &group.bars {
             y += 26;
-            let paint = if label == "XGBoost" { "trees" } else { "rust" };
+            let paint = match label {
+                "XGBoost" | "Popularity" | "Repeats" | "Text cosine" => "trees",
+                _ => "rust",
+            };
             let width = if max == 0. { 0. } else { value / max * 210. };
             writeln!(
                 svg,
@@ -241,6 +246,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
         }
     }
     let mut figures = quality(pairs, "test", false)?;
+    figures.extend(retail::figures(data)?);
     // Both sides of the buffer-reuse comparison must describe the exact
     // seeds and validation-selected models in the quality archive.
     for revision in ["75510fc", "5199d9a"] {

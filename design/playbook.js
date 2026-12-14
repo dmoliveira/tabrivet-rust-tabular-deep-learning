@@ -1,8 +1,36 @@
 // Progressive enhancement: the first recipe and chapter links also work offline
 // without JavaScript. The commands are plain text for mdBook's copy button.
 (() => {
+  if (location.pathname.endsWith("/print.html")) return;
+  for (const figure of document.querySelectorAll("[data-windows]")) {
+    const dates = figure.querySelector(".tr-cutoffs");
+    const note = figure.querySelector("[aria-live]");
+    const months = [...figure.querySelectorAll("li")];
+    months.forEach((period, cutoff) => {
+      const { date, day, stage, end } = period.dataset;
+      if (!date) return;
+      const label = period.firstChild.textContent;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = date;
+      button.setAttribute("aria-pressed", String(period.dataset.role === "Labels"));
+      button.addEventListener("click", () => {
+        for (const other of dates.children) {
+          other.setAttribute("aria-pressed", String(other === button));
+        }
+        months.forEach((month, i) => {
+          const role = i < cutoff ? "History" : i === cutoff ? "Labels" : "Future";
+          month.dataset.role = role;
+          month.querySelector("span").textContent = role;
+        });
+        note.textContent = `${stage} · Day ${day}. Use purchases through ${end} to predict ${label}.`;
+      });
+      dates.append(button);
+    });
+  }
+
   const lab = document.querySelector("[data-lab]");
-  if (!lab || location.pathname.endsWith("/print.html")) return;
+  if (!lab) return;
   const choices = lab.querySelector(".tr-choices");
   const code = lab.querySelector("pre code");
   const title = lab.querySelector("[data-title]");
@@ -19,6 +47,8 @@
     search: "24 rows in ranked.csv: three options for each of eight constructed queries.",
     dining: "NDCG@10 was 0.8557 across 23 eligible diners. Higher is better: the best-rated venues appear earlier.",
     books: "Wild Flowers first for Ada and City Sketches first for Kai.",
+    retail: "Validation NDCG@10: 0.5131 for RankNet vs 0.4819 for repeats, across 1,161 shoppers with purchases. Higher is better.",
+    features: "128 products × 233 terms. Shopper 0’s strongest terms are alarm, bakelike and clock.",
     wine: "35 rows of 16 numbers, in the original CSV order.",
     letters: "Three pairs of class IDs and probabilities per row, out of 26 possible classes.",
     fuel: "Shuffling weight increased validation RMSE by 3.22 mpg on average.",
@@ -54,6 +84,12 @@
       "Learn preferences from past visits. Score nine new candidates and write six recommendations.",
       "ranking.html#recommend-books", "shelf/recommend.yaml", "books", "recommend",
       "--group reader --item title --top-k 2 -o runs/books/books.csv"],
+    ["Retail", "Online Retail · Rank the next basket",
+      "Combine earlier purchases and product descriptions. Compare RankNet with three rules on the same 128 products.",
+      "retail.html", "retail", "retail", "playbook"],
+    ["Matrices", "Online Retail · Build a shopper profile",
+      "Multiply one sparse purchase history by dense TF-IDF product vectors. Find similar products without training a model.",
+      "features.html", "features", "features", "example"],
     ["Embed", "Wine · Turn rows into vectors",
       "Train on 13 chemical measurements. Export a 16-dimensional embedding per validation row.",
       "embeddings.html", "wine/classifier.yaml", "wine", "embed", "-o runs/wine/vectors.csv"],
@@ -92,6 +128,11 @@
       intent.textContent = description;
       reading.textContent = observations[run];
       const command = "cargo tabrivet";
+      if (verb === "playbook" || verb === "example") {
+        code.textContent = verb === "playbook" ? `cargo playbook --only ${file}\n`
+          : `cargo run --locked --release --no-default-features --example ${file}\n`;
+        return;
+      }
       if (verb === "tune") {
         code.textContent = `${command} tune examples/${file} --grid examples/cars/grid.yaml --run runs/${run}\n`;
         return;

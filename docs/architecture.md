@@ -23,6 +23,8 @@ CLI or Rust caller
 | `main.rs`, `wizard.rs` | Clap arguments, interactive config creation, signal handler, JSON output |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/` | Decode CSV and fit transforms. `epoch.rs` verifies training inputs and reconstructs shuffled batches |
+| `matrix.rs`, `features.rs` | Dense and CSR matrices, sparse projections, co-occurrence and TF-IDF |
+| `baskets.rs` | Freeze purchase history at a cutoff and generate candidates with matching baseline scores |
 | `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |
 | `model/torch.rs` | Optional backend using LibTorch operators and autograd |
 | `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |

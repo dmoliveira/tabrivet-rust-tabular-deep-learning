@@ -70,14 +70,16 @@ large misses extra weight.
 | [06 · Retrieval](notebooks/retrieval.ipynb) | Recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
 | [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
 | [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
+| [09 · Online Retail](notebooks/retail.ipynb) | Turn sparse purchase histories and product descriptions into a ranked list | `cargo notebooks retail` |
 
-Run all eight with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
-with Evcxr. The Cargo route needs no notebook server.
+Run all nine with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+with Evcxr. Each lesson shows the settings, draws SVG charts and reports
+[runtime and peak RAM](docs/notebooks.md#time-and-memory).
 
 <details>
-<summary><strong>Run all 15 recipes on 11 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run all 16 recipes on 12 datasets</strong> · model files, CSVs and reports</summary>
 
-`cargo playbook` fits 16 models and reports validation scores. Open the new
+`cargo playbook` fits 17 models and reports validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
@@ -85,6 +87,7 @@ with Evcxr. The Cargo route needs no notebook server.
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
 | `shelf/recommend/books.csv` | Two titles per reader |
+| `retail/ranking/ranked.csv` | Ten products per shopper; compare `scores.json` with `retail/validation-baselines.json` |
 | `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
 | `maintenance/classifier/threshold.json` | A binary decision rule that counts a missed failure as ten false alarms |
 
@@ -93,6 +96,24 @@ run `cargo xtask demo`. Run `cargo xtask guide` to execute the multilingual
 quickstarts and check five CSV outputs.
 
 </details>
+
+## What will shoppers buy next?
+
+<a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html"><img src="docs/assets/retail.webp" width="100%" alt="Shopping basket, sparse purchase history and ranked products"></a>
+
+```sh
+cargo playbook --only retail
+```
+
+Rank 128 products for each returning shopper using only earlier purchases
+and catalog text. This offline [UCI Online Retail study](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html)
+compares popularity, repeats, description similarity and a neural ranker.
+
+On the final two months, **RankNet scored 0.4558 vs 0.4295 for repeats**.
+**NDCG@10 ↑** rewards putting purchases near the top. It averages over
+1,521 shoppers who bought a catalog item; 1,830 others were skipped.
+
+[Dense and sparse features](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/features.html) · [Compare feature sets](docs/tuning.md#compare-feature-sets) · [Scores by seed and peak RAM](benchmarks/results/native-retail-604eb12.json)
 
 ## Use the library
 

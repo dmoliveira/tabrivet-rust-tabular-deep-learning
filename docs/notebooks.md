@@ -8,8 +8,10 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all eight. No notebook server is required.
-For individual cells, [set up the Rust kernel](#run-cell-by-cell).
+Run `cargo notebooks` for all nine. Each prints settings, timings and
+charts, and saves an SVG you can open in a browser. No notebook server
+is required. [See runtime and RAM](#time-and-memory) or
+[set up the Rust kernel](#run-cell-by-cell).
 
 ## Choose a lesson
 
@@ -80,12 +82,46 @@ For individual cells, [set up the Rust kernel](#run-cell-by-cell).
 <code>cargo notebooks decisions</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/decisions.ipynb">Open decisions ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/retail.webp" width="1200" height="400" loading="lazy" alt="A basket of purchases becomes a sparse matrix and a ranked shortlist.">
+<div class="tr-eyebrow">09 / Online Retail · Test</div>
+<h3>What will shoppers buy next?</h3>
+<p>Turn purchase days into a sparse matrix. Encode product names, fit RankNet and compare NDCG@10 ↑ on the same 128 products per shopper.</p>
+<div class="tr-reading"><span>Repeat purchases <b>0.4295</b></span><span>RankNet <b>0.4558</b></span></div>
+<code>cargo notebooks retail</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb">Open retail ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
 [split sizes and data sources](recipes.md), [ranking caveats](ranking.md#rank-restaurants-for-new-diners),
-[alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
+[retail study](retail.md), [alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
 before running a lesson’s final test comparison.
+
+## Time and memory
+
+One `cargo notebooks --check` run on an Apple M5 Pro, macOS, Rust 1.100.1.
+Each lesson runs in a **fresh process**. Seconds include preparation,
+fits, evaluation and file writes, excluding compilation. Peak RAM is
+the whole process’s resident high-water mark. Use these numbers to plan a
+session; different lessons do different work.
+
+| Lesson | Fits | Seconds ↓ | Peak RAM ↓ |
+| --- | ---: | ---: | ---: |
+| 🌸 Classification | 2 | 1.02 | 5.00 MiB |
+| 🚗 Regression | 1 | 0.61 | 5.25 MiB |
+| 🚲 Counts | 1 | 0.22 | 5.47 MiB |
+| 🐚 Intervals | 3 | 1.54 | 5.72 MiB |
+| 🍽️ Ranking | 1 | 0.11 | 5.39 MiB |
+| 📚 Retrieval | 1 | 0.23 | 5.02 MiB |
+| 🎛️ Tuning | 12 | 10.24 | 6.98 MiB |
+| 🔔 Decisions | 6 | 5.31 | 6.81 MiB |
+| 🛒 Retail | 1 | 3.76 | 11.58 MiB |
+
+Open `lesson.json` for the local time and peak in bytes and MiB.
+[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-2026-12-14.csv)
+include one observation per lesson. The retail lesson expands the compact
+events into CSVs on disk; this run wrote about 98 MiB of output.
 
 ## Run cell by cell
 
@@ -103,6 +139,7 @@ evcxr_jupyter --install
 3. Run in order. To refit or write the same CSV again, rerun the cell
    that creates a fresh output folder.
 
-The interactive kernel resolves dependencies independently. Use the
+Evcxr displays charts inline. Its RAM reading includes earlier work in
+the same process. The kernel resolves dependencies independently. Use the
 Cargo commands for the locked versions. To edit or rebuild the notebooks,
 see [contributing](contributing.md#work-locally).

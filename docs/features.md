@@ -1,0 +1,115 @@
+# Dense and sparse features
+
+How do you turn purchases into a shopper profile? Multiply a sparse row
+of purchase counts by dense product vectors. The result is a weighted
+sum you can inspect, search or use as an input.
+
+```sh
+cargo run --locked --release --no-default-features --example features
+```
+
+This [Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/features.rs)
+uses the bundled Online Retail data. It finds **21 products** in shopper
+0’s history before August 2011. The strongest terms are **alarm**,
+**bakelike** and **clock**. The closest item is a red alarm clock.
+
+## Choose a matrix
+
+| What you have | Rust operation |
+| --- | --- |
+| A flat buffer, e.g. three coordinates per point | `DenseMatrix::from_flat(3, values)` takes ownership in row order. |
+| Unordered `(row, column, weight)` triples | `CsrMatrix::from_triplets(rows, columns, entries)` sums duplicates and removes zeros. |
+| A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
+| Learned product embeddings | `model.embed_batch(&rows)` already returns a `DenseMatrix`. Keep one model and one consistent product order. |
+| Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
+
+**Dense** stores every cell as a 32-bit float. **CSR** (compressed sparse
+rows) stores row offsets and sorted pairs of column IDs and values.
+Indices start at zero. An absent sparse value means **zero**. If missing
+and zero differ, model that distinction explicitly.
+
+## 1. Turn text into product vectors
+
+Fit the word dictionary on the catalog known at the first cutoff.
+**TF-IDF** counts each word, gives common words less weight and scales
+each nonempty row to length one. The 128 descriptions yield 233 columns.
+
+```rust,ignore
+{{#include ../examples/features.rs:text}}
+```
+
+Reuse `encoder` for new text. Unknown words are ignored. A description
+with no known terms becomes a zero row: use a fallback before cosine
+search. `1024` limits the number of distinct terms, not the number of
+products. Fitting fails if the vocabulary exceeds the limit.
+
+<details>
+<summary>Exact tokenization and weighting</summary>
+
+Split on non-alphanumeric characters and lowercase Unicode words. There
+is no stemming or language-specific word segmentation. Columns are in
+lexical order. Multiply the count by `1 + ln((1 + N) / (1 + df))`, where
+`N` is the number of reference descriptions and `df` counts descriptions
+containing the word. Repetitions affect the count but not `df`. Divide
+the resulting row by its L2 norm if nonzero.
+
+</details>
+
+## 2. Project a sparse history
+
+The event log already contains one row per shopper, product and purchase
+day. Different days for the same item become a larger weight. We need
+only **one** output vector for this shopper.
+
+```rust,ignore
+{{#include ../examples/features.rs:row}}
+```
+
+The dimensions are **1 × 128** times **128 × 233** → **1 × 233**.
+`mul_dense_row` overwrites the output slice. Reuse it for another row.
+For all shoppers, `history.mul_dense(&items, max_bytes)?` checks the
+output size before allocating. Normalize the result with `normalize_rows()`
+if you need unit vectors.
+
+## 3. Read the result
+
+```rust,ignore
+{{#include ../examples/features.rs:inspect}}
+```
+
+The top words share a weight of 5.15. The red, green and pink alarm
+clocks have cosine similarities **0.659**, **0.582** and **0.571**.
+Higher means closer to the shopper’s text profile. A similarity score
+is not a probability of purchase. [Train a ranker](retail.md) to combine
+it with popularity and repeat behavior.
+
+## Check the memory budget
+
+Call `history.summary()` before choosing a representation. At the
+1 August cutoff, **30,946 of 373,760** shopper–product cells were
+nonzero: **8.28% density**.
+
+<figure class="tr-alerts">
+<figcaption>2,920 shoppers × 128 products · buffer size ↓</figcaption>
+<div><span>Dense</span><span class="tr-track" aria-hidden="true"><i style="width:100%"></i></span><b>1,460 KiB</b></div>
+<div><span>CSR</span><span class="tr-track" aria-hidden="true"><i style="width:18.1223%"></i></span><b>264.6 KiB</b></div>
+<p>On a 64-bit host, CSR stores 30,946 pairs and 2,921 offsets at eight bytes each. Each dense cell takes four bytes.</p>
+</figure>
+
+These are logical buffer sizes. Capacity, temporary sorting space and
+the rest of the process count separately toward [peak RAM](metrics.md#speed-and-memory).
+`to_dense`, `mul_dense` and `presence_cosines` take a byte budget for
+their dense output. Transpose a CSR matrix with `transpose()` to access
+items by shopper or shoppers by item without materializing every cell.
+
+For item co-purchases, `history.presence_cosines(max_bytes)?` computes
+one value per **pair of products**. It counts shoppers who bought both,
+divided by the geometric mean of the two buyer counts. An empty column
+has zero similarity to every column. The output grows quadratically:
+128 products need 64 KiB; 4,096 need 64 MiB. Shortlist first for large
+catalogs.
+
+TabRivet uses these matrices for feature engineering and retrieval.
+The neural trainer reads the resulting **named columns** from CSV.
+See [the retail notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb)
+for the complete path from events to predictions.

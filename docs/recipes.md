@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Eleven datasets ship with the source. Run these commands from the repository
+Twelve datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -11,7 +11,9 @@ cargo playbook
 ```
 
 Each run creates a new `runs/playbook.*/` folder. Open a task folder for
-`predictions.csv`, `metrics.jsonl`, and the best and latest model files.
+`scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
+`runtime.json` records recipe time and the whole process’s RAM peak so far.
+To run one dataset, use its folder name: `cargo playbook --only retail`.
 For classifiers, open `classification.json` for the [confusion matrix and per-class scores](classification.md).
 The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
@@ -28,6 +30,11 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `cars/ranking.yaml` | [Order options within a search](ranking.md) | 32 / 8 / 8 queries |
 | `restaurants/ranking.yaml` | [Rank rated venues for new diners](ranking.md#rank-restaurants-for-new-diners) | 72 / 28 / 28 diners |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
+| `retail/ranking.yaml` | [Rank products from earlier purchases](retail.md) | 1,884 / 2,920 / 3,351 shopper windows |
+
+For Online Retail the playbook expands a compact event log into grouped
+CSVs and copies the recipe next to them. Use that copy with the CLI.
+The test table is generated only with `--test`.
 
 Four more recipes reserve a separate labeled split for calibration.
 They also write `calibration.json` and `regions.csv`. With `--test` you

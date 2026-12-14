@@ -212,9 +212,25 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the eight benchmark SVGs from the
-quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv)
-and [training replay CSV](results/native-replay.csv). `cargo xtask charts`
+`cargo xtask charts --write` renders the ten benchmark SVGs from the
+quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
+[training replay CSV](results/native-replay.csv) and [retail study](results/native-retail-604eb12.json). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
 experiment.
+
+## Online Retail and notebooks
+
+[Online Retail](../docs/retail.md) compares three shopping rules with
+RankNet. The [record](results/native-retail-604eb12.json) includes input
+digests, the nine validation fits, per-window rankings, the selected
+checkpoint’s content digest, separate training and scoring runs, and
+`cargo playbook --only retail --test` end-to-end time. The training timer
+excludes input preflight; the RAM peak includes it. Latencies time encoded
+128-row batches, throughput includes CSV parsing, and neither times top-k
+selection. These are single runs on one Apple M5 Pro thread.
+
+For [lesson runtimes](results/notebooks-2026-12-14.csv), `cargo notebooks --check`
+ran each lesson in a fresh process, using the recipe’s thread count. We
+recorded one `lesson.json` per lesson on the same Mac. These timings
+include writing output files and exclude compilation.
