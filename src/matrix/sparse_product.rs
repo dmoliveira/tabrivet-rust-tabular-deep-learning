@@ -685,6 +685,14 @@ mod tests {
             let product = left.mul_sparse(&right, budget)?;
             assert_eq!(product.to_dense(8)?.row(0)?, [x as f32, y as f32]);
             assert!(left.mul_sparse(&right, budget - 1).is_err());
+            let mut builder = crate::matrix::CsrBuilder::new(2, budget)?;
+            builder.push_row(single.into_iter().enumerate())?;
+            assert_eq!(builder.finish()?, product);
+            assert!(
+                crate::matrix::CsrBuilder::new(2, budget - 1)
+                    .and_then(|mut b| b.push_row(single.into_iter().enumerate()))
+                    .is_err()
+            );
         }
         Ok(())
     }

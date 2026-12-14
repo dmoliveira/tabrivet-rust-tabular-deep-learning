@@ -20,6 +20,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | A flat buffer, e.g. three coordinates per point | `DenseMatrix::from_flat(3, values)` takes ownership in row order. |
 | Unordered `(row, column, weight)` triples | `CsrMatrix::from_triplets(rows, columns, entries)` sums duplicates and removes zeros. |
 | A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
+| Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |
 | Learned product embeddings | `model.embed_batch(&rows)` already returns a `DenseMatrix`. Keep one model and one consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
@@ -27,11 +28,32 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |
 | Repeated hybrid searches | `HybridIndex::new(text, graph, budget)?` [reuses both indexes](#7-reuse-the-catalog-across-batches) across batches. |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
+| Unordered baskets | `Associations::fit(&history, budget)?` estimates [support, confidence and lift](#is-a-pair-more-common-than-chance). |
 
 **Dense** stores every cell as a 32-bit float. **CSR** (compressed sparse
 rows) stores row offsets and sorted pairs of column IDs and values.
 Indices start at zero. An absent sparse value means **zero**. If missing
 and zero differ, model that distinction explicitly.
+
+### Read one row at a time
+
+Suppose a CSV field lists the page IDs a visitor saw. Read directly
+into CSR without first collecting a vector for every visitor:
+
+```rust,ignore
+use tabrivet::matrix::CsrBuilder;
+
+let mut rows = CsrBuilder::new(294, 4 << 20)?; // 4 MiB for CSR
+for field in ["1 4", "", "8 32 54 55"] {
+    rows.try_push_row(field.split_whitespace().map(|s| Ok((s.parse()?, 1.))))?;
+}
+let visits = rows.finish()?; // 3 rows; the middle one is empty
+```
+
+Use `push_row([(2, 1.), (5, 3.)])` for already parsed cells. IDs must
+increase within a row. If parsing, validation or the [byte budget](#check-the-memory-budget)
+fails, the row does not count. Fix and retry it, or propagate the error
+with `?` to keep visitor IDs aligned with labels.
 
 ## 1. Turn text into product vectors
 

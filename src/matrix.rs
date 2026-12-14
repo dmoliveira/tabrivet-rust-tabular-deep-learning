@@ -22,8 +22,10 @@
 
 use anyhow::{Context, Result, ensure};
 
+mod builder;
 mod presence;
 mod sparse_product;
+pub use builder::CsrBuilder;
 pub use sparse_product::HybridIndex;
 
 /// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].
@@ -131,38 +133,16 @@ pub struct CsrMatrix {
 impl CsrMatrix {
     /// Build from a stream of rows with strictly increasing column indices.
     /// Unlike [`Self::from_triplets`], this needs no global sort or scratch copy.
+    /// For fallible input or a byte budget, use [`CsrBuilder`].
     pub fn from_sorted_rows(
         columns: usize,
         rows: impl IntoIterator<Item = impl IntoIterator<Item = (usize, f32)>>,
     ) -> Result<Self> {
-        ensure!(
-            (1..=i32::MAX as usize).contains(&columns),
-            "invalid sparse width"
-        );
-        let mut offsets = vec![0];
-        let mut entries = Vec::new();
+        let mut builder = CsrBuilder::new(columns, usize::MAX)?;
         for row in rows {
-            ensure!(offsets.len() <= i32::MAX as usize, "too many sparse rows");
-            let mut previous = None;
-            for (column, value) in row {
-                ensure!(
-                    column < columns && previous.is_none_or(|p| p < column),
-                    "expected unique, sorted columns in bounds"
-                );
-                ensure!(value.is_finite(), "non-finite matrix value");
-                if value != 0. {
-                    entries.push((column as u32, value));
-                }
-                previous = Some(column);
-            }
-            offsets.push(entries.len());
+            builder.push_row(row)?;
         }
-        ensure!(offsets.len() > 1, "expected at least one sparse row");
-        Ok(Self {
-            width: columns,
-            offsets,
-            entries,
-        })
+        builder.finish()
     }
 
     /// Accept unordered coordinates. Sum duplicate weights in input order in
