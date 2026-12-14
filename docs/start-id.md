@@ -66,6 +66,15 @@ Dalam `cargo notebooks regression`, **RMSE ↓** mengukur galat dalam mil
 per galon. Galat besar mendapat bobot lebih tinggi. Semakin rendah
 RMSE, semakin baik. [Lihat hasil dan grafik](evaluation.md).
 
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+Buka [peta korelasi](analysis.md) di `runs/cars.svg`. Mobil yang lebih
+berat cenderung menempuh jarak lebih pendek per galon bahan bakar
+(**r = −0,89**). Dua mobil tidak memiliki data daya mesin, jadi sel
+yang melibatkan daya mesin hanya mencakup 278 mobil.
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

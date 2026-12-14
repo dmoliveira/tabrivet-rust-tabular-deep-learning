@@ -28,6 +28,10 @@ bytes and MiB. The lab timer includes CSV work, training, evaluation and
 output files. A timer next to a model covers just that operation. See
 [example runtimes and memory](../docs/notebooks.md#time-and-memory).
 
+The [regression lesson](regression.ipynb) saves a [correlation heatmap](../docs/analysis.md)
+and an error chart. It shows why a pair involving horsepower uses 278
+training cars while weight and fuel economy use 280.
+
 ![Shopping history becomes a sparse matrix and a product shortlist](../docs/assets/retail.webp)
 
 For a validation-only retail run use `cargo playbook --only retail`.

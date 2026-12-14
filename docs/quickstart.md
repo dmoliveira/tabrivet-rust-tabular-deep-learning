@@ -88,6 +88,19 @@ ranking, retrieval, [tuning across seeds](tuning.md) and [rare events](decisions
 
 ## Try regression
 
+Start with the bundled Auto MPG data. The command reads the inputs and
+saves a [heatmap of training correlations](analysis.md).
+
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+Open `runs/cars.svg`. Weight and fuel economy move in opposite directions
+**(r = −0.89)**. The cells involving horsepower show **278** cars because
+two of the 280 training cars lack that measurement.
+
+For a larger example, predict how many bikes people rent in an hour:
+
 ```sh
 cargo xtask bike
 tabrivet train data/bike/seed-7.toml --run runs/rentals

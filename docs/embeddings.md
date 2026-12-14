@@ -117,7 +117,8 @@ cars. Here are the three largest increases:
 `loss_increase` averages over 1–100 shuffles. `stddev` measures variation
 between shuffles of the **same sample**. It is not a confidence interval.
 Correlated inputs can hide each other’s importance, and shuffling can
-create unlikely combinations.
+create unlikely combinations. In the [training heatmap](analysis.md#read-the-heatmap),
+weight and horsepower had a correlation of +0.86.
 
 ### Large tables and ranking
 

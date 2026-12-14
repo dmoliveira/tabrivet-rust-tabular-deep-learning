@@ -65,6 +65,15 @@ için `examples/mpg/regression.yaml` örneğini deneyin.
 cinsinden ölçer. Büyük hatalara daha fazla ağırlık verir. RMSE ne kadar
 düşükse o kadar iyidir. [Sonuçlar ve grafikler](evaluation.md).
 
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+`runs/cars.svg` dosyasındaki [korelasyon haritasını](analysis.md) açın.
+Daha ağır araçlar genellikle bir galon yakıtla daha az mil yol katetmiş
+(**r = −0,89**). İki aracın motor gücü bilgisi eksik olduğu için motor
+gücüyle ilgili hücrelerde yalnızca 278 araç hesaba katılır.
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

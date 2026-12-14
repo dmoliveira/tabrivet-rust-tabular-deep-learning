@@ -22,6 +22,10 @@ cargo tabrivet recommend runs/books/best.safetensors examples/shelf/candidates.c
 cargo tabrivet embed runs/books/best.safetensors examples/shelf/candidates.csv -o runs/books/vectors.csv
 # ANCHOR_END: books
 
+# ANCHOR: analyze
+cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg --heatmap runs/cars.svg
+# ANCHOR_END: analyze
+
 # ANCHOR: intervals
 cargo tabrivet train examples/abalone/regression.yaml --run runs/rings
 cargo tabrivet calibrate runs/rings/best.safetensors examples/abalone/calibration.csv --coverage 90 -o runs/rings/radius.json

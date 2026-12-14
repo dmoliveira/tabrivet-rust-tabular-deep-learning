@@ -1,0 +1,170 @@
+# Compare two CSV files
+
+Will a model trained on older cars see familiar inputs? Run this from
+the repository root. It reads the two CSVs in the Auto MPG recipe,
+prints a JSON summary and saves a heatmap. Use a new output filename.
+
+```sh
+cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg --heatmap cars.svg
+```
+
+The training file covers 280 cars from 1970–78. **All 58 validation cars
+are newer** than the newest training car. That is deliberate. It tests
+whether the model can predict a later year.
+
+## Read the heatmap
+
+<figure class="tr-heatmap">
+<a href="assets/mpg-correlations.svg"><img src="assets/mpg-correlations.svg" width="626" height="402" alt="Training Pearson r. Horsepower with weight +0.86, year −0.29 and mpg −0.80, each on 278 cars. Weight with year −0.13 and mpg −0.89; year with mpg +0.29, each on 280 cars."></a>
+<figcaption>Open the full-size SVG. Each cell shows Pearson r and the number of cars with both measurements.</figcaption>
+</figure>
+
+**Pearson r** describes a linear relationship. There’s no winning direction.
+
+- **Positive:** Heavier cars tended to have more horsepower (**+0.86**).
+- **Negative:** Heavier cars tended to get fewer miles per gallon (**−0.89**).
+- **Near zero:** Weight had a weak linear relationship with year (**−0.13**).
+  A curved relationship can also give a value near zero.
+
+<div class="tr-scatter" data-scatter hidden>
+<template><!--
+{{#include ../examples/mpg/train.csv}}
+--></template>
+<template><!--
+{{#include ../design/mpg-pairs.csv}}
+--></template>
+<header>
+<label>Explore a pair<select></select></label>
+<div aria-live="polite" aria-atomic="true"><strong></strong><span></span></div>
+</header>
+<svg role="img"></svg>
+<p>Each dot represents one training car. Switch from weight to horsepower and watch the sample size.</p>
+</div>
+
+Why **278** instead of **280**? Two training cars have no horsepower
+reading. Each pair uses just the rows where **both** values are present.
+`n/a` in the SVG (`null` in JSON) means too few pairs or a constant
+value among those pairs. The diagonal is omitted.
+
+Choose 2–32 different numeric columns. You can include a regression,
+quantile, count or binary target. Class IDs for multiclass tasks,
+relevance grades and category codes are excluded. Correlations use
+**training rows only**. To learn which inputs a fitted model relies on,
+[shuffle them one at a time](embeddings.md#shuffle-one-feature-at-a-time).
+
+Data: [Auto MPG](https://doi.org/10.24432/C5859H) by R. Quinlan (1993),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We removed
+car names and split by model year.
+
+## Find shifts and blanks
+
+Start with `numeric`. The signed change in mean, `mean_shift_std`, uses
+the training standard deviation as its unit. A value of −0.55 means the
+new mean is 0.55 training standard deviations lower.
+
+| Input | Train mean | Later mean | Shift |
+| --- | ---: | ---: | ---: |
+| Year code | 74.11 | 79.50 | +2.09 |
+| Weight (lb) | 3,120 | 2,746 | −0.42 |
+| Horsepower | 112.27 | 89.77 | −0.55 |
+
+The later cars were lighter on average, even though **none** fell outside
+the training weight range. Check both the mean shift and `below_train_min`
+or `above_train_max`. A shift is a reason to investigate the split, units
+and data source. It does not measure prediction error.
+
+`missing` counts blank, `NA` and `null` cells. `zeros` counts observed
+zeros. Only observed values contribute to the mean and population
+standard deviation. A constant has zero deviation. An empty column has
+no bounds or mean. The shift is `null` when either mean is absent or
+the training deviation is zero.
+
+## Check classes and categories
+
+```sh
+cargo tabrivet describe examples/maintenance/classifier.yaml
+```
+
+Read `target.counts` in label order. The synthetic manufacturing data
+has **5,745** normal training rows and **255** failures. A model that
+always predicts normal would get 95.75% training accuracy and miss
+every failure. [Choose an alert threshold](decisions.md) using the cost
+of those misses. For ranking, the counts use grades 0–31 and count
+**candidate rows**, not queries.
+
+Now compare the bookshelf training data with **unlabeled** candidates:
+
+```sh
+cargo tabrivet describe examples/shelf/recommend.yaml --compare examples/shelf/candidates.csv
+```
+
+In `categorical`, `top` lists up to five values by training frequency
+with counts from both files. The single training example of `braille`
+is **rare** because `min_frequency` is 2. A new format such as `ebook`
+would count as **unseen**. A blank counts as **missing**. These counts
+are disjoint. [See how the model encodes each case](config.md#categories-and-task-settings).
+
+## Use the Rust API
+
+```rust,ignore
+use tabrivet::{Config, data};
+
+let config = Config::load("examples/mpg/regression.yaml".as_ref())?;
+let report = data::describe(&config, &["weight", "horsepower", "mpg"])?;
+for col in &report.numeric {
+    if let Some(shift) = col.mean_shift_std {
+        println!("{}: {shift:+.2} training standard deviations", col.name);
+    }
+}
+report.save_heatmap("inputs.svg".as_ref())?;
+```
+
+Use `data::describe_csv(&schema, &train, &incoming, &[])` to pass
+paths directly and skip correlations. `report.correlation_svg()?`
+returns a string for embedding a requested heatmap. Try the full workflow
+in `cargo notebooks regression`.
+
+## What the scan checks
+
+The command streams each file once. The comparison file defaults to
+validation and needs only the named inputs. The reader hashes every byte,
+including extra columns, but never uses comparison labels in the summary.
+Only training rows define the reference vocabulary and numeric ranges.
+Use `cargo tabrivet check examples/mpg/regression.yaml` for the separate
+label, group and training checks.
+
+The scan keeps one accumulator per numeric column, the bounded training
+vocabulary and one accumulator per requested pair. Asking for 4 columns
+adds 6 pairs; 32 adds 496. Unseen category names are counted without
+building a second vocabulary.
+
+## Speed and peak RAM
+
+On **100 million generated training rows**, the summary took **18.05 s**
+with **7.80 MiB** peak RAM. Adding six correlations took **19.47 s**
+with **7.78 MiB**. These are medians from separate processes. The time
+ranges overlap, and the small RAM difference is within run-to-run variation.
+
+<div class="tr-figures">
+<img src="assets/benchmark-scan-rate.svg" alt="Million rows per second, summary versus summary plus six correlations. First session: 5.42 vs 5.33 at 1M, 5.54 vs 5.14 at 100M. Later 1M repeat: 2.50 vs 2.34. Higher is better.">
+<img src="assets/benchmark-scan-ram.svg" alt="Peak process RAM in MiB, summary versus summary plus six correlations. First session: 7.78 vs 7.77 at 1M, 7.80 vs 7.78 at 100M. Later 1M repeat: 7.62 vs 7.61. Lower is better.">
+</div>
+
+**Rows/s ↑** counts both files, including 8,192 comparison rows.
+**Peak RSS ↓** measures the entire process through exit. Each setting
+ran three times on one Apple M5 Pro CPU thread. The eight numeric inputs
+come from the [training replay](scale.md#native-rust-replay). These runs
+only read and summarize CSVs. Each correlation involving `h` used
+**89,548,208** of the 100 million rows because the other values were missing.
+
+The later 1M repeat took **0.403 s** for a summary versus **0.186 s**
+initially, with the same executable, input hashes and results. We did
+not control machine load or file caching. Measure your own labeled splits:
+
+```sh
+cargo xtask scan examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg
+```
+
+See `description.json` for the statistics and `scan.json` for timings,
+peak bytes and input fingerprints. [Reproduce the large scans](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#csv-analysis)
+or [inspect all 18 trials](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-describe.json).

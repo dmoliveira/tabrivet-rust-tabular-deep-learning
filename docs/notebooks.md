@@ -29,7 +29,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <article>
 <div class="tr-eyebrow">02 / Auto MPG · Validation</div>
 <h3>Can we beat the mean?</h3>
-<p>Compare RMSE ↓ on newer cars. Large misses count more. Shuffle inputs to see which ones matter.</p>
+<p>Plot training correlations. Compare RMSE ↓ on newer cars, then shuffle inputs to see which ones matter.</p>
 <div class="tr-reading"><span>Mean baseline <b>11.86 mpg</b></span><span>Network <b>4.17 mpg</b></span></div>
 <code>cargo notebooks regression</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/regression.ipynb">Open regression ↗</a>
@@ -94,7 +94,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 </div>
 
 These observations come from the bundled native CPU recipes. See the
-[split sizes and data sources](recipes.md), [ranking caveats](ranking.md#rank-restaurants-for-new-diners),
+[split sizes and data sources](recipes.md), [training heatmap](analysis.md#read-the-heatmap), [ranking caveats](ranking.md#rank-restaurants-for-new-diners),
 [retail shortlists](retail.md#three-slots-or-ten), [alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
 before running a lesson’s final test comparison.
 
@@ -108,21 +108,20 @@ session; different lessons do different work.
 
 | Lesson | Fits | Seconds ↓ | Peak RAM ↓ |
 | --- | ---: | ---: | ---: |
-| 🌸 Classification | 2 | 1.02 | 5.00 MiB |
-| 🚗 Regression | 1 | 0.61 | 5.25 MiB |
-| 🚲 Counts | 1 | 0.22 | 5.47 MiB |
-| 🐚 Intervals | 3 | 1.54 | 5.72 MiB |
-| 🍽️ Ranking | 1 | 0.11 | 5.39 MiB |
-| 📚 Retrieval | 1 | 0.23 | 5.02 MiB |
-| 🎛️ Tuning | 12 | 10.24 | 6.98 MiB |
-| 🔔 Decisions | 6 | 5.31 | 6.81 MiB |
-| 🛒 Retail | 1 | 3.76 | 11.58 MiB |
+| 🌸 Classification | 2 | 1.06 | 5.53 MiB |
+| 🚗 Regression | 1 | 0.77 | 5.97 MiB |
+| 🚲 Counts | 1 | 0.27 | 5.52 MiB |
+| 🐚 Intervals | 3 | 1.82 | 6.05 MiB |
+| 🍽️ Ranking | 1 | 0.12 | 5.53 MiB |
+| 📚 Retrieval | 1 | 0.26 | 5.05 MiB |
+| 🎛️ Tuning | 12 | 10.63 | 7.12 MiB |
+| 🔔 Decisions | 6 | 5.56 | 7.11 MiB |
+| 🛒 Retail | 1 | 3.80 | 11.86 MiB |
 
 Open `lesson.json` for the local time and peak in bytes and MiB.
-[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-2026-12-14.csv)
-include one observation per lesson. The retail lesson expands the compact
-events into CSVs on disk; this run wrote about 98 MiB of output.
-It predates the third retail plot, which compares four list sizes.
+[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-analysis.csv)
+include the regression heatmap and all three retail plots. The retail
+lesson expands the compact events into CSVs on disk, about 98 MiB of output.
 
 ## Run cell by cell
 

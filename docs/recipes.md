@@ -65,7 +65,8 @@ of mistakes in `decisions.json`.
 
 The Auto MPG split uses model years 1970–78 for training, 1979–80 for
 validation and 1981–82 for testing. Some cars lack a horsepower value.
-`origin` is a code, so we treat it as a category.
+`origin` is a code, so we treat it as a category. [Compare the inputs
+and plot training correlations](analysis.md) before fitting.
 
 ```sh
 tabrivet check examples/mpg/regression.yaml

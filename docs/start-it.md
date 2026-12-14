@@ -66,6 +66,15 @@ In `cargo notebooks regression`, **RMSE ↓** misura l’errore in miglia
 per gallone e dà più peso agli errori grandi. Più è basso, meglio è.
 [Vedi risultati e grafici](evaluation.md).
 
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+Apri la [mappa delle correlazioni](analysis.md) in `runs/cars.svg`.
+Le auto più pesanti tendevano a percorrere meno miglia per gallone
+(**r = −0,89**). Nelle celle relative alla potenza compaiono solo
+278 auto perché mancano due misurazioni.
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

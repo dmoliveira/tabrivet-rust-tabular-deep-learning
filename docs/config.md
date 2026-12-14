@@ -36,6 +36,8 @@ tabrivet check books.yaml
 `--categorical origin` to force a numeric code to stay categorical.
 Review the suggested list for IDs and other labels. For example, exclude
 `virginica` when predicting `species` on Iris. `check` reads both splits.
+Use [describe](analysis.md) to compare inputs, count missing values and
+look for shifts or unfamiliar categories before training.
 
 ## A minimal experiment
 

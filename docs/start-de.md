@@ -66,6 +66,15 @@ In `cargo notebooks regression` misst der **RMSE ↓** den Fehler in Meilen
 pro Gallone. Große Abweichungen wiegen schwerer. Je kleiner der Wert,
 desto besser. [Ergebnisse und Diagramme](evaluation.md).
 
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+Öffne die [Korrelationsmatrix](analysis.md) in `runs/cars.svg`. Schwerere
+Autos fuhren mit einer Gallone Kraftstoff meist weniger Meilen
+(**r = −0,89**). Für zwei Autos fehlt die Motorleistung. Die betreffenden
+Zellen berücksichtigen daher nur 278 Autos.
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

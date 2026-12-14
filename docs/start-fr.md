@@ -67,6 +67,15 @@ Dans `cargo notebooks regression`, la **RMSE ↓** mesure l’erreur en
 miles par gallon et donne plus de poids aux grands écarts. Plus elle est
 faible, mieux c’est. [Voir les résultats et les graphiques](evaluation.md).
 
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+Ouvrez la [carte des corrélations](analysis.md) dans `runs/cars.svg`.
+Les voitures plus lourdes parcouraient en général moins de miles par
+gallon (**r = −0,89**). La puissance manque pour deux voitures : les cases
+correspondantes portent donc sur 278 voitures.
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez

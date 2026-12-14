@@ -58,6 +58,10 @@ rows. The next process verified the data and trained on the remaining
 resume processes took 59.34 s and 41.09 s respectively. Budget at least
 3.2 GB of free space for the generated training CSV.
 
+To measure CSV reading and statistics separately, run `cargo xtask scan`
+on the generated `table/config.toml` with `--correlate a,b,h,y`.
+[Compare throughput and RAM with and without correlations](analysis.md#speed-and-peak-ram).
+
 Native training splits batches into contiguous shards with at least 64
 rows per worker when parallel. Large ranking queries share one loss
 across workers so candidates on different shards still compete.

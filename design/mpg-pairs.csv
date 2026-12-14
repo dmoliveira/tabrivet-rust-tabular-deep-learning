@@ -1,0 +1,6 @@
+horsepower,weight,+0.86,278
+horsepower,year,-0.29,278
+weight,year,-0.13,280
+horsepower,mpg,-0.80,278
+weight,mpg,-0.89,280
+year,mpg,+0.29,280

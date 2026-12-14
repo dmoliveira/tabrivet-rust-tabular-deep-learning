@@ -139,11 +139,31 @@ order. The neural model learns a score from the six columns:
 {{#include ../examples/retail/ranking.yaml}}
 ```
 
+### Check the purchase history
+
+Use the generated `study.yaml` to [compare the inputs](analysis.md).
+Replace `EXAMPLE` with the suffix printed by `cargo playbook --only retail`.
+
+```sh
+cargo tabrivet describe runs/playbook.EXAMPLE/retail/study.yaml --correlate days,days_since,similarity,co_purchase
+```
+
+- **Zero or missing?** In validation, `days` is zero for 342,814 candidates.
+  For these same rows `days_since` is missing: there was no earlier purchase
+  to measure from. The other **30,946** rows match the nonzero entries in
+  the [purchase matrix](features.md).
+- **How many products changed?** `buyers` exceeds its training maximum
+  of 573 on **5,840 rows**. That is just **two products** (IDs 56 and 125)
+  repeated for all 2,920 shoppers.
+- **Which rows count?** `days` and text `similarity` have a correlation
+  of **+0.56** across 241,152 training candidates. `days` and `days_since`
+  have a correlation of **−0.30** on only 26,084 previously purchased
+  candidates. Compare model scores on the same rows before dropping an input.
+
 ## Which features helped?
 
-Start with `study.yaml` in the generated `retail/` folder. It adds a
-seventh candidate input: `days_since` the shopper’s last purchase of this
-item, blank for unseen products. Replace `EXAMPLE` with your run suffix.
+The `study.yaml` recipe adds a seventh candidate input: `days_since`
+the shopper’s last purchase of this item. Replace `EXAMPLE` with your run suffix.
 
 ```sh
 cargo tabrivet tune runs/playbook.EXAMPLE/retail/study.yaml --grid examples/retail/ablation.yaml --run runs/retail-inputs

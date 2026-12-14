@@ -60,10 +60,20 @@ large misses extra weight.
 
 [See benchmark charts](#what-we-measured) · [How to read a score](docs/metrics.md)
 
+To [compare inputs before training](docs/analysis.md), run:
+
+```sh
+cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg --heatmap cars.svg
+```
+
+Open `cars.svg` for training correlations. The JSON report shows missing
+values, shifts in numeric inputs, unseen categories, runtime and peak RAM.
+Use `--compare incoming.csv` to check a batch without labels.
+
 | Open a Rust notebook | What you’ll learn | Run from the checkout |
 | --- | --- | --- |
 | [01 · Classification](notebooks/classification.ipynb) | Read an Iris confusion matrix and shortlist species | `cargo notebooks classification` |
-| [02 · Regression](notebooks/regression.ipynb) | Handle missing horsepower and measure feature importance | `cargo notebooks regression` |
+| [02 · Regression](notebooks/regression.ipynb) | Plot correlations, handle missing horsepower and measure feature importance | `cargo notebooks regression` |
 | [03 · Counts](notebooks/counts.ipynb) | Predict daily bike rentals across seasons | `cargo notebooks counts` |
 | [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
 | [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against two baselines | `cargo notebooks ranking` |
@@ -93,7 +103,7 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 
 Use `cargo playbook --test` after model selection. For a single classifier
 run `cargo xtask demo`. Run `cargo xtask guide` to execute the multilingual
-quickstarts and check five CSV outputs.
+quickstarts and check five CSV outputs and the Auto MPG heatmap.
 
 </details>
 
@@ -300,6 +310,7 @@ Training and inference were separate runs on one Apple M5 Pro thread.
 | [AI4I rare events](docs/decisions.md) | Cost ↓ 183 → 63; 13 more failures caught, 10 more false alarms | 1,250 synthetic test rows; a miss costs ten false alarms |
 | [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | Mean width ↓ 6.70 → 5.77 rings · coverage 90.81% → 90.36% | 664 test shells, 90% target |
 | [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | NDCG@10 ↑ 0.8479 → 0.8481, nearly tied with input order | 26 eligible test diners; two zero-gain groups skipped |
+| [CSV analysis](docs/analysis.md#speed-and-peak-ram) | 100M rows · 18.05 s · 7.80 MiB peak RSS | Generated data, one Apple M5 Pro thread; three-run medians |
 | [Training and memory charts](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/scale.html) | 100M rows · 86.93 s · 20.34 MiB peak RSS | Generated data, four Apple M5 Pro threads; resumed digests matched |
 
 ```sh

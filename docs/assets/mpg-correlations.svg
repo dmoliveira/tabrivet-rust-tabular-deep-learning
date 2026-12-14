@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-pearson" width="626" height="402" viewBox="0 0 626 402" role="img">
+<title>Training correlations · Pearson r</title>
+<desc>
+horsepower and weight: +0.86 (278 pairs).
+horsepower and year: -0.29 (278 pairs).
+weight and year: -0.13 (280 pairs).
+horsepower and mpg: -0.80 (278 pairs).
+weight and mpg: -0.89 (280 pairs).
+year and mpg: +0.29 (280 pairs).
+</desc>
+<style>
+.tr-pearson { --paper:#f2f8f5; --ink:#102f2f; --muted:#48655f; --positive:#11997e; --negative:#ec802e; }
+@media (prefers-color-scheme:dark) {
+  .tr-pearson { --paper:#122d2f; --ink:#f5fff9; --muted:#c3d9cf; --positive:#18a88c; --negative:#e67526; }
+}
+</style>
+<rect width="626" height="402" rx="16" fill="var(--paper)"/>
+<g font-family="system-ui,sans-serif" fill="var(--ink)">
+<text x="20" y="33" font-size="21" font-weight="700">Training correlations · Pearson r</text>
+<text x="20" y="58" font-size="14" fill="var(--muted)">−1 opposite · 0 no linear trend · +1 together</text>
+<g text-anchor="middle" font-size="14" font-variant-numeric="tabular-nums">
+<g font-family="ui-monospace,monospace" font-weight="600">
+<title>horsepower</title>
+<text x="203" y="98">horsepower</text>
+<text x="135" y="150" text-anchor="end">horsepower</text>
+<text x="203" y="150" fill="var(--muted)">—</text>
+</g>
+<g font-family="ui-monospace,monospace" font-weight="600">
+<title>weight</title>
+<text x="319" y="98">weight</text>
+<text x="135" y="218" text-anchor="end">weight</text>
+<text x="319" y="218" fill="var(--muted)">—</text>
+</g>
+<g font-family="ui-monospace,monospace" font-weight="600">
+<title>year</title>
+<text x="435" y="98">year</text>
+<text x="135" y="286" text-anchor="end">year</text>
+<text x="435" y="286" fill="var(--muted)">—</text>
+</g>
+<g font-family="ui-monospace,monospace" font-weight="600">
+<title>mpg</title>
+<text x="551" y="98">mpg</text>
+<text x="135" y="354" text-anchor="end">mpg</text>
+<text x="551" y="354" fill="var(--muted)">—</text>
+</g>
+<g transform="translate(264 114)">
+<title>horsepower and weight: +0.86 (278 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--positive)" fill-opacity="0.396"/>
+<text x="55" y="28" font-size="20" font-weight="700">+0.86</text>
+<text x="55" y="47" font-size="12">n = 278</text>
+</g>
+<g transform="translate(148 182)">
+<title>horsepower and weight: +0.86 (278 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--positive)" fill-opacity="0.396"/>
+<text x="55" y="28" font-size="20" font-weight="700">+0.86</text>
+<text x="55" y="47" font-size="12">n = 278</text>
+</g>
+<g transform="translate(380 114)">
+<title>horsepower and year: -0.29 (278 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.171"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.29</text>
+<text x="55" y="47" font-size="12">n = 278</text>
+</g>
+<g transform="translate(148 250)">
+<title>horsepower and year: -0.29 (278 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.171"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.29</text>
+<text x="55" y="47" font-size="12">n = 278</text>
+</g>
+<g transform="translate(380 182)">
+<title>weight and year: -0.13 (280 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.112"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.13</text>
+<text x="55" y="47" font-size="12">n = 280</text>
+</g>
+<g transform="translate(264 250)">
+<title>weight and year: -0.13 (280 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.112"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.13</text>
+<text x="55" y="47" font-size="12">n = 280</text>
+</g>
+<g transform="translate(496 114)">
+<title>horsepower and mpg: -0.80 (278 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.373"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.80</text>
+<text x="55" y="47" font-size="12">n = 278</text>
+</g>
+<g transform="translate(148 318)">
+<title>horsepower and mpg: -0.80 (278 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.373"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.80</text>
+<text x="55" y="47" font-size="12">n = 278</text>
+</g>
+<g transform="translate(496 182)">
+<title>weight and mpg: -0.89 (280 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.406"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.89</text>
+<text x="55" y="47" font-size="12">n = 280</text>
+</g>
+<g transform="translate(264 318)">
+<title>weight and mpg: -0.89 (280 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--negative)" fill-opacity="0.406"/>
+<text x="55" y="28" font-size="20" font-weight="700">-0.89</text>
+<text x="55" y="47" font-size="12">n = 280</text>
+</g>
+<g transform="translate(496 250)">
+<title>year and mpg: +0.29 (280 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--positive)" fill-opacity="0.173"/>
+<text x="55" y="28" font-size="20" font-weight="700">+0.29</text>
+<text x="55" y="47" font-size="12">n = 280</text>
+</g>
+<g transform="translate(380 318)">
+<title>year and mpg: +0.29 (280 pairs).</title>
+<rect width="110" height="62" rx="8" fill="var(--positive)" fill-opacity="0.173"/>
+<text x="55" y="28" font-size="20" font-weight="700">+0.29</text>
+<text x="55" y="47" font-size="12">n = 280</text>
+</g>
+</g></g>
+</svg>

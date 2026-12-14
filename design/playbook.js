@@ -39,6 +39,8 @@
   const link = lab.querySelector("[data-link]");
   const observations = {
     iris: reading.textContent,
+    heatmap: "Open cars.svg. Heavier cars tended to get fewer miles per gallon (Pearson r = −0.89 across 280 training cars).",
+    incoming: "All nine candidates used familiar formats. In training, braille appeared just once, below the minimum frequency of two.",
     economy: "RMSE fell from 11.86 mpg for the training mean to 4.17 mpg on 58 newer cars. Lower is better.",
     days: "Mean deviance: 105.49. The average absolute miss (MAE) was 654 rentals per day. Lower is better for both.",
     upper: "Coverage is the fraction of targets at or below the estimate. Aim for about 90%.",
@@ -59,6 +61,10 @@
   };
   const recipes = [
     ["Classify", title.textContent, intent.textContent, "quickstart.html", "iris/multiclass.toml", "iris"],
+    ["Analyze", "Auto MPG · Draw a heatmap",
+      "Compare the training and validation inputs. Plot relationships between measurements and fuel economy using only the training cars.",
+      "analysis.html", "mpg/regression.yaml", "heatmap", "describe",
+      "--correlate horsepower,weight,year,mpg --heatmap cars.svg"],
     ["Predict", "Auto MPG · Estimate fuel economy",
       "Predict miles per gallon from measurements and origin. RMSE gives larger mistakes more weight.",
       "recipes.html#predict-a-number", "mpg/regression.yaml", "economy"],
@@ -84,6 +90,10 @@
       "Learn preferences from past visits. Score nine new candidates and write six recommendations.",
       "ranking.html#recommend-books", "shelf/recommend.yaml", "books", "recommend",
       "--group reader --item title --top-k 2 -o runs/books/books.csv"],
+    ["Compare", "Bookshelf · Check a new batch",
+      "Look for missing, rare and unseen categories in nine new candidates. The incoming file needs only the input columns.",
+      "analysis.html#check-classes-and-categories", "shelf/recommend.yaml", "incoming", "describe",
+      "--compare examples/shelf/candidates.csv"],
     ["Retail", "Online Retail · Rank the next basket",
       "Combine earlier purchases and product descriptions. Compare RankNet with three rules on the same 128 products.",
       "retail.html", "retail", "retail", "playbook"],
@@ -116,18 +126,31 @@
       "Pause in the middle of an epoch. Restore the optimizer, weights and next input position.",
       "training.html#pausing-work", "iris/multiclass.toml", "paused", "resume"],
   ];
+  // Keep the selected recipe and its commands together on narrow screens.
+  const picker = document.createElement("select");
+  picker.className = "tr-picker";
+  picker.setAttribute("aria-label", "Choose an experiment");
+  picker.addEventListener("change", () => choices.children[picker.selectedIndex].click());
+  choices.after(picker);
   for (const [label, name, description, href, file, run, verb = "evaluate", args = ""] of recipes) {
+    const index = picker.length;
+    picker.add(new Option(`${label} · ${name.split(" · ")[0]}`, run));
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
     button.setAttribute("aria-pressed", String(!choices.childElementCount));
     button.addEventListener("click", () => {
+      picker.selectedIndex = index;
       for (const other of choices.children) other.setAttribute("aria-pressed", String(other === button));
       title.textContent = name;
       link.href = href;
       intent.textContent = description;
       reading.textContent = observations[run];
       const command = "cargo tabrivet";
+      if (verb === "describe") {
+        code.textContent = `${command} describe examples/${file} ${args}\n`;
+        return;
+      }
       if (verb === "playbook" || verb === "example") {
         code.textContent = verb === "playbook" ? `cargo playbook --only ${file}\n`
           : `cargo run --locked --release --no-default-features --example ${file}\n`;

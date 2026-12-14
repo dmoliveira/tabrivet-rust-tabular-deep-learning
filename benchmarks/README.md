@@ -168,6 +168,46 @@ the cap. The Rust supervisor joins the scope before launching the worker.
 Check `*.time.json` or `timings.csv` for peak bytes and memory events.
 Cgroup accounting includes file cache and differs from process RSS.
 
+## CSV analysis
+
+Use a labeled recipe to [measure a descriptive scan](../docs/analysis.md#speed-and-peak-ram).
+The last two commands need about 3.2 GB of free disk and several minutes.
+
+```sh
+cargo xtask scan examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg
+cargo run --release --locked --example scale -- runs/scan-1m --rows 1000000 --threads 4 --width 128
+cargo xtask scan runs/scan-1m/config.toml --correlate a,b,h,y
+cargo run --release --locked --example scale -- runs/scan-100m --rows 100000000 --threads 4 --width 128
+cargo xtask scan runs/scan-100m/config.toml --correlate a,b,h,y
+```
+
+`scan` builds the release CLI, runs `check` once, then starts **six fresh
+processes**. Each round compares a summary with the same summary plus
+correlations. The second round reverses the order. Summaries and input
+fingerprints must match; the three sets of correlations must also agree.
+The generated config matches the four-thread [replay](results/native-replay.csv).
+The reader itself uses one thread. No training or SVG generation is timed.
+
+`runs/scan.*/description.json` contains the statistics. In `scan.json`,
+`elapsed_seconds` covers analysis and `peak_rss_bytes` is read before
+JSON output. The figures use `wall_seconds` and `peak_at_exit_bytes`
+from the Rust supervisor on macOS. They include startup and output.
+Linux also reports at exit; on other systems use the CLI peak when
+available. Missing RAM counters are `null`.
+
+| Generated train rows | Summary ↓ | + 6 pairs ↓ | Summary peak ↓ | + 6 pairs peak ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| 1M | 0.186 s | 0.189 s | 7.78 MiB | 7.77 MiB |
+| 100M | 18.052 s | 19.470 s | 7.80 MiB | 7.78 MiB |
+| 1M · later repeat | 0.403 s | 0.431 s | 7.62 MiB | 7.61 MiB |
+
+Each number is a median of three trials. The first session used the
+original replay files and the same supervisor protocol. The later 1M
+repeat used `cargo xtask scan`. The release executable was byte-identical,
+as were the input files. The full summaries and six correlations matched.
+Timing varied more between sessions than between modes. Machine load,
+cache and thermal state were uncontrolled. See the [18 raw measurements](results/native-describe.json).
+
 ## Published records
 
 The [native test and validation comparison](results/native-quality-2026-12-14.json)
@@ -212,9 +252,10 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the twelve benchmark SVGs from the
+`cargo xtask charts --write` renders the fourteen benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
-[training replay CSV](results/native-replay.csv), [retail study](results/native-retail-604eb12.json)
+[training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
+[retail study](results/native-retail-604eb12.json)
 and [shortlist reports](results/native-retail-shortlists.json). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
@@ -265,8 +306,8 @@ and model scores at ten.
 
 ### Notebook runtimes
 
-For [lesson runtimes](results/notebooks-2026-12-14.csv), `cargo notebooks --check`
+For [lesson runtimes](results/notebooks-analysis.csv), `cargo notebooks --check`
 ran each lesson in a fresh process, using the recipe’s thread count. We
 recorded one `lesson.json` per lesson on the same Mac. These timings
-include writing output files and exclude compilation. The retail
-measurement predates the additional shortlist plot.
+include writing output files and exclude compilation. The [earlier run](results/notebooks-2026-12-14.csv)
+predates the regression heatmap and additional retail shortlist plot.

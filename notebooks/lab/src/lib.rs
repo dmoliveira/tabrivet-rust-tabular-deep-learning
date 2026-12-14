@@ -88,7 +88,12 @@ pub fn bars(
     svg.push_str(&description);
     svg.push_str(&plot);
     svg.push_str("</g>\n</svg>\n");
-    fs::write(path, &svg)?;
+    save_svg(path, &svg, &plain)
+}
+
+/// Save a generated figure and show the same result in Cargo and Evcxr.
+pub fn save_svg(path: &Path, svg: &str, plain: &str) -> io::Result<()> {
+    fs::write(path, svg)?;
     #[cfg(not(feature = "evcxr"))]
     print!("{plain}");
     #[cfg(feature = "evcxr")]

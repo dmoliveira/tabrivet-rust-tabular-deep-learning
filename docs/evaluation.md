@@ -143,6 +143,10 @@ took 86.93 seconds. A second run paused halfway and finished with
 identical model and checkpoint digests. [See the throughput and memory
 charts](scale.md#native-rust-replay).
 
+On the same 100M-row file, [summarizing the inputs](analysis.md#speed-and-peak-ram)
+on one thread took **18.05 s** and peaked at **7.80 MiB** (three-run medians).
+The scan reads both CSVs without fitting the model.
+
 ## What changes in other tasks?
 
 These native CPU examples use the [bundled recipes](recipes.md).

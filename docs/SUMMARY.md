@@ -13,6 +13,7 @@
 # Train and use a model
 
 - [CSV, YAML and TOML](config.md)
+- [Compare two CSV files](analysis.md)
 - [Dense and sparse features](features.md)
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)

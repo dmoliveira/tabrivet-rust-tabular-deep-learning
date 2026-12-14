@@ -65,6 +65,14 @@ En `cargo notebooks regression`, **RMSE ↓** mide el error en millas por
 galón y da más peso a los errores grandes. Cuanto menor, mejor.
 [Ver resultados y gráficos](evaluation.md).
 
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+Abre el [mapa de correlaciones](analysis.md) en `runs/cars.svg`. Los coches
+más pesados solían recorrer menos millas por galón (**r = −0,89**). Las
+celdas de potencia solo incluyen 278 coches porque faltan dos mediciones.
+
 ## 5. Comprueba un intervalo de predicción
 
 El modelo estima el número de anillos de una concha de abulón. Usa

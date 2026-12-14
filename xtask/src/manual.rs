@@ -46,6 +46,37 @@ pub fn guide() -> Result<()> {
                     && report["inputs"]["validation"]["rows"] == 30,
                 "unexpected Iris split"
             ),
+            "describe" => {
+                ensure!(
+                    report["train"]["rows"] == 280
+                        && report["comparison"]["rows"] == 58
+                        && report["numeric"].as_array().is_some_and(|cols| cols
+                            .iter()
+                            .any(|c| c["name"] == "year" && c["above_train_max"] == 58)),
+                    "unexpected Auto MPG split or year range"
+                );
+                ensure!(
+                    fs::read(dir.join("cars.svg"))?
+                        == fs::read("docs/assets/mpg-correlations.svg")?,
+                    "the published Auto MPG heatmap differs from the guide output"
+                );
+                let mut pairs = String::new();
+                for p in report["correlations"].as_array().context("missing pairs")? {
+                    writeln!(
+                        pairs,
+                        "{},{},{:+.2},{}",
+                        p["left"].as_str().context("missing horizontal axis")?,
+                        p["right"].as_str().context("missing vertical axis")?,
+                        p["pearson"].as_f64().context("missing correlation")?,
+                        p["pairs"]
+                    )?;
+                }
+                ensure!(
+                    fs::read_to_string("design/mpg-pairs.csv")? == pairs,
+                    "stale Auto MPG scatter labels"
+                );
+                println!("Auto MPG: verified the training heatmap and all 58 later model years");
+            }
             "train" if line.contains("--max-steps") => ensure!(
                 report["status"] == "paused"
                     && report["updates"] == 7

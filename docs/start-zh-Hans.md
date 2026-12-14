@@ -48,6 +48,12 @@
 
 在 `cargo notebooks regression` 中，**RMSE ↓** 用每加仑行驶的英里数衡量预测误差。较大的误差权重更高，RMSE 越低越好。[查看结果和图表](evaluation.md)。
 
+```sh
+{{#include ../design/start.txt:analyze}}
+```
+
+打开 `runs/cars.svg` 查看[相关性热力图](analysis.md)。车越重，每加仑燃油能行驶的里程往往越短（**r = −0.89**）。有两辆车缺少马力数据，因此涉及马力的单元格只统计了 278 辆车。
+
 ## 5. 检查预测区间
 
 用模型预测鲍鱼壳上的环数。用 `calibration.csv` 确定区间宽度，再用 `test.csv` 测量覆盖率。训练和选择模型时都不要使用这两个文件。

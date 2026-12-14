@@ -152,9 +152,18 @@ body, .menu-title, .sidebar, .content {
 .tr-facts b { color: var(--tr-accent); font-size: 2rem; letter-spacing: -.04em; }
 .content .tr-facts + h2 { padding-top: 0; border: none; margin: 1.27em 0 .68em; font-size: 2.65rem; }
 .tr-lab { container-type: inline-size; border: 1px solid var(--tr-rule); border-radius: 14px; overflow: hidden; background: var(--tr-surface); }
-.tr-choices { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; padding: 12px; background: var(--bg); border-bottom: 1px solid var(--tr-rule); }
-@container (max-width: 740px) {
-  .tr-choices { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tr-choices { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; padding: 12px; background: var(--bg); border-bottom: 1px solid var(--tr-rule); }
+@container (max-width: 620px) {
+  .tr-choices { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+.tr-picker, .tr-scatter select {
+  border: 1px solid var(--tr-rule); border-radius: 7px; color: var(--fg); background: var(--bg);
+  font: 600 1.5rem/1.3 system-ui,sans-serif; height: 44px; padding-inline: 10px; cursor: pointer;
+}
+.tr-picker { display: none; width: calc(100% - 30px); margin: 15px 15px 0; }
+@container (max-width: 500px) {
+  .tr-choices { display: none; }
+  .tr-picker { display: block; }
 }
 .tr-choices:empty { display: none; }
 .tr-choices button, .tr-cutoffs button {
@@ -289,6 +298,28 @@ body, .menu-title, .sidebar, .content {
 .content .tr-lessons code { font-size: 1.32rem; max-width: 100%; background: transparent; color: var(--tr-muted); padding: 0; }
 .tr-lessons a { margin-top: 1em; font-size: 1.43rem; font-weight: 650; }
 .tr-cover { display: block; width: 100%; border-radius: 14px; }
+.tr-heatmap { max-width: 626px; margin: 22px auto; text-align: center; }
+.tr-heatmap img { display: block; color-scheme: light; width: 100%; }
+:is(.navy, .coal, .ayu) .tr-heatmap img { color-scheme: dark; }
+.tr-heatmap a { display: block; cursor: zoom-in; border-radius: 16px; }
+.tr-heatmap figcaption { color: var(--tr-muted); font-size: 1.4rem; line-height: 1.45; margin-top: 12px; }
+.tr-scatter {
+  max-width: 626px; margin: 22px auto; background: var(--tr-surface); border: 1px solid var(--tr-rule);
+  border-radius: 16px; padding: clamp(14px, 3vw, 24px); break-inside: avoid;
+}
+.tr-scatter header { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 24px; }
+.tr-scatter label { flex: 1 1 24rem; min-width: 0; font-weight: 640; }
+.tr-scatter select { display: block; width: 100%; margin-top: 6px; }
+.tr-scatter header div { display: flex; flex: 1 1 20rem; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 1.4rem; color: var(--tr-muted); }
+.tr-scatter strong { color: var(--tr-copper); font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.content .tr-scatter p { margin: 16px 0 0; color: var(--tr-muted); font-size: 1.4rem; line-height: 1.45; }
+.tr-scatter svg { display: block; width: 100%; margin-top: 20px; font-size: 13px; fill: var(--tr-muted); }
+.tr-scatter line { stroke: var(--tr-rule); }
+.tr-scatter circle { fill: var(--tr-accent); fill-opacity: .58; }
+.tr-scatter circle:hover { fill: var(--tr-copper); fill-opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .tr-scatter circle { transition: cx .28s ease-out, cy .28s ease-out; }
+}
 .tr-lessons .tr-cover { margin-bottom: 1.5em; }
 .content a.tr-study {
   display: grid;
@@ -392,8 +423,6 @@ body, .menu-title, .sidebar, .content {
   .tr-facts { grid-template-columns: 1fr 1fr; gap: 3px 12px; }
   .content .tr-facts a { justify-content: flex-start; border: 0; gap: 8px; font-size: 1.32rem; }
   .tr-facts b { font-size: 1.7rem; }
-  .tr-choices { gap: 4px; padding: 7px; }
-  .tr-choices button { font-size: 1.33rem; padding: .9em .25em; }
   .tr-caption { padding: 15px 15px 0; }
   .content .tr-lab p { margin-inline: 15px; }
   .content .tr-lab pre > code { font-size: 1.22rem; }
@@ -407,8 +436,6 @@ body, .menu-title, .sidebar, .content {
 }
 @media (max-width: 520px) {
   .tr-key ~ .table-wrapper th:first-child, .tr-key ~ table th:first-child { width: 36%; }
-  .tr-choices { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .tr-choices button { font-size: clamp(1.08rem, 3.25vw, 1.33rem); padding-inline: 0; }
   .tr-interval { padding-inline: .6em; }
   .menu-bar .menu-title { display: none; }
   .menu-bar .right-buttons .tr-lang { font-size: 1.17rem; }
@@ -425,7 +452,7 @@ body, .menu-title, .sidebar, .content {
   .tr-cta span { display: none; }
 }
 @media print {
-  .routes, .tr-choices, .tr-cutoffs, .tr-facts, .tr-hero img { display: none; }
+  .routes, .tr-choices, .tr-picker, .tr-cutoffs, .tr-facts, .tr-hero img { display: none; }
   .content .tr-hero { display: block; padding: 0; }
   .content .tr-hero, .content .tr-hero * { color: black; background: none; }
   .content table { display: table; }
