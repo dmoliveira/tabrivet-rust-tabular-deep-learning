@@ -72,6 +72,7 @@ mod model;
 mod predict;
 pub mod ranking;
 mod storage;
+mod svg;
 #[cfg(feature = "train")]
 pub mod train;
 #[cfg(feature = "train")]

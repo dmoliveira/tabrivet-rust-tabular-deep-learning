@@ -1,7 +1,8 @@
 //! Standalone charts for the streaming input comparison.
 use super::Description;
+use crate::svg::percent;
 use anyhow::{Result, ensure};
-use std::{fmt::Write, io::Write as _, path::Path};
+use std::{fmt::Write, path::Path};
 
 // Column names are user data. They only appear in XML text nodes.
 pub(super) fn valid_label(name: &str) -> bool {
@@ -33,16 +34,6 @@ pub(super) fn label(name: &str, i: usize) -> String {
             .take(if short.is_ascii() { 7 } else { 3 })
             .collect();
         format!("{}… #{}", escape(&prefix), i + 1)
-    }
-}
-
-fn percent(x: f64) -> String {
-    if x > 0. && x < 0.0001 {
-        "&lt;0.01%".into()
-    } else if x > 0.9999 && x < 1. {
-        "&gt;99.99%".into()
-    } else {
-        format!("{:.2}%", x * 100.)
     }
 }
 
@@ -140,8 +131,7 @@ impl Description {
 
     /// Save a new standalone category-shift chart, refusing to replace an existing file.
     pub fn save_category_shift(&self, path: &Path) -> Result<()> {
-        let svg = self.category_shift_svg()?;
-        crate::storage::atomic(path, false, |file| Ok(file.write_all(svg.as_bytes())?))
+        crate::svg::save(path, &self.category_shift_svg()?)
     }
 }
 

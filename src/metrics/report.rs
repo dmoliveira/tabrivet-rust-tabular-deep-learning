@@ -191,13 +191,19 @@ impl ClassificationScores {
             .enumerate()
             .filter(|(_, b)| b.rows > 0)
         {
-            gap += (b.correct as f64 - b.confidence).abs();
+            let lower = i as f64 / 10.;
+            let upper = (i + 1) as f64 / 10.;
+            // For ten identical 0.1 probabilities the running sum can be
+            // 0.9999999999999999. The true mean cannot leave its own band.
+            let rows = b.rows as f64;
+            let sum = b.confidence.clamp(lower * rows, upper * rows);
+            gap += (b.correct as f64 - sum).abs();
             confidence_bins.push(ConfidenceBin {
-                lower: i as f64 / 10.,
-                upper: (i + 1) as f64 / 10.,
+                lower,
+                upper,
                 rows: b.rows,
-                mean_confidence: b.confidence / b.rows as f64,
-                accuracy: b.correct as f64 / b.rows as f64,
+                mean_confidence: (sum / rows).clamp(lower, upper),
+                accuracy: b.correct as f64 / rows,
             });
         }
         let (roc_auc, average_precision) = match self.scores {

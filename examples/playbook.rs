@@ -3,10 +3,12 @@ mod msnbc;
 mod msweb;
 mod retail;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use clap::Parser;
 use std::{fs, path::Path};
-use tabrivet::{Backend, Config, ErrorCosts, Predictor, RankingReport, Task, fit};
+use tabrivet::{
+    Backend, ClassificationReport, Config, ErrorCosts, Predictor, RankingReport, Task, fit,
+};
 
 #[derive(Parser)]
 struct Args {
@@ -63,6 +65,50 @@ fn shopping(out: &Path, test: bool) -> Result<()> {
     study.schema.features.push("days_since".into());
     study.write_new(&out.join("study.yaml"))?;
     Ok(())
+}
+
+// Temperature scaling and conformal class sets are separate experiments.
+// Freeze the model and fit the temperature before reading any test labels.
+fn classification(
+    model: &Predictor,
+    run: &Path,
+    input: &Path,
+    calibration: Option<&Path>,
+) -> Result<ClassificationReport> {
+    let temperature = calibration
+        .map(|path| model.fit_temperature(path, 256))
+        .transpose()?;
+    let report = model.classification_report(input, 256)?;
+    report.save_reliability(&run.join("reliability.svg"))?;
+    fs::write(
+        run.join("classification.json"),
+        serde_json::to_vec_pretty(&report)?,
+    )?;
+    if let Some((t, _)) = temperature {
+        t.save(&run.join("temperature.json"))?;
+        let view = model.temperature_scaled(&t)?;
+        let scaled = view.classification_report(input, 256)?;
+        ensure!(
+            scaled.top_k_accuracy == report.top_k_accuracy
+                && scaled.confusion_matrix == report.confusion_matrix,
+            "temperature changed class predictions"
+        );
+        view.predict_csv(input, &run.join("scaled-predictions.csv"), 256)?;
+        scaled.save_reliability(&run.join("scaled-reliability.svg"))?;
+        fs::write(
+            run.join("scaled-classification.json"),
+            serde_json::to_vec_pretty(&scaled)?,
+        )?;
+        println!(
+            "  T = {:.4} · test log loss ↓ {:.5e} → {:.5e} · calibration error ↓ {:.5e} → {:.5e}",
+            t.value(),
+            report.metrics.score(),
+            scaled.metrics.score(),
+            report.expected_calibration_error,
+            scaled.expected_calibration_error
+        );
+    }
+    Ok(report)
 }
 
 fn main() -> Result<()> {
@@ -126,7 +172,13 @@ fn main() -> Result<()> {
         let run = out.join(Path::new(recipe).with_extension(""));
         let model = fit(&Config::load(&path)?, &run)?;
         let metrics = if model.profile().schema.task.is_classification() {
-            let report = model.classification_report(&input, 256)?;
+            let compare = args.test
+                && matches!(
+                    recipe,
+                    "banknote/classifier.yaml" | "letters/classifier.yaml"
+                );
+            let calibration = compare.then(|| dir.join("calibration.csv"));
+            let report = classification(&model, &run, &input, calibration.as_deref())?;
             if matches!(recipe, "letters/classifier.yaml" | "msnbc/next.yaml") {
                 model.top_classes_csv(&input, &run.join("shortlist.csv"), 256, 3)?;
                 if recipe == "msnbc/next.yaml" {
@@ -138,10 +190,6 @@ fn main() -> Result<()> {
                     );
                 }
             }
-            fs::write(
-                run.join("classification.json"),
-                serde_json::to_vec_pretty(&report)?,
-            )?;
             report.metrics
         } else if model.profile().schema.task == Task::Ranking {
             let report = model.ranking_report(&input, 256, RankingReport::DEFAULT_CUTOFFS)?;

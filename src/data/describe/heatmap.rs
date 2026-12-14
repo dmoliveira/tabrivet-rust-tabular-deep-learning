@@ -4,7 +4,7 @@ use super::{
     chart::{escape, label, valid_label},
 };
 use anyhow::{Result, ensure};
-use std::{fmt::Write, io::Write as _, path::Path};
+use std::{fmt::Write, path::Path};
 
 impl Description {
     /// Render the requested Pearson correlations as a standalone SVG. The
@@ -15,8 +15,7 @@ impl Description {
 
     /// Save a complete new SVG, refusing to replace an existing file.
     pub fn save_heatmap(&self, path: &Path) -> Result<()> {
-        let svg = self.correlation_svg()?;
-        crate::storage::atomic(path, false, |file| Ok(file.write_all(svg.as_bytes())?))
+        crate::svg::save(path, &self.correlation_svg()?)
     }
 }
 

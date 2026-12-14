@@ -921,6 +921,23 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         let stats = run(p, &["evaluate", m, val.to_str().unwrap()])?;
         assert!(stats["accuracy"].as_f64().unwrap() > 0.8);
         let report = run(p, &["evaluate", m, val.to_str().unwrap(), "--detailed"])?;
+        let chart = format!("{task}.svg");
+        let plot = [
+            "evaluate",
+            m,
+            val.to_str().unwrap(),
+            "--reliability",
+            &chart,
+        ];
+        assert_eq!(run(p, &plot)?, report);
+        let svg = fs::read_to_string(p.join(&chart))?;
+        assert!(svg.contains("30 rows. Expected calibration error"));
+        assert_eq!(
+            svg.matches("<title>Band ").count(),
+            report["confidence_bins"].as_array().unwrap().len()
+        );
+        reject(p, &plot, "exists")?;
+        assert_eq!(fs::read_to_string(p.join(&chart))?, svg);
         for (key, expected) in stats.as_object().unwrap() {
             assert_eq!(&report[key], expected);
         }
@@ -1252,8 +1269,16 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
             "--temperature",
             "scale.json",
             "--detailed",
+            "--reliability",
+            "scaled.svg",
         ],
     )?;
+    assert_eq!(
+        fs::read_to_string(p.join("scaled.svg"))?,
+        scaled
+            .classification_report(&p.join("fresh.csv"), 1)?
+            .reliability_svg()?
+    );
     let loss = -adjusted
         .iter()
         .find(|c| c.class == 1)
@@ -1287,9 +1312,18 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
     fs::copy(p.join("cal.csv"), p.join("copy.csv"))?;
     reject(
         p,
-        &["evaluate", model, "copy.csv", "--temperature", "scale.json"],
+        &[
+            "evaluate",
+            model,
+            "copy.csv",
+            "--temperature",
+            "scale.json",
+            "--reliability",
+            "invalid.svg",
+        ],
         "different rows",
     )?;
+    assert!(!p.join("invalid.svg").exists());
     reject(
         p,
         &[
@@ -1669,6 +1703,24 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(result["baseline"]["groups"], 4);
     assert_eq!(result["baseline"]["skipped_zero_gain"], 1);
     assert_eq!(result["baseline"]["ndcg_at_10"], stats["ndcg_at_10"]);
+    let plot = [
+        "evaluate",
+        model,
+        "more-visits.csv",
+        "--reliability",
+        "visits.svg",
+    ];
+    reject(p, &plot, "requires a binary or multiclass classifier")?;
+    for (flag, value) in [
+        ("--top-k", "3"),
+        ("--threshold", "rule.json"),
+        ("--calibration", "region.json"),
+    ] {
+        let mut args = plot.to_vec();
+        args.extend([flag, value]);
+        reject(p, &args, "cannot be used with")?;
+    }
+    assert!(!p.join("visits.svg").exists());
     // A visit straddles several batches, including the trailing zero-gain visit.
     let detail = run(
         p,

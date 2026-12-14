@@ -1,6 +1,7 @@
 //! Streaming metrics in original target units. Lower selection scores are better.
 mod curves;
 mod permutation;
+mod reliability;
 mod report;
 use crate::{
     config::Task,

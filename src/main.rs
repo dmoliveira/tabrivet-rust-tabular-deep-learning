@@ -205,6 +205,9 @@ enum Command {
         /// Add classifier diagnostics or ranking metrics at k = 1, 3, 5 and 10.
         #[arg(long, conflicts_with = "calibration")]
         detailed: bool,
+        /// Plot classifier confidence vs accuracy in a new SVG. Implies --detailed.
+        #[arg(long, value_name = "FILE.svg", conflicts_with_all = ["calibration", "threshold", "top_k"])]
+        reliability: Option<PathBuf>,
         /// Ranking only: report up to 64 list sizes in one pass (e.g. 1,5,20).
         #[arg(long, value_delimiter = ',', conflicts_with_all = ["calibration", "threshold"])]
         top_k: Vec<usize>,
@@ -463,11 +466,25 @@ fn main() -> Result<()> {
             scoring: s,
             regions,
             detailed,
+            reliability,
             mut top_k,
             threshold,
             temperature,
         } => {
             let predictor = s.predictor()?;
+            let task = predictor.profile().schema.task;
+            ensure!(
+                reliability.is_none() || task.is_classification(),
+                "reliability chart requires a binary or multiclass classifier"
+            );
+            let chart = reliability.as_deref().map(chart_output).transpose()?;
+            let detailed = detailed || chart.is_some();
+            let classifier = |report: tabrivet::ClassificationReport| -> Result<_> {
+                if let Some(path) = &chart {
+                    report.save_reliability(path)?;
+                }
+                Ok(serde_json::to_value(report)?)
+            };
             if let Some(path) = threshold {
                 let rule = BinaryThreshold::load(&path)?;
                 return print_json(
@@ -479,7 +496,7 @@ fn main() -> Result<()> {
                 let fitted = Temperature::load(&path)?;
                 let scaled = predictor.temperature_scaled(&fitted)?;
                 if detailed {
-                    serde_json::to_value(scaled.classification_report(&s.input, s.batch_size)?)?
+                    classifier(scaled.classification_report(&s.input, s.batch_size)?)?
                 } else {
                     serde_json::to_value(scaled.evaluate(&s.input, s.batch_size)?)?
                 }
@@ -487,15 +504,13 @@ fn main() -> Result<()> {
                 serde_json::to_value(regions.apply(&s, &predictor, path, |view| {
                     view.evaluate(&s.input, s.batch_size)
                 })?)?
-            } else if !top_k.is_empty()
-                || detailed && predictor.profile().schema.task == tabrivet::Task::Ranking
-            {
+            } else if !top_k.is_empty() || detailed && task == tabrivet::Task::Ranking {
                 if top_k.is_empty() {
                     top_k.extend_from_slice(tabrivet::RankingReport::DEFAULT_CUTOFFS);
                 }
                 serde_json::to_value(predictor.ranking_report(&s.input, s.batch_size, &top_k)?)?
             } else if detailed {
-                serde_json::to_value(predictor.classification_report(&s.input, s.batch_size)?)?
+                classifier(predictor.classification_report(&s.input, s.batch_size)?)?
             } else {
                 serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
             }
