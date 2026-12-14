@@ -31,8 +31,10 @@ Utilisez un nouveau dossier pour chaque expérience.
 ```
 
 `best.safetensors` contient le modèle dont la perte `log_loss` est la
-plus faible sur les données de validation. `accuracy` indique la proportion
-de bonnes réponses. Dans `runs/flowers/predictions.csv`, retrouvez la
+plus faible sur les données de validation. Elle pénalise davantage les
+erreurs commises avec une grande confiance. Pour `accuracy`, la proportion
+de bonnes réponses, une valeur plus élevée est préférable.
+Dans `runs/flowers/predictions.csv`, retrouvez la
 classe et les trois probabilités dans l’ordre des lignes d’origine.
 
 Dans `confusion_matrix`, les lignes indiquent l’espèce réelle et les colonnes,
@@ -60,6 +62,10 @@ et gardez chaque visite dans un seul jeu de données.
 `runs/books/books.csv` contient deux titres par lecteur. `vectors.csv`
 fournit un vecteur de 16 valeurs par candidat. Pour prédire une valeur
 numérique, essayez `examples/mpg/regression.yaml`.
+
+Dans `cargo notebooks regression`, la **RMSE ↓** mesure l’erreur en
+miles par gallon et donne plus de poids aux grands écarts. Plus elle est
+faible, mieux c’est. [Voir les résultats et les graphiques](evaluation.md).
 
 ## 5. Vérifiez un intervalle de prédiction
 

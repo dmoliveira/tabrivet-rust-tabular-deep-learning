@@ -27,7 +27,8 @@ with the bundled settings.
 <figcaption>Correct answers are on the diagonal. Both mistakes were versicolor flowers labeled virginica.</figcaption>
 </figure>
 
-Read `per_class` for virginica (ID 2):
+Read `per_class` for virginica (ID 2). Higher precision, recall and
+F1 are better. Support is a count, not a score.
 
 - **Support**: 10 flowers were actually virginica.
 - **Recall**: we found all 10, so recall was 10/10 = 100%.
@@ -108,7 +109,7 @@ positives ranked above all negatives, but two negatives also scored above
 the 0.5 probability boundary. To set a different boundary, [compare the
 cost of misses and false alarms](decisions.md) before scoring the test set.
 
-| Field | What it measures | When it is `null` |
+| Field ↑ · higher is better | What it measures | When it is `null` |
 | --- | --- | --- |
 | `roc_auc` | Fraction of positive–negative pairs in the right order. A tie gets half credit. | Either class is absent |
 | `average_precision` | Precision at each distinct score, weighted by the increase in recall | No positive rows |

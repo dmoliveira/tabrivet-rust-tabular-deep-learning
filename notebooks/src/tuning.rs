@@ -12,10 +12,10 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     println!("{grid:?}");
 
     // ## Compare mean validation log loss
-    // Smaller is better. Read the standard deviation as variability across these seeds, not as uncertainty across datasets.
+    // **Log loss ↓** penalizes low probability on the true label. Lower is better. Standard deviation measures variation across these seeds on one split.
 
     let result = tune(&base, &grid, run.join("grid"))?;
-    println!("width  dropout   mean     stddev");
+    println!("width  dropout   loss ↓   stddev");
     for trial in &result.leaderboard {
         println!(
             "{:5}  {:7.1}   {:.4}   {:.4}",
@@ -37,12 +37,12 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
 
     // ## Inspect confidence
-    // A useful probability model should also avoid confident mistakes. Review the Brier score and calibration error on validation before committing to the final protocol.
+    // **Brier score ↓** measures squared probability error. **Calibration error ↓** compares confidence with the fraction correct in each confidence band. Lower is better for both.
 
     let chosen = Predictor::load(&result.selected_model, Backend::Cpu)?;
     let report = chosen.classification_report(&base.data.validation, 128)?;
     println!(
-        "Brier {:.4} · calibration error {:.4}",
+        "Brier ↓ {:.4} · calibration error ↓ {:.4}",
         report.brier_score, report.expected_calibration_error
     );
     assert_eq!(report.metrics.rows(), 288);

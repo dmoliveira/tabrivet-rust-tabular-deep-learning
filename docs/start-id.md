@@ -31,7 +31,9 @@ mengubah berkas CSV selama jeda. Gunakan folder baru untuk setiap percobaan.
 ```
 
 `best.safetensors` menyimpan model dengan `log_loss` terendah pada data
-validasi. `accuracy` menunjukkan proporsi prediksi yang benar. Di
+validasi. Nilai ini memberi penalti lebih besar jika model sangat yakin
+tetapi salah. `accuracy` menunjukkan proporsi prediksi yang benar.
+Semakin tinggi nilainya, semakin baik. Di
 `runs/flowers/predictions.csv`, setiap baris berisi kelas hasil prediksi
 dan tiga probabilitas. Urutannya sama dengan data masukan.
 
@@ -59,6 +61,10 @@ kunjungan. Jangan pisahkan satu kunjungan ke dalam beberapa set data.
 `runs/books/books.csv` berisi dua judul untuk setiap pembaca. `vectors.csv`
 menyimpan 16 angka yang mewakili setiap kandidat. Untuk memprediksi
 nilai numerik, coba `examples/mpg/regression.yaml`.
+
+Dalam `cargo notebooks regression`, **RMSE ↓** mengukur galat dalam mil
+per galon. Galat besar mendapat bobot lebih tinggi. Semakin rendah
+RMSE, semakin baik. [Lihat hasil dan grafik](evaluation.md).
 
 ## 5. Periksa interval prediksi
 

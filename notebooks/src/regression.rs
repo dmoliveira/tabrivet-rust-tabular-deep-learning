@@ -13,7 +13,9 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     println!("{metrics:?}");
 
     // ## Compare against the training mean
-    // Use the same 58 validation cars for both RMSEs. The constant comes from training only. The first column in this CSV is `mpg`.
+    // **MAE ↓** is the average absolute miss. **RMSE ↓** gives large misses more weight. Both are in mpg; lower is better. **R² ↑** is best at 1. Zero matches predicting the validation mean.
+    //
+    // Compare both predictions on the same 58 cars. Our baseline uses the **training** mean. The first CSV column is `mpg`.
 
     let mean = model.profile().target.mean;
     let mut squared = 0.;
@@ -25,7 +27,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     let baseline = (squared / metrics.rows() as f64).sqrt();
     println!(
-        "Mean: {baseline:.2} mpg · network: {:.2} mpg",
+        "Validation RMSE ↓ · training mean: {baseline:.2} mpg · network: {:.2} mpg",
         metrics.score()
     );
     assert_eq!(metrics.rows(), 58);

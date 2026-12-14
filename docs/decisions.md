@@ -78,7 +78,11 @@ cargo tabrivet evaluate runs/weights/trial-001/seed-42/best.safetensors examples
 cargo tabrivet predict runs/weights/trial-001/seed-42/best.safetensors examples/maintenance/test.csv --threshold runs/weights/threshold.json -o runs/weights/alerts.csv
 ```
 
-| Rule | Misses | False alarms | Precision | Recall | Total cost ↓ |
+**Precision ↑** asks how many alerts were real. **Recall ↑** asks how
+many failures triggered an alert. **Total cost ↓** weighs both kinds of
+mistakes at the prices we chose.
+
+| Rule | Misses ↓ | False alarms ↓ | Precision ↑ | Recall ↑ | Total cost ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Never alert | 24 | 0 | — | 0% | 240 |
 | Default | 18 | 3 | 66.7% | 25.0% | 183 |

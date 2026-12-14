@@ -23,7 +23,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
 
     // ## Compare two consecutive quarters
-    // The training period ends in June 2012. Select by validation deviance in July–September, then freeze the recipe before evaluating October–December. MAE is in rentals per day.
+    // Select the lowest validation **Poisson deviance ↓** in July–September. Zero means the predicted counts match exactly. Freeze the recipe before evaluating October–December. **MAE ↓** is the average absolute miss in rentals per day. Lower is better for both.
 
     let test = std::path::PathBuf::from("../examples/bikes/test.csv");
     for (name, path) in [("Validation", &config.data.validation), ("Test", &test)] {
@@ -33,7 +33,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
             mean_deviance, mae, ..
         } = scores
         {
-            println!("{name:10} deviance {mean_deviance:7.2} · MAE {mae:.1}");
+            println!("{name:10} mean deviance ↓ {mean_deviance:7.2} · MAE ↓ {mae:.1} rentals/day");
         }
     }
 

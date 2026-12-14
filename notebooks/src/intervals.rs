@@ -32,7 +32,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     println!("Extra radius: {:.2} rings", adaptive.threshold());
 
     // ## Compare coverage and width together
-    // Measure both fixed protocols on the same test rows. Bind each cutoff only when needed so that the fitted models stay reusable.
+    // **Coverage** is the share of true counts inside the intervals. Check it against the 90% target. At similar coverage prefer smaller **mean width ↓** in rings. How many extra misses come with the narrower intervals?
 
     let a = point.calibrated(&fixed)?.evaluate(&test, 256)?;
     let b = lower
@@ -41,9 +41,10 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     for (name, result) in [("Fixed", &a), ("Adaptive", &b)] {
         assert_eq!(result.rows, 664);
         println!(
-            "{name:8} {}/{} · mean width {:.2} rings",
+            "{name:8} coverage {}/{} ({:.2}%, target 90%) · mean width ↓ {:.2} rings",
             result.covered,
             result.rows,
+            100. * result.covered as f64 / result.rows as f64,
             result.mean_width.unwrap()
         );
     }

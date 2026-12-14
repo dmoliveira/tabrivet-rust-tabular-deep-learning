@@ -36,6 +36,8 @@ training rating, falling back to the global training average.
 Run `cargo notebooks ranking` to compare two baselines on the same rows.
 For **input order**, give every candidate a score of zero. Stable ties
 keep the CSV order, which here is ascending venue ID within each diner.
+**NDCG@10 ↑** rewards placing highly rated venues near the top. Higher
+is better, with 1 for an ideal order.
 
 | NDCG@10 ↑ | Eligible diners | Input order | Venue mean | RankNet |
 | --- | ---: | ---: | ---: | ---: |
@@ -94,10 +96,10 @@ compares scores across the entire query.
 
 ## Check the first ten results
 
-- **NDCG@10** rewards high grades near the top. At one-based position `r`,
+- **NDCG@10 ↑** rewards high grades near the top. At one-based position `r`,
   add `(2^grade − 1) / log2(r + 1)` for the first ten results. Divide by
   the best possible sum for the query. A perfect order scores 1.
-- **MRR@10** uses `1 / r` for the first positive grade, or zero if none
+- **MRR@10 ↑** uses `1 / r` for the first positive grade, or zero if none
   appears in the first ten. For example, a first hit at rank 2 scores 0.5.
 - Each query has the same weight. Zero-gain queries are counted in
   `skipped_zero_gain` and left out of both averages. Evaluation needs at

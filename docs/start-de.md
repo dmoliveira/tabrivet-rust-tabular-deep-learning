@@ -31,7 +31,9 @@ der Pause nicht. Wähle für jeden neuen Versuch ein eigenes Verzeichnis.
 ```
 
 `best.safetensors` enthält das Modell mit dem niedrigsten `log_loss` auf
-den Validierungsdaten. `accuracy` ist der Anteil richtiger Vorhersagen.
+den Validierungsdaten. Besonders stark zählen Fehler, bei denen das
+Modell sehr sicher war. Für `accuracy`, den Anteil richtiger Vorhersagen,
+gilt: je höher, desto besser.
 `runs/flowers/predictions.csv` enthält für jede Zeile die Klasse und drei
 Wahrscheinlichkeiten in der ursprünglichen Zeilenfolge.
 
@@ -59,6 +61,10 @@ eines Besuchs beim Aufteilen der Daten zusammen.
 In `runs/books/books.csv` stehen zwei Titel pro Person. `vectors.csv` enthält
 16 Werte pro Kandidat. Für die Vorhersage einer Zahl probiere
 `examples/mpg/regression.yaml` aus.
+
+In `cargo notebooks regression` misst der **RMSE ↓** den Fehler in Meilen
+pro Gallone. Große Abweichungen wiegen schwerer. Je kleiner der Wert,
+desto besser. [Ergebnisse und Diagramme](evaluation.md).
 
 ## 5. Prüfe ein Vorhersageintervall
 

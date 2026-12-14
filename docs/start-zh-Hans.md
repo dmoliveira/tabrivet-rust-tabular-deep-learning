@@ -24,7 +24,9 @@
 {{#include ../design/start.txt:score}}
 ```
 
-`best.safetensors` 保存了验证集上 `log_loss` 最低的模型。`accuracy` 表示预测正确的比例。打开 `runs/flowers/predictions.csv`，每一行都有预测类别和三个类别的概率，顺序与输入一致。
+`best.safetensors` 保存了验证集上 `log_loss` 最低的模型。模型对错误答案越有把握，损失就越大。`accuracy` 表示预测正确的比例，越高越好。
+
+打开 `runs/flowers/predictions.csv`，每一行都有预测类别和三个类别的概率，顺序与输入一致。
 
 在 `confusion_matrix` 中，行表示实际品种，列表示预测品种。主对角线以外的数字表示分错的样本数。
 
@@ -43,6 +45,8 @@
 ```
 
 `runs/books/books.csv` 为每位读者推荐两本书。`vectors.csv` 为每个候选项保存一个 16 维向量。要预测数值，请试用 `examples/mpg/regression.yaml`。
+
+在 `cargo notebooks regression` 中，**RMSE ↓** 用每加仑行驶的英里数衡量预测误差。较大的误差权重更高，RMSE 越低越好。[查看结果和图表](evaluation.md)。
 
 ## 5. 检查预测区间
 

@@ -30,7 +30,8 @@ mantenha os arquivos CSV intactos durante a pausa.
 ```
 
 O arquivo `best.safetensors` guarda o modelo com a menor `log_loss` na
-validação. `accuracy` indica a proporção de acertos. Abra
+validação. Essa perda penaliza mais os erros cometidos com alta confiança.
+Já a `accuracy` indica a proporção de acertos: quanto maior, melhor. Abra
 `runs/flowers/predictions.csv`: cada linha mantém a ordem original e
 mostra a classe e as três probabilidades.
 
@@ -58,6 +59,10 @@ inteira em um único conjunto.
 Veja dois títulos por leitor em `runs/books/books.csv`. O arquivo
 `vectors.csv` traz 16 valores por candidato. Para prever um número,
 experimente `examples/mpg/regression.yaml`.
+
+Em `cargo notebooks regression`, o **RMSE ↓** mede o erro em milhas por
+galão e dá mais peso aos erros grandes. Quanto menor, melhor.
+[Veja os resultados e gráficos](evaluation.md).
 
 ## 5. Confira um intervalo de predição
 

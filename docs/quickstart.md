@@ -36,7 +36,9 @@ tabrivet evaluate runs/flowers/best.safetensors examples/iris/test.csv --detaile
 The trainer checks column definitions, settings and input hashes before
 continuing. Validation selects the best epoch. The test CSV is first used
 in the evaluation command. We observed 28 correct classifications out of 30
-on one CPU setup. Small splits and hardware differences limit comparisons.
+on one CPU setup. That is **93.3% accuracy ↑**. Higher accuracy means
+more correct labels. Lower **log loss ↓** means better probabilities.
+See [how to read the scores](metrics.md#class-labels-and-probabilities).
 In `confusion_matrix` each row is a true species, each column a prediction.
 [Find the two mistakes](classification.md) and read precision and recall.
 
@@ -97,3 +99,6 @@ it and prepares a time-based split. The [recipe](evaluation.md) explains why
 two columns give away the answer. Later calls to `cargo xtask bike` verify the
 prepared files locally. Copy a seed config to another name in the same
 directory before editing it for additional experiments.
+
+Look at **RMSE ↓** and **MAE ↓** in rentals per hour. Lower is better.
+MAE is the average absolute miss; RMSE gives large errors more weight.

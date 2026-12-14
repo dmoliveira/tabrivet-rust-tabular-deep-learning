@@ -40,8 +40,8 @@ which other columns could reveal the answer.
   pass over the training file.
 - A **loss** measures the error used to adjust the network. The **learning
   rate** sets the step size. Lower it when updates become unstable.
-- A **metric** scores predictions on separate rows. For example, RMSE is in
-  the same units as the target. Use that to judge whether the model is useful.
+- A **metric** scores predictions on separate rows. For example, RMSE
+  measures error in the target’s units. Lower is better. [Read other metrics](metrics.md).
 - **Early stopping** ends a run after several epochs without improvement.
   A checkpoint stores the optimizer and next input position. The smaller
   best model holds the weights selected on validation.

@@ -110,7 +110,9 @@ leaves the original probabilities alone. Read the three output columns:
 
 ## Check coverage and size together
 
-One native CPU run with the bundled settings, seed 42 and a 90% target:
+Check **coverage against the target** first. At similar coverage,
+prefer a narrower interval or a smaller set. One native CPU run with
+the bundled settings, seed 42 and a 90% target:
 
 | Test split | Covered | Coverage | Size |
 | --- | ---: | ---: | --- |

@@ -31,7 +31,9 @@ Scegli una nuova cartella per ogni esperimento.
 ```
 
 `best.safetensors` contiene il modello con la `log_loss` più bassa sui dati
-di validazione. `accuracy` indica la frazione di risposte corrette.
+di validazione. Questa perdita penalizza di più gli errori commessi con
+elevata sicurezza. `accuracy` indica la quota di risposte corrette:
+più è alta, meglio è.
 Apri `runs/flowers/predictions.csv`: troverai la classe e tre probabilità
 per ogni riga, nello stesso ordine dei dati originali.
 
@@ -59,6 +61,10 @@ tutte le righe della stessa visita quando dividi i dati.
 `runs/books/books.csv` contiene due titoli per lettore. `vectors.csv`
 fornisce 16 valori per candidato. Per prevedere un numero, prova
 `examples/mpg/regression.yaml`.
+
+In `cargo notebooks regression`, **RMSE ↓** misura l’errore in miglia
+per gallone e dà più peso agli errori grandi. Più è basso, meglio è.
+[Vedi risultati e grafici](evaluation.md).
 
 ## 5. Verifica un intervallo di previsione
 

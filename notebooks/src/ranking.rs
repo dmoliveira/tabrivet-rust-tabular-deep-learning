@@ -40,11 +40,13 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
 
     // ## Freeze the recipe, then compare against two baselines
-    // Run this cell after model selection. First give every venue the same score. Stable ties reproduce the input order (ascending venue ID). Then try the venue mean. All methods see the same candidates. Higher NDCG@10 is better; `score()` returns `1 − NDCG@10`.
+    // First give every venue the same score. Stable ties reproduce the input order (ascending venue ID). Then try the venue mean. All methods see the same candidates.
+    //
+    // **NDCG@10 ↑** rewards highly rated venues near the top. Higher is better; 1 is ideal. TabRivet minimizes `score()`, which returns `1 − NDCG@10`.
 
     let test = config.data.validation.with_file_name("test.csv");
     let held_out = model.evaluate(&test, 64)?;
-    println!("NDCG@10      input order    venue mean    RankNet");
+    println!("NDCG@10 ↑    input order    venue mean    RankNet");
     for (name, path, metrics) in [
         ("Validation", &config.data.validation, &neural),
         ("Test", &test, &held_out),

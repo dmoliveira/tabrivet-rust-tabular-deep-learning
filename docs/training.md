@@ -84,7 +84,8 @@ Standard output contains the final JSON report. Progress goes to standard
 error. Pass `--quiet` to silence routine progress. A checkpoint records the
 most recent batch loss and the rate of rows processed since training began
 in this process. Regression training loss uses normalized labels. Validation
-RMSE and MAE use the original units. The reported training interval excludes
+RMSE and MAE use the original units. [Lower is better for both](metrics.md#numbers-and-counts).
+The reported training interval excludes
 input preflight. Use a process timer for end-to-end runtime.
 
 If a hard stop interrupts a log write, resume preserves complete events and

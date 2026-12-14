@@ -64,9 +64,11 @@ tabrivet evaluate runs/economy/best.safetensors examples/mpg/validation.csv
 tabrivet importance runs/economy/best.safetensors examples/mpg/validation.csv
 ```
 
-Use MAE for the average size of a miss in miles per gallon. RMSE gives
-large misses more weight. Compare against always predicting the training
-mean before adding more layers. To see which measurements matter most,
+**MAE ↓** is the average size of a miss in miles per gallon. **RMSE ↓**
+gives large misses more weight. Lower is better for both. On the 58
+validation cars, the training-mean baseline had 11.86 mpg RMSE and
+the model had 4.17. Run `cargo notebooks regression` to compare them.
+To see which measurements matter most,
 [shuffle one feature at a time](embeddings.md#shuffle-one-feature-at-a-time).
 
 ## Predict a count
@@ -93,7 +95,7 @@ kept dates out of the features. This example uses observed weather.
 A future forecast would need weather available at forecast time.
 
 Choose the lowest validation `mean_deviance`. A perfect prediction
-has zero deviance. RMSE and MAE are in rentals per day. With seed 42
+has zero deviance. RMSE ↓ and MAE ↓ are in rentals per day. With seed 42
 on the Rust CPU build, epoch 4 had the lowest validation deviance
 (105.49). The next 92 days, October–December 2012, had test deviance
 306.69 and MAE 707.29. These are daily totals; the

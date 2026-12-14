@@ -2,7 +2,8 @@
 
 Does dropout help a small classifier? Change the width and dropout rate,
 train each combination three times and compare **mean validation log loss**.
-Lower is better. The test split stays closed.
+Log loss penalizes confident mistakes. [Lower is better](metrics.md#class-labels-and-probabilities).
+The test split stays closed.
 
 ## Run a small search
 

@@ -31,7 +31,9 @@ Bu sırada CSV dosyalarını değiştirmeyin. Her deney için yeni bir klasör s
 ```
 
 `best.safetensors`, doğrulama verilerinde en düşük `log_loss` değerini
-veren modeli içerir. `accuracy` doğru tahminlerin oranıdır.
+veren modeli içerir. Modelin çok emin olduğu yanlış tahminler bu kaybı
+daha fazla artırır. `accuracy` doğru tahminlerin oranıdır. Bu oran ne
+kadar yüksekse o kadar iyidir.
 `runs/flowers/predictions.csv` dosyasında her çiçek için tahmin edilen
 sınıf ve üç olasılık bulunur. Satır sırası girdiyle aynıdır.
 
@@ -58,6 +60,10 @@ Aynı ziyarete ait tüm satırları tek bir veri kümesinde tutun.
 `runs/books/books.csv` her okur için iki kitap önerisi içerir. `vectors.csv`
 her aday için 16 boyutlu bir vektör içerir. Sayısal bir değer tahmin etmek
 için `examples/mpg/regression.yaml` örneğini deneyin.
+
+`cargo notebooks regression` örneğinde **RMSE ↓** hatayı galon başına mil
+cinsinden ölçer. Büyük hatalara daha fazla ağırlık verir. RMSE ne kadar
+düşükse o kadar iyidir. [Sonuçlar ve grafikler](evaluation.md).
 
 ## 5. Tahmin aralığını kontrol edin
 

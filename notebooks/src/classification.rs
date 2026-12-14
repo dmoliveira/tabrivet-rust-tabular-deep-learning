@@ -12,14 +12,14 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     let model = fit(&config, run.join("species"))?;
 
     // ## Inspect mistakes
-    // Read each row as the true species and each column as a prediction. A second guess is useful only if it recovers enough misses to justify the extra review.
+    // Rows are true species, columns are predictions. **Top-k accuracy ↑** is the share of flowers whose true species appears among the first k guesses. How many misses does a second guess recover?
 
     let report = model.classification_report(&config.data.validation, 32)?;
     for (class, counts) in report.confusion_matrix.iter().enumerate() {
         println!("Actual {class} → {counts:?}");
     }
     for k in &report.top_k_accuracy[..2] {
-        println!("Top {}: {}/{}", k.k, k.hits, report.metrics.rows());
+        println!("Top-{} hits ↑: {}/{}", k.k, k.hits, report.metrics.rows());
     }
     assert_eq!(report.metrics.rows(), 30);
 
@@ -35,16 +35,16 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     assert!(shortlist[0].probability >= shortlist[1].probability);
 
     // ## Ask a binary question instead
-    // Fit a separate model for “is this virginica?”. ROC AUC describes how it orders examples. Brier score measures squared probability error; lower is better.
+    // Fit a separate model for “is this virginica?”. **ROC AUC ↑** rewards ranking positives above negatives. **Average precision ↑** rewards finding positives early. Higher is better for both. **Brier score ↓** measures squared probability error, so lower is better.
 
     let binary = Config::load("../examples/iris/binary.toml".as_ref())?;
     let detector = fit(&binary, run.join("binary"))?;
     let scores = detector.classification_report(&binary.data.validation, 32)?;
     println!(
-        "ROC AUC: {:?} · AP: {:?}",
+        "ROC AUC ↑: {:?} · average precision ↑: {:?}",
         scores.roc_auc, scores.average_precision
     );
-    println!("Brier: {:.4}", scores.brier_score);
+    println!("Brier ↓: {:.4}", scores.brier_score);
     assert!(scores.roc_auc.is_some() && scores.average_precision.is_some());
 
     // **Try next:** compare the per-class recall in `report.per_class`. These are validation results from a tiny dataset. Keep `test.csv` for one final evaluation.

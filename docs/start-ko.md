@@ -24,7 +24,9 @@
 {{#include ../design/start.txt:score}}
 ```
 
-`best.safetensors`에는 검증 데이터에서 `log_loss`가 가장 낮은 모델이 저장됩니다. `accuracy`는 정답을 맞힌 비율입니다. `runs/flowers/predictions.csv`에서 입력 순서대로 예측한 클래스와 세 클래스의 확률을 확인하세요.
+`best.safetensors`에는 검증 데이터에서 `log_loss`가 가장 낮은 모델이 저장됩니다. 틀린 답에 높은 확률을 줄수록 손실이 커집니다. `accuracy`는 정답을 맞힌 비율로, 높을수록 좋습니다.
+
+`runs/flowers/predictions.csv`에서 입력 순서대로 예측한 클래스와 세 클래스의 확률을 확인하세요.
 
 `confusion_matrix`에서 행은 실제 품종을, 열은 예측한 품종을 나타냅니다. 대각선 밖의 숫자는 잘못 분류한 꽃의 수입니다.
 
@@ -43,6 +45,8 @@
 ```
 
 `runs/books/books.csv`에는 독자마다 추천 도서 두 권이 들어 있습니다. `vectors.csv`에는 후보마다 16차원 벡터가 저장됩니다. 숫자를 예측하려면 `examples/mpg/regression.yaml`을 사용해 보세요.
+
+`cargo notebooks regression`에서 **RMSE ↓**는 연비 예측 오차를 갤런당 마일로 나타냅니다. 큰 오차에 더 큰 가중치를 주며, 낮을수록 좋습니다. [결과와 그래프 보기](evaluation.md).
 
 ## 5. 예측 구간 확인하기
 

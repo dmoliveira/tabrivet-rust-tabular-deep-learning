@@ -24,7 +24,9 @@
 {{#include ../design/start.txt:score}}
 ```
 
-`best.safetensors` には検証用データで `log_loss` が最も小さかったモデルが入っています。`accuracy` は正解率です。`runs/flowers/predictions.csv` には入力と同じ順序で、予測したクラスと 3 種類の確率が並びます。
+`best.safetensors` には検証用データで `log_loss` が最も小さかったモデルが入っています。自信を持って間違えるほど損失は大きくなります。一方、正解率 `accuracy` は高いほど良い指標です。
+
+`runs/flowers/predictions.csv` には入力と同じ順序で、予測したクラスと 3 種類の確率が並びます。
 
 `confusion_matrix` の行は実際の品種、列は予測した品種を表します。対角線以外の数値は誤分類の件数です。
 
@@ -43,6 +45,8 @@
 ```
 
 `runs/books/books.csv` には読者ごとに 2 冊の推薦が、`vectors.csv` には候補ごとに 16 次元のベクトルが出力されます。数値を予測する場合は `examples/mpg/regression.yaml` を試してください。
+
+`cargo notebooks regression` の **RMSE ↓** は燃費の予測誤差をマイル毎ガロンで表します。大きな誤差ほど重く評価され、値は小さいほど良好です。[結果とグラフを見る](evaluation.md)。
 
 ## 5. 予測区間を確認する
 

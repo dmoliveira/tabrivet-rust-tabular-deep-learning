@@ -5,6 +5,9 @@ eight with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints its results and saves models under a fresh `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
+**↓ Lower is better** · **↑ Higher is better** · Compare coverage with its
+target. [See the metric guide](../docs/metrics.md) or [benchmark results](../docs/evaluation.md).
+
 | Notebook | Question | Cargo argument |
 | --- | --- | --- |
 | [01 · Classification](classification.ipynb) | How often does a second guess fix an Iris mistake? | `classification` |

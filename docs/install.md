@@ -61,8 +61,9 @@ target/inference/tabrivet evaluate runs/flowers/best.safetensors examples/iris/v
 
 The separate output directory keeps your training CLI intact. Use the same
 model, feature names and CSV format in all builds. The standalone CLI
-offers `init`, `check`, `inspect`, `predict`, `evaluate`, `calibrate`, `importance`,
-`embed`, `neighbors`, `benchmark` and `recommend`. It accepts CPU and resolves `auto` to CPU.
+offers `init`, `check`, `inspect`, `predict`, `evaluate`, `calibrate`, `threshold`,
+`importance`, `embed`, `neighbors`, `benchmark`, `rank` and `recommend`.
+It accepts CPU and resolves `auto` to CPU.
 
 For a Rust application, set
 `tabrivet = { path = "../tabrivet", default-features = false }` in your

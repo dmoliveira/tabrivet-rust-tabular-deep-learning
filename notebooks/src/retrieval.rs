@@ -31,7 +31,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     assert_eq!((rows, vector.len()), (9, 16));
 
     // ## Find similar rows
-    // Change the question from “what might Ada prefer?” to “which rows look like this query?”. Scan the catalog in small batches and retain the highest cosine similarities.
+    // Which rows look like this query? **Cosine similarity ↑** measures how closely two vectors point in the same direction. Higher means more similar, with a maximum of 1. This is a different question from which books Ada prefers.
 
     let matches = model.neighbors_csv(
         &data.join("query.csv"),
@@ -41,7 +41,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         2,
     )?;
     for item in &matches {
-        println!("{:14} {:.4}", item.item, item.cosine);
+        println!("{:14} cosine ↑ {:.4}", item.item, item.cosine);
     }
     assert_eq!(matches.len(), 3);
 

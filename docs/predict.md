@@ -23,22 +23,26 @@ batch size. Parallel float32 reductions can change the last digits.
 
 ## Interpret the scores
 
-- **Regression** reports root mean squared error, mean absolute error and
-  R². Constant targets produce a null R². The model returns continuous
-  predictions without clipping or rounding.
+**↓ Lower is better** · **↑ Higher is better** · [Metric definitions and examples](metrics.md)
+
+- **Regression** reports RMSE ↓, MAE ↓ and R² ↑. MAE is the average
+  absolute miss. RMSE gives large errors more weight. Both use the
+  original units. Constant targets produce a null R².
 - **Poisson regression** returns a positive expected count in `prediction`.
-  The [count example](recipes.md#predict-a-count) reports mean deviance,
-  RMSE and MAE. In Rust the result uses `Prediction::Regression`.
-- **Binary classification** reports log loss, accuracy and macro F1. The
+  The [count example](recipes.md#predict-a-count) reports mean deviance ↓,
+  RMSE ↓ and MAE ↓. In Rust the result uses `Prediction::Regression`.
+- **Binary classification** reports log loss ↓, accuracy ↑ and macro F1 ↑. The
   columns `probability_0` and `probability_1` follow the class IDs. The
-  larger probability determines the predicted class. Ties select class zero.
+  larger probability wins by default. Ties select class zero. To change
+  the decision, [choose a threshold](decisions.md) and pass `--threshold`.
 - **Multiclass classification** uses softmax and the same classification
   metrics. Equal maxima select the lowest ID. Macro F1 averages the F1 for
   all configured classes, assigning zero to classes with no observations
   and no predicted positives.
-- **Quantile regression** reports [pinball loss and coverage](recipes.md#estimate-a-percentile).
+- **Quantile regression** reports [pinball loss ↓ and coverage](recipes.md#estimate-a-percentile).
+  Compare coverage with the requested percentile.
 - **Ranking** returns raw scores. [Order results per group](ranking.md) or
-  evaluate NDCG@10 and MRR@10.
+  evaluate NDCG@10 ↑ and MRR@10 ↑.
 
 Validation chooses the lowest RMSE, mean Poisson deviance, log loss or pinball loss, or the
 highest NDCG@10 for ranking. Each metric accumulates
@@ -149,9 +153,9 @@ tabrivet benchmark runs/flowers/best.safetensors examples/iris/validation.csv \
   --batch-size 8 --passes 100
 ```
 
-Read `timings.p95_us` as the 95th percentile of batch times in microseconds.
+**Latency ↓**: 95% of batches took at most `timings.p95_us` microseconds.
 Each timed call scores encoded rows and decodes the predictions. The last
-short batch counts as one call. `rows_per_second` includes reading and
+short batch counts as one call. **Throughput ↑**: `rows_per_second` includes reading and
 encoding the CSV on each pass. Model load and one warm-up call are timed
 separately. Use 1–1,000 passes and at most one million calls altogether.
 For large tables, try `--batch-size 1024 --threads 4` and compare with one
@@ -161,9 +165,9 @@ The [interactive CPU comparison](latency.md) measures Rust and XGBoost
 with prepared rows. Its per-request timing also includes each model’s
 input transformations, so the two experiments answer different questions.
 
-`predict` and single-element `predict_batch` calls use the same Rust
-kernel on compact CPU models. Larger calls benefit from LibTorch batching
-in the full build. The standalone build uses Rust for all batch sizes.
+The default CPU and inference-only builds use Rust for all batch sizes.
+The optional `torch` build uses the same Rust kernel on compact CPU
+models for single rows and LibTorch for larger batches.
 See [how inference selects a kernel](architecture.md#two-inference-builds).
 Expect small differences in float32 reductions between devices, kernels
 and batch sizes. Test the exact model and input distribution you deploy.

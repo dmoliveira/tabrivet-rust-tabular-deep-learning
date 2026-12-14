@@ -19,10 +19,10 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     );
 
     // ## Compare class weights on validation
-    // Preserve the order of the simulated process. Train on the first 6,000 rows. On the next 1,500 rows compare mean log loss over three seeds. Also inspect seed 42 at the default decision boundary. Here a classifier that always says “no failure” would already be 98% accurate.
+    // Train on the first 6,000 rows. On the next 1,500 compare mean **log loss ↓** over three seeds. Lower is better: confident mistakes cost more. Also inspect seed 42 at the default boundary. Always saying “no failure” would already be 98% accurate.
 
     let search = tune(&base, &grid, run.join("weights"))?;
-    println!("Weights       Mean log loss    Caught    False alarms");
+    println!("Weights       Mean log loss ↓  Caught ↑  False alarms ↓");
     for trial in &search.leaderboard {
         let weights = trial.training.class_weights.as_ref().unwrap();
         let model = Predictor::load(&trial.runs[0].model, Backend::Cpu)?;
@@ -61,7 +61,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         detector.predict_csv(&test, &run.join("alerts.csv"), 256)?;
         report
     };
-    println!("Test         Caught    Misses    False alarms    Cost");
+    println!("Test       Caught ↑  Misses ↓  False alarms ↓  Cost ↓");
     for (name, scores) in [("Default", &result.default), ("Selected", &result.selected)] {
         println!(
             "{name:10}   {:6}    {:6}    {:12}    {:4}",
