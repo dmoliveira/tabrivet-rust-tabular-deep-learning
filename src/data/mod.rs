@@ -16,8 +16,8 @@ pub use categories::Vocabulary;
 pub use csv::infer_features;
 use csv::{Record, Rows};
 pub use describe::{
-    CategoryCounts, CategorySummary, ColumnSummary, Correlation, Description, NumericSummary,
-    TargetSummary, describe, describe_csv,
+    CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
+    Correlation, Description, NumericSummary, TargetSummary, describe, describe_csv,
 };
 use serde::{Deserialize, Serialize};
 use std::path::Path;

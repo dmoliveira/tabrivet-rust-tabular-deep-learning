@@ -1,5 +1,5 @@
 mod wizard;
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 use clap::{Args, Parser, Subcommand};
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -157,6 +157,9 @@ enum Command {
         /// Write a new standalone SVG of the training correlations.
         #[arg(long, requires = "correlate", value_name = "FILE.svg")]
         heatmap: Option<PathBuf>,
+        /// Plot raw and encoded categorical shifts and unseen shares in a new SVG.
+        #[arg(long, value_name = "FILE.svg")]
+        category_shift: Option<PathBuf>,
     },
     /// Start a new run with a YAML or TOML config.
     #[cfg(feature = "train")]
@@ -328,6 +331,26 @@ fn print_json(value: &impl serde::Serialize) -> Result<()> {
     Ok(())
 }
 
+// Validate chart destinations before a potentially large scan. Each SVG
+// also uses a no-clobber atomic write in case the destination changes.
+fn chart_output(path: &Path) -> Result<PathBuf> {
+    ensure!(
+        !path.try_exists()?,
+        "{} exists, choose a new output",
+        path.display()
+    );
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let name = path.file_name().context("expected a chart filename")?;
+    let parent = dir
+        .canonicalize()
+        .with_context(|| format!("opening chart directory {}", dir.display()))?;
+    ensure!(parent.is_dir(), "expected a directory: {}", dir.display());
+    Ok(parent.join(name))
+}
+
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Init(options) => options.write()?,
@@ -347,8 +370,19 @@ fn main() -> Result<()> {
             compare,
             correlate,
             heatmap,
+            category_shift,
         } => {
             let config = Config::load(&config)?;
+            ensure!(
+                category_shift.is_none() || !config.schema.categorical.is_empty(),
+                "category shift chart needs a categorical input"
+            );
+            let heatmap = heatmap.as_deref().map(chart_output).transpose()?;
+            let category_shift = category_shift.as_deref().map(chart_output).transpose()?;
+            ensure!(
+                heatmap.is_none() || heatmap != category_shift,
+                "choose distinct chart paths"
+            );
             let names = correlate.iter().map(String::as_str).collect::<Vec<_>>();
             let start = std::time::Instant::now();
             let report = data::describe_csv(
@@ -359,6 +393,9 @@ fn main() -> Result<()> {
             )?;
             if let Some(path) = heatmap {
                 report.save_heatmap(&path)?;
+            }
+            if let Some(path) = category_shift {
+                report.save_category_shift(&path)?;
             }
             #[derive(serde::Serialize)]
             struct Summary {

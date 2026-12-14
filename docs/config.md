@@ -107,7 +107,8 @@ width,length,height,price
   Only training rows create levels. With `min_frequency: 2`, singletons
   share the rare channel. The default is 1. Missing has its own channel;
   an unseen value activates none. Each active channel selects one learned
-  vector in the input layer.
+  vector in the input layer. [Compare category shares before and after
+  pooling](analysis.md#check-classes-and-categories) with `describe`.
 - `task: ranking` requires `group` and sorted rows. Use `--group visit`
   with `init`. See [query rules](ranking.md#prepare-your-own-groups).
 - `task: quantile` requires `quantile` strictly between 0 and 1, such as

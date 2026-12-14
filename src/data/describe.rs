@@ -5,9 +5,14 @@ use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use std::path::Path;
 
+mod chart;
 mod heatmap;
+mod shift;
+use shift::CategoryColumn;
+pub use shift::{CategoryBucket, CategoryChange, CategoryShift};
 
-/// Per-column diagnostics on raw values, before imputation or encoding.
+/// Per-column diagnostics on raw inputs, including the effect of pooling
+/// rare categories. Training rows define every reference statistic.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Description {
     pub train: Dataset,
@@ -77,6 +82,8 @@ pub struct CategorySummary {
     pub train_rare: u64,
     pub comparison_rare: u64,
     pub comparison_unseen: u64,
+    /// Distribution changes over the whole column, including levels absent from `top`.
+    pub shift: CategoryShift,
     /// Up to five levels by training frequency, breaking ties by UTF-8 order.
     pub top: Vec<CategoryCounts>,
 }
@@ -159,20 +166,6 @@ impl Column {
             below_train_min: train.min.map(|_| self.below),
             above_train_max: train.max.map(|_| self.above),
             mean_shift_std,
-        }
-    }
-}
-
-impl CategorySummary {
-    // Keep the bounded training levels in lexical order until the very last row.
-    fn compare(&mut self, value: &str) {
-        if categories::missing(value) {
-            self.comparison_missing += 1;
-        } else if let Ok(i) = self.top.binary_search_by(|l| l.value.as_str().cmp(value)) {
-            self.top[i].comparison += 1;
-            self.comparison_rare += u64::from(self.top[i].train < u64::from(self.min_frequency));
-        } else {
-            self.comparison_unseen += 1;
         }
     }
 }
@@ -309,32 +302,11 @@ pub fn describe_csv(
     ensure!(rows.count > 0, "empty training data");
     let train = rows.fingerprint()?;
     let min_frequency = schema.min_frequency.unwrap_or(1);
-    let mut categorical = Vec::new();
-    for (name, frequencies) in schema.categorical.iter().zip(counts.into_columns()) {
-        let top = frequencies
-            .into_iter()
-            .map(|(value, train)| CategoryCounts {
-                value,
-                train,
-                comparison: 0,
-            })
-            .collect::<Vec<_>>();
-        categorical.push(CategorySummary {
-            name: name.clone(),
-            train_levels: top.len(),
-            min_frequency,
-            train_missing: train.rows - top.iter().map(|l| l.train).sum::<u64>(),
-            train_rare: top
-                .iter()
-                .map(|l| l.train)
-                .filter(|&n| n < u64::from(min_frequency))
-                .sum(),
-            comparison_missing: 0,
-            comparison_rare: 0,
-            comparison_unseen: 0,
-            top,
-        });
-    }
+    let mut categorical = counts
+        .into_columns()
+        .into_iter()
+        .map(CategoryColumn::new)
+        .collect::<Vec<_>>();
     let mut rows =
         Rows::create(comparison, schema, false, true, None).context("comparison header")?;
     while let Some(row) = rows.next().context("comparison CSV")? {
@@ -347,17 +319,17 @@ pub fn describe_csv(
     }
     ensure!(rows.count > 0, "empty comparison data");
     let comparison = rows.fingerprint()?;
-    for column in &mut categorical {
-        column.top.sort_by_key(|l| std::cmp::Reverse(l.train));
-        column.top.truncate(5);
-    }
     Ok(Description {
         numeric: columns
             .into_iter()
             .zip(&schema.features)
             .map(|(c, name)| c.summary(name, train.rows, comparison.rows))
             .collect(),
-        categorical,
+        categorical: categorical
+            .into_iter()
+            .zip(&schema.categorical)
+            .map(|(c, name)| c.finish(name, min_frequency, train.rows, comparison.rows))
+            .collect(),
         target: TargetSummary {
             name: schema.target.clone(),
             task: schema.task,

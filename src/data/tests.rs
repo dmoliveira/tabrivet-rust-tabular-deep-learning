@@ -120,6 +120,11 @@ fn describe_counts_unseen_levels_without_extending_the_training_vocabulary() -> 
         ["b", "a", "c", "d", "e"]
     );
     assert_eq!((city.top[0].train, city.top[0].comparison), (2, 1));
+    let change = city.shift.largest.as_ref().unwrap();
+    assert_eq!(change.bucket, CategoryBucket::Unseen);
+    assert_eq!(change.share_change, 5000. / 5003.);
+    assert_eq!(city.shift.total_variation, change.share_change);
+    assert_eq!(city.shift.encoded_total_variation, change.share_change);
     assert!(describe(&c, &["y", "city"]).is_err());
     assert!(inspect(&c).is_err());
     Ok(())

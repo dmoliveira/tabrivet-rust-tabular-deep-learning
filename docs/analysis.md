@@ -12,6 +12,9 @@ The training file covers 280 cars from 1970–78. **All 58 validation cars
 are newer** than the newest training car. That is deliberate. It tests
 whether the model can predict a later year.
 
+Working with categories instead? [Check a new batch of books](#check-classes-and-categories)
+or [plot a change of season](#plot-category-shift).
+
 ## Read the heatmap
 
 <figure class="tr-heatmap">
@@ -104,6 +107,56 @@ is **rare** because `min_frequency` is 2. A new format such as `ebook`
 would count as **unseen**. A blank counts as **missing**. These counts
 are disjoint. [See how the model encodes each case](config.md#categories-and-task-settings).
 
+**Every candidate format is familiar. Did the mix change?** Look at
+`format` in the report. Audio gained **19.17 percentage points**.
+
+| Format | Training | Candidates | Change in share |
+| --- | ---: | ---: | ---: |
+| Audio | 19/40 | 6/9 | +19.17 pp |
+| Print | 20/40 | 3/9 | −16.67 pp |
+| Braille | 1/40 | 0/9 | −2.50 pp |
+
+**Total variation (TV)** adds up the increases in share. Equivalently,
+add the absolute changes and divide by two, so a move from print to
+audio counts once. Here TV is **0.1917**. Zero means identical shares;
+one means no overlap. Each row counts once, including blanks.
+
+- `shift.total_variation` uses **all levels**, even those outside `top`.
+- `shift.encoded_total_variation` groups rare levels using their training
+  counts, just as the encoder does. Changes within that group can cancel.
+  Missing and unseen stay separate.
+- `shift.largest` gives the biggest absolute change before pooling.
+  `share_change` is signed: comparison share minus training share.
+  All unseen values form one bucket. Ties prefer known values in UTF-8
+  order, then missing, then unseen. Identical shares give `null`.
+
+## Plot category shift
+
+```sh
+cargo tabrivet describe examples/bikes/poisson.yaml --category-shift calendar.svg
+```
+
+<figure class="tr-heatmap">
+<a href="assets/bikes-category-shift.svg"><img src="assets/bikes-category-shift.svg" width="664" height="434" alt="Bike validation versus training. Raw and encoded TV agree: month 83.18%, season 72.29%, year 66.73%, weather 7.94%, weekday 0.96%, holiday 0.57%, working day 0.08%. No unseen values."></a>
+<figcaption>547 training days and 92 validation days. Each bar runs from 0% to 100%. Open the SVG for the full-size chart.</figcaption>
+</figure>
+
+July–September accounted for **92 of 547** training days and **all 92**
+validation days. That explains the **83.18%** shift in `mnth`, even with
+zero unseen months. The working-day mix barely changed. This is an
+expected effect of the chronological split. Check prediction error
+separately with [mean Poisson deviance ↓ and MAE ↓](recipes.md#predict-a-count).
+
+The chart shows up to 12 inputs ordered by raw TV. The JSON covers every
+input in schema order. To save both plots in one scan, add
+`--correlate temp,hum,cnt --heatmap weather.svg` to the command above.
+Use distinct new filenames.
+
+Data: H. Fanaee-T (2013), [Bike Sharing](https://doi.org/10.24432/C5W894),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We removed the ID and the two counts that sum to the target, then
+split the daily table by date.
+
 ## Use the Rust API
 
 ```rust,ignore
@@ -117,12 +170,16 @@ for col in &report.numeric {
     }
 }
 report.save_heatmap("inputs.svg".as_ref())?;
+for col in &report.categorical {
+    println!("{}: {:.2}% TV", col.name, 100. * col.shift.total_variation);
+}
+report.save_category_shift("origins.svg".as_ref())?;
 ```
 
 Use `data::describe_csv(&schema, &train, &incoming, &[])` to pass
-paths directly and skip correlations. `report.correlation_svg()?`
-returns a string for embedding a requested heatmap. Try the full workflow
-in `cargo notebooks regression`.
+paths directly and skip correlations. `report.correlation_svg()?` and
+`report.category_shift_svg()?` return strings for embedding the plots.
+Try the heatmap in `cargo notebooks regression`.
 
 ## What the scan checks
 
@@ -135,8 +192,10 @@ label, group and training checks.
 
 The scan keeps one accumulator per numeric column, the bounded training
 vocabulary and one accumulator per requested pair. Asking for 4 columns
-adds 6 pairs; 32 adds 496. Unseen category names are counted without
-building a second vocabulary.
+adds 6 pairs; 32 adds 496. Unseen values all start at zero training
+share, so counting them together preserves TV without storing their names.
+These are comparisons of individual columns. They can miss changes
+in combinations of values, such as which readers prefer audio.
 
 ## Speed and peak RAM
 

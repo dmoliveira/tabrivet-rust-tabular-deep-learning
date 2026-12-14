@@ -1,5 +1,8 @@
 //! Standalone SVG with signed values and the number of complete pairs.
-use super::{Correlation, Description};
+use super::{
+    Correlation, Description,
+    chart::{escape, label, valid_label},
+};
 use anyhow::{Result, ensure};
 use std::{fmt::Write, io::Write as _, path::Path};
 
@@ -17,33 +20,6 @@ impl Description {
     }
 }
 
-// Column names are user data. They only appear in XML text nodes.
-fn escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
-fn label(name: &str, i: usize) -> String {
-    let mut width = 0;
-    let short: String = name
-        .chars()
-        .take_while(|c| {
-            width += if c.is_ascii() { 1 } else { 2 };
-            width <= 12
-        })
-        .collect();
-    if short.len() == name.len() {
-        escape(name)
-    } else {
-        let prefix: String = short
-            .chars()
-            .take(if short.is_ascii() { 7 } else { 3 })
-            .collect();
-        format!("{}… #{}", escape(&prefix), i + 1)
-    }
-}
-
 fn heatmap(pairs: &[Correlation]) -> Result<String> {
     ensure!(
         (1..=496).contains(&pairs.len()),
@@ -55,12 +31,7 @@ fn heatmap(pairs: &[Correlation]) -> Result<String> {
     let mut seen = [0u32; 32];
     for pair in pairs {
         let mut index = |name: &str| -> Result<usize> {
-            ensure!(
-                (1..=256).contains(&name.len())
-                    && !name.contains(['\u{fffe}', '\u{ffff}'])
-                    && !name.contains(char::is_control),
-                "invalid heatmap label"
-            );
+            ensure!(valid_label(name), "invalid heatmap label");
             if let Some(i) = names.iter().position(|n| n == name) {
                 return Ok(i);
             }

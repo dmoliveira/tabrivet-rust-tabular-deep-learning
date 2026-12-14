@@ -64,11 +64,13 @@ To [compare inputs before training](docs/analysis.md), run:
 
 ```sh
 cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg --heatmap cars.svg
+cargo tabrivet describe examples/bikes/poisson.yaml --category-shift calendar.svg
 ```
 
-Open `cars.svg` for training correlations. The JSON report shows missing
-values, shifts in numeric inputs, unseen categories, runtime and peak RAM.
-Use `--compare incoming.csv` to check a batch without labels.
+Open `cars.svg` for training correlations. In `calendar.svg`, the month
+distribution changed by [83.18% total variation](docs/analysis.md#plot-category-shift)
+even though every validation month appeared in training. The JSON includes
+runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labels.
 
 | Open a Rust notebook | What you’ll learn | Run from the checkout |
 | --- | --- | --- |

@@ -76,6 +76,14 @@ retrieval cannot be rescued by reranking. For a concrete example of
 **more purchases found but fewer buyers reached**, [compare the two
 retail searches](hybrid.md#what-counts-as-a-win).
 
+## Input distributions
+
+[Total variation](analysis.md#plot-category-shift) measures a change in
+category shares. **0%** means the same proportions; **100%** means no
+overlap. Compare raw and encoded values to see how much change rare-level
+pooling hides. A seasonal holdout can have high TV by design. Use the
+task metric to judge prediction quality.
+
 ## Speed and memory
 
 | Metric | What it tells you |

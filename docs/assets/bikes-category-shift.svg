@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="664" height="434" viewBox="0 0 664 434" class="tr-shift" role="img">
+<title>Category shift · total variation</title>
+<desc>547 training rows · 92 comparison rows · 7 of 7 inputs. Raw and encoded total variation, then share of comparison rows unseen in training.
+mnth: raw 83.18%, encoded 83.18%, unseen 0.00% (0 rows).
+season: raw 72.29%, encoded 72.29%, unseen 0.00% (0 rows).
+yr: raw 66.73%, encoded 66.73%, unseen 0.00% (0 rows).
+weathersit: raw 7.94%, encoded 7.94%, unseen 0.00% (0 rows).
+weekday: raw 0.96%, encoded 0.96%, unseen 0.00% (0 rows).
+holiday: raw 0.57%, encoded 0.57%, unseen 0.00% (0 rows).
+workingday: raw 0.08%, encoded 0.08%, unseen 0.00% (0 rows).
+</desc>
+<style>
+.tr-shift { --paper:#f2f8f5; --ink:#163b3a; --muted:#446761; --rail:#d8e8e2; --kept:#087367; --pooled:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-shift { --paper:#122d2f; --ink:#edf7f2; --muted:#b9d2cc; --rail:#2b4949; --kept:#8fdec5; --pooled:#ffac78; }
+}
+</style>
+<rect width="664" height="434" rx="16" fill="var(--paper)"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="var(--ink)" font-variant-numeric="tabular-nums">
+<text x="20" y="33" font-size="21" font-weight="700">Category shift · total variation</text>
+<text x="20" y="58" fill="var(--muted)">547 training rows · 92 comparison rows · 7 of 7 inputs</text>
+<g fill="var(--muted)" font-weight="600" font-size="14">
+<text x="20" y="93">Input</text>
+<text x="150" y="93">0% same</text>
+<g text-anchor="end">
+<text x="368" y="93">100% no overlap</text>
+<text x="456" y="93">Raw</text><text x="550" y="93">Encoded</text><text x="644" y="93">Unseen</text>
+</g></g>
+<path d="M20 105H644" stroke="var(--rail)"/>
+<g transform="translate(0 132)">
+<title>mnth: raw 83.18%, encoded 83.18%, unseen 0.00% (0 rows).</title>
+<text x="20" font-family="ui-monospace,monospace">mnth</text>
+<rect x="150" y="-13" width="218" height="14" fill="var(--rail)" rx="3"/>
+<rect x="150" y="-13" width="181.335" height="14" fill="var(--pooled)"/>
+<rect x="150" y="-13" width="181.335" height="14" fill="var(--kept)"/>
+<g text-anchor="end" font-weight="600">
+<text x="456">83.18%</text><text x="550">83.18%</text><text x="644">0.00%</text>
+</g></g>
+<g transform="translate(0 172)">
+<title>season: raw 72.29%, encoded 72.29%, unseen 0.00% (0 rows).</title>
+<text x="20" font-family="ui-monospace,monospace">season</text>
+<rect x="150" y="-13" width="218" height="14" fill="var(--rail)" rx="3"/>
+<rect x="150" y="-13" width="157.596" height="14" fill="var(--pooled)"/>
+<rect x="150" y="-13" width="157.596" height="14" fill="var(--kept)"/>
+<g text-anchor="end" font-weight="600">
+<text x="456">72.29%</text><text x="550">72.29%</text><text x="644">0.00%</text>
+</g></g>
+<g transform="translate(0 212)">
+<title>yr: raw 66.73%, encoded 66.73%, unseen 0.00% (0 rows).</title>
+<text x="20" font-family="ui-monospace,monospace">yr</text>
+<rect x="150" y="-13" width="218" height="14" fill="var(--rail)" rx="3"/>
+<rect x="150" y="-13" width="145.466" height="14" fill="var(--pooled)"/>
+<rect x="150" y="-13" width="145.466" height="14" fill="var(--kept)"/>
+<g text-anchor="end" font-weight="600">
+<text x="456">66.73%</text><text x="550">66.73%</text><text x="644">0.00%</text>
+</g></g>
+<g transform="translate(0 252)">
+<title>weathersit: raw 7.94%, encoded 7.94%, unseen 0.00% (0 rows).</title>
+<text x="20" font-family="ui-monospace,monospace">weathersit</text>
+<rect x="150" y="-13" width="218" height="14" fill="var(--rail)" rx="3"/>
+<rect x="150" y="-13" width="17.302" height="14" fill="var(--pooled)"/>
+<rect x="150" y="-13" width="17.302" height="14" fill="var(--kept)"/>
+<g text-anchor="end" font-weight="600">
+<text x="456">7.94%</text><text x="550">7.94%</text><text x="644">0.00%</text>
+</g></g>
+<g transform="translate(0 292)">
+<title>weekday: raw 0.96%, encoded 0.96%, unseen 0.00% (0 rows).</title>
+<text x="20" font-family="ui-monospace,monospace">weekday</text>
+<rect x="150" y="-13" width="218" height="14" fill="var(--rail)" rx="3"/>
+<rect x="150" y="-13" width="2.088" height="14" fill="var(--pooled)"/>
+<rect x="150" y="-13" width="2.088" height="14" fill="var(--kept)"/>
+<g text-anchor="end" font-weight="600">
+<text x="456">0.96%</text><text x="550">0.96%</text><text x="644">0.00%</text>
+</g></g>
+<g transform="translate(0 332)">
+<title>holiday: raw 0.57%, encoded 0.57%, unseen 0.00% (0 rows).</title>
+<text x="20" font-family="ui-monospace,monospace">holiday</text>
+<rect x="150" y="-13" width="218" height="14" fill="var(--rail)" rx="3"/>
+<rect x="150" y="-13" width="1.239" height="14" fill="var(--pooled)"/>
+<rect x="150" y="-13" width="1.239" height="14" fill="var(--kept)"/>
+<g text-anchor="end" font-weight="600">
+<text x="456">0.57%</text><text x="550">0.57%</text><text x="644">0.00%</text>
+</g></g>
+<g transform="translate(0 372)">
+<title>workingday: raw 0.08%, encoded 0.08%, unseen 0.00% (0 rows).</title>
+<text x="20" font-family="ui-monospace,monospace">workingday</text>
+<rect x="150" y="-13" width="218" height="14" fill="var(--rail)" rx="3"/>
+<rect x="150" y="-13" width="0.169" height="14" fill="var(--pooled)"/>
+<rect x="150" y="-13" width="0.169" height="14" fill="var(--kept)"/>
+<g text-anchor="end" font-weight="600">
+<text x="456">0.08%</text><text x="550">0.08%</text><text x="644">0.00%</text>
+</g></g>
+<g transform="translate(20 414)" font-size="14" fill="var(--muted)">
+<rect y="-11" width="12" height="12" rx="2" fill="var(--kept)"/>
+<text x="19">Shift after encoding</text>
+<rect x="187" y="-11" width="12" height="12" rx="2" fill="var(--pooled)"/>
+<text x="206">Shift hidden by pooling rare levels</text>
+</g></g>
+</svg>

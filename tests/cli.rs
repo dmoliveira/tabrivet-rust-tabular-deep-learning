@@ -140,6 +140,88 @@ fn describe_keeps_training_references_when_comparing_unlabeled_inputs() -> Resul
     Ok(())
 }
 
+#[test]
+fn category_shift_includes_rare_swaps_and_escapes_user_labels() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fs::write(
+        p.join("data.yaml"),
+        r#"version: 1
+data: {train: a.csv, validation: b.csv}
+schema:
+  task: regression
+  target: y
+  categorical: ["x<&>", style]
+  min_frequency: 2
+"#,
+    )?;
+    fs::write(
+        p.join("a.csv"),
+        "x<&>,style,y\na,book,1\na,book,1\nb,book,1\nc,book,1\n",
+    )?;
+    fs::write(p.join("b.csv"), "style,x<&>\nnovel,a\nbook,b\n")?;
+    let args = ["describe", "data.yaml", "--category-shift", "shift.svg"];
+    let report = run(p, &args)?;
+    let shift = &report["categorical"][0]["shift"];
+    assert_eq!(shift["total_variation"], 0.25);
+    assert_eq!(shift["encoded_total_variation"], 0.);
+    assert_eq!(shift["largest"]["kind"], "level");
+    assert_eq!(shift["largest"]["value"], "b");
+    assert_eq!(shift["largest"]["share_change"], 0.25);
+    let svg = fs::read_to_string(p.join("shift.svg"))?;
+    let first = svg
+        .find("style: raw 50.00%, encoded 50.00%, unseen 50.00%")
+        .unwrap();
+    let next = svg
+        .find("x&lt;&amp;&gt;: raw 25.00%, encoded 0.00%, unseen 0.00%")
+        .unwrap();
+    assert!(next > first && !svg.contains("x<&>") && !svg.contains("novel"));
+    reject(p, &args, "exists")?;
+    assert_eq!(fs::read_to_string(p.join("shift.svg"))?, svg);
+    fixture(p)?;
+    reject(
+        p,
+        &[
+            "describe",
+            "tables/reg.toml",
+            "--category-shift",
+            "other.svg",
+        ],
+        "categorical input",
+    )?;
+    assert!(!p.join("other.svg").exists());
+    Ok(())
+}
+
+#[test]
+fn describe_can_plot_both_charts_in_one_scan() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let recipe = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/bikes/poisson.yaml");
+    let mut args = [
+        "describe",
+        recipe,
+        "--correlate",
+        "temp,cnt",
+        "--heatmap",
+        "r.svg",
+        "--category-shift",
+        "./r.svg",
+    ];
+    reject(p, &args, "distinct chart paths")?;
+    assert!(!p.join("r.svg").exists());
+    args[7] = "categories.svg";
+    let report = run(p, &args)?;
+    assert_eq!(report["correlations"][0]["pairs"], 547);
+    assert_eq!(report["categorical"][2]["shift"]["largest"]["value"], "7");
+    assert!(fs::read_to_string(p.join("categories.svg"))?.contains("mnth: raw 83.18%"));
+    assert!(fs::read_to_string(p.join("r.svg"))?.contains("temp and cnt:"));
+    args[5] = "another.svg";
+    reject(p, &args, "exists")?;
+    assert!(!p.join("another.svg").exists());
+    Ok(())
+}
+
 fn same_tensors(a: &Path, b: &Path) -> Result<()> {
     let left = fs::read(a)?;
     let right = fs::read(b)?;

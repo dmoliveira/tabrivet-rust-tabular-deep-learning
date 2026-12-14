@@ -129,6 +129,11 @@ cost, retains the earlier candidate on ties and fits total error cost in
 first index reaching the requested fraction, and that skipping complete
 histogram buckets preserves the offset within a bucket or the remaining
 tail. Rust checks 5,100 cases through `u64::MAX`.
+`proofs/Shift.lean` proves that the sum of share increases equals half the
+absolute change summed across levels, pooling cannot increase it, grouping
+unseen levels is exact and the numerator fits in `u128`. Rust checks raw
+and pooled [total variation](analysis.md#plot-category-shift) on 1,600
+histograms, including missing and previously unseen values.
 `proofs/Sparse.lean` shows that skipping zero factors preserves an
 integer dot product and that each CSR row fits exactly when its pairs
 plus all previous pairs and offsets fit. Rust checks the product and
