@@ -7,6 +7,7 @@ use serde_json::Value;
 use std::{fmt::Write, fs, path::Path};
 
 mod retail;
+mod scans;
 
 const TASKS: [(&str, &str); 3] = [
     ("binary", "Iris · binary"),
@@ -85,7 +86,7 @@ fn scaled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
-                "XGBoost" | "Popularity" | "Repeats" | "Text cosine" => "trees",
+                "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" => "trees",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -230,6 +231,7 @@ struct Replay {
     threads: u32,
     wall_seconds: f64,
     peak_rss_bytes: u64,
+    train_sha256: String,
 }
 
 pub(crate) fn published(write: bool) -> Result<()> {
@@ -336,6 +338,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     let runs = csv::Reader::from_path(data.join("native-replay.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<Replay>>>()?;
+    figures.extend(scans::figures(data, &runs)?);
     for (name, title, unit, rate) in [
         (
             "training",

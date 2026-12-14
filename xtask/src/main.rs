@@ -6,6 +6,7 @@ mod datasets;
 mod install;
 mod manual;
 mod replay;
+mod scan;
 
 use anyhow::{Context, Result, ensure};
 use clap::{CommandFactory, Parser, Subcommand};
@@ -74,6 +75,14 @@ enum Action {
     },
     /// Compare interrupted and continuous training on generated data.
     Replay(replay::Args),
+    /// Measure CSV analysis with and without training correlations in fresh processes.
+    Scan {
+        /// A training recipe with labeled training and validation splits.
+        config: PathBuf,
+        /// Choose 2–32 numeric columns, e.g. horsepower,weight,year,mpg.
+        #[arg(long, value_name = "COLUMNS")]
+        correlate: String,
+    },
     /// Run validation benchmarks, optionally against a live XGBoost library.
     Compare(compare::Args),
     /// Verify published benchmark records, or all raw timings in a local run.
@@ -280,7 +289,8 @@ fn main() -> Result<()> {
     let shares_cli = matches!(
         action,
         Action::Check | Action::TestTorch | Action::Demo | Action::Guide
-    ) || cfg!(windows) && matches!(action, Action::Replay(_));
+    ) || cfg!(windows)
+        && matches!(action, Action::Replay(_) | Action::Scan { .. });
     let _guard = shares_cli.then(cli_lock).transpose()?;
     match action {
         Action::Check => check(),
@@ -302,6 +312,7 @@ fn main() -> Result<()> {
         Action::Retail { directory } => datasets::retail(&directory),
         Action::Maintenance { directory } => datasets::maintenance(&directory),
         Action::Replay(args) => replay::run(args),
+        Action::Scan { config, correlate } => scan::run(&config, &correlate),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {
             if directory.is_none() {

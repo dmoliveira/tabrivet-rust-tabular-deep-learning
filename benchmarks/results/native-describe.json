@@ -1,0 +1,304 @@
+{
+  "date": "2026-12-14",
+  "platform": "Apple M5 Pro · macOS 26.4.1 · Rust 1.100.1 · release",
+  "protocol": "Single-threaded describe on replay CSVs after check. Three alternating rounds; one fresh process per trial. No heatmap. Eight numeric inputs; optionally correlate a,b,h,y on training only.",
+  "repeat_1m": {
+    "comparison": {
+      "rows": 8192,
+      "sha256": "e53a471fb09ad83a551c8d0797bb04f416b07a398f171b917dece548deb7af2c"
+    },
+    "correlations": [
+      {
+        "left": "a",
+        "pairs": 1000000,
+        "pearson": -0.0011023493973872092,
+        "right": "b"
+      },
+      {
+        "left": "a",
+        "pairs": 895370,
+        "pearson": -0.0005770296538676731,
+        "right": "h"
+      },
+      {
+        "left": "b",
+        "pairs": 895370,
+        "pearson": -0.0012421453733001682,
+        "right": "h"
+      },
+      {
+        "left": "a",
+        "pairs": 1000000,
+        "pearson": 0.4328659721555318,
+        "right": "y"
+      },
+      {
+        "left": "b",
+        "pairs": 1000000,
+        "pearson": -0.6490738899668522,
+        "right": "y"
+      },
+      {
+        "left": "h",
+        "pairs": 895370,
+        "pearson": 0.0013739236228398554,
+        "right": "y"
+      }
+    ],
+    "train": {
+      "rows": 1000000,
+      "sha256": "6a508064ca60c0eda4751b1e74dafe5f7ee39406bd00143cda67cd0a769e10f7"
+    },
+    "trials": [
+      {
+        "elapsed_seconds": 0.393627791,
+        "pairs": 0,
+        "peak_at_exit_bytes": 7995392,
+        "peak_rss_bytes": 7847936,
+        "round": 1,
+        "wall_seconds": 0.403432
+      },
+      {
+        "elapsed_seconds": 0.447799625,
+        "pairs": 6,
+        "peak_at_exit_bytes": 8175616,
+        "peak_rss_bytes": 8011776,
+        "round": 1,
+        "wall_seconds": 0.456150584
+      },
+      {
+        "elapsed_seconds": 0.422810125,
+        "pairs": 6,
+        "peak_at_exit_bytes": 7962624,
+        "peak_rss_bytes": 7815168,
+        "round": 2,
+        "wall_seconds": 0.430590958
+      },
+      {
+        "elapsed_seconds": 0.40477475,
+        "pairs": 0,
+        "peak_at_exit_bytes": 7995392,
+        "peak_rss_bytes": 7847936,
+        "round": 2,
+        "wall_seconds": 0.411088458
+      },
+      {
+        "elapsed_seconds": 0.379216458,
+        "pairs": 0,
+        "peak_at_exit_bytes": 7979008,
+        "peak_rss_bytes": 7831552,
+        "round": 3,
+        "wall_seconds": 0.386220208
+      },
+      {
+        "elapsed_seconds": 0.409429458,
+        "pairs": 6,
+        "peak_at_exit_bytes": 7979008,
+        "peak_rss_bytes": 7815168,
+        "round": 3,
+        "wall_seconds": 0.415193625
+      }
+    ]
+  },
+  "revision": "50cb6b5",
+  "scans": [
+    {
+      "comparison": {
+        "rows": 8192,
+        "sha256": "e53a471fb09ad83a551c8d0797bb04f416b07a398f171b917dece548deb7af2c"
+      },
+      "correlations": [
+        {
+          "left": "a",
+          "pairs": 1000000,
+          "pearson": -0.0011023493973872092,
+          "right": "b"
+        },
+        {
+          "left": "a",
+          "pairs": 895370,
+          "pearson": -0.0005770296538676731,
+          "right": "h"
+        },
+        {
+          "left": "b",
+          "pairs": 895370,
+          "pearson": -0.0012421453733001682,
+          "right": "h"
+        },
+        {
+          "left": "a",
+          "pairs": 1000000,
+          "pearson": 0.4328659721555318,
+          "right": "y"
+        },
+        {
+          "left": "b",
+          "pairs": 1000000,
+          "pearson": -0.6490738899668522,
+          "right": "y"
+        },
+        {
+          "left": "h",
+          "pairs": 895370,
+          "pearson": 0.0013739236228398554,
+          "right": "y"
+        }
+      ],
+      "train": {
+        "rows": 1000000,
+        "sha256": "6a508064ca60c0eda4751b1e74dafe5f7ee39406bd00143cda67cd0a769e10f7"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 0.174026666,
+          "pairs": 0,
+          "peak_at_exit_bytes": 8159232,
+          "peak_rss_bytes": 7995392,
+          "round": 1,
+          "wall_seconds": 0.178435416
+        },
+        {
+          "elapsed_seconds": 0.180681125,
+          "pairs": 6,
+          "peak_at_exit_bytes": 8159232,
+          "peak_rss_bytes": 8011776,
+          "round": 1,
+          "wall_seconds": 0.185328375
+        },
+        {
+          "elapsed_seconds": 0.2037205,
+          "pairs": 6,
+          "peak_at_exit_bytes": 8142848,
+          "peak_rss_bytes": 7995392,
+          "round": 2,
+          "wall_seconds": 0.208304375
+        },
+        {
+          "elapsed_seconds": 0.183424167,
+          "pairs": 0,
+          "peak_at_exit_bytes": 8142848,
+          "peak_rss_bytes": 7995392,
+          "round": 2,
+          "wall_seconds": 0.188291042
+        },
+        {
+          "elapsed_seconds": 0.180990875,
+          "pairs": 0,
+          "peak_at_exit_bytes": 8159232,
+          "peak_rss_bytes": 7995392,
+          "round": 3,
+          "wall_seconds": 0.18585975
+        },
+        {
+          "elapsed_seconds": 0.184893792,
+          "pairs": 6,
+          "peak_at_exit_bytes": 8142848,
+          "peak_rss_bytes": 7995392,
+          "round": 3,
+          "wall_seconds": 0.189317166
+        }
+      ]
+    },
+    {
+      "comparison": {
+        "rows": 8192,
+        "sha256": "e53a471fb09ad83a551c8d0797bb04f416b07a398f171b917dece548deb7af2c"
+      },
+      "correlations": [
+        {
+          "left": "a",
+          "pairs": 100000000,
+          "pearson": -0.0001429217246333358,
+          "right": "b"
+        },
+        {
+          "left": "a",
+          "pairs": 89548208,
+          "pearson": 0.000039140122099086316,
+          "right": "h"
+        },
+        {
+          "left": "b",
+          "pairs": 89548208,
+          "pearson": 8.221019491465474e-6,
+          "right": "h"
+        },
+        {
+          "left": "a",
+          "pairs": 100000000,
+          "pearson": 0.4325746578041843,
+          "right": "y"
+        },
+        {
+          "left": "b",
+          "pairs": 100000000,
+          "pearson": -0.648710748821878,
+          "right": "y"
+        },
+        {
+          "left": "h",
+          "pairs": 89548208,
+          "pearson": 0.00003189461455553774,
+          "right": "y"
+        }
+      ],
+      "train": {
+        "rows": 100000000,
+        "sha256": "b8a1219fabbd48e12d33cc14fd2dd85b0d86bfb960695ff1477306fc4d0c17b2"
+      },
+      "trials": [
+        {
+          "elapsed_seconds": 17.973281167,
+          "pairs": 0,
+          "peak_at_exit_bytes": 8175616,
+          "peak_rss_bytes": 8028160,
+          "round": 1,
+          "wall_seconds": 17.977756792
+        },
+        {
+          "elapsed_seconds": 18.641029334,
+          "pairs": 6,
+          "peak_at_exit_bytes": 8159232,
+          "peak_rss_bytes": 8011776,
+          "round": 1,
+          "wall_seconds": 18.645695791
+        },
+        {
+          "elapsed_seconds": 19.465654625,
+          "pairs": 6,
+          "peak_at_exit_bytes": 8175616,
+          "peak_rss_bytes": 8028160,
+          "round": 2,
+          "wall_seconds": 19.470280625
+        },
+        {
+          "elapsed_seconds": 18.046921375,
+          "pairs": 0,
+          "peak_at_exit_bytes": 8175616,
+          "peak_rss_bytes": 8028160,
+          "round": 2,
+          "wall_seconds": 18.051731917
+        },
+        {
+          "elapsed_seconds": 22.510229666,
+          "pairs": 0,
+          "peak_at_exit_bytes": 7946240,
+          "peak_rss_bytes": 7946240,
+          "round": 3,
+          "wall_seconds": 22.515297959
+        },
+        {
+          "elapsed_seconds": 21.474029,
+          "pairs": 6,
+          "peak_at_exit_bytes": 7995392,
+          "peak_rss_bytes": 7995392,
+          "round": 3,
+          "wall_seconds": 21.480181292
+        }
+      ]
+    }
+  ],
+  "timers": "wall_seconds and peak_at_exit_bytes cover the full child process. elapsed_seconds and peak_rss_bytes are reported by the CLI before JSON output.",
+  "worker_sha256": "36cbe386ac39be4fcb67cb106edd372979fe3fdb68c99abdbd5a54a8976e26d5"
+}
