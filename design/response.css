@@ -92,9 +92,13 @@
 .tr-response .tr-bar strong { text-align: right; font-variant-numeric: tabular-nums; }
 .tr-response .tr-track { display: block; height: 12px; background: color-mix(in srgb, var(--tr-rule) 56%, transparent); border-radius: 3px; }
 .tr-response .tr-track span { display: block; height: 100%; background: var(--tr-muted); border-radius: inherit; }
-.tr-response .tr-track [data-model="TabRivet"] { background: var(--tr-accent); }
+.tr-response .tr-track :is([data-model="TabRivet"], [data-model="ranknet"]) { background: var(--tr-accent); }
 .tr-response .tr-track [data-model="Standalone"] { background: var(--tr-blue); }
-.tr-response .tr-track [data-model="XGBoost"] { background: var(--tr-copper); }
+.tr-response .tr-track :is([data-model="XGBoost"], [data-model="repeats"]) { background: var(--tr-copper); }
+.tr-response[data-shortlists] .tr-plot { margin-bottom: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .tr-response[data-shortlists] .tr-track span { transition: width .24s ease-out; }
+}
 .tr-response .tr-values table { display: table; width: 100%; margin: 0; }
 .tr-response .tr-values th, .tr-response .tr-values td {
   font-size: 13px;

@@ -37,15 +37,7 @@
     if (className) node.className = className;
     return node;
   }
-  function mount(root) {
-    const template = root.querySelector("template");
-    if (!template) return;
-    // In the manual the CSV is a comment so the book search indexes only prose.
-    const csv = template.content.firstChild?.data;
-    if (!csv) return;
-    const [fields, ...data] = csv.trim().split(/\r?\n/).map(l => l.split(","));
-    const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));
-    if (!records.some(r => r.model === "TabRivet")) return;
+  function panel(root, draw) {
     const controls = element("div", undefined, "tr-controls");
     function choose(name, entries) {
       const label = element("label", name);
@@ -56,6 +48,76 @@
       controls.append(label);
       return select;
     }
+    const plot = element("div", undefined, "tr-plot");
+    plot.setAttribute("aria-live", "polite");
+    plot.setAttribute("aria-atomic", "true");
+    root.append(controls, plot);
+    return { choose, plot };
+  }
+  function bar(plot, id, label) {
+    const row = element("div", undefined, "tr-bar");
+    const track = element("span", undefined, "tr-track");
+    track.setAttribute("aria-hidden", "true");
+    const fill = element("span");
+    fill.dataset.model = id;
+    const value = element("strong");
+    track.append(fill);
+    row.append(element("span", label), track, value);
+    plot.append(row);
+    return (fraction, text) => {
+      fill.style.width = (100 * fraction) + "%";
+      value.textContent = text;
+    };
+  }
+  function shortlists(root, data) {
+    const methods = { popularity: "Popularity", repeats: "Repeats", content: "Text cosine", ranknet: "RankNet" };
+    const scores = {
+      hit_rate: ["Hit rate", "What share of shoppers got at least one match?"],
+      precision: ["Precision", "What share of each recommended list did the shopper buy?"],
+      recall: ["Recall", "What share of each shopper’s purchases did the list find?"],
+      ndcg: ["NDCG", "How close was the list to the ideal order, giving more credit near the top?"],
+      mrr: ["MRR", "How early was the first match? Rank 1 scores 1, rank 2 scores ½, a miss scores zero."],
+    };
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Purchase window", [["test", "Test · Oct–Nov"], ["validation", "Validation · Aug–Sep"]]);
+    const size = choose("List size", data.test.ranknet.at_k.map(({ k }) => [k, k]));
+    size.value = "3";
+    const metric = choose("Metric", Object.entries(scores).map(([key, [title]]) => [key, title]));
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    const meaning = element("p", undefined, "tr-meaning");
+    const note = element("p");
+    head.append(title, element("span", "↑ Higher is better"));
+    plot.append(head, meaning);
+    const bars = Object.entries(methods).map(([key, label]) => [key, bar(plot, key, label)]);
+    plot.append(note);
+    function draw() {
+      const rows = data[split.value];
+      const key = metric.value;
+      const k = Number(size.value);
+      const percent = !["ndcg", "mrr"].includes(key);
+      title.textContent = `${scores[key][0]}@${k} · ${split.value}`;
+      meaning.textContent = scores[key][1];
+      for (const [method, update] of bars) {
+        const value = rows[method].at_k.find(r => r.k === k)[key];
+        update(value, percent ? `${number(100 * value, 2)}%` : number(value, 4));
+      }
+      const { groups, skipped_zero_gain, at_k } = rows.ranknet;
+      const list = at_k.find(r => r.k === k);
+      note.textContent = `RankNet found ${number(list.hits)} purchase matches for ${number(list.groups_with_hit)} of ${number(groups - skipped_zero_gain)} eligible shoppers. All methods skip ${number(skipped_zero_gain)} shoppers with no catalog purchase.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function mount(root) {
+    // Keep embedded measurements out of the book's full-text search.
+    const source = root.querySelector("template")?.content.firstChild?.data;
+    if (!source) return;
+    if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
+    const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
+    const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));
+    if (!records.some(r => r.model === "TabRivet")) return;
+    const { choose, plot } = panel(root, draw);
     const task = choose("Task", Object.entries(tasks).filter(([t]) => records.some(r => r.task === t)));
     const batches = [...new Set(records.map(r => r.batch))].sort((a, b) => a - b);
     const sizes = batches.map(n => [n, number(n)]);
@@ -63,14 +125,11 @@
     const batch = choose("Rows per call", sizes);
     const metric = choose("Metric", Object.entries(metrics).map(([id, [title]]) => [id, title]));
     metric.value = "p99_us";
-    const plot = element("div", undefined, "tr-plot");
-    plot.setAttribute("aria-live", "polite");
-    plot.setAttribute("aria-atomic", "true");
     const details = element("div", undefined, "tr-values");
     details.setAttribute("role", "region");
     details.setAttribute("aria-label", "Response percentiles, throughput and peak RAM");
     details.tabIndex = 0;
-    root.append(controls, plot, details);
+    root.append(details);
     function draw() {
       const all = batch.value === "all";
       const rows = records.filter(r => r.task === task.value && (all || r.batch === batch.value));
@@ -95,16 +154,8 @@
         ordered.push(...group);
         if (all) plot.append(element("strong", number(size) + (size === "1" ? " row" : " rows") + " per call", "tr-size"));
         for (const row of group) {
-          const bar = element("div", undefined, "tr-bar");
-          const track = element("span", undefined, "tr-track");
-          track.setAttribute("aria-hidden", "true");
-          const fill = element("span");
-          fill.style.width = (max ? 100 * Number(row[key]) / max : 0) + "%";
-          fill.dataset.model = row.model;
-          track.append(fill);
-          bar.append(element("span", models[row.model]), track,
-                     element("strong", number(Number(row[key]) / scale, digits)));
-          plot.append(bar);
+          const update = bar(plot, row.model, models[row.model]);
+          update(max ? Number(row[key]) / max : 0, number(Number(row[key]) / scale, digits));
         }
       }
       const n = ordered[0];

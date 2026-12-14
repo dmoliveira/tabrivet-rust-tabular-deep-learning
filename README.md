@@ -87,7 +87,7 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
 | `shelf/recommend/books.csv` | Two titles per reader |
-| `retail/ranking/ranked.csv` | Ten products per shopper; compare `scores.json` with `retail/validation-baselines.json` |
+| `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |
 | `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
 | `maintenance/classifier/threshold.json` | A binary decision rule that counts a missed failure as ten false alarms |
 
@@ -112,6 +112,9 @@ compares popularity, repeats, description similarity and a neural ranker.
 On the final two months, **RankNet scored 0.4558 vs 0.4295 for repeats**.
 **NDCG@10 ↑** rewards putting purchases near the top. It averages over
 1,521 shoppers who bought a catalog item; 1,830 others were skipped.
+
+With three slots, repeats matched **24 more shoppers**. With ten, RankNet
+matched **34 more**. [Try different list sizes and metrics](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#three-slots-or-ten).
 
 [Dense and sparse features](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/features.html) · [Compare feature sets](docs/tuning.md#compare-feature-sets) · [Scores by seed and peak RAM](benchmarks/results/native-retail-604eb12.json)
 

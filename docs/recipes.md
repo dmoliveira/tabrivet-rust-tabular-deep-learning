@@ -35,7 +35,9 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 
 For Online Retail the playbook expands a compact event log into grouped
 CSVs and copies the recipe next to them. Use that copy with the CLI.
-The test table is generated only with `--test`.
+Compare `retail/ranking/ranking.json` to `retail/validation-top-k.json`
+to see [when repeats reach more shoppers](retail.md#three-slots-or-ten).
+The test table and `test-top-k.json` are generated only with `--test`.
 
 Four more recipes reserve a separate labeled split for calibration.
 They also write `calibration.json` and `regions.csv`. With `--test` you

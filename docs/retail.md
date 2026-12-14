@@ -40,6 +40,47 @@ It does not estimate the chance of returning or the effect of showing
 these recommendations. Both model and baselines scored lower on test
 than on validation.
 
+## Three slots or ten?
+
+With room for **three products**, repeats reached **1,009 shoppers**
+and RankNet reached **985** on test. But RankNet found **1,775** purchased
+items versus **1,744** for repeats. Some shoppers got several matches.
+With **ten slots**, RankNet reached more shoppers too: **1,268 vs 1,234**.
+
+<div class="tr-response" data-shortlists hidden>
+<template><!--
+{{#include ../benchmarks/results/native-retail-shortlists.json}}
+--></template>
+</div>
+
+**Hit rate ↑** counts shoppers with at least one match. **Precision ↑**
+asks what share of each list the shopper bought. **Recall ↑** asks what
+share of their purchased products the list found. Each shopper counts
+equally. Here’s the tradeoff for RankNet on the 1,521 eligible test shoppers:
+
+| Slots | Hit rate ↑ | Precision ↑ | Recall ↑ |
+| ---: | ---: | ---: | ---: |
+| 1 | 44.84% | 44.84% | 10.11% |
+| 3 | 64.76% | 38.90% | 22.75% |
+| 5 | 73.37% | 35.02% | 31.62% |
+| 10 | 83.37% | 28.15% | 45.65% |
+
+Longer lists found more purchases but used more slots per match.
+On **validation**, RankNet led repeats even at three slots (73.13% vs
+71.15% hit rate). Choose a list size and metric on validation before
+looking at the final window. [See a worked example](ranking.md#compare-shortlist-lengths).
+
+To try other sizes, replace `EXAMPLE` with the suffix printed by
+`cargo playbook --only retail`:
+
+```sh
+cargo tabrivet evaluate runs/playbook.EXAMPLE/retail/ranking/best.safetensors runs/playbook.EXAMPLE/retail/validation.csv --top-k 3,10,20
+```
+
+The default `ranking/ranking.json` and `validation-top-k.json` compare
+the model and three rules at 1, 3, 5 and 10. With `--test`, compare
+`ranking/ranking.json` with `test-top-k.json` instead.
+
 ## Move the cutoff
 
 Day zero is 1 December 2010. Freeze the catalog and its descriptions
@@ -125,7 +166,7 @@ to **validation NDCG@10 ↑** with `1 − score`.
 Co-purchases helped two seeds and hurt one. The mean gain was only
 **0.0009** on this window. The selected six-input recipe uses the first
 declared seed, 42. Validation chose epoch 5; training stopped at epoch 8.
-The two charts above use that model, **not** the best of three test scores.
+All charts use that model. No test scores entered selection.
 
 ## Read a shortlist
 
@@ -184,6 +225,20 @@ For 10,053 warm 128-row batches, **p50 / p95 / p99 ↓** were **13.88 /
 16.33 / 24.79 µs**. These measure encoded-batch scoring. **Throughput ↑**
 of **3.85 million rows/s** includes reading CSV. Neither includes feature
 building, sorting the top ten or network traffic.
+
+### Cost of the shortlist report
+
+We ran the same full test recipe three times per build, alternating
+which ran first. Medians from `ranking/runtime.json`:
+
+| Report | Recipe time ↓ | Peak RAM ↓ |
+| --- | ---: | ---: |
+| Original scores at 10 | 2.80 s | 9.64 MiB |
+| All five metrics at 1, 3, 5, 10 | 2.75 s | 9.67 MiB |
+
+The timing ranges overlapped (2.75–2.82 s vs 2.74–2.88 s). These runs
+show similar cost. All six produced identical predictions, ranked lists
+and original scores. [Inspect all six runs and the per-length scores](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-retail-shortlists.json).
 
 [Measurements, hashes and per-seed scores](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-retail-604eb12.json)
 · [Source and filtering rules](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md#recommend-products-from-earlier-purchases)

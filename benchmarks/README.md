@@ -212,9 +212,10 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the ten benchmark SVGs from the
+`cargo xtask charts --write` renders the twelve benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
-[training replay CSV](results/native-replay.csv) and [retail study](results/native-retail-604eb12.json). `cargo xtask charts`
+[training replay CSV](results/native-replay.csv), [retail study](results/native-retail-604eb12.json)
+and [shortlist reports](results/native-retail-shortlists.json). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
 experiment.
@@ -230,7 +231,42 @@ excludes input preflight; the RAM peak includes it. Latencies time encoded
 128-row batches, throughput includes CSV parsing, and neither times top-k
 selection. These are single runs on one Apple M5 Pro thread.
 
+### Shortlist length
+
+<p align="center">
+  <img src="../docs/assets/benchmark-retail-hit-rate.svg" alt="At three slots repeats matched 66.34% of eligible test shoppers vs 64.76% for RankNet. At ten, RankNet led 83.37% to 81.13%.">
+  <img src="../docs/assets/benchmark-retail-recall.svg" alt="RankNet found a larger share of each shopper’s purchases on average at all four lengths. At ten it found 45.65% vs 42.20% for repeats.">
+</p>
+
+[Shortlist records](results/native-retail-shortlists.json) compare four
+methods on 373,760 validation rows and 428,928 test rows. To reproduce the
+model report, substitute the suffix printed by the first command:
+
+```sh
+cargo playbook --only retail --test
+cargo tabrivet evaluate runs/playbook.EXAMPLE/retail/ranking/best.safetensors runs/playbook.EXAMPLE/retail/validation.csv --detailed --batch-size 37
+```
+
+Read `ranking/ranking.json` for test and `{validation,test}-top-k.json`
+in its parent directory for the three rules. A separate Rust check
+stably sorted all 128 products by `buyers`, `days`, `similarity` and
+model prediction. Counts matched exactly and all 160 metric values
+(two windows × four methods × four lengths × five scores) agreed
+within 1e-12. All scores give each positive-gain shopper equal weight.
+
+To measure reporting cost, we ran the compiled playbook with `--only
+retail --test` in six fresh processes on the same Mac. The starting
+build alternated between `fb8e76b` and `5bd2c8a` across three rounds.
+The median **recipe** time was 2.80 vs 2.75 s; median **peak RAM**
+was 9.64 vs 9.67 MiB. The wall times, including startup, were 2.83 vs
+2.89 s (medians). The ranges overlap. All six runs matched on input CSV
+hashes, model content digest, predictions, ranked lists, baseline summaries
+and model scores at ten.
+
+### Notebook runtimes
+
 For [lesson runtimes](results/notebooks-2026-12-14.csv), `cargo notebooks --check`
 ran each lesson in a fresh process, using the recipe’s thread count. We
 recorded one `lesson.json` per lesson on the same Mac. These timings
-include writing output files and exclude compilation.
+include writing output files and exclude compilation. The retail
+measurement predates the additional shortlist plot.

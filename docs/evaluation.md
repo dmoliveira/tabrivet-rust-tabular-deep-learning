@@ -64,6 +64,19 @@ same 128 products per shopper. Of 3,351 shoppers, 1,521 had a purchase in
 that catalog during the test window. This separate study compares three
 shopping rules with one validation-selected RankNet model.
 
+**Hit rate ↑** counts shoppers with a match. **Recall ↑** measures the
+share of each shopper’s purchases the list found. At three slots, repeats
+reached 24 more shoppers, while RankNet had higher mean recall. At ten,
+RankNet led on both. The bars span 0–100%.
+
+<div class="tr-figures">
+<img src="assets/benchmark-retail-hit-rate.svg" alt="Test hit rate, repeats vs RankNet: 1 slot 42.47% vs 44.84%; 3 slots 66.34% vs 64.76%; 5 slots 74.03% vs 73.37%; 10 slots 81.13% vs 83.37%.">
+<img src="assets/benchmark-retail-recall.svg" alt="Test recall, repeats vs RankNet: 1 slot 9.40% vs 10.11%; 3 slots 22.20% vs 22.75%; 5 slots 30.40% vs 31.62%; 10 slots 42.20% vs 45.65%.">
+</div>
+
+[Switch methods, list lengths and metrics](retail.md#three-slots-or-ten)
+· [Compare runtime and peak RAM](retail.md#cost-of-the-shortlist-report)
+
 ## Inference speed
 
 **p99 latency ↓** is the time within which 99% of warm calls finish.

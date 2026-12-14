@@ -86,7 +86,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/retail.webp" width="1200" height="400" loading="lazy" alt="A basket of purchases becomes a sparse matrix and a ranked shortlist.">
 <div class="tr-eyebrow">09 / Online Retail · Test</div>
 <h3>What will shoppers buy next?</h3>
-<p>Turn purchase days into a sparse matrix. Encode product names, fit RankNet and compare NDCG@10 ↑ on the same 128 products per shopper.</p>
+<p>Build a sparse history and encode product names. Compare NDCG@10 ↑ and see how many shoppers get a match with three slots or ten.</p>
 <div class="tr-reading"><span>Repeat purchases <b>0.4295</b></span><span>RankNet <b>0.4558</b></span></div>
 <code>cargo notebooks retail</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb">Open retail ↗</a>
@@ -95,7 +95,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 
 These observations come from the bundled native CPU recipes. See the
 [split sizes and data sources](recipes.md), [ranking caveats](ranking.md#rank-restaurants-for-new-diners),
-[retail study](retail.md), [alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
+[retail shortlists](retail.md#three-slots-or-ten), [alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
 before running a lesson’s final test comparison.
 
 ## Time and memory
@@ -122,6 +122,7 @@ Open `lesson.json` for the local time and peak in bytes and MiB.
 [Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-2026-12-14.csv)
 include one observation per lesson. The retail lesson expands the compact
 events into CSVs on disk; this run wrote about 98 MiB of output.
+It predates the third retail plot, which compares four list sizes.
 
 ## Run cell by cell
 

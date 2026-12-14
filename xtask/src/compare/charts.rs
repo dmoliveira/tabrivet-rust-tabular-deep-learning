@@ -26,12 +26,22 @@ fn panel(
     digits: usize,
     groups: &[Group],
 ) -> Result<String> {
+    scaled_panel(title, subtitle, higher, digits, groups, 0.)
+}
+
+fn scaled_panel(
+    title: &str,
+    subtitle: &str,
+    higher: bool,
+    digits: usize,
+    groups: &[Group],
+    mut max: f64,
+) -> Result<String> {
     let direction = if higher {
         "↑ Higher is better"
     } else {
         "↓ Lower is better"
     };
-    let mut max = 0.0_f64;
     let mut height = 87;
     let mut description = format!("{subtitle}. {direction}.");
     for group in groups {
