@@ -5,8 +5,10 @@ pub(crate) mod confidence;
 mod fixtures;
 mod report;
 pub(crate) mod requests;
+pub(crate) mod shuffles;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
+mod trials;
 
 use anyhow::{Context, Result, ensure};
 use fixtures::Pair;
@@ -80,6 +82,35 @@ fn batch(text: &str) -> Result<(u64, u64), String> {
 
 pub(super) fn digest(path: &Path) -> Result<String> {
     crate::install::sha256(fs::File::open(path).with_context(|| path.display().to_string())?)
+}
+
+fn valid_hash(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
+// Six balanced rounds: every ordering once with a historical control,
+// AB/BA three times without one.
+fn orders(previous: bool) -> impl Iterator<Item = (usize, [usize; 3])> {
+    [
+        [0, 1, 2],
+        [1, 0, 2],
+        [2, 0, 1],
+        [0, 2, 1],
+        [1, 2, 0],
+        [2, 1, 0],
+    ]
+    .into_iter()
+    .enumerate()
+    .map(move |(round, order)| {
+        let methods = if previous {
+            order
+        } else if round % 2 == 0 {
+            [0, 1, 2]
+        } else {
+            [1, 0, 2]
+        };
+        (round, methods)
+    })
 }
 
 fn invoke(cmd: &mut Command) -> Result<Value> {

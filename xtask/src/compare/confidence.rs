@@ -5,7 +5,7 @@ pub(super) mod diagrams;
 pub(super) mod lesson;
 mod measure;
 
-use super::{digest, report::median};
+use super::{digest, orders, report::median, valid_hash};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -48,31 +48,6 @@ const FILES: [&str; 5] = [
 const METHODS: [&str; 3] = ["original", "scaled", "previous"];
 const ARCHIVE: &str = "native-confidence.json";
 const REPEAT: &str = "native-confidence-repeat.json";
-
-// Six rounds: every ordering once with a historical control, AB/BA
-// three times without one. Complete a pair or triple before changing size.
-fn orders(previous: bool) -> impl Iterator<Item = (usize, [usize; 3])> {
-    [
-        [0, 1, 2],
-        [1, 0, 2],
-        [2, 0, 1],
-        [0, 2, 1],
-        [1, 2, 0],
-        [2, 1, 0],
-    ]
-    .into_iter()
-    .enumerate()
-    .map(move |(round, order)| {
-        let methods = if previous {
-            order
-        } else if round % 2 == 0 {
-            [0, 1, 2]
-        } else {
-            [1, 0, 2]
-        };
-        (round, methods)
-    })
-}
 
 fn schedule(previous: bool) -> impl Iterator<Item = (usize, usize, &'static str)> {
     orders(previous).flat_map(move |(round, methods)| {
@@ -179,10 +154,6 @@ pub(super) struct Timing {
     pub rate: f64,
     pub wall: f64,
     pub peak_mib: Option<f64>,
-}
-
-fn valid_hash(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|c| c.is_ascii_hexdigit())
 }
 
 fn inputs(path: &Path) -> Result<[String; 5]> {

@@ -1,6 +1,12 @@
 //! Isolate the cost of exporting an SVG from the cost of detailed evaluation.
-use super::{SEEDS, Study, artifacts::sidecar, digest, median, orders, valid_hash};
-use crate::{compare::save, replay::timed};
+use super::{SEEDS, Study, artifacts::sidecar, digest, valid_hash};
+use crate::{
+    compare::{
+        save,
+        trials::{self, Trial},
+    },
+    replay::timed,
+};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -32,23 +38,6 @@ struct Case {
     trials: Vec<Trial>,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Trial {
-    round: usize,
-    mode: String,
-    wall_seconds: f64,
-    peak_at_exit_bytes: Option<u64>,
-}
-
-fn schedule(previous: bool) -> impl Iterator<Item = (usize, &'static str)> {
-    orders(previous).flat_map(move |(round, order)| {
-        order
-            .into_iter()
-            .take(if previous { 3 } else { 2 })
-            .map(move |i| (round + 1, MODES[i]))
-    })
-}
-
 pub(super) fn measure(root: &Path, bin: &Path, previous: Option<&Path>) -> Result<()> {
     let study = Study::read(&root.join("study.json"))?;
     study.verify(root, bin)?;
@@ -69,10 +58,7 @@ pub(super) fn measure(root: &Path, bin: &Path, previous: Option<&Path>) -> Resul
             let mut trials = Vec::new();
             let mut svg = None;
             // Warm up each mode once, including an actual file write for SVG.
-            let warm = MODES
-                .into_iter()
-                .take(if previous.is_some() { 3 } else { 2 });
-            for (round, mode) in warm.map(|m| (0, m)).chain(schedule(previous.is_some())) {
+            for (round, mode) in trials::schedule(MODES, previous.is_some()) {
                 let worker = if mode == "previous" {
                     previous.context("missing control")?
                 } else {
@@ -105,12 +91,7 @@ pub(super) fn measure(root: &Path, bin: &Path, previous: Option<&Path>) -> Resul
                     );
                 }
                 if round > 0 {
-                    trials.push(Trial {
-                        round,
-                        mode: mode.into(),
-                        wall_seconds: job["wall_seconds"].as_f64().context("process time")?,
-                        peak_at_exit_bytes: job["peak_rss_bytes"].as_u64(),
-                    });
+                    trials.push(Trial::new(round, mode, &job)?);
                 }
             }
             let (svg_sha256, svg_bytes) = svg.context("missing SVG")?;
@@ -177,43 +158,18 @@ impl Run {
                     && c.bands == report.confidence_bins.len()
                     && valid_hash(&c.report_sha256)
                     && valid_hash(&c.svg_sha256)
-                    && c.svg_bytes > 0
-                    && c.trials.len() == schedule(previous).count(),
-                "wrong reliability inputs, report or trial count"
+                    && c.svg_bytes > 0,
+                "wrong reliability inputs or report"
             );
-            for (t, (round, mode)) in c.trials.iter().zip(schedule(previous)) {
-                ensure!(
-                    t.round == round
-                        && t.mode == mode
-                        && t.wall_seconds > 0.
-                        && t.peak_at_exit_bytes != Some(0),
-                    "wrong reliability trial"
-                );
-            }
+            trials::check(&c.trials, MODES, previous).context("reliability trials")?;
             for (mode, label) in [
                 ("previous", "Previous JSON"),
                 ("detailed", "JSON"),
                 ("svg", "JSON + SVG"),
             ] {
-                let trials = c
-                    .trials
-                    .iter()
-                    .filter(|t| t.mode == mode)
-                    .collect::<Vec<_>>();
-                if trials.is_empty() {
+                let Some((wall, peak)) = trials::medians(&c.trials, mode) else {
                     continue;
-                }
-                let wall = median(
-                    &mut trials
-                        .iter()
-                        .map(|t| t.wall_seconds * 1e3)
-                        .collect::<Vec<_>>(),
-                );
-                let peak = trials
-                    .iter()
-                    .map(|t| t.peak_at_exit_bytes.map(|v| v as f64 / 1_048_576.))
-                    .collect::<Option<Vec<_>>>()
-                    .map_or_else(|| "—".into(), |mut v| format!("{:.2}", median(&mut v)));
+                };
                 let bytes = if mode == "svg" {
                     c.svg_bytes.to_string()
                 } else {

@@ -125,6 +125,8 @@ enum Action {
     Requests(compare::requests::Args),
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
+    /// Check validation shuffles against the playbook and measure time and peak RAM.
+    Shuffles(compare::shuffles::Args),
     /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
     Rerank {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
@@ -342,7 +344,7 @@ fn main() -> Result<()> {
     ) || cfg!(windows)
         && matches!(
             action,
-            Action::Replay(_) | Action::Scan { .. } | Action::Confidence(_)
+            Action::Replay(_) | Action::Scan { .. } | Action::Confidence(_) | Action::Shuffles(_)
         );
     let _guard = shares_cli.then(cli_lock).transpose()?;
     match action {
@@ -377,6 +379,7 @@ fn main() -> Result<()> {
         Action::Index { directory } => candidates::run(&directory, candidates::Job::Index),
         Action::Requests(args) => compare::requests::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
+        Action::Shuffles(args) => compare::shuffles::run(args),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {
