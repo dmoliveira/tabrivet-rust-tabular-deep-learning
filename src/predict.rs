@@ -370,6 +370,43 @@ impl Predictor {
         metrics::permutation_importance(&self.net, &self.profile, path, batch_size, options)
     }
 
+    /// Shuffle each requested feature group together. All members, including
+    /// missing indicators and encoded categories, come from the same donor row.
+    /// Ranking donors always come from the same query. Each group is tested
+    /// separately against the same baseline, sample and shuffled row orders.
+    ///
+    /// Groups may overlap. Use singleton groups for paired comparisons with
+    /// individual inputs. Supply 1–1,024 distinct nonempty sets of model
+    /// inputs (up to 4,096 names in total) without duplicates within a set.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// let groups: &[&[&str]] = &[&["weight"], &["horsepower"], &["weight", "horsepower"]];
+    /// let report = model.grouped_permutation_importance(
+    ///     "examples/mpg/validation.csv".as_ref(), 64, Default::default(), groups,
+    /// )?;
+    /// for g in report.groups {
+    ///     println!("{}: {:+.3} mpg", g.features.join(" + "), g.loss_increase);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    pub fn grouped_permutation_importance(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        options: metrics::PermutationOptions,
+        groups: &[&[&str]],
+    ) -> Result<metrics::GroupedPermutationImportance> {
+        metrics::grouped_permutation_importance(
+            &self.net,
+            &self.profile,
+            path,
+            batch_size,
+            options,
+            groups,
+        )
+    }
+
     /// Last hidden layer, before the output head. Compare embeddings only
     /// within one fitted model.
     pub fn embed(&self, row: &[Option<f32>]) -> Result<Vec<f32>> {

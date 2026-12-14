@@ -7,7 +7,8 @@ use anyhow::{Result, ensure};
 use clap::Parser;
 use std::{fs, path::Path};
 use tabrivet::{
-    Backend, ClassificationReport, Config, ErrorCosts, Predictor, RankingReport, Task, fit,
+    Backend, ClassificationReport, Config, ErrorCosts, Metrics, PermutationOptions, Predictor,
+    RankingReport, Task, fit,
 };
 
 #[derive(Parser)]
@@ -111,6 +112,58 @@ fn classification(
     Ok(report)
 }
 
+// Test each signal alone and both together on the same validation rows.
+// The last Car Evaluation group is constant within each query.
+fn shuffles(
+    recipe: &str,
+    model: &Predictor,
+    input: &Path,
+    run: &Path,
+    baseline: &Metrics,
+) -> Result<()> {
+    let groups: &[&[&str]] = match recipe {
+        "mpg/regression.yaml" => &[&["weight"], &["horsepower"], &["weight", "horsepower"]],
+        "cars/ranking.yaml" => &[
+            &["seats"],
+            &["safety"],
+            &["seats", "safety"],
+            &["price", "doors", "boot"],
+        ],
+        "retail/ranking.yaml" => &[
+            &["similarity"],
+            &["co_purchase"],
+            &["similarity", "co_purchase"],
+        ],
+        _ => return Ok(()),
+    };
+    let options = PermutationOptions {
+        repeats: 10,
+        ..Default::default()
+    };
+    let report = model.grouped_permutation_importance(input, 128, options, groups)?;
+    ensure!(
+        &report.baseline == baseline,
+        "unexpected shuffle baseline for {recipe}"
+    );
+    fs::write(
+        run.join("shuffles.json"),
+        serde_json::to_vec_pretty(&report)?,
+    )?;
+    let label = if matches!(baseline, Metrics::Ranking { .. }) {
+        "NDCG@10 drop"
+    } else {
+        "RMSE increase (mpg)"
+    };
+    for effect in report.groups {
+        println!(
+            "  {} · mean {label}: {:+.4}",
+            effect.features.join(" + "),
+            effect.loss_increase
+        );
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
     let split = if args.test {
@@ -211,6 +264,9 @@ fn main() -> Result<()> {
             serde_json::to_vec_pretty(&metrics)?,
         )?;
         model.predict_csv(&input, &run.join("predictions.csv"), 256)?;
+        if !args.test {
+            shuffles(recipe, &model, &input, &run, &metrics)?;
+        }
         match recipe {
             "maintenance/classifier.yaml" => {
                 let costs = ErrorCosts {

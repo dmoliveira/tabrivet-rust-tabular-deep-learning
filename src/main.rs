@@ -269,9 +269,12 @@ enum Command {
     Importance {
         #[command(flatten)]
         scoring: Scoring,
-        /// Shuffle each feature this many times (1–100) instead of masking.
+        /// Shuffle each feature or requested group this many times (1–100) instead of masking.
         #[arg(long)]
         permutations: Option<usize>,
+        /// Test only these inputs together, e.g. weight,horsepower. Repeat to compare groups.
+        #[arg(long, requires = "permutations", value_name = "COLUMNS")]
+        shuffle_group: Vec<String>,
         /// Row sampling and shuffle seed (default 42).
         #[arg(long, requires = "permutations")]
         seed: Option<u64>,
@@ -604,6 +607,7 @@ fn main() -> Result<()> {
         Command::Importance {
             scoring: s,
             permutations,
+            shuffle_group,
             seed,
             sample_rows,
         } => {
@@ -614,11 +618,25 @@ fn main() -> Result<()> {
                     seed: seed.unwrap_or(42),
                     sample_rows,
                 };
-                serde_json::to_value(model.permutation_importance(
-                    &s.input,
-                    s.batch_size,
-                    options,
-                )?)?
+                if shuffle_group.is_empty() {
+                    serde_json::to_value(model.permutation_importance(
+                        &s.input,
+                        s.batch_size,
+                        options,
+                    )?)?
+                } else {
+                    let groups = shuffle_group
+                        .iter()
+                        .map(|spec| spec.split(',').map(str::trim).collect::<Vec<_>>())
+                        .collect::<Vec<_>>();
+                    let groups = groups.iter().map(Vec::as_slice).collect::<Vec<_>>();
+                    serde_json::to_value(model.grouped_permutation_importance(
+                        &s.input,
+                        s.batch_size,
+                        options,
+                        &groups,
+                    )?)?
+                }
             } else {
                 serde_json::to_value(model.importance(&s.input, s.batch_size)?)?
             }

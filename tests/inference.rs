@@ -138,6 +138,11 @@ fn seeded_row_sample_uses_the_whole_file_and_preserves_pairs() -> Result<()> {
     assert!(a.baseline.score() < 2e-5);
     assert!(a.features[0].loss_increase > 0.5);
     assert!((a.features[0].loss_increase - b.features[0].loss_increase).abs() < 2e-5);
+    let grouped = model.grouped_permutation_importance(&csv, 7, options, &[&["x"]])?;
+    assert_eq!(grouped.rows_seen, 400);
+    assert_eq!(grouped.baseline, a.baseline);
+    assert_eq!(grouped.groups[0].loss_increase, a.features[0].loss_increase);
+    assert_eq!(grouped.groups[0].stddev, a.features[0].stddev);
     assert!(
         model
             .permutation_importance(
@@ -162,6 +167,29 @@ fn seeded_row_sample_uses_the_whole_file_and_preserves_pairs() -> Result<()> {
             )
             .is_err()
     );
+    Ok(())
+}
+
+#[test]
+fn invalid_shuffle_groups_fail_before_opening_the_validation_csv() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let missing = dir.path().join("absent.csv");
+    let rejects = |groups: &[&[&str]], message: &str| {
+        let err = model
+            .grouped_permutation_importance(&missing, 1, Default::default(), groups)
+            .unwrap_err();
+        assert!(err.to_string().contains(message), "{err}");
+    };
+    rejects(&[], "shuffle groups");
+    rejects(&[&[]], "empty shuffle group");
+    rejects(&[&["x", "y"]], "unknown shuffle input");
+    rejects(&[&["x", "x"]], "duplicate input");
+    rejects(&[&["x"], &["x"]], "duplicate shuffle group");
+    rejects(&[&["x"][..]; 1025], "shuffle groups");
+    rejects(&[&["x"; 4097]], "total feature names");
     Ok(())
 }
 

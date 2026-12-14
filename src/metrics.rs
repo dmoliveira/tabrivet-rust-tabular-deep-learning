@@ -10,8 +10,11 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 pub(crate) use curves::Scores;
-pub(crate) use permutation::permutation_importance;
-pub use permutation::{PermutationEffect, PermutationImportance, PermutationOptions};
+pub use permutation::{
+    GroupedPermutationImportance, PermutationEffect, PermutationGroupEffect, PermutationImportance,
+    PermutationOptions,
+};
+pub(crate) use permutation::{grouped_permutation_importance, permutation_importance};
 pub(crate) use report::classification_report;
 pub use report::{
     ClassMetrics, ClassificationReport, ClassificationScores, ConfidenceBin, TopKAccuracy,

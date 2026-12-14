@@ -1703,6 +1703,69 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(result["baseline"]["groups"], 4);
     assert_eq!(result["baseline"]["skipped_zero_gain"], 1);
     assert_eq!(result["baseline"]["ndcg_at_10"], stats["ndcg_at_10"]);
+    let mut args = vec![
+        "importance",
+        model,
+        "more-visits.csv",
+        "--shuffle-group",
+        "topic, reader",
+    ];
+    reject(p, &args, "--permutations")?;
+    args.extend([
+        "--permutations",
+        "8",
+        "--seed",
+        "123",
+        "--shuffle-group",
+        "topic",
+        "--shuffle-group",
+        "format,topic",
+        "--batch-size",
+        "2",
+    ]);
+    let grouped = run(p, &args)?;
+    *args.last_mut().unwrap() = "7";
+    assert_eq!(grouped, run(p, &args)?);
+    for key in ["seed", "repeats", "baseline", "rows_seen"] {
+        assert_eq!(grouped[key], result[key]);
+    }
+    assert!(grouped.get("features").is_none());
+    let groups = grouped["groups"].as_array().unwrap();
+    assert_eq!(groups.len(), 3);
+    // A reader never changes within a visit. The pair must have exactly
+    // the topic-only effect on every shuffle. Ties retain request order.
+    let topic = result["features"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["feature"] == "topic")
+        .unwrap();
+    let tied = groups
+        .iter()
+        .filter(|g| g["features"][0] == "topic")
+        .collect::<Vec<_>>();
+    assert_eq!(tied.len(), 2);
+    assert_eq!(tied[0]["features"], serde_json::json!(["topic", "reader"]));
+    assert_eq!(tied[1]["features"], serde_json::json!(["topic"]));
+    assert_eq!(tied[0]["per_shuffle"], tied[1]["per_shuffle"]);
+    assert_eq!(tied[0]["per_shuffle"].as_array().unwrap().len(), 8);
+    for effect in tied {
+        for key in ["loss_increase", "stddev"] {
+            assert_eq!(effect[key], topic[key]);
+        }
+    }
+    for (spec, message) in [
+        ("topic,format", "duplicate shuffle group"),
+        ("topic,topic", "duplicate input"),
+        ("topic,,reader", "unknown shuffle input"),
+        ("visit", "unknown shuffle input"),
+    ] {
+        args[4] = spec;
+        reject(p, &args, message)?;
+    }
+    args[4] = "topic,reader";
+    args.extend(["--sample-rows", "5"]);
+    reject(p, &args, "cannot split ranking queries")?;
     let plot = [
         "evaluate",
         model,
@@ -1852,6 +1915,53 @@ training: {epochs: 3, shuffle_batches: 3, batch_size: 512, threads: 4, dropout: 
     for name in ["latest.safetensors", "best.safetensors"] {
         same_tensors(&p.join("full").join(name), &p.join("split").join(name))?;
     }
+    Ok(())
+}
+
+#[test]
+fn mixed_permutation_matches_swapping_raw_measurements_and_categories_together() -> Result<()> {
+    use tabrivet::PermutationOptions;
+    let dir = tempfile::tempdir()?;
+    let mut config = tabrivet::Config::load("examples/mpg/regression.yaml".as_ref())?;
+    config.training.epochs = 2;
+    let model = tabrivet::fit(&config, dir.path().join("mpg"))?;
+    let csv = dir.path().join("two.csv");
+    let swapped = dir.path().join("swapped.csv");
+    let header = "mpg,cylinders,displacement,horsepower,weight,acceleration,year,origin\n";
+    fs::write(
+        &csv,
+        format!("{header}12,8,360,180,4100,10,78,1\n39,4,100,,,15,80,new\n"),
+    )?;
+    fs::write(
+        &swapped,
+        format!("{header}12,8,360,,,10,78,new\n39,4,100,180,4100,15,80,1\n"),
+    )?;
+    let options = PermutationOptions {
+        repeats: 32,
+        seed: 7,
+        sample_rows: None,
+    };
+    let joint = &["horsepower", "origin", "weight"][..];
+    let alone = model.grouped_permutation_importance(&csv, 1, options, &[joint])?;
+    let report = model.grouped_permutation_importance(
+        &csv,
+        1,
+        options,
+        &[&["origin"], joint, &["weight", "horsepower"]],
+    )?;
+    let effect = &alone.groups[0];
+    assert!(report.groups.contains(effect));
+    assert_eq!(report.baseline, model.evaluate(&csv, 1)?);
+    let delta = model.evaluate(&swapped, 1)?.score() - report.baseline.score();
+    assert!(delta.abs() > 1e-4);
+    // With a single donor per row these two cars can only stay or swap.
+    // Check the complete distribution against the raw CSV swap.
+    let p = effect.loss_increase / delta;
+    assert!((0.1..0.9).contains(&p));
+    assert_eq!(effect.per_shuffle.len(), 32);
+    assert!(effect.per_shuffle.iter().all(|&x| x == 0. || x == delta));
+    assert!((32. * p - (32. * p).round()).abs() < 1e-9);
+    assert!((effect.stddev - delta.abs() * (p * (1. - p)).sqrt()).abs() < 1e-9);
     Ok(())
 }
 

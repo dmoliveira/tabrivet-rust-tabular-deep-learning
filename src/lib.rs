@@ -82,8 +82,9 @@ pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;
 pub use metrics::{
-    ClassMetrics, ClassificationReport, ConfidenceBin, Metrics, PermutationEffect,
-    PermutationImportance, PermutationOptions, Prediction, TopKAccuracy,
+    ClassMetrics, ClassificationReport, ConfidenceBin, GroupedPermutationImportance, Metrics,
+    PermutationEffect, PermutationGroupEffect, PermutationImportance, PermutationOptions,
+    Prediction, TopKAccuracy,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,

@@ -1,17 +1,20 @@
-//! Held-out sensitivity to breaking one feature's association with the label.
+//! Held-out sensitivity to breaking input associations with the label.
 //! Sample globally for ordinary tasks, and never swap rows across queries.
+mod groups;
 use super::{Accumulator, Channels, Metrics, Network, Profile, channels, data};
 use crate::config::MAX_BATCH_BYTES;
 use anyhow::{Result, ensure};
+pub use groups::{GroupedPermutationImportance, PermutationGroupEffect};
 use rand::{RngExt, SeedableRng, seq::SliceRandom};
 use rand_chacha::ChaCha8Rng;
 use serde::Serialize;
 use std::path::Path;
 
-/// Settings for [`crate::Predictor::permutation_importance`].
+/// Shared settings for [`crate::Predictor::permutation_importance`] and
+/// [`crate::Predictor::grouped_permutation_importance`].
 #[derive(Clone, Copy, Debug)]
 pub struct PermutationOptions {
-    /// Number of shuffles per input, 1–100.
+    /// Number of shuffles per input or feature group, 1–100.
     pub repeats: usize,
     /// Local seed for both row selection and the independent shuffle stream.
     pub seed: u64,
@@ -140,7 +143,7 @@ impl Scorer<'_> {
         &mut self,
         stats: &mut Accumulator,
         block: &data::Batch,
-        change: Option<(Channels, &[usize])>,
+        change: Option<(&[Channels], &[usize])>,
     ) -> Result<()> {
         let width = self.width;
         for (i, input) in block.x.chunks(self.size * width).enumerate() {
@@ -151,7 +154,10 @@ impl Scorer<'_> {
                 self.scratch.clear();
                 self.scratch.extend_from_slice(input);
                 for (dest, &from) in self.scratch.chunks_exact_mut(width).zip(&order[start..end]) {
-                    cols.replace(dest, &block.x[from * width..]);
+                    let donor = &block.x[from * width..];
+                    for &col in cols {
+                        col.replace(dest, donor);
+                    }
                 }
                 &self.scratch[..]
             } else {
@@ -180,6 +186,86 @@ pub(crate) fn permutation_importance(
     size: usize,
     options: PermutationOptions,
 ) -> Result<PermutationImportance> {
+    let (names, sets): (Vec<_>, Vec<_>) = channels(profile)
+        .map(|(name, column)| (name, [column]))
+        .unzip();
+    let measured = measure(net, profile, path, size, options, &sets)?;
+    let mut features = names
+        .into_iter()
+        .zip(measured.effects)
+        .map(|(name, changes)| {
+            let (loss_increase, stddev) = summarize(&changes);
+            PermutationEffect {
+                feature: name.to_owned(),
+                loss_increase,
+                stddev,
+            }
+        })
+        .collect::<Vec<_>>();
+    features.sort_by(|a, b| b.loss_increase.total_cmp(&a.loss_increase));
+    Ok(PermutationImportance {
+        rows_seen: measured.rows_seen,
+        seed: options.seed,
+        repeats: options.repeats,
+        baseline: measured.baseline,
+        features,
+    })
+}
+
+pub(crate) fn grouped_permutation_importance(
+    net: &Network,
+    profile: &Profile,
+    path: &Path,
+    size: usize,
+    options: PermutationOptions,
+    groups: &[&[&str]],
+) -> Result<GroupedPermutationImportance> {
+    let sets = groups::resolve(profile, groups)?;
+    let measured = measure(net, profile, path, size, options, &sets)?;
+    let mut groups = groups
+        .iter()
+        .zip(measured.effects)
+        .map(|(names, per_shuffle)| {
+            let (loss_increase, stddev) = summarize(&per_shuffle);
+            PermutationGroupEffect {
+                features: names.iter().map(|s| (*s).to_owned()).collect(),
+                loss_increase,
+                stddev,
+                per_shuffle,
+            }
+        })
+        .collect::<Vec<_>>();
+    groups.sort_by(|a, b| b.loss_increase.total_cmp(&a.loss_increase));
+    Ok(GroupedPermutationImportance {
+        rows_seen: measured.rows_seen,
+        seed: options.seed,
+        repeats: options.repeats,
+        baseline: measured.baseline,
+        groups,
+    })
+}
+
+struct Measurements {
+    rows_seen: u64,
+    baseline: Metrics,
+    // Keep one vector per set so the grouped report can take ownership.
+    effects: Vec<Vec<f64>>,
+}
+
+fn summarize(scores: &[f64]) -> (f64, f64) {
+    let mean = scores.iter().sum::<f64>() / scores.len() as f64;
+    let variance = scores.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / scores.len() as f64;
+    (mean, variance.sqrt())
+}
+
+fn measure(
+    net: &Network,
+    profile: &Profile,
+    path: &Path,
+    size: usize,
+    options: PermutationOptions,
+    sets: &[impl AsRef<[Channels]>],
+) -> Result<Measurements> {
     let PermutationOptions {
         repeats,
         seed,
@@ -207,9 +293,7 @@ pub(crate) fn permutation_importance(
         scratch: vec![],
     };
     let mut baseline = Accumulator::new(profile)?;
-    let mut effects = channels(profile)
-        .map(|(name, cols)| (name, cols, vec![0.; repeats]))
-        .collect::<Vec<_>>();
+    let mut effects = vec![vec![0.; repeats]; sets.len()];
     let mut rng = ChaCha8Rng::seed_from_u64(seed);
     rng.set_stream(1);
     let mut order = Vec::new();
@@ -222,11 +306,12 @@ pub(crate) fn permutation_importance(
             order.clear();
             order.extend(0..block.y.len());
             order.shuffle(&mut rng);
-            // Reuse the same permutation across features for a paired comparison.
-            for (_, cols, scores) in &mut effects {
+            // Draw once per repeat, independent of the number or order of
+            // requested groups. Every member of a group uses the same donor.
+            for (cols, values) in sets.iter().zip(&mut effects) {
                 let mut stats = Accumulator::new(profile)?;
-                scorer.add(&mut stats, block, Some((*cols, &order)))?;
-                scores[repeat] += match stats.finish()? {
+                scorer.add(&mut stats, block, Some((cols.as_ref(), &order)))?;
+                values[repeat] += match stats.finish()? {
                     Metrics::Ranking { ndcg_at_10, .. } => ndcg_at_10,
                     metric => metric.score(),
                 };
@@ -242,9 +327,8 @@ pub(crate) fn permutation_importance(
         seen
     };
     let baseline = baseline.finish()?;
-    let mut features = Vec::with_capacity(effects.len());
-    for (name, _, mut scores) in effects {
-        for score in &mut scores {
+    for scores in &mut effects {
+        for score in scores {
             *score = match baseline {
                 Metrics::Ranking {
                     ndcg_at_10,
@@ -255,20 +339,10 @@ pub(crate) fn permutation_importance(
                 _ => *score - baseline.score(),
             };
         }
-        let mean = scores.iter().sum::<f64>() / repeats as f64;
-        let variance = scores.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / repeats as f64;
-        features.push(PermutationEffect {
-            feature: name.to_owned(),
-            loss_increase: mean,
-            stddev: variance.sqrt(),
-        });
     }
-    features.sort_by(|a, b| b.loss_increase.total_cmp(&a.loss_increase));
-    Ok(PermutationImportance {
+    Ok(Measurements {
         rows_seen,
-        seed,
-        repeats,
         baseline,
-        features,
+        effects,
     })
 }
