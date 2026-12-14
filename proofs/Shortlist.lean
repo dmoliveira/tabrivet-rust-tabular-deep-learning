@@ -18,6 +18,24 @@ def rank (a : Candidate) : List Candidate → Nat
   | [] => 0
   | x :: xs => (if ahead x a then 1 else 0) + rank a xs
 
+/- A positive rational inverse temperature n/d gives each score the common
+   denominator d. Comparing two such scores exactly cross-multiplies by d;
+   no floating-point or exponential arithmetic is asserted here. -/
+def crossScale (n d : Int) (a : Candidate) : Candidate :=
+  (d * (n * a.1), a.2)
+
+theorem ahead_crossScale (n d : Int) (hn : 0 < n) (hd : 0 < d)
+    (a b : Candidate) : ahead (crossScale n d a) (crossScale n d b) = ahead a b := by
+  simp [ahead, crossScale, Int.mul_lt_mul_left, hn, hd,
+    Int.mul_eq_mul_left_iff (Int.ne_of_gt hn), Int.mul_eq_mul_left_iff (Int.ne_of_gt hd)]
+
+theorem rank_crossScale (n d : Int) (hn : 0 < n) (hd : 0 < d)
+    (a : Candidate) (xs : List Candidate) :
+    rank (crossScale n d a) (xs.map (crossScale n d)) = rank a xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp [rank, ahead_crossScale n d hn hd, ih]
+
 theorem bounded (a : Candidate) (xs : List Candidate) :
     rank a xs ≤ xs.length ∧ (a ∈ xs → rank a xs < xs.length) := by
   induction xs with

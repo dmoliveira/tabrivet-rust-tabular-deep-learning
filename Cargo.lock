@@ -2331,6 +2331,7 @@ dependencies = [
  "sha2 0.11.3",
  "tar",
  "tempfile",
+ "toml",
  "ureq",
  "xgb",
  "zip",

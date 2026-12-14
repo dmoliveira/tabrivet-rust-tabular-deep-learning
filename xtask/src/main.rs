@@ -123,6 +123,8 @@ enum Action {
     },
     /// Time warm hybrid requests for 1, 4 and 16 shoppers unseen by the graph.
     Requests(compare::requests::Args),
+    /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
+    Confidence(compare::confidence::Args),
     /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
     Rerank {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
@@ -338,7 +340,10 @@ fn main() -> Result<()> {
         action,
         Action::Check | Action::TestTorch | Action::Demo | Action::Guide
     ) || cfg!(windows)
-        && matches!(action, Action::Replay(_) | Action::Scan { .. });
+        && matches!(
+            action,
+            Action::Replay(_) | Action::Scan { .. } | Action::Confidence(_)
+        );
     let _guard = shares_cli.then(cli_lock).transpose()?;
     match action {
         Action::Check => check(),
@@ -371,6 +376,7 @@ fn main() -> Result<()> {
         Action::Hybrid { directory } => candidates::run(&directory, candidates::Job::Hybrid),
         Action::Index { directory } => candidates::run(&directory, candidates::Job::Index),
         Action::Requests(args) => compare::requests::run(args),
+        Action::Confidence(args) => compare::confidence::run(args),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

@@ -183,6 +183,9 @@ mod tests {
             let (winner, _, _) = metrics::class_stats(&logits, 1., |_| {});
             assert_eq!(metrics::class_rank(&logits, winner, actual), rank, "{line}");
             for scale in [0.25, 1., 4.] {
+                let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                let weights = logits.map(|v| ((f64::from(v) - f64::from(max)) * scale).exp());
+                let sum: f64 = weights.iter().sum();
                 for k in 1..=logits.len() {
                     let guesses = list.select(&logits, k, scale);
                     let found = guesses.iter().position(|v| v.class == actual);
@@ -191,6 +194,29 @@ mod tests {
                         (rank < k).then_some(rank),
                         "{line} k={k} scale={scale}"
                     );
+                    for guess in guesses {
+                        let expected = weights[guess.class] / sum;
+                        assert!(
+                            (guess.probability - expected).abs() < 1e-14,
+                            "{line} k={k} scale={scale} class={}",
+                            guess.class
+                        );
+                    }
+                    if [a, b, c, d] == [-1001, -1000, -1, 0] && scale == 4. && k == 4 {
+                        assert_eq!(
+                            guesses.iter().map(|v| v.class).collect::<Vec<_>>(),
+                            [3, 2, 1, 0]
+                        );
+                        assert_eq!(guesses[2].probability, 0.);
+                        assert_eq!(guesses[3].probability, 0.);
+                    }
+                    if [a, b, c, d] == [0, 0, 0, 0] && k == 4 {
+                        assert_eq!(
+                            guesses.iter().map(|v| v.class).collect::<Vec<_>>(),
+                            [0, 1, 2, 3]
+                        );
+                        assert!(guesses.iter().all(|v| v.probability == 0.25));
+                    }
                 }
             }
         }
