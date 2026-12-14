@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>16</b> Rust notebooks</a>
+<a href="notebooks.html"><b>17</b> Rust notebooks</a>
 <a href="recipes.html"><b>14</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>19</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="robust.html">
+<img width="1200" height="400" src="assets/robust.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Abalone and Auto MPG</span><strong>What if 8 rings becomes 80? →</strong>Change one training label in twenty. Find out when Huber loss helps and why even a constant prediction can improve.</span>
+</a>
 <a class="tr-study" href="retail.html">
 <img width="1200" height="400" src="assets/retail.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Online Retail</span><strong>What will shoppers buy next? →</strong>Build a sparse purchase history, add product text and rank 128 products against three simple rules.</span>

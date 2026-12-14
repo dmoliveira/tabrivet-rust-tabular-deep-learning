@@ -1328,11 +1328,89 @@
     draw();
     root.hidden = false;
   }
+  // Positive residuals suffice to show the change in slope. These are
+  // derivatives with respect to the standardized prediction before averaging.
+  function slopes(root) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const delta = choose("Huber threshold δ", ["0.25", "0.5", "1"].map(x => [x, x]));
+    const slider = element("input");
+    Object.assign(slider, { type: "range", min: "0", max: "2", step: "0.05", value: "1" });
+    slider.setAttribute("aria-label", "Absolute error in training standard deviations");
+    const range = element("div", undefined, "tr-temperature");
+    range.append(element("span", "0 · exact"), slider, element("span", "2 · large miss"));
+    root.querySelector(".tr-controls").append(range);
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), state = element("span");
+    head.append(title, state);
+    plot.append(head);
+    const mse = bar(plot, "original", "MSE slope");
+    const huber = bar(plot, "network", "Huber slope");
+    const caption = element("p");
+    plot.append(caption);
+    function draw() {
+      const x = slider.valueAsNumber, d = +delta.value;
+      title.textContent = `Absolute error · ${number(x, 2)} SD`;
+      state.textContent = x < d ? "Quadratic region" : x === d ? "At the join" : "Linear region";
+      slider.setAttribute("aria-valuetext", `${number(x, 2)} training standard deviations`);
+      mse(2 * x / 4, number(2 * x, 2));
+      huber(Math.min(x, d) / 4, number(Math.min(x, d), 2));
+      caption.textContent = `Absolute slopes · scale 0–4. ${x < d
+        ? `Both grow with the miss up to δ = ${d}.`
+        : `Huber stays at ${d} for larger misses. The squared-error slope keeps growing.`}`;
+    }
+    slider.addEventListener("input", draw);
+    draw();
+    root.hidden = false;
+  }
+  function robust(root, cases) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const table = choose("Dataset", [["2", "Abalone"], ["0", "Auto MPG"]]);
+    const labels = choose("Training labels", [["1", "5% altered"], ["0", "Original"]]);
+    const seed = choose("Seed", [["all", "All three"], ...cases[0].methods[0].rows.map(r => [r.seed, r.seed])]);
+    const fields = {
+      rmse: ["RMSE ↓", 4], mae: ["MAE ↓", 4], p50: ["p50 ↓", 3, "µs"],
+      p95: ["p95 ↓", 3, "µs"], p99: ["p99 ↓", 3, "µs"],
+      rate: ["Throughput ↑", 0, "rows/s"], mib: ["Peak RAM ↓", 2, "MiB"],
+    };
+    const metric = choose("Metric", Object.entries(fields).map(([key, [name]]) => [key, name]));
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), scale = element("span");
+    const note = element("p", undefined, "tr-meaning");
+    head.append(title, scale);
+    plot.append(head, note);
+    const bars = cases[0].methods.map(({ label }) =>
+      bar(plot, label.startsWith("δ") ? "network" : label, label.startsWith("δ") ? `Huber ${label}` : label));
+    const summary = element("p", undefined, "tr-size");
+    plot.append(summary);
+    function draw() {
+      const pair = cases.slice(+table.value, +table.value + 2);
+      const current = pair[+labels.value], key = metric.value;
+      const [name, digits, unit] = fields[key];
+      const scope = unit ? "One-row inference" : "Validation";
+      const aggregate = seed.value === "all" ? `${unit ? "median" : "mean"} of 3 seeds` : `seed ${seed.value}`;
+      const max = Math.max(...pair.flatMap(c => c.methods.flatMap(m => m.rows.map(r => r[key]))));
+      title.textContent = `${name} · ${unit || current.unit}`;
+      scale.textContent = key === "rate" ? "Higher is better" : "Lower is better";
+      note.textContent = `${scope} · ${aggregate} · ${current.changed} training labels changed.`;
+      current.methods.forEach((method, i) => {
+        const row = seed.value === "all" ? method.summary : method.rows.find(r => r.seed === +seed.value);
+        bars[i](row[key] / max, number(row[key], digits));
+      });
+      const best = current.selected === "MSE" ? "MSE" : `Huber ${current.selected}`;
+      summary.textContent = `Lowest mean validation RMSE: ${best}. At δ 0.25, the slope stops growing at ${number(current.std / 4, 2)} ${current.unit}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
+    if (root.hasAttribute("data-slopes")) return slopes(root);
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));
     if (root.hasAttribute("data-shuffles")) return shuffles(root, JSON.parse(source));
     if (root.hasAttribute("data-query-reuse")) return queryReuse(root, JSON.parse(source));

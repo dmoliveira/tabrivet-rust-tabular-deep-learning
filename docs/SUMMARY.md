@@ -17,6 +17,7 @@
 - [Dense and sparse features](features.md)
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)
+- [Handle large regression errors](robust.md)
 - [Predict in Rust or CLI](predict.md)
 - [Read a classifier report](classification.md)
 - [Calibrate class probabilities](confidence.md)

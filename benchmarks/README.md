@@ -240,6 +240,70 @@ and 38.92 to 41.66 ms after. The [paired changes](../docs/analysis.md#category-s
 are medians of the ten relative changes. `cargo xtask charts` checks
 trial order, time and RAM fields and the published comparison table.
 
+## Regression under label errors
+
+```sh
+cargo xtask robust --archive
+cargo xtask robust
+cargo xtask robust --xgboost PATH
+```
+
+The first command checks the published [manifest](results/native-robust.json)
+and [raw predictions and timings](results/native-robust.jsonl.gz) offline.
+The second fits the native grids. The third also fits the [live XGBoost
+reference](#live-xgboost). Fresh runs write to `runs/robust.*/`.
+[Compare the results](../docs/robust.md) or run `cargo notebooks robust`
+to change one threshold at a time.
+
+**Data.** Start with [Auto MPG and Abalone](../examples/README.md).
+Keep each original table and make one copy of training with every 20th
+target multiplied by ten, starting at row 20 after the header. Print the
+new targets as integers. This changes 14 of 280 cars and 122 of 2,440
+shells. Keep all 58 and 453 validation rows intact. Neither test nor
+calibration data enters this experiment. Order matters: this is one
+deterministic stress test, not random label noise.
+
+**Selection.** The [grid](../examples/mpg/losses.yaml) compares MSE and
+Huber δ 0.25, 0.5 and 1 on seeds 42, 7 and 123. Per fit, keep the epoch
+with minimum validation RMSE ↓. Rank by the arithmetic mean across seeds;
+the selected artifact uses seed 42. The reference uses `reg:squarederror`,
+`gbtree`, `hist`, `eta=0.05`, at most 2,000 rounds and patience 50.
+Each reference produced identical predictions across its three seeds.
+Compare [scores and selected rounds](../design/robust-scores.md).
+
+**Inputs.** Export the fitted numeric values, missing flags and category
+channels with `cargo tabrivet transform`. Both workers use the same
+row-major float32 bytes, 17 channels for cars and 19 for shells.
+The training and validation feature hashes must each agree across label
+variants. Only the targets and their training statistics change.
+On the altered tables, mean validation RMSE fell from 9.2909 to 4.0921
+mpg with δ 0.5 and from 4.3234 to 2.0863 rings with δ 0.25 relative to
+MSE. MSE won both original grids.
+
+**Timing.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, release CPU, one
+thread, trainer `0c2c382`, XGBoost 3.4.1. The [grid measurements](../design/robust-grids.md)
+cover one `tune` process per 12 neural fits. Individual neural `fit_seconds`
+exclude input preflight. Tree `fit_seconds` and `tree_fit_peak_bytes` cover
+the separate worker per fit. Avoid comparing these as identical scopes.
+`peak_bytes` covers the fresh inference worker at exit.
+
+Each model had one load, an initial call, 50 warm-ups and **10,000 timed
+single-row calls**, cycling through the validation matrix. TabRivet uses
+prebuilt `DenseMatrix` rows. The XGBoost API constructs a `DMatrix` per
+request. The [response table](../design/robust-response.md) shows the
+median of three process results for each field. Each process contributes
+one percentile per latency column and a rate from its timed loop wall
+clock. One session in fixed model order cannot establish a speed difference
+between losses. The loss is only used during training.
+
+The archive verifier reconstructs the altered inputs, checks fingerprints
+and target scales, recomputes all validation metrics and timing summaries
+from the 60 records and checks the four winners. A separate Rust audit
+reconstructed all matrices and labels, matched checkpoints to exported
+models and reproduced the 48 neural prediction vectors from raw CSV.
+`cargo xtask charts` also checks the four SVGs, three tables and explorer
+data against the archive.
+
 ## Published records
 
 The [native test and validation comparison](results/native-quality-2026-12-14.json)
@@ -1596,22 +1660,29 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-repeats.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-robust.csv)
 
-The sixteen lessons run sequentially in fresh processes, each using its
+The seventeen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **36 best models and 46 lesson SVGs**.
+On the Apple M5 Pro we counted **60 best models and 49 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
+- The first 36 model content digests matched the [repeats suite](results/notebooks-repeats.csv).
+  The 24 new digests and scores matched the Abalone grids in the
+  [label error study](#regression-under-label-errors). Lesson 17 took
+  **10.94 s** and **7.03 MiB** peak RSS. Evcxr ran all nine cells with
+  each dataset. Editing step 6 reproduced all 36 paired RMSE labels in
+  the charts and plain text. Lesson 2 also checks a transformed row
+  against the mixed-input API.
 - The first 35 model content digests matched the [graph sweep suite](results/notebooks-graph-sweep.csv).
   Repeats trained the same ranker as Links. The first 34 models match the
   [peer-vote suite](results/notebooks-peer-votes.csv).

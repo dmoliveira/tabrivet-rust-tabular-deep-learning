@@ -149,6 +149,8 @@ Try [shuffling weight and horsepower](embeddings.md#shuffle-related-inputs-toget
 separately and together. Which change hurts the most?
 If some labels look unusually large, [compare Huber loss with squared
 error](tuning.md#compare-regression-losses) on the same cars.
+Run `cargo notebooks robust` to [try a misplaced decimal point](robust.md)
+on Abalone. In the Rust notebook, set `dataset = "mpg"` for the cars.
 
 ## Predict a count
 

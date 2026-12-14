@@ -377,6 +377,27 @@ body, .menu-title, .sidebar, .content {
 }
 .tr-temperature input:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 2px; }
 .tr-response[data-thermostat] .tr-plot { margin-top: 12px; }
+.tr-response[data-slopes] .tr-controls { grid-template-columns: minmax(135px, .6fr) 2fr; align-items: end; }
+.tr-response[data-slopes] .tr-controls label { grid-column: auto; }
+.tr-response[data-slopes] .tr-track [data-model="original"] { background: var(--tr-copper); }
+.tr-response[data-robust] .tr-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tr-response[data-robust] .tr-controls label { grid-column: auto; }
+.tr-response:is([data-slopes],[data-robust]) .tr-plot { margin-bottom: 0; }
+.tr-response[data-robust] .tr-plot .tr-size { margin-top: 18px; font-size: 14px; font-weight: 620; }
+@container (max-width: 615px) {
+  .tr-response[data-robust] .tr-controls { grid-template-columns: 1fr 1fr; }
+}
+@container (max-width: 500px) {
+  .tr-response[data-slopes] .tr-controls { grid-template-columns: 1fr; }
+  .tr-response[data-slopes] .tr-temperature { margin: 0; }
+}
+@container (max-width: 302px) {
+  .tr-response[data-robust] .tr-controls { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-response[data-robust] .tr-track span { transition: width .25s ease-out; }
+  .tr-response[data-slopes] .tr-track span { transition: width .12s ease-out; }
+}
 @container (max-width: 370px) {
   .tr-temperature { grid-template-columns: 1fr 1fr; row-gap: 0; }
   .tr-temperature input { grid-area: 2/1/3/3; }

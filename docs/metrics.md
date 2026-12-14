@@ -21,7 +21,8 @@ choices, then score the test split after those choices are fixed.
 
 **Example:** Miss two cars by 1 and 7 mpg. MAE is **4 mpg**.
 RMSE is **5 mpg** because the larger miss counts more.
-[Try Auto MPG](recipes.md#predict-a-number).
+[Try Auto MPG](recipes.md#predict-a-number) or [find two models that
+swap places when you change the metric](robust.md#compare-the-same-validation-rows).
 
 ## Class labels and probabilities
 

@@ -1,7 +1,7 @@
 # Choose a language
 
 Train and resume a classifier, compare two guesses, adjust probabilities,
-recommend books, plot input changes and check prediction intervals.
+recommend books, plot input changes and try robust regression.
 Choose a quickstart below. The reference chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">

@@ -149,6 +149,11 @@ L’objectif de 90 % porte sur l’ensemble, pas sur chaque observation.
 Pour adapter la largeur de l’intervalle à chaque coquille, combinez
 [deux modèles de quantiles](calibration.md#vary-the-width-by-row) avec `--upper-model`.
 
+Lancez `cargo notebooks robust` pour le [test de robustesse de la leçon 17](robust.md).
+Dans ce test artificiel, multipliez par dix le nombre d’anneaux d’un exemple d’entraînement sur vingt (122 étiquettes).
+Comparez le RMSE moyen de validation sur trois graines, pour les mêmes 453 coquilles inchangées : l’entraînement avec MSE donne 4,32 anneaux, contre 2,09 avec Huber δ=0,25 ; plus le RMSE ↓ est faible, mieux c’est.
+Avec les étiquettes d’origine, MSE l’emportait.
+
 Lancez `cargo notebooks classification` pour voir les erreurs par espèce.
 Les [carnets Rust](notebooks.md) permettent aussi de [comparer les réglages](tuning.md)
 avec les mêmes graines aléatoires, sans utiliser les données de test.

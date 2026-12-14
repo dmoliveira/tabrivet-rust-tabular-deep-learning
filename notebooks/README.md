@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-sixteen with `cargo notebooks`. Each lesson trains on the included CSVs,
+seventeen with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -26,6 +26,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [14 · Confidence](confidence.ipynb) | Can we improve letter probabilities without changing the first guess? | `confidence` |
 | [15 · Links](links.ipynb) | Which product graph finds the most purchases, and which puts them first? | `links` |
 | [16 · Repeats](repeats.ipynb) | Can RankNet find more first purchases if we save three slots for new products? | `repeats` |
+| [17 · Robust regression](robust.ipynb) | What happens to validation error when 5% of training labels gain a zero? | `robust` |
 
 ## Read the output
 
@@ -50,7 +51,9 @@ The only wrong first guess was 82% confident. Its band has just one flower.
 Check the counts before deciding how much a gap tells you.
 
 The [regression lesson](regression.ipynb) starts with a [correlation heatmap](../docs/analysis.md).
-Weight and horsepower rise together. In step 8, compare `shuffle = 5`
+Weight and horsepower rise together. Step 5 shows how a car with missing
+horsepower becomes [17 network inputs](../docs/predict.md#export-and-reuse-network-inputs).
+In step 8, compare `shuffle = 5`
 and `shuffle = 9` on `shuffles.svg`. `shuffles.csv` saves the RMSE for
 all three experiments in each of ten rounds.
 
@@ -129,6 +132,12 @@ Compare `order-3.svg` (NDCG@10 ↑) with `new-3.svg` (first-time hits@10 ↑).
 Open `shelf-3.csv` for repeat hits, recall, buyers and catalog coverage.
 The [interactive comparison](../docs/repeats.md#let-ranknet-fill-the-shelf)
 includes all ten intervals.
+
+In [Robust regression](robust.ipynb), open `limits.svg` to see what δ
+means in rings. Compare `means.svg` with the per-seed `scores.csv`.
+Set `delta` to `0.5` or `1.0` in step 6 to redraw the paired chart
+without training again. For [Auto MPG](../docs/robust.md#why-did-the-cars-improve),
+start a fresh folder and change `dataset` from `"abalone"` to `"mpg"`.
 
 ## Work cell by cell
 

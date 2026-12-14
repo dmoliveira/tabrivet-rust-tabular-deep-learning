@@ -61,7 +61,7 @@ fn argmax(p: &[f64]) -> usize {
     (1..p.len()).fold(0, |a, b| if p[b] > p[a] { b } else { a })
 }
 
-fn score(labels: &[f32], values: &[f64], classes: usize) -> Result<Value> {
+pub(super) fn score(labels: &[f32], values: &[f64], classes: usize) -> Result<Value> {
     let n = labels.len() as f64;
     ensure!(
         n > 0.

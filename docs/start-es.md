@@ -139,6 +139,11 @@ del 90 % se refiere al conjunto, no a cada caso.
 ¿Necesitas un intervalo más estrecho para unas conchas y más amplio para otras?
 Combina [dos modelos de cuantiles](calibration.md#vary-the-width-by-row) con `--upper-model`.
 
+Ejecuta `cargo notebooks robust` para la [prueba de robustez de la lección 17](robust.md).
+En esta prueba artificial, multiplica por diez el número de anillos de cada vigésimo ejemplo de entrenamiento (122 etiquetas).
+Compara el RMSE medio de validación con tres semillas sobre las mismas 453 conchas sin alterar: el entrenamiento con MSE obtuvo 4,32 anillos y con Huber δ=0,25, 2,09; cuanto menor sea el RMSE ↓, mejor.
+Con las etiquetas originales ganó MSE.
+
 Ejecuta `cargo notebooks classification` para ver los errores por especie.
 En los [cuadernos de Rust](notebooks.md) también puedes [comparar ajustes](tuning.md)
 con las mismas semillas y sin usar los datos de prueba.

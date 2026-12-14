@@ -8,6 +8,7 @@ pub(crate) mod pools;
 pub(crate) mod repeats;
 mod report;
 pub(crate) mod requests;
+pub(crate) mod robust;
 pub(crate) mod shuffles;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
@@ -144,6 +145,30 @@ struct Worker {
 }
 
 impl Worker {
+    fn trees(path: &Path) -> Result<Self> {
+        let library = path
+            .canonicalize()
+            .with_context(|| path.display().to_string())?;
+        ensure!(
+            library.is_file(),
+            "expected a path to the XGBoost shared library"
+        );
+        let worker = Self {
+            name: "XGBoost",
+            library: Some(library),
+            bin: crate::artifact(
+                "trees",
+                &["--release", "-p", "xtask", "--features", "external-xgb"],
+            )?,
+        };
+        let version = invoke(worker.command().arg("version"))?;
+        ensure!(
+            version == json!([3, 4, 1]),
+            "expected XGBoost 3.4.1, got {version}"
+        );
+        Ok(worker)
+    }
+
     fn rust(name: &'static str, bin: PathBuf) -> Self {
         Self {
             name,
@@ -263,32 +288,10 @@ pub fn run(args: Args) -> Result<()> {
             == args.batches.len(),
         "batch sizes must be distinct"
     );
-    let tree = if let Some(path) = &args.xgboost {
-        let library = path
-            .canonicalize()
-            .with_context(|| path.display().to_string())?;
-        ensure!(
-            library.is_file(),
-            "expected a path to the XGBoost shared library"
-        );
-        let worker = Worker {
-            name: "XGBoost",
-            library: Some(library),
-            bin: crate::artifact(
-                "trees",
-                &["--release", "-p", "xtask", "--features", "external-xgb"],
-            )?,
-        };
-        let version = invoke(worker.command().arg("version"))?;
-        ensure!(
-            version == json!([3, 4, 1]),
-            "expected XGBoost 3.4.1, got {version}"
-        );
-        Some(worker)
-    } else {
+    let tree = args.xgboost.as_deref().map(Worker::trees).transpose()?;
+    if tree.is_none() {
         println!("Using archived XGBoost 3.4.1 validation scores ({ARCHIVE}).");
-        None
-    };
+    }
     let out = if let Some(path) = &args.output {
         fs::create_dir(path)?;
         path.canonicalize()?

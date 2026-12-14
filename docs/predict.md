@@ -191,6 +191,10 @@ ensure identical fitted preprocessing, including feature order, scales and
 category IDs. When caching inputs, save `model_content_sha256` alongside them
 and compare it with `model.content_sha256()` before reuse.
 
+Try step 5 of `cargo notebooks regression` to see the missing horsepower
+flag. The [regression loss study](robust.md#time-and-peak-ram) uses
+these same inputs for neural networks and boosted trees.
+
 ## In-process latency
 
 Use `benchmark` with a real CSV. This Rust command works with every

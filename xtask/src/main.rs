@@ -125,6 +125,8 @@ enum Action {
     Requests(compare::requests::Args),
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
+    /// Compare squared error and Huber loss on clean and altered training labels.
+    Robust(compare::robust::Args),
     /// Check validation shuffles against the playbook and measure time and peak RAM.
     Shuffles(compare::shuffles::Args),
     /// Compare peer votes with the original Web ranker and retail cosine retrieval.
@@ -357,6 +359,7 @@ fn main() -> Result<()> {
             Action::Replay(_)
                 | Action::Scan { .. }
                 | Action::Confidence(_)
+                | Action::Robust(_)
                 | Action::Shuffles(_)
                 | Action::Votes(_)
         );
@@ -393,6 +396,7 @@ fn main() -> Result<()> {
         Action::Index { directory } => candidates::run(&directory, candidates::Job::Index),
         Action::Requests(args) => compare::requests::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
+        Action::Robust(args) => compare::robust::run(args),
         Action::Shuffles(args) => compare::shuffles::run(args),
         Action::Votes(args) => compare::votes::run(args),
         Action::PeerLinks(args) => compare::links::run(args),

@@ -6,6 +6,15 @@ use std::time::Instant;
 use tabrivet::{Predictor, device::Backend, metrics::Prediction};
 use worker::Args;
 
+#[derive(Parser)]
+struct Options {
+    #[command(flatten)]
+    request: Args,
+    /// Receive the fitted design matrix, shared with the tree worker.
+    #[arg(long)]
+    transformed: bool,
+}
+
 enum Reply {
     Single(Prediction),
     Batch(Vec<Prediction>),
@@ -21,18 +30,43 @@ impl Reply {
 }
 
 fn main() -> Result<()> {
-    let args = Args::parse();
+    let Options {
+        request: args,
+        transformed,
+    } = Options::parse();
     let Args {
         features,
         classes,
         batch,
         ..
     } = args;
-    let input: Vec<_> = args
-        .input()?
+    let values = args.input()?;
+    if transformed {
+        ensure!(classes == 0 && batch == 1, "expected single-row regression");
+        let rows = values
+            .chunks_exact(features)
+            .map(|x| tabrivet::matrix::DenseMatrix::from_flat(features, x.to_vec()))
+            .collect::<Result<Vec<_>>>()?;
+        let start = Instant::now();
+        let model = Predictor::load(&args.model, Backend::Cpu)?;
+        let load = start.elapsed();
+        return args.measure(
+            load,
+            |i| model.predict_transformed(&rows[i]),
+            |reply, _, output| {
+                let [Prediction::Regression { prediction }] = reply.as_slice() else {
+                    anyhow::bail!("expected one regression prediction")
+                };
+                output.push(*prediction);
+                Ok(())
+            },
+        );
+    }
+    let input: Vec<_> = values
         .chunks_exact(features)
         .map(|row| row.iter().copied().map(Some).collect::<Vec<_>>())
         .collect();
+    drop(values);
     #[cfg(feature = "torch")]
     tch::set_num_threads(1);
     let start = Instant::now();

@@ -102,6 +102,11 @@
 
 전복 껍데기마다 예측 구간의 폭을 다르게 하려면 `--upper-model`로 [두 분위수 회귀 모델](calibration.md#vary-the-width-by-row)을 함께 사용하세요.
 
+`cargo notebooks robust`를 실행해 [17과의 강건성 실험](robust.md)을 해 보세요.
+이 인위적인 스트레스 테스트에서는 학습 데이터의 고리 수를 20번째마다 10배로 만듭니다(라벨 122개).
+변경하지 않은 동일한 껍데기 453개에서 세 시드의 평균 검증 RMSE를 비교하면 MSE 학습은 4.32개, Huber δ=0.25 학습은 2.09개입니다. RMSE ↓는 낮을수록 좋습니다.
+원래 라벨에서는 MSE가 더 좋았습니다.
+
 `cargo notebooks classification`을 실행하면 품종별 분류 오류를 확인할 수 있습니다.
 [Rust 노트북](notebooks.md)에서는 테스트 데이터를 사용하지 않고 같은 난수 시드로 [설정을 비교](tuning.md)할 수도 있습니다.
 

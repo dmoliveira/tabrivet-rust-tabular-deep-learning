@@ -143,6 +143,11 @@ L’obiettivo del 90% riguarda l’insieme dei dati, non ogni singolo caso.
 Per adattare l’ampiezza dell’intervallo a ogni conchiglia, combina
 [due modelli di regressione quantile](calibration.md#vary-the-width-by-row) con `--upper-model`.
 
+Esegui `cargo notebooks robust` per la [prova di robustezza della lezione 17](robust.md).
+In questa prova artificiale, moltiplica per dieci il numero di anelli di un esempio di addestramento ogni venti (122 etichette).
+Confronta l’RMSE medio di validazione su tre seed per gli stessi 453 gusci non alterati: l’addestramento con MSE dà 4,32 anelli, quello con Huber δ=0,25 ne dà 2,09; più basso è l’RMSE ↓, meglio è.
+Con le etichette originali ha vinto MSE.
+
 Esegui `cargo notebooks classification` per vedere gli errori per specie.
 Nei [notebook Rust](notebooks.md) puoi anche [confrontare le impostazioni](tuning.md)
 con gli stessi semi casuali, senza usare i dati di test.

@@ -19,6 +19,7 @@ mod repeats;
 mod requests;
 mod rerank;
 mod retail;
+mod robust;
 mod scans;
 mod shuffles;
 mod sweep;
@@ -136,7 +137,7 @@ fn labeled_panel(
                 "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched"
                 | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
                 "Confidence" | "1 row" | "Base" | "Serial" | "3,010 rows" => "trees",
-                "Parallel" | "Base net" => "dim",
+                "Parallel" | "Base net" | "MSE" => "dim",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };
@@ -387,6 +388,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
         }
     }
     let mut figures = quality(pairs, "test", false)?;
+    figures.extend(robust::figures(data, write)?);
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
     figures.extend(confidence::figures(data, write)?);

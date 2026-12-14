@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-16%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-23%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -95,8 +95,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [14 · Confidence](notebooks/confidence.ipynb) | Plot confidence before and after scaling, then inspect a misread U | `cargo notebooks confidence` |
 | [15 · Links](notebooks/links.ipynb) | Trim two product graphs, compare recall and let one RankNet reorder both pools | `cargo notebooks links` |
 | [16 · Repeats](notebooks/repeats.ipynb) | Reserve slots for new products and count first purchases before and after RankNet | `cargo notebooks repeats` |
+| [17 · Robust regression](notebooks/robust.ipynb) | What if 8 rings becomes 80? Compare four losses on original and altered labels | `cargo notebooks robust` |
 
-Run all sixteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all seventeen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -375,6 +376,12 @@ declared seed of the winning trial.
 For regression, [compare Huber loss with squared error](docs/tuning.md#compare-regression-losses).
 Set `training.huber_delta` in units of the training target’s standard
 deviation. Validation **RMSE ↓** stays in the original units.
+
+In a [stress test on Abalone and Auto MPG](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/robust.html),
+squared error won on both original tables. After multiplying every twentieth
+training label by ten, Huber cut mean validation RMSE from **4.32 to 2.09
+rings** and from **9.29 to 4.09 mpg**. Run `cargo xtask robust --archive`
+for per-loss results, XGBoost baselines, response time and peak RAM.
 
 For [rare events](docs/decisions.md), `class_weights` changes training.
 The `threshold` command changes the alert decision after fitting. Set

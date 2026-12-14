@@ -232,6 +232,22 @@ hidden areas on the same test queries. NDCG@10 ↑ rose from 0.5575 to
 rose from 375.51 to 382.56 ms and peak RAM from 7.96 to 7.97 MiB.
 Run `cargo xtask votes --archive --slots 3` to compare shorter lists offline.
 
+## What happens when training labels are wrong?
+
+In a [validation-only stress test](robust.md), we multiplied every
+twentieth training target by ten. We kept the validation labels and
+all input columns fixed. Each value is **mean validation RMSE ↓**
+across the same three seeds. Lower is better within each row.
+
+| Altered training table | MSE | Huber δ 0.25 | Huber δ 0.5 | Huber δ 1 | XGBoost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Abalone · rings | 4.3234 | **2.0863** | 2.1327 | 2.2977 | 5.3371 |
+| Auto MPG · mpg | 9.2909 | 4.5552 | **4.0921** | 4.1823 | 8.1389 |
+
+Squared error won on both original tables. [Compare individual seeds](robust.md#compare-the-same-validation-rows)
+or [check request latency and peak RAM](robust.md#time-and-peak-ram).
+Run `cargo xtask robust --archive` to verify all 60 sets of predictions.
+
 ## Inference speed
 
 **p99 latency ↓** is the time within which 99% of warm calls finish.

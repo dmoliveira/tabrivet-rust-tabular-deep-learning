@@ -100,6 +100,11 @@
 
 要根据每个鲍鱼壳的特征调整预测区间的宽度，请用 `--upper-model` 组合[两个分位数回归模型](calibration.md#vary-the-width-by-row)。
 
+运行 `cargo notebooks robust`，尝试[第 17 课的稳健性实验](robust.md)。
+在这个人为压力测试中，将训练集中每第 20 个样本的环数乘以 10（共 122 个标签）。
+对同样 453 个未改动的鲍鱼壳，比较三个随机种子的平均验证 RMSE：用 MSE 训练得到 4.32 环，用 Huber δ=0.25 训练得到 2.09 环；RMSE ↓ 越低越好。
+使用原始标签时，MSE 的表现更好。
+
 运行 `cargo notebooks classification` 查看每个品种的分类错误。
 在 [Rust 笔记本](notebooks.md)中，你还可以用相同的随机种子[比较不同配置](tuning.md)，无需使用测试数据。
 

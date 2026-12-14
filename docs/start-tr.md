@@ -135,6 +135,11 @@ kaldığını belirtir. %90 hedefi ortalama için geçerlidir, her bir kabuk
 için garanti vermez. Aralık genişliğini kabuğun özelliklerine göre
 ayarlamak için `--upper-model` ile [iki kantil modelini](calibration.md#vary-the-width-by-row) birleştirin.
 
+`cargo notebooks robust` komutunu çalıştırın ve [17. dersteki dayanıklılık deneyini](robust.md) yapın.
+Bu yapay stres testinde her 20. eğitim örneğinin halka sayısını onla çarpın (122 etiket).
+Değiştirilmemiş aynı 453 kabukta üç tohumun ortalama doğrulama RMSE değerini karşılaştırın: MSE ile eğitim 4,32 halka, Huber δ=0,25 ile eğitim 2,09 halka verir; RMSE ↓ ne kadar düşükse o kadar iyidir.
+Orijinal etiketlerde MSE kazanmıştır.
+
 Türlere göre sınıflandırma hatalarını görmek için `cargo notebooks classification` çalıştırın.
 [Rust not defterlerinde](notebooks.md) aynı rastgele sayı tohumlarıyla test verilerini kullanmadan
 [ayarları karşılaştırabilirsiniz](tuning.md).

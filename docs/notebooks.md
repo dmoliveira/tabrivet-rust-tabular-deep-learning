@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all sixteen. Each prints settings, timings and
+Run `cargo notebooks` for all seventeen. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -155,6 +155,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks repeats</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/repeats.ipynb">Open repeats ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/robust.webp" width="1200" height="400" loading="lazy" alt="A car and an abalone shell flank a row of points with one large miss.">
+<div class="tr-eyebrow">17 / Abalone · Validation</div>
+<h3>What if 8 rings becomes 80?</h3>
+<p>Change 5% of the training labels. Compare mean RMSE ↓ across three seeds on the same validation shells.</p>
+<div class="tr-reading"><span>MSE <b>4.32 rings</b></span><span>Huber δ 0.25 <b>2.09 rings</b></span></div>
+<code>cargo notebooks robust</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/robust.ipynb">Open robust regression ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -174,6 +183,10 @@ In lesson 16, change `every` to `2`, then `5` and rerun steps 6–8.
 [Which display rule](repeats.md#let-ranknet-fill-the-shelf) finds at
 least 450 first purchases with NDCG@10 of 0.47 or higher?
 
+In lesson 17, change `delta` in step 6 to `0.5` and rerun just that
+cell. Which seed benefits least? Start again with `dataset = "mpg"` to
+[compare the shells with the cars](robust.md).
+
 ## Time and memory
 
 ```sh
@@ -188,15 +201,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-repeats.csv)
-on an Apple M5 Pro, **Repeats** took **2.31 s** and peaked at **15.92 MiB**.
-**Tuning** took the longest: **11.01 s** for 12 fits. **Links** used
-the most RAM: **17.47 MiB**. It keeps ten pools so you can switch between
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-robust.csv)
+on an Apple M5 Pro, the 17 lessons took **64.28 s** in total.
+**Robust regression** took **10.94 s** for 24 fits and peaked at **7.03 MiB**.
+**Tuning** took the longest: **11.36 s** for 12 fits. **Links** used
+the most RAM: **17.58 MiB**. It keeps ten pools so you can switch between
 them without rebuilding the graphs.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Repeats took 2.31 s, Microsoft Web 9.77 s and Tuning 11.01 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Repeats used 15.92 MiB, Hybrid 17.14 MiB and Links 17.47 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Robust regression took 10.94 s, Microsoft Web 10.98 s and Tuning 11.36 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Robust regression used 7.03 MiB, Hybrid 17.05 MiB and Links 17.58 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

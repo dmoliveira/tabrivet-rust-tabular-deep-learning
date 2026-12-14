@@ -115,6 +115,10 @@ thresholds. Omit the entire axis to inherit the recipe. Rank trials by
 **mean validation RMSE ↓** in mpg. Training losses use different scales,
 so comparing those numbers would be misleading.
 
+On the original 280 training cars, MSE won with **4.6961 mpg** mean
+validation RMSE. With 14 artificially inflated labels, δ 0.5 won with
+**4.0921 mpg**. [Why did the cars improve?](robust.md#why-did-the-cars-improve)
+
 ## Compare feature sets
 
 Does a model still work if horsepower is unavailable? Save this grid

@@ -160,6 +160,12 @@ On 128 products, run `cargo notebooks repeats` and [try the same rule
 with RankNet](repeats.md#let-ranknet-fill-the-shelf). First-time hits
 in the first ten rose from 366 to 463.
 
+Run `cargo notebooks robust` for [lesson 17](robust.md). In a copy of
+the Abalone data, multiply every twentieth training ring count by ten.
+On the same 453 validation shells, mean **RMSE ↓** across three seeds was
+4.32 rings with squared error and 2.09 with Huber δ 0.25. Lower is better.
+Squared error won on the original training data.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

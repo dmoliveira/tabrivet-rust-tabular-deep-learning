@@ -84,15 +84,30 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     // ## 🧩 5 · Predict with missing horsepower
     // Follow the YAML order: cylinders, displacement, horsepower, weight, acceleration, year. Pass origin in the second slice.
 
-    let car = [
-        Some(4.),
-        Some(105.),
-        None,
-        Some(2200.),
-        Some(15.),
-        Some(80.),
-    ];
-    println!("{:?}", model.predict_mixed(&car, &[Some("2")])?);
+    {
+        let car = [
+            Some(4.),
+            Some(105.),
+            None,
+            Some(2200.),
+            Some(15.),
+            Some(80.),
+        ];
+        let rows = [tabrivet::Row::new(&car, &[Some("2")])];
+        let inputs = model.transform_batch(&rows)?;
+        let encoded = inputs.row(0)?;
+        println!(
+            "Values: {:?}\nMissing: {:?}\nOrigin: {:?}",
+            &encoded[..6],
+            &encoded[6..12],
+            &encoded[12..]
+        );
+        let predictions = model.predict_transformed(&inputs)?;
+        assert_eq!(predictions, model.predict_mixed_batch(&rows)?);
+        println!("{:?}", predictions[0]);
+    }
+
+    // The third normalized value is zero. Its missing flag is one, so the model can distinguish a blank from average horsepower. The same 17 inputs give the same answer through either API.
 
     // ## 🔀 6 · Which features matter on these cars?
     // Shuffle one feature at a time. A large increase in RMSE suggests the model relies on it. Correlated measurements can mask each other.

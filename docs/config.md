@@ -183,6 +183,9 @@ on the same seeds](tuning.md#compare-regression-losses). Validation still
 chooses the epoch with the lowest RMSE ↓. `clip_norm` acts later, on the
 combined parameter gradients for the whole batch.
 
+[Move the error slider](robust.md#how-much-can-one-mistake-matter) to see
+how the slopes differ and how to convert δ into the units of your labels.
+
 ## Regularization and optimization
 
 AdamW shrinks all weights and biases by a factor of `1 − learning_rate ×

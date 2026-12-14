@@ -144,6 +144,11 @@ liegt. Die angestrebten 90 % gelten im Mittel, nicht für jeden Einzelfall.
 Um die Intervallbreite an jede Schale anzupassen, kombiniere mit
 `--upper-model` [zwei Quantilmodelle](calibration.md#vary-the-width-by-row).
 
+Starte `cargo notebooks robust` für den [Robustheitstest aus Lektion 17](robust.md).
+Multipliziere in diesem künstlichen Stresstest bei jedem 20. Trainingsbeispiel die Ringzahl mit zehn (122 Labels).
+Vergleiche den mittleren Validierungs-RMSE über drei Seeds für dieselben 453 unveränderten Schalen: Das Training mit MSE ergibt 4,32 Ringe, mit Huber δ=0,25 sind es 2,09 Ringe; je niedriger der RMSE ↓, desto besser.
+Bei den ursprünglichen Labels gewann MSE.
+
 Mit `cargo notebooks classification` siehst du die Fehler je Art.
 In den [Rust-Notebooks](notebooks.md) kannst du auch [Einstellungen vergleichen](tuning.md).
 Verwende dieselben Startwerte für den Zufallsgenerator und lass die Testdaten außen vor.

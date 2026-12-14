@@ -138,6 +138,11 @@ interval. Target 90% berlaku secara rata-rata, bukan untuk setiap cangkang.
 Untuk menyesuaikan lebar interval dengan ciri setiap cangkang, gabungkan
 [dua model kuantil](calibration.md#vary-the-width-by-row) dengan `--upper-model`.
 
+Jalankan `cargo notebooks robust` untuk [uji ketahanan pada pelajaran 17](robust.md).
+Dalam uji buatan ini, setiap hitungan cincin ke-20 pada data pelatihan dikalikan sepuluh (122 label).
+Bandingkan RMSE validasi rata-rata dari tiga seed pada 453 cangkang yang sama dan tidak diubah: pelatihan MSE menghasilkan 4,32 cincin, sedangkan Huber δ=0,25 menghasilkan 2,09 cincin; RMSE ↓ lebih rendah lebih baik.
+Pada label asli, MSE yang menang.
+
 Jalankan `cargo notebooks classification` untuk melihat kesalahan per spesies.
 Di [notebook Rust](notebooks.md), Anda juga dapat [membandingkan pengaturan](tuning.md)
 dengan nilai awal acak yang sama tanpa menggunakan data uji.
