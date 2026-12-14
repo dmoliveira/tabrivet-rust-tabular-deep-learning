@@ -39,6 +39,7 @@
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
+//! - [`matrix`] combines sparse interactions with dense vectors or model embeddings.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
@@ -46,9 +47,12 @@
 //! feature instead sets the LibTorch thread count process-wide during training.
 
 pub mod artifact;
+pub mod baskets;
 pub mod config;
 pub mod data;
 pub mod device;
+pub mod features;
+pub mod matrix;
 mod memory;
 pub mod metrics;
 mod model;
@@ -61,6 +65,7 @@ pub mod train;
 pub mod tuning;
 pub use config::{Config, Schema, Task};
 pub use device::Backend;
+pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;
 pub use metrics::{
     ClassMetrics, ClassificationReport, ConfidenceBin, Metrics, PermutationEffect,
@@ -68,7 +73,7 @@ pub use metrics::{
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
-    DecisionMetrics, DecisionReport, Embeddings, ErrorCosts, Predictor, Region, Row, Thresholded,
+    DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, Row, Thresholded,
 };
 #[cfg(feature = "train")]
 pub use train::fit;

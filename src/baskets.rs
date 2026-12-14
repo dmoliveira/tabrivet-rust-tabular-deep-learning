@@ -1,0 +1,362 @@
+//! Rank purchases from earlier shopping behavior and a fixed product catalog.
+//! All items, including repeats, compete in every query. Use this for a small
+//! catalog or shortlist: the exported table has shoppers × products rows.
+//!
+//! ```
+//! use tabrivet::{baskets::PurchaseLog, features::Tfidf};
+//! let catalog = ["green mug", "green teapot", "blue bag"];
+//! let text = Tfidf::fit(catalog, 100)?.transform(catalog)?;
+//! let log = PurchaseLog::new(text.to_dense(1024)?, [(2, 75, 0), (5, 75, 1)])?;
+//! let before = log.before(5)?; // day 5 is not yet visible
+//! assert_eq!(before.shoppers(), [75]);
+//! assert_eq!(before.history().row(0)?, [(0, 1.)]);
+//! # Ok::<(), anyhow::Error>(())
+//! ```
+use crate::{
+    Metrics,
+    matrix::{CsrMatrix, DenseMatrix, normalize},
+    ranking::RankMetrics,
+    storage,
+};
+use anyhow::{Result, ensure};
+use std::{collections::BTreeSet, ops::Range, path::Path};
+
+/// One event is a `(day, shopper ID, zero-based item index)` triple.
+/// Product rows must describe the catalog as known at the earliest cutoff.
+pub struct PurchaseLog {
+    items: DenseMatrix,
+    events: Vec<(u32, u64, usize)>,
+}
+
+/// A frozen prefix of the event stream. Contains no future outcomes.
+pub struct Snapshot<'a> {
+    cutoff: u32,
+    items: &'a DenseMatrix,
+    shoppers: Vec<u64>,
+    history: CsrMatrix,
+    ages: Vec<Vec<u32>>,
+    related: DenseMatrix,
+    buyers: Vec<usize>,
+    recent: Vec<usize>,
+}
+
+/// Ranking labels with or without the constant-grade groups RankNet cannot train on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Split {
+    /// Keep only queries containing both purchased and unpurchased products.
+    Train,
+    /// Include every shopper in the history, even those with no purchases in the window.
+    Evaluate,
+}
+
+/// Scores on the exact same rows and in the same tie order as the exported file.
+#[derive(Debug, serde::Serialize)]
+pub struct Baselines {
+    /// Number of different shoppers who bought the product before the cutoff.
+    pub popularity: Metrics,
+    /// Number of earlier days on which this shopper bought the product.
+    pub repeats: Metrics,
+    /// Cosine of the item vector and the shopper's purchase-weighted profile.
+    pub content: Metrics,
+}
+
+impl PurchaseLog {
+    /// Sort events by day and collapse duplicate purchases on the same day.
+    /// Item vectors are L2-normalized once. A zero vector gives no content signal.
+    /// Use 2–4096 products to bound the item × item matrix to 64 MiB.
+    pub fn new(
+        mut items: DenseMatrix,
+        events: impl IntoIterator<Item = (u32, u64, usize)>,
+    ) -> Result<Self> {
+        let mut events: Vec<_> = events.into_iter().collect();
+        ensure!(
+            (2..=4096).contains(&items.shape().0),
+            "expected a shortlist of 2..4096 items"
+        );
+        ensure!(
+            events.iter().all(|e| e.2 < items.shape().0),
+            "unknown item index"
+        );
+        items.normalize_rows();
+        events.sort_unstable();
+        events.dedup();
+        Ok(Self { items, events })
+    }
+
+    /// Build history strictly before `cutoff`. Day numbers need only be
+    /// consistent: the recent buyer count looks back 30 days.
+    pub fn before(&self, cutoff: u32) -> Result<Snapshot<'_>> {
+        let prefix = &self.events[..self.events.partition_point(|e| e.0 < cutoff)];
+        ensure!(!prefix.is_empty(), "no purchases before day {cutoff}");
+        let mut visits: Vec<_> = prefix
+            .iter()
+            .map(|&(day, shopper, item)| (shopper, item as u32, day))
+            .collect();
+        visits.sort_unstable();
+        let mut shoppers = Vec::new();
+        let mut ages = Vec::new();
+        let n = self.items.shape().0;
+        let mut recent = vec![0; n];
+        let mut buyers = vec![0; n];
+        let rows = visits.chunk_by(|a, b| a.0 == b.0).map(|visits| {
+            shoppers.push(visits[0].0);
+            let mut row = Vec::new();
+            let mut since = Vec::new();
+            for group in visits.chunk_by(|a, b| a.1 == b.1) {
+                let (_, item, day) = group[group.len() - 1];
+                let item = item as usize;
+                buyers[item] += 1;
+                recent[item] += usize::from(cutoff - day <= 30);
+                row.push((item, group.len() as f32));
+                since.push(cutoff - day);
+            }
+            ages.push(since);
+            row
+        });
+        let history = CsrMatrix::from_sorted_rows(n, rows)?;
+        let related = history.presence_cosines(64 << 20)?;
+        Ok(Snapshot {
+            cutoff,
+            items: &self.items,
+            shoppers,
+            history,
+            ages,
+            related,
+            buyers,
+            recent,
+        })
+    }
+
+    /// Stream labeled candidates to a **new** CSV. Supply non-overlapping
+    /// ranges in time order. For each `[start, end)`, freeze features before
+    /// `start` and label purchases only inside the range. Earlier windows
+    /// become observable history; previously unseen shoppers enter next time.
+    pub fn write_csv(
+        &self,
+        path: &Path,
+        windows: &[Range<u32>],
+        split: Split,
+    ) -> Result<Baselines> {
+        ensure!(
+            !windows.is_empty()
+                && windows.iter().all(|w| !w.is_empty())
+                && windows.windows(2).all(|w| w[0].end <= w[1].start),
+            "expected increasing, non-overlapping purchase windows"
+        );
+        storage::atomic(path, false, |file| {
+            let mut writer = csv::WriterBuilder::new()
+                .has_headers(false)
+                .from_writer(file);
+            writer.write_record([COLUMNS.as_slice(), &["bought"]].concat())?;
+            let mut popularity = RankMetrics::new()?;
+            let mut repeats = RankMetrics::new()?;
+            let mut content = RankMetrics::new()?;
+            for window in windows {
+                let snapshot = self.before(window.start)?;
+                let start = self.events.partition_point(|e| e.0 < window.start);
+                let end = self.events.partition_point(|e| e.0 < window.end);
+                let labels: BTreeSet<_> =
+                    self.events[start..end].iter().map(|e| (e.1, e.2)).collect();
+                for (row, &shopper) in snapshot.shoppers.iter().enumerate() {
+                    let mut hits = labels
+                        .range((shopper, 0)..=(shopper, usize::MAX))
+                        .peekable();
+                    if split == Split::Train {
+                        let count = hits.clone().count();
+                        if count == 0 || count == self.items.shape().0 {
+                            continue;
+                        }
+                    }
+                    snapshot.visit(row, |key, candidate| {
+                        let label = u8::from(hits.next_if(|e| e.1 == candidate.item).is_some());
+                        writer.serialize((key, &candidate, label))?;
+                        let first = candidate.item == 0;
+                        popularity.add(first, label.into(), candidate.buyers as f32)?;
+                        repeats.add(first, label.into(), candidate.days)?;
+                        content.add(first, label.into(), candidate.similarity)
+                    })?;
+                }
+            }
+            writer.flush()?;
+            Ok(Baselines {
+                popularity: popularity.finish()?,
+                repeats: repeats.finish()?,
+                content: content.finish()?,
+            })
+        })
+    }
+}
+
+const COLUMNS: [&str; 9] = [
+    "query",
+    "item",
+    "buyers",
+    "recent_buyers",
+    "days",
+    "distinct_items",
+    "similarity",
+    "co_purchase",
+    "days_since",
+];
+
+#[derive(serde::Serialize)]
+struct Candidate {
+    item: usize,
+    buyers: usize,
+    recent_buyers: usize,
+    days: f32,
+    distinct_items: usize,
+    similarity: f32,
+    co_purchase: f32,
+    days_since: Option<u32>,
+}
+
+impl Snapshot<'_> {
+    /// One shopper ID per row of [`Self::history`], in ascending order.
+    pub fn shoppers(&self) -> &[u64] {
+        &self.shoppers
+    }
+
+    /// Shopper × item purchase-day counts in compressed sparse rows.
+    pub fn history(&self) -> &CsrMatrix {
+        &self.history
+    }
+
+    /// Write unlabeled rows for `Predictor::recommend_csv`. The same feature
+    /// code produces training, evaluation and serving rows.
+    pub fn candidates_csv(&self, path: &Path) -> Result<()> {
+        storage::atomic(path, false, |file| {
+            let mut writer = csv::WriterBuilder::new()
+                .has_headers(false)
+                .from_writer(file);
+            writer.write_record(COLUMNS)?;
+            for row in 0..self.shoppers.len() {
+                self.visit(
+                    row,
+                    |key, candidate| Ok(writer.serialize((key, candidate))?),
+                )?;
+            }
+            Ok(writer.flush()?)
+        })
+    }
+
+    fn visit(&self, row: usize, mut emit: impl FnMut(&str, Candidate) -> Result<()>) -> Result<()> {
+        let key = format!("{:010}-{:020}", self.cutoff, self.shoppers[row]);
+        let mut profile = vec![0.; self.items.width()];
+        self.history.mul_dense_row(row, self.items, &mut profile)?;
+        normalize(&mut profile);
+        let purchases = self.history.row(row)?;
+        let total = purchases.iter().map(|p| p.1).sum::<f32>();
+        let mut associations = vec![0.; self.items.shape().0];
+        self.history
+            .mul_dense_row(row, &self.related, &mut associations)?;
+        let mut iter = purchases.iter().zip(&self.ages[row]).peekable();
+        for (item, vector) in self.items.rows().enumerate() {
+            let (days, days_since) = iter
+                .next_if(|(p, _)| p.0 as usize == item)
+                .map_or((0., None), |(p, &age)| (p.1, Some(age)));
+            let similarity = profile
+                .iter()
+                .zip(vector)
+                .map(|(a, b)| a * b)
+                .sum::<f32>()
+                .clamp(-1., 1.);
+            emit(
+                &key,
+                Candidate {
+                    item,
+                    buyers: self.buyers[item],
+                    recent_buyers: self.recent[item],
+                    days,
+                    distinct_items: purchases.len(),
+                    similarity,
+                    // Exclude the product's perfect similarity to itself.
+                    co_purchase: ((associations[item] - days) / total).clamp(0., 1.),
+                    days_since,
+                },
+            )?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rows(path: &Path) -> Result<Vec<Vec<String>>> {
+        Ok(csv::Reader::from_path(path)?
+            .records()
+            .map(|row| row.map(|r| r.iter().map(str::to_owned).collect()))
+            .collect::<csv::Result<_>>()?)
+    }
+
+    #[test]
+    fn changing_future_outcomes_cannot_change_candidates_or_profiles() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let items = DenseMatrix::from_flat(2, vec![0., 1., 1., 0., 0., 0.])?;
+        let history = [(2, 99, 1), (9, 7, 0), (39, 7, 0), (39, 7, 0), (10, 99, 1)];
+        let past = PurchaseLog::new(items.clone(), history)?;
+        let log = PurchaseLog::new(
+            items,
+            history
+                .into_iter()
+                .chain([(40, 7, 2), (41, 7, 2), (40, 3, 0), (50, 99, 0)]),
+        )?;
+        let snapshot = log.before(40)?;
+        assert_eq!(snapshot.shoppers(), &[7, 99]);
+        assert_eq!(snapshot.history().get(0, 0)?, 2.);
+        let serving = dir.path().join("unlabeled.csv");
+        let test = dir.path().join("eval.csv");
+        let train = dir.path().join("train.csv");
+        past.before(40)?.candidates_csv(&serving)?;
+        let window = 40..50;
+        let scores = log.write_csv(&test, std::slice::from_ref(&window), Split::Evaluate)?;
+        log.write_csv(&train, std::slice::from_ref(&window), Split::Train)?;
+        let mut labeled = rows(&test)?;
+        assert_eq!(labeled.len(), 6);
+        assert_eq!(rows(&train)?, labeled[..3]);
+        assert_eq!(labeled[0][1..7], ["0", "1", "1", "2.0", "1", "1.0"]);
+        assert_eq!(labeled[0][8], "1");
+        assert_eq!(labeled[1][8], "");
+        assert_eq!(labeled[4][3], "1"); // day 10 is included at the 30-day boundary
+        assert_eq!(
+            labeled
+                .iter_mut()
+                .map(|r| r.pop().unwrap())
+                .collect::<Vec<_>>(),
+            ["0", "0", "1", "0", "0", "0"]
+        );
+        assert_eq!(labeled, rows(&serving)?);
+        assert!(matches!(
+            scores.content,
+            Metrics::Ranking {
+                groups: 2,
+                skipped_zero_gain: 1,
+                ..
+            }
+        ));
+        assert_eq!(scores.content.score(), 0.5);
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_catalog_or_window_never_publishes_partial_rows() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("table.csv");
+        let items = DenseMatrix::from_flat(1, vec![1., 2.])?;
+        assert!(PurchaseLog::new(items.clone(), [(0, 0, 2)]).is_err());
+        let log = PurchaseLog::new(items, [(2, 0, 1), (20, 0, 0)])?;
+        assert!(log.before(2).is_err());
+        assert!(
+            log.write_csv(&path, &[3..22, 20..40], Split::Train)
+                .is_err()
+        );
+        assert!(
+            log.write_csv(&path, &[3..10, 10..20], Split::Evaluate)
+                .is_err()
+        );
+        assert!(!path.exists());
+        Ok(())
+    }
+}

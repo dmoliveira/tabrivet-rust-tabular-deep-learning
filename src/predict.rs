@@ -14,7 +14,7 @@ pub use threshold::{
 mod tests;
 
 use crate::{
-    artifact,
+    Embeddings, artifact,
     config::Task,
     data::{self, Profile},
     device::Backend,
@@ -40,30 +40,6 @@ impl<'a> Row<'a> {
             numeric,
             categorical,
         }
-    }
-}
-
-/// A contiguous row-major matrix of hidden vectors. No allocation per row.
-#[derive(Debug, Clone)]
-pub struct Embeddings {
-    values: Vec<f32>,
-    width: usize,
-}
-
-impl Embeddings {
-    /// Number of components per vector.
-    pub fn width(&self) -> usize {
-        self.width
-    }
-
-    /// Borrow each vector in input order.
-    pub fn rows(&self) -> std::slice::ChunksExact<'_, f32> {
-        self.values.chunks_exact(self.width)
-    }
-
-    /// Consume the matrix and return its row-major buffer.
-    pub fn into_flat(self) -> Vec<f32> {
-        self.values
     }
 }
 
@@ -371,10 +347,10 @@ impl Predictor {
     /// Embed numeric, categorical or mixed rows with one batched forward pass.
     pub fn embed_batch(&self, rows: &[Row<'_>]) -> Result<Embeddings> {
         let inputs = self.encode_batch(rows.iter().copied())?;
-        Ok(Embeddings {
-            values: self.net.embed(&inputs, rows.len())?,
-            width: self.profile.model.width,
-        })
+        Embeddings::from_flat(
+            self.profile.model.width,
+            self.net.embed(&inputs, rows.len())?,
+        )
     }
 
     /// Stream one embedding per input row to a new CSV.

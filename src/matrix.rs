@@ -1,0 +1,420 @@
+//! Numeric feature matrices for Rust and inference-only builds.
+//!
+//! A sparse purchase matrix **X** times item vectors **V** gives one dense
+//! profile per shopper. [`crate::Predictor::embed_batch`] already returns a
+//! [`DenseMatrix`], so learned embeddings work as **V** without copying.
+//!
+//! ```
+//! use tabrivet::matrix::{CsrMatrix, DenseMatrix};
+//! // (shopper, item, weight) · two visits to item 2
+//! let x = CsrMatrix::from_triplets(2, 3, [(0, 2, 1.), (1, 1, 1.), (0, 2, 1.)])?;
+//! let items = DenseMatrix::from_flat(2, vec![1., 0., 0., 1., 3., 4.])?;
+//! let profiles = x.mul_dense(&items, 1024)?; // allow 1 KiB for the output
+//! assert_eq!(profiles.row(0)?, [6., 8.]);
+//! assert_eq!(profiles.row(1)?, [0., 1.]);
+//! # Ok::<(), anyhow::Error>(())
+//! ```
+
+use anyhow::{Context, Result, ensure};
+
+/// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct DenseMatrix {
+    values: Vec<f32>,
+    width: usize,
+}
+
+impl DenseMatrix {
+    /// Take a finite, nonempty row-major buffer without copying it.
+    pub fn from_flat(width: usize, values: Vec<f32>) -> Result<Self> {
+        ensure!(
+            width > 0 && !values.is_empty() && values.len().is_multiple_of(width),
+            "expected complete nonempty rows of width {width}"
+        );
+        ensure!(
+            values.iter().all(|v| v.is_finite()),
+            "non-finite matrix value"
+        );
+        Ok(Self { values, width })
+    }
+
+    fn zeros(rows: usize, width: usize, max_bytes: usize) -> Result<Self> {
+        let n = rows
+            .checked_mul(width)
+            .context("matrix dimensions overflow")?;
+        ensure!(
+            n <= max_bytes / size_of::<f32>(),
+            "dense output {rows} × {width} exceeds {max_bytes} bytes"
+        );
+        let mut values = Vec::new();
+        values.try_reserve_exact(n)?;
+        values.resize(n, 0.);
+        Ok(Self { values, width })
+    }
+
+    /// (Rows, columns).
+    pub fn shape(&self) -> (usize, usize) {
+        (self.values.len() / self.width, self.width)
+    }
+
+    /// Number of components per vector.
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    /// Borrow a single zero-based row.
+    pub fn row(&self, index: usize) -> Result<&[f32]> {
+        self.rows().nth(index).context("dense row out of bounds")
+    }
+
+    /// Borrow each vector in input order.
+    pub fn rows(&self) -> std::slice::ChunksExact<'_, f32> {
+        self.values.chunks_exact(self.width)
+    }
+
+    /// Scale each nonzero vector to unit L2 length. Empty profiles stay zero.
+    pub fn normalize_rows(&mut self) {
+        for row in self.values.chunks_exact_mut(self.width) {
+            normalize(row);
+        }
+    }
+
+    /// Consume the matrix and return its row-major buffer.
+    pub fn into_flat(self) -> Vec<f32> {
+        self.values
+    }
+}
+
+pub(crate) fn normalize(row: &mut [f32]) {
+    let length = row
+        .iter()
+        .map(|&x| f64::from(x).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    if length > 0. {
+        for x in row {
+            *x = (f64::from(*x) / length) as f32;
+        }
+    }
+}
+
+/// Logical sizes of the numeric buffers. Excludes spare capacity, allocator
+/// overhead, construction scratch space and other process memory.
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct MatrixSummary {
+    pub rows: usize,
+    pub columns: usize,
+    pub nonzero: usize,
+    pub density: f64,
+    pub sparse_bytes: usize,
+    pub dense_bytes: u64,
+}
+
+/// Compressed sparse rows: a row offset table and sorted (column, value) pairs.
+/// Omitted cells are zero. Indices are zero-based.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CsrMatrix {
+    width: usize,
+    offsets: Vec<usize>,
+    entries: Vec<(u32, f32)>,
+}
+
+impl CsrMatrix {
+    /// Build from a stream of rows with strictly increasing column indices.
+    /// Unlike [`Self::from_triplets`], this needs no global sort or scratch copy.
+    pub fn from_sorted_rows(
+        columns: usize,
+        rows: impl IntoIterator<Item = impl IntoIterator<Item = (usize, f32)>>,
+    ) -> Result<Self> {
+        ensure!(
+            (1..=i32::MAX as usize).contains(&columns),
+            "invalid sparse width"
+        );
+        let mut offsets = vec![0];
+        let mut entries = Vec::new();
+        for row in rows {
+            ensure!(offsets.len() <= i32::MAX as usize, "too many sparse rows");
+            let mut previous = None;
+            for (column, value) in row {
+                ensure!(
+                    column < columns && previous.is_none_or(|p| p < column),
+                    "expected unique, sorted columns in bounds"
+                );
+                ensure!(value.is_finite(), "non-finite matrix value");
+                if value != 0. {
+                    entries.push((column as u32, value));
+                }
+                previous = Some(column);
+            }
+            offsets.push(entries.len());
+        }
+        ensure!(offsets.len() > 1, "expected at least one sparse row");
+        Ok(Self {
+            width: columns,
+            offsets,
+            entries,
+        })
+    }
+
+    /// Accept unordered coordinates. Sum duplicate weights in input order in
+    /// float64, then round to float32 and discard zeros. The shape includes
+    /// empty rows and columns. Each axis is limited to 2³¹ − 1.
+    pub fn from_triplets(
+        rows: usize,
+        columns: usize,
+        entries: impl IntoIterator<Item = (usize, usize, f32)>,
+    ) -> Result<Self> {
+        let axis = 1..=i32::MAX as usize;
+        ensure!(
+            axis.contains(&rows) && axis.contains(&columns),
+            "invalid sparse dimensions"
+        );
+        let mut coordinates = Vec::new();
+        for (r, c, x) in entries {
+            ensure!(
+                r < rows && c < columns,
+                "coordinate ({r}, {c}) out of bounds"
+            );
+            ensure!(x.is_finite(), "non-finite matrix value");
+            if x != 0. {
+                coordinates.push((r as u32, c as u32, x));
+            }
+        }
+        coordinates.sort_by_key(|&(r, c, _)| (r, c));
+        let mut offsets = Vec::new();
+        offsets.try_reserve_exact(rows + 1)?;
+        let mut entries = Vec::new();
+        for group in coordinates.chunk_by(|a, b| (a.0, a.1) == (b.0, b.1)) {
+            let (r, c, _) = group[0];
+            let sum = group.iter().map(|e| f64::from(e.2)).sum::<f64>() as f32;
+            ensure!(sum.is_finite(), "duplicate matrix weights overflow");
+            offsets.resize(r as usize + 1, entries.len());
+            if sum != 0. {
+                entries.push((c, sum));
+            }
+        }
+        offsets.resize(rows + 1, entries.len());
+        Ok(Self {
+            width: columns,
+            offsets,
+            entries,
+        })
+    }
+
+    /// (Rows, columns), including all-zero rows and columns.
+    pub fn shape(&self) -> (usize, usize) {
+        (self.offsets.len() - 1, self.width)
+    }
+
+    /// Inspect density and compare storage costs without allocating a dense matrix.
+    pub fn summary(&self) -> MatrixSummary {
+        let (rows, columns) = self.shape();
+        let cells = rows as u64 * columns as u64;
+        MatrixSummary {
+            rows,
+            columns,
+            nonzero: self.entries.len(),
+            density: self.entries.len() as f64 / cells as f64,
+            sparse_bytes: size_of_val(self.entries.as_slice())
+                + size_of_val(self.offsets.as_slice()),
+            dense_bytes: cells * size_of::<f32>() as u64,
+        }
+    }
+
+    /// Nonzero entries of one row in ascending column order.
+    pub fn row(&self, index: usize) -> Result<&[(u32, f32)]> {
+        ensure!(index < self.shape().0, "sparse row out of bounds");
+        Ok(&self.entries[self.offsets[index]..self.offsets[index + 1]])
+    }
+
+    /// Look up a single cell. A valid, absent coordinate returns zero.
+    pub fn get(&self, row: usize, column: usize) -> Result<f32> {
+        ensure!(column < self.width, "sparse column out of bounds");
+        let values = self.row(row)?;
+        Ok(values
+            .binary_search_by_key(&(column as u32), |e| e.0)
+            .map_or(0., |i| values[i].1))
+    }
+
+    /// Swap rows and columns in linear time, without a dense intermediate.
+    pub fn transpose(&self) -> Result<Self> {
+        let mut offsets = Vec::new();
+        offsets.try_reserve_exact(self.width + 1)?;
+        offsets.resize(self.width + 1, 0usize);
+        for &(column, _) in &self.entries {
+            offsets[column as usize + 1] += 1;
+        }
+        for i in 1..offsets.len() {
+            offsets[i] += offsets[i - 1];
+        }
+        let mut entries = vec![(0, 0.); self.entries.len()];
+        for i in 0..self.shape().0 {
+            for &(column, value) in self.row(i)? {
+                let next = &mut offsets[column as usize];
+                entries[*next] = (i as u32, value);
+                *next += 1;
+            }
+        }
+        // Each insertion cursor is now the end, rather than the start, of a row.
+        offsets.rotate_right(1);
+        offsets[0] = 0;
+        Ok(Self {
+            width: self.shape().0,
+            offsets,
+            entries,
+        })
+    }
+
+    /// Materialize all cells only if the float32 output fits `max_bytes`.
+    pub fn to_dense(&self, max_bytes: usize) -> Result<DenseMatrix> {
+        let mut out = DenseMatrix::zeros(self.shape().0, self.width, max_bytes)?;
+        for (i, row) in out.values.chunks_exact_mut(self.width).enumerate() {
+            for &(column, x) in self.row(i)? {
+                row[column as usize] = x;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Cosines between columns after mapping every nonzero to one. The
+    /// `(i, j)` cell counts rows containing both columns, divided by the
+    /// geometric mean of their supports. An empty column has zero similarity
+    /// to everything. Requires a square float32 output; work grows with the
+    /// sum of the squared nonzero counts per row.
+    pub fn presence_cosines(&self, max_bytes: usize) -> Result<DenseMatrix> {
+        let n = self.width;
+        // Store exact integer counts in the upper triangle for up to 2^24
+        // rows. Larger matrices need a wider counter, never silently saturate.
+        ensure!(
+            self.shape().0 <= 1 << 24,
+            "presence cosines support up to 2^24 rows"
+        );
+        let mut out = DenseMatrix::zeros(n, n, max_bytes)?;
+        for i in 0..self.shape().0 {
+            let row = self.row(i)?;
+            for (index, &(col, _)) in row.iter().enumerate() {
+                let offset = col as usize * n;
+                for &(other, _) in &row[index..] {
+                    out.values[offset + other as usize] += 1.;
+                }
+            }
+        }
+        for i in 0..n {
+            let count = out.values[i * n + i];
+            for j in (i + 1)..n {
+                let shared = out.values[i * n + j];
+                if shared > 0. {
+                    let value = shared / (count * out.values[j * n + j]).sqrt();
+                    out.values[i * n + j] = value;
+                    out.values[j * n + i] = value;
+                }
+            }
+            out.values[i * n + i] = count.min(1.);
+        }
+        Ok(out)
+    }
+
+    /// Multiply one sparse row by a dense matrix into a reusable output buffer.
+    /// Replaces the previous contents. Useful for a single online request.
+    pub fn mul_dense_row(&self, row: usize, rhs: &DenseMatrix, out: &mut [f32]) -> Result<()> {
+        ensure!(
+            self.width == rhs.shape().0 && out.len() == rhs.width,
+            "matrix shape mismatch"
+        );
+        let entries = self.row(row)?;
+        out.fill(0.);
+        for &(column, weight) in entries {
+            for (sum, value) in out.iter_mut().zip(rhs.row(column as usize)?) {
+                *sum += weight * value;
+            }
+        }
+        ensure!(out.iter().all(|v| v.is_finite()), "matrix product overflow");
+        Ok(())
+    }
+
+    /// Multiply an m × n sparse matrix by n × k dense vectors. Only the m × k
+    /// output is materialized and its buffer is bounded by `max_bytes`.
+    pub fn mul_dense(&self, rhs: &DenseMatrix, max_bytes: usize) -> Result<DenseMatrix> {
+        ensure!(self.width == rhs.shape().0, "matrix shape mismatch");
+        let mut out = DenseMatrix::zeros(self.shape().0, rhs.width, max_bytes)?;
+        for (i, row) in out.values.chunks_exact_mut(rhs.width).enumerate() {
+            self.mul_dense_row(i, rhs, row)?;
+        }
+        Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn sparse_projection_matches_dense_reference(
+            entries in prop::collection::vec((0..9usize, 0..7usize, -5..6i16), 0..130),
+            weights in prop::collection::vec(-3..4i16, 21),
+        ) {
+            let mut dense = [[0.; 7]; 9];
+            for &(r, c, x) in &entries {
+                dense[r][c] += f32::from(x);
+            }
+            let x = CsrMatrix::from_triplets(9, 7, entries.into_iter().map(|(r, c, x)| (r, c, f32::from(x)))).unwrap();
+            let streamed = CsrMatrix::from_sorted_rows(7, dense.iter().map(|row| row.iter().copied().enumerate())).unwrap();
+            prop_assert_eq!(&streamed, &x);
+            let transposed = x.transpose().unwrap();
+            prop_assert_eq!(&transposed.transpose().unwrap(), &x);
+            prop_assert_eq!(x.to_dense(252).unwrap().into_flat(), dense.as_flattened());
+            let rhs = DenseMatrix::from_flat(3, weights.into_iter().map(f32::from).collect()).unwrap();
+            let y = x.mul_dense(&rhs, 108).unwrap();
+            for (i, row) in dense.iter().enumerate() {
+                for (j, &value) in row.iter().enumerate() {
+                    prop_assert_eq!(transposed.get(j, i).unwrap(), value);
+                }
+                let mut out = [f32::NAN; 3];
+                x.mul_dense_row(i, &rhs, &mut out).unwrap();
+                for (k, &value) in out.iter().enumerate() {
+                    let expected: f32 = row.iter().zip(rhs.rows()).map(|(a, b)| a * b[k]).sum();
+                    prop_assert_eq!(value, expected);
+                    prop_assert_eq!(value, y.row(i).unwrap()[k]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn validate_coordinates_arithmetic_and_output_limits() -> Result<()> {
+        assert!(CsrMatrix::from_triplets(2, 1, [(0, 1, 0.)]).is_err());
+        assert!(CsrMatrix::from_triplets(2, 1, [(0, 0, f32::NAN)]).is_err());
+        assert!(CsrMatrix::from_triplets(2, 1, [(1, 0, f32::MAX); 2]).is_err());
+        assert!(CsrMatrix::from_sorted_rows(2, [[(1, 1.), (0, 0.)]]).is_err());
+        assert!(CsrMatrix::from_sorted_rows(2, [[(1, 0.), (1, 2.)]]).is_err());
+        assert!(DenseMatrix::from_flat(2, vec![1.]).is_err());
+        assert!(DenseMatrix::from_flat(1, vec![f32::INFINITY]).is_err());
+        let x = CsrMatrix::from_triplets(3, 1, [(0, 0, 1.), (0, 0, -1.), (2, 0, 2.)])?;
+        assert_eq!(x.summary().nonzero, 1);
+        assert!(x.to_dense(11).is_err());
+        let v = DenseMatrix::from_flat(2, vec![f32::MAX, 0.])?;
+        assert!(x.mul_dense(&v, 24).is_err());
+        assert!(x.mul_dense(&x.to_dense(12)?, 100).is_err());
+        let mut v = DenseMatrix::from_flat(2, vec![3., 4.])?;
+        assert!(x.mul_dense(&v, 23).is_err());
+        v.normalize_rows();
+        assert_eq!(x.mul_dense(&v, 24)?.row(2)?, [1.2, 1.6]);
+        assert!(v.row(usize::MAX).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn cooccurrence_uses_presence_not_frequency() -> Result<()> {
+        let x = CsrMatrix::from_triplets(3, 4, [(0, 0, 2.), (0, 1, 5.), (1, 0, 1.), (2, 2, 1.)])?;
+        assert!(x.presence_cosines(63).is_err());
+        let products = x.presence_cosines(64)?;
+        let similarity = 1. / 2_f32.sqrt();
+        assert_eq!(products.row(0)?, [1., similarity, 0., 0.]);
+        assert_eq!(products.row(1)?, [similarity, 1., 0., 0.]);
+        assert_eq!(products.row(2)?, [0., 0., 1., 0.]);
+        assert_eq!(products.row(3)?, [0.; 4]);
+        Ok(())
+    }
+}
