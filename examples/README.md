@@ -228,6 +228,32 @@ does not fill an empty slot. For a score-ordered CSV use a new path:
 cargo run --locked --release --no-default-features --example candidates -- --data data/shopping/retail-full --top-k 50 --output candidates.csv
 ```
 
+### Find products with shared buyers
+
+```sh
+cargo run --locked --release --no-default-features --example related -- --item 82
+cargo xtask related
+```
+
+The [first command](related.rs) finds the green alarm clock’s nearest
+neighbors by shared buyers. It also recommends up to 50 products per
+shopper. Try `--neighbors 50` to keep more links per product, or
+`--min-shared 20` to require 20 distinct buyers per link. Add
+`--model runs/lab.EXAMPLE/ranker/best.safetensors` from the **same
+catalog** to score the pool with RankNet and evaluate the final ten.
+
+The second command checks that dense and sparse graphs agree across
+20 fresh processes. After `cargo xtask retail --all-items`, try:
+
+```sh
+cargo xtask related data/shopping/retail-full
+cargo run --locked --release --no-default-features --example window -- data/shopping/retail-full
+```
+
+The [window example](window.rs) times history and label construction.
+Add `--with-pairs` to also build the dense co-purchase table. Check the
+same output `sha256` both ways. `peak_rss_mib` measures the entire process.
+
 ## Detect rare events
 
 [AI4I 2020 Predictive Maintenance Dataset](https://doi.org/10.24432/C5HS5C)

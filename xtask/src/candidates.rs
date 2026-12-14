@@ -1,12 +1,24 @@
-//! Matched retrieval and reranking studies. Each method runs once in each position.
+//! Matched retail studies. Rotate the order of fresh worker processes each round.
 use crate::{artifact, install::sha256, output_dir, ram_mib, replay::timed};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{fs::File, path::Path, process::Command};
 
-const SEARCH: [&str; 3] = ["dense", "stream", "sparse"];
-const RANK: [&str; 3] = ["csv", "direct", "sparse"];
+const SEARCH: &[&str] = &["dense", "stream", "sparse"];
+const RANK: &[&str] = &["csv", "direct", "sparse"];
+const GRAPH: &[&str] = &["dense", "sparse"];
+
+#[derive(Clone, Copy)]
+pub enum Job<'a> {
+    Search,
+    Rank(&'a Path),
+    Graph,
+}
+
+fn rounds(methods: &[&str]) -> usize {
+    if methods == GRAPH { 5 } else { 3 }
+}
 
 #[derive(Serialize, Deserialize)]
 pub struct Study {
@@ -39,13 +51,23 @@ struct Trial {
 enum Step {
     Search { search_seconds: f64 },
     Rank { rank_seconds: f64, csv_bytes: u64 },
+    Graph { graph_seconds: f64 },
 }
 
 impl Step {
+    fn methods(self) -> &'static [&'static str] {
+        match self {
+            Self::Search { .. } => SEARCH,
+            Self::Rank { .. } => RANK,
+            Self::Graph { .. } => GRAPH,
+        }
+    }
+
     fn seconds(self) -> f64 {
         match self {
             Self::Search { search_seconds } => search_seconds,
             Self::Rank { rank_seconds, .. } => rank_seconds,
+            Self::Graph { graph_seconds } => graph_seconds,
         }
     }
 }
@@ -70,28 +92,35 @@ impl Comparison {
     }
 
     pub fn medians(&self) -> Result<Vec<Median>> {
+        let first = self.trials.first().context("missing retail trials")?.step;
+        let methods = first.methods();
+        let n = methods.len();
+        let rounds = rounds(methods);
         ensure!(
-            self.trials.len() == 9,
-            "expected three rounds of three methods"
+            self.trials.len() == rounds * n,
+            "expected {rounds} rounds of {n} methods"
         );
-        let (methods, csv_bytes) = match self.trials[0].step {
-            Step::Search { .. } => (SEARCH, 0),
+        let csv_bytes = match first {
             Step::Rank { csv_bytes, .. } => {
                 ensure!(csv_bytes > 0, "missing CSV byte count");
-                (RANK, csv_bytes)
+                csv_bytes
             }
+            _ => 0,
         };
         for (i, t) in self.trials.iter().enumerate() {
-            let valid = match t.step {
-                Step::Search { .. } => methods == SEARCH,
-                Step::Rank {
-                    csv_bytes: bytes, ..
-                } => methods == RANK && bytes == if t.method == "csv" { csv_bytes } else { 0 },
-            };
+            if let Step::Rank {
+                csv_bytes: bytes, ..
+            } = t.step
+            {
+                ensure!(
+                    bytes == if t.method == "csv" { csv_bytes } else { 0 },
+                    "inconsistent CSV footprint"
+                );
+            }
             ensure!(
-                valid
-                    && t.round == i / 3 + 1
-                    && t.method == methods[(i / 3 + i) % 3]
+                t.step.methods() == methods
+                    && t.round == i / n + 1
+                    && t.method == methods[(i / n + i) % n]
                     && t.step.seconds() > 0.
                     && t.step.seconds() <= t.total_seconds
                     && t.total_seconds <= t.wall_seconds
@@ -101,18 +130,18 @@ impl Comparison {
             );
         }
         let mut summaries = Vec::new();
-        for method in methods {
+        for &method in methods {
             let rows = self.trials.iter().filter(|r| r.method == method);
             let median = |f: fn(&Trial) -> f64| {
                 let mut values = rows.clone().map(f).collect::<Vec<_>>();
                 values.sort_unstable_by(f64::total_cmp);
-                values[1]
+                values[rounds / 2]
             };
-            // Use the same counter for all three rounds, even if a reading is missing.
+            // Use the same counter for all rounds, even if a reading is missing.
             let peak = |f: fn(&Trial) -> Option<u64>| {
                 let mut values = rows.clone().map(f).collect::<Option<Vec<_>>>()?;
                 values.sort_unstable();
-                Some(values[1])
+                Some(values[rounds / 2])
             };
             summaries.push(Median {
                 method,
@@ -126,7 +155,7 @@ impl Comparison {
     }
 }
 
-pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
+pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
     let inputs = || -> Result<_> {
         Ok((
             sha256(File::open(data.join("catalog.csv"))?)?,
@@ -134,11 +163,12 @@ pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
         ))
     };
     let (catalog_sha256, events_sha256) = inputs()?;
-    let (example, methods, step) = if model.is_some() {
-        ("rerank", RANK, "rank")
-    } else {
-        ("candidates", SEARCH, "search")
+    let (example, methods, step, flag, field) = match task {
+        Job::Search => ("candidates", SEARCH, "search", "--top-k", "top_k"),
+        Job::Rank(_) => ("rerank", RANK, "rank", "--pool", "pool"),
+        Job::Graph => ("related", GRAPH, "graph", "--neighbors", "neighbors"),
     };
+    let ranking = matches!(task, Job::Rank(_));
     let bin = artifact(example, &["--release", "--no-default-features"])?;
     let mut study = Study {
         catalog_sha256,
@@ -146,49 +176,38 @@ pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
         worker_sha256: sha256(File::open(&bin)?)?,
         results: Vec::new(),
     };
-    for k in [Some(10), Some(50)].into_iter().chain(model.map(|_| None)) {
+    for k in [Some(10), Some(50)]
+        .into_iter()
+        .chain(ranking.then_some(None))
+    {
         let mut reference = None;
         let mut trials = Vec::new();
-        for round in 0..3 {
-            let mut order = methods;
-            order.rotate_left(round);
-            for method in order {
+        for round in 0..rounds(methods) {
+            for position in 0..methods.len() {
+                let method = methods[(position + round) % methods.len()];
                 let mut cmd = Command::new(&bin);
                 cmd.arg("--data").arg(data).args(["--method", method]);
-                if let Some(path) = model {
+                if let Job::Rank(path) = task {
                     cmd.arg(path);
                 }
                 if let Some(k) = k {
-                    cmd.arg(if model.is_some() { "--pool" } else { "--top-k" })
-                        .arg(k.to_string());
+                    cmd.arg(flag).arg(k.to_string());
                 }
                 let mut job = timed(&cmd, None, 0)?;
                 let mut output = job["result"].take();
+                let timing: Step =
+                    serde_json::from_value(output.clone()).context("missing step timing")?;
                 let report = output.as_object_mut().context("missing candidate report")?;
                 ensure!(
                     report["method"] == method
-                        && report[if model.is_some() { "pool" } else { "top_k" }] == json!(k),
+                        && timing.methods() == methods
+                        && report.get(field) == Some(&json!(k)),
                     "wrong candidate job"
                 );
                 trials.push(Trial {
                     round: round + 1,
                     method: method.into(),
-                    step: if model.is_some() {
-                        Step::Rank {
-                            rank_seconds: report["rank_seconds"]
-                                .as_f64()
-                                .context("missing ranking time")?,
-                            csv_bytes: report["csv_bytes"]
-                                .as_u64()
-                                .context("missing CSV footprint")?,
-                        }
-                    } else {
-                        Step::Search {
-                            search_seconds: report["search_seconds"]
-                                .as_f64()
-                                .context("missing retrieval time")?,
-                        }
-                    },
+                    step: timing,
                     total_seconds: report["total_seconds"]
                         .as_f64()
                         .context("missing total time")?,
@@ -204,6 +223,7 @@ pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
                     "method",
                     "search_seconds",
                     "rank_seconds",
+                    "graph_seconds",
                     "csv_bytes",
                     "total_seconds",
                     "peak_rss_bytes",
@@ -222,7 +242,17 @@ pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
             trials,
         };
         let report = &result.report;
-        if model.is_some() {
+        if matches!(task, Job::Graph) {
+            let metrics = &report["validation"]["at_k"];
+            println!(
+                "{} neighbors · {} links · {} candidates · recall@10 ↑ {:.2}% · recall@50 ↑ {:.2}%",
+                report["neighbors"],
+                report["graph"]["nonzero"],
+                report["candidates"]["nonzero"],
+                100. * metrics[0]["recall"].as_f64().context("missing recall@10")?,
+                100. * metrics[1]["recall"].as_f64().context("missing recall@50")?,
+            );
+        } else if ranking {
             let scores = &report["validation"]["at_k"][0];
             let pool = k.map_or_else(|| "all".into(), |n| n.to_string());
             println!(
@@ -243,7 +273,7 @@ pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
             );
         }
         for m in result.medians()? {
-            let files = if model.is_some() {
+            let files = if ranking {
                 format!(" · CSV {} bytes", m.csv_bytes)
             } else {
                 String::new()
@@ -265,7 +295,7 @@ pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
             && sha256(File::open(&bin)?)? == study.worker_sha256,
         "candidate inputs or worker changed"
     );
-    if model.is_some() {
+    if ranking {
         let first = &study.results[0].report;
         ensure!(
             study.results.iter().all(|r| {
@@ -285,7 +315,7 @@ pub fn run(data: &Path, model: Option<&Path>) -> Result<()> {
     serde_json::to_writer_pretty(File::create_new(&path)?, &study)?;
     println!(
         "Matched all IDs and scores across {} processes. Trials: {}",
-        study.results.len() * 9,
+        study.results.iter().map(|r| r.trials.len()).sum::<usize>(),
         path.display()
     );
     Ok(())

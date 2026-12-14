@@ -1,5 +1,7 @@
 //! Score a fixed pool with the retail RankNet from `cargo notebooks candidates`.
 //! `cargo xtask rerank <model>` compares this worker's three paths.
+mod retail;
+
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, ValueEnum};
 use serde_json::json;
@@ -81,15 +83,7 @@ fn main() -> Result<()> {
     let args = Args::parse();
     let started = Instant::now();
     let model = Predictor::load(&args.model, Backend::Cpu)?;
-    let mut names = Vec::new();
-    for record in csv::Reader::from_path(args.data.join("catalog.csv"))?.deserialize() {
-        let (item, name): (usize, String) = record?;
-        ensure!(item == names.len(), "expected catalog order");
-        names.push(name);
-    }
-    let events = csv::Reader::from_path(args.data.join("events.csv"))?
-        .deserialize()
-        .collect::<csv::Result<Vec<_>>>()?;
+    let retail::Retail { names, events } = retail::load(&args.data)?;
     let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
     let log = match args.method {
         Method::Csv | Method::Direct => PurchaseLog::new(text.to_dense(BUDGET)?, events)?,

@@ -98,6 +98,12 @@ enum Action {
         #[arg(default_value = "examples/retail")]
         directory: PathBuf,
     },
+    /// Compare dense and sparse co-purchase graphs with 10 and 50 neighbors.
+    Related {
+        /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
+        #[arg(default_value = "examples/retail")]
+        directory: PathBuf,
+    },
     /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
     Rerank {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
@@ -340,8 +346,9 @@ fn main() -> Result<()> {
         Action::Maintenance { directory } => datasets::maintenance(&directory),
         Action::Replay(args) => replay::run(args),
         Action::Scan { config, correlate } => scan::run(&config, &correlate),
-        Action::Candidates { directory } => candidates::run(&directory, None),
-        Action::Rerank { model, data } => candidates::run(&data, Some(&model)),
+        Action::Candidates { directory } => candidates::run(&directory, candidates::Job::Search),
+        Action::Related { directory } => candidates::run(&directory, candidates::Job::Graph),
+        Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {
             if directory.is_none() {

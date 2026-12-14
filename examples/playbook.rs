@@ -1,7 +1,8 @@
 //! Run every bundled task with a fresh output directory. No data download.
 mod msnbc;
+mod retail;
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use clap::Parser;
 use std::{fs, path::Path};
 use tabrivet::{Backend, Config, ErrorCosts, Predictor, RankingReport, Task, fit};
@@ -24,17 +25,9 @@ fn shopping(out: &Path, test: bool) -> Result<()> {
         features::Tfidf,
     };
     let source = Path::new("examples/retail");
-    let mut names = Vec::new();
-    for record in csv::Reader::from_path(source.join("catalog.csv"))?.deserialize() {
-        let (id, text): (usize, String) = record?;
-        ensure!(id == names.len(), "product IDs must follow row order");
-        names.push(text);
-    }
-    let text = Tfidf::fit(&names, 1024)?.transform(&names)?;
-    let events = csv::Reader::from_path(source.join("events.csv"))?
-        .deserialize()
-        .collect::<csv::Result<Vec<_>>>()?;
-    let log = PurchaseLog::from_sparse(text, events)?;
+    let data = retail::load(source)?;
+    let text = Tfidf::fit(&data.names, 1024)?.transform(&data.names)?;
+    let log = PurchaseLog::from_sparse(text, data.events)?;
     fs::create_dir(out)?;
     fs::copy(source.join("ranking.yaml"), out.join("ranking.yaml"))?;
     log.write_csv(&out.join("train.csv"), &[121..182, 182..243], Split::Train)?;
