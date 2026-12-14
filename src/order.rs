@@ -43,16 +43,32 @@ pub(super) struct Buffer<const LIMIT: usize = IN_MEMORY, K = u64> {
 }
 
 impl<const LIMIT: usize, K: Key> Buffer<LIMIT, K> {
+    /// Reserve one contiguous buffer without initializing the unused pages.
+    /// For known high-volume streams this avoids copying on geometric growth.
+    pub(super) fn preallocated() -> Self {
+        Self {
+            values: Vec::with_capacity(LIMIT),
+            spill: None,
+        }
+    }
+
     pub(super) fn push(&mut self, key: K) -> Result<()> {
+        self.push_tracking_spill(key, |_| {})
+    }
+
+    /// Visit exactly the keys written to disk, including the buffered prefix.
+    pub(super) fn push_tracking_spill(&mut self, key: K, mut record: impl FnMut(K)) -> Result<()> {
         if self.values.len() == LIMIT && self.spill.is_none() {
             let mut writer = BufWriter::with_capacity(128 << 10, tempfile::tempfile()?);
             for value in std::mem::take(&mut self.values) {
                 value.write_le(&mut writer)?;
+                record(value);
             }
             self.spill = Some(writer);
         }
         if let Some(writer) = &mut self.spill {
             key.write_le(writer)?;
+            record(key);
         } else {
             self.values.push(key);
         }

@@ -5,6 +5,7 @@ pub(crate) mod confidence;
 mod fixtures;
 pub(crate) mod links;
 pub(crate) mod pools;
+pub(crate) mod quartiles;
 pub(crate) mod repeats;
 mod report;
 pub(crate) mod requests;

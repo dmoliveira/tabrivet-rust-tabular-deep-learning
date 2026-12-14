@@ -53,7 +53,7 @@ fn position(rows: u64, quarter: u8) -> (u64, u64, u8) {
 
 pub(super) struct Labels<const LIMIT: usize = { order::IN_MEMORY }> {
     keys: Buffer<LIMIT, u32>,
-    high: Vec<u64>,
+    high: Option<Vec<u64>>,
     min: f32,
     max: f32,
 }
@@ -61,19 +61,22 @@ pub(super) struct Labels<const LIMIT: usize = { order::IN_MEMORY }> {
 impl<const LIMIT: usize> Labels<LIMIT> {
     pub(super) fn new() -> Self {
         Self {
-            keys: Buffer::default(),
-            high: vec![0; RADIX],
+            keys: Buffer::preallocated(),
+            high: None,
             min: f32::INFINITY,
             max: f32::NEG_INFINITY,
         }
     }
 
     pub(super) fn push(&mut self, y: f32) -> Result<()> {
-        let k = key(y);
-        self.high[(k >> 16) as usize] += 1;
         self.min = self.min.min(y);
         self.max = self.max.max(y);
-        self.keys.push(k)
+        // Small fits need no histogram. Count the upper bits while writing
+        // the spill, so the selector never needs a second pass over it.
+        self.keys.push_tracking_spill(key(y), |k| {
+            let counts = self.high.get_or_insert_with(|| vec![0; RADIX]);
+            counts[(k >> 16) as usize] += 1;
+        })
     }
 
     pub(super) fn finish(
@@ -89,11 +92,22 @@ impl<const LIMIT: usize> Labels<LIMIT> {
         let selected = match keys {
             Keys::Memory(mut values) => {
                 ensure!(values.len() as u64 == rows, "missing target labels");
-                ranks.map(|k| *values.select_nth_unstable(k as usize).1)
+                // The ranks are nondecreasing, and ties in the requested
+                // positions are common. Never partition an earlier prefix again.
+                let mut start = 0;
+                ranks.map(|k| {
+                    let k = k as usize;
+                    if k >= start {
+                        values[start..].select_nth_unstable(k - start);
+                        start = k + 1;
+                    }
+                    values[k]
+                })
             }
             Keys::Disk { file, bytes } => {
                 ensure!(bytes / 4 == rows, "incomplete target spill");
-                select_spill(file, rows, ranks, self.high, progress)?
+                let high = self.high.context("missing target histogram")?;
+                select_spill(file, rows, ranks, high, progress)?
             }
         };
         let [q1, median, q3] = std::array::from_fn(|i| {
@@ -201,6 +215,21 @@ mod tests {
             let mut ys: Vec<_> = xs.into_iter().map(|x| x as f32 / 8.).collect();
             check(&mut ys).unwrap();
         }
+    }
+
+    #[test]
+    fn spill_counts_the_entire_prefix_once_at_the_boundary() -> Result<()> {
+        let mut labels = Labels::<4>::new();
+        for y in [-500., -1., 50., 10.] {
+            labels.push(y)?;
+        }
+        assert!(labels.high.is_none());
+        labels.push(9.)?;
+        labels.push(8.)?;
+        let actual = labels.finish(6, |_| Ok(()))?;
+        assert_eq!(actual.spill_bytes, 24);
+        assert_eq!([actual.q1, actual.median, actual.q3], [1.25, 8.5, 9.75]);
+        Ok(())
     }
 
     #[test]

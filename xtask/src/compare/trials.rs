@@ -28,6 +28,10 @@ pub(super) fn schedule(
 }
 
 impl Trial {
+    pub(super) fn mode(&self) -> &str {
+        &self.mode
+    }
+
     pub(super) fn wall_seconds(&self) -> f64 {
         self.wall_seconds
     }

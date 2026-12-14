@@ -127,6 +127,8 @@ enum Action {
     Confidence(compare::confidence::Args),
     /// Compare squared error and Huber loss on clean and altered training labels.
     Robust(compare::robust::Args),
+    /// Measure standard and robust target fitting near the temporary-file boundary.
+    Quartiles(compare::quartiles::Args),
     /// Check validation shuffles against the playbook and measure time and peak RAM.
     Shuffles(compare::shuffles::Args),
     /// Compare peer votes with the original Web ranker and retail cosine retrieval.
@@ -360,6 +362,7 @@ fn main() -> Result<()> {
                 | Action::Scan { .. }
                 | Action::Confidence(_)
                 | Action::Robust(_)
+                | Action::Quartiles(_)
                 | Action::Shuffles(_)
                 | Action::Votes(_)
         );
@@ -397,6 +400,7 @@ fn main() -> Result<()> {
         Action::Requests(args) => compare::requests::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
+        Action::Quartiles(args) => compare::quartiles::run(args),
         Action::Shuffles(args) => compare::shuffles::run(args),
         Action::Votes(args) => compare::votes::run(args),
         Action::PeerLinks(args) => compare::links::run(args),
