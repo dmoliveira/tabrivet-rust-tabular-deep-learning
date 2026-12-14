@@ -21,7 +21,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <article>
 <div class="tr-eyebrow">01 / Iris · Validation</div>
 <h3>Is a second guess worth it?</h3>
-<p>Compare top-k accuracy ↑. How often is the true species among the first k guesses?</p>
+<p>Check top-k accuracy ↑. Find the one wrong guess on a confidence chart. Was the model sure?</p>
 <div class="tr-reading"><span>Top 1 <b>29 / 30</b></span><span>Top 2 <b>30 / 30</b></span></div>
 <code>cargo notebooks classification</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/classification.ipynb">Open classification ↗</a>
@@ -131,7 +131,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/confidence.webp" width="1200" height="400" loading="lazy" alt="A dial adjusts probabilities for three guesses: N, U and D.">
 <div class="tr-eyebrow">14 / Letter Recognition · Test</div>
 <h3>How sure is the first guess?</h3>
-<p>Fit one temperature on 2,963 separate letters. Check every class rank, compare log loss ↓ and follow one mistake through the adjustment.</p>
+<p>Fit one temperature on 2,963 separate letters. Compare log loss ↓, check every rank and inspect one mistake.</p>
 <div class="tr-reading"><span>Original <b>0.1328</b></span><span>Scaled <b>0.1288</b></span></div>
 <code>cargo notebooks confidence</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/confidence.ipynb">Open confidence ↗</a>
@@ -146,6 +146,9 @@ before running a lesson’s final test comparison.
 To compare incoming features before scoring, try the [Bike Sharing
 calendar chart](analysis.md#plot-category-shift) in lesson 3 and
 [change the rare group](analysis.md#what-does-pooling-hide) in lesson 6.
+To [read a reliability diagram](classification.md#plot-reliability),
+start with 30 flowers in lesson 1. In lesson 14, see how **the same 3,010
+letters** move between confidence bands without changing class.
 
 ## Time and memory
 
@@ -161,14 +164,14 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-confidence.csv)
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-reliability.csv)
 on an Apple M5 Pro, the longest lesson was **Tuning**: 12 fits in
-**10.64 s**. **Hybrid** had the highest peak RAM at **17.97 MiB**.
+**15.45 s**. **Hybrid** had the highest peak RAM at **15.83 MiB**.
 It keeps two indexes for comparison. Different lessons do different work.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.12 s, Confidence 3.04 s and Tuning 10.64 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.34 MiB, Confidence 15.41 MiB and Hybrid 17.97 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.16 s, Confidence 2.22 s and Tuning 15.45 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.97 MiB, Confidence 13.11 MiB and Hybrid 15.83 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -183,8 +186,38 @@ Candidates prints a command to [benchmark in-memory scoring against CSV](candida
 For Hybrid, [measure index reuse](indexing.md) separately from training
 or [time step 10’s incoming shoppers](requests.md).
 For Microsoft Web, [compare scoring and ranking](msweb.md#time-and-peak-ram).
-Confidence keeps two full rankings for every test letter. To measure just
-the temperature fit, see [time and peak RAM](confidence.md#time-and-peak-ram).
+For the temperature fit alone, see [time and peak RAM](confidence.md#time-and-peak-ram).
+
+### Do we need to keep every prediction?
+
+In **Confidence**, we compare all 26 class ranks for 3,010 letters before
+and after scaling. Keeping both lists would store **156,520** class and
+probability pairs. Instead, step 6 checks up to **256 letters** at a
+time, at most **13,312** pairs. Step 7 scans to the requested row and
+scores just that letter. Change `example` from `12` to `1` and rerun that cell.
+
+**Peak RAM fell in all 12 pairs.** Median usage dropped from **14.92
+to 12.47 MiB** in the first session and from **14.47 to 12.20 MiB**
+in the second. Time was less predictable. The batched lesson, which
+also draws two extra plots, ran faster in five pairs and slower in seven.
+
+<div class="tr-figures">
+<img src="assets/benchmark-lesson-batches-ram.svg" alt="Median peak RAM, lower is better. Keeping 3,010 vs 256 rows: 14.92 vs 12.47 MiB in session 1, 14.47 vs 12.20 MiB in session 2.">
+<img src="assets/benchmark-lesson-batches-time.svg" alt="Median lesson time, lower is better. Keeping 3,010 vs 256 rows: 2.45 vs 2.77 seconds in session 1, 3.40 vs 3.23 in session 2.">
+</div>
+
+<details>
+<summary>How much of the time was training? · 24 runs</summary>
+
+{{#include ../design/lesson-batches.md}}
+
+**Full** keeps both lists for all rows. **Batched** checks one block
+at a time. Each column shows medians of six runs. **Paired change**
+uses the difference within each round; **Lower in** counts rounds
+where batching used less time or memory. Each fit chose the same model
+and produced identical scores. [Repeat the measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#checking-ranks-in-batches).
+
+</details>
 
 ## Run cell by cell
 

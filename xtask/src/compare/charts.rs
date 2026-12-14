@@ -124,7 +124,7 @@ fn labeled_panel(
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",
                 "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched"
                 | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
-                "Confidence" | "1 row" | "Base" | "Serial" => "trees",
+                "Confidence" | "1 row" | "Base" | "Serial" | "3,010 rows" => "trees",
                 "Parallel" => "dim",
                 _ => "rust",
             };

@@ -284,7 +284,7 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 64 benchmark SVGs from the
+`cargo xtask charts --write` renders the 66 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
@@ -297,7 +297,7 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [MSNBC results](results/native-msnbc-be2e577.json),
 [Microsoft Web](results/native-msweb-c91c05c.json),
 [classifier confidence](#classifier-confidence),
-[notebook measurements](results/notebooks-confidence.csv) and
+[notebook measurements](#notebook-runtimes) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
@@ -1086,7 +1086,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-confidence.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-reliability.csv)
 
 The fourteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -1095,19 +1095,26 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **33 best models and 33 lesson SVGs**.
+On the Apple M5 Pro we counted **33 best models and 36 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 
-- All 32 earlier best-model content digests matched the [thirteen-lesson suite](results/notebooks-shift.csv).
+- All 33 best-model content digests matched the [previous suite](results/notebooks-confidence.csv).
+  The [thirteen-lesson suite](results/notebooks-shift.csv) predates Confidence.
   The [prior run](results/notebooks-msweb.csv) predates the calendar and format charts and the single-shopper
   session exercise in Hybrid.
-- Confidence: the new Letters digest and temperature matched the
-  [seed-42 study](#classifier-confidence). Cargo and Evcxr produced
-  identical comparison CSVs and three identical SVGs. The lesson’s
-  **3.04 s** and **15.41 MiB** include training and retaining two
-  complete rankings of 3,010 letters for the row exercise.
+- Classification: the extra reliability plot shows one validation
+  flower in the 80–90% band. Its first guess (82.01%) was the only
+  error. All 30 correct species appeared in the first two guesses.
+- Confidence: the model, temperature and all 18 comparison fields matched
+  the [seed-42 study](#classifier-confidence). All three earlier SVGs
+  matched byte for byte. The two new diagrams matched the CLI. See
+  [checking ranks in batches](#checking-ranks-in-batches) for paired runs.
+- Evcxr 0.23 ran all 19 code cells across Classification and Confidence.
+  Its seven SVGs had text alternatives. Re-running the last example for
+  rows 1, 3,010 and 12 matched the CLI’s top three IDs and displayed
+  probabilities before and after scaling.
 - Counts and Retrieval: Cargo and Evcxr matched the CLI calendar chart
   and all 12 rows of the [format comparison](../design/shelf-formats.csv).
   The quarterly deviance chart, six recommendations, nine embedding
@@ -1136,3 +1143,51 @@ using the matched trials above. The [ten-lesson run](results/notebooks-clicks.cs
 predates two-stage retrieval. The [nine-lesson run](results/notebooks-analysis.csv)
 predates the MSNBC example. The [earlier run](results/notebooks-2026-12-14.csv)
 predates the regression heatmap and additional retail shortlist plot.
+
+### Checking ranks in batches
+
+[Session 1](results/notebooks-rank-batches.csv) · [Session 2](results/notebooks-rank-batches-repeat.csv)
+· [Medians and paired changes](../design/lesson-batches.md)
+
+```sh
+cargo xtask confidence --lesson-control path/to/earlier/notebooks
+cargo xtask confidence --archive
+```
+
+Build the control in a separate checkout of `b994165` with
+`cargo build --locked --release --example notebooks`. Keep that checkout
+in place: the executable reads its bundled Letters recipe and splits from
+there. Pass its `target/release/examples/notebooks` executable to the
+first command in the current checkout. The second command checks the
+published measurements offline.
+
+- **Full** retains two rankings for every test letter. **Batched** checks
+  the same 78,260 ranks in blocks of 256 letters, including the 194-row
+  tail. It reopens the CSV to score row 12 and also writes two reliability
+  plots. Both use seed 42, two training threads and the validation-selected
+  network. These are complete lessons with different outputs.
+- Run six pairs of new release processes per session, alternating AB/BA.
+  Include every run. **Lesson time** comes from `lesson.json`. **Fit + load**
+  uses the timer printed in milliseconds to one decimal place. Subtract
+  it from lesson time within each process for an estimate of everything
+  else, including calibration, test passes and plots. **Whole process**
+  includes startup and exit. **Peak RAM** uses the lesson's OS high-water
+  mark, converted from bytes before computing medians.
+- The control executable was identical in both sessions. Session 1 used the
+  batched lesson with a notebook-local text table. Session 2 used `e762413`,
+  which shares the terminal and SVG rounding rules for near-zero gaps.
+  The suite CSV above is from the first version.
+- Report each session separately. **Paired change** is the median of six
+  batched-minus-full differences. **Lower in** counts rounds in which
+  the batched measurement was smaller. Subtracting the two group medians
+  can give a different result.
+
+Peak RSS fell in **all 12 pairs**. The median fell by **16.44%** and
+**15.66%** in sessions 1 and 2. Lesson time rose **12.98%** in the first
+session and fell **5.25%** in the second. The median paired time change
+was positive in both. Even after subtracting fit and load, the median
+paired difference changed sign, from **+5.63 ms** to **−4.94 ms**.
+Treat this as evidence of a memory saving. There was no consistent
+speed improvement. All 24 fits matched the archived model identity,
+temperature, comparison CSV and three original plots. The 24 extra
+plots matched the two [published diagrams](#reliability-diagrams).

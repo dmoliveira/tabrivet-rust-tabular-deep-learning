@@ -2,7 +2,7 @@
 //! improvement cannot hide a regression in an individual comparison.
 use super::{Group, generated, panel};
 use crate::compare::{
-    confidence::{Report, Study, diagrams, peak},
+    confidence::{Report, Study, diagrams, lesson, peak},
     report::median,
 };
 use anyhow::{Context, Result, ensure};
@@ -163,6 +163,27 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         "confidence-ram",
         panel("Peak RAM (MiB)", scope, false, 2, &ram)?,
     ));
+    let lessons = lesson::published(data, primary)?;
+    generated("design/lesson-batches.md", &lessons.table, write)?;
+    for (name, title, values) in [
+        ("lesson-batches-time", "Lesson time (s)", lessons.seconds),
+        ("lesson-batches-ram", "Peak RAM (MiB)", lessons.peaks),
+    ] {
+        let groups = [0, 1].map(|i| Group {
+            title: ["Session 1", "Session 2"][i],
+            bars: vec![("3,010 rows", values[i][0]), ("256 rows", values[i][1])],
+        });
+        figures.push((
+            name,
+            panel(
+                title,
+                "Confidence · median of six runs per version",
+                false,
+                2,
+                &groups,
+            )?,
+        ));
+    }
     Ok(figures)
 }
 

@@ -2,6 +2,7 @@
 //! and class order must be used on both sides of each comparison.
 mod artifacts;
 pub(super) mod diagrams;
+pub(super) mod lesson;
 mod measure;
 
 use super::{digest, report::median};
@@ -26,6 +27,9 @@ pub struct Args {
     /// Measure detailed reports with and without SVG output using a saved confidence run.
     #[arg(long, value_name = "RUN", conflicts_with_all = ["archive", "from_run"])]
     diagrams: Option<PathBuf>,
+    /// Compare the batched Confidence lesson with a full-ranking notebooks executable.
+    #[arg(long, value_name = "NOTEBOOKS", conflicts_with_all = ["archive", "from_run", "previous", "diagrams"])]
+    lesson_control: Option<PathBuf>,
 }
 
 const SEEDS: [u64; 3] = [42, 7, 123];
@@ -449,15 +453,23 @@ pub fn run(args: Args) -> Result<()> {
         let dir = Path::new("benchmarks/results");
         let [first, repeat] = Study::published(dir)?;
         let diagrams = diagrams::published(dir, &first)?;
+        let lessons = lesson::published(dir, &first.datasets[1].models[0])?;
         println!("Session 1 · with previous CLI");
         print_study(&first, true);
         println!("Session 2 · identical models and scores · without previous CLI");
         print_study(&repeat, false);
         println!("Detailed evaluation · reliability diagrams\n{diagrams}");
-        println!("Verified {ARCHIVE}, {REPEAT} and both diagram studies");
+        println!(
+            "Confidence lesson · all ranks vs batches of 256\n{}",
+            lessons.table
+        );
+        println!("Verified {ARCHIVE}, {REPEAT}, both diagram and both lesson studies");
         return Ok(());
     }
     let bin = crate::build("tabrivet", true)?;
+    if let Some(previous) = args.lesson_control {
+        return lesson::measure(&previous, &bin);
+    }
     if let Some(root) = args.diagrams {
         return diagrams::measure(&root, &bin, args.previous.as_deref());
     }
