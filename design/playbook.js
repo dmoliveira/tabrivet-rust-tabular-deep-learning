@@ -11,13 +11,13 @@
   const link = lab.querySelector("[data-link]");
   const observations = {
     iris: reading.textContent,
-    economy: "RMSE of 4.17 mpg on 58 newer cars, compared with 11.86 mpg for the training mean.",
-    days: "Mean deviance of 105.49. MAE is about 654 rentals per day.",
-    upper: "The fraction of validation targets below the fitted 90th percentile, reported as coverage.",
+    economy: "RMSE fell from 11.86 mpg for the training mean to 4.17 mpg on 58 newer cars. Lower is better.",
+    days: "Mean deviance: 105.49. The average absolute miss (MAE) was 654 rentals per day. Lower is better for both.",
+    upper: "Coverage is the fraction of targets at or below the estimate. Aim for about 90%.",
     rings: "A cutoff of about 3.35 rings from 620 calibration rows.",
     notes: "A cutoff from 189 labeled calibration rows. Check for empty sets on new data.",
     search: "24 rows in ranked.csv: three options for each of eight constructed queries.",
-    dining: "NDCG@10 of 0.8557 across 23 eligible diners. Five groups had zero gain.",
+    dining: "NDCG@10 was 0.8557 across 23 eligible diners. Higher is better: the best-rated venues appear earlier.",
     books: "Wild Flowers first for Ada and City Sketches first for Kai.",
     wine: "35 rows of 16 numbers, in the original CSV order.",
     letters: "Three pairs of class IDs and probabilities per row, out of 26 possible classes.",
@@ -30,7 +30,7 @@
   const recipes = [
     ["Classify", title.textContent, intent.textContent, "quickstart.html", "iris/multiclass.toml", "iris"],
     ["Predict", "Auto MPG · Estimate fuel economy",
-      "Predict miles per gallon from measurements and origin. Read RMSE in miles per gallon.",
+      "Predict miles per gallon from measurements and origin. RMSE gives larger mistakes more weight.",
       "recipes.html#predict-a-number", "mpg/regression.yaml", "economy"],
     ["Counts", "Bike Sharing · Estimate daily rentals",
       "Fit a Poisson model using the calendar and weather. Check mean deviance on 92 validation days.",

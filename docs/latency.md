@@ -1,16 +1,38 @@
 # CPU inference benchmarks
 
-Compare a trained TabRivet neural network with XGBoost decision trees
-on the same validation rows. Change the task, request size or metric to
-see how the choice affects latency, throughput and memory.
+For an interactive request, check **p99 latency ↓**. For a file of
+predictions, check **rows per second ↑**. Compare the same task and
+batch size. [See held-out prediction quality](evaluation.md).
 
 ## Native Rust and XGBoost
+
+Try **Iris · Binary → All sizes → Throughput**. On these repeated
+validation rows, TabRivet handled more rows per second at 1 and 32
+rows per call. XGBoost led at 512.
 
 <div class="tr-response">
 <template><!--
 {{#include ../benchmarks/results/native-response-2026-12-13-summary.csv}}
 --></template>
 </div>
+
+One **call** scores a whole batch. **µs** means microseconds.
+p50 is the median call. In 20,000 timed calls, p99 is the 19,800th
+shortest time. The chart takes the median of those process results,
+not the percentile of all calls pooled together.
+
+| Warm p99 ↓ · 1 row per call | TabRivet | XGBoost trees |
+| --- | ---: | ---: |
+| Iris · binary | 0.292 µs | 6.291 µs |
+| Iris · multiclass | 0.334 µs | 10.541 µs |
+| Bike Sharing | 1.042 µs | 64.875 µs |
+
+These in-process times exclude startup, CSV parsing, queueing and
+network traffic. Each worker loads its model once. [All measurements
+as CSV](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-response-2026-12-13-summary.csv)
+· [Metric definitions](metrics.md#speed-and-memory).
+
+### What was measured?
 
 The default Rust trainer and predictor ran on one Apple M5 Pro CPU thread,
 macOS 26.4.1, Rust 1.100.1. XGBoost 3.4.1 used its native dense tree API.
@@ -19,24 +41,32 @@ chart is the median of nine fresh processes: three seeds and three trials.
 All 162 processes passed prediction checks. The 1,458,000 calls returned
 65,016,000 rows, cycling through a small validation split.
 
-| Validation metric ↓ | TabRivet | XGBoost |
+| Validation metric ↓ · lower is better | TabRivet | XGBoost |
 | --- | ---: | ---: |
 | Iris binary log loss | 0.0998 | 0.1029 |
 | Iris multiclass log loss | 0.1008 | 0.1330 |
 | Bike Sharing RMSE, rentals per hour | 61.29 | 74.13 |
 
-Both models classified 29 of 30 validation flowers correctly on each task.
-The models used the [same splits and separate training budgets](evaluation.md).
-The chart shows **validation**, including the data used to select epochs
-or rounds. It does not measure generalization to a new population.
+Both models classified 29 of 30 **validation** flowers correctly per task.
+Log loss penalizes confident mistakes. RMSE gives large misses more weight.
+These rows selected the best epoch or tree round. The [separate test
+comparison](evaluation.md#prediction-quality-on-held-out-rows) uses later
+hours and different flowers.
 
 TabRivet had lower single-row p99 for all three tasks in these runs.
 For binary Iris at 512 rows per call, XGBoost had higher throughput
 (4.85 million vs. 4.47 million rows/s). Try different batch sizes on
-[your own data](predict.md#in-process-latency). To check the published
-process records, run `cargo run --locked --no-default-features --example verify`.
+[your own data](predict.md#in-process-latency). Run `cargo xtask verify`
+to check the published records and charts.
 
 ## Earlier LibTorch comparison
+
+This earlier run used LibTorch for training and multi-row batches.
+The **Standalone Rust** and **Previous Rust build** entries use the
+same weights. Keep these results separate from the native run above.
+
+<details>
+<summary>Explore historical latency, memory and throughput</summary>
 
 <div class="tr-response">
 <template><!--
@@ -44,20 +74,13 @@ process records, run `cargo run --locked --no-default-features --example verify`
 --></template>
 </div>
 
-These historical measurements predate the default Rust trainer.
-Both TabRivet builds use the same weights. **TabRivet** is the CLI
-and library with LibTorch. **Standalone Rust** uses the
-[CPU-only build](install.md#standalone-cpu-prediction). **Previous Rust
-build** measures the original implementation on the same files. See
-[comparison scores](evaluation.md) for prediction quality and budgets.
-
 ### Single-row response times
 
 Each latency is in **microseconds per warm request**. In a process with
 20,000 calls, p50 is the median and p99 is the 19,800th shortest duration.
 The table reports the median of nine process results per cell.
 
-| Task | Implementation | p50 µs | p95 µs | p99 µs | Rows/s | Peak MiB |
+| Task | Implementation | p50 µs ↓ | p95 µs ↓ | p99 µs ↓ | Rows/s ↑ | Peak MiB ↓ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Iris binary | TabRivet | 0.250 | 0.292 | 0.334 | 3,677,147 | 92.9 |
 | | XGBoost trees | 5.083 | 5.625 | 6.584 | 191,462 | 5.7 |
@@ -81,14 +104,14 @@ For a memory-constrained application that scores one row at a time, start
 with the standalone build. On Bike Sharing it peaked at 4.3 MiB while the
 full build peaked at 94.6 MiB. Load the model once and reuse it.
 
-| Bike Sharing, one row | File size | Model load µs | First call µs | Warm p99.9 µs |
+| Bike Sharing, one row | File size ↓ | Model load µs ↓ | First call µs ↓ | Warm p99.9 µs ↓ |
 | --- | ---: | ---: | ---: | ---: |
 | TabRivet | 53,500 B | 173.8 | 1.9 | 1.208 |
 | XGBoost trees | 5,363,154 B | 7,846.5 | 236.0 | 128.792 |
 | Standalone Rust | 53,500 B | 120.6 | 1.8 | 1.167 |
 
 For larger batches the full build had the highest throughput in this
-experiment. The table below counts **rows per second at 512 rows per
+experiment. The table below counts **rows per second ↑ at 512 rows per
 request**. XGBoost handled more rows than standalone Rust on binary Iris.
 
 | Task | TabRivet | XGBoost trees | Standalone Rust |
@@ -123,6 +146,8 @@ on Bike Sharing. At 512 rows the Bike Sharing p50 went from 116.458 to
 102.292 µs. We kept the standard LibTorch path for multi-row batches
 in the full build.
 
+</details>
+
 ## Run a local comparison
 
 Use `cargo xtask compare --task binary` for an offline check after fetching
@@ -135,8 +160,10 @@ Rust binding. Replace `PATH` with the actual library filename.
 cargo xtask compare --xgboost PATH --trials 3 --batches 1x20000 32x5000 512x2000
 ```
 
-Open `report.html` in the new `runs/compare.*/` directory. It contains
-the chart and validation scores for your machine. The Rust XGBoost worker
+Open `report.html` in the new `runs/compare.*/` directory. It includes
+the interactive timing chart and validation scores with their three-seed
+ranges. With `--include-test`, held-out results get their own charts.
+The Rust XGBoost worker
 creates a fresh `DMatrix` for each request to avoid prediction caching.
 This adds work compared with the earlier direct dense API. Keep results
 from the two protocols separate. For an inference change, reuse the inputs,
@@ -153,6 +180,9 @@ For training changes, omit `--reuse` to fit new models. See the full
 protocol in `benchmarks/README.md`.
 
 ### Measurement conditions
+
+The following details describe the **earlier LibTorch run**. See the
+[native run above](#native-rust-and-xgboost) for the Rust trainer.
 
 - The December 13, 2026 run used an Apple M5 Pro, macOS 26.4.1, Rust
   1.100.1, LibTorch 2.15.0 and XGBoost 3.4.1. The candidate was `819c83d`,

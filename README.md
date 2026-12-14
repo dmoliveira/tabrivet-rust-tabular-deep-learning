@@ -10,7 +10,8 @@
   <strong><a href="docs/recipes.md">Dataset recipes</a></strong> ·
   <strong><a href="docs/predict.md#use-the-rust-api">Rust API</a></strong> ·
   <strong><a href="docs/tuning.md">Tuning</a></strong> ·
-  <strong><a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html">Benchmarks</a></strong>
+  <strong><a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/evaluation.html">Benchmarks</a></strong> ·
+  <strong><a href="docs/metrics.md">Metric guide</a></strong>
 </p>
 
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
@@ -52,9 +53,12 @@ cargo notebooks regression
 ```
 
 **Can we predict fuel economy for newer cars?** This trains on 1970–78
-models and checks 58 cars from 1979–80. On the native CPU run, predicting
-the training mean gave **11.86 mpg RMSE**. The network scored **4.17 mpg**.
-Shuffling weight increased error by **3.22 mpg** on average.
+models and checks 58 validation cars from 1979–80. The training-mean
+baseline scored **11.86 mpg RMSE** and the network **4.17 mpg**.
+**Lower is better:** RMSE measures error in miles per gallon and gives
+large misses extra weight.
+
+[See benchmark charts](#what-we-measured) · [How to read a score](docs/metrics.md)
 
 | Open a Rust notebook | What you’ll learn | Run from the checkout |
 | --- | --- | --- |
@@ -158,7 +162,8 @@ cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/grid.yaml
 
 ![Car Evaluation validation log loss: three seeds per setting. Width 32 without dropout had the best mean, 0.0977.](docs/assets/validation-grid.svg)
 
-On Car Evaluation, 10% dropout reduced variation but raised mean loss.
+Log loss penalizes confident mistakes. Lower is better. On Car Evaluation,
+10% dropout reduced variation but raised mean loss.
 The [grid search](docs/tuning.md) writes `report.json` and a reusable
 `selected.yaml`. It compares settings on validation and keeps the first
 declared seed of the winning trial.
@@ -170,14 +175,16 @@ the cost of a false alarm and a miss, then apply the saved rule with
 
 ## Choose an objective
 
+**↓ Lower is better** · **↑ Higher is better** · **◎ Check against the target** · [Metric definitions](docs/metrics.md)
+
 | Task | Output | Evaluation |
 | --- | --- | --- |
-| Regression | A prediction in the target’s original units | RMSE, MAE, R² |
-| [Poisson regression](docs/recipes.md#predict-a-count) | A positive expected count | Mean Poisson deviance, RMSE, MAE |
-| Quantile | A conditional percentile | Pinball loss, coverage |
-| Binary classification | Class and two probabilities | Log loss, accuracy, macro F1 |
-| Multiclass classification | Class and one probability per class | Log loss, accuracy, macro F1 |
-| Ranking | Score per row and optional top-k per group | NDCG@10, MRR@10 |
+| Regression | A prediction in the target’s original units | RMSE ↓, MAE ↓, R² ↑ |
+| [Poisson regression](docs/recipes.md#predict-a-count) | A positive expected count | Mean Poisson deviance ↓, RMSE ↓, MAE ↓ |
+| Quantile | A conditional percentile | Pinball loss ↓, coverage ◎ |
+| Binary classification | Class and two probabilities | Log loss ↓, accuracy ↑, macro F1 ↑ |
+| Multiclass classification | Class and one probability per class | Log loss ↓, accuracy ↑, macro F1 ↑ |
+| Ranking | Score per row and optional top-k per group | NDCG@10 ↑, MRR@10 ↑ |
 
 `evaluate --detailed` adds a [classifier report](docs/classification.md)
 with a confusion matrix, per-class scores, top-k accuracy, Brier score and confidence bands.
@@ -203,32 +210,64 @@ ranking benchmarks.
 
 ## What we measured
 
-| Native Rust CPU experiment | Result | Scope |
-| --- | --- | --- |
-| [Letter Recognition](docs/classification.md#shortlist-three-letters) | 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
-| [AI4I rare events](docs/decisions.md) | 19/24 failures caught vs 6/24 by default; 13 vs 3 false alarms | 1,250 synthetic test rows, 10:1 cost of a miss vs a false alarm |
-| [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | 600/664 covered · mean width 5.77 rings | Abalone test split, 90% target |
-| [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | 0.8481 NDCG@10 vs 0.8479 in venue ID order | 26 eligible test diners; two zero-gain groups skipped |
-| [Training replay](docs/scale.md) | 100M rows · 86.93 s · 20.34 MiB peak RSS | Generated data, four Apple M5 Pro threads; resumed digests matched |
+### Prediction quality · held-out test
 
-In the [native CPU comparison](docs/latency.md#native-rust-and-xgboost),
-TabRivet had lower single-row p99 latency on three workloads. XGBoost
-handled more binary Iris rows at batch 512 (4.85M vs 4.47M rows/s).
-Check the records with `cargo xtask verify`, or run
-`cargo xtask compare --task binary` for an offline report. The default
-uses archived XGBoost quality scores. Pass `--xgboost PATH` to fit and
-time the official 3.4.1 shared library in a separate process.
-See the [benchmark protocol](benchmarks/README.md).
+Native Rust vs XGBoost 3.4.1 trees. Same input rows, different training
+budgets. Each bar shows the **median of three seeds** after validation
+selected the best epoch or tree round.
+
+<p align="center">
+  <img src="docs/assets/benchmark-bike.svg" alt="Test rentals per hour, TabRivet vs XGBoost: RMSE 71.03 vs 83.63, MAE 49.03 vs 58.24. Lower is better.">
+  <img src="docs/assets/benchmark-iris.svg" alt="Test log loss, TabRivet vs XGBoost: binary 0.1440 vs 0.2154, multiclass 0.1400 vs 0.2634. Lower is better.">
+</p>
+
+- **Bike Sharing:** On the final 2,168 hours, the average absolute miss
+  (MAE) was **49.03 vs 58.24 rentals per hour**. RMSE gives larger misses more weight.
+- **Iris:** Both got **28 of 30** test flowers right in each task.
+  Log loss distinguishes their probabilities even when accuracy ties.
+
+[Test scores by seed](benchmarks/results/native-quality-2026-12-14.json) · [Splits, budgets and limitations](docs/evaluation.md)
+
+### CPU speed · repeated validation rows
+
+<p align="center">
+  <img src="docs/assets/benchmark-latency.svg" alt="Single-row p99 latency in microseconds, TabRivet vs XGBoost: binary Iris 0.292 vs 6.291, multiclass 0.334 vs 10.541, Bike Sharing 1.042 vs 64.875. Lower is better.">
+  <img src="docs/assets/benchmark-throughput.svg" alt="At batch 512, million rows per second, TabRivet vs XGBoost: binary Iris 4.473 vs 4.850, multiclass 3.874 vs 1.685, Bike Sharing 1.149 vs 0.129. Higher is better.">
+</p>
+
+**p99 ↓** is the time within which 99% of warm calls finish. TabRivet
+had lower single-row p99 on all three tasks. **Throughput ↑** counts rows
+per second. At 512 rows per call, XGBoost led on binary Iris and TabRivet
+led on the other two tasks.
+
+These are medians of nine processes on one Apple M5 Pro CPU thread.
+Timings exclude startup, CSV parsing and network traffic.
+[Explore all batch sizes and metrics](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html) · [Timing records](benchmarks/results/native-response-2026-12-13-summary.csv)
+
+### More native Rust results
+
+| Experiment | Result | Scope |
+| --- | --- | --- |
+| [Letter Recognition](docs/classification.md#shortlist-three-letters) | Accuracy ↑ 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
+| [AI4I rare events](docs/decisions.md) | Cost ↓ 183 → 63; 13 more failures caught, 10 more false alarms | 1,250 synthetic test rows; a miss costs ten false alarms |
+| [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | Mean width ↓ 6.70 → 5.77 rings · coverage 90.81% → 90.36% | 664 test shells, 90% target |
+| [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | NDCG@10 ↑ 0.8479 → 0.8481, nearly tied with input order | 26 eligible test diners; two zero-gain groups skipped |
+| [Training and memory charts](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/scale.html) | 100M rows · 86.93 s · 20.34 MiB peak RSS | Generated data, four Apple M5 Pro threads; resumed digests matched |
+
+```sh
+cargo xtask verify
+cargo xtask compare --task binary
+```
+
+Open `runs/compare.*/report.html` for local timings and an archived
+XGBoost validation reference. Pass `--xgboost PATH` to fit and time
+both models. See the [reproduction guide](benchmarks/README.md).
 
 <details>
-<summary><strong>Earlier LibTorch results</strong> · held-out quality, scale and latency</summary>
+<summary><strong>Earlier LibTorch results</strong> · separate trainer and timings</summary>
 
-- **Iris.** TabRivet and XGBoost trees both classified 28 of 30 test
-  rows correctly in each of the binary and multiclass tasks.
-- **Bike Sharing.** Median held-out RMSE across three seeds was 71.03
-  rentals per hour for TabRivet and 83.63 for XGBoost trees. Lower is
-  better. See the [comparison with XGBoost, LightGBM and
-  CatBoost](docs/evaluation.md) for all budgets, ranges and limitations.
+- **Bike Sharing.** In the [four-model comparison](docs/evaluation.md#earlier-libtorch-results),
+  TabRivet and CatBoost had overlapping test RMSE ranges.
 - **One billion generated rows.** With eight numeric features and one
   CPU thread, a full epoch took 12 minutes 13 seconds and peaked at
   104.72 MiB of process memory on an Apple M5 Pro. A separate Linux run
@@ -236,23 +275,8 @@ See the [benchmark protocol](benchmarks/README.md).
   recovery checks and limitations](docs/scale.md). Run `cargo xtask replay` to
   try the million-row comparison locally.
 
-### How fast is a prediction?
-
-Warm, single-row **microseconds per request** on one Apple M5 Pro CPU
-thread. Each cell gives p50, p95 and p99 in that order.
-
-| Task | TabRivet · p50 / p95 / p99 | XGBoost trees · p50 / p95 / p99 |
-| --- | ---: | ---: |
-| Iris binary | 0.250 / 0.292 / 0.334 | 5.083 / 5.625 / 6.584 |
-| Iris multiclass | 0.250 / 0.292 / 0.334 | 9.167 / 10.083 / 11.375 |
-| Bike Sharing regression | 0.750 / 0.875 / 1.000 | 44.709 / 52.125 / 68.458 |
-
-These are medians of nine processes on repeated validation rows. The
-timers exclude startup and network traffic. On Bike Sharing the full
-build used 94.6 MiB peak process memory, XGBoost used 29.1 MiB and
-standalone Rust used 4.3 MiB. The full build had the highest throughput
-at 512 rows per request. Explore the [interactive XGBoost comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html)
-to change the task, batch size and metric.
+- **Inference.** [Historical latency and memory](docs/latency.md#earlier-libtorch-comparison)
+  compare the LibTorch, standalone and earlier Rust builds with XGBoost.
 
 </details>
 

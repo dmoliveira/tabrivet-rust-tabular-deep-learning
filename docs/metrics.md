@@ -1,0 +1,75 @@
+# Metrics at a glance
+
+Compare models on the **same task and rows**. Use validation to make
+choices, then score the test split after those choices are fixed.
+
+<div class="tr-key">
+<span><b>↓</b> Lower is better</span>
+<span><b>↑</b> Higher is better</span>
+<span><b>◎</b> Check the target</span>
+</div>
+
+## Numbers and counts
+
+| Metric | What it tells you |
+| --- | --- |
+| **RMSE ↓** | Root mean squared error. In the target’s units, with extra weight on large misses. Zero is perfect. |
+| **MAE ↓** | Mean absolute error. How far off is a prediction on average, ignoring the sign? |
+| **R² ↑** | 1 is perfect. 0 matches predicting the evaluated rows’ mean. Negative is worse. `null` means the target was constant. |
+| **Mean Poisson deviance ↓** | How well expected counts fit observed counts. Zero is perfect. Use MAE to see the error in counts. |
+| **Pinball loss ↓** | Error for a chosen percentile. At the 90th percentile, being one unit too low costs nine times as much as being one unit too high. |
+
+**Example:** Miss two cars by 1 and 7 mpg. MAE is **4 mpg**.
+RMSE is **5 mpg** because the larger miss counts more.
+[Try Auto MPG](recipes.md#predict-a-number).
+
+## Class labels and probabilities
+
+| Metric | What it tells you |
+| --- | --- |
+| **Accuracy ↑** | Fraction of rows with the right label. At top-k, the right answer can be anywhere in the first k guesses. |
+| **Log loss ↓** | Average penalty for assigning low probability to the true label. A confident mistake costs more than a near tie. |
+| **Precision ↑** | What fraction of alerts were real? |
+| **Recall ↑** | What fraction of real events did we catch? |
+| **Macro F1 ↑** | Average of each class’s F1, the harmonic mean of precision and recall. Each class counts equally. |
+| **Balanced accuracy ↑** | Average recall across the classes present in the data. |
+| **ROC AUC ↑** | How often a positive outranks a negative. Ties count half. Random ordering averages 0.5. |
+| **Average precision ↑** | Precision weighted by gains in recall as the cutoff falls. Compare with the fraction of positives. |
+| **Brier score ↓** | Squared error of the probabilities. Multiclass scores sum over classes before averaging. |
+| **Calibration error ↓** | Average gap between confidence and accuracy, weighted by the number of rows in each confidence band. |
+| **Total cost ↓** | False alarms × their price, plus misses × their price. Compare at the same prices and row count. |
+
+**Example:** Of 32 alerts, 19 were real. Of 24 failures, those same
+19 were caught. That’s **59.4% precision** and **79.2% recall**.
+[Compare the two rules](decisions.md) or [read a confusion matrix](classification.md).
+
+## Rankings and uncertainty
+
+| Metric | What it tells you |
+| --- | --- |
+| **NDCG@10 ↑** | How close the first ten results are to the ideal ordering, with more credit for high grades near the top. Best: 1. |
+| **MRR@10 ↑** | Mean reciprocal rank of the first positive result. First place scores 1, second ½, no hit in ten scores 0. |
+| **Cosine similarity ↑** | How closely two embedding vectors point in the same direction. A score of 1 means the same direction, not necessarily the same item. |
+| **Quantile coverage ◎** | Fraction at or below the predicted percentile. For a 90th percentile, look for about 90%. |
+| **Interval or set coverage ◎** | Fraction of true answers inside the predicted region. Check against the chosen coverage level. |
+| **Mean width or set size ↓** | How much uncertainty remains. Prefer smaller regions **at comparable coverage**. |
+
+[Ranking](ranking.md#check-the-first-ten-results) averages over eligible
+queries, not rows. The tuning score is **1 − NDCG@10 ↓** so all searches
+minimize a loss. [Coverage](calibration.md#check-coverage-and-size-together)
+alone can be misleading: returning every label covers every answer.
+
+## Speed and memory
+
+| Metric | What it tells you |
+| --- | --- |
+| **p50 / p95 / p99 latency ↓** | Time for 50%, 95% or 99% of calls to finish. p50 describes a typical call; p99 describes the slow end. |
+| **Throughput ↑** | Rows processed per second. One 512-row batch counts as 512 rows but just one request. |
+| **Wall time ↓** | Elapsed time for the whole job at a fixed workload. |
+| **Peak RSS ↓** | Most physical memory the process occupied. Includes libraries and buffers. |
+| **Model size ↓** | Bytes on disk. Loading and running the model can take more memory. |
+
+**Units:** 1,000 microseconds (µs) = 1 millisecond. 1 MiB = 1,048,576
+bytes. A **median** is the middle result. A **range** shows the smallest
+and largest observations, not a confidence interval.
+[Explore CPU timings](latency.md) · [Compare training runs](scale.md).

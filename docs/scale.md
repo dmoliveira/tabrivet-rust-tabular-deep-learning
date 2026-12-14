@@ -1,10 +1,33 @@
 # Measure training throughput and memory
 
-Start with one CPU thread. For large batches, try two or four. Measure
-the whole run: reading the file, computing statistics, training, saving
-and evaluating. More threads can slow small jobs down.
+At one million generated rows, four CPU threads cut wall time from
+**2.63 s to 1.51 s** and increased peak memory by **2.26 MiB**.
+Start with one thread and measure the tradeoff on your own data.
 
 ## Native Rust replay
+
+<div class="tr-figures">
+<img src="assets/benchmark-training.svg" alt="Million training rows per second, higher is better. One million rows: 0.38 with one thread and 0.66 with four. With four threads: 1.03 at 10M and 1.15 at 100M.">
+<img src="assets/benchmark-memory.svg" alt="Peak RSS in MiB, lower is better. One million rows: 17.19 with one thread and 19.45 with four. With four threads: 20.03 at 10M and 20.34 at 100M.">
+</div>
+
+**Training rate ↑** divides training rows by elapsed time for the entire
+process. **Peak RSS ↓** is the most physical memory that process occupied.
+Only the 1M-row case compares thread counts on the same data. These are
+single observations on an Apple M5 Pro, not averages across trials.
+
+| Training rows | Threads | Wall time ↓ | Peak RSS ↓ | Validation RMSE ↓ |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | 1 | 2.63 s | 17.19 MiB | 2.73040 |
+| 1,000,000 | 4 | 1.51 s | 19.45 MiB | 2.73039 |
+| 10,000,000 | 4 | 9.68 s | 20.03 MiB | 1.82649 |
+| 100,000,000 | 4 | 86.93 s | 20.34 MiB | 1.14668 |
+
+**RMSE ↓** measures error on a synthetic target. Larger files also give
+the model more optimizer updates. Use [held-out data](evaluation.md)
+to judge prediction quality on real tasks.
+
+### Run the same workload
 
 ```sh
 cargo xtask replay --width 128 --threads 1
@@ -16,13 +39,6 @@ cargo xtask replay --width 128 --threads 4 --rows 100000000
 Each command trains once continuously and once with a pause. Both the
 best model and the checkpoint matched their uninterrupted digests in each
 of these four trials. Different thread counts can round gradients differently.
-
-| Training rows | Threads | Wall time | Peak RSS | Validation RMSE |
-| ---: | ---: | ---: | ---: | ---: |
-| 1,000,000 | 1 | 2.63 s | 17.19 MiB | 2.73040 |
-| 1,000,000 | 4 | 1.51 s | 19.45 MiB | 2.73039 |
-| 10,000,000 | 4 | 9.68 s | 20.03 MiB | 1.82649 |
-| 100,000,000 | 4 | 86.93 s | 20.34 MiB | 1.14668 |
 
 One continuous process per setting on an Apple M5 Pro, macOS 26.4.1,
 Rust 1.100.1, release build. The first three runs used `/usr/bin/time -l`.
@@ -57,7 +73,7 @@ Each input size had one continuous run with this build. All four used
 eight numeric features, width 32, one residual block, AdamW, batches of
 2,048 rows and eight batches per shuffle block. The training seed was 42.
 
-| Rows | Updates | Wall time | Peak RSS | Rows/s | RMSE |
+| Rows | Updates | Wall time ↓ | Peak RSS ↓ | Rows/s ↑ | RMSE ↓ |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 million | 489 | 0.66 s | 105.33 MiB | 1,515,152 | 6.86341 |
 | 10 million | 4,883 | 5.46 s | 107.56 MiB | 1,831,502 | 1.14548 |
@@ -85,7 +101,7 @@ described a shuffle block starting at byte 15,616,219,647, with 10,240
 shuffled rows already consumed in that block. The new process verified the
 inputs and processed the remaining 499,999,232 rows.
 
-| Invocation | Rows processed | Wall time | Peak RSS |
+| Invocation | Rows processed | Wall time ↓ | Peak RSS ↓ |
 | --- | ---: | ---: | ---: |
 | Train to pause | 500,000,768 | 466.38 s | 103.34 MiB |
 | Resume to completion | 499,999,232 | 262.87 s | 105.11 MiB |

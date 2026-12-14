@@ -1,5 +1,13 @@
 # Reproducible CPU comparisons
 
+[Benchmark charts](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/evaluation.html) · [Interactive timings](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/latency.html) · [Metric definitions](../docs/metrics.md)
+
+**↓ Lower is better** for error, latency and memory. **↑ Higher is better**
+for accuracy, F1 and throughput. Compare only the same task, data split and
+batch size.
+
+## Reproduce a report
+
 All benchmark commands and workers are Rust programs. From the repository
 root, start with the offline Iris example:
 
@@ -8,10 +16,10 @@ cargo xtask verify
 cargo xtask compare --task binary
 ```
 
-`verify` checks the published process records, summaries and historical
-container results. `compare` fits TabRivet, checks predictions and opens
+`verify` checks the published process records, summaries, chart files and historical
+container results. `compare` fits TabRivet, checks predictions and creates
 a new `runs/compare.*/` directory. Open its `report.html` offline. Without
-`--xgboost`, the quality table explicitly labels the archived XGBoost scores
+`--xgboost`, the quality chart and table label the archived XGBoost scores
 from `native-response-2026-12-13`. Only locally timed workers appear on
 the latency chart. Validation inputs must match the archived SHA-256.
 
@@ -45,6 +53,17 @@ and checks the raw samples before producing an interactive report.
 | `--previous PATH` | Also time a previous Rust `response` executable saved outside the build tree. |
 | `--batches 1x10000 32x5000` | Pass rows per call × timed calls. Use 1–1024 rows and 1,000–1,000,000 calls. |
 | `--output NEW_DIRECTORY` | Keep all results in a named fresh directory. |
+
+For the held-out quality comparison, train fresh models and omit timings:
+
+```sh
+cargo xtask compare --xgboost PATH --quality-only --include-test
+```
+
+The report shows test and validation separately. For each metric, read
+the median of three seeds, then check the range below it. The **same**
+Iris accuracy can hide different log loss because the probability assigned
+to a true label matters even when both models guess correctly.
 
 For example, build an earlier `response` with `cargo build --locked
 --release --example response`, save that executable and record its revision.
@@ -130,7 +149,22 @@ Cgroup accounting includes file cache and differs from process RSS.
 
 ## Published records
 
-The [native Rust run](results/native-response-2026-12-13.json) and
+The [native test and validation comparison](results/native-quality-2026-12-14.json)
+at `c58dc89` used the Rust CPU trainer and live XGBoost. The archived
+manifest adds the date, revision and protocol to the run output. `pairs[].quality`
+is validation, `pairs[].test` is the reserved test. They use the selected
+epoch or round listed for each model in that pair.
+An independent refit on the same machine reproduced all nine pairs’
+scores and predictions. For SafeTensors compare `content_sha256` from
+`cargo tabrivet inspect PATH` across fits: metadata key order can change
+the file hash without changing the model.
+
+<p align="center">
+  <img src="../docs/assets/benchmark-bike.svg" alt="Bike Sharing test RMSE: 71.03 vs 83.63 rentals per hour. MAE: 49.03 vs 58.24. TabRivet first.">
+  <img src="../docs/assets/benchmark-iris.svg" alt="Iris test log loss, TabRivet vs XGBoost: binary 0.1440 vs 0.2154, multiclass 0.1400 vs 0.2634.">
+</p>
+
+The [native Rust timing run](results/native-response-2026-12-13.json) and
 [earlier LibTorch run](results/response-2026-12-13.json) used XGBoost's
 direct dense API. Compare their [interactive charts](../docs/latency.md)
 within each run. Historical [Iris](results/iris-2026-12-13.csv) and
@@ -139,3 +173,10 @@ also includes CatBoost and LightGBM. Historical Linux measurements used
 Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
+
+`cargo xtask charts --write` renders the six benchmark SVGs from the
+quality manifest, [native timing summary](results/native-response-2026-12-13-summary.csv)
+and [training replay CSV](results/native-replay.csv). `cargo xtask charts`
+checks them without writing. Both run offline. Every panel starts at zero
+and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
+experiment.

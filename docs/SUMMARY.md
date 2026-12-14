@@ -24,9 +24,10 @@
 
 # Measure
 
-- [Measure scaling](scale.md)
-- [Compare models](evaluation.md)
-- [Benchmark inference](latency.md)
+- [Benchmarks and results](evaluation.md)
+- [Metrics at a glance](metrics.md)
+- [Inference speed](latency.md)
+- [Training speed and memory](scale.md)
 
 # Build with us
 

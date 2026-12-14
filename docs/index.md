@@ -6,6 +6,7 @@
 <div class="tr-actions">
 <a class="tr-cta" href="quickstart.html">First classifier <span aria-hidden="true">→</span></a>
 <a class="tr-secondary" href="notebooks.html">Rust notebooks</a>
+<a class="tr-secondary" href="evaluation.html">Benchmarks</a>
 </div>
 </div>
 <img src="assets/pipeline.svg" width="330" height="250" alt="Three rows of data flow through a network to three ranked scores.">
@@ -23,7 +24,7 @@
 <div class="tr-lab" data-lab>
 <div class="tr-choices" role="group" aria-label="Choose a task"></div>
 <div class="tr-caption"><strong data-title>Iris · Classify a flower</strong><a data-link href="quickstart.html">Walkthrough →</a></div>
-<p data-intent aria-live="polite">Estimate three species probabilities from four measurements. Check log loss on 30 validation rows.</p>
+<p data-intent aria-live="polite">Estimate species probabilities on 30 validation rows. Lower log loss means better probabilities.</p>
 <div class="tr-shell"><span>Terminal</span><a href="install.html">Set up Rust →</a></div>
 
 ```sh
@@ -55,7 +56,16 @@ New to tabular models? Start with [key concepts](concepts.md).
 
 ## Read the evidence
 
-- **Quality.** [Compare model families](evaluation.md) on chronological splits.
-- **Speed.** Change the task and batch size in the [CPU benchmarks](latency.md).
-- **Recovery.** [Replay 100 million rows](scale.md) and compare model digests.
-- **Limits.** Check [coverage and gaps](plan.md#coverage-and-gaps) before planning a project.
+Native Rust and XGBoost used the same test rows. Each bar shows the
+median of three seeds. **Lower is better** for both error and log loss.
+
+<div class="tr-figures">
+<img src="assets/benchmark-bike.svg" alt="Bike Sharing test RMSE: 71.03 vs 83.63 rentals per hour. MAE: 49.03 vs 58.24. TabRivet first.">
+<img src="assets/benchmark-iris.svg" alt="Iris test log loss: TabRivet vs XGBoost, 0.1440 vs 0.2154 for binary and 0.1400 vs 0.2634 for multiclass.">
+</div>
+
+Both classified 28 of 30 test flowers correctly. Log loss distinguishes
+their probabilities even when accuracy ties. [Read the benchmarks](evaluation.md)
+or [look up a metric](metrics.md).
+
+[Interactive CPU timings](latency.md) · [100M-row training replay](scale.md) · [Coverage and gaps](plan.md#coverage-and-gaps)

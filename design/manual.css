@@ -100,9 +100,16 @@ body, .menu-title, .sidebar, .content {
 .content pre > code { padding: 1.15em 1.3em; font-size: 1.38rem; line-height: 1.62; border-radius: 9px; border: 1px solid var(--tr-rule); }
 .content pre > code:is(.language-sh,.language-bash,.language-yaml) { white-space: pre-wrap; overflow-wrap: anywhere; }
 .content table { width: 100%; display: block; overflow: auto; margin: 1.2em 0; border-collapse: collapse; }
-.content td, .content th { font-size: 1.45rem; padding: .72em .85em; line-height: 1.48; text-align: left; }
+.content td, .content th { font-size: 1.45rem; padding: .72em .85em; line-height: 1.48; text-align: left; font-variant-numeric: tabular-nums; }
 .content tr { vertical-align: top; }
 .content main { min-width: 0; }
+.content main > details { margin-block: 1em; border-top: 1px solid var(--tr-rule); padding-top: 1em; }
+.content main > details > summary { cursor: pointer; color: var(--tr-accent); font-weight: 650; }
+.tr-key { display: flex; flex-wrap: wrap; gap: 6px 24px; color: var(--tr-muted); font-size: 1.5rem; font-weight: 600; }
+.tr-key b { font-size: 1.8rem; color: var(--tr-accent); margin-inline-end: 4px; }
+.tr-key ~ .table-wrapper table, .tr-key ~ table { display: table; table-layout: fixed; }
+.tr-key ~ .table-wrapper th:first-child, .tr-key ~ table th:first-child { width: 28%; }
+.tr-key ~ .table-wrapper td:first-child, .tr-key ~ table td:first-child { color: var(--tr-accent); overflow-wrap: anywhere; }
 .content h1, .content h2, .content h3 { text-wrap: balance; }
 .content main :is(h1,h2,h3) { scroll-margin-top: 70px; }
 .content main :focus-visible, .menu-bar a:focus-visible {
@@ -314,6 +321,7 @@ body, .menu-title, .sidebar, .content {
   .menu-title { font-size: 1.2rem; }
 }
 @media (max-width: 520px) {
+  .tr-key ~ .table-wrapper th:first-child, .tr-key ~ table th:first-child { width: 36%; }
   .tr-choices { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .tr-choices button:last-child { grid-column: 1/-1; }
   .tr-choices button { font-size: clamp(1.08rem, 3.25vw, 1.33rem); padding-inline: 0; }

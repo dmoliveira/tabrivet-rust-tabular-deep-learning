@@ -27,7 +27,7 @@ that neither a customer nor a query crosses folds.
 
 Keep XGBoost boosted decision trees in each model comparison. Use the
 same inputs and seeds, then report quality, p50, p95, p99, throughput and
-memory together. The [inference protocol](latency.md#measurement-conditions)
+memory together. The [inference protocol](latency.md#native-rust-and-xgboost)
 defines the measurements for the current CPU builds.
 
 The default Rust library and CLI handle training, restart and prediction.
