@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-seventeen with `cargo notebooks`. Each lesson trains on the included CSVs,
+eighteen with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -27,6 +27,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [15 · Links](links.ipynb) | Which product graph finds the most purchases, and which puts them first? | `links` |
 | [16 · Repeats](repeats.ipynb) | Can RankNet find more first purchases if we save three slots for new products? | `repeats` |
 | [17 · Robust regression](robust.ipynb) | What happens to validation error when 5% of training labels gain a zero? | `robust` |
+| [18 · Diversity](diversity.ipynb) | Can we spread similar products apart and still predict purchases? | `diversity` |
 
 ## Read the output
 
@@ -143,6 +144,12 @@ Repeat with `TargetScaling::Robust` in step 1. Does the same loss win?
 Set `fixed_cutoff = true` before fitting to use [cutoffs in rings or
 mpg](../docs/scaling.md#hold-the-cutoff-at-one-ring). Step 3 then plots
 the fitted δ for a fixed cutoff. `scores.csv` records both units.
+
+In [Diversity](diversity.ipynb), set `penalty` to `0`, `8` and `32` in
+step 4. [Follow one clock](../docs/diversity.md#move-the-red-clock).
+In step 6, switch `by_text` to `false` to measure the same lists by their
+buyers. Compare both overlap charts with `ndcg.svg` and `discovery.svg`.
+The 12 rows of `diversity.csv` include the first shopper’s product IDs.
 
 ## Work cell by cell
 

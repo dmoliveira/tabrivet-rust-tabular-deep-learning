@@ -319,6 +319,8 @@ Supply unique IDs in best-first order. For `k` slots, ask the ranker
 for `Diversifier::prefix_len(k, penalty)?` IDs. For example, **17 IDs**
 suffice for ten slots with penalty 8. Only those IDs are checked and
 scored. Run `d.rerank_lists(&lists, k, penalty)?` for several shoppers.
+Try [two definitions of similarity](diversity.md#move-the-red-clock)
+on the same 2,920 lists, then [time a reusable cache](diversity.md#time-and-peak-ram).
 
 ## Recommend books
 

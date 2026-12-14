@@ -1377,6 +1377,67 @@ On the actual pools, network rows ↓ fell **59.3%**, ranking time ↓
 10.79 → 10.77 MiB. Without overlap, median wall time was 42.00 → 42.01 ms;
 the median paired change was −0.09 ms. Neither strategy consistently won.
 
+## Variety within a list
+
+[Interactive shelf](../docs/diversity.md) · [Raw timings and ranking digests](results/native-diversity.json)
+· [Both overlap measures](results/notebook-diversity.csv) · [Medians](../design/diversity-times.md)
+
+```sh
+cargo xtask diversity --archive
+cargo notebooks diversity --output runs/my-variety
+cargo xtask diversity runs/my-variety/ranker/best.safetensors
+```
+
+The [worker](../examples/diversity.rs) uses one fixed RankNet and the
+same 128 products, model content and validation window as [pool reuse](results/native-pool-reuse.json).
+This compares display rules after scoring. August–September selected the
+epoch. No October–November labels enter the study.
+
+- **Inputs.** Score all 373,760 shopper–item rows in batches of 128.
+  Save the best 41 IDs per shopper. For ten slots, penalize overlap by
+  up to 0, 2, 4, 8, 16 or 32 rank positions. Text uses normalized
+  pre-April TF-IDF. Buyers uses the transposed shopper × item counts
+  of distinct purchase days through July. Negative cosines count as
+  zero. No pair contained a zero vector.
+- **Measures.** NDCG@10 ↑ and recall@10 ↑ average over 1,161 buyers
+  with purchases. Retain all positives. Split the hits by prior purchase
+  history. Exposure counts all 2,920 shoppers. Overlap ↓ averages
+  `max(0, cosine)` over 131,400 within-list pairs. The notebook compares
+  both kinds of overlap on every list. Each timed process needs only
+  the index for its own signal.
+- **Independent check.** Rebuilt the training and validation tables
+  and matched their recorded digests. A separate Rust search used all
+  128 candidates at every step. The 12 reports matched its recomputed
+  metrics and all **350,400 displayed IDs**. Each ranking SHA-256 covers
+  ten little-endian `u32` IDs per shopper in display order, shoppers in
+  ascending ID order, without lengths. The first shelf and both kinds
+  of overlap in the notebook matched this reference too.
+- **Timing.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, release with
+  `--no-default-features`. Run text, then buyers. Per signal, exclude
+  one warm-up per mode and run all six orders of three modes, for **36
+  timed processes**. Check identical rankings and metrics in every
+  process. Setup includes the buyers transpose, norms, optional pair
+  cache and optional thread pool. The rerank clock covers all six passes
+  and their returned lists. Wall time also includes loading, RankNet,
+  all metrics, hashing and exit. Peak RSS covers that entire process.
+
+Direct uses 1,024 bytes of lengths. The cached index uses 66,048 bytes
+including lengths, excluding borrowed features and workers. With four
+threads and the cache, median time ↓ for six reranks fell from **46.91
+to 4.78 ms** for text and **1,471.12 to 2.93 ms** for buyers compared
+with direct. Median peak RAM rose **8.30 → 8.78 MiB** and **8.33 → 8.76
+MiB** respectively. Caching helps both reranking and the separately timed
+process’s overlap calculation.
+
+| Change | Text paired wall Δ ms ↓ | Faster | Buyers paired wall Δ ms ↓ | Faster |
+| --- | ---: | ---: | ---: | ---: |
+| Direct → cached | −65.17 | 6/6 | −2,671.37 | 6/6 |
+| Cached → four threads | −11.17 | 5/6 | −13.65 | 6/6 |
+| Direct → four threads | −73.63 | 6/6 | −2,697.87 | 6/6 |
+
+These are medians of six within-round differences. Compare modes within
+a signal. The two signals ran at different times.
+
 ## Classifier confidence
 
 [Interactive lesson](../docs/confidence.md) · [Session 1](results/native-confidence.json)
@@ -1760,30 +1821,38 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-robust.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-diversity.csv)
 
-The seventeen lessons run sequentially in fresh processes, each using its
+The eighteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **60 best models and 49 lesson SVGs**.
+On the Apple M5 Pro we counted **61 best models and 52 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
+- The first 60 model content digests matched the [robust regression suite](results/notebooks-robust.csv).
+  Lesson 18 reproduced the lesson 16 ranker. All 18 lessons took
+  **61.884 s** combined. Diversity took **2.50 s** and **11,616,256
+  bytes (11.08 MiB)** peak RSS. Evcxr ran all 11 code cells and matched
+  Cargo’s three CSVs and three SVGs byte for byte. We checked the
+  [full-catalog reference](#variety-within-a-list) against 180 displayed
+  IDs from three shoppers × six edited penalties and all 48 bar values
+  in SVG and text, including the alternative buyer overlap view.
 - The first 36 model content digests matched the [repeats suite](results/notebooks-repeats.csv).
-  The 24 new digests and scores matched the Abalone grids in the
-  [label error study](#regression-under-label-errors). Lesson 17 took
+  The 24 additional digests and scores matched the Abalone grids in the
+  [label error study](#regression-under-label-errors). In that earlier suite, lesson 17 took
   **10.94 s** and **7.03 MiB** peak RSS. Evcxr ran all nine cells with
   each dataset. Editing step 6 reproduced all 36 paired RMSE labels in
   the charts and plain text. Lesson 2 also checks a transformed row
   against the mixed-input API.
-- The recorded timings predate the extra scale comparison in step 3 of
+- The original 17-lesson timings predate the extra scale comparison in step 3 of
   lesson 17. With that edit, four independent Evcxr runs (two datasets
   × two scales) matched the [paired study](#paired-target-scales) on
   all 96 seeds, epochs and validation score sets. The four cutoff bars

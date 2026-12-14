@@ -160,6 +160,12 @@ On 128 products, run `cargo notebooks repeats` and [try the same rule
 with RankNet](repeats.md#let-ranknet-fill-the-shelf). First-time hits
 in the first ten rose from 366 to 463.
 
+Run `cargo notebooks diversity` and [follow the red clock in lesson 18](diversity.md#move-the-red-clock).
+With a text penalty of 8, it moves from slot 2 to slot 5 for one shopper.
+Across all validation shelves, average text overlap ↓ falls from 0.1195
+to 0.1012. Items on the same shelf are less alike, but ranking accuracy
+dips: validation NDCG@10 ↑ slips from 0.5131 to 0.5071.
+
 Run `cargo notebooks robust` for [lesson 17](robust.md). In a copy of
 the Abalone data, multiply every twentieth training ring count by ten.
 On the same 453 validation shells, mean **RMSE ↓** across three seeds was

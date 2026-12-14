@@ -172,6 +172,10 @@ and display rules use the same validation window. See how
 [sharing scores](candidates.md#rerank-several-pools-together) avoids
 222,357 duplicate network inputs across these three searches.
 
+**What if the ten suggestions all look alike?** Compare
+[overlap within a list](diversity.md). That experiment moved similar
+items apart but found fewer first-time purchases.
+
 ## Speed or peak RAM?
 
 For a single weight, `mul_sparse_add_top_k` keeps a row of scores at a

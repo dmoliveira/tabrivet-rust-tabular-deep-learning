@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="477" viewBox="0 0 420 477" role="img">
+<title>NDCG@10</title>
+<desc>Validation · 1,161 returning buyers. ↑ Higher is better. Text: RankNet 0.51305. P = 2 0.51268. P = 4 0.51192. P = 8 0.50712. P = 16 0.49527. P = 32 0.46972. Buyers: RankNet 0.51305. P = 2 0.51314. P = 4 0.51146. P = 8 0.50878. P = 16 0.50156. P = 32 0.47620.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="477" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">NDCG@10</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Validation · 1,161 returning buyers</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Text</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">RankNet</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.96" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.51305</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">P = 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.81" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.51268</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">P = 4</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.50" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.51192</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">P = 8</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="207.53" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.50712</text>
+</g>
+<g transform="translate(20 227)">
+<text fill="var(--dim)">P = 16</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="202.69" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.49527</text>
+</g>
+<g transform="translate(20 253)">
+<text fill="var(--dim)">P = 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="192.23" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.46972</text>
+</g>
+<path d="M20 268H400" stroke="var(--rail)"/>
+<text x="20" y="292" font-weight="650">Buyers</text>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">RankNet</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.96" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.51305</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">P = 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.51314</text>
+</g>
+<g transform="translate(20 370)">
+<text fill="var(--dim)">P = 4</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.31" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.51146</text>
+</g>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">P = 8</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="208.21" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.50878</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">P = 16</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="205.26" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.50156</text>
+</g>
+<g transform="translate(20 448)">
+<text fill="var(--dim)">P = 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="194.88" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.47620</text>
+</g>
+</g>
+</svg>

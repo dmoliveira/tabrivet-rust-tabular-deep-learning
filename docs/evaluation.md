@@ -148,6 +148,15 @@ RAM ↓ was **10.79 vs 10.77 MiB**. With no overlap, median wall times
 were within 0.02 ms. [Compare the three controls](candidates.md#rerank-several-pools-together)
 or [try the lists yourself](repeats.md#let-ranknet-fill-the-shelf).
 
+### Variety within a list
+
+All 128 products appeared somewhere across the 2,920 validation lists.
+[Penalizing similar descriptions](diversity.md#move-the-red-clock) by
+up to eight ranks lowered mean text overlap ↓ **0.11951 → 0.10117**,
+but validation NDCG@10 ↑ fell **0.51305 → 0.50712**. Caching the text
+cosines and using four threads cut median time for six reranks from
+46.91 to 4.78 ms. Peak process RAM rose from 8.30 to 8.78 MiB.
+
 ### Reuse the catalog across batches
 
 Keep the recommendations fixed. How much does it cost to run the same

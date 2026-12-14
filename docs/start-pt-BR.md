@@ -119,6 +119,14 @@ Com 128 produtos, execute `cargo notebooks repeats` e [teste a mesma regra
 com RankNet](repeats.md#let-ranknet-fill-the-shelf). Os acertos em primeiras
 compras nas dez sugestões passaram de 366 para 463.
 
+Execute `cargo notebooks diversity` e acompanhe o relógio vermelho na
+[lição 18](diversity.md#move-the-red-clock). Com uma penalidade de 8 por
+semelhança entre textos, o relógio passa da 2ª para a 5ª posição para um cliente.
+Considerando todas as prateleiras de validação, a sobreposição média dos
+textos ↓ cai de 0,1195 para 0,1012. Os produtos na mesma prateleira ficam
+menos parecidos, mas a ordenação perde um pouco de precisão: o NDCG@10 ↑
+de validação cai de 0,5131 para 0,5071.
+
 ## 5. Confira um intervalo de predição
 
 O modelo estima o número de anéis da concha de um abalone. Use

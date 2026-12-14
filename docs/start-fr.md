@@ -131,6 +131,14 @@ Sur 128 produits, lancez `cargo notebooks repeats` et [essayez la même
 règle avec RankNet](repeats.md#let-ranknet-fill-the-shelf). Le nombre de
 premiers achats prédits parmi les dix suggestions passe de 366 à 463.
 
+Lancez `cargo notebooks diversity` et suivez l’horloge rouge dans la
+[leçon 18](diversity.md#move-the-red-clock). Avec une pénalité de 8 pour
+les textes similaires, elle passe de la 2ᵉ à la 5ᵉ place pour un client.
+Sur l’ensemble des rayons de validation, le chevauchement moyen des textes ↓
+passe de 0,1195 à 0,1012. Les produits d’un même rayon se ressemblent moins,
+mais le classement perd un peu en précision : le NDCG@10 ↑ en validation
+passe de 0,5131 à 0,5071.
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez

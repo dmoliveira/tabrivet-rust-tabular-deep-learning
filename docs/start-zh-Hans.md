@@ -88,6 +88,11 @@
 运行 `cargo notebooks repeats`，在 128 件商品中[用 RankNet 试试同一规则](repeats.md#let-ranknet-fill-the-shelf)。
 前 10 个推荐位的首次购买命中数从 366 次增至 463 次。
 
+运行 `cargo notebooks diversity`，在[第 18 课](diversity.md#move-the-red-clock)中观察红色时钟的位置。
+将文本相似度惩罚设为 8 后，一位买家货架上的红色时钟从第 2 位移到第 5 位。
+在验证集的所有货架上，平均文本重叠度 ↓ 从 0.1195 降至 0.1012。
+这表示同一货架上的商品没那么相似了，但排序准确性略有下降：验证集上的 NDCG@10 ↑ 从 0.5131 降至 0.5071。
+
 ## 5. 检查预测区间
 
 用模型预测鲍鱼壳上的环数。用 `calibration.csv` 确定区间宽度，再用 `test.csv` 测量覆盖率。训练和选择模型时都不要使用这两个文件。

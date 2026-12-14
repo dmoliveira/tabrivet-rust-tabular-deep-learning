@@ -125,6 +125,14 @@ Con 128 prodotti, esegui `cargo notebooks repeats` e [prova la stessa
 regola con RankNet](repeats.md#let-ranknet-fill-the-shelf). I primi
 acquisti previsti nei dieci suggerimenti passano da 366 a 463.
 
+Esegui `cargo notebooks diversity` e segui l’orologio rosso nella
+[lezione 18](diversity.md#move-the-red-clock). Con una penalità di 8 per
+testi simili, l’orologio passa dal 2º al 5º posto per un cliente.
+Su tutti gli scaffali di validazione, la sovrapposizione media dei testi ↓
+scende da 0,1195 a 0,1012. I prodotti sullo stesso scaffale si somigliano
+meno, ma la classifica perde un po’ di precisione: l’NDCG@10 ↑ in
+validazione scende da 0,5131 a 0,5071.
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

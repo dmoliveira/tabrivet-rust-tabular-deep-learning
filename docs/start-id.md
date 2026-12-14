@@ -122,6 +122,14 @@ Untuk 128 produk, jalankan `cargo notebooks repeats` dan [coba aturan
 yang sama dengan RankNet](repeats.md#let-ranknet-fill-the-shelf). Jumlah
 pembelian pertama yang berhasil diprediksi dalam sepuluh saran naik dari 366 menjadi 463.
 
+Jalankan `cargo notebooks diversity` dan amati jam merah di
+[pelajaran 18](diversity.md#move-the-red-clock). Dengan penalti kemiripan
+teks sebesar 8, jam itu bergeser dari posisi 2 ke 5 untuk satu pelanggan.
+Di seluruh rak validasi, rata-rata tumpang tindih teks ↓ turun dari
+0,1195 menjadi 0,1012. Produk dalam satu rak jadi lebih beragam, tetapi
+akurasi peringkat sedikit turun: NDCG@10 ↑ pada data validasi turun
+dari 0,5131 menjadi 0,5071.
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

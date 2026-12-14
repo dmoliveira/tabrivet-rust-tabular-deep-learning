@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>17</b> Rust notebooks</a>
+<a href="notebooks.html"><b>18</b> Rust notebooks</a>
 <a href="recipes.html"><b>14</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>19</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="diversity.html">
+<img width="1200" height="400" src="assets/diversity.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Online Retail</span><strong>How many clocks belong on one shelf? →</strong>Move similar items apart. See what changes for one shopper, then check the cost across all 2,920.</span>
+</a>
 <a class="tr-study" href="scaling.html">
 <img width="1200" height="400" src="assets/scaling.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Regression</span><strong>How big is a large miss? →</strong>Compare two ways to scale the same labels. See why a steadier cutoff can help one model and hurt another.</span>

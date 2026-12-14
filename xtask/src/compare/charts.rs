@@ -9,6 +9,7 @@ use std::{fmt::Write, fs, path::Path};
 mod candidates;
 mod clicks;
 mod confidence;
+mod diversity;
 mod hybrid;
 mod index;
 mod lessons;
@@ -404,6 +405,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(sweep::figures(data, write)?);
     figures.extend(repeats::figures(data, write)?);
     figures.extend(pools::figures(data, write)?);
+    figures.extend(diversity::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);
     figures.extend(timings::figures(data)?);
     figures.extend(candidates::figures(data, write)?);

@@ -126,6 +126,14 @@ Starte `cargo notebooks repeats` für 128 Produkte und [teste dieselbe
 Regel mit RankNet](repeats.md#let-ranknet-fill-the-shelf). Die Zahl der
 Treffer bei Erstkäufen unter den ersten zehn Vorschlägen stieg von 366 auf 463.
 
+Starte `cargo notebooks diversity` und verfolge die rote Uhr in
+[Lektion 18](diversity.md#move-the-red-clock). Setze den Strafwert für
+ähnliche Texte auf 8. Bei einem Kunden rutscht die Uhr von Platz 2 auf 5.
+Über alle Regale im Validierungssatz sinkt die mittlere Textüberlappung ↓
+von 0,1195 auf 0,1012. Die Produkte im selben Regal ähneln sich weniger,
+aber die Rangfolge wird etwas ungenauer: NDCG@10 ↑ sinkt bei der
+Validierung von 0,5131 auf 0,5071.
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

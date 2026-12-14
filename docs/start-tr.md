@@ -119,6 +119,14 @@ Her üçüncü sırayı müşterinin daha önce almadığı bir ürüne ayırın
 RankNet ile dene](repeats.md#let-ranknet-fill-the-shelf). İlk 10 öneride
 ilk kez alınan ürünlere yönelik isabet sayısı 366’dan 463’e çıktı.
 
+`cargo notebooks diversity` komutunu çalıştır ve [18. derste](diversity.md#move-the-red-clock)
+kırmızı saatin sırasına bak. Metin benzerliği cezasını 8 yapınca bir
+müşterinin rafında kırmızı saat 2. sıradan 5. sıraya geriliyor.
+Tüm doğrulama raflarında ortalama metin örtüşmesi ↓ 0,1195’ten 0,1012’ye
+düşüyor. Aynı raftaki ürünler birbirine daha az benziyor ama sıralama
+doğruluğu biraz azalıyor: doğrulama verilerinde NDCG@10 ↑ 0,5131’den
+0,5071’e düşüyor.
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

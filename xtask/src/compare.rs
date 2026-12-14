@@ -2,6 +2,7 @@
 //! the external reference library; every timing process handles one trial.
 pub(crate) mod charts;
 pub(crate) mod confidence;
+pub(crate) mod diversity;
 mod fixtures;
 pub(crate) mod links;
 pub(crate) mod pools;

@@ -87,3 +87,14 @@ originals through the Codex subscription (`--provider codex`). Rust resized
 them with Lanczos3, reduced the palette and checked all 1200 × 400 pixels
 after decoding each WebP. The marks are illustrative. The comparisons
 use the archived predictions and timings.
+
+## Recommendation variety
+
+Codex Image generated the [two shelves](../docs/assets/diversity.webp)
+at 1920 × 640 and the [15 product icons](../docs/assets/diversity-items.webp)
+at 1600 × 960 through the Codex subscription (`--provider codex`).
+Rust took the central 240 × 240 pixels of each icon, resized each to
+128 × 128 and packed them into a single 640 × 384 image. Both the
+1200 × 400 header and the icon sheet use Lanczos3, a reduced palette
+and a pixel-by-pixel check after decoding the lossless WebP. The icons
+illustrate catalog items; their order comes from the lesson’s exported IDs.

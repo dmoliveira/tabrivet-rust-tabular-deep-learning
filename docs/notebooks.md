@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all seventeen. Each prints settings, timings and
+Run `cargo notebooks` for all eighteen. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -164,6 +164,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks robust</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/robust.ipynb">Open robust regression ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/diversity.webp" width="1200" height="400" loading="lazy" alt="A shelf of three clocks beside one with a clock, cup and bag.">
+<div class="tr-eyebrow">18 / Online Retail · Validation</div>
+<h3>How many clocks belong on one shelf?</h3>
+<p>Move similar products apart. Compare mean text overlap ↓ across the top ten before and after a penalty of eight ranks.</p>
+<div class="tr-reading"><span>RankNet <b>0.1195</b></span><span>Text · 8 <b>0.1012</b></span></div>
+<code>cargo notebooks diversity</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/diversity.ipynb">Open diversity ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -190,6 +199,11 @@ cell. Which seed benefits least? Start again with `dataset = "mpg"` to
 give better predictions? For a fixed threshold in rings or mpg, set
 `fixed_cutoff = true` before fitting. Check both units in `scores.csv`.
 
+In lesson 18, change `penalty` in step 4 to `32` and rerun that cell.
+[Which clocks leave the first ten?](diversity.md#move-the-red-clock)
+Switch `by_text` to `false` in step 6. The scores now compare buyers
+instead of descriptions, without changing a single suggestion.
+
 ## Time and memory
 
 ```sh
@@ -204,16 +218,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-robust.csv)
-on an Apple M5 Pro, the 17 lessons took **64.28 s** in total.
-**Robust regression** took **10.94 s** for 24 fits and peaked at **7.03 MiB**.
-**Tuning** took the longest: **11.36 s** for 12 fits. **Links** used
-the most RAM: **17.58 MiB**. It keeps ten pools so you can switch between
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-diversity.csv)
+on an Apple M5 Pro, the 18 lessons took **61.88 s** in total.
+**Diversity** took **2.50 s** and peaked at **11.08 MiB**.
+**Tuning** took the longest: **11.17 s** for 12 fits. **Links** used
+the most RAM: **17.92 MiB**. It keeps ten pools so you can switch between
 them without rebuilding the graphs.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Robust regression took 10.94 s, Microsoft Web 10.98 s and Tuning 11.36 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Robust regression used 7.03 MiB, Hybrid 17.05 MiB and Links 17.58 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Diversity took 2.50 s, robust regression 10.20 s and Tuning 11.17 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Diversity used 11.08 MiB, Hybrid 17.83 MiB and Links 17.92 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -221,8 +235,8 @@ them without rebuilding the graphs.
 `cargo notebooks --check` · macOS · Rust 1.100.1. Each lesson ran in a
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation. Peak RAM covers that whole process.
-The chart counts exclude the two summary plots. This run predates the
-second scale in lesson 17’s cutoff chart. The default still fits 24 models.
+The chart counts exclude the two summary plots. For the cost of
+reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)
 on validation data. In lesson 13, change `signal` to `"cosine"` in step 10.

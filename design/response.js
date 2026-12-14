@@ -1212,6 +1212,96 @@
     draw();
     root.hidden = false;
   }
+  // The tiles show the first shopper. Only the two ranking controls move
+  // them; changing the ruler measures the same lists a different way.
+  function diversity(root, rows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const baseline = rows[0];
+    const signal = choose("Penalize similarity in", [["Text", "Descriptions"], ["Buyers", "Buyers"]]);
+    const penalty = choose("Penalty in ranks", rows.slice(0, 6).map(r => [r.penalty,
+      r.penalty ? String(r.penalty) : "0 · RankNet"]));
+    const ruler = choose("Measure overlap in", [["text_overlap", "Descriptions"], ["buyer_overlap", "Buyers"]]);
+    let previous = "8";
+    penalty.value = previous;
+    const toggle = element("button");
+    toggle.type = "button";
+    toggle.addEventListener("click", () => {
+      penalty.value = +penalty.value ? "0" : previous;
+      draw();
+    });
+    const heading = element("div", undefined, "tr-plot-heading");
+    heading.append(element("strong", "One shopper’s shelf"), toggle);
+    const list = element("ol", undefined, "tr-gifts");
+    const note = element("p", undefined, "tr-meaning");
+    plot.before(heading, list);
+    plot.append(note);
+    // Product IDs in the order of the artwork, five items per row.
+    const items = [
+      [82, "Green clock"], [83, "Red clock"], [84, "Pink clock"], [79, "Rose teacup"], [117, "Heart lantern"],
+      [20, "Home mat"], [102, "Flag mat"], [0, "Dot mat"], [99, "Egg cup"], [26, "Card game"],
+      [51, "Space bag"], [2, "Dot bag"], [122, "Jumbo bag"], [42, "Baking set"], [58, "Coat rack"],
+    ];
+    const tiles = new Map(items.map(([id, label], i) => {
+      const tile = element("li");
+      const icon = element("span");
+      icon.setAttribute("aria-hidden", "true");
+      icon.style.backgroundPosition = `${(i % 5) * 25}% ${Math.floor(i / 5) * 50}%`;
+      tile.dataset.id = id;
+      tile.append(icon, element("b"), element("span", label));
+      return [id, tile];
+    }));
+    function move(ids) {
+      const order = ids.map(id => tiles.get(id));
+      if (order.every((tile, i) => list.children[i] === tile)) return;
+      const animate = list.children.length > 0 && matchMedia("(prefers-reduced-motion: no-preference)").matches;
+      const before = new Map();
+      if (animate) for (const tile of list.children) before.set(tile, tile.getBoundingClientRect());
+      list.replaceChildren(...order);
+      order.forEach((tile, i) => { tile.querySelector("b").textContent = i + 1; });
+      if (animate) for (const tile of order) {
+        const old = before.get(tile), box = tile.getBoundingClientRect();
+        if (old && old.x === box.x && old.y === box.y) continue;
+        const from = old ? {transform: `translate(${old.x - box.x}px, ${old.y - box.y}px)`} : {opacity: 0};
+        tile.animate?.([from, {transform: "none", opacity: 1}], {duration: 320, easing: "ease-out"});
+      }
+    }
+    function comparison() {
+      const heading = element("div", undefined, "tr-plot-heading");
+      const name = element("strong"), axis = element("span");
+      heading.append(name, axis);
+      plot.append(heading);
+      const base = bar(plot, "original", "RankNet");
+      const after = bar(plot, "match", "Selected");
+      return (row, title, field, limit, direction) => {
+        name.textContent = title;
+        axis.textContent = `${direction} · 0–${limit}`;
+        base(baseline[field] / limit, number(baseline[field], 5));
+        after(row[field] / limit, number(row[field], 5));
+      };
+    }
+    const overlap = comparison(), quality = comparison();
+    const hits = element("p", undefined, "tr-size");
+    plot.append(hits);
+    function draw() {
+      const p = +penalty.value;
+      if (p) previous = penalty.value;
+      toggle.textContent = p ? "Show original" : `Restore penalty ${previous}`;
+      const row = rows.find(r => r.signal === signal.value && r.penalty === p);
+      const ids = row.first_shelf.split(" ").map(Number);
+      move(ids);
+      const red = ids.indexOf(83) + 1;
+      const place = red === 2 ? "stays second" : red ? `moves from 2 to ${red}` : "leaves the top ten";
+      note.textContent = `The red clock ${place}. The green clock stays first. Below: averages across shoppers.`;
+      const text = ruler.value === "text_overlap";
+      overlap(row, text ? "Text overlap" : "Buyer overlap", ruler.value, text ? 0.15 : 0.4, "↓ Less alike");
+      quality(row, "NDCG@10", "ndcg", 1, "↑ Higher is better");
+      hits.textContent = `First-time hits: ${baseline.first_time_hits} → ${row.first_time_hits}. `
+        + `Buyers with at least one: ${baseline.buyers_with_new_hit} → ${row.buyers_with_new_hit} of 1,161.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The graph limit applies per source area. Slots truncate the final list
   // after summing over visible areas and removing those the visitor saw.
   function peerLinks(root, { slots, rows }) {
@@ -1488,6 +1578,7 @@
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
     if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
     if (root.hasAttribute("data-repeats")) return repeats(root, JSON.parse(source));
+    if (root.hasAttribute("data-diversity")) return diversity(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));

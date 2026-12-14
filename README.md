@@ -96,8 +96,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [15 · Links](notebooks/links.ipynb) | Trim two product graphs, compare recall and let one RankNet reorder both pools | `cargo notebooks links` |
 | [16 · Repeats](notebooks/repeats.ipynb) | Reserve slots for new products and count first purchases before and after RankNet | `cargo notebooks repeats` |
 | [17 · Robust regression](notebooks/robust.ipynb) | What if 8 rings becomes 80? Compare four losses on original and altered labels | `cargo notebooks robust` |
+| [18 · Diversity](notebooks/diversity.ipynb) | Spread similar products apart and measure the cost in lost matches | `cargo notebooks diversity` |
 
-Run all seventeen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all eighteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -212,6 +213,20 @@ On 128 products, [lesson 16](notebooks/repeats.ipynb) tries the same
 display rule with RankNet. Scoring shared products once cut median
 ranking time from **55.84 to 25.78 ms**, with **10.77 MiB** peak RAM.
 Run `cargo xtask pool-reuse --archive` for the three comparisons.
+
+### How many clocks belong on one shelf?
+
+[![Three similar clocks become a clock, a teacup and a bag. Try the interactive shelf.](docs/assets/diversity.webp)](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/diversity.html#move-the-red-clock)
+
+Run `cargo notebooks diversity`. On one shopper’s list, a penalty of
+eight ranks for similar descriptions moved the red clock from second
+to fifth. Across all 2,920 lists, text overlap ↓ fell **15.3%**, while
+validation NDCG@10 ↑ slipped from **0.5131 to 0.5071**.
+
+`cargo xtask diversity --archive` compares six penalties. With a 64.5 KiB
+cache and four threads, the six text reranks took **4.78 ms** instead
+of **46.91 ms**. Process peak RAM rose from **8.30 to 8.78 MiB**.
+[See the timing boundaries](benchmarks/README.md#variety-within-a-list).
 
 ### Does combining the searches help?
 
