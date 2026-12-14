@@ -72,6 +72,8 @@
 {{#include ../design/start.txt:shuffle}}
 ```
 
+在 [Microsoft Web 验证集](msweb.md#when-a-shuffle-helps)上，打乱文本使 NDCG@10 ↑ 平均提高了 0.00045，因此报告的排序损失增量为负。
+
 ## 5. 检查预测区间
 
 用模型预测鲍鱼壳上的环数。用 `calibration.csv` 确定区间宽度，再用 `test.csv` 测量覆盖率。训练和选择模型时都不要使用这两个文件。

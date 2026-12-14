@@ -72,6 +72,8 @@
 {{#include ../design/start.txt:shuffle}}
 ```
 
+[Microsoft Web の検証](msweb.md#when-a-shuffle-helps)では、テキストを入れ替えると NDCG@10 ↑ が平均 0.00045 上がったため、報告されるランキング損失の増加量は負になります。
+
 ## 5. 予測区間を確認する
 
 アワビの殻の輪紋の数を予測します。`calibration.csv` で区間の幅を決め、`test.csv` で被覆率を測ります。どちらのファイルも学習やモデルの選択には使いません。

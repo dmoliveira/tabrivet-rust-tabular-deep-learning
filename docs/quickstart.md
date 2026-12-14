@@ -134,6 +134,10 @@ donor car raised RMSE by **5.30 mpg** on average over ten shuffles.
 That tells us how much the model relies on those inputs. It cannot
 predict the effect of modifying a real car.
 
+On [Microsoft Web validation](msweb.md#when-a-shuffle-helps), shuffling
+text scores raised NDCG@10 ↑ by 0.00045 on average. Ranking loss went
+down, so `loss_increase` is negative.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

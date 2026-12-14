@@ -132,7 +132,8 @@
   function shuffles(root, examples) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
-    const dataset = choose("Validation data", [[0, "Auto MPG"], [1, "Car Evaluation"], [2, "Online Retail"]]);
+    const dataset = choose("Validation data", [[0, "Auto MPG"], [1, "Car Evaluation"],
+      [2, "Online Retail"], [3, "Microsoft Web"]]);
     const round = choose("Paired shuffle", [[0, "Mean of all ten"],
       ...Array.from({length: 10}, (_, i) => [i + 1, `Shuffle ${i + 1}`])]);
     const heading = element("div", undefined, "tr-plot-heading");
@@ -151,7 +152,7 @@
       const { baseline, groups } = examples[i];
       const ranking = baseline.kind === "ranking";
       const base = ranking ? baseline.ndcg_at_10 : baseline.rmse;
-      const digits = ranking ? 4 : 2;
+      const digits = i === 3 ? 5 : ranking ? 4 : 2;
       const units = ranking ? "" : " mpg";
       const max = ranking ? 1 : Math.ceil(base + Math.max(...groups.flatMap(g => g.per_shuffle)));
       const delta = g => +round.value ? g.per_shuffle[round.value - 1] : g.loss_increase;
@@ -163,6 +164,7 @@
         ["weight", "horsepower", "Weight", "Horsepower"],
         ["seats", "safety", "Seats", "Safety"],
         ["similarity", "co_purchase", "Text similarity", "Co-purchase"],
+        ["text", "cosine", "Text similarity", "Co-visit cosine"],
       ][i];
       const find = key => groups.find(g => g.features.join(",") === key);
       const joint = find(`${a},${b}`);
@@ -183,6 +185,7 @@
         "Each shuffle moves measurements among the same 58 cars. Fuel economy stays with its original row.",
         "Each search has 36 cars. Price, doors and boot size are fixed inside a search, so moving all three changes nothing.",
         "Products trade scores within one shopper’s list. Only the 1,161 shoppers who bought a catalog item contribute to NDCG.",
+        `Shuffling text alone ${delta(find(a)) < 0 ? "raised" : "lowered"} NDCG@10 by ${number(Math.abs(delta(find(a))), digits)}. Shuffle 8 is the only round where text alone hurt the score.`,
       ][i];
     }
     draw();

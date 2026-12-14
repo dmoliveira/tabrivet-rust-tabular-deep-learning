@@ -95,8 +95,11 @@ in fresh processes for timings and peak RAM.
 In [Microsoft Web](msweb.ipynb), try `alternatives = 7` in step 4 instead
 of 31. Compare training time and NDCG@10 ↑ on the same 989,271 validation
 candidates. `rules.svg` shows why reversing a pair changes confidence.
-`changes.svg` counts visitors where only one method succeeded. Try the
-[interactive visit and rule explorers](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html).
+`changes.svg` counts visitors where only one method succeeded.
+In step 10 change `signal` from `"text"` to `"cosine"` or `"text + cosine"`.
+`shuffles.svg` plots changes in NDCG@10 ↑ for ten rounds. Open
+`shuffles.csv` for all 30 changes and the resulting scores.
+[Why did shuffling text help?](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html#when-a-shuffle-helps)
 
 In [Confidence](confidence.ipynb), fit a temperature on 2,963 calibration
 letters. Compare test log loss, Brier score and calibration error in

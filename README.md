@@ -91,7 +91,7 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [10 · Clicks](notebooks/clicks.ipynb) | Predict the next news section from five requests and compare a transition matrix | `cargo notebooks clicks` |
 | [11 · Candidates](notebooks/candidates.ipynb) | Search by text, rerank with RankNet and count the purchases that search missed | `cargo notebooks candidates` |
 | [12 · Hybrid](notebooks/hybrid.ipynb) | Combine text and shared buyers, match list lengths and check recall over time | `cargo notebooks hybrid` |
-| [13 · Microsoft Web](notebooks/msweb.ipynb) | Hide one visit, sample training alternatives and compare RankNet with five rules | `cargo notebooks msweb` |
+| [13 · Microsoft Web](notebooks/msweb.ipynb) | Recover a hidden visit, compare five rules and shuffle text and co-visit scores | `cargo notebooks msweb` |
 | [14 · Confidence](notebooks/confidence.ipynb) | Plot confidence before and after scaling, then inspect a misread U | `cargo notebooks confidence` |
 
 Run all fourteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
@@ -115,6 +115,7 @@ The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 | `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |
 | `msnbc/next/shortlist.csv` | Three sections per visitor; check `baselines.json` for repeats and switches |
 | `msweb/ranking/comparison.json` | [Recover a hidden site area](docs/msweb.md) with RankNet and five rules. Run `cargo playbook --only msweb`. |
+| `msweb/ranking/shuffles.json` | [When shuffling text helps](docs/msweb.md#when-a-shuffle-helps) · ten validation rounds on 3,398 visitors |
 | `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
 | `maintenance/classifier/threshold.json` | A binary decision rule that counts a missed failure as ten false alarms |
 

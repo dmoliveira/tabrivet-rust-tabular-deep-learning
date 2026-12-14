@@ -161,6 +161,35 @@ selected eight-input model.
 
 </details>
 
+## When a shuffle helps
+
+For the **same seed-42 model**, what happens if a visitor’s candidates
+trade text scores? Check `msweb/ranking/shuffles.json` from the validation
+playbook. The experiment keeps the visitor, label and other inputs fixed.
+
+<div class="tr-figures">
+<img src="assets/benchmark-shuffle-msweb.svg" alt="Validation NDCG@10, higher is better. Original 0.54914, text shuffled 0.54959, co-visits shuffled 0.50330, both shuffled 0.50103.">
+<img src="assets/benchmark-shuffle-web-rounds.svg" alt="Text shuffles raised NDCG@10 in nine rounds. Round 8 lowered it by 0.00014. Mean change across ten rounds: +0.00045.">
+</div>
+
+**Read the sign:** the JSON reports a *drop* in NDCG@10. The second
+chart shows the *change in score*, so it reverses that sign. Text alone
+gave a small gain in nine rounds. Shuffling co-visit cosine lowered
+NDCG@10 in every round, by **0.04584** on average.
+
+The [three-seed comparison](#which-features-helped) above retrained the
+network. Other inputs could take over when text was absent. Here we only
+know how one trained model responds to mismatched inputs. Keep the test
+visitors separate for the final check.
+
+[Compare rounds 7 and 8](embeddings.md#try-a-different-shuffle) or run
+`cargo notebooks msweb`. In step 10, switch `signal` from `"text"` to
+`"cosine"` or `"text + cosine"` without fitting again.
+In the [measured lesson](notebooks.md#how-long-should-i-allow), the
+shuffles took **2.89 s** of **6.53 s**. The native CPU ranker
+[reuses scores](embeddings.md#reusing-unchanged-scores) for rows whose
+inputs did not change.
+
 ## Compare six methods
 
 ```sh

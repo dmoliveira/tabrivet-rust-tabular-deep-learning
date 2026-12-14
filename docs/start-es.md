@@ -102,6 +102,8 @@ variables, no una relación causal. [Permuta juntas las entradas relacionadas](e
 {{#include ../design/start.txt:shuffle}}
 ```
 
+En la [validación de Microsoft Web](msweb.md#when-a-shuffle-helps), al permutar las puntuaciones de texto, NDCG@10 ↑ subió 0,00045 de media. La pérdida de ordenación bajó, así que `loss_increase` es negativo.
+
 ## 5. Comprueba un intervalo de predicción
 
 El modelo estima el número de anillos de una concha de abulón. Usa

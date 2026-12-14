@@ -102,6 +102,8 @@ stützt, nicht Ursache und Wirkung. [Zusammengehörige Merkmale gemeinsam versch
 {{#include ../design/start.txt:shuffle}}
 ```
 
+Bei der [Validierung von Microsoft Web](msweb.md#when-a-shuffle-helps) erhöhte das Mischen des Texts NDCG@10 ↑ im Mittel um 0,00045; der berichtete Anstieg des Ranking-Verlusts ist daher negativ.
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

@@ -106,6 +106,8 @@ dépendance du modèle à ces variables, pas un lien de causalité.
 {{#include ../design/start.txt:shuffle}}
 ```
 
+Sur la [validation Microsoft Web](msweb.md#when-a-shuffle-helps), permuter le texte a augmenté NDCG@10 ↑ de 0,00045 en moyenne ; la hausse indiquée de la perte de classement est donc négative.
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez

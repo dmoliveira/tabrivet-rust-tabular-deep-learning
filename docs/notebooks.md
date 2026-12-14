@@ -123,7 +123,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/msweb.webp" width="1200" height="400" loading="lazy" alt="Support and Search lead to a hidden visit to the knowledge base.">
 <div class="tr-eyebrow">13 / Microsoft Web · Validation</div>
 <h3>Which visit is missing?</h3>
-<p>Hide one area per visitor. Build a sparse matrix, swap the direction of a co-visit rule and train RankNet with sampled alternatives. Compare hit rate@10 ↑ over every unseen area.</p>
+<p>Hide one area per visitor. Compare RankNet with five rules, then shuffle text scores. Can a wrong input ever improve NDCG@10 ↑?</p>
 <div class="tr-reading"><span>Confidence <b>74.81%</b></span><span>RankNet <b>77.05%</b></span></div>
 <code>cargo notebooks msweb</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/msweb.ipynb">Open Microsoft Web ↗</a>
@@ -165,14 +165,14 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-shuffles.csv)
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-web-shuffles.csv)
 on an Apple M5 Pro, the longest lesson was **Tuning**: 12 fits in
-**12.84 s**. **Hybrid** had the highest peak RAM at **17.50 MiB**.
+**11.63 s**. **Hybrid** had the highest peak RAM at **18.19 MiB**.
 It keeps two indexes for comparison. Different lessons do different work.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Regression took 0.97 s, Retail 3.86 s and Tuning 12.84 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Regression used 6.11 MiB, Retail 9.84 MiB and Hybrid 17.50 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Retail took 3.58 s, Microsoft Web 6.53 s and Tuning 11.63 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Retail used 9.94 MiB, Microsoft Web 12.80 MiB and Hybrid 18.19 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -182,8 +182,10 @@ It keeps two indexes for comparison. Different lessons do different work.
 file writes, excluding compilation. Peak RAM covers that whole process.
 The chart counts exclude the two summary plots.
 
-Regression and Retail include [ten paired shuffles](embeddings.md#try-a-different-shuffle)
-on validation data. Files on disk are separate. Retail writes about **98 MiB** of output.
+Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)
+on validation data. In lesson 13, change `signal` to `"cosine"` in step 10.
+Compare the directions of the bars: [text helped when shuffled](msweb.md#when-a-shuffle-helps)
+in nine rounds. Files on disk are separate. Retail writes about **98 MiB** of output.
 Candidates prints a command to [benchmark in-memory scoring against CSV](candidates.md#time-the-ranking-step).
 For Hybrid, [measure index reuse](indexing.md) separately from training
 or [time step 10’s incoming shoppers](requests.md).

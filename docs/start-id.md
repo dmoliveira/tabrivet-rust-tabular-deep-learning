@@ -103,6 +103,8 @@ fitur tersebut, bukan hubungan sebab-akibat.
 {{#include ../design/start.txt:shuffle}}
 ```
 
+Pada [validasi Microsoft Web](msweb.md#when-a-shuffle-helps), mengacak teks menaikkan NDCG@10 ↑ rata-rata sebesar 0,00045, sehingga kenaikan loss pemeringkatan yang dilaporkan bernilai negatif.
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

@@ -101,6 +101,8 @@ değil. [İlişkili girdileri birlikte karıştırma](embeddings.md#shuffle-rela
 {{#include ../design/start.txt:shuffle}}
 ```
 
+[Microsoft Web doğrulamasında](msweb.md#when-a-shuffle-helps) metni karıştırmak NDCG@10 ↑ değerini ortalama 0,00045 artırdı; bu yüzden bildirilen sıralama kaybı artışı negatiftir.
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

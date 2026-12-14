@@ -1071,6 +1071,59 @@ in bytes and displayed in MiB. Missing counters stay null.
   amounts of work. On Cars, the first session’s focused median was
   **17.831 ms**, slightly slower than **17.599 ms** for all inputs.
 
+### Reusing ranking scores
+
+[Session 1](results/native-shuffles-rank.json) ·
+[Session 2](results/native-shuffles-rank-repeat.json) ·
+[Medians and paired changes](../design/shuffle-rank-times.md) ·
+[Charts](../docs/embeddings.md#reusing-unchanged-scores)
+
+```sh
+cargo xtask shuffles runs/playbook.EXAMPLE --rank-control PATH
+```
+
+Use a saved release CLI from `f835a58` for `PATH`. It understands the
+same grouped requests and rescores every row. We compared it with
+`e472d8d`, which reuses a native score when **all** selected channels
+match the donor, including missing flags and one-hot levels. The
+compacted scores go back in CSV order before ranking. LibTorch retains
+full batches because a different matrix shape can affect rounding.
+
+Each session used the machine and settings above. For each dataset,
+compare both binaries on all singleton inputs, then on the same focused
+groups. Each comparison starts with one excluded warm-up per binary,
+followed by six fresh-process pairs in alternating AB/BA order. This
+gives **144 timed processes and 24 warm-ups** over both sessions.
+The previous section’s different workloads and timings are separate.
+
+| Validation · ten draws | Unchanged / all singleton rows | Unchanged / focused rows |
+| --- | ---: | ---: |
+| Car Evaluation | 11,276 / 17,280 | 5,174 / 11,520 |
+| Online Retail | 3,137,278 / 8,916,480 | 421,260 / 4,458,240 |
+| Microsoft Web | 22,834,844 / 79,141,680 | 9,695,106 / 29,678,130 |
+
+A separate Rust replay compared each encoded row with its donor for
+every tested group on eligible queries. Counts exclude the baseline.
+Microsoft Web uses eight single inputs or three groups: text, co-visit
+cosine and both together. Text alone accounted for 8,159,747 unchanged
+rows. Comparing CSV strings would miss some matches after normalization.
+
+- Every report matched across builds. The archive check also compares
+  models, validation hashes, all group draws and both earlier ranking
+  reports. Microsoft Web’s 989,271 rows and baseline match the
+  [seed-42 refit](results/native-msweb-c91c05c.json). An independent
+  raw-feature replay rescored 30,667,401 rows including the baseline
+  and reproduced all 30 draws, means and population deviations.
+- **71/72** pairs ran faster with reuse. On the three Web groups, the
+  median wall time fell by **26.67%** and **26.00%**. Median
+  paired changes were **−1,021.5 ms** and **−975.5 ms**. Peak process
+  RSS rose from **8.21 to 8.27 MiB** and **8.21 to 8.30 MiB**.
+- Retail’s focused request saved only **4.33%** and **2.06%** and was
+  slower once. Median peak RSS rose from **8.05 to 8.16 MiB** and
+  **8.03 to 8.18 MiB**. Larger batches, more threads or fewer equal
+  values can change the balance. The charts use separate full-scoring
+  medians for each request in each session.
+
 ## Exact CSV latency percentiles
 
 The [91 timing trials](results/native-timing-ram.csv) measure the cost of
@@ -1138,7 +1191,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-shuffles.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-web-shuffles.csv)
 
 The fourteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -1147,17 +1200,18 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **33 best models and 38 lesson SVGs**.
+On the Apple M5 Pro we counted **33 best models and 39 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 
-- All 33 best-model content digests matched the [previous suite](results/notebooks-reliability.csv).
+- All 33 best-model content digests matched the [previous suite](results/notebooks-shuffles.csv).
+  The [reliability suite](results/notebooks-reliability.csv) predates paired shuffles.
   The [earlier Confidence run](results/notebooks-confidence.csv) predates the reliability diagrams.
   The [thirteen-lesson suite](results/notebooks-shift.csv) predates Confidence.
   The [prior run](results/notebooks-msweb.csv) predates the calendar and format charts and the single-shopper
   session exercise in Hybrid.
-- Regression and Retail: the two new `shuffles.svg` plots matched the
+- Regression and Retail: both `shuffles.svg` plots matched the
   [paired shuffle study](#paired-feature-shuffles). All 30 rows in the
   regression lesson’s `shuffles.csv` agreed on input names, round, RMSE
   increase and resulting RMSE. Ten older CSVs and charts were byte-identical.
@@ -1186,6 +1240,13 @@ counts and memory units, then verifies the manual’s table and figures.
   on the two expanded input files (1,174,199 candidate rows), 33,980
   exported top-ten ID/score pairs and the model content digest. All
   192 comparison fields matched across six methods and four cutoffs.
+  Step 10 adds a signed `shuffles.svg` chart. The 30 changes and scores
+  in `shuffles.csv` match the [ranker study](#reusing-ranking-scores).
+  Evcxr 0.23 ran 20 code cells, returned five SVGs with text alternatives
+  and reproduced all 33 plotted values when switching among three groups.
+  The default chart from both runners matched the manual byte for byte.
+  The kernel peaked at **24.00 MiB**; the fresh Cargo process used
+  **12.80 MiB** and took **6.53 s**, including **2.89 s** for the shuffles.
 - Hybrid: all 230 measurements in 23 CSV rows and the model content digest
   matched the [archive](results/native-hybrid.json). Step 10 reproduced
   the [request study](results/native-requests.json) on 1,460 incoming

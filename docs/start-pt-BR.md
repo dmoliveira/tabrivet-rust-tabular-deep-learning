@@ -100,6 +100,8 @@ não uma relação de causa e efeito.
 {{#include ../design/start.txt:shuffle}}
 ```
 
+Na [validação do Microsoft Web](msweb.md#when-a-shuffle-helps), embaralhar o texto aumentou o NDCG@10 ↑ em média 0,00045; por isso, o aumento informado da perda de ranqueamento é negativo.
+
 ## 5. Confira um intervalo de predição
 
 O modelo estima o número de anéis da concha de um abalone. Use

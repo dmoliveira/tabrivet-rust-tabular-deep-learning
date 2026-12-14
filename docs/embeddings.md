@@ -148,8 +148,9 @@ You can’t get the joint result by adding the individual changes.
 Compare rounds **5** and **9**. Both used the same 58 cars, but the
 pair raised RMSE by **4.41** and **6.20 mpg** respectively. Within
 one round all three experiments use the same donors. Switch datasets
-to see how shuffling works for [car searches](ranking.md#check-the-first-ten-results)
-and [product recommendations](retail.md#what-does-the-fitted-ranker-use).
+to see how shuffling works for [car searches](ranking.md#check-the-first-ten-results),
+[product recommendations](retail.md#what-does-the-fitted-ranker-use)
+and [hidden web visits](msweb.md#when-a-shuffle-helps).
 
 <div class="tr-response" data-shuffles hidden>
 <template><!--
@@ -167,7 +168,8 @@ Read the `groups` array in descending order of `loss_increase`:
   the population standard deviation of these changes.
 - A positive change means worse predictions. For a ranker, it’s the
   **drop** in NDCG@10. A negative change means the shuffle helped on
-  this particular split.
+  this particular split. Try **Microsoft Web**: shuffling text alone
+  helped in round 7 and hurt in round 8.
 
 Only the requested groups are scored. Overlap is allowed. Each group must
 be a distinct, nonempty set of model inputs. The limits are 1,024 groups
@@ -210,11 +212,10 @@ For every input separately, omit `--shuffle-group` or call
 
 ### Time and peak RAM
 
-The comparison scores the original rows once, then scores each
-requested group once per repeat. On Online Retail, three groups took
-**1.37 s** and **8.05 MiB** peak RAM in one session. All six inputs
-individually took **2.68 s** and **8.03 MiB**. The focused request
-does less work and answers a different question.
+**Choosing fewer groups** reduces the work. In an earlier release,
+asking for three groups on Online Retail took **1.37 s** and **8.05
+MiB** peak RAM in one session. All six inputs individually took
+**2.68 s** and **8.03 MiB**. Those requests answer different questions.
 
 <details>
 <summary>Two sessions · validation data, process time and RAM</summary>
@@ -225,5 +226,44 @@ Each entry is a median of six fresh release processes on an Apple M5 Pro,
 including startup, model loading, CSV parsing, ten shuffles and JSON output.
 The previous CLI ran the same individual-input workload. Its scores matched
 exactly. [Protocol and raw measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#paired-feature-shuffles).
+
+</details>
+
+### Reusing unchanged scores
+
+**Same request, same answers.** Suppose two products both have zero
+text similarity. Trading those zeros leaves the model input unchanged.
+The native CPU ranker keeps the original score for that row. It scores
+the changed rows and restores their positions before breaking ties.
+
+For [Microsoft Web](msweb.md#when-a-shuffle-helps), the three groups
+used **26–27% less time** in two sessions. The median fell from **3.83
+to 2.81 s** and **3.79 to 2.81 s**. Peak RAM rose from **8.21 to 8.27
+MiB** and **8.21 to 8.30 MiB**. On Retail, fewer rows stayed unchanged:
+time fell by only **2–4%**, and one of twelve pairs was slower.
+
+<div class="tr-figures">
+<img src="assets/benchmark-shuffle-rank-all.svg" alt="Wall time as a percent of full scoring, lower is better. All individual inputs: Car Evaluation 64.4 and 69.4%, Online Retail 72.9 and 72.2%, Microsoft Web 75.6 and 75.4%.">
+<img src="assets/benchmark-shuffle-rank-focused.svg" alt="Chosen groups: Car Evaluation 80.0 and 80.8%, Online Retail 95.7 and 97.9%, Microsoft Web 73.3 and 74.0% of full scoring time. Lower is better.">
+</div>
+
+**Full = 100%** of the time to rescore every shuffled row, separately
+for each request and session. **Reuse · 1** and **Reuse · 2** show the
+two sessions. The groups match the explorer above.
+
+<details>
+<summary>Matched requests · 72 pairs with wall time and peak RAM</summary>
+
+{{#include ../design/shuffle-rank-times.md}}
+
+**Full** and **Reuse** are medians of six fresh processes. **Paired Δ**
+is the median of the six within-round differences (reuse minus full).
+**Faster** counts pairs where reuse took less time. Each process used
+one scoring thread, batches of 128 and ten shuffles on an Apple M5 Pro.
+
+The ranker stores one original `f32` score per candidate in the current
+query. A 128-product list needs 512 bytes for those scores. **Peak RAM**
+covers the whole process, including the model, CSV reader and working
+buffers. [Reproduce the measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#reusing-ranking-scores).
 
 </details>

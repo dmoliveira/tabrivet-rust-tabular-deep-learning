@@ -28,12 +28,12 @@ const LESSONS: [(&str, &str, &str, usize, usize); 14] = [
     ("clicks", "10 Clicks", "🖱️ Clicks", 1, 3),
     ("candidates", "11 Pools", "🕰️ Candidates", 1, 4),
     ("hybrid", "12 Hybrid", "🫖 Hybrid", 1, 5),
-    ("msweb", "13 Web", "🖥️ Microsoft Web", 1, 4),
+    ("msweb", "13 Web", "🖥️ Microsoft Web", 1, 5),
     ("confidence", "14 Letters", "🔤 Confidence", 1, 5),
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let rows = csv::Reader::from_path(data.join("notebooks-shuffles.csv"))?
+    let rows = csv::Reader::from_path(data.join("notebooks-web-shuffles.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<Lesson>>>()?;
     ensure!(rows.len() == LESSONS.len(), "incomplete notebook suite");

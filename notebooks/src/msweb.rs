@@ -349,6 +349,61 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     out.flush()?;
 
+    // ## 🔀 10 · What if the model gets the wrong text score?
+    // Keep the trained network. Within each visitor’s list, shuffle **text**, **co-visit cosine** or **both**. Each round uses the same donors for all three experiments. The hidden visit stays in place.
+
+    let options = tabrivet::PermutationOptions {
+        repeats: 10,
+        seed: 42,
+        sample_rows: None,
+    };
+    let shuffled = lab::timed("Ten validation shuffles per group", || {
+        model.grouped_permutation_importance(
+            &config.data.validation,
+            128,
+            options,
+            &[&["text"], &["cosine"], &["text", "cosine"]],
+        )
+    })?;
+    let ndcg_at_10 = match shuffled.baseline {
+        tabrivet::Metrics::Ranking { ndcg_at_10, .. } => ndcg_at_10,
+        _ => unreachable!(),
+    };
+    assert_eq!(ndcg_at_10, reports.last().unwrap().1.ranking.at_k[3].ndcg);
+    println!("Original NDCG@10 ↑ {ndcg_at_10:.5}");
+    let mut draws = csv::Writer::from_path(run.join("shuffles.csv"))?;
+    draws.write_record(["inputs", "round", "ndcg_change", "ndcg_at_10"])?;
+    for group in &shuffled.groups {
+        let key = group.features.join(" + ");
+        println!("{key:14} mean change {:+.5}", -group.loss_increase);
+        for (i, &loss) in group.per_shuffle.iter().enumerate() {
+            draws.serialize((&key, i + 1, -loss, ndcg_at_10 - loss))?;
+        }
+    }
+    draws.flush()?;
+
+    // **Read the sign.** The report gives the drop in NDCG. Negate it to plot the **change in score**: right means better, left means worse. Change `signal` to `"cosine"` or `"text + cosine"` and rerun just this cell. Each plot fits its own scale, so compare the printed values.
+
+    let signal = "text";
+    let gains: Vec<_> = shuffled
+        .groups
+        .iter()
+        .find(|g| g.features.join(" + ") == signal)
+        .expect("choose text, cosine or text + cosine")
+        .per_shuffle
+        .iter()
+        .map(|drop| -drop)
+        .collect();
+    let label = match signal {
+        "text" => "Text",
+        "cosine" => "Co-visits",
+        _ => "Text + co-visits",
+    };
+    let (svg, table) = lab::changes(&format!("{label} · validation NDCG@10"), &gains)?;
+    lab::save_svg(&run.join("shuffles.svg"), &svg, &table)?;
+
+    // With the defaults, shuffling text **improved** the score in nine rounds, by just **0.00045** on average across all ten. Co-visit shuffles hurt in every round. This tests one fitted network. Training again without an input lets the other weights adapt.
+    //
     // **Try next:** rerun from setup with `alternatives = 7` in step 4. Compare training time and NDCG@10 on the **same full validation table**. For the paired-seed study, [compare the eight inputs](../docs/msweb.md#which-features-helped).
     //
     // To see a case where text wins, set `example = 10` in step 1 and [reveal d10074](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html#reveal-a-visit).

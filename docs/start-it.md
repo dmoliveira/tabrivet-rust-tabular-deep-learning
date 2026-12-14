@@ -105,6 +105,8 @@ affida a queste variabili, non un rapporto di causa-effetto.
 {{#include ../design/start.txt:shuffle}}
 ```
 
+Nella [validazione Microsoft Web](msweb.md#when-a-shuffle-helps), mescolare il testo ha aumentato NDCG@10 ↑ in media di 0,00045; l’aumento riportato della perdita di ordinamento è quindi negativo.
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

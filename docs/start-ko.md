@@ -74,6 +74,8 @@
 {{#include ../design/start.txt:shuffle}}
 ```
 
+[Microsoft Web 검증](msweb.md#when-a-shuffle-helps)에서 텍스트를 섞으면 NDCG@10 ↑가 평균 0.00045 올라가므로, 보고된 순위 손실 증가량은 음수입니다.
+
 ## 5. 예측 구간 확인하기
 
 전복 껍데기의 성장 고리 수를 예측합니다. `calibration.csv`로 구간의 폭을 정하고 `test.csv`로 실제 관측값이 구간에 포함되는 비율을 측정합니다. 두 파일 모두 학습이나 모델 선택에 사용하지 마세요.

@@ -160,6 +160,13 @@ a squared cosine at most one before rounding. It also proves that packed
 association rows cannot overlap or exceed the buffer. Rust checks 256
 binary column pairs, five minimum support levels and 81 packed positions
 at widths up to 2³¹ − 1.
+`proofs/Shuffle.lean` proves that scoring only changed rows and restoring
+their positions yields the full score list in order, provided the scorer
+depends only on the row. Rust checks 13,122 triples of numeric and
+categorical inputs, donor orders and column choices at three batch sizes.
+The [native ranker](embeddings.md#reusing-unchanged-scores) uses this
+shortcut. LibTorch keeps the original batch shape to avoid changing
+floating-point rounding near ties.
 
 These proofs cover a mathematical model. CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.

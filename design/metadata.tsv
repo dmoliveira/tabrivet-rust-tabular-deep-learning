@@ -20,7 +20,7 @@ indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product 
 requests	Time a recommendation request in Rust · TabRivet	Set a deadline for batches of 1, 4 or 16 shoppers. Compare on-time rates, p50, p99, throughput and peak RAM for a reusable session and one or four threads.
 clicks	Predict the next news section in Rust · TabRivet	Use five recorded requests to predict the sixth. Explore MSNBC click sequences, compare three rules and see how often a network anticipates a switch.
 msweb	Recover a hidden web visit in Rust · TabRivet	Explore support, confidence and lift on Microsoft Web visits. Rank unseen areas with RankNet, compare five rules and measure latency and peak RAM.
-embeddings	Embeddings and feature importance · TabRivet	Export row vectors and find similar rows. Compare permutation importance for related inputs across ten paired shuffles on cars and retail purchases.
+embeddings	Embeddings and feature importance · TabRivet	Export vectors and find similar rows. Compare ten paired shuffles on cars, purchases and web visits. See how score reuse affects wall time and RAM.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.
 tuning	Tune across seeds in Rust · TabRivet	Compare width, dropout and learning rate with a YAML grid. Read the validation leaderboard, reproduce the selected fit and keep test data separate.
 predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model for prediction in Rust or score a CSV in batches. Understand regression and classification metrics and measure inference latency.

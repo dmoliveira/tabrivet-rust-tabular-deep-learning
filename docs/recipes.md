@@ -17,7 +17,7 @@ To run one dataset, use its folder name: `cargo playbook --only retail`.
 For classifiers, open `classification.json` for the [confusion matrix](classification.md)
 and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
 For rankers, `ranking.json` compares [four shortlist lengths](ranking.md#compare-shortlist-lengths).
-On validation, the MPG regression and the Cars and Retail rankers also
+On validation, the MPG regression and the Cars, Retail and Microsoft Web rankers also
 save `shuffles.json` with [paired changes by input group](embeddings.md#shuffle-related-inputs-together).
 The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
