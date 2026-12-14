@@ -964,6 +964,66 @@ executable and includes file exports. Inference alternated batch order
 times. Latency covers scoring and decoding; throughput includes CSV input.
 This original run at `be2e577` stored one timing sample per batch.
 
+## Sparse CPU inputs
+
+[Feature grid and measurements](../docs/sparse-inputs.md) · [Timing records](results/native-sparse-inputs.json) · [Rust worker](../examples/sparse_inputs.rs)
+
+```sh
+cargo xtask sparse-inputs --archive
+cargo notebooks clicks --output runs/my-clicks
+cargo xtask sparse-inputs runs/my-clicks/next/best.safetensors
+```
+
+The first command verifies the published archive. The next two reproduce
+the fit and time a local comparison. The supervisor builds a native
+`--release --no-default-features` worker, records its SHA-256 and checks
+that it stays fixed. The archive used the same checkpoint content as
+the [original classifier](#next-section-prediction): seed 42, epoch 16,
+103 inputs, width 32, one residual block and 17 outputs. The **37,053
+validation** visitors stay in CSV order. No training or test rows enter
+the timed passes.
+
+For each batch limit (256, 8,192, 37,053), run dense with one thread
+and CSR with one and four. Exclude one warm-up per setting. Run the six
+permutations of the modes once each: **54 measured processes** plus
+nine warm-ups. Each process loads the model, streams the CSV and keeps
+one encoded batch. The four-thread variant uses a private Rayon pool
+for the network. Encoding and probability decoding stay serial.
+
+- **Encode, predict, embed (ms ↓):** sums of worker clocks over all batches.
+  Predict includes decoding; embedding runs the hidden layers again.
+  The worker retains both outputs until checks finish for that batch.
+- **Input bytes ↓:** maximum logical buffer length across batches.
+  Dense stores four bytes per channel. CSR uses eight per nonzero
+  plus eight per row offset on the measured 64-bit host.
+- **Peak RAM ↓:** whole worker RSS at exit, measured by a fresh
+  single-child supervisor on macOS. Raw bytes are in `peak_at_exit_bytes`.
+  The supervisor also measures launch through exit as `wall_seconds`.
+- **Adjusted wall (ms ↓):** subtract each worker’s `check_seconds`,
+  including the dense nonzero scan or CSR traversal, three digests and
+  hit counting. CSV reading and its SHA-256 are still included. Compare
+  within the same round before taking the median of six differences.
+  This estimates the cost without output checks; it is not a second run.
+
+On Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, batch 8,192:
+
+| Mode | Encode ms ↓ | Predict ms ↓ | Embed ms ↓ | Wall ms ↓ | Adjusted ms ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dense · 1 | 5.07 | 15.45 | 9.44 | 44.10 | 35.36 | 10.33 |
+| CSR · 1 | 4.26 | 14.08 | 8.00 | 36.86 | 31.60 | 7.24 |
+| CSR · 4 | 4.40 | 6.33 | 2.78 | 24.15 | 18.90 | 7.47 |
+
+The supervisor requires every report, including warm-ups, to match
+before saving one shared report. We independently parsed the SafeTensors
+profile and weights in Rust and reproduced all three SHA-256 digests:
+in row order, each `u32` nonzero count followed by ascending `(u32, f32)`
+column–value pairs, the 17 `f64` probabilities and the 32 `f32` hidden
+values. All fields are little-endian. The ten example rows matched at
+all 90 indices and float32 bit patterns. Validation hits were **25,432**
+at one and **32,333** at three. The archive check binds the measured
+record to the original validation CSV, checkpoint content and both hit
+counts. New runs compare their own checkpoint across all settings.
+
 ## Recovering hidden web visits
 
 [Microsoft Web guide](../docs/msweb.md) · [Raw results](results/native-msweb-c91c05c.json) · [Data and split](../examples/README.md#recover-a-hidden-site-area)
@@ -1821,7 +1881,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-diversity.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-sparse-inputs.csv)
 
 The eighteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -1830,14 +1890,20 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **61 best models and 52 lesson SVGs**.
+On the Apple M5 Pro we counted **61 best models and 53 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The first 60 model content digests matched the [robust regression suite](results/notebooks-robust.csv).
+- All 61 model content digests matched the [diversity suite](results/notebooks-diversity.csv).
+  The new suite took **62.456 s** combined. Lesson 10 took **2.56 s** with
+  **12,107,776 bytes (11.55 MiB)** peak RSS. Evcxr ran 13 code cells.
+  All four default SVGs and `channels.csv` matched Cargo byte for byte.
+  Editing the batch size reproduced the six input sizes in SVG and text;
+  the first ten visitors matched all 90 archived column–value pairs.
+- In the diversity suite, the first 60 model content digests matched the [robust regression suite](results/notebooks-robust.csv).
   Lesson 18 reproduced the lesson 16 ranker. All 18 lessons took
   **61.884 s** combined. Diversity took **2.50 s** and **11,616,256
   bytes (11.08 MiB)** peak RSS. Evcxr ran all 11 code cells and matched

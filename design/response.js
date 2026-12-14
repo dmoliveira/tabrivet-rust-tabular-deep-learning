@@ -1557,12 +1557,119 @@
     draw();
     root.hidden = false;
   }
+  function sparseRow(root, { names, visitors }) {
+    const { choose, plot } = panel(root, draw);
+    const visitor = choose("Validation visitor", visitors.map((_, i) => [i + 1, `Visitor ${i + 1}`]));
+    visitor.value = "8";
+    const toggle = element("button", "Pack nine pairs");
+    toggle.type = "button";
+    visitor.parentElement.after(toggle);
+    const title = element("strong");
+    const path = element("p", "", "tr-meaning");
+    const view = element("div", "", "tr-encoding");
+    const note = element("p");
+    plot.append(title, path, view, note);
+    const features = ["Distinct", "Switches", "Streak", "Last count"];
+    let packed = false;
+    function draw() {
+      const row = visitors[visitor.value - 1];
+      const cells = new Map(row.cells);
+      const sections = row.path.map(i => names[i]);
+      title.textContent = packed ? "9 column–value pairs" : "103 channels · 94 zeros";
+      path.textContent = sections.join(" → ");
+      toggle.textContent = packed ? "Show 103 channels" : "Pack nine pairs";
+      view.replaceChildren();
+      view.classList.toggle("tr-packed", packed);
+      if (packed) {
+        row.cells.forEach(([j, value], i) => {
+          const tile = element("div");
+          tile.dataset.column = j;
+          const label = i < 4 ? features[i] : `lag${9 - i} · ${sections[i - 4]}`;
+          tile.append(element("span", label), element("b", `${j} : ${i < 4 ? number(value, 4) : 1}`));
+          view.append(tile);
+        });
+        note.textContent = "Each pair stores a column number and a value. Row offsets tell us where to start and stop reading.";
+      } else {
+        ["Counts", "Missing", ...sections].forEach((label, i) => {
+          const line = element("div", undefined, "tr-channel-line");
+          const start = i < 2 ? i * 4 : 8 + (i - 2) * 19;
+          const end = start + (i < 2 ? 4 : 19);
+          const name = element("span", i < 2 ? label : `lag${7 - i} · ${label}`);
+          name.append(element("small", `Columns ${start}–${end - 1}`));
+          const strip = element("div");
+          strip.setAttribute("aria-hidden", "true");
+          for (let j = start; j < end; j++) {
+            const v = cells.get(j);
+            const dot = element("span", !v ? "" : j >= 8 ? "1" : v < 0 ? "−" : "+");
+            if (v) dot.dataset.column = j;
+            dot.title = `Column ${j}: ${v ?? 0}`;
+            strip.append(dot);
+          }
+          line.append(name, strip);
+          view.append(line);
+        });
+        const counts = features.map((label, i) => `${label} ${row.counts[i]} → ${number(row.cells[i][1], 4)}`);
+        note.textContent = `${counts.join(" · ")}. All flags are zero. Ones at ${row.cells.slice(4).map(p => p[0]).join(", ")}.`;
+      }
+    }
+    toggle.addEventListener("click", () => {
+      const boxes = () => [...view.querySelectorAll("[data-column]")];
+      const animate = matchMedia("(prefers-reduced-motion: no-preference)").matches;
+      const before = animate && boxes().map(e => e.getBoundingClientRect());
+      packed = !packed;
+      draw();
+      if (before) boxes().forEach((tile, i) => {
+        const from = before[i], to = tile.getBoundingClientRect();
+        const x = from.x - to.x + (from.width - to.width) / 2;
+        const y = from.y - to.y + (from.height - to.height) / 2;
+        tile.animate?.([{ transform: `translate(${x}px,${y}px) scale(${from.width / to.width},${from.height / to.height})` },
+          { transform: "none" }], { duration: 320, easing: "ease-out" });
+      });
+    });
+    draw();
+    root.hidden = false;
+  }
+  function sparseBatches(root, cases) {
+    const { choose, plot } = panel(root, draw);
+    const batch = choose("Rows per batch", cases.map(c => [c.batch, number(c.batch)]));
+    batch.value = "8192";
+    const measures = {
+      peak: ["Peak RAM", "MiB", "Whole process, including model, CSV reader, inputs, predictions, embeddings and checks."],
+      max_input_bytes: ["Input storage", "bytes", "Largest encoded batch only. Sparse rows use the same space at either thread count."],
+      transform_ms: ["Encode", "ms", "Apply the training scales and look up five category IDs. Encoding uses one thread in all three modes."],
+      predict_ms: ["Predict", "ms", "Run the network and decode all 17 probabilities per visitor."],
+      embed_ms: ["Embed", "ms", "Run the network through its last hidden layer and return 32 dense values per visitor."],
+      wall_ms: ["Wall time", "ms", "From worker launch to exit, including CSV reads, both network calls and checks."],
+      unchecked_wall_ms: ["Wall minus checks", "ms", "An estimate: subtract the timed scans, output checks and hashes inside each run before taking the median."],
+    };
+    const metric = choose("Compare", Object.entries(measures).map(([k, [name]]) => [k, name]));
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), scope = element("span");
+    const info = element("p", "", "tr-meaning");
+    head.append(title, scope);
+    plot.append(head, info);
+    const update = [bar(plot, "dense", "Dense · 1 thread"), bar(plot, "serial", "CSR · 1 thread"), bar(plot, "sparse", "CSR · 4 threads")];
+    function draw() {
+      const c = cases[batch.selectedIndex];
+      const [name, unit, meaning] = measures[metric.value];
+      const values = c[metric.value];
+      title.textContent = `${name} (${unit}) ↓`;
+      const n = Math.ceil(37053 / c.batch);
+      scope.textContent = `${n} ${n === 1 ? "batch" : "batches"} · 37,053 visitors`;
+      info.textContent = meaning;
+      update.forEach((drawBar, i) => drawBar(values[i] / Math.max(...values), number(values[i], unit === "bytes" ? 0 : 2)));
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     if (root.hasAttribute("data-slopes")) return slopes(root);
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));
+    if (root.hasAttribute("data-sparse-batches")) return sparseBatches(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));

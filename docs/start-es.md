@@ -108,6 +108,12 @@ Como siguiente experimento, `cargo playbook --peer-votes` permite que cada visit
 
 Prueba solo la regla con `cargo xtask peer-links --archive`. Con [diez enlaces por área](peer-votes.md#how-many-links-do-you-need), el grafo ocupa el 15 % del espacio original y recupera 2622 visitas ocultas en lugar de 2625.
 
+Ejecuta `cargo xtask sparse-inputs --archive` y [compara en CPU los formatos de entrada](sparse-inputs.md#follow-one-visitor)
+para los mismos visitantes del conjunto de validación de MSNBC: denso y
+disperso comprimido por filas (CSR). Con lotes de 8192 y un solo hilo,
+la mediana del consumo máximo de RAM ↓ de todo el proceso bajó de 10,33
+a 7,24 MiB. Las predicciones no cambiaron.
+
 Ejecuta `cargo notebooks links` y [compara los grafos de la lección 15](graph-sweep.md).
 Con 128 productos y un voto por cliente, 50 enlaces por producto dieron el mejor
 recall@50 ↑ en validación (70,84 %). Con 5 enlaces, las compras aparecieron antes

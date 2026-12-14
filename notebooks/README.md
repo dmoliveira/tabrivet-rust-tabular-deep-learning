@@ -78,6 +78,10 @@ times batches of 128 items.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.
+In step 6, try `batch = 8192` and check `inputs.svg`. Step 7 uses
+[nine stored values per visitor](../docs/sparse-inputs.md) to make
+suggestions and extract 32 learned features. Change `visitor` to `2`
+and inspect `channels.csv`.
 Run `cargo playbook --only msnbc` for two more rules and results split
 by whether the visitor changed sections.
 

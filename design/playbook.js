@@ -144,6 +144,7 @@
     indexing: "All three methods should return the same 129,538 scores. Check which uses the least peak RAM and which finishes a repeat search fastest.",
     deadlines: "Four threads finished 99,428 of 100,416 four-shopper calls on time. Change the deadline to 75 µs and check how many calls were late.",
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
+    sparse: "At 8,192 rows per batch on one thread, peak RAM fell from 10.33 to 7.24 MiB. Every probability and embedding matched.",
     msweb: "With ten slots, RankNet found 77.05% of hidden areas vs 74.81% for conditional visit rates. Compare the same 3,398 validation visitors in comparison.json.",
     peers: "Validation NDCG@10 rose from 0.54914 to 0.56576 with peer votes. Higher is better: the hidden area appeared earlier on average.",
     links: "Ten links per area used 15% of full graph storage and found 2,622 hidden visits, three fewer than the full rule. Check who gained or lost a hit.",
@@ -294,6 +295,9 @@
       "candidates.html", "candidates", "candidates", "notebooks"],
   ]);
   addGroup("Serving", [
+    ["Sparse rows", "MSNBC · Keep nine values instead of 103",
+      "Pack one visitor’s inputs, then compare prediction time and peak RAM for all 37,053 visitors. Change the batch size and try four threads.",
+      "sparse-inputs.html#follow-one-visitor", "sparse-inputs --archive", "sparse", "xtask"],
     ["Share scores", "Online Retail · Score shared products once",
       "Compare three ranking passes with one. Check time and RAM when the candidate lists overlap, match exactly or have no products in common.",
       "candidates.html#rerank-several-pools-together", "pool-reuse --archive", "pools", "xtask"],

@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="sparse-inputs.html">
+<img width="1200" height="400" src="assets/sparse-inputs.webp" alt="">
+<span><span class="tr-eyebrow">Matrix lab / MSNBC</span><strong>Why store 94 zeros? →</strong>Pack one visitor’s inputs into nine pairs. Check how much RAM that saves for a batch of 256, 8,192 or all 37,053 visitors.</span>
+</a>
 <a class="tr-study" href="diversity.html">
 <img width="1200" height="400" src="assets/diversity.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Online Retail</span><strong>How many clocks belong on one shelf? →</strong>Move similar items apart. See what changes for one shopper, then check the cost across all 2,920.</span>
@@ -62,7 +66,7 @@ and `cargo playbook --peer-votes` for the alternative Web ranker.
 <span><span class="tr-eyebrow">Field study / MSNBC</span><strong>Which section comes next? →</strong>Follow five clicks, reveal the sixth and see when a longer history helps predict a change of section.</span>
 </a>
 <a class="tr-study" href="candidates.html">
-<img width="1200" height="400" src="assets/candidates.webp" alt="">
+<img width="1200" height="400" src="assets/candidates.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Retrieval</span><strong>Which products reach the ranker? →</strong>Search 2,877 products with less RAM. See what a shorter list costs in missed purchases.</span>
 </a>
 <a class="tr-study" href="related.html">

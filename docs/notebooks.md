@@ -96,7 +96,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/clicks.webp" width="1200" height="400" loading="lazy" alt="Five requests lead to three possible news sections.">
 <div class="tr-eyebrow">10 / MSNBC · Validation</div>
 <h3>Which section comes next?</h3>
-<p>Build a transition matrix. Compare its top 3 accuracy ↑ with a network that sees five clicks and four behavior counts.</p>
+<p>Compare top 3 accuracy ↑ against a transition matrix. Then use nine stored values to suggest sections and extract embeddings.</p>
 <div class="tr-reading"><span>Last section <b>82.13%</b></span><span>Network <b>87.26%</b></span></div>
 <code>cargo notebooks clicks</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/clicks.ipynb">Open clicks ↗</a>
@@ -186,6 +186,11 @@ calendar chart](analysis.md#plot-category-shift) in lesson 3 and
 To [read a reliability diagram](classification.md#plot-reliability),
 start with 30 flowers in lesson 1. In lesson 14, see how **the same 3,010
 letters** move between confidence bands without changing class.
+
+In lesson 10, change `batch` in step 6 to `8192`. How much space do
+the inputs need? In step 7, switch `visitor` to `2`. Compare
+`channels.csv` with the [animated feature grid](sparse-inputs.md#follow-one-visitor).
+
 In lesson 15 change `choice` to `20` and rerun step 7. [Compare the
 three different winning limits](graph-sweep.md#let-ranknet-choose-ten).
 In lesson 16, change `every` to `2`, then `5` and rerun steps 6–8.
@@ -218,16 +223,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-diversity.csv)
-on an Apple M5 Pro, the 18 lessons took **61.88 s** in total.
-**Diversity** took **2.50 s** and peaked at **11.08 MiB**.
-**Tuning** took the longest: **11.17 s** for 12 fits. **Links** used
-the most RAM: **17.92 MiB**. It keeps ten pools so you can switch between
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-sparse-inputs.csv)
+on an Apple M5 Pro, the 18 lessons took **62.46 s** in total.
+**Clicks** took **2.56 s** and peaked at **11.55 MiB**, including training.
+**Tuning** took the longest: **11.04 s** for 12 fits. **Links** used
+the most RAM: **18.19 MiB**. It keeps ten pools so you can switch between
 them without rebuilding the graphs.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Diversity took 2.50 s, robust regression 10.20 s and Tuning 11.17 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Diversity used 11.08 MiB, Hybrid 17.83 MiB and Links 17.92 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Clicks took 2.56 s, robust regression 10.67 s and Tuning 11.04 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Clicks used 11.55 MiB, Hybrid 16.67 MiB and Links 18.19 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

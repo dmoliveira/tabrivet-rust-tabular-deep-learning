@@ -80,6 +80,9 @@
 
 `cargo xtask peer-links --archive`로 투표 규칙만 시험해 보세요. [영역마다 링크를 10개만 남기면](peer-votes.md#how-many-links-do-you-need) 그래프 저장 공간은 원래의 15%로 줄고, 숨긴 방문 기록을 맞힌 건수는 2,625건에서 2,622건으로 줄었습니다.
 
+`cargo xtask sparse-inputs --archive`를 실행하고 MSNBC 검증 데이터의 동일한 방문자들을 대상으로 [CPU에서 밀집 입력과 압축 희소 행(CSR) 입력을 비교해 보세요](sparse-inputs.md#follow-one-visitor).
+배치 크기 8,192에 스레드 하나를 사용했을 때 프로세스 전체의 최대 RAM 사용량 중앙값 ↓이 10.33 MiB에서 7.24 MiB로 줄었습니다. 예측 결과는 같았습니다.
+
 `cargo notebooks links`를 실행하고 [15과에서 상품당 링크 수를 바꿔 보세요](graph-sweep.md).
 상품 128개에 대해 구매자마다 한 표씩 주면 검증 데이터의 recall@50 ↑는 링크가 50개일 때 가장 높았습니다(70.84%).
 재정렬 전 NDCG@10 ↑는 5개일 때 가장 높았습니다(0.3180). 두 지표 모두 높을수록 좋습니다.

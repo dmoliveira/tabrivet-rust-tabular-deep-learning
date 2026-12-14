@@ -109,6 +109,13 @@ Sebagai langkah berikutnya, jalankan `cargo playbook --peer-votes` agar setiap p
 
 Coba aturan ini saja dengan `cargo xtask peer-links --archive`. Dengan [sepuluh tautan per area](peer-votes.md#how-many-links-do-you-need), graf hanya memerlukan 15% ruang penyimpanan semula dan menemukan 2.622 kunjungan tersembunyi, dibandingkan dengan 2.625 sebelumnya.
 
+Jalankan `cargo xtask sparse-inputs --archive` dan [bandingkan dua format input di CPU](sparse-inputs.md#follow-one-visitor)
+untuk pengunjung yang sama dalam data validasi MSNBC: matriks padat dan
+matriks jarang yang dikompresi per baris (CSR). Dengan ukuran batch
+8.192 dan satu thread,
+median penggunaan RAM puncak ↓ untuk keseluruhan proses turun dari
+10,33 menjadi 7,24 MiB. Prediksi tetap sama.
+
 Jalankan `cargo notebooks links` dan [ubah jumlah tautan per produk di pelajaran 15](graph-sweep.md).
 Dengan 128 produk dan satu suara per pembeli, recall@50 ↑ tertinggi pada data validasi
 dicapai dengan 50 tautan (70,84%). Sebelum pemeringkatan ulang, NDCG@10 ↑ tertinggi

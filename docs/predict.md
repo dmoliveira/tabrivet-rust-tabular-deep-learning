@@ -234,6 +234,8 @@ initial offset. Use 1–65,536 rows per batch. The 64 MiB input limit
 applies to the actual pairs and offsets; [activations have a separate
 limit](scale.md#what-uses-memory). Small dense rows can take less space.
 Compare `x.summary().sparse_bytes` with `x.summary().dense_bytes`.
+Try the [batch comparison](sparse-inputs.md#choose-a-batch) to see
+when smaller inputs reduce peak RAM.
 
 Use `with_threads` for parallel native scoring. With `--features torch`,
 load on CPU for these sparse calls. They use the Rust kernel, packing

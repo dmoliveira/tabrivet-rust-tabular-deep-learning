@@ -78,6 +78,9 @@
 
 运行 `cargo xtask peer-links --archive`，单独测试投票规则。[每个区域只保留 10 条链接](peer-votes.md#how-many-links-do-you-need)后，图的存储空间降至原来的 15%，命中的隐藏访问记录从 2,625 条变为 2,622 条。
 
+运行 `cargo xtask sparse-inputs --archive`，针对 MSNBC 验证集中的同一批访客，[在 CPU 上比较稠密输入和压缩稀疏行（CSR）输入](sparse-inputs.md#follow-one-visitor)。
+批大小为 8,192、使用单线程时，整个进程的峰值内存占用中位数 ↓ 从 10.33 MiB 降至 7.24 MiB，预测结果不变。
+
 运行 `cargo notebooks links`，在[第 15 课中调整每件商品的链接数](graph-sweep.md)。
 在包含 128 件商品的目录中，每位买家投一票。验证时，每件商品保留 50 条链接的 recall@50 ↑ 最高（70.84%），
 保留 5 条时，重排前的 NDCG@10 ↑ 最高（0.3180）。两个指标都是越高越好。

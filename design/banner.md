@@ -98,3 +98,12 @@ Rust took the central 240 × 240 pixels of each icon, resized each to
 1200 × 400 header and the icon sheet use Lanczos3, a reduced palette
 and a pixel-by-pixel check after decoding the lossless WebP. The icons
 illustrate catalog items; their order comes from the lesson’s exported IDs.
+
+## Sparse prediction
+
+Codex Image generated the [desktop and feature grid](../docs/assets/sparse-inputs.webp)
+at 1920 × 640 through the Codex subscription (`--provider codex`). Rust
+resized it to 1200 × 400 with Lanczos3, rounded the color channels to
+multiples of four and verified every decoded pixel of the lossless WebP.
+The illustration is conceptual. The animated grid in the chapter uses
+the fitted columns for the first ten validation visitors.

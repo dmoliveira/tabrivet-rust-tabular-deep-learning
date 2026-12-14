@@ -25,7 +25,7 @@ const LESSONS: [(&str, &str, &str, usize, usize); 18] = [
     ("tuning", "07 Tuning", "🎛️ Tuning", 12, 1),
     ("decisions", "08 Alerts", "🔔 Decisions", 6, 1),
     ("retail", "09 Retail", "🛒 Retail", 1, 4),
-    ("clicks", "10 Clicks", "🖱️ Clicks", 1, 3),
+    ("clicks", "10 Clicks", "🖱️ Clicks", 1, 4),
     ("candidates", "11 Pools", "🕰️ Candidates", 1, 4),
     ("hybrid", "12 Hybrid", "🫖 Hybrid", 1, 5),
     ("msweb", "13 Web", "🖥️ Microsoft Web", 2, 6),
@@ -37,10 +37,10 @@ const LESSONS: [(&str, &str, &str, usize, usize); 18] = [
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let path = data.join("notebooks-diversity.csv");
+    let path = data.join("notebooks-sparse-inputs.csv");
     ensure!(
         crate::compare::digest(&path)?
-            == "f53856e2e4565f5085979126f53654b631a739a67a067935f0b392b45cec3ec1",
+            == "15f0ddbf06cd11fe5825548e6e5b0dcff87f5ab940180fd732d385fecf8af340",
         "notebook measurements differ from the verified suite"
     );
     let rows = csv::Reader::from_path(path)?

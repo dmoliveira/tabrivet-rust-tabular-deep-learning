@@ -107,6 +107,12 @@ Sonraki deneme olarak `cargo playbook --peer-votes` komutuyla her referans ziyar
 
 Yalnızca oy kuralını denemek için `cargo xtask peer-links --archive` komutunu çalıştır. [Alan başına on bağlantı](peer-votes.md#how-many-links-do-you-need) tutulduğunda grafın kapladığı alan ilk boyutunun %15’ine indi ve 2.625 yerine 2.622 gizli ziyaret bulundu.
 
+`cargo xtask sparse-inputs --archive` komutunu çalıştır ve MSNBC doğrulama
+kümesindeki aynı ziyaretçiler için [CPU’da iki girdi biçimini karşılaştır](sparse-inputs.md#follow-one-visitor):
+yoğun ve satır bazında sıkıştırılmış seyrek (CSR). Yığın boyutu 8.192 iken
+tek iş parçacığıyla tüm sürecin en yüksek RAM kullanımının medyanı ↓
+10,33 MiB’den 7,24 MiB’ye düştü. Tahminler değişmedi.
+
 `cargo notebooks links` komutunu çalıştır ve [15. derste ürün başına bağlantı sayısını değiştir](graph-sweep.md).
 128 ürün için her alıcıya bir oy verildiğinde doğrulama verisinde en yüksek recall@50 ↑
 50 bağlantıyla (%70,84), yeniden sıralamadan önce en yüksek NDCG@10 ↑ ise

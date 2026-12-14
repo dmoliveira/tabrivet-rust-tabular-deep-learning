@@ -78,6 +78,9 @@
 
 `cargo xtask peer-links --archive` で投票ルールだけを試せます。[各領域のリンクを 10 本に絞る](peer-votes.md#how-many-links-do-you-need)と、グラフの保存容量は元の 15% になり、隠した訪問先を当てた件数は 2,625 件から 2,622 件になりました。
 
+`cargo xtask sparse-inputs --archive` を実行し、MSNBC の検証用データに含まれる同じ訪問者について、[CPU で密形式と圧縮行格納形式（CSR）の入力を比べましょう](sparse-inputs.md#follow-one-visitor)。
+バッチサイズ 8,192、1 スレッドで、プロセス全体のピーク RAM 使用量の中央値 ↓ は 10.33 MiB から 7.24 MiB に下がりました。予測結果は同じでした。
+
 `cargo notebooks links` を実行し、[第15課で商品ごとのリンク数を変えてみましょう](graph-sweep.md)。
 128 商品を対象に購入者 1 人につき 1 票とすると、検証データの recall@50 ↑ は 50 本で最高（70.84%）でした。
 一方、並べ替え前の NDCG@10 ↑ は 5 本で最高（0.3180）でした。どちらも値が高いほど良好です。

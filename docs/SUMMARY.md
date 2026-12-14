@@ -20,6 +20,7 @@
 - [Handle large regression errors](robust.md)
 - [Choose a target scale](scaling.md)
 - [Predict in Rust or CLI](predict.md)
+- [Score sparse inputs](sparse-inputs.md)
 - [Read a classifier report](classification.md)
 - [Calibrate class probabilities](confidence.md)
 - [Choose an alert threshold](decisions.md)

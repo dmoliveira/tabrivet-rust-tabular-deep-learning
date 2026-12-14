@@ -25,6 +25,7 @@ mod robust;
 mod scaling;
 mod scans;
 mod shuffles;
+mod sparse_inputs;
 mod sweep;
 mod timings;
 mod votes;
@@ -140,7 +141,7 @@ fn labeled_panel(
                 "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched"
                 | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
                 "Confidence" | "1 row" | "Base" | "Serial" | "3,010 rows" => "trees",
-                "Parallel" | "Base net" | "MSE" | "Standard" => "dim",
+                "Parallel" | "Base net" | "MSE" | "Standard" | "CSR · 1" => "dim",
                 "Old robust" => "trees",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
@@ -397,6 +398,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(quartiles::figures(data, write)?);
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
+    figures.extend(sparse_inputs::figures(data, write)?);
     figures.extend(confidence::figures(data, write)?);
     figures.extend(shuffles::figures(data, write)?);
     figures.extend(web::figures(data, write)?);

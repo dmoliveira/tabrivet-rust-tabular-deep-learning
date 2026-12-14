@@ -113,6 +113,13 @@ Teste die Regel allein mit `cargo xtask peer-links --archive`.
 Mit [zehn Links pro Bereich](peer-votes.md#how-many-links-do-you-need)
 braucht der Graph 15 % des ursprünglichen Speicherplatzes und findet 2.622 statt 2.625 ausgeblendete Besuche.
 
+Starte `cargo xtask sparse-inputs --archive` und [vergleiche auf der CPU die Eingabeformate](sparse-inputs.md#follow-one-visitor)
+für dieselben Besucher im MSNBC-Validierungssatz: dichte Matrix und
+zeilenweise komprimierte dünn besetzte Matrix (CSR). Bei einer Batchgröße
+von 8.192 und einem Thread sank der Spitzenverbrauch an RAM ↓
+für den gesamten Prozess im Median von
+10,33 auf 7,24 MiB. Die Vorhersagen blieben gleich.
+
 Starte `cargo notebooks links` und [vergleiche die Graphen aus Lektion 15](graph-sweep.md).
 Bei 128 Produkten und einer Stimme pro Käufer ergaben 50 Verbindungen pro Produkt
 den höchsten Recall@50 ↑ auf den Validierungsdaten (70,84 %). Vor der Neusortierung

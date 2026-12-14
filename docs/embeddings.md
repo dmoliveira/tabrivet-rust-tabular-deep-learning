@@ -4,6 +4,9 @@ An embedding is a list of numbers that describes a row. TabRivet exports
 the last hidden layer of a trained model, just before it makes a prediction.
 `embed_batch` returns a dense matrix. You can [combine those rows with
 sparse interactions](features.md#choose-a-matrix) to build profiles.
+Already encoded the inputs? Pass the matrix to `embed_transformed` for
+dense inputs or `embed_sparse` for CSR on CPU. [Lesson 10](sparse-inputs.md)
+turns nine nonzeros per visitor into 32 dense features.
 
 ## Export row vectors
 

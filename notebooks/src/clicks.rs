@@ -137,6 +137,88 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         2,
     )?;
 
-    // **Try next:** Run `cargo playbook --only msnbc` to add a stronger two-section rule and compare switches with repeats. The visitor’s next action is unknown at scoring time. Use these groups only for diagnosis.
+    // ## 🗜️ 6 · Keep nine values instead of 103
+    //
+    // ![Only the marked cells of a wide feature grid go into the small box](../docs/assets/sparse-inputs.webp)
+    //
+    // The model receives **4 normalized counts + 4 missing flags + 5 × 19 section channels**. Each request activates one channel in its own block. All counts are present, so the flags stay at zero.
+    //
+    // **Compressed sparse rows (CSR)** store a position and value for each nonzero, plus offsets to find each row. Try `batch = 8192` or `37053`. The byte budget applies to the encoded inputs. Compare the chart with the process peak at the end.
+
+    let batch = 256usize;
+    assert!((10..=37_053).contains(&batch));
+    let x = {
+        let mut csv = csv::Reader::from_path(&config.data.validation)?;
+        let ids: [String; 17] = std::array::from_fn(|i| i.to_string());
+        let mut features = Vec::with_capacity(batch);
+        for record in csv.deserialize::<[u8; 10]>().take(batch) {
+            let [a, b, c, d, e, distinct, switches, streak, count, _] = record?;
+            let values = [distinct, switches, streak, count].map(|v| Some(f32::from(v)));
+            let sections = [a, b, c, d, e].map(|i| Some(ids[i as usize].as_str()));
+            features.push((values, sections));
+        }
+        let rows: Vec<_> = features.iter().map(|(v, s)| Row::new(v, s)).collect();
+        lab::timed("Encode directly to CSR", || {
+            model.transform_sparse(&rows, 3 << 20)
+        })?
+    };
+    let size = x.summary();
+    assert_eq!(x.shape(), (batch, 103));
+    assert!(x.row_lengths().all(|n| n == 9));
+    println!(
+        "{} nonzeros · {:.2}% full",
+        size.nonzero,
+        100. * size.density
+    );
+    lab::bars(
+        &run.join("inputs.svg"),
+        &format!("{batch} visitors · input size (KiB) ↓"),
+        &[
+            ("Dense", size.dense_bytes as f64 / 1024.),
+            ("CSR", size.sparse_bytes as f64 / 1024.),
+        ],
+        2,
+    )?;
+
+    // ## 🔎 7 · Read a row and reuse the batch
+    // Reuse `x` for two jobs. The first returns three suggestions per visitor; the second returns a **dense** vector of 32 learned features for each visitor.
+
+    let suggestions = lab::timed("Three suggestions each", || model.top_classes_sparse(&x, 3))?;
+    let vectors = lab::timed("Extract embeddings", || model.embed_sparse(&x))?;
+    assert_eq!(vectors.shape(), (batch, 32));
+    assert_eq!(suggestions[7][0].class, choices[0].class);
+    println!("Embedding shape: {:?}", vectors.shape());
+
+    // Change `visitor` from 8 to 2 and rerun only this cell. Visitor 2 stayed on **msn-sports** all five times. Why do the five ones land at different positions? Open `channels.csv` to see the exact values.
+
+    let visitor = 8usize;
+    assert!((1..=batch).contains(&visitor));
+    {
+        let mut csv = csv::Writer::from_path(run.join("channels.csv"))?;
+        csv.write_record(["visitor", "column", "value"])?;
+        for &(column, value) in x.row(visitor - 1)? {
+            println!("Column {column:>3} · {value:+.4}");
+            csv.serialize((visitor, column, value))?;
+        }
+        csv.flush()?;
+        for score in &suggestions[visitor - 1] {
+            println!("{} · {:.2}%", names[score.class], 100. * score.probability);
+        }
+        println!(
+            "First four learned values: {:?}",
+            &vectors.row(visitor - 1)?[..4]
+        );
+    }
+
+    // Each of the five positions has its own vocabulary. Visitor 8 activates columns 10, 29, 53, 67 and 91. **Column 0** is the first count. A negative value means the count is below the training mean.
+    //
+    // **Try next:** Run the printed command from the checkout to compare dense and sparse CPU inference with [fresh process timings and peak RAM](../docs/sparse-inputs.md#choose-a-batch). For a stronger two-section rule and a breakdown by switches and repeats, run `cargo playbook --only msnbc`.
+
+    {
+        let checkpoint = run.join("next/best.safetensors").canonicalize()?;
+        let root = std::path::Path::new("..").canonicalize()?;
+        let file = checkpoint.strip_prefix(&root).unwrap_or(&checkpoint);
+        println!("cargo xtask sparse-inputs \"{}\"", file.display());
+    }
     Ok(())
 }

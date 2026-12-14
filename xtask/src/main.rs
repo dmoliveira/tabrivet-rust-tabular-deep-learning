@@ -123,6 +123,8 @@ enum Action {
     },
     /// Time warm hybrid requests for 1, 4 and 16 shoppers unseen by the graph.
     Requests(compare::requests::Args),
+    /// Compare dense and CSR prediction and embedding with the lesson 10 classifier.
+    SparseInputs(compare::sparse_inputs::Args),
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
     /// Compare squared error and Huber loss on clean and altered training labels.
@@ -400,6 +402,7 @@ fn main() -> Result<()> {
         Action::Hybrid { directory } => candidates::run(&directory, candidates::Job::Hybrid),
         Action::Index { directory } => candidates::run(&directory, candidates::Job::Index),
         Action::Requests(args) => compare::requests::run(args),
+        Action::SparseInputs(args) => compare::sparse_inputs::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
         Action::Quartiles(args) => compare::quartiles::run(args),

@@ -287,6 +287,12 @@ when readers switched sections and lost 14 when they stayed.
 [Explore five click paths](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html)
 or [inspect the paired results and RAM measurements](benchmarks/results/native-msnbc-be2e577.json).
 
+For inference, [see which nine of 103 channels are active](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-inputs.html#follow-one-visitor).
+At 8,192 rows per batch on one CPU thread, compressed sparse rows reduced
+peak RAM from **10.33 to 7.24 MiB**. Predictions and embeddings matched
+for all 37,053 validation visitors. Run `cargo xtask sparse-inputs --archive`
+for all three batch sizes and the four-thread comparison.
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

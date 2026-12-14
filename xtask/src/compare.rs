@@ -12,6 +12,7 @@ mod report;
 pub(crate) mod requests;
 pub(crate) mod robust;
 pub(crate) mod shuffles;
+pub(crate) mod sparse_inputs;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
 pub(crate) mod sweep;

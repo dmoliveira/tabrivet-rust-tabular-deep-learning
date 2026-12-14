@@ -59,6 +59,8 @@ This is **multiclass classification**: one section comes next. Use
 [ranking](retail.md) when several items can be relevant for the same
 shopper. To serve a live history, compute the same [counts in Rust](features.md#from-clicks-to-transitions)
 and pass them with the five IDs to `model.top_classes`.
+For many visitors, [pack the same inputs into nine pairs per row](sparse-inputs.md#follow-one-visitor).
+Lesson 10 reuses this sparse matrix for suggestions and embeddings.
 
 ## Compare the same visitors
 
