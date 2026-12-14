@@ -204,7 +204,7 @@ without these inputs, [refit without them](tuning.md#compare-feature-sets).
   A feature shared by all candidates in a query cannot change in this test.
   In [Car Evaluation](ranking.md), price, doors and boot size define the
   query. All three scored zero, while shuffling safety reduced mean
-  NDCG@10 by 0.404 across ten shuffles with seed 42.
+  NDCG@10 by 0.404 across ten shuffles with seed 42. [Try a constant input](#when-a-whole-query-can-be-reused).
 
 For every input separately, omit `--shuffle-group` or call
 `model.permutation_importance(path, 128, options)` in Rust. The original
@@ -267,3 +267,73 @@ covers the whole process, including the model, CSV reader and working
 buffers. [Reproduce the measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#reusing-ranking-scores).
 
 </details>
+
+### When a whole query can be reused
+
+Suppose someone saw two site areas. All 292 remaining candidates get
+`seen_count = 2`. Shuffling those copies of `2` cannot change the ranking.
+**Zero change does not mean the feature is useless.** A network can use
+the history length to give a different weight to another input. To test
+that, [train with and without it](tuning.md#compare-feature-sets).
+
+```sh
+cargo playbook --only msweb
+cargo tabrivet importance RUN/msweb/ranking/best.safetensors RUN/msweb/validation.csv --batch-size 128 --threads 1 --permutations 10 --seed 42 --shuffle-group seen_count
+```
+
+Replace `RUN` with the folder printed by the first command. Check
+`per_shuffle`: all ten changes are zero. Try `--shuffle-group text`
+instead. Only **188 of 3,398 visitors** had identical text scores for
+all candidates. The native ranker checks the encoded values once per
+query, including missing flags. If the selected inputs are constant,
+it reuses that query’s original NDCG@10 for every draw.
+
+**How much time does this save?** Both versions reuse unchanged rows.
+The second also reuses whole queries. On Retail, shuffling just the
+shopper’s history length took **114 ms instead of 123 ms** with one
+thread. Peak RAM held at **7.94 MiB**. For the three groups that vary
+in every query, both versions took about **603 ms**.
+
+Switch from **Context only** to **Groups**, then pick a timing pair.
+Each bar starts at zero. The scale stays fixed across the six pairs for
+a given request and thread count.
+
+<div class="tr-response" data-query-reuse hidden>
+<template><!--
+{{#include ../design/shuffle-queries.json}}
+--></template>
+</div>
+
+**When is it worth it?** For Microsoft Web, checking only `seen_count`
+cut median time by **11–14%** across two sessions and both thread
+settings. In the one-thread repeat, time fell from **420 to 373 ms**
+and peak RAM from **8.12 to 8.01 MiB**. The three groups tell a less
+consistent story: one thread took **31% longer** in the first session
+and **0.4% longer** when we reversed the run order.
+
+<div class="tr-figures">
+<img src="assets/benchmark-shuffle-queries-one.svg" alt="One thread. Time as a percent of row reuse (100%), lower is better. Singles, groups, context: Cars 97.2, 98.5, 97.2; Retail 98.6, 100.0, 92.4; Web 97.1, 130.6, 87.3; synthetic 71.4, 79.8, 27.9; Web repeat 97.4, 100.4, 88.8.">
+<img src="assets/benchmark-shuffle-queries-four.svg" alt="Four threads. Time as a percent of row reuse (100%), lower is better. Singles, groups, context: Cars 97.3, 99.3, 96.6; Retail 101.5, 99.5, 88.0; Web 112.5, 62.9, 85.8; synthetic 76.6, 79.1, 31.5; Web repeat 103.6, 97.3, 85.7.">
+</div>
+
+**Row reuse = 100%** for each request. A bar at 80 means the same
+request took 20% less time with query reuse. The largest saving came
+from a synthetic example with a shared category that has 1,000 levels.
+
+<details>
+<summary>One and four scoring threads · 180 pairs with wall time and peak RAM</summary>
+
+{{#include ../design/shuffle-queries.md}}
+
+**Singles** tests each input separately. **Groups** uses the same
+sets as the shuffle explorer above for the three real datasets.
+**Context only** uses inputs that are fixed within each search, shopper
+or visit. The extra **wide** example is synthetic: ten candidates per
+query and a category with 1,000 levels. Its five groups are the four
+individual inputs plus one pair. Time and RAM are medians of six processes.
+**Paired Δ** is the median of six time differences (query minus row).
+**Faster** counts rounds where query reuse took less time.
+
+</details>
+
+[Run the Rust benchmark or inspect all timings](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#reusing-whole-queries).

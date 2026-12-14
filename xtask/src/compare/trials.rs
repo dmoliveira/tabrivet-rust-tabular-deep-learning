@@ -60,23 +60,46 @@ pub(super) fn check(
     Ok(())
 }
 
+fn pairs<'a>(trials: &'a [Trial], before: &str, after: &str) -> Result<Vec<[&'a Trial; 2]>> {
+    let select = |mode: &str| trials.iter().filter(|t| t.mode == mode).collect::<Vec<_>>();
+    let a = select(before);
+    let b = select(after);
+    ensure!(a.len() == 6 && b.len() == 6, "missing paired timings");
+    a.into_iter()
+        .zip(b)
+        .enumerate()
+        .map(|(i, (x, y))| {
+            ensure!(x.round == i + 1 && y.round == x.round, "unmatched pair");
+            Ok([x, y])
+        })
+        .collect()
+}
+
+/// Each round in control / candidate order, even when the candidate ran first.
+/// Used for charts that require all peak memory readings.
+pub(super) fn series(trials: &[Trial], before: &str, after: &str) -> Result<Vec<[f64; 4]>> {
+    pairs(trials, before, after)?
+        .into_iter()
+        .map(|[a, b]| {
+            let peak = |t: &Trial| -> Result<f64> {
+                Ok(t.peak_at_exit_bytes.context("missing peak RAM")? as f64 / 1_048_576.)
+            };
+            Ok([
+                a.wall_seconds * 1e3,
+                b.wall_seconds * 1e3,
+                peak(a)?,
+                peak(b)?,
+            ])
+        })
+        .collect()
+}
+
 /// Median of six within-round changes, not a difference of group medians.
 pub(super) fn paired_ms(trials: &[Trial], before: &str, after: &str) -> Result<(f64, usize)> {
-    let times = |mode: &str| {
-        trials
-            .iter()
-            .filter(|t| t.mode == mode)
-            .map(|t| (t.round, t.wall_seconds))
-            .collect::<Vec<_>>()
-    };
-    let a = times(before);
-    let b = times(after);
-    ensure!(a.len() == 6 && b.len() == 6, "missing paired timings");
-    let mut changes = Vec::new();
-    for ((round, x), (other, y)) in a.into_iter().zip(b) {
-        ensure!(round == other, "unmatched pair");
-        changes.push((y - x) * 1e3);
-    }
+    let mut changes: Vec<_> = pairs(trials, before, after)?
+        .into_iter()
+        .map(|[a, b]| (b.wall_seconds - a.wall_seconds) * 1e3)
+        .collect();
     Ok((
         median(&mut changes),
         changes.iter().filter(|&&d| d < 0.).count(),

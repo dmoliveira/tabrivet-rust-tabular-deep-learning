@@ -1240,6 +1240,87 @@ rows. Comparing CSV strings would miss some matches after normalization.
   values can change the balance. The charts use separate full-scoring
   medians for each request in each session.
 
+### Reusing whole queries
+
+[First 288 timed processes](results/native-shuffles-queries.json) ·
+[Web repeat · 72 processes](results/native-shuffles-web-repeat.json) ·
+[Medians and paired changes](../design/shuffle-queries.md) ·
+[Explore time and RAM](../docs/embeddings.md#when-a-whole-query-can-be-reused)
+
+```sh
+cargo playbook
+cargo xtask shuffles RUN --query-control PATH
+cargo xtask shuffles RUN --query-control PATH --web-repeat
+cargo xtask shuffles --archive
+```
+
+Replace `RUN` with the validation playbook folder. For `PATH`, build
+`cargo build --locked --release --bin tabrivet` in a separate checkout
+of `4b022b1`. That control already reuses unchanged rows. `f9408cf`
+also reuses the original NDCG@10 for any group whose encoded inputs
+are constant across the query. It consumes the usual donor draws even
+when every requested group is constant. Zero-gain queries count toward
+the baseline but consume no draws. Each contribution enters the sum in
+CSV order. The original NDCG@10 comes directly from the ranking metric,
+avoiding subtraction of rounded totals.
+
+Use the Apple M5 Pro protocol above with **1 and 4 scoring threads**.
+Each process receives the same model, validation CSV, batches of 128,
+seed 42 and ten draws. For each dataset and thread count measure:
+
+1. **Singles:** every feature, one at a time.
+2. **Groups:** the earlier focused requests. The synthetic example uses
+   four single inputs and the `mixed,candidate` pair.
+3. **Context only:** move the shared fields together, one group per dataset.
+
+Each request uses two excluded warm-ups then six alternating AB/BA
+pairs, both versions in fresh processes: 48 warm-ups and **144 pairs**
+in the first session. Repeat Web separately: four threads before one,
+context before groups before singles, new worker first in odd rounds.
+That adds 12 excluded warm-ups and **36 pairs**.
+Wall time includes process startup, loading, scoring and JSON output.
+Peak RAM is the process high-water mark read at exit, in MiB.
+The supervisor checks every report, including warm-ups, for exact
+equality and compares both thread counts. The native scorer uses Rayon
+at 64 or more rows in a scoring batch. The ten-row synthetic queries
+and 36-row car searches never cross that threshold.
+
+| Data | Eligible queries | Context fields | Other constant inputs |
+| --- | ---: | --- | --- |
+| Cars | 8 | `price,doors,boot` | None |
+| Retail | 1,161 | `distinct_items` | None |
+| Microsoft Web | 3,398 | `seen_count` | `text` in 188 queries (55,069 rows) |
+| Synthetic · wide | 2,727 | `context_num,context_cat` | `mixed` in 909 queries (9,090 rows) |
+
+An independent Rust scan of the raw and encoded validation rows found
+the same constant sets in every query. The generated [wide recipe](native/query.yaml)
+fits once outside the timing loop. Its training and validation sets have
+1,000 and 3,000 disjoint queries of ten candidates each, sharing 1,000
+categories. Every eleventh validation query has zero gain (273 in total).
+Even though `mixed` varies in two thirds of eligible queries, its measured
+effect was zero for this model. Constancy guarantees a zero effect, but
+the reverse does not follow.
+
+All **180 pairs** returned identical reports. Query reuse was faster
+in **51/60 context-only pairs**, including all twelve on Retail and all
+twelve on the wide fixture. On the fixture, median wall time fell by
+72.1% with one thread and 68.5% with four configured. The other requests
+were mixed: **39/60** faster for singles and **36/60** for groups.
+
+For Web, compare runs **within** each session. Context-only time fell
+by 12.7% and 14.2% with one and four threads, then by 11.2% and 14.3%
+in reverse order. The corresponding peak RAM savings were 0.09, 0.11,
+0.11 and 0.13 MiB. Web singles and groups used slightly more peak RAM
+with query reuse in all four comparisons. With one thread the groups
+took 30.6% longer, then just 0.4% longer. With four they took 37.1% less
+time, then 2.7% less. These timings vary too much to count on a speedup
+for the three groups.
+
+Percent changes compare **medians**. Paired Δ measures the **median
+difference** between workers within rounds. They can disagree: on Web
+singles with four threads in the repeat, the ratio of medians rose by
+3.6%, yet the paired difference was −77 ms and each worker won three rounds.
+
 ## Exact CSV latency percentiles
 
 The [91 timing trials](results/native-timing-ram.csv) measure the cost of

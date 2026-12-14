@@ -113,6 +113,7 @@ Both report validation scores. Open the new
 | `letters/classifier/reliability.svg` | [Confidence vs accuracy](docs/classification.md#plot-reliability) in each band. Add `--only letters --test` for a second chart after scaling. |
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
 | `mpg/regression/shuffles.json` | [Paired effects](docs/embeddings.md#shuffle-related-inputs-together) for weight, horsepower and both together |
+| `cars/ranking/shuffles.json` | [Why some shuffles score zero](docs/embeddings.md#when-a-whole-query-can-be-reused) · price, doors and boot size define each search |
 | `shelf/recommend/books.csv` | Two titles per reader |
 | `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |
 | `msnbc/next/shortlist.csv` | Three sections per visitor; check `baselines.json` for repeats and switches |

@@ -1,5 +1,7 @@
 //! Compare different shuffle requests, or two rankers on the same requests.
 //! The validation playbook supplies the models and Rust API outputs.
+mod queries;
+
 use super::{
     digest, invoke, read_json as json, save,
     trials::{self, Trial},
@@ -26,6 +28,12 @@ pub struct Args {
     /// Compare identical ranking requests with a previous grouped-shuffle CLI.
     #[arg(long, requires = "playbook", conflicts_with = "previous")]
     rank_control: Option<PathBuf>,
+    /// Compare query reuse with an earlier CLI at one and four scoring threads.
+    #[arg(long, requires = "playbook", conflicts_with_all = ["previous", "rank_control"])]
+    query_control: Option<PathBuf>,
+    /// Repeat just Microsoft Web in reverse order, including the thread settings.
+    #[arg(long, requires = "query_control")]
+    web_repeat: bool,
     /// Check the published studies offline.
     #[arg(long)]
     archive: bool,
@@ -110,6 +118,8 @@ const RANKS: [Task; 3] = [
 enum Comparison {
     Workloads,
     Rankers,
+    Queries,
+    WebRepeat,
 }
 
 impl Comparison {
@@ -117,6 +127,8 @@ impl Comparison {
         match self {
             Self::Workloads => &TASKS,
             Self::Rankers => &RANKS,
+            Self::Queries => &queries::TASKS,
+            Self::WebRepeat => &RANKS[2..],
         }
     }
 
@@ -130,8 +142,18 @@ impl Comparison {
             .collect(),
             // Warm up each distinct request and alternate the order within
             // each pair, so the amount of work is fixed on both sides.
-            Self::Rankers => trials::schedule(&["previous_all", "all"])
-                .chain(trials::schedule(&["previous_focused", "focused"]))
+            Self::Rankers | Self::Queries => {
+                let mut runs: Vec<_> = trials::schedule(&["previous_all", "all"])
+                    .chain(trials::schedule(&["previous_focused", "focused"]))
+                    .collect();
+                if self == Self::Queries {
+                    runs.extend(trials::schedule(&["previous_context", "context"]));
+                }
+                runs
+            }
+            Self::WebRepeat => trials::schedule(&["context", "previous_context"])
+                .chain(trials::schedule(&["focused", "previous_focused"]))
+                .chain(trials::schedule(&["all", "previous_all"]))
                 .collect(),
         }
     }
@@ -151,6 +173,8 @@ struct Case {
     validation_sha256: String,
     all: Value,
     focused: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    context: Option<Value>,
     trials: Vec<Trial>,
 }
 
@@ -175,9 +199,10 @@ impl Task {
         bin: &Path,
         previous: Option<&Path>,
         comparison: Comparison,
+        threads: usize,
     ) -> Result<Case> {
         let dir = root.join(self.dataset).join(self.recipe);
-        let csv = if matches!(self.dataset, "retail" | "msweb") {
+        let csv = if matches!(self.dataset, "retail" | "msweb" | "wide") {
             root
         } else {
             Path::new("examples")
@@ -192,17 +217,30 @@ impl Task {
             .to_owned();
         let state = inspect(&dir.join("latest.safetensors"))?;
         let validation = digest(&csv)?;
-        let focused = json(&dir.join("shuffles.json"))?;
         ensure!(
-            json(&dir.join("runtime.json"))?["split"] == "validation.csv"
-                && state["progress"]["inputs"]["validation"]["sha256"] == validation
-                && state["progress"]["best"]["metrics"] == focused["baseline"]
-                && state["progress"]["settings"]["seed"] == 42
-                && focused["baseline"] == json(&dir.join("scores.json"))?,
-            "expected seed-42 validation playbook outputs for {}",
+            state["progress"]["inputs"]["validation"]["sha256"] == validation
+                && state["progress"]["settings"]["seed"] == 42,
+            "expected seed-42 validation data for {}",
             self.dataset
         );
+        let baseline = &state["progress"]["best"]["metrics"];
+        // The generated wide fixture has no playbook. In that case the
+        // excluded first run of the control supplies the reference report.
+        let mut focused = if self.dataset == "wide" {
+            None
+        } else {
+            let report = json(&dir.join("shuffles.json"))?;
+            ensure!(
+                json(&dir.join("runtime.json"))?["split"] == "validation.csv"
+                    && report["baseline"] == *baseline
+                    && report["baseline"] == json(&dir.join("scores.json"))?,
+                "expected validation playbook outputs for {}",
+                self.dataset
+            );
+            Some(report)
+        };
         let mut all = None;
+        let mut context = None;
         let mut trials = Vec::new();
         for (round, mode) in comparison.schedule(previous.is_some()) {
             let worker = if mode.starts_with("previous") {
@@ -215,27 +253,28 @@ impl Task {
                 "--batch-size",
                 "128",
                 "--threads",
-                "1",
+                &threads.to_string(),
                 "--seed",
                 "42",
                 "--permutations",
                 "10",
             ]);
-            let joint = mode.ends_with("focused");
-            if joint {
-                for spec in self.groups {
+            let expected = if mode.ends_with("context") {
+                cmd.args(["--shuffle-group", self.context()]);
+                &mut context
+            } else if mode.ends_with("focused") {
+                for &spec in self.groups {
                     cmd.args(["--shuffle-group", spec]);
                 }
-            }
+                &mut focused
+            } else {
+                &mut all
+            };
             let job = timed(&cmd, None, 0)?;
             let report = &job["result"];
-            let expected = if joint {
-                &focused
-            } else {
-                all.get_or_insert_with(|| report.clone())
-            };
             ensure!(
-                report == expected,
+                report["baseline"] == *baseline
+                    && report == expected.get_or_insert_with(|| report.clone()),
                 "{} {mode} round {round} changed the report",
                 self.dataset
             );
@@ -253,7 +292,8 @@ impl Task {
             content_sha256: id,
             validation_sha256: validation,
             all: all.context("missing single-input report")?,
-            focused,
+            focused: focused.context("missing grouped report")?,
+            context,
             trials,
         })
     }
@@ -293,11 +333,11 @@ impl Case {
                 "wrong shuffle settings"
             );
         }
-        if matches!(self.dataset.as_str(), "retail" | "msweb") {
-            let (groups, skipped) = if self.dataset == "retail" {
-                (2920, 1759)
-            } else {
-                (3398, 0)
+        if matches!(self.dataset.as_str(), "retail" | "msweb" | "wide") {
+            let (groups, skipped) = match self.dataset.as_str() {
+                "retail" => (2920, 1759),
+                "wide" => (3000, 273),
+                _ => (3398, 0),
             };
             ensure!(
                 valid_hash(&self.validation_sha256)
@@ -337,7 +377,7 @@ impl Case {
         for effect in singles {
             if matches!(
                 effect["feature"].as_str(),
-                Some("distinct_items" | "seen_count")
+                Some("distinct_items" | "seen_count" | "context_num" | "context_cat")
             ) {
                 ensure!(
                     effect["loss_increase"] == 0. && effect["stddev"] == 0.,
@@ -415,8 +455,12 @@ const RANK_HEAD: &str = "| Data | Inputs tested | Full ms ↓ | Reuse ms ↓ | P
 
 impl Study {
     fn summary(&self, comparison: Comparison) -> Result<(Vec<Focus>, String)> {
-        let ranking = comparison == Comparison::Rankers;
-        let mut table = String::from(if ranking { RANK_HEAD } else { HEAD });
+        let ranking = comparison != Comparison::Workloads;
+        let mut table = String::from(match comparison {
+            Comparison::Workloads => HEAD,
+            Comparison::Rankers => RANK_HEAD,
+            Comparison::Queries | Comparison::WebRepeat => queries::HEAD,
+        });
         let mut examples = Vec::new();
         let previous = self.previous_sha256.is_some();
         ensure!(
@@ -432,13 +476,19 @@ impl Study {
         for (case, task) in self.cases.iter().zip(comparison.tasks()) {
             examples.push(case.check(task).with_context(|| task.dataset)?);
             trials::check(&case.trials, comparison.schedule(previous)).context(task.dataset)?;
-            for mode in ["previous", "all", "focused"] {
+            if matches!(comparison, Comparison::Queries | Comparison::WebRepeat) {
+                case.check_context(task)?;
+            } else {
+                ensure!(case.context.is_none(), "unexpected context report");
+            }
+            for mode in ["previous", "all", "focused", "context"] {
                 let Some((wall, peak)) = trials::medians(&case.trials, mode) else {
                     continue;
                 };
                 let label = match mode {
                     "previous" => format!("{} singles · previous CLI", task.inputs.len()),
                     "all" => format!("{} singles", task.inputs.len()),
+                    "context" => "Context only".into(),
                     _ => format!("{} groups", task.groups.len()),
                 };
                 if ranking {
@@ -464,6 +514,7 @@ pub(super) struct Published {
     pub examples: Vec<Focus>,
     pub workloads: String,
     pub ranking: String,
+    pub queries: queries::Published,
     // [all or focused][dataset][session] · percent of the matched control.
     pub time_percent: [[[f64; 2]; 3]; 2],
 }
@@ -538,6 +589,7 @@ pub(super) fn published(dir: &Path) -> Result<Published> {
         examples,
         workloads: format!("**Session 1 · with historical control**\n\n{a}\n**Session 2**\n\n{b}"),
         ranking,
+        queries: queries::published(dir, &ranks[0])?,
         time_percent,
     })
 }
@@ -546,13 +598,16 @@ pub fn run(args: Args) -> Result<()> {
     if args.archive {
         let study = published(Path::new("benchmarks/results"))?;
         println!(
-            "{}\n{}\nVerified all four shuffle studies.",
-            study.workloads, study.ranking
+            "{}\n{}\n{}\nVerified all six shuffle studies.",
+            study.workloads, study.ranking, study.queries.table
         );
         return Ok(());
     }
     let root = args.playbook.context("missing playbook")?;
     let bin = crate::build("tabrivet", true)?;
+    if let Some(control) = args.query_control {
+        return queries::run(&root, &bin, &control, args.web_repeat);
+    }
     let (comparison, previous, filename) = if let Some(control) = args.rank_control.as_deref() {
         (Comparison::Rankers, Some(control), RANK_FILE)
     } else {
@@ -569,7 +624,7 @@ pub fn run(args: Args) -> Result<()> {
         "expected a different control build"
     );
     for task in comparison.tasks() {
-        let case = task.measure(&root, &bin, previous, comparison)?;
+        let case = task.measure(&root, &bin, previous, comparison, 1)?;
         case.check(task)?;
         println!(
             "{} · {} validation rows · {} timed processes",

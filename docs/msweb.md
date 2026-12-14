@@ -191,7 +191,8 @@ visitors separate for the final check.
 In the [measured lesson](notebooks.md#how-long-should-i-allow), the
 shuffles took **4.74 s** of **15.75 s**. The native CPU ranker
 [reuses scores](embeddings.md#reusing-unchanged-scores) for rows whose
-inputs did not change.
+inputs did not change. Try shuffling `seen_count` instead: all candidates
+for a visitor share it, so the ranker can [reuse the whole query](embeddings.md#when-a-whole-query-can-be-reused).
 
 ## Compare six methods
 

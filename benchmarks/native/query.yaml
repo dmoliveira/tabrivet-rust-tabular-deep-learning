@@ -1,0 +1,10 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: ranking
+  target: grade
+  group: query
+  features: [context_num, mixed, candidate]
+  categorical: [context_cat]
+model: {width: 8, blocks: 1}
+training: {epochs: 3, batch_size: 128, shuffle_batches: 16, seed: 42, threads: 1}

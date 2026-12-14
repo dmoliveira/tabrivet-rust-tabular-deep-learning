@@ -191,6 +191,60 @@
     draw();
     root.hidden = false;
   }
+  // Each pair ran the same request in two fresh processes. A round number
+  // selects a timing pair, not one of the ten shuffles inside each process.
+  function queryReuse(root, results) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const dataset = choose("Ranking data", [["msweb", "Microsoft Web"], ["repeat", "Web · repeat"],
+      ["retail", "Online Retail"], ["cars", "Car Evaluation"], ["wide", "Synthetic · 1k"]]);
+    const request = choose("Inputs tested", [["context", "Context only"], ["all", "Singles"], ["focused", "Groups"]]);
+    const threads = choose("Threads", [[1, "1"], [4, "4"]]);
+    const round = choose("Timing pair", [[0, "Medians"], ...Array.from({length: 6}, (_, i) => [i + 1, `Pair ${i + 1}`])]);
+    const descriptions = {
+      msweb: ["Visible area count", "Eight inputs", "Text, cosine and both together"],
+      retail: ["Number of distinct products bought before the window", "Six inputs", "Text, co-purchases and both together"],
+      cars: ["Price, doors and boot size together", "Six inputs", "Seats, safety, both and the three search fields"],
+      wide: ["A number and a category together", "Four inputs", "Four single inputs and the two candidate signals together"],
+    };
+    const about = element("p", undefined, "tr-meaning");
+    plot.append(about);
+    const panels = ["Wall time", "Peak RAM"].map(label => {
+      const heading = element("div", undefined, "tr-plot-heading");
+      heading.append(element("strong", label), element("span", "↓ Lower is better"));
+      plot.append(heading);
+      return [bar(plot, "original", "Row reuse"), bar(plot, "match", "+ Query reuse")];
+    });
+    const note = element("p", undefined, "tr-meaning");
+    const detail = element("p");
+    plot.append(note, detail);
+    function draw() {
+      const { pairs, medians, faster, paired_ms } = results[dataset.value][request.value][threads.value];
+      const pair = +round.value;
+      const values = pair ? pairs[pair - 1] : medians;
+      const reversed = dataset.value === "repeat";
+      const description = descriptions[reversed ? "msweb" : dataset.value][request.selectedIndex];
+      about.textContent = description + (request.value === "all" ? ", one at a time." : ".") +
+        (request.value === "context" ? " All ten shuffles gave exactly zero change in NDCG@10." : " Ten shuffles per input set.");
+      // Hold each zero-based scale steady when switching between pairs.
+      panels.forEach(([before, after], i) => {
+        const start = 2 * i;
+        const max = Math.max(...pairs.flatMap(p => p.slice(start, start + 2)));
+        const label = x => number(x, i ? 2 : 3) + (i ? " MiB" : " ms");
+        const a = values[start], b = values[start + 1];
+        before(a / max, label(a));
+        after(b / max, label(b));
+      });
+      const delta = 100 * (values[1] / values[0] - 1);
+      const label = pair ? `Pair ${pair}` : "Medians";
+      note.textContent = `${label} · wall time ${delta > 0 ? "+" : ""}${number(delta, 2)}% with query reuse. Faster in ${faster} of 6 pairs.`;
+      const first = (pair % 2 === 1) !== reversed ? "Row reuse" : "Query reuse";
+      detail.textContent = pair ? `${first} ran first. Both processes produced identical reports.`
+        : `Median change within pairs: ${paired_ms > 0 ? "+" : ""}${number(paired_ms, 3)} ms. Each bar shows a separate median.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The occupied bands and their populations can change after calibration.
   function reliability(root, models) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -1052,6 +1106,7 @@
     if (!source) return;
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));
     if (root.hasAttribute("data-shuffles")) return shuffles(root, JSON.parse(source));
+    if (root.hasAttribute("data-query-reuse")) return queryReuse(root, JSON.parse(source));
     if (root.hasAttribute("data-reliability")) return reliability(root, JSON.parse(source));
     if (root.hasAttribute("data-neighbors")) return neighbors(root, JSON.parse(source));
     if (root.hasAttribute("data-hybrid")) return hybrid(root, JSON.parse(source));

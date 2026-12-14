@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="802" viewBox="0 0 420 802" role="img">
+<title>Four threads</title>
+<desc>Wall time · % of row reuse for each request. ↓ Lower is better. Car Evaluation: Row reuse 100.0. Singles 97.3. Groups 99.3. Context 96.6. Online Retail: Row reuse 100.0. Singles 101.5. Groups 99.5. Context 88.0. Microsoft Web: Row reuse 100.0. Singles 112.5. Groups 62.9. Context 85.8. Synthetic · 1,000 levels: Row reuse 100.0. Singles 76.6. Groups 79.1. Context 31.5. Microsoft Web · repeat: Row reuse 100.0. Singles 103.6. Groups 97.3. Context 85.7.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="802" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Four threads</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Wall time · % of row reuse for each request</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Car Evaluation</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Row reuse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="160.81" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">100.0</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Singles</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="156.53" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">97.3</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Groups</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="159.69" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">99.3</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">Context</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="155.41" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">96.6</text>
+</g>
+<path d="M20 216H400" stroke="var(--rail)"/>
+<text x="20" y="240" font-weight="650">Online Retail</text>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Row reuse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="160.81" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">100.0</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Singles</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="163.21" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">101.5</text>
+</g>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">Groups</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="160.07" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">99.5</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">Context</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="141.56" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">88.0</text>
+</g>
+<path d="M20 359H400" stroke="var(--rail)"/>
+<text x="20" y="383" font-weight="650">Microsoft Web</text>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">Row reuse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="160.81" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">100.0</text>
+</g>
+<g transform="translate(20 435)">
+<text fill="var(--dim)">Singles</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="180.98" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">112.5</text>
+</g>
+<g transform="translate(20 461)">
+<text fill="var(--dim)">Groups</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="101.16" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">62.9</text>
+</g>
+<g transform="translate(20 487)">
+<text fill="var(--dim)">Context</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="138.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">85.8</text>
+</g>
+<path d="M20 502H400" stroke="var(--rail)"/>
+<text x="20" y="526" font-weight="650">Synthetic · 1,000 levels</text>
+<g transform="translate(20 552)">
+<text fill="var(--dim)">Row reuse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="160.81" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">100.0</text>
+</g>
+<g transform="translate(20 578)">
+<text fill="var(--dim)">Singles</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="123.13" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">76.6</text>
+</g>
+<g transform="translate(20 604)">
+<text fill="var(--dim)">Groups</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="127.26" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">79.1</text>
+</g>
+<g transform="translate(20 630)">
+<text fill="var(--dim)">Context</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="50.67" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">31.5</text>
+</g>
+<path d="M20 645H400" stroke="var(--rail)"/>
+<text x="20" y="669" font-weight="650">Microsoft Web · repeat</text>
+<g transform="translate(20 695)">
+<text fill="var(--dim)">Row reuse</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="160.81" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">100.0</text>
+</g>
+<g transform="translate(20 721)">
+<text fill="var(--dim)">Singles</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.53" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">103.6</text>
+</g>
+<g transform="translate(20 747)">
+<text fill="var(--dim)">Groups</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="156.40" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">97.3</text>
+</g>
+<g transform="translate(20 773)">
+<text fill="var(--dim)">Context</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="137.79" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">85.7</text>
+</g>
+</g>
+</svg>

@@ -1,0 +1,786 @@
+[
+  {
+    "cases": [
+      {
+        "all": {
+          "baseline": {
+            "groups": 3398,
+            "kind": "ranking",
+            "mrr_at_10": 0.47938960359501814,
+            "ndcg_at_10": 0.5491354345540725,
+            "rows": 989271,
+            "skipped_zero_gain": 0
+          },
+          "features": [
+            {
+              "feature": "mean_confidence",
+              "loss_increase": 0.07997785241182019,
+              "stddev": 0.0018144412096484386
+            },
+            {
+              "feature": "cosine",
+              "loss_increase": 0.04583510848998407,
+              "stddev": 0.002226543548354224
+            },
+            {
+              "feature": "log_lift",
+              "loss_increase": 0.021611455609313223,
+              "stddev": 0.0022250302878597927
+            },
+            {
+              "feature": "max_confidence",
+              "loss_increase": 0.012111272047181787,
+              "stddev": 0.000482427487380904
+            },
+            {
+              "feature": "log_visitors",
+              "loss_increase": 0.007836899432826994,
+              "stddev": 0.001550111326887249
+            },
+            {
+              "feature": "log_shared",
+              "loss_increase": 0.0021647172313719485,
+              "stddev": 0.0013892293865828337
+            },
+            {
+              "feature": "seen_count",
+              "loss_increase": 0.0,
+              "stddev": 0.0
+            },
+            {
+              "feature": "text",
+              "loss_increase": -0.000449817506125072,
+              "stddev": 0.0003665450950579494
+            }
+          ],
+          "repeats": 10,
+          "rows_seen": 989271,
+          "seed": 42
+        },
+        "content_sha256": "ce5b613d0da3838e590b867778cc81aed7db946c8bb78d9e3636dbe89143dcc3",
+        "context": {
+          "baseline": {
+            "groups": 3398,
+            "kind": "ranking",
+            "mrr_at_10": 0.47938960359501814,
+            "ndcg_at_10": 0.5491354345540725,
+            "rows": 989271,
+            "skipped_zero_gain": 0
+          },
+          "groups": [
+            {
+              "features": [
+                "seen_count"
+              ],
+              "loss_increase": 0.0,
+              "per_shuffle": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "stddev": 0.0
+            }
+          ],
+          "repeats": 10,
+          "rows_seen": 989271,
+          "seed": 42
+        },
+        "dataset": "msweb",
+        "focused": {
+          "baseline": {
+            "groups": 3398,
+            "kind": "ranking",
+            "mrr_at_10": 0.47938960359501814,
+            "ndcg_at_10": 0.5491354345540725,
+            "rows": 989271,
+            "skipped_zero_gain": 0
+          },
+          "groups": [
+            {
+              "features": [
+                "text",
+                "cosine"
+              ],
+              "loss_increase": 0.04810422328475721,
+              "per_shuffle": [
+                0.0446225556817359,
+                0.048429600629310454,
+                0.049066704699032404,
+                0.04733887028646555,
+                0.04863943854718766,
+                0.05046369419568997,
+                0.04723818800773538,
+                0.05001396130301761,
+                0.04967098900057937,
+                0.04555823049681784
+              ],
+              "stddev": 0.0018145942863274608
+            },
+            {
+              "features": [
+                "cosine"
+              ],
+              "loss_increase": 0.04583510848998407,
+              "per_shuffle": [
+                0.04145435363431904,
+                0.046808065818160105,
+                0.04768531429685452,
+                0.04368918545807843,
+                0.04585493981698363,
+                0.04837864715971152,
+                0.0451187116832138,
+                0.049064505385890245,
+                0.04638449606993267,
+                0.043912865576696714
+              ],
+              "stddev": 0.002226543548354224
+            },
+            {
+              "features": [
+                "text"
+              ],
+              "loss_increase": -0.000449817506125072,
+              "per_shuffle": [
+                -0.0010572423388570673,
+                -0.0004664733678595434,
+                -0.0011045323491420955,
+                -0.00010047999269668928,
+                -0.0004349490579563797,
+                -0.0005097343506167418,
+                -0.0003903067652634151,
+                0.00014273059314462433,
+                -0.00036974296051872635,
+                -0.0002074444714846857
+              ],
+              "stddev": 0.0003665450950579494
+            }
+          ],
+          "repeats": 10,
+          "rows_seen": 989271,
+          "seed": 42
+        },
+        "trials": [
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8765440,
+            "round": 1,
+            "wall_seconds": 2.665213208
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8863744,
+            "round": 1,
+            "wall_seconds": 0.951441167
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8962048,
+            "round": 2,
+            "wall_seconds": 0.824472583
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8896512,
+            "round": 2,
+            "wall_seconds": 0.633884583
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8863744,
+            "round": 3,
+            "wall_seconds": 0.8431735
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8994816,
+            "round": 3,
+            "wall_seconds": 0.774464417
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8847360,
+            "round": 4,
+            "wall_seconds": 0.770416792
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8732672,
+            "round": 4,
+            "wall_seconds": 0.650659792
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8765440,
+            "round": 5,
+            "wall_seconds": 0.654674416
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8945664,
+            "round": 5,
+            "wall_seconds": 0.81881625
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8929280,
+            "round": 6,
+            "wall_seconds": 0.97341025
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8830976,
+            "round": 6,
+            "wall_seconds": 0.753320667
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 9224192,
+            "round": 1,
+            "wall_seconds": 5.222275834
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 9289728,
+            "round": 1,
+            "wall_seconds": 5.216978875
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 9109504,
+            "round": 2,
+            "wall_seconds": 5.170598
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 9289728,
+            "round": 2,
+            "wall_seconds": 5.074723833
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 9355264,
+            "round": 3,
+            "wall_seconds": 6.660174458
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 9125888,
+            "round": 3,
+            "wall_seconds": 7.013338708
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 9142272,
+            "round": 4,
+            "wall_seconds": 8.052035666
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 9322496,
+            "round": 4,
+            "wall_seconds": 6.755366083
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 9224192,
+            "round": 5,
+            "wall_seconds": 4.9272490829999995
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 9207808,
+            "round": 5,
+            "wall_seconds": 6.421135375
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 9289728,
+            "round": 6,
+            "wall_seconds": 5.7965254999999996
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 9224192,
+            "round": 6,
+            "wall_seconds": 10.2401875
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 9224192,
+            "round": 1,
+            "wall_seconds": 10.939163584
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 9207808,
+            "round": 1,
+            "wall_seconds": 11.094416542
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 9125888,
+            "round": 2,
+            "wall_seconds": 13.269914625
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 9338880,
+            "round": 2,
+            "wall_seconds": 12.440105041
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 9322496,
+            "round": 3,
+            "wall_seconds": 13.412445625
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 9273344,
+            "round": 3,
+            "wall_seconds": 14.999138875
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 9125888,
+            "round": 4,
+            "wall_seconds": 12.038152792
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 9191424,
+            "round": 4,
+            "wall_seconds": 12.039113916
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 9256960,
+            "round": 5,
+            "wall_seconds": 12.379257041
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 9273344,
+            "round": 5,
+            "wall_seconds": 11.929339208
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 9093120,
+            "round": 6,
+            "wall_seconds": 10.993577416
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 9289728,
+            "round": 6,
+            "wall_seconds": 15.329872792
+          }
+        ],
+        "validation_sha256": "b183bcc004e0920c5d101291d86492eb3d71cb5b6496041043a4e28c6fda2f22"
+      }
+    ],
+    "previous_sha256": "aed79d36b12cafdf6d120320bec0d4495b5e8f56d1b560c1022911a247eeea33",
+    "threads": 4,
+    "worker_sha256": "c2d081de7010b666a81cb473710c150bad19aa689d09e5db2a0e0210db0fdb0e"
+  },
+  {
+    "cases": [
+      {
+        "all": {
+          "baseline": {
+            "groups": 3398,
+            "kind": "ranking",
+            "mrr_at_10": 0.47938960359501814,
+            "ndcg_at_10": 0.5491354345540725,
+            "rows": 989271,
+            "skipped_zero_gain": 0
+          },
+          "features": [
+            {
+              "feature": "mean_confidence",
+              "loss_increase": 0.07997785241182019,
+              "stddev": 0.0018144412096484386
+            },
+            {
+              "feature": "cosine",
+              "loss_increase": 0.04583510848998407,
+              "stddev": 0.002226543548354224
+            },
+            {
+              "feature": "log_lift",
+              "loss_increase": 0.021611455609313223,
+              "stddev": 0.0022250302878597927
+            },
+            {
+              "feature": "max_confidence",
+              "loss_increase": 0.012111272047181787,
+              "stddev": 0.000482427487380904
+            },
+            {
+              "feature": "log_visitors",
+              "loss_increase": 0.007836899432826994,
+              "stddev": 0.001550111326887249
+            },
+            {
+              "feature": "log_shared",
+              "loss_increase": 0.0021647172313719485,
+              "stddev": 0.0013892293865828337
+            },
+            {
+              "feature": "seen_count",
+              "loss_increase": 0.0,
+              "stddev": 0.0
+            },
+            {
+              "feature": "text",
+              "loss_increase": -0.000449817506125072,
+              "stddev": 0.0003665450950579494
+            }
+          ],
+          "repeats": 10,
+          "rows_seen": 989271,
+          "seed": 42
+        },
+        "content_sha256": "ce5b613d0da3838e590b867778cc81aed7db946c8bb78d9e3636dbe89143dcc3",
+        "context": {
+          "baseline": {
+            "groups": 3398,
+            "kind": "ranking",
+            "mrr_at_10": 0.47938960359501814,
+            "ndcg_at_10": 0.5491354345540725,
+            "rows": 989271,
+            "skipped_zero_gain": 0
+          },
+          "groups": [
+            {
+              "features": [
+                "seen_count"
+              ],
+              "loss_increase": 0.0,
+              "per_shuffle": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "stddev": 0.0
+            }
+          ],
+          "repeats": 10,
+          "rows_seen": 989271,
+          "seed": 42
+        },
+        "dataset": "msweb",
+        "focused": {
+          "baseline": {
+            "groups": 3398,
+            "kind": "ranking",
+            "mrr_at_10": 0.47938960359501814,
+            "ndcg_at_10": 0.5491354345540725,
+            "rows": 989271,
+            "skipped_zero_gain": 0
+          },
+          "groups": [
+            {
+              "features": [
+                "text",
+                "cosine"
+              ],
+              "loss_increase": 0.04810422328475721,
+              "per_shuffle": [
+                0.0446225556817359,
+                0.048429600629310454,
+                0.049066704699032404,
+                0.04733887028646555,
+                0.04863943854718766,
+                0.05046369419568997,
+                0.04723818800773538,
+                0.05001396130301761,
+                0.04967098900057937,
+                0.04555823049681784
+              ],
+              "stddev": 0.0018145942863274608
+            },
+            {
+              "features": [
+                "cosine"
+              ],
+              "loss_increase": 0.04583510848998407,
+              "per_shuffle": [
+                0.04145435363431904,
+                0.046808065818160105,
+                0.04768531429685452,
+                0.04368918545807843,
+                0.04585493981698363,
+                0.04837864715971152,
+                0.0451187116832138,
+                0.049064505385890245,
+                0.04638449606993267,
+                0.043912865576696714
+              ],
+              "stddev": 0.002226543548354224
+            },
+            {
+              "features": [
+                "text"
+              ],
+              "loss_increase": -0.000449817506125072,
+              "per_shuffle": [
+                -0.0010572423388570673,
+                -0.0004664733678595434,
+                -0.0011045323491420955,
+                -0.00010047999269668928,
+                -0.0004349490579563797,
+                -0.0005097343506167418,
+                -0.0003903067652634151,
+                0.00014273059314462433,
+                -0.00036974296051872635,
+                -0.0002074444714846857
+              ],
+              "stddev": 0.0003665450950579494
+            }
+          ],
+          "repeats": 10,
+          "rows_seen": 989271,
+          "seed": 42
+        },
+        "trials": [
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8355840,
+            "round": 1,
+            "wall_seconds": 0.371787708
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8536064,
+            "round": 1,
+            "wall_seconds": 0.413348208
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8552448,
+            "round": 2,
+            "wall_seconds": 0.405181083
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8454144,
+            "round": 2,
+            "wall_seconds": 0.363012791
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8388608,
+            "round": 3,
+            "wall_seconds": 0.361968375
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8470528,
+            "round": 3,
+            "wall_seconds": 0.416581875
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8454144,
+            "round": 4,
+            "wall_seconds": 0.423236625
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8437760,
+            "round": 4,
+            "wall_seconds": 0.383076417
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8404992,
+            "round": 5,
+            "wall_seconds": 0.382032458
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8503296,
+            "round": 5,
+            "wall_seconds": 0.426650625
+          },
+          {
+            "mode": "previous_context",
+            "peak_at_exit_bytes": 8552448,
+            "round": 6,
+            "wall_seconds": 0.438405916
+          },
+          {
+            "mode": "context",
+            "peak_at_exit_bytes": 8372224,
+            "round": 6,
+            "wall_seconds": 0.373742666
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 8781824,
+            "round": 1,
+            "wall_seconds": 2.9705567090000002
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 8699904,
+            "round": 1,
+            "wall_seconds": 2.903931666
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 8650752,
+            "round": 2,
+            "wall_seconds": 2.843416209
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 8699904,
+            "round": 2,
+            "wall_seconds": 2.848364333
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 8634368,
+            "round": 3,
+            "wall_seconds": 2.866890708
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 8683520,
+            "round": 3,
+            "wall_seconds": 2.91259675
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 8650752,
+            "round": 4,
+            "wall_seconds": 2.842552583
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 8732672,
+            "round": 4,
+            "wall_seconds": 2.855715709
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 8732672,
+            "round": 5,
+            "wall_seconds": 3.018300291
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 8699904,
+            "round": 5,
+            "wall_seconds": 3.0879655
+          },
+          {
+            "mode": "previous_focused",
+            "peak_at_exit_bytes": 8667136,
+            "round": 6,
+            "wall_seconds": 3.265821209
+          },
+          {
+            "mode": "focused",
+            "peak_at_exit_bytes": 8880128,
+            "round": 6,
+            "wall_seconds": 4.47453325
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 8683520,
+            "round": 1,
+            "wall_seconds": 10.872725916
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 8732672,
+            "round": 1,
+            "wall_seconds": 7.496235875
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 8617984,
+            "round": 2,
+            "wall_seconds": 7.373040833
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 8765440,
+            "round": 2,
+            "wall_seconds": 7.267898125
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 8699904,
+            "round": 3,
+            "wall_seconds": 7.191355708
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 8716288,
+            "round": 3,
+            "wall_seconds": 7.317275625
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 8650752,
+            "round": 4,
+            "wall_seconds": 7.327321333
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 8699904,
+            "round": 4,
+            "wall_seconds": 7.176719458
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 8814592,
+            "round": 5,
+            "wall_seconds": 7.195425667
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 8634368,
+            "round": 5,
+            "wall_seconds": 7.855929084
+          },
+          {
+            "mode": "previous_all",
+            "peak_at_exit_bytes": 8634368,
+            "round": 6,
+            "wall_seconds": 7.477684333
+          },
+          {
+            "mode": "all",
+            "peak_at_exit_bytes": 8814592,
+            "round": 6,
+            "wall_seconds": 7.379719708
+          }
+        ],
+        "validation_sha256": "b183bcc004e0920c5d101291d86492eb3d71cb5b6496041043a4e28c6fda2f22"
+      }
+    ],
+    "previous_sha256": "aed79d36b12cafdf6d120320bec0d4495b5e8f56d1b560c1022911a247eeea33",
+    "threads": 1,
+    "worker_sha256": "c2d081de7010b666a81cb473710c150bad19aa689d09e5db2a0e0210db0fdb0e"
+  }
+]
