@@ -252,13 +252,14 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 30 benchmark SVGs from the
+`cargo xtask charts --write` renders the 38 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
 [shortlist reports](results/native-retail-shortlists.json),
 [candidate trials](results/native-candidates.json),
 [co-purchase graphs](results/native-related.json), [history windows](results/native-window.json),
+[hybrid retrieval](results/native-hybrid.json),
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
@@ -436,6 +437,75 @@ output digests. `--with-pairs` builds the table just after the split,
 inside the timer. That flag measures the extra work on the current build;
 the archive used separate binaries.
 
+### Hybrid retrieval
+
+```sh
+cargo xtask hybrid
+cargo xtask retail --all-items
+cargo xtask hybrid data/shopping/retail-full
+```
+
+The [archive](results/native-hybrid.json) contains 54 fresh release
+processes at `a3f7e7e`, Rust 1.100.1, macOS 26.4.1, Apple M5 Pro, one
+CPU thread, without default features. Use the [same two catalogs](#candidate-retrieval).
+For each catalog, build histories before days 121, 182 and 243. Count
+distinct purchases over the following 61 days. April–May and June–July
+are training windows for the neural model; August–September is validation.
+The study does not score October–November.
+
+1. **Text** combines product descriptions weighted by purchase days,
+   normalizes profiles and retrieves by cosine. **Buyers** builds ten
+   outgoing links per product with `presence_neighbors(10, 1, ...)`,
+   then weights the links by purchase days. Both keep up to 50 positive
+   scores per shopper. **Hybrid** runs both, sums votes `1 / (60 + rank)`
+   with one-based ranks, then keeps up to 50. Smaller IDs break ties.
+2. Run three rounds of **text → buyers → hybrid** per window, rotating
+   the first method. Check the shopper/history/label digest across
+   methods and the full outcome within method. Each input digest in
+   `hybrid.inputs` must equal the standalone candidate digest, including
+   every float32 score. Report medians independently, keeping all runs.
+3. In another process per window, truncate the hybrid to each shopper’s
+   text length, then separately to their buyer-graph length. Keep the
+   same labels and check the untrimmed hybrid against the timed runs.
+   The two controls match the number of candidates a ranker would see.
+   They do not equalize retrieval time.
+
+<p align="center">
+  <img width="48%" src="../docs/assets/benchmark-hybrid-matched.svg" alt="Validation recall for text, hybrid trimmed to text lengths, untrimmed hybrid: 128 items 74.13%, 75.79%, 76.77%; 2,877 items 31.58%, 35.96%, 35.96%. Higher is better.">
+  <img width="48%" src="../docs/assets/benchmark-hybrid-rank.svg" alt="128 products, before and after RankNet: text 0.4560 to 0.5119, buyers 0.2979 to 0.4568, hybrid 0.3851 to 0.5127. Higher is better.">
+</p>
+
+| August validation | Recall@50 ↑ | Coverage@10 | Retrieval ↓ | Wall ↓ | Peak RAM ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · text | 74.13% | 100.00% | 11.25 ms | 49.21 ms | 7.97 MiB |
+| 128 · buyers | 63.81% | 99.22% | 8.27 ms | 49.03 ms | 7.20 MiB |
+| 128 · hybrid | 76.77% | 100.00% | 28.25 ms | 73.61 ms | 10.44 MiB |
+| 2,877 · text | 31.58% | 77.79% | 111.84 ms | 225.80 ms | 21.27 MiB |
+| 2,877 · buyers | 33.16% | 64.72% | 157.50 ms | 291.81 ms | 19.67 MiB |
+| 2,877 · hybrid | 35.96% | 73.86% | 320.81 ms | 463.34 ms | 24.22 MiB |
+
+- **Recall** averages over buyers with a positive label. **Coverage** is
+  the share of products present in any top ten, including lists for
+  nonbuyers. Higher means wider exposure. [Compare hits and coverage](../docs/hybrid.md#what-counts-as-a-win).
+- **Retrieval** starts after CSV input, catalog TF-IDF and history setup.
+  Unlike the earlier layout study it includes profile construction and
+  index transposition for text. It includes graph construction for buyers.
+  Hybrid includes both and fusion. Compare within a study. The three
+  expanded hybrid runs took 527.52, 320.81 and 201.97 ms.
+- **Wall** includes process startup, setup, retrieval, checksumming,
+  evaluation, JSON output and exit. **Peak RAM** is process peak RSS at
+  exit. Timings and RAM exclude length controls and neural reranking.
+
+An independent Rust calculation used buyer bitsets, direct description
+dot products and full sorts. All **2,066,444** retrieved IDs and scores
+matched. It also reproduced the two matched-length comparisons per window,
+relevance metrics and distinct-product counts. For `compact_rerank`, use
+the [hybrid worker](../examples/README.md#combine-text-and-purchase-history)
+with `--model` for each method. The same seed-42 checkpoint as the
+[retail study](results/native-retail-604eb12.json) reranked each pool.
+Sorting the full-catalog predictions within each pool reproduced the
+metrics for 86,875 displayed slots across the three methods.
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and
@@ -610,10 +680,14 @@ code also reproduced both Abalone calibration files byte for byte.
 
 ## Notebook runtimes
 
-For [lesson runtimes](results/notebooks-direct.csv), `cargo notebooks --check`
+For [lesson runtimes](results/notebooks-hybrid.csv), `cargo notebooks --check`
 ran each lesson in a fresh process, using the recipe’s thread count. We
 recorded one `lesson.json` per lesson on the same Mac. These timings
-include writing output files and exclude compilation. The [earlier eleven-lesson run](results/notebooks-candidates.csv)
+include writing output files and exclude compilation. The twelve lessons
+saved 23 SVGs. The hybrid lesson’s 23 CSV rows matched the archive on
+all ten measured fields, as did its model content digest. The
+[previous run](results/notebooks-direct.csv) predates the hybrid lesson.
+The [first eleven-lesson run](results/notebooks-candidates.csv)
 used a CSV handoff for both shorter pools. The current candidate notebook
 scores three pools in memory and saves an extra timing plot. Compare paths
 using the matched trials above. The [ten-lesson run](results/notebooks-clicks.csv)

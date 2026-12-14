@@ -83,8 +83,9 @@ Use `--compare incoming.csv` to check a batch without labels.
 | [09 · Online Retail](notebooks/retail.ipynb) | Turn sparse purchase histories and product descriptions into a ranked list | `cargo notebooks retail` |
 | [10 · Clicks](notebooks/clicks.ipynb) | Predict the next news section from five requests and compare a transition matrix | `cargo notebooks clicks` |
 | [11 · Candidates](notebooks/candidates.ipynb) | Search by text, rerank with RankNet and count the purchases that search missed | `cargo notebooks candidates` |
+| [12 · Hybrid](notebooks/hybrid.ipynb) | Combine text and shared buyers, match list lengths and check recall over time | `cargo notebooks hybrid` |
 
-Run all eleven with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all twelve with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 
@@ -170,6 +171,22 @@ On 2,877 products, a ten-link graph raised validation recall@50 from
 **31.58% for text to 33.16%**, but reached 11 fewer buyers. Sparse and
 dense graphs returned identical candidates at **18.19 vs 49.77 MiB**
 peak RAM. On the bundled 128 products, dense built the graph faster.
+
+### Does combining the searches help?
+
+```sh
+cargo notebooks hybrid
+```
+
+On the bundled products, the hybrid found **75.79% vs 74.13%** of each
+validation buyer’s purchases on average, giving each shopper exactly as
+many slots as text search. With up to 50 slots, it found **76.77%**.
+After RankNet picked ten, **1,033 vs 1,027** buyers got a match.
+
+That cost two searches and 9,686 extra rows to score. Median retrieval
+time rose from **11.25 to 28.25 ms**, peak RAM from **7.97 to 10.44 MiB**.
+[Try the vote weights](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hybrid.html)
+or [inspect all 54 trials](benchmarks/README.md#hybrid-retrieval).
 
 ## Which news section comes next?
 

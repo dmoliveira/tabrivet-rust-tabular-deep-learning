@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all eleven. Each prints settings, timings and
+Run `cargo notebooks` for all twelve. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -109,6 +109,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks candidates</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/candidates.ipynb">Open candidates ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/hybrid.webp" width="1200" height="400" loading="lazy" alt="Two rankings agree on a green teapot.">
+<div class="tr-eyebrow">12 / Online Retail · Validation</div>
+<h3>Can two searches beat one?</h3>
+<p>Combine text and shared buyers. Compare recall@50 ↑ with each shopper’s list length fixed. Then train a network to pick ten.</p>
+<div class="tr-reading"><span>Text <b>74.13%</b></span><span>Hybrid · matched <b>75.79%</b></span></div>
+<code>cargo notebooks hybrid</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/hybrid.ipynb">Open hybrid ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -126,24 +135,27 @@ session; different lessons do different work.
 
 | Lesson | Fits | Seconds ↓ | Peak RAM ↓ |
 | --- | ---: | ---: | ---: |
-| 🌸 Classification | 2 | 1.10 | 5.34 MiB |
-| 🚗 Regression | 1 | 0.73 | 5.77 MiB |
-| 🚲 Counts | 1 | 0.23 | 6.08 MiB |
-| 🐚 Intervals | 3 | 1.76 | 6.12 MiB |
-| 🍽️ Ranking | 1 | 0.12 | 5.50 MiB |
-| 📚 Retrieval | 1 | 0.28 | 5.50 MiB |
-| 🎛️ Tuning | 12 | 11.17 | 7.30 MiB |
-| 🔔 Decisions | 6 | 5.47 | 6.77 MiB |
-| 🛒 Retail | 1 | 2.87 | 9.52 MiB |
-| 🖱️ Clicks | 1 | 2.54 | 11.41 MiB |
-| 🕰️ Candidates | 1 | 2.33 | 11.86 MiB |
+| 🌸 Classification | 2 | 1.20 | 5.28 MiB |
+| 🚗 Regression | 1 | 0.86 | 5.78 MiB |
+| 🚲 Counts | 1 | 0.28 | 5.56 MiB |
+| 🐚 Intervals | 3 | 1.87 | 5.88 MiB |
+| 🍽️ Ranking | 1 | 0.13 | 5.58 MiB |
+| 📚 Retrieval | 1 | 0.28 | 5.22 MiB |
+| 🎛️ Tuning | 12 | 12.51 | 7.05 MiB |
+| 🔔 Decisions | 6 | 7.89 | 7.00 MiB |
+| 🛒 Retail | 1 | 4.75 | 10.62 MiB |
+| 🖱️ Clicks | 1 | 3.50 | 11.61 MiB |
+| 🕰️ Candidates | 1 | 3.21 | 12.02 MiB |
+| 🫖 Hybrid | 1 | 2.79 | 15.77 MiB |
 
 Open `lesson.json` for the local time and peak in bytes and MiB.
-[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-direct.csv)
-cover 19 SVGs across eleven lessons. The retail
+[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-hybrid.csv)
+cover 23 SVGs across twelve lessons. The retail
 lesson expands the compact events into CSVs on disk, about 98 MiB of output.
 The candidates lesson prints a command to [benchmark in-memory scoring
 against CSV](candidates.md#time-the-ranking-step) with the model you fitted.
+For hybrid, [time both searches](hybrid.md#time-and-peak-ram) separately
+from training.
 
 ## Run cell by cell
 

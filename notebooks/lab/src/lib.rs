@@ -91,6 +91,83 @@ pub fn bars(
     save_svg(path, &svg, &plain)
 }
 
+/// Compare fractions across three periods. Each cell prints the percentage
+/// above a bar on the same 0–100% scale, so readers can compare across rows.
+pub fn windows(
+    path: &Path,
+    title: &str,
+    periods: [&str; 3],
+    rows: &[(&str, [f64; 3])],
+) -> io::Result<()> {
+    if rows.is_empty()
+        || rows
+            .iter()
+            .any(|(_, v)| v.iter().any(|x| !(0.0..=1.).contains(x)))
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "expected fractions in [0, 1]",
+        ));
+    }
+    let height = 96 + 56 * rows.len();
+    let mut plain = format!("{title}\n{:16}", "");
+    let mut grid = String::new();
+    let x = |j: usize| 185 + 138 * j;
+    for (j, period) in periods.iter().enumerate() {
+        write!(plain, "{period:>12}").unwrap();
+        writeln!(
+            grid,
+            r#"<text x="{}" y="68" text-anchor="middle">{}</text>"#,
+            x(j),
+            escape(period)
+        )
+        .unwrap();
+    }
+    plain.push('\n');
+    for (i, (name, values)) in rows.iter().enumerate() {
+        let y = 104 + 56 * i;
+        write!(plain, "{name:16}").unwrap();
+        writeln!(
+            grid,
+            r#"<text x="18" y="{}">{}</text>"#,
+            y + 6,
+            escape(name)
+        )
+        .unwrap();
+        for (j, value) in values.iter().enumerate() {
+            let percent = format!("{:.2}%", 100. * value);
+            write!(plain, "{percent:>12}").unwrap();
+            writeln!(
+                grid,
+                r##"<g transform="translate({} {y})">
+<text text-anchor="middle" font-weight="700" fill="#ffc493">{percent}</text>
+<rect x="-54" y="9" width="108" height="8" rx="3" fill="#244d4e"/>
+<rect x="-54" y="9" width="{:.2}" height="8" rx="3" fill="#94e2c3"/>
+</g>"##,
+                x(j),
+                108. * value
+            )
+            .unwrap();
+        }
+        plain.push('\n');
+    }
+    let title = escape(title);
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="560" height="{height}" viewBox="0 0 560 {height}" role="img">
+<title>{title}</title>
+<desc>{}</desc>
+<rect width="560" height="{height}" rx="16" fill="#092f32"/>
+<g font-family="system-ui,sans-serif" fill="#f9f5e8" font-size="16" style="font-variant-numeric:tabular-nums">
+<text x="18" y="32" font-size="18" font-weight="700">{title}</text>
+<path d="M18 46H542" stroke="#365c5b"/>
+{grid}</g>
+</svg>
+"##,
+        escape(&plain)
+    );
+    save_svg(path, &svg, &plain)
+}
+
 /// Save a generated figure and show the same result in Cargo and Evcxr.
 pub fn save_svg(path: &Path, svg: &str, plain: &str) -> io::Result<()> {
     fs::write(path, svg)?;

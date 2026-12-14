@@ -8,6 +8,7 @@ use std::{fmt::Write, fs, path::Path};
 
 mod candidates;
 mod clicks;
+mod hybrid;
 mod related;
 mod rerank;
 mod retail;
@@ -41,13 +42,24 @@ fn scaled_panel(
     higher: bool,
     digits: usize,
     groups: &[Group],
-    mut max: f64,
+    max: f64,
 ) -> Result<String> {
     let direction = if higher {
         "↑ Higher is better"
     } else {
         "↓ Lower is better"
     };
+    labeled_panel(title, subtitle, direction, digits, groups, max)
+}
+
+fn labeled_panel(
+    title: &str,
+    subtitle: &str,
+    direction: &str,
+    digits: usize,
+    groups: &[Group],
+    mut max: f64,
+) -> Result<String> {
     let mut height = 87;
     let mut description = format!("{subtitle}. {direction}.");
     for group in groups {
@@ -93,7 +105,7 @@ fn scaled_panel(
             let paint = match label {
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" => "trees",
-                "Stream" | "All 128" | "Direct" | "50 links" => "dim",
+                "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched" => "dim",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };

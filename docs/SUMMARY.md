@@ -25,6 +25,7 @@
 - [Online Retail study](retail.md)
 - [Retrieve, then rerank](candidates.md)
 - [Find products with shared buyers](related.md)
+- [Combine text and shared buyers](hybrid.md)
 - [Predict the next section](clicks.md)
 - [Embeddings and importance](embeddings.md)
 

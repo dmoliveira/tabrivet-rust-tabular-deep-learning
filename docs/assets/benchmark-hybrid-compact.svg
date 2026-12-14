@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="438" viewBox="0 0 420 438" role="img">
+<title>Recall@50</title>
+<desc>128 products · mean share found (%). ↑ Higher is better. April–May: Text 68.23. Buyers 60.82. Hybrid 71.58. June–July: Text 75.62. Buyers 67.50. Hybrid 78.83. August–September: Text 74.13. Buyers 63.81. Hybrid 76.77.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="438" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Recall@50</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">128 products · mean share found (%)</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">April–May</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="143.28" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">68.23</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Buyers</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="127.73" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">60.82</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Hybrid</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="150.32" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">71.58</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">June–July</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="158.80" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">75.62</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Buyers</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="141.75" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">67.50</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Hybrid</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="165.53" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">78.83</text>
+</g>
+<path d="M20 307H400" stroke="var(--rail)"/>
+<text x="20" y="331" font-weight="650">August–September</text>
+<g transform="translate(20 357)">
+<text fill="var(--dim)">Text</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="155.67" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">74.13</text>
+</g>
+<g transform="translate(20 383)">
+<text fill="var(--dim)">Buyers</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="134.01" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">63.81</text>
+</g>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">Hybrid</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="161.23" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">76.77</text>
+</g>
+</g>
+</svg>

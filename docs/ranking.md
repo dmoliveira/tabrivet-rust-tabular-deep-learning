@@ -219,7 +219,8 @@ The report tracks the best position of each distinct ID up to your
 largest cutoff. Use `exposure` on the **final lists** to measure what
 people could see. On a [combined pool](features.md#6-combine-two-rankings)
 it measures only what could reach the ranker. Wider coverage alone
-doesn’t tell you whether the suggestions were relevant.
+doesn’t tell you whether the suggestions were relevant. [Compare products
+shown with buyers reached](hybrid.md#ten-slots-products-or-people).
 
 ## Recommend books
 

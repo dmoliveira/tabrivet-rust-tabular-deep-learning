@@ -168,5 +168,6 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     ];
     figures.extend(super::rerank::figures(data, &small)?);
     figures.extend(super::related::figures(data, [&small, &large], write)?);
+    figures.extend(super::hybrid::figures(data, [&small, &large])?);
     Ok(figures)
 }

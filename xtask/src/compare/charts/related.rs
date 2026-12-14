@@ -109,6 +109,20 @@ fn validate(v: &Value, text: &Value, cutoffs: &[u64]) -> Result<()> {
     let buyers = count(&text["validation"]["eligible_shoppers"])?;
     let customers = count(&text["history"]["rows"])?;
     let purchases = count(&text["validation"]["unique_purchases"])?;
+    ranking(v, customers, buyers, purchases, cutoffs)
+}
+
+pub(super) fn ranking(
+    v: &Value,
+    customers: u64,
+    buyers: u64,
+    purchases: u64,
+    cutoffs: &[u64],
+) -> Result<()> {
+    ensure!(
+        (1..=customers).contains(&buyers) && buyers <= purchases,
+        "invalid buyer count"
+    );
     let scores = v["at_k"].as_array().context("missing graph cutoffs")?;
     ensure!(
         v["groups"] == customers

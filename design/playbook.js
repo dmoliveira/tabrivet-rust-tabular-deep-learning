@@ -131,6 +131,7 @@
     candidates: "Scoring up to 50 products cut network rows by 68%. Validation NDCG@10 fell from 0.5131 to 0.5119. Higher is better.",
     layouts: "The three methods should match on every ID and score. Compare search time, wall time and peak RAM. Lower is better for each.",
     related: "With ten links per product, the two graphs returned the same 103,015 candidates. The 50-slot lists found 63.81% of each buyer’s purchases on average.",
+    hybrid: "At the same list length for each shopper, validation recall rose from 74.13% for text to 75.79% for the hybrid. With up to 50 slots, the hybrid reached 76.77%.",
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     features: "128 products × 233 terms. Shopper 0’s strongest terms are alarm, bakelike and clock.",
     wine: "35 rows of 16 numbers, in the original CSV order.",
@@ -141,18 +142,49 @@
     alerts: "On the decision split, the selected rule missed 10 failures and raised 10 false alarms. Check the test split in the walkthrough.",
     paused: "Seven updates put the cursor 16 rows into the second epoch.",
   };
-  const recipes = [
+  // Mirror each desktop row in the native picker for narrow screens.
+  const picker = document.createElement("select");
+  picker.className = "tr-picker";
+  picker.setAttribute("aria-label", "Choose an experiment");
+  const buttons = [];
+  picker.addEventListener("change", () => buttons[picker.selectedIndex].click());
+  choices.after(picker);
+  addGroup("Models", [
     ["Classify", title.textContent, intent.textContent, "quickstart.html", "iris/multiclass.toml", "iris"],
-    ["Analyze", "Auto MPG · Draw a heatmap",
-      "Compare the training and validation inputs. Plot relationships between measurements and fuel economy using only the training cars.",
-      "analysis.html", "mpg/regression.yaml", "heatmap", "describe",
-      "--correlate horsepower,weight,year,mpg --heatmap cars.svg"],
     ["Predict", "Auto MPG · Estimate fuel economy",
       "Predict miles per gallon from measurements and origin. RMSE gives larger mistakes more weight.",
       "recipes.html#predict-a-number", "mpg/regression.yaml", "economy"],
     ["Counts", "Bike Sharing · Estimate daily rentals",
       "Fit a Poisson model using the calendar and weather. Check mean deviance on 92 validation days.",
       "recipes.html#predict-a-count", "bikes/poisson.yaml", "days"],
+    ["Tune", "Car Evaluation · Does dropout help?",
+      "Compare validation log loss for two widths and two dropout rates using the same three seeds.",
+      "tuning.html", "cars/classifier.yaml", "grid", "tune"],
+    ["Resume", "Iris · Recover a paused fit",
+      "Pause in the middle of an epoch. Restore the optimizer, weights and next input position.",
+      "training.html#pausing-work", "iris/multiclass.toml", "paused", "resume"],
+  ]);
+  addGroup("Features", [
+    ["Analyze", "Auto MPG · Draw a heatmap",
+      "Compare the training and validation inputs. Plot relationships between measurements and fuel economy using only the training cars.",
+      "analysis.html", "mpg/regression.yaml", "heatmap", "describe",
+      "--correlate horsepower,weight,year,mpg --heatmap cars.svg"],
+    ["Compare", "Bookshelf · Check a new batch",
+      "Look for missing, rare and unseen categories in nine new candidates. The incoming file needs only the input columns.",
+      "analysis.html#check-classes-and-categories", "shelf/recommend.yaml", "incoming", "describe",
+      "--compare examples/shelf/candidates.csv"],
+    ["Matrices", "Online Retail · Build a shopper profile",
+      "Multiply one sparse purchase history by dense TF-IDF product vectors. Find similar products without training a model.",
+      "features.html", "features", "features", "example"],
+    ["Embed", "Wine · Turn rows into vectors",
+      "Train on 13 chemical measurements. Export a 16-dimensional embedding per validation row.",
+      "embeddings.html", "wine/classifier.yaml", "wine", "embed", "-o runs/wine/vectors.csv"],
+    ["Explain", "Auto MPG · Shuffle one feature",
+      "Shuffle each measurement ten times. See how much the validation error rises and how much it varies.",
+      "embeddings.html#shuffle-one-feature-at-a-time", "mpg/regression.yaml", "fuel", "importance",
+      "--permutations 10 --seed 42"],
+  ]);
+  addGroup("Uncertainty", [
     ["Quantiles", "Auto MPG · Estimate a percentile",
       "Fit the 90th percentile. Check how many validation cars fall at or below the estimate.",
       "recipes.html#estimate-a-percentile", "mpg/quantile.yaml", "upper"],
@@ -162,6 +194,16 @@
     ["Class sets", "Banknote · Allow more than one answer",
       "Use a separate split to set the class cutoff. The walkthrough shows how to handle an empty set.",
       "calibration.html#predict-a-set-of-classes", "banknote/classifier.yaml", "notes", "calibrate", "--coverage 90 -o runs/notes/set.json"],
+    ["Shortlist", "Letters · Suggest three labels",
+      "Choose from 26 printed letters. Write the three most likely class IDs and their original probabilities.",
+      "classification.html#shortlist-three-letters", "letters/classifier.yaml", "letters", "predict",
+      "--top-k 3 -o runs/letters/shortlist.csv"],
+    ["Alerts", "AI4I · Detect rare failures",
+      "Choose an alert threshold on 1,250 separate synthetic observations. Count one miss as ten false alarms.",
+      "decisions.html", "maintenance/classifier.yaml", "alerts", "threshold",
+      "--false-negative-cost 10 -o runs/alerts/threshold.json"],
+  ]);
+  addGroup("Ranking", [
     ["Rank", "Restaurants · Rank rated venues",
       "Evaluate preferences for new diners, keeping each person’s ratings in a single split.",
       "ranking.html#rank-restaurants-for-new-diners", "restaurants/ranking.yaml", "dining"],
@@ -172,73 +214,59 @@
       "Learn preferences from past visits. Score nine new candidates and write six recommendations.",
       "ranking.html#recommend-books", "shelf/recommend.yaml", "books", "recommend",
       "--group reader --item title --top-k 2 -o runs/books/books.csv"],
-    ["Compare", "Bookshelf · Check a new batch",
-      "Look for missing, rare and unseen categories in nine new candidates. The incoming file needs only the input columns.",
-      "analysis.html#check-classes-and-categories", "shelf/recommend.yaml", "incoming", "describe",
-      "--compare examples/shelf/candidates.csv"],
+    ["Neighbors", "Bookshelf · Find similar items",
+      "Compare one query with a catalog by embedding cosine similarity. Check the two closest titles.",
+      "embeddings.html#find-similar-rows", "shelf/recommend.yaml", "similar", "neighbors",
+      "--query examples/shelf/query.csv --item title --top-k 2"],
+    ["Clicks", "MSNBC · Predict the sixth section",
+      "Suggest three sections from five page requests. Check the results for readers who switched sections and those who stayed.",
+      "clicks.html", "msnbc", "msnbc", "playbook"],
+  ]);
+  addGroup("Online Retail", [
     ["Retail", "Online Retail · Rank the next basket",
       "Combine earlier purchases and product descriptions. Compare RankNet with three rules on the same 128 products.",
       "retail.html", "retail", "retail", "playbook"],
     ["Retrieve", "Online Retail · Find similar products",
       "Search 128 products with sparse matrices. Keep the ten closest positive text matches per shopper.",
       "candidates.html#compare-speed-and-ram", "candidates", "retrieve", "example"],
+    ["Shared buyers", "Online Retail · Connect products by their buyers",
+      "Find products that appeal to the same shoppers. Compare dense and sparse graphs at two limits on links per product.",
+      "related.html", "related", "related", "xtask"],
+    ["Hybrid", "Online Retail · Combine two searches",
+      "Give products a vote for their rank in each list. Compare three time windows, then train one network to choose the first ten.",
+      "hybrid.html", "hybrid", "hybrid", "notebooks"],
     ["Rerank", "Online Retail · Choose a pool size",
       "Train a single neural ranker. Send it 10, 50 or all 128 products and check how many buyers get a match in ten slots.",
       "candidates.html", "candidates", "candidates", "notebooks"],
     ["Benchmark", "Online Retail · Time the same search three ways",
       "Run dense, streamed and sparse retrieval in fresh processes on the bundled catalog. Compare the medians at two list sizes.",
       "candidates.html#compare-speed-and-ram", "candidates", "layouts", "xtask"],
-    ["Shared buyers", "Online Retail · Connect products by their buyers",
-      "Find products that appeal to the same shoppers. Compare dense and sparse graphs at two limits on links per product.",
-      "related.html", "related", "related", "xtask"],
-    ["Clicks", "MSNBC · Predict the sixth section",
-      "Suggest three sections from five page requests. Check the results for readers who switched sections and those who stayed.",
-      "clicks.html", "msnbc", "msnbc", "playbook"],
-    ["Matrices", "Online Retail · Build a shopper profile",
-      "Multiply one sparse purchase history by dense TF-IDF product vectors. Find similar products without training a model.",
-      "features.html", "features", "features", "example"],
-    ["Embed", "Wine · Turn rows into vectors",
-      "Train on 13 chemical measurements. Export a 16-dimensional embedding per validation row.",
-      "embeddings.html", "wine/classifier.yaml", "wine", "embed", "-o runs/wine/vectors.csv"],
-    ["Shortlist", "Letters · Suggest three labels",
-      "Choose from 26 printed letters. Write the three most likely class IDs and their original probabilities.",
-      "classification.html#shortlist-three-letters", "letters/classifier.yaml", "letters", "predict",
-      "--top-k 3 -o runs/letters/shortlist.csv"],
-    ["Explain", "Auto MPG · Shuffle one feature",
-      "Shuffle each measurement ten times. See how much the validation error rises and how much it varies.",
-      "embeddings.html#shuffle-one-feature-at-a-time", "mpg/regression.yaml", "fuel", "importance",
-      "--permutations 10 --seed 42"],
-    ["Neighbors", "Bookshelf · Find similar items",
-      "Compare one query with a catalog by embedding cosine similarity. Check the two closest titles.",
-      "embeddings.html#find-similar-rows", "shelf/recommend.yaml", "similar", "neighbors",
-      "--query examples/shelf/query.csv --item title --top-k 2"],
-    ["Tune", "Car Evaluation · Does dropout help?",
-      "Compare validation log loss for two widths and two dropout rates using the same three seeds.",
-      "tuning.html", "cars/classifier.yaml", "grid", "tune"],
-    ["Alerts", "AI4I · Detect rare failures",
-      "Choose an alert threshold on 1,250 separate synthetic observations. Count one miss as ten false alarms.",
-      "decisions.html", "maintenance/classifier.yaml", "alerts", "threshold",
-      "--false-negative-cost 10 -o runs/alerts/threshold.json"],
-    ["Resume", "Iris · Recover a paused fit",
-      "Pause in the middle of an epoch. Restore the optimizer, weights and next input position.",
-      "training.html#pausing-work", "iris/multiclass.toml", "paused", "resume"],
-  ];
-  // Keep the selected recipe and its commands together on narrow screens.
-  const picker = document.createElement("select");
-  picker.className = "tr-picker";
-  picker.setAttribute("aria-label", "Choose an experiment");
-  picker.addEventListener("change", () => choices.children[picker.selectedIndex].click());
-  choices.after(picker);
-  for (const [label, name, description, href, file, run, verb = "evaluate", args = ""] of recipes) {
-    const index = picker.length;
-    picker.add(new Option(`${label} · ${name.split(" · ")[0]}`, run));
+  ]);
+
+  function addGroup(topic, recipes) {
+    const row = document.createElement("div");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", topic);
+    const heading = document.createElement("span");
+    heading.textContent = topic;
+    heading.setAttribute("aria-hidden", "true");
+    row.append(heading);
+    const options = document.createElement("optgroup");
+    options.label = topic;
+    for (const recipe of recipes) addRecipe(recipe, row, options);
+    choices.append(row);
+    picker.append(options);
+  }
+  function addRecipe([label, name, description, href, file, run, verb = "evaluate", args = ""], row, options) {
+    const index = buttons.length;
+    options.append(new Option(`${label} · ${name.split(" · ")[0]}`, run));
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
-    button.setAttribute("aria-pressed", String(!choices.childElementCount));
+    button.setAttribute("aria-pressed", String(index === 0));
     button.addEventListener("click", () => {
       picker.selectedIndex = index;
-      for (const other of choices.children) other.setAttribute("aria-pressed", String(other === button));
+      for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
       title.textContent = name;
       link.href = href;
       intent.textContent = description;
@@ -271,6 +299,7 @@
       code.textContent = `${train}\n` +
         `${command} ${verb} runs/${run}/best.safetensors ${input}${args ? ` ${args}` : ""}\n`;
     });
-    choices.append(button);
+    buttons.push(button);
+    row.append(button);
   }
 })();

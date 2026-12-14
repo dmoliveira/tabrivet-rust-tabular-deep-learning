@@ -113,6 +113,24 @@ the full process, including retrieval and validation. [Inspect the
 individual runs](related.md#time-the-graph-and-measure-ram) or see
 [how to skip the graph entirely](related.md#when-you-only-need-history).
 
+### Combine two searches
+
+On **2,877 products**, [hybrid retrieval](hybrid.md) raised validation
+recall@50 from **31.58% for text to 35.96%** even after matching each
+shopper’s list length. Recall ↑ averages the fraction of purchases
+found per buyer. Hybrid reached 1,170 buyers with up to 50 slots. The
+buyer graph alone reached 1,147 but found 129 more individual purchases.
+
+<div class="tr-figures">
+<img src="assets/benchmark-hybrid-time.svg" alt="Median retrieval milliseconds for text, buyers and hybrid. 128 products: 11.25, 8.27, 28.25. 2,877 products: 111.84, 157.50, 320.81. Lower is better.">
+<img src="assets/benchmark-hybrid-ram.svg" alt="Peak process RAM in MiB for text, buyers and hybrid. 128 products: 7.97, 7.20, 10.44. 2,877 products: 21.27, 19.67, 24.22. Lower is better.">
+</div>
+
+These three-run medians cover retrieval for **all shoppers** before
+RankNet, including both searches for the hybrid. Use the text baseline
+from the same study. [Compare the three windows, individual runs and
+catalog coverage](hybrid.md#what-counts-as-a-win).
+
 ### Rank without intermediate files
 
 For the **128-product** catalog, all three paths returned the same

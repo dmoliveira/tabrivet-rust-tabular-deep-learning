@@ -25,3 +25,9 @@ green alarm clock to ivory kitchen scales. These are products 82 and 68
 in the bundled catalog. The baskets symbolize shared buyers. Codex Image
 generated the 1920 × 640 original via `--provider codex`. Rust resized it
 to 1200 × 400 using Lanczos3 and encoded the reduced palette as WebP.
+
+The [hybrid illustration](../docs/assets/hybrid.webp) shows the toy
+rankings used in [lesson 12](../notebooks/hybrid.ipynb). The teapot
+comes second in both lists. Codex Image generated the 1920 × 640
+original via the Codex subscription. Rust resized it with Lanczos3,
+reduced the palette and verified the 1200 × 400 WebP by decoding it.

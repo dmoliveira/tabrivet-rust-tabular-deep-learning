@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-eleven with `cargo notebooks`. Each lesson trains on the included CSVs,
+twelve with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -21,6 +21,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [09 · Online Retail](retail.ipynb) | Do purchase histories and product text beat recommending repeats? | `retail` |
 | [10 · Clicks](clicks.ipynb) | Can five clicks beat a transition matrix for next-section suggestions? | `clicks` |
 | [11 · Candidates](candidates.ipynb) | Can we rerank 50 products instead of 128 and still find the same purchases? | `candidates` |
+| [12 · Hybrid](hybrid.ipynb) | Does combining text and shared buyers help at equal list lengths? | `hybrid` |
 
 ## Read the output
 
@@ -53,6 +54,12 @@ scored, buyers matched, recall, NDCG and MRR at ten. Keep products missed
 by search in the denominator. Step 8 prints a `cargo xtask rerank` command
 to [compare CSV, direct and sparse scoring](../docs/candidates.md#time-the-ranking-step)
 on your fitted model. [Try retrieval on 2,877 products](../docs/candidates.md#compare-speed-and-ram).
+
+In [Hybrid](hybrid.ipynb), change the two vote weights in step 1.
+Compare recall across three windows in `windows.svg`. Check equal
+list lengths in `matched.svg`, then see how RankNet changes the first
+ten in `display.svg`. The [interactive study](../docs/hybrid.md) includes
+timings and peak RAM for the full searches.
 
 ## Work cell by cell
 

@@ -178,6 +178,142 @@
     draw();
     root.hidden = false;
   }
+  // Toy lists: mug, teapot and scales have IDs 0, 1, 2. Round each
+  // reciprocal vote to float32 before summing, as in CsrMatrix::fuse_ranks.
+  function votes(root) {
+    const { choose, plot } = panel(root, draw);
+    const weights = [1, 2, 3, 4].map(w => [w, w]);
+    const text = choose("Text weight", weights);
+    const buyers = choose("Buyer weight", weights);
+    const constant = choose("Constant", [60, 10, 1, 0].map(c => [c, c]));
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    head.append(title, element("span", "↑ Highest score wins"));
+    const meaning = element("p", undefined, "tr-meaning");
+    plot.append(head, meaning);
+    const names = ["Mug", "Teapot", "Scales"];
+    const bars = names.map(name => bar(plot, "text", name));
+    const parts = Array.from(plot.querySelectorAll(".tr-track"), track => {
+      const part = element("span");
+      part.dataset.model = "hybrid";
+      track.append(part);
+      return part;
+    });
+    const note = element("p");
+    plot.append(note);
+    function draw() {
+      const a = +text.value, b = +buyers.value, c = +constant.value;
+      const left = [Math.fround(a / (c + 1)), Math.fround(a / (c + 2)), 0];
+      const right = [0, Math.fround(b / (c + 2)), Math.fround(b / (c + 1))];
+      const sums = left.map((x, i) => Math.fround(x + right[i]));
+      const high = Math.max(...sums);
+      const tie = sums.filter(v => v === high).length > 1;
+      title.textContent = `${names[sums.indexOf(high)]} first${tie ? " · tie on votes" : ""}`;
+      meaning.textContent = `The teapot earns ${a}/${c + 2} from text and ${b}/${c + 2} from buyers. The mug gets ${a}/${c + 1} and the scales get ${b}/${c + 1}.`;
+      bars.forEach((update, i) => {
+        update(left[i] / high, number(sums[i], 5));
+        parts[i].style.width = `${100 * right[i] / high}%`;
+      });
+      note.textContent = `Copper: text. Green: shared buyers. ${tie ? "Ties favor the smaller ID: mug 0, teapot 1, scales 2." : "The longest bar is the winning score."}`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function hybrid(root, { studies, compact_rerank }) {
+    const { choose, plot } = panel(root, draw);
+    const rules = { text: "Text", buyers: "Buyers", hybrid: "Hybrid" };
+    const metrics = {
+      recall: ["Recall", "What share of each buyer’s purchases did the list find?"],
+      hit_rate: ["Hit rate", "What share of buyers got at least one match?"],
+      ndcg: ["NDCG", "How close was the order to ideal? Purchases near the top earn more credit."],
+      mrr: ["MRR", "How early was the first match? First scores 1, second ½, a miss zero."],
+      precision: ["Precision", "What share of each returned list was purchased?"],
+      hits: ["Matches", "How many distinct shopper–product purchases did the lists find?"],
+      groups_with_hit: ["Buyers hit", "How many buyers got at least one match?"],
+      catalog_coverage: ["Coverage", "What share of the catalog appeared in at least one list?"],
+      returned: ["Items listed", "How many slots were filled across all shoppers?"],
+      lists_shorter_than_k: ["Short lists", "How many shoppers received fewer than the requested number of items?"],
+      retrieve_seconds: ["Retrieval time", "Build the search index or buyer graph and retrieve candidates. Hybrid includes both searches and fusion.", 1000, "ms"],
+      wall_seconds: ["Wall time", "Start the process, prepare the data, retrieve, evaluate, check scores and exit.", 1000, "ms"],
+      peak_at_exit_bytes: ["Peak RAM", "Highest resident memory of the entire process, measured at exit.", 1 / 1048576, "MiB"],
+    };
+    const catalog = choose("Catalog", studies.map((s, i) =>
+      [i, `${number(s.results[0].report.history.columns)} products`]).reverse());
+    const period = choose("Window", [[2, "Aug–Sep"], [1, "Jun–Jul"], [0, "Apr–May"]]);
+    const metric = choose("Measure", Object.entries(metrics).map(([key, [name]]) => [key, name]));
+    const view = choose("Show", []);
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), direction = element("span");
+    head.append(title, direction);
+    const meaning = element("p", undefined, "tr-meaning");
+    const note = element("p");
+    plot.append(head, meaning);
+    const bars = Object.entries(rules).map(([key, label]) => {
+      const update = bar(plot, key, label);
+      const row = plot.lastElementChild;
+      return (name, color, value, formatted) => {
+        row.firstChild.textContent = name;
+        row.querySelector(".tr-track span").dataset.model = color;
+        update(value, formatted);
+      };
+    });
+    plot.append(note);
+    function draw() {
+      const { report, trials } = studies[catalog.value].results[period.value];
+      const { outcomes, history, controls } = report;
+      const key = metric.value;
+      const [label, explanation, multiplier, unit] = metrics[key];
+      const timing = !!unit;
+      if (view.dataset.timing !== String(timing)) {
+        view.dataset.timing = String(timing);
+        const opts = timing ? [[0, "Median"], [1, "Run 1"], [2, "Run 2"], [3, "Run 3"]]
+          : [["50", "Top 50"], ["10", "Top 10"], ["text", "Match text"], ["buyers", "Match buyers"], ["nn", "RankNet · 10"]];
+        view.replaceChildren(...opts.map(([v, name]) => new Option(name, v)));
+      }
+      if (!timing) {
+        view.options[4].disabled = history.columns !== 128 || report.start !== 243;
+        if (view.selectedOptions[0].disabled) view.value = "50";
+      }
+      const mode = view.value;
+      const sample = `${number(history.columns)} products · ${period.selectedOptions[0].text}`;
+      meaning.textContent = explanation;
+      if (timing) {
+        const rows = +mode ? trials.filter(t => t.round === +mode) : trials;
+        const values = Object.keys(rules).map(name => rows.filter(t => t.method === name)
+          .map(t => t[key] * multiplier).sort((a, b) => a - b)[+mode ? 0 : 1]);
+        title.textContent = `${label} · ${sample}`;
+        direction.textContent = "↓ Lower is better";
+        Object.entries(rules).forEach(([name, text], i) => bars[i](text, name,
+          values[i] / Math.max(...values), `${number(values[i], 2)} ${unit}`));
+        const scope = +mode ? `Run ${mode}: ${rows.map(t => rules[t.method]).join(" → ")}.` : "Median of three fresh processes per method.";
+        note.textContent = `${scope} Up to 50 per shopper, before RankNet. The length checks ran separately.`;
+        return;
+      }
+      const paired = mode === "text" || mode === "buyers";
+      const k = mode === "10" || mode === "nn" ? 10 : 50;
+      const index = k === 10 ? 0 : 1;
+      const all = ["catalog_coverage", "returned", "lists_shorter_than_k"].includes(key);
+      const percent = ["catalog_coverage", "hit_rate", "precision", "recall"].includes(key);
+      const count = ["hits", "groups_with_hit", "returned", "lists_shorter_than_k"].includes(key);
+      const data = mode === "nn" ? compact_rerank : outcomes;
+      const entries = paired
+        ? [[rules[mode], mode, data[mode].quality], ["Matched", "matched", controls[mode]], ["Hybrid", "hybrid", data.hybrid.quality]]
+        : Object.entries(rules).map(([name, text]) => [text, name, data[name].quality]);
+      const values = entries.map(([, , q]) => (all ? q.exposure : q.ranking.at_k)[index][key]);
+      const max = count ? Math.max(1, ...values) : 1;
+      title.textContent = `${label}@${k} · ${sample}`;
+      direction.textContent = all ? (key === "catalog_coverage" ? "↑ Wider exposure" : "All shoppers") : "↑ Higher is better";
+      entries.forEach(([name, color], i) => bars[i](name, color, values[i] / max,
+        percent ? `${number(100 * values[i], 2)}%` : number(values[i], count ? 0 : 4)));
+      const { groups, skipped_zero_gain } = data.hybrid.quality.ranking;
+      const scope = all ? `${number(groups)} lists, including nonbuyers.` : `${number(groups - skipped_zero_gain)} buyers out of ${number(groups)} shoppers.`;
+      const hint = paired ? `Matched trims the hybrid to each shopper’s ${rules[mode].toLowerCase()} list length. Hybrid keeps up to 50.`
+        : mode === "nn" ? "One RankNet model reranked each pool of up to 50." : "Before RankNet. Only the 128-product August window also has neural results.";
+      note.textContent = `${scope} ${hint}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Matched processes rotate the order of the methods in each round.
   function candidates(root, { studies, study }) {
     const ranking = root.hasAttribute("data-rerank");
@@ -348,10 +484,12 @@
     root.hidden = false;
   }
   function mount(root) {
+    if (root.hasAttribute("data-votes")) return votes(root);
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
     if (root.hasAttribute("data-neighbors")) return neighbors(root, JSON.parse(source));
+    if (root.hasAttribute("data-hybrid")) return hybrid(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));

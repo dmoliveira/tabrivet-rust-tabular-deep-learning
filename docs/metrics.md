@@ -68,7 +68,9 @@ alone can be misleading: returning every label covers every answer.
 For [two-stage recommendations](candidates.md), measure recall on the
 **retrieved pool** and again on the **displayed list**. Keep the same
 shoppers and all purchases in both denominators. An item lost during
-retrieval cannot be rescued by reranking.
+retrieval cannot be rescued by reranking. For a concrete example of
+**more purchases found but fewer buyers reached**, [compare the two
+retail searches](hybrid.md#what-counts-as-a-win).
 
 ## Speed and memory
 

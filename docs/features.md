@@ -214,7 +214,8 @@ assert_eq!(pool.row(0)?, [(1, 2. / 62.)]);
 Item 1 placed **second twice**. Its combined score, `2 / 62`, beats
 the two first-place items at `1 / 61` each. With a constant of zero
 all three tie at 1, so item 0 wins. Raise a source’s weight to give it
-more influence. Choose settings on earlier windows.
+more influence. [Try the weights on a teapot](hybrid.md#why-the-teapot-wins)
+and compare results on earlier windows.
 
 - Align shopper and item IDs first. Equal shapes alone do not guarantee
   that column 1 means the same product.

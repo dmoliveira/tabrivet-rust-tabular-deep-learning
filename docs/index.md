@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>11</b> Rust notebooks</a>
+<a href="notebooks.html"><b>12</b> Rust notebooks</a>
 <a href="recipes.html"><b>13</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>17</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -55,6 +55,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <a class="tr-study" href="related.html">
 <img width="1200" height="400" src="assets/related.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Shared buyers</span><strong>Why clocks and kitchen scales? →</strong>Follow product links, change the minimum buyer count and compare purchase history with text search.</span>
+</a>
+<a class="tr-study" href="hybrid.html">
+<img width="1200" height="400" src="assets/hybrid.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Hybrid recommendations</span><strong>Can two searches beat one? →</strong>Vote on a teapot, compare three two-month windows and see what RankNet puts first.</span>
 </a>
 </div>
 

@@ -107,7 +107,8 @@ products it receives.
 
 For these 1,161 buyers, start with text. The 50-link graph sent **more**
 rows to the model and reached 74 fewer buyers. This comparison uses the
-128-product model only.
+128-product model only. [Combine both signals](hybrid.md) to see which
+gains survive when each shopper gets the same number of slots.
 
 ```sh
 cargo notebooks candidates
