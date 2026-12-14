@@ -52,8 +52,9 @@ Sort the training labels. The middle half starts at the first quartile
 
 For the altered labels, the robust divisor is `(12 − 8) / 1.349 ≈ 2.965`.
 Multiply by `0.25` for the cutoff in rings. To put the cutoff at **one
-ring** instead, divide one by 2.965 and try `huber_delta: 0.337`.
-This is a conversion, not a measured result for a new model.
+ring** instead, set `huber_cutoff: 1.0` under `training`. TabRivet divides
+one by 2.965 to get δ ≈ 0.337. On the same labels with standard scaling
+the calculation gives δ ≈ 0.048. [Try the one-ring grid](tuning.md#keep-the-cutoff-at-one-ring).
 
 ## Does the same choice work on cars?
 

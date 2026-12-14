@@ -873,6 +873,106 @@ fn huber_resumes_exactly_and_competes_with_squared_error_on_rmse() -> Result<()>
 }
 
 #[test]
+fn huber_cutoff_uses_the_frozen_robust_scale_through_recovery() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let mut cfg = tabrivet::Config::load(&p.join("tables/reg.toml"))?;
+    cfg.schema.target_scaling = tabrivet::TargetScaling::Robust;
+    cfg.training.epochs = 1;
+    cfg.write_new(&p.join("source.yaml"))?;
+    let source = run(p, &["train", "source.yaml", "--run", "source"])?;
+    assert!(source.get("huber").is_none());
+    let model = "source/best.safetensors";
+    let scale = Predictor::load(&p.join(model), Backend::Cpu)?
+        .profile()
+        .target
+        .std;
+
+    // Change the label spread and leave three batches before the first validation.
+    let mut rows = String::from("x,x2,y\n");
+    for i in 0..24 {
+        rows.push_str(&format!("{i},{},{}\n", i % 3, 45 + i));
+    }
+    fs::write(&cfg.data.train, rows)?;
+    cfg.training.checkpoint_steps = 1;
+    cfg.training.huber_cutoff = Some(scale / 2.);
+    cfg.write_new(&p.join("raw.yaml"))?;
+    let expected = serde_json::json!({"delta": 0.5, "cutoff": scale / 2.});
+    let checked = run(p, &["check", "raw.yaml", "--from", model])?;
+    assert_eq!(checked["huber"], expected);
+    let paused = run(
+        p,
+        &[
+            "train",
+            "raw.yaml",
+            "--from",
+            model,
+            "--run",
+            "raw",
+            "--max-steps",
+            "2",
+        ],
+    )?;
+    assert_eq!(paused["huber"], expected);
+    fs::write(p.join("raw/latest.safetensors"), b"interrupted")?;
+    let resumed = run(p, &["resume", "raw"])?;
+    assert_eq!(resumed["recovered_previous"], true);
+    assert_eq!(resumed["huber"], expected);
+
+    cfg.training.huber_cutoff = None;
+    cfg.training.huber_delta = Some(0.5);
+    cfg.write_new(&p.join("scaled.yaml"))?;
+    let scaled = run(
+        p,
+        &["train", "scaled.yaml", "--from", model, "--run", "scaled"],
+    )?;
+    assert_eq!(scaled["huber"], expected);
+    same_tensors(
+        &p.join("raw/best.safetensors"),
+        &p.join("scaled/best.safetensors"),
+    )
+}
+
+#[test]
+fn cutoff_grid_reports_target_units_and_replays_the_selected_loss() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let mut cfg = tabrivet::Config::load(&p.join("tables/reg.toml"))?;
+    cfg.training.epochs = 1;
+    cfg.training.huber_delta = Some(0.5);
+    cfg.write_new(&p.join("base.yaml"))?;
+    fs::write(p.join("grid.yaml"), "huber_cutoff: [null, 1]\n")?;
+    let report = run(
+        p,
+        &[
+            "tune",
+            "base.yaml",
+            "--grid",
+            "grid.yaml",
+            "--run",
+            "search",
+        ],
+    )?;
+    let trials = report["leaderboard"].as_array().unwrap();
+    assert_eq!(trials.len(), 2);
+    for trial in trials {
+        if trial["number"] == 1 {
+            assert!(trial.get("huber").is_none());
+        } else {
+            let path = trial["runs"][0]["model"].as_str().unwrap();
+            let model = Predictor::load(&p.join(path), Backend::Cpu)?;
+            assert_eq!(trial["huber"]["cutoff"], 1.);
+            assert_eq!(trial["huber"]["delta"], 1. / model.profile().target.std);
+        }
+    }
+    let selected = run(p, &["check", "search/selected.yaml"])?;
+    assert_eq!(selected.get("huber"), trials[0].get("huber"));
+    Ok(())
+}
+
+#[test]
 fn regression_grid_freezes_the_selected_scale_and_rejects_a_changed_resume_mode() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
@@ -1635,7 +1735,13 @@ fn guided_init_produces_an_editable_and_checked_template() -> Result<()> {
     fixture(p)?;
     let mut child = Command::new(env!("CARGO_BIN_EXE_tabrivet"))
         .current_dir(p)
-        .args(["init", "custom.toml", "--interactive"])
+        .args([
+            "init",
+            "custom.toml",
+            "--interactive",
+            "--huber-cutoff",
+            "1.5",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -1650,6 +1756,7 @@ fn guided_init_produces_an_editable_and_checked_template() -> Result<()> {
     let check = run(p, &["check", "custom.toml"])?;
     assert_eq!(check["inputs"]["train"]["rows"], 40);
     assert_eq!(check["profile"]["schema"]["categorical"][0], "x2");
+    assert_eq!(check["huber"]["cutoff"], 1.5);
     reject(p, &["init", "custom.toml"], "exists")?;
     run(
         p,

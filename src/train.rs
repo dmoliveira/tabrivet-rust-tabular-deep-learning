@@ -66,6 +66,9 @@ pub struct Report {
     pub device: Backend,
     /// Training and validation identities recorded by the initial scan.
     pub inputs: data::Inputs,
+    /// Huber transition in fitted and original units, when enabled.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub huber: Option<data::HuberThreshold>,
     pub updates: u64,
     pub completed_epochs: u32,
     pub rows_in_epoch: u64,
@@ -266,6 +269,9 @@ impl Session {
         let mut processed = 0u64;
         let total = self.p.inputs.train.rows;
         let settings = &config.training;
+        // Keep the user's original units in the checkpoint. Resolve once per
+        // invocation against the saved transform, including on resume.
+        let huber = self.profile.huber_threshold(settings)?;
         // Reuse the largest input allocation across epochs. Each read clears
         // the contents and reconstructs the order from the epoch and cursor.
         let mut shuffle = data::Batch::default();
@@ -282,7 +288,7 @@ impl Session {
                 &mut shuffle,
             )?;
             while let Some((batch, next)) = epoch.next()? {
-                let step = TrainingStep::new(settings, self.p.updates);
+                let step = TrainingStep::new(settings, self.p.updates, huber);
                 let loss = self.net.backward(&self.profile, batch, step)?;
                 self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
                 self.p.updates += 1;
@@ -365,6 +371,7 @@ impl Session {
             completed_epochs: self.p.completed_epochs,
             rows_in_epoch: self.p.rows_in_epoch(),
             inputs: self.p.inputs,
+            huber,
             best: self.p.best,
             last: self.p.last,
             best_model: self

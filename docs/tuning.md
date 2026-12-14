@@ -141,6 +141,34 @@ in `report.json`. The winner’s `selected.yaml` omits `target_scaling`
 when the default wins.
 Try the [same comparison with altered labels](scaling.md#keep-the-loss-fixed).
 
+### Keep the cutoff at one ring
+
+Use `huber_cutoff` to specify the absolute error where the slope stops
+growing. This holds the transition fixed when comparing target scales:
+
+```yaml
+{{#include ../examples/abalone/ring.yaml}}
+```
+
+```sh
+cargo tabrivet tune examples/abalone/regression.yaml --grid examples/abalone/ring.yaml --run runs/one-ring
+```
+
+Check `leaderboard[].huber`: both trials use `cutoff: 1.0` but different
+`delta` values. `selected.yaml` retains the requested cutoff. If you
+train from scratch on a new table, the fitted delta can change.
+
+To compare several cutoffs on your recipe’s scale, use this grid instead:
+
+```yaml
+{{#include ../examples/abalone/cutoffs.yaml}}
+```
+
+Use **one** loss axis. Either `huber_cutoff` or `huber_delta` in a grid
+replaces the base recipe’s loss. A YAML `null` entry selects squared
+error and omits `huber` from that trial. With neither axis the search
+keeps the recipe’s loss.
+
 ## Compare feature sets
 
 Does a model still work if horsepower is unavailable? Save this grid

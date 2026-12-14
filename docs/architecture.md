@@ -104,7 +104,12 @@ or [Huber loss](config.md#limit-the-influence-of-large-errors) on
 [scaled labels](config.md#choose-a-target-scale).
 For residual `e = prediction − target`, Huber uses `e² / 2` when
 `|e| ≤ δ` and `δ × (|e| − δ / 2)` otherwise. Its derivative is `e` clipped
-to `[−δ, δ]`. Each shard divides by the full batch size.
+to `[−δ, δ]`. Each shard divides by the full batch size. For a cutoff
+in original units, `δ = huber_cutoff / divisor`. The center cancels
+when subtracting the two scaled values. The checkpoint preserves the
+requested units and fitted divisor. Resume and warm starts use that
+same divisor, including when the next table has a different spread.
+
 Binary classification uses a stable loss on logits.
 Multiclass training uses cross-entropy, quantiles use pinball loss and
 ranking uses pairwise logistic loss. A local seeded generator initializes

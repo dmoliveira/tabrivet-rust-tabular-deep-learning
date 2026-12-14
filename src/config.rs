@@ -249,6 +249,11 @@ pub struct Training {
     /// Validation still uses RMSE in the original units.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub huber_delta: Option<f64>,
+    /// Alternative to `huber_delta`: limit the Huber slope at an absolute
+    /// miss in original target units (for example, 2 mpg). The fitted
+    /// training divisor converts this to a delta in [1e-6, 1e6].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub huber_cutoff: Option<f64>,
     /// Optional global gradient L2 norm cap, applied before AdamW.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clip_norm: Option<f64>,
@@ -283,6 +288,7 @@ impl Default for Training {
             label_smoothing: 0.,
             class_weights: None,
             huber_delta: None,
+            huber_cutoff: None,
             clip_norm: None,
             warmup_steps: 0,
             cosine_steps: 0,
@@ -297,6 +303,26 @@ impl Default for Training {
 }
 
 impl Training {
+    pub(crate) fn validate_huber(&self, task: Task) -> Result<()> {
+        ensure!(
+            self.huber_delta.is_none() || self.huber_cutoff.is_none(),
+            "choose either huber_delta (scaled) or huber_cutoff (target units)"
+        );
+        if let Some(delta) = self.huber_delta {
+            ensure!(
+                task == Task::Regression && (1e-6..=1e6).contains(&delta),
+                "huber_delta requires regression and a threshold in [1e-6, 1e6]"
+            );
+        }
+        if let Some(cutoff) = self.huber_cutoff {
+            ensure!(
+                task == Task::Regression && cutoff.is_finite() && cutoff > 0.,
+                "huber_cutoff requires regression and a finite positive threshold in target units"
+            );
+        }
+        Ok(())
+    }
+
     /// Rate for the next optimizer update, given the number already committed.
     /// A longer epoch limit on resume does not stretch the schedule.
     pub fn next_learning_rate(&self, completed: u64) -> f64 {
@@ -353,12 +379,7 @@ impl Training {
                 "class_weights requires a classifier and one weight in [1e-6, 1e6] per class ID"
             );
         }
-        if let Some(delta) = self.huber_delta {
-            ensure!(
-                schema.task == Task::Regression && (1e-6..=1e6).contains(&delta),
-                "huber_delta requires regression and a threshold in [1e-6, 1e6]"
-            );
-        }
+        self.validate_huber(schema.task)?;
         ensure!(
             self.clip_norm.is_none_or(|v| v.is_finite() && v > 0.),
             "clip_norm must be finite and positive"
@@ -612,7 +633,10 @@ features = ["x"]
     #[test]
     fn huber_only_applies_to_point_regression_and_preserves_default_recipes() -> Result<()> {
         let mut cfg: Config = toml::from_str(SAMPLE)?;
-        assert!(!serde_json::to_string(&cfg)?.contains("huber_delta"));
+        assert!(!serde_json::to_string(&cfg)?.contains("huber_"));
+        cfg.training.huber_cutoff = Some(2.);
+        assert!(cfg.validate().is_err());
+        cfg.training.huber_cutoff = None;
         cfg.training.huber_delta = Some(0.5);
         assert!(cfg.validate().is_err());
         cfg.schema.task = Task::Quantile;
@@ -621,6 +645,15 @@ features = ["x"]
         cfg.schema.task = Task::Regression;
         cfg.schema.quantile = None;
         cfg.validate()?;
+        cfg.training.huber_cutoff = Some(2.);
+        assert!(cfg.validate().unwrap_err().to_string().contains("either"));
+        cfg.training.huber_delta = None;
+        cfg.validate()?;
+        for cutoff in [f64::NAN, f64::INFINITY, -1., 0.] {
+            cfg.training.huber_cutoff = Some(cutoff);
+            assert!(cfg.validate().is_err());
+        }
+        cfg.training.huber_cutoff = None;
         for delta in [f64::NAN, f64::INFINITY, -1., 0., 1e-7, 1e7] {
             cfg.training.huber_delta = Some(delta);
             assert!(cfg.validate().is_err());

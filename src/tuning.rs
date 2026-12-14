@@ -3,7 +3,7 @@
 use crate::{
     Config, Schema, TargetScaling, Task,
     config::{self, Model, Training},
-    data::Inputs,
+    data::{HuberThreshold, Inputs},
     storage, train,
 };
 use anyhow::{Context, Result, ensure};
@@ -36,6 +36,9 @@ pub struct Grid {
     /// Regression thresholds in fitted target-scale units. Include `None`
     /// (YAML `null`) to compare with mean squared error on the same seeds.
     pub huber_delta: Option<Vec<Option<f64>>>,
+    /// Alternative to `huber_delta`, in original target units. Either axis
+    /// replaces the base loss; `None` within a list selects squared error.
+    pub huber_cutoff: Option<Vec<Option<f64>>>,
     /// Each entry omits a group of named base inputs. Use `[]` as one
     /// entry to include the full feature set in the same comparison.
     pub drop_features: Option<Vec<Vec<String>>>,
@@ -63,6 +66,9 @@ pub struct Trial {
     /// How the training labels were centered and scaled for point regression.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_scaling: Option<TargetScaling>,
+    /// Same resolved Huber threshold for every seed in this trial.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub huber: Option<HuberThreshold>,
     /// Resolved settings using the first declared seed.
     pub training: Training,
     pub runs: Vec<SeedResult>,
@@ -154,8 +160,16 @@ impl Grid {
         config.validate()?;
         distinct("seeds", seeds)?;
         ensure!(
+            self.huber_delta.is_none() || self.huber_cutoff.is_none(),
+            "choose either huber_delta or huber_cutoff in a grid"
+        );
+        ensure!(
             self.huber_delta.is_none() || config.schema.task == Task::Regression,
             "huber_delta requires regression"
+        );
+        ensure!(
+            self.huber_cutoff.is_none() || config.schema.task == Task::Regression,
+            "huber_cutoff requires regression"
         );
         ensure!(
             self.target_scaling.is_none() || config.schema.task == Task::Regression,
@@ -236,7 +250,20 @@ impl Grid {
             n,
             "huber_delta",
             self.huber_delta.as_deref(),
-            |v, x| v.training.huber_delta = x,
+            |v, x| {
+                v.training.huber_delta = x;
+                v.training.huber_cutoff = None;
+            },
+        )?;
+        expand(
+            &mut trials,
+            n,
+            "huber_cutoff",
+            self.huber_cutoff.as_deref(),
+            |v, x| {
+                v.training.huber_cutoff = x;
+                v.training.huber_delta = None;
+            },
         )?;
         if let Some(sets) = &self.drop_features {
             ensure!(sets.len() <= MAX_FITS, "grid exceeds {MAX_FITS} fits");
@@ -297,6 +324,7 @@ impl Grid {
             config.schema.target_scaling = target_scaling;
             config.training.clone_from(&training);
             let mut runs = Vec::with_capacity(seeds.len());
+            let mut huber = None;
             for &seed in seeds {
                 config.training.seed = seed;
                 let run = path.join(format!("trial-{number:03}/seed-{seed}"));
@@ -319,6 +347,11 @@ impl Grid {
                     *inputs.get_or_insert_with(|| fit.inputs.clone()) == fit.inputs,
                     "tuning inputs changed between fits"
                 );
+                if runs.is_empty() {
+                    huber = fit.huber;
+                } else {
+                    ensure!(fit.huber == huber, "Huber threshold changed between seeds");
+                }
                 let best = fit.best.context("missing validation score")?;
                 runs.push(SeedResult {
                     seed,
@@ -341,6 +374,7 @@ impl Grid {
                 model,
                 drop_features,
                 target_scaling: (config.schema.task == Task::Regression).then_some(target_scaling),
+                huber,
                 training,
                 runs,
                 mean_score,
@@ -380,4 +414,33 @@ impl Grid {
 /// Select settings by the mean validation score over a fixed list of seeds.
 pub fn tune(config: &Config, grid: &Grid, run: impl AsRef<Path>) -> Result<TuningReport> {
     grid.run(config, run.as_ref(), None)
+}
+
+#[cfg(test)]
+#[test]
+fn huber_axes_replace_rather_than_combine_thresholds() -> Result<()> {
+    let mut base = Config::new(
+        Schema::new(Task::Regression, "y", vec!["x".into()]),
+        "train.csv",
+        "validation.csv",
+    );
+    base.training.huber_cutoff = Some(1.);
+    let mut grid = Grid {
+        huber_delta: Some(vec![None, Some(0.25)]),
+        ..Default::default()
+    };
+    let trials = grid.candidates(&base, &[42])?;
+    assert!(trials.iter().all(|t| t.training.huber_cutoff.is_none()));
+    assert_eq!(trials[0].training.huber_delta, None);
+    assert_eq!(trials[1].training.huber_delta, Some(0.25));
+    grid.huber_cutoff = Some(vec![Some(1.)]);
+    assert!(grid.candidates(&base, &[42]).is_err());
+    grid.huber_delta = None;
+    grid.huber_cutoff = Some(vec![Some(1.), Some(1.)]);
+    assert!(grid.candidates(&base, &[42]).is_err());
+    base.training.huber_cutoff = None;
+    base.schema.task = Task::Binary;
+    grid.huber_cutoff = Some(vec![None]);
+    assert!(grid.candidates(&base, &[42, 7]).is_err());
+    Ok(())
 }

@@ -544,7 +544,7 @@ mod tests {
                 &[0.],
                 &mut score,
                 4.,
-                TrainingStep::new(&settings, 0),
+                TrainingStep::new(&settings, 0, profile.huber_threshold(&settings)?),
             )?;
             assert_eq!(loss * (2. * 64. * 4.), f64::from(twice_loss));
             assert_eq!(score[0] * (8. * 4.), slope as f32);
@@ -579,7 +579,7 @@ mod tests {
                 class_weights: Some(weights[..k].to_vec()),
                 ..Default::default()
             };
-            let step = TrainingStep::new(&settings, 17);
+            let step = TrainingStep::new(&settings, 17, None);
             let batch = Batch {
                 x: vec![1., 0., -0.4, 0., 0., 1.],
                 y: vec![0., 1., (k - 1) as f32],
@@ -712,7 +712,7 @@ mod tests {
             class_weights: Some(vec![0.5, 1., 7.]),
             ..Default::default()
         };
-        let step = TrainingStep::new(&settings, 16);
+        let step = TrainingStep::new(&settings, 16, None);
         let loss = serial.backward(&profile, &batch, step)?;
         assert!((loss - parallel.backward(&profile, &batch, step)?).abs() < 1e-6);
         for (a, b) in serial.workers[0]
@@ -755,7 +755,7 @@ mod tests {
         let mut parallel = Trainer::new(&profile, 17, 4)?;
         for update in [9, 10] {
             let settings = Training::default();
-            let step = TrainingStep::new(&settings, update);
+            let step = TrainingStep::new(&settings, update, None);
             let reference = serial.backward(&profile, &batch, step)?;
             let actual = parallel.backward(&profile, &batch, step)?;
             assert_eq!(parallel.workers.len(), 4);

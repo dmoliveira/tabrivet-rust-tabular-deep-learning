@@ -1,0 +1,4 @@
+# Thresholds in original units (rings for Abalone, mpg for Auto MPG).
+# Inherit the recipe's scale. null selects squared error.
+huber_cutoff: [null, 0.5, 1.0, 2.0]
+seeds: [42, 7, 123]

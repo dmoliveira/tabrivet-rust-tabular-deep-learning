@@ -117,10 +117,11 @@ fn huber_uses_the_training_scale_and_normalizes_over_the_whole_batch() -> Result
     #[cfg(not(feature = "torch"))]
     let mut net = Trainer::new(&profile, 42, 1)?;
     let settings = Training {
-        huber_delta: Some(0.5),
+        huber_cutoff: Some(2.),
         ..Default::default()
     };
-    let actual = net.backward(&profile, &batch, TrainingStep::new(&settings, 0))?;
+    let huber = profile.huber_threshold(&settings)?;
+    let actual = net.backward(&profile, &batch, TrainingStep::new(&settings, 0, huber))?;
     let expected = (0.03125 + 0.125 + 0.125 + 0.875 + 1.875) / 6.;
     assert!((actual - expected).abs() < 1e-7);
     Ok(())
@@ -165,7 +166,7 @@ fn weighting_smoothed_examples_matches_repeating_rows() -> Result<()> {
                 label_smoothing: 0.1,
                 ..Default::default()
             };
-            net.backward(&profile, batch, TrainingStep::new(&settings, 0))
+            net.backward(&profile, batch, TrainingStep::new(&settings, 0, None))
         };
         assert!((loss(&original, Some(weights))? - loss(&expanded, None)?).abs() < 1e-6);
     }

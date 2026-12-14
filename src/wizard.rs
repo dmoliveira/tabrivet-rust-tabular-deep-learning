@@ -51,6 +51,12 @@ pub struct Init {
     /// Regression label scaling, estimated on training rows only.
     #[arg(long, value_enum, default_value = "standard")]
     target_scaling: TargetScaling,
+    /// Huber loss for regression: cutoff in the target's original units.
+    #[arg(long, conflicts_with = "huber_delta")]
+    huber_cutoff: Option<f64>,
+    /// Huber loss for regression: threshold in fitted target-scale units.
+    #[arg(long)]
+    huber_delta: Option<f64>,
 }
 
 fn columns(value: &str) -> Vec<String> {
@@ -143,7 +149,9 @@ impl Init {
             data::infer_features(&base.join(&train), &mut schema, &exclude)?;
             eprintln!("Review inputs for IDs and other labels before training.");
         }
-        let config = Config::new(schema, train, validation);
+        let mut config = Config::new(schema, train, validation);
+        config.training.huber_cutoff = self.huber_cutoff;
+        config.training.huber_delta = self.huber_delta;
         config.write_new(&self.path)?;
         Ok(json!({"config":self.path,"task":task,"schema":config.schema}))
     }

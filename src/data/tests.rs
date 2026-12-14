@@ -78,6 +78,38 @@ fn robust_target_uses_only_training_quartiles_and_is_frozen_on_warm_start() -> R
 }
 
 #[test]
+fn validate_huber_bounds_on_the_fitted_scale() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,y\n1,16\n2,24\n"); // center 20, divisor 4
+    for delta in [1e-6, 0.5, 1e6] {
+        let cutoff = 4. * delta;
+        c.training.huber_cutoff = Some(cutoff);
+        let raw = inspect(&c)?;
+        assert_eq!(raw.huber, Some(HuberThreshold { delta, cutoff }));
+        c.training.huber_cutoff = None;
+        c.training.huber_delta = Some(delta);
+        assert_eq!(inspect(&c)?.huber, raw.huber);
+        c.training.huber_delta = None;
+    }
+    for cutoff in [1e-6, 4_000_001.] {
+        c.training.huber_cutoff = Some(cutoff);
+        c.validate()?;
+        assert!(
+            inspect(&c)
+                .unwrap_err()
+                .to_string()
+                .contains("target divisor")
+        );
+    }
+    c.schema.target_scaling = TargetScaling::Robust;
+    c.training.huber_cutoff = Some(0.125);
+    fs::write(&c.data.train, "x,y\n1,3\n2,3\n3,3\n4,3\n5,10000\n")?;
+    let flat = inspect(&c)?;
+    assert_eq!(flat.huber.unwrap().delta, 0.125);
+    Ok(())
+}
+
+#[test]
 fn describe_distinguishes_missing_constant_and_shifted_columns() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let mut c = example(

@@ -379,6 +379,14 @@ default. If a few large values move that scale, [try the median and
 interquartile range](docs/tuning.md#compare-target-scales) with
 `schema.target_scaling: robust`. Validation **RMSE ↓** stays in the original units.
 
+Know what a large error means in your own units? Use `training.huber_cutoff`
+instead of `huber_delta`. This [six-fit example](docs/tuning.md#keep-the-cutoff-at-one-ring)
+holds the cutoff at **one ring** across both target scales:
+
+```sh
+cargo tabrivet tune examples/abalone/regression.yaml --grid examples/abalone/ring.yaml --run runs/one-ring
+```
+
 In a [stress test on Abalone and Auto MPG](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/robust.html),
 squared error won on both original tables. After multiplying every twentieth
 training label by ten, Huber cut mean validation RMSE from **4.32 to 2.09

@@ -1,0 +1,4 @@
+# Hold the transition at one ring even when the training scale changes.
+target_scaling: [standard, robust]
+huber_cutoff: [1.0]
+seeds: [42, 7, 123]

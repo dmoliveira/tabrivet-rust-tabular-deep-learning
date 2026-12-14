@@ -168,20 +168,29 @@ Report several seeds before drawing conclusions. Use the
 
 ## Limit the influence of large errors
 
-For `task: regression`, add `huber_delta: 0.5` under `training` in YAML
-or `huber_delta = 0.5` under `[training]` in TOML. In Rust, set
-`config.training.huber_delta = Some(0.5)`. Omit it for mean squared error.
-
 **Huber loss** grows quadratically for small misses and linearly beyond
-the threshold. The threshold is in **fitted target units**, one training
-target standard deviation by default.
-If that scale is 6 mpg, `0.5` means 3 mpg. A miss of 30 mpg then has the
-same slope as a miss of 3 mpg in the same direction. Large labels still
-affect the fitted mean and scale. Inspect them before choosing a threshold.
+the threshold. For `task: regression`, set **one** of these under
+`training`. Omit both for mean squared error.
 
-Choose a value from `0.000001` to `1000000`. [Compare several thresholds
-on the same seeds](tuning.md#compare-regression-losses). Validation still
-chooses the epoch with the lowest RMSE ↓. `clip_norm` acts later, on the
+| What you know | YAML | Meaning on Auto MPG |
+| --- | --- | --- |
+| How large a miss matters | `huber_cutoff: 3.0` | Always 3 mpg |
+| How large a miss is relative to the training spread | `huber_delta: 0.5` | Half the fitted divisor |
+
+If the divisor is 6 mpg, these settings agree. With either one, misses of
+3 mpg and 30 mpg in the same direction have the same loss slope. If the
+divisor doubles, only the **cutoff** setting keeps the transition at 3 mpg.
+
+In Rust set `config.training.huber_cutoff = Some(3.0)` or
+`config.training.huber_delta = Some(0.5)`. In TOML use `=` under
+`[training]`. When creating a recipe, pass `--huber-cutoff 3` or
+`--huber-delta 0.5` to `cargo tabrivet init`.
+
+`check`, `train` and `resume` report both `huber.cutoff` and `huber.delta`.
+The cutoff must be finite and positive. The delta, whether supplied or
+calculated as `cutoff / divisor`, must be in `[0.000001, 1000000]`.
+Check the fitted value before [tuning on paired seeds](tuning.md#compare-regression-losses).
+Validation chooses the lowest RMSE ↓. `clip_norm` acts later, on the
 combined parameter gradients for the whole batch.
 
 [Move the error slider](robust.md#how-much-can-one-mistake-matter) to see

@@ -1,6 +1,6 @@
 //! Training noise is addressed by update, layer and flattened row position.
 //! No mutable RNG state crosses an update boundary or a worker boundary.
-use crate::config::Training;
+use crate::{config::Training, data::HuberThreshold};
 use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -26,7 +26,11 @@ fn word(layer: usize, offset: usize) -> u128 {
 }
 
 impl<'a> TrainingStep<'a> {
-    pub(crate) fn new(settings: &'a Training, completed: u64) -> Self {
+    pub(crate) fn new(
+        settings: &'a Training,
+        completed: u64,
+        huber: Option<HuberThreshold>,
+    ) -> Self {
         let dropout = (settings.dropout > 0.).then(|| {
             let range = 4294967296.;
             let threshold = (settings.dropout * range) as u32;
@@ -41,7 +45,7 @@ impl<'a> TrainingStep<'a> {
             pair_seed: settings.seed.wrapping_add(completed),
             smoothing: settings.label_smoothing,
             class_weights: settings.class_weights.as_deref(),
-            huber_delta: settings.huber_delta,
+            huber_delta: huber.map(|h| h.delta),
             dropout,
         }
     }
@@ -114,7 +118,7 @@ mod tests {
             ..Training::default()
         };
         let draws = |step, layer, start, n| {
-            TrainingStep::new(&settings, step)
+            TrainingStep::new(&settings, step, None)
                 .mask(layer, start)
                 .unwrap()
                 .take(n)
@@ -126,7 +130,7 @@ mod tests {
         assert_ne!(all, draws(9, 1, 0, 1000));
         assert_ne!(all, draws(10, 0, 0, 1000));
         assert!(
-            TrainingStep::new(&Training::default(), 9)
+            TrainingStep::new(&Training::default(), 9, None)
                 .mask(0, 0)
                 .is_none()
         );

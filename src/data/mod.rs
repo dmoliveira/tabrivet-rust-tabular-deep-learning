@@ -77,6 +77,15 @@ impl Scale {
     }
 }
 
+/// The same Huber transition expressed in both systems of units.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct HuberThreshold {
+    /// Absolute residual in fitted target-scale units, used by the optimizer.
+    pub delta: f64,
+    /// Absolute residual in the target's original units.
+    pub cutoff: f64,
+}
+
 /// Complete prediction schema, including any fitted categorical levels.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -104,10 +113,44 @@ impl Profile {
         Ok(())
     }
 
-    pub(crate) fn validate_training(&self, settings: &Training) -> Result<()> {
+    /// Convert a Huber cutoff using this profile's training divisor. A
+    /// difference has no offset, so the target center never enters the
+    /// conversion. Returns `None` for training without Huber loss.
+    ///
+    /// ```
+    /// let mut config = tabrivet::Config::load("examples/abalone/regression.yaml".as_ref())?;
+    /// config.training.huber_cutoff = Some(1.0); // one ring
+    /// let scan = tabrivet::data::inspect(&config)?;
+    /// let h = scan.huber.unwrap();
+    /// assert_eq!(h.delta, 1.0 / scan.profile.target.std);
+    /// // Try another cutoff without reading the CSVs again.
+    /// config.training.huber_cutoff = Some(2.0);
+    /// let next = scan.profile.huber_threshold(&config.training)?.unwrap();
+    /// assert_eq!(next.delta, 2.0 * h.delta);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn huber_threshold(&self, settings: &Training) -> Result<Option<HuberThreshold>> {
+        settings.validate_huber(self.schema.task)?;
+        let divisor = self.target.std;
+        let (delta, cutoff) = if let Some(cutoff) = settings.huber_cutoff {
+            (cutoff / divisor, cutoff)
+        } else if let Some(delta) = settings.huber_delta {
+            (delta, delta * divisor)
+        } else {
+            return Ok(None);
+        };
+        ensure!(
+            (1e-6..=1e6).contains(&delta) && cutoff.is_finite() && cutoff > 0.,
+            "Huber threshold outside bounds: huber_cutoff {cutoff} / target divisor {divisor} must give a delta in [1e-6, 1e6]"
+        );
+        Ok(Some(HuberThreshold { delta, cutoff }))
+    }
+
+    pub(crate) fn validate_training(&self, settings: &Training) -> Result<Option<HuberThreshold>> {
         settings.validate(&self.schema, self.model)?;
         self.validate_batch(settings.batch_size)?;
-        settings.validate_shuffle(self.inputs())
+        settings.validate_shuffle(self.inputs())?;
+        self.huber_threshold(settings)
     }
 
     pub(crate) fn encode_categories<'a>(
@@ -169,6 +212,9 @@ pub struct Inspection {
     /// Only present when estimating a new robust regression transform.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_quartiles: Option<TargetQuartiles>,
+    /// The Huber transition on the fitted or frozen target scale.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub huber: Option<HuberThreshold>,
 }
 
 /// Check every row, keeping memory independent of the number of records.
@@ -188,14 +234,16 @@ pub(crate) fn inspect_with(
     mut progress: impl FnMut(&str, u64) -> Result<()>,
 ) -> Result<Inspection> {
     config.validate()?;
-    if let Some(profile) = frozen {
+    let frozen_huber = if let Some(profile) = frozen {
         ensure!(
             profile.schema == config.schema && profile.model == config.model,
             "warm-start schema or model differs"
         );
         profile.validate()?;
-        profile.validate_training(&config.training)?;
-    }
+        profile.validate_training(&config.training)?
+    } else {
+        None
+    };
     progress("training", 0)?;
     let schema = &config.schema;
     let mut stats = vec![Moments::default(); schema.features.len()];
@@ -284,8 +332,8 @@ pub(crate) fn inspect_with(
     let target_quartiles = labels
         .map(|labels| labels.finish(train.rows, |n| progress("target quartiles", n)))
         .transpose()?;
-    let profile = if let Some(profile) = frozen {
-        profile.clone()
+    let (profile, huber) = if let Some(profile) = frozen {
+        (profile.clone(), frozen_huber)
     } else {
         let columns = stats
             .into_iter()
@@ -310,8 +358,8 @@ pub(crate) fn inspect_with(
             vocabularies: counts.finish(schema.min_frequency.unwrap_or(1)),
         };
         profile.validate()?;
-        profile.validate_training(&config.training)?;
-        profile
+        let huber = profile.validate_training(&config.training)?;
+        (profile, huber)
     };
     progress("validation", 0)?;
     while (schema.group.is_none() || validation_available)
@@ -331,6 +379,7 @@ pub(crate) fn inspect_with(
         profile,
         inputs: Inputs { train, validation },
         target_quartiles,
+        huber,
     })
 }
 
