@@ -186,6 +186,7 @@ fn fit(
             seed.to_string(),
         ]))?;
         meta["XGBoost"] = reply["rounds"].clone();
+        meta["fit_peak_rss_bytes"]["XGBoost"] = reply["fit_peak_rss_bytes"].clone();
         meta["xgboost"] = json!("3.4.1");
         save(&dir.join("XGBoost.json"), &reply["validation"])?;
         if test {
@@ -288,9 +289,14 @@ pub fn prepare(args: &Args, out: &Path, tree: Option<&Worker>) -> Result<Vec<Pai
             let mut meta: Value = if let Some(bin) = &trainer {
                 fit(&dir, task, seed, bin, tree, args.include_test)?
             } else {
-                serde_json::from_reader(
+                let mut saved: Value = serde_json::from_reader(
                     fs::File::open(&path).with_context(|| path.display().to_string())?,
-                )?
+                )?;
+                // The original training process isn't part of this run.
+                if let Some(pair) = saved.as_object_mut() {
+                    pair.remove("fit_peak_rss_bytes");
+                }
+                saved
             };
             for field in ["seed", "task", "rows", "features", "classes"] {
                 ensure!(

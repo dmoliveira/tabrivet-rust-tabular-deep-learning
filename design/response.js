@@ -25,11 +25,11 @@
     calls_per_second: ["Request rate", "calls/s", 1, 0, "Complete requests per second. A batch of 512 counts as one request."],
     load_us: ["Model load", "µs", 1, 1, "Time to open the saved model and prepare it for prediction. Excludes process startup."],
     first_us: ["First prediction", "µs", 1, 2, "Time for the first batch after loading, before warmup. Model load is timed separately."],
-    model_bytes: ["Model size", "KiB", 1024, 1, "Size of the saved model on disk. Use peak RSS to measure memory while running."],
-    peak_rss_bytes: ["Peak process RSS", "MiB", 1024 ** 2, 1, "Most physical memory used by the process, including libraries, buffers and output checks."],
+    model_bytes: ["Model size", "KiB", 1024, 1, "Size of the saved model on disk. Choose Peak RAM to see memory use while scoring."],
+    peak_rss_bytes: ["Peak RAM (RSS)", "MiB", 1024 ** 2, 2, "Most RAM used by one inference process, including model loading, libraries, buffers and output checks. 1 MiB = 1,048,576 bytes."],
   };
   const number = (value, digits = 0) => Number(value).toLocaleString("en-US", {
-    minimumFractionDigits: digits, maximumFractionDigits: digits,
+    minimumFractionDigits: digits, maximumFractionDigits: digits, roundingMode: "halfEven",
   });
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -68,7 +68,7 @@
     plot.setAttribute("aria-atomic", "true");
     const details = element("div", undefined, "tr-values");
     details.setAttribute("role", "region");
-    details.setAttribute("aria-label", "Response percentiles and throughput");
+    details.setAttribute("aria-label", "Response percentiles, throughput and peak RAM");
     details.tabIndex = 0;
     root.append(controls, plot, details);
     function draw() {
@@ -117,7 +117,7 @@
       }
       const table = element("table");
       const heading = table.createTHead().insertRow();
-      const titles = ["Model", "p50 µs ↓", "p95 µs ↓", "p99 µs ↓", "Rows/s ↑", "Peak MiB ↓"];
+      const titles = ["Model", "p50 µs ↓", "p95 µs ↓", "p99 µs ↓", "Rows/s ↑", "RAM MiB ↓"];
       for (const text of titles) {
         const cell = element("th", text);
         cell.scope = "col";
@@ -131,7 +131,8 @@
         tr.append(label);
         for (const v of [r.p50_us, r.p95_us, r.p99_us]) tr.insertCell().textContent = number(v, 3);
         tr.insertCell().textContent = number(r.rows_per_second);
-        tr.insertCell().textContent = r.peak_rss_bytes ? number(r.peak_rss_bytes / 1024 ** 2, 1) : "—";
+        const [, , divisor, decimals] = metrics.peak_rss_bytes;
+        tr.insertCell().textContent = r.peak_rss_bytes ? number(r.peak_rss_bytes / divisor, decimals) : "—";
         Array.from(tr.cells).forEach((cell, i) => { cell.dataset.label = titles[i]; });
       }
       details.replaceChildren(table);

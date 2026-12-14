@@ -77,6 +77,7 @@ fn main() -> Result<()> {
     let report = train::train(&config, dir, None, train::Options::default())?;
     let model = Predictor::load(&dir.join("best.safetensors"), Backend::Cpu)?;
     let mut meta = json!({"task":config.schema.task, "seed":args.seed,
+        "fit_peak_rss_bytes":{"TabRivet":report.memory.peak_rss_bytes},
         "features":config.schema.features.len(),
         "classes":if config.schema.task.is_classification() {config.schema.classes.unwrap_or(2)} else {0},
         "TabRivet":report.best.context("no best epoch")?.epoch});

@@ -55,7 +55,9 @@ pub fn timings(out: &Path, records: &[Value]) -> Result<()> {
     println!(
         "\nWarm calls · median across processes · latency ↓ lower is better · rows/s ↑ higher is better"
     );
-    println!("Task         Batch Model      p50 / p95 / p99 (µs per call)       Rows/s");
+    println!(
+        "Task         Batch Model      p50 / p95 / p99 (µs per call)       Rows/s    Peak RAM ↓"
+    );
     for ((task, batch, model), rows) in groups {
         let n = rows.len();
         let mut item = json!({"task":task,"batch":batch,"model":model,"processes":n,
@@ -72,11 +74,12 @@ pub fn timings(out: &Path, records: &[Value]) -> Result<()> {
             }
         }
         println!(
-            "{task:12} {batch:5} {model:10} {:8.3} / {:8.3} / {:8.3} {:11.0}",
+            "{task:12} {batch:5} {model:10} {:8.3} / {:8.3} / {:8.3} {:11.0}  {:>12}",
             item["p50_us"].as_f64().context("missing p50")?,
             item["p95_us"].as_f64().context("missing p95")?,
             item["p99_us"].as_f64().context("missing p99")?,
-            item["rows_per_second"].as_f64().context("missing rate")?
+            item["rows_per_second"].as_f64().context("missing rate")?,
+            crate::ram_mib(&item["peak_rss_bytes"])
         );
         summary.push(item);
     }
@@ -90,6 +93,56 @@ fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+/// One process per fresh fit. A missing OS counter stays blank in the CSV.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(super) struct Fit {
+    pub task: String,
+    pub seed: u64,
+    pub model: String,
+    pub selected_round_or_epoch: u64,
+    pub peak_rss_bytes: Option<u64>,
+}
+
+fn training_ram(out: &Path, pairs: &[Value], archived: bool) -> Result<String> {
+    let mut writer = csv::Writer::from_writer(fs::File::create_new(out.join("fit-memory.csv"))?);
+    let mut fits = Vec::new();
+    println!("\nPeak training RAM ↓ · one fresh process per fit");
+    println!("Task          Seed Model          Peak RAM");
+    for pair in pairs {
+        for model in ["TabRivet", "XGBoost"] {
+            if archived && model == "XGBoost" {
+                continue;
+            }
+            let fit = Fit {
+                task: pair["task"].as_str().context("missing task")?.into(),
+                seed: pair["seed"].as_u64().context("missing seed")?,
+                model: model.into(),
+                selected_round_or_epoch: pair[model].as_u64().context("missing selection")?,
+                peak_rss_bytes: pair["fit_peak_rss_bytes"][model].as_u64(),
+            };
+            println!(
+                "{:12} {:5} {:10} {:>12}",
+                fit.task,
+                fit.seed,
+                fit.model,
+                crate::ram_mib(&pair["fit_peak_rss_bytes"][model])
+            );
+            writer.serialize(&fit)?;
+            fits.push(fit);
+        }
+    }
+    writer.flush()?;
+    let mut html = String::from(
+        "<h2>Peak training RAM</h2><p>Peak RSS measures resident memory for the whole process through model saving, including libraries, input buffers and validation. Each bar shows the median of three independent fits.</p>",
+    );
+    let Some(svg) = charts::fit_ram(&fits)? else {
+        html.push_str("<p>Some counters were unavailable. See fit-memory.csv for individual measurements.</p>");
+        return Ok(html);
+    };
+    write!(html, "<div class='tr-figures'>{svg}</div>")?;
+    Ok(html)
 }
 
 fn quality(pairs: &[Value], key: &str, archived: bool) -> Result<String> {
@@ -194,7 +247,7 @@ pub fn write(out: &Path, manifest: &Value) -> Result<()> {
     let note = if archived {
         "XGBoost 3.4.1 validation scores come from the archived December 13, 2026 run. No local XGBoost timings were measured."
     } else if !timed {
-        "TabRivet and XGBoost 3.4.1 trees scored the same rows. This run compares prediction quality only."
+        "TabRivet and XGBoost 3.4.1 trees scored the same rows. Inference timing was skipped."
     } else {
         "XGBoost 3.4.1 uses boosted trees. The Rust binding constructs a fresh DMatrix for each timed request."
     };
@@ -209,7 +262,8 @@ pub fn write(out: &Path, manifest: &Value) -> Result<()> {
         escape(manifest["cpu"].as_str().unwrap()),
         std::env::consts::OS
     );
-    if manifest["tabrivet_trainer"] == "reused" {
+    let fresh = manifest["tabrivet_trainer"] == "rust";
+    if !fresh {
         html.push_str("<p>Quality scores come from the saved model pairs supplied with <code>--reuse</code>.</p>");
     }
     if timed {
@@ -229,7 +283,13 @@ Throughput includes loop overhead and releasing outputs. Timings exclude CSV par
         html.push_str(&quality(pairs, "test", false)?);
     }
     html.push_str(&quality(pairs, "quality", archived)?);
+    if fresh {
+        html.push_str(&training_ram(out, pairs, archived)?);
+    }
     html.push_str("<footer><a href='manifest.json'>Run details and scores</a>");
+    if fresh {
+        html.push_str("<a href='fit-memory.csv'>RAM per fit</a>");
+    }
     if timed {
         html.push_str("<a href='timings.csv'>Processes</a><a href='summary.csv'>Summary</a><a href='samples.jsonl.gz'>Raw samples</a>");
     }

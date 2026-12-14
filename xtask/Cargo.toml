@@ -7,7 +7,7 @@ publish = false
 default-run = "xtask"
 
 [features]
-external-xgb = ["dep:xgb"]
+external-xgb = ["dep:xgb", "dep:proc-memstat"]
 
 [[example]]
 name = "trees"
@@ -22,6 +22,7 @@ csv = "1.4"
 flate2 = "1"
 fs2 = "0.4"
 hex = "0.4"
+proc-memstat = { workspace = true, optional = true }
 ruzstd = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

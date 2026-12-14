@@ -120,7 +120,9 @@ fn fit(dir: &Path, features: usize, classes: usize, seed: u64) -> Result<()> {
     let mut model = booster.slice(0, selected)?;
     model.set_param("nthread", "1")?;
     model.save(dir.join("trees.ubj"))?;
-    let mut reply = json!({"rounds":selected});
+    // Match the Rust trainer's boundary: after saving, before reference predictions.
+    let peak = proc_memstat::snapshot().peak_rss.filter(|&n| n > 0);
+    let mut reply = json!({"rounds":selected, "fit_peak_rss_bytes":peak});
     reply["validation"] = json!(predictions(
         model.predict(&validation)?,
         validation.num_rows(),

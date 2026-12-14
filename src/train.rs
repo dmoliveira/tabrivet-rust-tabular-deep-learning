@@ -80,6 +80,9 @@ pub struct Report {
     pub rows_this_invocation: u64,
     /// Training, validation and checkpoint time, excluding input preflight.
     pub elapsed_seconds: f64,
+    /// Process-wide peak RAM through this invocation, including preflight.
+    #[serde(flatten)]
+    pub memory: crate::ProcessMemory,
 }
 
 struct Run<'a> {
@@ -302,12 +305,14 @@ impl Session {
                     if improved {
                         run.export(&self)?;
                     }
+                    let memory = crate::ProcessMemory::capture();
                     run.log(json!({"event":"epoch","epoch":self.p.completed_epochs,"updates":self.p.updates,
                         "learning_rate":settings.next_learning_rate(self.p.updates - 1),
+                        "peak_rss_bytes":memory.peak_rss_bytes,
                         "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}))?;
                     if opts.verbose {
                         eprintln!(
-                            "epoch {}/{}  update {}  {}{}",
+                            "epoch {}/{}  update {}  {memory}  {}{}",
                             self.p.completed_epochs,
                             self.p.epoch_limit,
                             self.p.updates,
@@ -330,13 +335,15 @@ impl Session {
                     run.checkpoint(&self)?;
                     let seconds = start.elapsed().as_secs_f64();
                     let rate = processed as f64 / seconds.max(1e-9);
+                    let memory = crate::ProcessMemory::capture();
                     run.log(json!({"event":"checkpoint","updates":self.p.updates,
                         "learning_rate":settings.next_learning_rate(self.p.updates - 1),
+                        "peak_rss_bytes":memory.peak_rss_bytes,
                         "epoch":self.p.completed_epochs+1,"rows_in_epoch":position,
                         "last_batch_loss":loss,"elapsed_seconds":seconds,"rows_per_second":rate}))?;
                     if opts.verbose {
                         eprintln!(
-                            "saved update {}  {position}/{total} rows  {rate:.0} rows/s",
+                            "saved update {}  {position}/{total} rows  {rate:.0} rows/s  {memory}",
                             self.p.updates
                         );
                     }
@@ -364,8 +371,10 @@ impl Session {
             recovered_previous: recovered,
             rows_this_invocation: processed,
             elapsed_seconds: start.elapsed().as_secs_f64(),
+            memory: crate::ProcessMemory::capture(),
         };
         run.log(json!({"event":"stop","status":status,"updates":report.updates,"epoch":report.completed_epochs,
+            "peak_rss_bytes":report.memory.peak_rss_bytes,
             "rows_in_epoch":report.rows_in_epoch,"rows_processed":processed,"elapsed_seconds":report.elapsed_seconds}))?;
         Ok(report)
     }

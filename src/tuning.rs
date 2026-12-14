@@ -64,6 +64,9 @@ pub struct TuningReport {
     pub selected_model: PathBuf,
     /// Best mean first. Ties keep grid order.
     pub leaderboard: Vec<Trial>,
+    /// Peak RAM of the process across the search, not a per-trial estimate.
+    #[serde(flatten)]
+    pub memory: crate::ProcessMemory,
 }
 
 fn distinct<T: PartialEq>(name: &str, axis: &[T]) -> Result<()> {
@@ -267,6 +270,7 @@ impl Grid {
             selected_config: path.join("selected.yaml"),
             selected_model: winner.runs[0].model.clone(),
             leaderboard,
+            memory: crate::ProcessMemory::capture(),
         };
         config.write_new(&report.selected_config)?;
         storage::atomic(&path.join("report.json"), false, |file| {

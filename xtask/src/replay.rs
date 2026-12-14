@@ -33,6 +33,7 @@ pub fn measure(command: &[OsString]) -> Result<()> {
     let child = cmd.output()?;
     let seconds = start.elapsed().as_secs_f64();
     ensure!(child.status.success(), "worker failed: {}", child.status);
+    let result: Value = serde_json::from_slice(&child.stdout)?;
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let peak = {
         use nix::sys::resource::{UsageWho, getrusage};
@@ -41,8 +42,7 @@ pub fn measure(command: &[OsString]) -> Result<()> {
         (bytes > 0).then_some(bytes)
     };
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    let peak = None::<u64>;
-    let result: Value = serde_json::from_slice(&child.stdout)?;
+    let peak = result["peak_rss_bytes"].as_u64().filter(|&n| n > 0);
     println!(
         "{}",
         json!({"wall_seconds": seconds, "peak_rss_bytes": peak, "result": result})
@@ -126,7 +126,8 @@ fn execute(bin: &Path, table: &Path, out: &Path, pause: u64, cgroup: Option<&Pat
             .context("missing report")?;
         write(&out.join(format!("{name}.json")), &result)?;
         write(&out.join(format!("{name}.time.json")), &report)?;
-        println!("{name}: {report}");
+        let ram = crate::ram_mib(&report["peak_rss_bytes"]);
+        println!("{name}: {ram} peak RAM · {report}");
         Ok(result)
     };
     let read = |cmd: &mut Command, path: &Path| -> Result<Value> {

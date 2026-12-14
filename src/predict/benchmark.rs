@@ -18,6 +18,9 @@ pub struct Benchmark {
     pub p99_us: f64,
     pub seconds: f64,
     pub rows_per_second: f64,
+    /// Process-wide peak RAM, including model loading and timing buffers.
+    #[serde(flatten)]
+    pub memory: crate::ProcessMemory,
 }
 
 impl Predictor {
@@ -69,6 +72,7 @@ impl Predictor {
             p99_us: percentile(99),
             seconds,
             rows_per_second: rows as f64 / seconds,
+            memory: crate::ProcessMemory::capture(),
         })
     }
 }

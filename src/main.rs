@@ -221,7 +221,7 @@ enum Command {
         #[arg(long, short)]
         output: PathBuf,
     },
-    /// Measure scoring latency and end-to-end CSV throughput on local rows.
+    /// Measure scoring latency, end-to-end CSV throughput and peak process RAM.
     Benchmark {
         #[command(flatten)]
         scoring: Scoring,

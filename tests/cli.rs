@@ -27,6 +27,17 @@ fn run(path: &Path, args: &[&str]) -> Result<Value> {
     Ok(serde_json::from_slice(&o.stdout)?)
 }
 
+fn check_peak_ram(report: &Value) {
+    if cfg!(any(target_os = "macos", target_os = "linux", windows)) {
+        let bytes = report["peak_rss_bytes"].as_u64().expect("missing peak RSS");
+        let mib = report["peak_rss_mib"].as_f64().expect("missing MiB");
+        assert!(bytes > 0 && (bytes as f64 / 1_048_576. - mib).abs() <= 0.005001);
+    } else {
+        assert_eq!(report.get("peak_rss_bytes"), Some(&Value::Null));
+        assert_eq!(report.get("peak_rss_mib"), Some(&Value::Null));
+    }
+}
+
 fn reject(path: &Path, args: &[&str], expected: &str) -> Result<()> {
     let o = exec(path, args)?;
     let error = String::from_utf8_lossy(&o.stderr);
@@ -126,6 +137,32 @@ fn compare_restart(device: &str) -> Result<()> {
     assert_eq!(part["rows_in_epoch"], 16);
     assert_eq!(part["status"], "paused");
     let end = run(p, &["resume", "part"])?;
+    for report in [&full, &part, &end] {
+        check_peak_ram(report);
+    }
+    let events = fs::read_to_string(p.join("part/metrics.jsonl"))?;
+    let mut stops = Vec::new();
+    for line in events.lines() {
+        let event: Value = serde_json::from_str(line)?;
+        if matches!(
+            event["event"].as_str(),
+            Some("checkpoint" | "epoch" | "stop")
+        ) {
+            let peak = event.get("peak_rss_bytes").context("missing peak RSS")?;
+            if event["event"] == "stop" {
+                stops.push(peak.clone());
+            } else if cfg!(any(target_os = "macos", target_os = "linux", windows)) {
+                assert!(peak.as_u64().is_some_and(|n| n > 0));
+            }
+        }
+    }
+    assert_eq!(
+        stops,
+        [
+            part["peak_rss_bytes"].clone(),
+            end["peak_rss_bytes"].clone()
+        ]
+    );
     assert_eq!(end["updates"], 20);
     assert_eq!(end["rows_this_invocation"], 104);
     assert_eq!(end["best"], full["best"]);
@@ -135,6 +172,9 @@ fn compare_restart(device: &str) -> Result<()> {
         same_tensors(&p.join("full").join(file), &p.join("part").join(file))?;
     }
     let m = "part/best.safetensors";
+    let bench = run(p, &["benchmark", m, "tables/val.csv", "--batch-size", "8"])?;
+    check_peak_ram(&bench["timings"]);
+    assert_eq!(bench["timings"]["rows"], 14);
     let validation = run(
         p,
         &[
@@ -578,6 +618,7 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
         serde_json::from_slice::<Value>(&fs::read(p.join("search/report.json"))?)?
     );
     assert_eq!(report["metric"], "rmse");
+    check_peak_ram(&report);
     let trials = report["leaderboard"].as_array().unwrap();
     assert_eq!(trials.len(), 4);
     let mut last = 0.;

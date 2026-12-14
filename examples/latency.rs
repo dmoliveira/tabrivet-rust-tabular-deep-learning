@@ -101,6 +101,7 @@ fn main() -> Result<()> {
         serde_json::to_string_pretty(&json!({
             "device":device, "threads":1,"features":net.profile().columns.len()+levels.len(),
             "model": net.profile().model, "task":net.profile().schema.task,
+            "process_memory":tabrivet::ProcessMemory::capture(),
             "warmup_calls":25, "timed_calls":args.iterations,
             "load_us":load_us, "first_prediction_us":first_us,"results":results
         }))?

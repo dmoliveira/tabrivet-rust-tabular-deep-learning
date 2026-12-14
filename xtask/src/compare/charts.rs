@@ -6,6 +6,12 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{fmt::Write, fs, path::Path};
 
+const TASKS: [(&str, &str); 3] = [
+    ("binary", "Iris · binary"),
+    ("multiclass", "Iris · multiclass"),
+    ("regression", "Bike Sharing · hourly rentals"),
+];
+
 struct Group {
     title: &'static str,
     bars: Vec<(&'static str, f64)>,
@@ -158,6 +164,41 @@ pub(super) fn quality(
     Ok(figures)
 }
 
+/// Don't present a median based on a subset of the three seeds.
+pub(super) fn fit_ram(fits: &[super::report::Fit]) -> Result<Option<String>> {
+    let mut groups = Vec::new();
+    for (task, title) in TASKS {
+        let mut bars = Vec::new();
+        for model in ["TabRivet", "XGBoost"] {
+            let mut peaks = Vec::new();
+            for fit in fits.iter().filter(|f| f.task == task && f.model == model) {
+                let Some(bytes) = fit.peak_rss_bytes else {
+                    return Ok(None);
+                };
+                ensure!(bytes > 0, "invalid peak RSS for {task} {model}");
+                peaks.push(bytes);
+            }
+            if !peaks.is_empty() {
+                ensure!(peaks.len() == 3, "expected three fits for {task} {model}");
+                peaks.sort_unstable();
+                bars.push((model, peaks[1] as f64 / 1_048_576.));
+            }
+        }
+        if !bars.is_empty() {
+            groups.push(Group { title, bars });
+        }
+    }
+    ensure!(!groups.is_empty(), "missing training measurements");
+    panel(
+        "Training RAM",
+        "Peak RSS · MiB per fit · median of 3",
+        false,
+        2,
+        &groups,
+    )
+    .map(Some)
+}
+
 #[derive(Deserialize)]
 struct Timing {
     task: String,
@@ -217,11 +258,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
         ),
     ] {
         let mut groups = vec![];
-        for (task, title) in [
-            ("binary", "Iris · binary"),
-            ("multiclass", "Iris · multiclass"),
-            ("regression", "Bike Sharing · hourly rentals"),
-        ] {
+        for (task, title) in TASKS {
             let mut bars = vec![];
             for model in ["TabRivet", "XGBoost"] {
                 let row = times

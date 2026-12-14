@@ -22,6 +22,10 @@ pub struct Args {
 
 #[derive(Serialize)]
 struct Report {
+    // Unix uses the supervisor's exit-time reading. Windows can read the
+    // peak working set here, after the last prediction check.
+    #[cfg(windows)]
+    peak_rss_bytes: Option<u64>,
     load_ns: u64,
     first_ns: u64,
     wall_ns: u64,
@@ -100,6 +104,8 @@ impl Args {
         serde_json::to_writer(
             io::stdout().lock(),
             &Report {
+                #[cfg(windows)]
+                peak_rss_bytes: proc_memstat::snapshot().peak_rss.filter(|&n| n > 0),
                 load_ns: load.as_nanos() as u64,
                 first_ns,
                 wall_ns,

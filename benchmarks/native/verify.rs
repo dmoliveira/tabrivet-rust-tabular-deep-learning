@@ -199,6 +199,11 @@ fn check_processes(meta: &Manifest, rows: &[Row]) -> Result<(u64, u64)> {
     ensure!(seeds.values().all(|set| set.len() == 3), "missing seed");
     let (mut requests, mut examples) = (0, 0);
     for row in rows {
+        let rss = &row["peak_rss_bytes"];
+        ensure!(
+            rss.is_empty() || rss.parse::<u64>().is_ok_and(|n| n > 0),
+            "expected a positive peak RSS in bytes or an unavailable counter"
+        );
         if let Some(settings) = &meta.cgroup {
             ensure!(
                 settings["limit_bytes"] == 64 << 20

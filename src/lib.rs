@@ -49,6 +49,7 @@ pub mod artifact;
 pub mod config;
 pub mod data;
 pub mod device;
+mod memory;
 pub mod metrics;
 mod model;
 mod predict;
@@ -60,6 +61,7 @@ pub mod train;
 pub mod tuning;
 pub use config::{Config, Schema, Task};
 pub use device::Backend;
+pub use memory::ProcessMemory;
 pub use metrics::{
     ClassMetrics, ClassificationReport, ConfidenceBin, Metrics, PermutationEffect,
     PermutationImportance, PermutationOptions, Prediction, TopKAccuracy,

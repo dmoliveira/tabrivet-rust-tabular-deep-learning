@@ -104,6 +104,13 @@ fn cargo() -> Command {
     Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
 }
 
+fn ram_mib(bytes: &Value) -> String {
+    match bytes.as_f64() {
+        Some(n) if n > 0. => format!("{:.2} MiB", n / 1_048_576.),
+        _ => "unavailable".into(),
+    }
+}
+
 fn run(command: &mut Command) -> Result<()> {
     let result = command
         .status()

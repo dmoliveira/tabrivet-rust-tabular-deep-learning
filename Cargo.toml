@@ -3,6 +3,9 @@ members = ["xtask"]
 default-members = ["."]
 resolver = "3"
 
+[workspace.dependencies]
+proc-memstat = "0.1"
+
 [package]
 name = "tabrivet"
 version = "0.1.0-alpha.1"
@@ -54,6 +57,7 @@ csv-core = "0.1.13"
 ctrlc = { version = "3", features = ["termination"], optional = true }
 hex = "0.4"
 ndarray = { version = "0.16", optional = true }
+proc-memstat.workspace = true
 rand = { version = "0.10", default-features = false, features = ["alloc"] }
 rand_chacha = "0.10"
 rayon = "1.12"
