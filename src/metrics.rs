@@ -12,7 +12,9 @@ pub(crate) use curves::Scores;
 pub(crate) use permutation::permutation_importance;
 pub use permutation::{PermutationEffect, PermutationImportance, PermutationOptions};
 pub(crate) use report::classification_report;
-pub use report::{ClassMetrics, ClassificationReport, ConfidenceBin, TopKAccuracy};
+pub use report::{
+    ClassMetrics, ClassificationReport, ClassificationScores, ConfidenceBin, TopKAccuracy,
+};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 

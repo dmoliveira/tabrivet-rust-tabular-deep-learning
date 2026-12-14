@@ -70,7 +70,24 @@ struct Band {
     confidence: f64,
 }
 
-struct Report {
+/// Accumulate the same diagnostics as [`crate::Predictor::classification_report`]
+/// for a baseline or another classifier, one labeled example at a time.
+/// Multiclass memory depends only on the class count. Exact binary ROC and
+/// precision-recall curves spill to temporary files above 1,048,576 rows.
+///
+/// ```
+/// use tabrivet::metrics::ClassificationScores;
+/// let mut scores = ClassificationScores::new(3)?;
+/// // Training frequencies [7, 0, 2] + one pseudocount per class.
+/// // Softmax of log weights is the normalized distribution [8, 1, 3] / 12.
+/// let logits = [8_f32, 1., 3.].map(f32::ln);
+/// scores.push_logits(2, &logits)?;
+/// let report = scores.finish()?;
+/// assert_eq!(report.top_k_accuracy[0].hits, 0);
+/// assert_eq!(report.top_k_accuracy[1].hits, 1);
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub struct ClassificationScores {
     summary: Reducer,
     confusion: Vec<Vec<u64>>,
     ranks: Vec<u64>,
@@ -80,9 +97,11 @@ struct Report {
     scores: Option<curves::Scores>,
 }
 
-impl Report {
-    fn new(classes: usize) -> Self {
-        Self {
+impl ClassificationScores {
+    /// Use two classes for binary classification or 3–256 for multiclass.
+    pub fn new(classes: usize) -> Result<Self> {
+        ensure!((2..=256).contains(&classes), "expected 2..256 classes");
+        Ok(Self {
             summary: Reducer {
                 classes: (0..classes).map(|_| Class::default()).collect(),
                 ..Default::default()
@@ -93,7 +112,22 @@ impl Report {
             brier: 0.,
             weights: Vec::with_capacity(classes),
             scores: (classes == 2).then(curves::Scores::default),
-        }
+        })
+    }
+
+    /// Supply one finite binary logit (class 1 versus class 0), or one
+    /// finite logit per class for multiclass. Equal logits prefer smaller
+    /// class IDs. A validation error does not consume the row. Discard the
+    /// accumulator if a temporary-file operation fails.
+    pub fn push_logits(&mut self, actual: usize, logits: &[f32]) -> Result<()> {
+        let n = self.ranks.len();
+        ensure!(actual < n, "class ID out of bounds");
+        ensure!(
+            logits.len() == if n == 2 { 1 } else { n } && logits.iter().all(|v| v.is_finite()),
+            "expected finite logits matching the classifier width"
+        );
+        ensure!(self.summary.rows < u64::MAX, "too many observations");
+        self.add(actual, logits)
     }
 
     fn add(&mut self, actual: usize, logits: &[f32]) -> Result<()> {
@@ -122,7 +156,8 @@ impl Report {
         Ok(())
     }
 
-    fn finish(self) -> Result<ClassificationReport> {
+    /// Finalize the report. At least one labeled example is required.
+    pub fn finish(self) -> Result<ClassificationReport> {
         let metrics = self.summary.finish()?;
         let n = metrics.rows() as f64;
         let mut recall_sum = 0.;
@@ -204,7 +239,7 @@ pub(crate) fn classification_report(
         profile.schema.task.is_classification(),
         "detailed evaluation requires a binary or multiclass classifier"
     );
-    let mut report = Report::new(profile.schema.classes.unwrap_or(2));
+    let mut report = ClassificationScores::new(profile.schema.classes.unwrap_or(2))?;
     data::batches(path, profile, true, size, |batch| {
         let outputs = net.logits(batch)?;
         for (&actual, scores) in batch
@@ -225,9 +260,9 @@ mod tests {
 
     #[test]
     fn binary_ties_extremes_and_confidence_bands() -> Result<()> {
-        let mut report = Report::new(2);
+        let mut report = ClassificationScores::new(2)?;
         for (label, z) in [(1, 0.), (0, -0.), (1, 1000.), (1, -1000.)] {
-            report.add(label, &[z])?;
+            report.push_logits(label, &[z])?;
         }
         let r = report.finish()?;
         assert_eq!(r.confusion_matrix, [[1, 0], [2, 1]]);
@@ -246,9 +281,9 @@ mod tests {
 
     #[test]
     fn multiclass_uses_all_probabilities_and_excludes_absent_recall() -> Result<()> {
-        let mut report = Report::new(3);
-        report.add(1, &[0., 0., 0.])?;
-        report.add(2, &[0., 0., 1000.])?;
+        let mut report = ClassificationScores::new(3)?;
+        report.push_logits(1, &[0., 0., 0.])?;
+        report.push_logits(2, &[0., 0., 1000.])?;
         let r = report.finish()?;
         assert_eq!(r.confusion_matrix, [[0, 0, 0], [1, 0, 0], [0, 0, 1]]);
         assert_eq!(r.top_k_accuracy[0].accuracy, 0.5);
@@ -260,6 +295,27 @@ mod tests {
         assert!((r.brier_score - 1. / 3.).abs() < 1e-15);
         assert!((r.expected_calibration_error - 1. / 6.).abs() < 1e-15);
         assert_eq!((r.roc_auc, r.average_precision), (None, None));
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_external_scores_do_not_poison_later_rows() -> Result<()> {
+        assert!(ClassificationScores::new(1).is_err());
+        assert!(ClassificationScores::new(257).is_err());
+        assert!(ClassificationScores::new(256)?.finish().is_err());
+        let mut binary = ClassificationScores::new(2)?;
+        assert!(binary.push_logits(1, &[0., 1.]).is_err());
+        assert!(binary.push_logits(0, &[f32::NAN]).is_err());
+        binary.push_logits(1, &[1.])?;
+        assert_eq!(binary.finish()?.metrics.rows(), 1);
+        let mut report = ClassificationScores::new(3)?;
+        assert!(report.push_logits(3, &[0.; 3]).is_err());
+        assert!(report.push_logits(2, &[0.]).is_err());
+        assert!(report.push_logits(2, &[0., f32::INFINITY, 0.]).is_err());
+        report.push_logits(1, &[0., 2_f32.ln(), 0.])?;
+        let result = report.finish()?;
+        assert_eq!(result.confusion_matrix, [[0; 3], [0, 1, 0], [0; 3]]);
+        assert!((result.metrics.score() - 2_f64.ln()).abs() < 1e-7);
         Ok(())
     }
 }

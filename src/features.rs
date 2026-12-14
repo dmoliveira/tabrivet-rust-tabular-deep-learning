@@ -1,5 +1,5 @@
-//! Fit text features on a reference collection, then reuse the same column IDs
-//! and document frequencies on new rows.
+//! Count events in a [`History`] or fit text features on a reference collection
+//! and reuse the same column IDs and document frequencies on new rows.
 //!
 //! ```
 //! use tabrivet::features::Tfidf;
@@ -11,9 +11,13 @@
 //! # Ok::<(), anyhow::Error>(())
 //! ```
 
+mod history;
+mod transitions;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
+pub use history::History;
 use std::collections::BTreeMap;
+pub use transitions::Transitions;
 
 /// A bounded, deterministic term frequency × inverse document frequency encoder.
 /// Split on non-alphanumeric characters and lowercase each Unicode word.
@@ -96,6 +100,24 @@ impl Tfidf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_matches_independent_counts_at_every_cutoff() -> Result<()> {
+        assert!(History::from_events(&[]).is_err());
+        let mut events = (0..=255).collect::<Vec<u8>>();
+        events.extend([0, 63, 63, 64, 191, 255, 255, 255]);
+        for len in 1..=events.len() {
+            let prefix = &events[..len];
+            let h = History::from_events(prefix)?;
+            let runs = prefix.chunk_by(|a, b| a == b).collect::<Vec<_>>();
+            let last = prefix.last().unwrap();
+            assert_eq!(h.distinct, len.min(256));
+            assert_eq!(h.switches, runs.len() - 1);
+            assert_eq!(h.streak, runs.last().unwrap().len());
+            assert_eq!(h.last_count, prefix.iter().filter(|&x| x == last).count());
+        }
+        Ok(())
+    }
 
     #[test]
     fn text_encoding_freezes_vocabulary_and_counts_each_document_once() -> Result<()> {

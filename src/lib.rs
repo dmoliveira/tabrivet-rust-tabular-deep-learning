@@ -39,6 +39,8 @@
 //! - [`data::describe`] compares incoming features with the training distribution.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
+//! - [`features::History`] and [`features::Transitions`] describe event sequences.
+//! - [`metrics::ClassificationScores`] compares a baseline with the same reports.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
 //! - [`matrix`] combines sparse interactions with dense vectors or model embeddings.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
