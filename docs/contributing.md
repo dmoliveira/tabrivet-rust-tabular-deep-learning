@@ -22,8 +22,12 @@ checks, Clippy, unit tests, properties and process-level CLI tests.
 and checks the five CSV outputs. `cargo notebooks --check` compares
 the `.ipynb` files with the Rust lessons in `notebooks/src/` and runs
 each lesson. Use `cargo notebooks --write` after editing the Rust sources.
-After
-fetching dependencies, `cargo test --locked --offline --workspace` works offline.
+After fetching dependencies, `cargo test --locked --offline --workspace` works offline.
+The `check`, `test-torch`, `guide` and `demo` tasks take turns using the
+CLI executable. Run direct `cargo test` commands with different features
+sequentially or use separate `CARGO_TARGET_DIR` paths. Otherwise Cargo
+can replace the CLI while an integration test is still running.
+
 For a single component:
 
 | Component | Command |

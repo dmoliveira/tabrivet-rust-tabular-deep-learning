@@ -253,9 +253,36 @@ fn test_torch() -> Result<()> {
     run(cargo().args(["test", "--locked", "--features", "torch"]))
 }
 
+// Cargo releases its build lock before integration tests finish using
+// CARGO_BIN_EXE_tabrivet. A concurrent feature build can replace that file
+// between e.g. a train and a resume. Guard the whole CLI workflow.
+fn cli_lock() -> Result<fs::File> {
+    let file = fs::File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(env::current_exe()?.with_file_name(".tabrivet-cli.lock"))?;
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(fs::TryLockError::WouldBlock) => {
+            eprintln!("Waiting for another xtask to finish using the CLI executable");
+            file.lock()?;
+        }
+        Err(fs::TryLockError::Error(error)) => return Err(error.into()),
+    }
+    Ok(file)
+}
+
 fn main() -> Result<()> {
     env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())?;
-    match Args::parse().action {
+    let action = Args::parse().action;
+    let shares_cli = matches!(
+        action,
+        Action::Check | Action::TestTorch | Action::Demo | Action::Guide
+    ) || cfg!(windows) && matches!(action, Action::Replay(_));
+    let _guard = shares_cli.then(cli_lock).transpose()?;
+    match action {
         Action::Check => check(),
         Action::TestTorch => test_torch(),
         Action::Audit => run(with_path(Path::new(".deps/bin"))?.arg("audit")),
