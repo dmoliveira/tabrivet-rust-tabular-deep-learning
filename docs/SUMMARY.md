@@ -27,6 +27,7 @@
 - [Retrieve, then rerank](candidates.md)
 - [Find products with shared buyers](related.md)
 - [Trim product links](graph-sweep.md)
+- [Balance repeats and discovery](repeats.md)
 - [Combine text and shared buyers](hybrid.md)
 - [Reuse a hybrid index](indexing.md)
 - [Time a shopping request](requests.md)

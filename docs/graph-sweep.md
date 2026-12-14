@@ -170,3 +170,6 @@ descriptions known before April 2011. History ends in July. We evaluate
 August–September purchases for **1,161 of 2,920** shoppers in the small
 catalog and **1,290 of 3,138** in the large one. Exposure includes everyone.
 These are validation results; the catalogs cover different sets of purchases.
+
+**Next:** keep 20 links and [add a bonus for past purchases](repeats.md).
+How many first-time hits disappear from the first ten suggestions?

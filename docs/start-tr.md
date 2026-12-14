@@ -112,6 +112,10 @@ Yalnızca oy kuralını denemek için `cargo xtask peer-links --archive` komutun
 50 bağlantıyla (%70,84), yeniden sıralamadan önce en yüksek NDCG@10 ↑ ise
 5 bağlantıyla (0,3180) elde edildi. Her iki ölçütte de yüksek değer daha iyidir.
 
+`cargo xtask repeats --archive` komutuyla [ilk kez alınan ürünlere yönelik isabetleri karşılaştır](repeats.md).
+2.877 üründe tekrar satın alma bonusu 1 iken ilk 10 öneride 28 isabet vardı.
+Her üçüncü sırayı müşterinin daha önce almadığı bir ürüne ayırınca bu sayı 297’ye çıktı.
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

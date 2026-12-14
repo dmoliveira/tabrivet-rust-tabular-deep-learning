@@ -118,6 +118,11 @@ Bei 128 Produkten und einer Stimme pro Käufer ergaben 50 Verbindungen pro Produ
 den höchsten Recall@50 ↑ auf den Validierungsdaten (70,84 %). Vor der Neusortierung
 war NDCG@10 ↑ mit 5 Verbindungen am höchsten (0,3180). Für beide Werte gilt: höher ist besser.
 
+Starte `cargo xtask repeats --archive` und [zähle die Treffer bei Erstkäufen](repeats.md).
+Bei 2.877 Produkten und einem Wiederkaufsbonus von 1 gab es unter den
+ersten zehn Vorschlägen 28 solcher Treffer. Reserviert man jeden dritten
+Platz für ein bisher nicht gekauftes Produkt, steigt die Zahl auf 297.
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

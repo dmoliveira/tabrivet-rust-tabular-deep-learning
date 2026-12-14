@@ -195,6 +195,17 @@ With peer votes on 2,877 products, ten links gave **34.95% recall@50 ↑**
 versus **33.25%** for fifty. Reusing the graph across five limits
 cut median wall time from **757 to 378 ms** with **20.88 MiB** peak RAM.
 
+### Who still gets something new?
+
+```sh
+cargo xtask repeats --archive
+```
+
+With 20 links, a repeat-purchase bonus raised **recall@50 ↑ from
+34.99% to 44.18%** on 2,877 products. First-time hits@10 fell from
+487 to 28. [Reserve every third slot](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/repeats.html)
+and that count rises to **297**, with **42.39% recall@50**.
+
 ### Does combining the searches help?
 
 ```sh

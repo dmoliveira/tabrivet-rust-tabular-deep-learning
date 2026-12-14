@@ -14,6 +14,7 @@ mod index;
 mod lessons;
 mod links;
 mod related;
+mod repeats;
 mod requests;
 mod rerank;
 mod retail;
@@ -124,7 +125,8 @@ fn labeled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
-                "Original" | "Full" | "Row reuse" | "Rebuild" => "trees",
+                "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
+                "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
                 "Both" => "rust",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
@@ -391,6 +393,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(votes::figures(data, write)?);
     figures.extend(links::figures(data, write)?);
     figures.extend(sweep::figures(data, write)?);
+    figures.extend(repeats::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);
     figures.extend(timings::figures(data)?);
     figures.extend(candidates::figures(data, write)?);

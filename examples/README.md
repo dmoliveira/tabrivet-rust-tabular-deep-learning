@@ -356,6 +356,21 @@ again each time. Try `--method cosine`, `--strategy rebuild` or `--json`.
 The second command checks the [two-catalog study](../docs/graph-sweep.md)
 offline. The notebook fits one RankNet and reranks both 50-link pools.
 
+### Balance repeat purchases and new items
+
+```sh
+cargo run --locked --release --no-default-features --example repeats -- --reserve-every 3
+cargo xtask repeats --archive
+```
+
+The [example](repeats.rs) picks a bonus per previous purchase day using
+two early windows. It compares each buyer’s August–September results
+against plain votes. The last row reserves every third slot for an
+unseen item when available. Try `--weights 0.05,0.1,0.25` or use
+`--strategy cached` to reuse the full product. `--json` includes every
+score report, ranked ID checksums, timings and process peak RAM.
+The second command checks [both catalogs](../docs/repeats.md) offline.
+
 ### Combine text and purchase history
 
 ```sh

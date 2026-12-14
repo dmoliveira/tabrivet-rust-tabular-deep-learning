@@ -114,6 +114,11 @@ Dengan 128 produk dan satu suara per pembeli, recall@50 ↑ tertinggi pada data 
 dicapai dengan 50 tautan (70,84%). Sebelum pemeringkatan ulang, NDCG@10 ↑ tertinggi
 dicapai dengan 5 tautan (0,3180). Untuk keduanya, makin tinggi makin baik.
 
+Jalankan `cargo xtask repeats --archive` dan [bandingkan prediksi pembelian pertama](repeats.md).
+Dengan 2.877 produk dan bonus pembelian ulang 1, sepuluh saran teratas
+berhasil memprediksi 28 pembelian pertama. Jika setiap posisi ketiga diisi
+produk yang belum pernah dibeli pelanggan, jumlahnya naik menjadi 297.
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

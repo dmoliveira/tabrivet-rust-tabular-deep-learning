@@ -1,6 +1,7 @@
-//! Weighted reciprocal rank fusion for aligned CSR shortlists.
-use super::{Cell, CsrMatrix, Positions, build_rows, rank_row};
+//! Rank fusion and reserved positions for aligned CSR shortlists.
+use super::{Cell, CsrMatrix, Positions, build_rows, rank_row, validate_k};
 use anyhow::{Result, ensure};
+use std::collections::HashSet;
 
 pub(super) fn validate_weights(weights: impl Iterator<Item = f32>) -> Result<()> {
     let mut positive = false;
@@ -25,6 +26,63 @@ pub(super) fn votes(ranked: &mut [Cell], weight: f32, constant: u16, i: usize) -
 }
 
 impl CsrMatrix {
+    /// Reserve positions at regular intervals for a second retrieval source.
+    /// Return up to `k` unique IDs per row, in **display order**. For
+    /// `every = 3`, slots 3, 6, 9, … prefer `alternate`. Other slots
+    /// prefer `self`. Always take the best remaining ID, falling back to
+    /// the other source if needed. Both matrices must have the same shape.
+    ///
+    /// Like [`Self::ranked_columns`], each source independently includes
+    /// all stored scores and breaks ties by smaller ID. It suffices to
+    /// supply each source's own top `k`: at most `k - 1` IDs could have
+    /// been taken before the final slot. Use `1 <= every <= k <= 65_536`.
+    /// Scratch holds one ranked row from each source and up to `k` seen IDs.
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let main = CsrMatrix::from_sorted_rows(5, [[(0, 3.), (1, 2.), (2, 1.)]])?;
+    /// let other = CsrMatrix::from_sorted_rows(5, [[(0, 8.), (3, 6.)]])?;
+    /// // Slot 2 skips item 0 (already shown); slot 4 falls back to main.
+    /// let lists = main.interleave_ranked(&other, 2, 4)?;
+    /// assert_eq!(lists.collect::<Vec<_>>(), [vec![0, 3, 1, 2]]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn interleave_ranked<'a>(
+        &'a self,
+        alternate: &'a Self,
+        every: usize,
+        k: usize,
+    ) -> Result<impl ExactSizeIterator<Item = Vec<u32>> + 'a> {
+        validate_k(k)?;
+        ensure!((1..=k).contains(&every), "slot interval must be in 1..=k");
+        ensure!(
+            self.shape() == alternate.shape(),
+            "shortlist shape mismatch"
+        );
+        let mut seen = HashSet::new();
+        let mut rows = [Vec::new(), Vec::new()];
+        Ok((0..self.shape().0).map(move |i| {
+            seen.clear();
+            let mut capacity = 0;
+            for (matrix, scratch) in [self, alternate].into_iter().zip(&mut rows) {
+                let source = &matrix.entries[matrix.offsets[i]..matrix.offsets[i + 1]];
+                rank_row(source, scratch);
+                capacity += source.len();
+            }
+            let mut lists = rows.each_ref().map(|row| row.iter().map(|e| e.0));
+            let mut result = Vec::with_capacity(capacity.min(k));
+            for position in 1..=k {
+                let first = usize::from(position % every == 0);
+                let mut next = |index: usize| lists[index].find(|&id| seen.insert(id));
+                let Some(id) = next(first).or_else(|| next(1 - first)) else {
+                    break;
+                };
+                result.push(id);
+            }
+            result
+        }))
+    }
+
     /// Combine independent retrieval scores without comparing their scales.
     /// Each `(scores, weight)` uses the same rows (queries) and columns
     /// (items). An item at one-based rank `r` contributes
@@ -90,6 +148,34 @@ mod tests {
     use proptest::prelude::*;
 
     proptest! {
+        #[test]
+        fn reserved_positions_match_full_lists_after_independent_truncation(
+            cells in prop::collection::vec(0u8..=4, 2 * 4 * 17),
+            k in 1..=34usize,
+            gap in 0..34usize,
+        ) {
+            let every = gap % k + 1;
+            let sources: Vec<_> = cells.as_chunks::<68>().0.iter().map(|v|
+                CsrMatrix::from_sorted_rows(17, v.as_chunks::<17>().0.iter().map(|r|
+                    r.iter().copied().map(f32::from).enumerate()
+                )).unwrap()
+            ).collect();
+            let main = sources[0].top_k(k, 1024).unwrap();
+            let alt = sources[1].top_k(k, 1024).unwrap();
+            let actual = main.interleave_ranked(&alt, every, k).unwrap();
+            let full = sources[0].ranked_columns().zip(sources[1].ranked_columns());
+            for (ids, (a, b)) in actual.zip(full) {
+                let mut want = vec![];
+                for slot in 1..=k {
+                    let (first, second) = if slot % every == 0 { (&b, &a) } else { (&a, &b) };
+                    if let Some(&id) = first.iter().chain(second).find(|&id| !want.contains(id)) {
+                        want.push(id);
+                    }
+                }
+                prop_assert_eq!(ids, want);
+            }
+        }
+
         #[test]
         fn signed_sources_match_pairwise_rank_counts(
             cells in prop::collection::vec(-2i8..=2, 3 * 5 * 9),

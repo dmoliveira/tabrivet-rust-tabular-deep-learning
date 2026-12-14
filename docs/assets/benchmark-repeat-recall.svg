@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="529" viewBox="0 0 420 529" role="img">
+<title>Recall@50 (%)</title>
+<desc>August–September · returning buyers. ↑ Higher is better. 128 products: Votes 70.11. + 0.1 78.99. + 0.25 79.44. + 0.5 79.48. + 1 79.52. History 58.08. 1 in 3 79.22. 2,877 products: Votes 34.99. + 0.1 43.77. + 0.25 44.10. + 0.5 44.16. + 1 44.18. History 37.99. 1 in 3 42.39.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="529" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Recall@50 (%)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">August–September · returning buyers</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">128 products</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Votes</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="147.23" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">70.11</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">+ 0.1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="165.89" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">78.99</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">+ 0.25</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.83" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">79.44</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">+ 0.5</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.90" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">79.48</text>
+</g>
+<g transform="translate(20 227)">
+<text fill="var(--dim)">+ 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.99" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">79.52</text>
+</g>
+<g transform="translate(20 253)">
+<text fill="var(--dim)">History</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="121.96" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">58.08</text>
+</g>
+<g transform="translate(20 279)">
+<text fill="var(--dim)">1 in 3</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.36" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">79.22</text>
+</g>
+<path d="M20 294H400" stroke="var(--rail)"/>
+<text x="20" y="318" font-weight="650">2,877 products</text>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">Votes</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="73.48" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">34.99</text>
+</g>
+<g transform="translate(20 370)">
+<text fill="var(--dim)">+ 0.1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="91.92" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">43.77</text>
+</g>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">+ 0.25</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="92.62" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">44.10</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">+ 0.5</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="92.75" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">44.16</text>
+</g>
+<g transform="translate(20 448)">
+<text fill="var(--dim)">+ 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="92.78" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">44.18</text>
+</g>
+<g transform="translate(20 474)">
+<text fill="var(--dim)">History</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="79.79" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">37.99</text>
+</g>
+<g transform="translate(20 500)">
+<text fill="var(--dim)">1 in 3</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="89.01" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">42.39</text>
+</g>
+</g>
+</svg>

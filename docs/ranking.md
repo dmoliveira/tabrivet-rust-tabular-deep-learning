@@ -284,6 +284,11 @@ history. A shopper can contribute to both `groups_with_repeat_hit` and
 and exposure metrics. Mean recall ↑ gives each labeled shopper the same
 weight; dividing total hits by total positives weights purchases equally.
 
+Use `report_discovery_by_query` to compare the same shoppers under two
+rules. The callback receives `(row, counts)` once per labeled row and
+cutoff, including misses. [See why 432 buyers lost all their first-time
+hits](repeats.md) even as mean recall went up.
+
 ## Recommend books
 
 The synthetic shelf data records reading preferences by visit. A reader

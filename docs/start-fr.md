@@ -123,6 +123,11 @@ Avec 128 produits et une voix par client, 50 liens par produit donnent le meille
 rappel en validation (recall@50 ↑ : 70,84 %). Avec 5 liens, les achats remontent
 en tête du classement brut (NDCG@10 ↑ : 0,3180). Dans les deux cas, plus le score est élevé, mieux c’est.
 
+Lancez `cargo xtask repeats --archive` et [comptez les premiers achats prédits](repeats.md).
+Sur 2 877 produits, avec un bonus de rachat de 1, les dix premières
+suggestions ont permis d’en prédire 28. En réservant une place sur trois
+à un produit que le client n’avait jamais acheté, on passe à 297.
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez

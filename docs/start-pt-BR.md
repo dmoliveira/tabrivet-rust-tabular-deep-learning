@@ -111,6 +111,11 @@ Com 128 produtos e um voto por cliente, 50 links por produto deram o melhor
 recall@50 ↑ na validação (70,84%). Com 5 links, as compras apareceram mais cedo
 na lista original (NDCG@10 ↑ de 0,3180). Nas duas métricas, quanto maior, melhor.
 
+Execute `cargo xtask repeats --archive` e [compare os acertos em primeiras compras](repeats.md).
+Com 2.877 produtos e bônus de recompra de 1, foram 28 acertos nas dez
+primeiras sugestões. Ao reservar uma em cada três posições para um
+produto que o cliente ainda não tinha comprado, o total subiu para 297.
+
 ## 5. Confira um intervalo de predição
 
 O modelo estima o número de anéis da concha de um abalone. Use

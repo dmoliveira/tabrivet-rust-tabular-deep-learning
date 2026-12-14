@@ -1105,6 +1105,67 @@ catalog’s peak rose by 0.11–0.16 MiB; the larger catalog’s fell by
 0.30–0.45 MiB. These costs describe trying all five limits in one
 process, not a request against an already-built graph.
 
+## Repeat purchases and discovery
+
+[Walkthrough](../docs/repeats.md) · [All 38 reports and raw timings](results/native-repeats.json)
+· [Scores](../design/repeat-scores.md) · [Buyer changes](../design/repeat-buyers.md)
+· [Time and RAM](../design/repeat-times.md)
+
+```sh
+cargo xtask repeats --archive
+cargo xtask repeats
+cargo xtask retail --all-items
+cargo xtask repeats --expanded data/shopping/retail-full
+```
+
+Read the archived comparison offline, measure the bundled 128 products
+or prepare 2,877 products and measure both. [The worker](../examples/repeats.rs)
+also accepts a custom grid and slot interval.
+
+- **Windows:** freeze the same catalogs, shopper IDs and binary targets
+  as [hybrid retrieval](#hybrid-retrieval). At days 121, 182 and 243,
+  build history from distinct earlier purchase days, predict the next
+  61 days and count each buyer–item pair once. Exclude buyers without
+  history. Exposure covers every history row; rank metrics average only
+  over buyers with targets. The graph has up to 20 outgoing peer votes
+  per product. This limit was informed by [validation](#reusing-a-product-graph).
+- **Choice:** `H × G + w × H` in float32, history term last. Keep up to
+  50 positive results, breaking ties by smaller product ID. Choose among
+  `0, 0.1, 0.25, 0.5, 1` by mean macro recall@50 across the two early
+  windows, smaller weight on ties. History alone is a reference. Both
+  catalogs chose 1. August–September remains validation.
+- **Discovery:** score hits at their original positions. Count a hit as
+  new if the item is absent from that shopper’s history. Compare recall
+  within buyers by counting hits@50 against the same targets. Of 828
+  large-catalog buyers with at least one new hit under votes, 432 lost
+  them all at weight 1. In a separate validation run, prefer the next
+  unused unseen item at every third position. This reduced the losses
+  to 95, while mean recall fell from 44.18% to 42.39%. Two buyers gained
+  a first new hit. This follow-up is exploratory.
+- **Controls:** check all six window digests against the hybrid study,
+  both August plain-vote results against the graph sweep, and the report
+  digest against an independent Rust reconstruction with full sorting.
+  It verified **179,445 edges**, **3,853,613 candidate scores** and
+  **4,133,150 ordered IDs in 98,482 lists**. Hash each list as its length
+  then best-first IDs, all little-endian `u32`, even for empty lists.
+  Check column-ordered scores separately. The slot control searched all
+  positive candidates. Limiting its unseen source to the combined top 50
+  changed the sets for 122 of 2,920 and 1,241 of 3,138 shoppers.
+- **Timing:** Rust 1.100.1, macOS 26.4.1, Apple M5 Pro, one CPU thread,
+  release without default features. Compare fusing the addition before
+  each top-k selection with keeping the full CSR product per window.
+  All 18 outcomes must agree exactly per catalog. Exclude one warm-up
+  per strategy per catalog, alternate AB/BA for six pairs each: 24 timed
+  processes. Run the slot control separately once per catalog. Retrieval
+  sums construction of the cache, if used, and all 18 searches. Wall time
+  covers process startup through exit. Peak RSS covers the whole process.
+  Paired Δ is the median of six cached minus fused wall times.
+
+Caching cut median wall time by **13.5%** and **14.1%** respectively.
+It increased peak RAM in **12 of 12 pairs**. On the large catalog, peak
+RSS rose from 23.59 to 30.71 MiB. These times cover a weight search,
+not serving a single request.
+
 ## Classifier confidence
 
 [Interactive lesson](../docs/confidence.md) · [Session 1](results/native-confidence.json)

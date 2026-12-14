@@ -89,6 +89,10 @@ and `cargo playbook --peer-votes` for the alternative Web ranker.
 <img width="1200" height="400" src="assets/graph-sweep.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Product links</span><strong>What fits in 256 KiB? →</strong>Trim a graph of 2,877 products. See why a smaller graph can find more purchases, then let a neural network choose the first ten.</span>
 </a>
+<a class="tr-study" href="repeats.html">
+<img width="1200" height="400" src="assets/repeats.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Field study / Repeat purchases</span><strong>Who lost every new match? →</strong>Reward repeat purchases, then reserve every third slot for something the shopper has never bought. See what changes in the first ten.</span>
+</a>
 </div>
 
 ## Follow the workflow

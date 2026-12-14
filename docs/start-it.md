@@ -117,6 +117,11 @@ miglior recall@50 ↑ in validazione (70,84%). Con 5 collegamenti gli acquisti
 salgono nella classifica iniziale (NDCG@10 ↑ di 0,3180). Per entrambe le
 metriche è preferibile un valore più alto.
 
+Esegui `cargo xtask repeats --archive` e [conta i primi acquisti previsti](repeats.md).
+Con 2.877 prodotti e un bonus di riacquisto di 1, i primi dieci suggerimenti
+ne hanno individuati 28. Riservando un posto su tre a un prodotto che il
+cliente non aveva mai acquistato, il totale è salito a 297.
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

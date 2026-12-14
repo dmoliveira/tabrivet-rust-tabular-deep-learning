@@ -59,6 +59,35 @@ pub fn report_discovery(
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
     cutoffs: &[usize],
 ) -> Result<DiscoveryReport> {
+    report_discovery_by_query(history, relevance, lists, cutoffs, |_, _| {})
+}
+
+/// Like [`report_discovery`], also call `visit(row, counts)` once per
+/// **labeled** query and cutoff, in row order then increasing cutoff order.
+/// Use this to compare two policies shopper by shopper without collecting
+/// their ranked lists. An empty list for a labeled query contributes
+/// zero hits. Unlabeled queries count toward exposure only. Earlier
+/// calls may precede a later validation error.
+///
+/// ```
+/// use tabrivet::{matrix::CsrMatrix, ranking::report_discovery_by_query};
+/// let past = CsrMatrix::from_triplets(3, 4, [(0, 1, 1.)])?;
+/// let truth = CsrMatrix::from_triplets(3, 4, [(0, 2, 1.), (2, 0, 1.)])?;
+/// let mut missed = Vec::new();
+/// report_discovery_by_query(&past, &truth, [vec![2], vec![1], vec![]], &[1],
+///     |row, counts| {
+///         if counts.repeat_hits + counts.new_hits == 0 { missed.push(row); }
+///     })?;
+/// assert_eq!(missed, [2]);
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub fn report_discovery_by_query(
+    history: &CsrMatrix,
+    relevance: &CsrMatrix,
+    lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    cutoffs: &[usize],
+    mut visit: impl FnMut(usize, DiscoveryAtK),
+) -> Result<DiscoveryReport> {
     ensure!(
         history.shape() == relevance.shape(),
         "history must match relevance shape"
@@ -75,9 +104,13 @@ pub fn report_discovery(
     let mut repeat_positives = 0;
     let recommendations =
         exposure::with_observer(relevance, lists, cutoffs, |row, ids, grades| {
+            let labels = relevance.row(row)?;
+            if labels.is_empty() {
+                return Ok(());
+            }
             let past = history.row(row)?;
             let seen = |id| past.binary_search_by_key(&id, |e| e.0).is_ok();
-            for &(id, _) in relevance.row(row)? {
+            for &(id, _) in labels {
                 repeat_positives += u64::from(seen(id));
             }
             let (mut repeat, mut new) = (0u64, 0u64);
@@ -94,10 +127,18 @@ pub fn report_discovery(
                     }
                 }
                 previous = s.k;
-                s.repeat_hits += repeat;
-                s.new_hits += new;
-                s.groups_with_repeat_hit += u64::from(repeat > 0);
-                s.groups_with_new_hit += u64::from(new > 0);
+                let counts = DiscoveryAtK {
+                    k: s.k,
+                    repeat_hits: repeat,
+                    new_hits: new,
+                    groups_with_repeat_hit: u64::from(repeat > 0),
+                    groups_with_new_hit: u64::from(new > 0),
+                };
+                visit(row, counts);
+                s.repeat_hits += counts.repeat_hits;
+                s.new_hits += counts.new_hits;
+                s.groups_with_repeat_hit += counts.groups_with_repeat_hit;
+                s.groups_with_new_hit += counts.groups_with_new_hit;
             }
             Ok(())
         })?;
@@ -177,7 +218,21 @@ mod tests {
         let past = CsrMatrix::from_triplets(3, width, [(0, 0, -1.), (1, last, 2.)])?;
         let truth = CsrMatrix::from_triplets(3, width, [(0, 0, 2.), (0, 2, 31.), (1, last, 1.)])?;
         let lists = [vec![1, 0, 2], vec![], vec![last as u32]];
-        let r = report_discovery(&past, &truth, &lists, &[3, 1, 2])?;
+        let mut visits = Vec::new();
+        let r = report_discovery_by_query(&past, &truth, &lists, &[3, 1, 2], |i, s| {
+            visits.push((i, s.k, s.repeat_hits, s.new_hits));
+        })?;
+        assert_eq!(
+            visits,
+            [
+                (0, 1, 0, 0),
+                (0, 2, 1, 0),
+                (0, 3, 1, 1),
+                (1, 1, 0, 0),
+                (1, 2, 0, 0),
+                (1, 3, 0, 0),
+            ]
+        );
         assert_eq!(
             r.recommendations,
             report_recommendations(&truth, &lists, &[1, 2, 3])?

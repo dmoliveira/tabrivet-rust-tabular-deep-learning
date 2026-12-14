@@ -1101,6 +1101,54 @@
     draw();
     root.hidden = false;
   }
+  // A type of hit has its own scale, shared across all seven policies.
+  // Keep the baseline fixed when readers switch between bonus weights.
+  function repeats(root, studies) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", [[2877, "2,877 products"], [128, "128 products"]]);
+    const names = ["Votes", "Bonus 0.1", "Bonus 0.25", "Bonus 0.5", "Bonus 1", "History only", "Bonus 1 · 1 in 3"];
+    const rule = choose("Compare with votes", names.map((name, i) => [i, name]).slice(1));
+    rule.value = "4";
+    const slots = choose("Count hits in", [[10, "First 10"], [50, "First 50"]]);
+    const pair = () => {
+      const head = element("div", undefined, "tr-plot-heading");
+      const title = element("strong"), scale = element("span");
+      head.append(title, scale);
+      plot.append(head);
+      const plain = bar(plot, "original", "Votes"), selected = bar(plot, "match", "");
+      const label = plot.lastElementChild.firstElementChild;
+      const note = element("p");
+      plot.append(note);
+      return (heading, max, a, b, caption, percent = false) => {
+        title.textContent = heading;
+        scale.textContent = `↑ Higher is better · scale 0–${percent ? "100%" : number(max)}`;
+        label.textContent = names[+rule.value];
+        const format = x => percent ? `${number(100 * x, 2)}%` : number(x);
+        plain(a / max, format(a));
+        selected(b / max, format(b));
+        note.textContent = caption;
+      };
+    };
+    const recall = pair(), first = pair(), repeat = pair();
+    const summary = element("p", undefined, "tr-size");
+    plot.append(summary);
+    function draw() {
+      const rows = studies.find(s => s.products === +catalog.value).rules;
+      const a = rows[0], b = rows[+rule.value], k = +slots.value, j = k === 10 ? 0 : 1;
+      const max = key => Math.max(...rows.map(r => r[key][j]));
+      const c = b.changes;
+      recall("Mean recall@50", 1, a.recall, b.recall,
+        `Buyers with higher recall than under votes: ${number(c.up)}. Lower: ${number(c.down)}. Unchanged: ${number(c.same)}.`, true);
+      first(`First-time hits@${k}`, max("new"), a.new[j], b.new[j],
+        `At 50 slots, ${number(c.lost_all_new)} of the ${number(a.buyers)} buyers with a first-time hit under votes lost them all. ${number(b.buyers)} buyers had a first-time hit with this rule.`);
+      repeat(`Repeat hits@${k}`, max("repeats"), a.repeats[j], b.repeats[j],
+        `Total hits@${k}: ${number(a.new[j] + a.repeats[j])} → ${number(b.new[j] + b.repeats[j])}. Each pair of bars has its own scale.`);
+      summary.textContent = `NDCG@10 ↑ ${number(a.ndcg, 5)} → ${number(b.ndcg, 5)} · Distinct products shown@10: ${number(a.distinct)} → ${number(b.distinct)}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The graph limit applies per source area. Slots truncate the final list
   // after summing over visible areas and removing those the visitor saw.
   function peerLinks(root, { slots, rows }) {
@@ -1234,6 +1282,7 @@
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
     if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
+    if (root.hasAttribute("data-repeats")) return repeats(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
