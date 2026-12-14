@@ -284,6 +284,26 @@ on all lists, and peak RAM for each process. For August validation
 (`--start 243`), add `--model runs/lab.EXAMPLE/ranker/best.safetensors`
 from the matching retail catalog to see the final ten after RankNet.
 
+### Reuse a hybrid index
+
+```sh
+cargo xtask index
+cargo run --locked --release --no-default-features --example index -- --threads 2
+```
+
+The first command runs nine rounds of three methods on August validation:
+**matrices** keeps separate CSR shortlists, **serial** combines them
+one shopper at a time, and **parallel** does that on four threads.
+All three build the same graph and inverted text index once per process.
+Compare the first full search with the next three, including **peak
+process RAM**. The supervisor checks every item ID and float32 score
+and saves all 27 trials under `runs/index.*/study.json`.
+
+The [second command](index.rs) runs one worker with a two-thread pool.
+Use `--start 121` or `--start 182` for earlier windows. To measure the
+optional larger catalog use `cargo xtask index data/shopping/retail-full`
+after preparing it. See [how to stream the results](../docs/features.md#7-reuse-the-catalog-across-batches).
+
 ## Detect rare events
 
 [AI4I 2020 Predictive Maintenance Dataset](https://doi.org/10.24432/C5HS5C)

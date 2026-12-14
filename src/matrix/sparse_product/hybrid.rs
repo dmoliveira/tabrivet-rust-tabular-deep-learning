@@ -1,0 +1,401 @@
+//! Reuse a catalog, its inverted index and a behavioral graph. Fuse a
+//! query's two lists before moving on, instead of storing either matrix.
+use super::{
+    Cell, CsrMatrix, Output, Positions, fusion, highest_first, keep_positive, length, output_limit,
+};
+use crate::model;
+use anyhow::{Context, Result, ensure};
+use rayon::prelude::*;
+
+// See proofs/Workers.lean for per-lane row and pair bounds, including tails.
+fn block_size(workers: usize, k: usize) -> usize {
+    workers * (8192 / k).clamp(1, 64)
+}
+
+/// Search item features and a neighborhood graph together. Each query is
+/// a sparse row of item weights, for example the number of days purchased.
+/// The graph can come from a different, earlier set of shoppers. Only the
+/// **item order** must match. Rebuild it when the reference history changes.
+///
+/// ```
+/// use tabrivet::{features::Tfidf, matrix::{CsrMatrix, HybridIndex}};
+/// let names = ["red mug", "green mug", "teapot"];
+/// let items = Tfidf::fit(names, 64)?.transform(names)?;
+/// let past = CsrMatrix::from_sorted_rows(3, [[(0, 1.), (2, 1.)]])?;
+/// let graph = past.presence_neighbors(10, 1, 1024)?;
+/// let index = HybridIndex::new(items, graph, 4096)?.with_threads(2)?;
+/// let queries = CsrMatrix::from_triplets(2, 3, [(0, 0, 1.)])?;
+/// let hits = index.search(&queries, 3, 1024)?;
+/// // Mug 0 and teapot 2 tie for first; then the other mug.
+/// assert!(hits.ranked_columns().eq([vec![0, 2, 1], vec![]]));
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub struct HybridIndex {
+    items: CsrMatrix,
+    inverted: CsrMatrix,
+    graph: CsrMatrix,
+    weights: [f32; 2],
+    constant: u16,
+    pool: model::Pool,
+}
+
+impl HybridIndex {
+    /// Take item × feature vectors and an item × item graph. Keep both as
+    /// supplied. Use unit-length vectors (e.g. [`crate::features::Tfidf`])
+    /// for cosine search. `max_bytes` bounds the logical CSR bytes of both
+    /// matrices **and** the new feature × item transpose, checked before
+    /// allocating it. Defaults: one thread, equal weights, rank constant 60.
+    pub fn new(items: CsrMatrix, graph: CsrMatrix, max_bytes: usize) -> Result<Self> {
+        let (n, features) = items.shape();
+        ensure!(graph.shape() == (n, n), "expected an {n} × {n} item graph");
+        let remaining = max_bytes
+            .checked_sub(items.summary().sparse_bytes)
+            .and_then(|b| b.checked_sub(graph.summary().sparse_bytes))
+            .context("catalog and graph exceed index budget")?;
+        ensure!(
+            items.entries.len() <= output_limit((features, n), None, remaining)?,
+            "inverted index exceeds index budget"
+        );
+        Ok(Self {
+            inverted: items.transpose()?,
+            items,
+            graph,
+            weights: [1., 1.],
+            constant: 60,
+            pool: None,
+        })
+    }
+
+    /// Logical bytes for all three CSR buffers, excluding spare capacity,
+    /// worker threads, temporary rows and output.
+    pub fn sparse_bytes(&self) -> usize {
+        self.items.summary().sparse_bytes
+            + self.inverted.summary().sparse_bytes
+            + self.graph.summary().sparse_bytes
+    }
+
+    /// Set `[content, graph]` weights and the reciprocal rank constant.
+    /// A zero weight skips that search. Use at least one positive weight.
+    pub fn with_fusion(mut self, weights: [f32; 2], rank_constant: u16) -> Result<Self> {
+        fusion::validate_weights(weights.into_iter())?;
+        self.weights = weights;
+        self.constant = rank_constant;
+        Ok(self)
+    }
+
+    /// Use 1–256 threads. A local pool lives as long as the index. One
+    /// thread runs on the caller without a pool. Only queries are split:
+    /// arithmetic and tie order within a row are independent of scheduling.
+    pub fn with_threads(mut self, threads: usize) -> Result<Self> {
+        self.pool = model::pool(threads)?;
+        Ok(self)
+    }
+
+    /// For queries **X**, item features **T** and graph **G**, take up to
+    /// `k` positive scores each from **normalize(X T) Tᵀ** and **X G**.
+    /// Apply [`CsrMatrix::fuse_ranks`] and return up to `k` items per query
+    /// in CSR column order. `k` is 1–65,536. Smaller IDs win ties.
+    ///
+    /// `max_bytes` covers only final pairs and offsets. Each active worker
+    /// reuses one profile, two score rows, a vote row and two lookup tables
+    /// as in [`CsrMatrix::mul_sparse`]. Parallel search also stages at most
+    /// 64 shortlists (at most `max(k, 8192)` pairs) per worker.
+    pub fn search(&self, queries: &CsrMatrix, k: usize, max_bytes: usize) -> Result<CsrMatrix> {
+        self.validate(queries, k)?;
+        let mut output = Output::new(queries.shape(), Some(k), max_bytes)?;
+        self.visit(queries, k, false, |_, row| output.push(row))?;
+        Ok(output.matrix)
+    }
+
+    /// Stream `(query row, best-first scores)` in input order, including
+    /// empty lists. Does not allocate the full output. `emit` runs on the
+    /// caller and may stop the search by returning an error. Earlier rows
+    /// may already have been emitted if a later row fails.
+    pub fn search_each(
+        &self,
+        queries: &CsrMatrix,
+        k: usize,
+        emit: impl FnMut(usize, &[(u32, f32)]) -> Result<()>,
+    ) -> Result<()> {
+        self.validate(queries, k)?;
+        self.visit(queries, k, true, emit)
+    }
+
+    fn validate(&self, queries: &CsrMatrix, k: usize) -> Result<()> {
+        ensure!(
+            queries.width == self.graph.width,
+            "query item count mismatch"
+        );
+        ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
+        Ok(())
+    }
+
+    fn visit(
+        &self,
+        queries: &CsrMatrix,
+        k: usize,
+        ranked: bool,
+        mut emit: impl FnMut(usize, &[Cell]) -> Result<()>,
+    ) -> Result<()> {
+        let rows = queries.shape().0;
+        let query = |scratch: &mut Scratch, i| -> Result<()> {
+            scratch.score(self, queries.row(i)?, i, k)?;
+            if ranked {
+                scratch.votes.sort_unstable_by(highest_first);
+            } else {
+                scratch.votes.sort_unstable_by_key(|e| e.0);
+            }
+            Ok(())
+        };
+        let Some(pool) = self.pool.as_ref().filter(|_| rows > 1) else {
+            let mut scratch = Scratch::new(self);
+            for i in 0..rows {
+                query(&mut scratch, i)?;
+                emit(i, &scratch.votes)?;
+            }
+            return Ok(());
+        };
+
+        // Keep one workspace per worker across blocks. Bound staging even
+        // for large k; collect each contiguous shard in original row order.
+        let workers = pool.current_num_threads().min(rows);
+        let block = block_size(workers, k);
+        let mut lanes: Vec<_> = (0..workers)
+            .map(|_| (Scratch::new(self), Vec::<Vec<Cell>>::new()))
+            .collect();
+        for base in (0..rows).step_by(block) {
+            let count = block.min(rows - base);
+            pool.install(|| {
+                lanes
+                    .par_iter_mut()
+                    .enumerate()
+                    .try_for_each(|(w, (scratch, lists))| {
+                        let range = model::shard(count, workers, w);
+                        lists.resize_with(range.len(), Vec::new);
+                        for (offset, list) in range.zip(lists) {
+                            query(scratch, base + offset)?;
+                            list.clone_from(&scratch.votes);
+                        }
+                        Ok::<_, anyhow::Error>(())
+                    })
+            })?;
+            for (offset, row) in lanes.iter().flat_map(|(_, lists)| lists).enumerate() {
+                emit(base + offset, row)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+struct Scratch {
+    features: Positions,
+    products: Positions,
+    profile: Vec<Cell>,
+    scores: [Vec<Cell>; 2],
+    votes: Vec<Cell>,
+}
+
+impl Scratch {
+    fn new(index: &HybridIndex) -> Self {
+        Self {
+            features: Positions::new(if index.weights[0] == 0. {
+                0
+            } else {
+                index.items.width
+            }),
+            products: Positions::new(index.graph.width),
+            profile: Vec::new(),
+            scores: [Vec::new(), Vec::new()],
+            votes: Vec::new(),
+        }
+    }
+
+    fn score(&mut self, index: &HybridIndex, input: &[Cell], i: usize, k: usize) -> Result<()> {
+        if index.weights[0] > 0. {
+            self.features
+                .product(input, &index.items, &mut self.profile, i)?;
+            // The materialized CSR path normalizes in feature ID order and
+            // drops both exact cancellations and weights rounded to zero.
+            self.profile.retain(|e| e.1 != 0.);
+            self.profile.sort_unstable_by_key(|e| e.0);
+            let norm = length(&self.profile);
+            self.profile.retain_mut(|(_, v)| {
+                *v = (f64::from(*v) / norm) as f32;
+                *v != 0.
+            });
+            self.products
+                .product(&self.profile, &index.inverted, &mut self.scores[0], i)?;
+        }
+        if index.weights[1] > 0. {
+            self.products
+                .product(input, &index.graph, &mut self.scores[1], i)?;
+        }
+        self.votes.clear();
+        for (row, weight) in self.scores.iter_mut().zip(index.weights) {
+            if weight > 0. {
+                keep_positive(row, k);
+                row.sort_unstable_by(highest_first);
+                fusion::votes(row, weight, index.constant, i)?;
+                self.products.accumulate(&mut self.votes, 1., row);
+            }
+        }
+        self.products.reset(&self.votes);
+        ensure!(
+            self.votes.iter().all(|e| e.1.is_finite()),
+            "rank fusion overflow in row {i}"
+        );
+        keep_positive(&mut self.votes, k);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::matrix::DenseMatrix;
+    use proptest::prelude::*;
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_hybrid_staging_matches_rust() -> Result<()> {
+        let out = std::process::Command::new("lean")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "Workers.lean", "hybrid"])
+            .output()?;
+        ensure!(
+            out.status.success(),
+            "Lean failed\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = std::str::from_utf8(&out.stdout)?;
+        ensure!(text.lines().count() == 9576, "incomplete staging fixture");
+        for line in text.lines() {
+            let values = line
+                .split_ascii_whitespace()
+                .map(str::parse::<usize>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let [k, workers, block, n, i, pairs] = values[..] else {
+                anyhow::bail!("malformed staging fixture")
+            };
+            assert_eq!(block_size(workers, k), block);
+            assert_eq!(model::shard(n, workers, i).len() * k, pairs);
+            assert!(pairs <= k.max(8192));
+        }
+        Ok(())
+    }
+
+    proptest! {
+        #[test]
+        fn matches_separate_searches_with_signed_features_and_ties(
+            cells in prop::collection::vec(-2i8..=2, 9 * 7 + 7 * 5 + 7 * 7),
+            weights in prop_oneof![[0u8..=5, 1u8..=5], [1u8..=5, 0u8..=5]],
+            k in 1..=10usize,
+            constant in 0..=u16::MAX,
+        ) {
+            let matrix = |data: &[i8], width| CsrMatrix::from_sorted_rows(
+                width, data.chunks_exact(width).map(|r| r.iter().copied().map(f32::from).enumerate())
+            ).unwrap();
+            let x = matrix(&cells[..63], 7);
+            let t = matrix(&cells[63..98], 5);
+            let g = matrix(&cells[98..], 7);
+            let weights = weights.map(f32::from);
+            // Reference: materialize every intermediate, use dense dot
+            // products and only then convert to positive CSR shortlists.
+            let mut profile = x.mul_dense(&t.to_dense(1024).unwrap(), 1024).unwrap();
+            profile.normalize_rows();
+            let mut scores = Vec::new();
+            for p in profile.rows() {
+                for id in 0..7 {
+                    scores.push(t.row(id).unwrap().iter().map(|&(j,w)| p[j as usize] * w).sum::<f32>());
+                }
+            }
+            let a = DenseMatrix::from_flat(7, scores).unwrap().to_sparse_top_k(k, 1024).unwrap();
+            let b = x.mul_dense(&g.to_dense(1024).unwrap(), 1024).unwrap().to_sparse_top_k(k, 1024).unwrap();
+            let expected = CsrMatrix::fuse_ranks(
+                &[(&a, weights[0]), (&b, weights[1])], k, constant, 1024
+            ).unwrap();
+            let index = HybridIndex::new(t, g, 2048).unwrap().with_fusion(weights, constant).unwrap();
+            let size = expected.summary().sparse_bytes;
+            prop_assert_eq!(index.search(&x, k, size).unwrap(), expected);
+            prop_assert!(index.search(&x, k, size - 1).is_err());
+        }
+    }
+
+    #[test]
+    fn parallel_search_preserves_order_across_partial_blocks_and_reuse() -> Result<()> {
+        let items = CsrMatrix::from_sorted_rows(3, [[(0, 1.)], [(0, 1.)], [(2, 1.)]])?;
+        let graph = CsrMatrix::from_sorted_rows(3, [[(2, 1.)], [(0, 1.)], [(1, 1.)]])?;
+        let index = HybridIndex::new(items, graph, 1024)?;
+        let queries = CsrMatrix::from_sorted_rows(3, (0..517).map(|i| [(i % 3, (i % 5) as f32)]))?;
+        let expected = index.search(&queries, 2, 1 << 16)?;
+        let size = expected.summary().sparse_bytes;
+        let index = index.with_threads(4)?;
+        assert_eq!(index.search(&queries, 2, size)?, expected);
+        assert!(index.search(&queries, 2, size - 1).is_err());
+        for k in [2, 65_536, 1] {
+            let mut n = 0;
+            index.search_each(&queries, k, |i, hits| {
+                assert_eq!(i, n);
+                n += 1;
+                if i % 5 == 0 {
+                    assert!(hits.is_empty());
+                } else if k == 2 {
+                    let mut row = expected.row(i)?.to_vec();
+                    row.sort_by(highest_first);
+                    assert_eq!(hits, row);
+                } else {
+                    assert_eq!(hits.len(), k.min(if i % 3 == 0 { 3 } else { 2 }));
+                }
+                Ok(())
+            })?;
+            assert_eq!(n, queries.shape().0);
+        }
+        let mut seen = 0;
+        let err = index
+            .search_each(&queries, 2, |i, _| {
+                seen += 1;
+                ensure!(i < 257, "stop");
+                Ok(())
+            })
+            .unwrap_err();
+        assert_eq!(err.to_string(), "stop");
+        assert_eq!(seen, 258);
+        // A new request need not be one of the shoppers that built the graph.
+        let other = CsrMatrix::from_sorted_rows(3, [[(2, 1.)]])?;
+        assert_eq!(index.search(&other, 2, 64)?.row(0)?, expected.row(2)?);
+        Ok(())
+    }
+
+    #[test]
+    fn checks_index_before_transposing_and_rejects_invalid_settings() -> Result<()> {
+        let x = CsrMatrix::from_sorted_rows(1, [[(0, 1.)]])?;
+        let wide = CsrMatrix::from_sorted_rows(i32::MAX as usize, [[(1, 1.)]])?;
+        assert!(HybridIndex::new(wide, x.clone(), 1024).is_err());
+        let other = CsrMatrix::from_triplets(1, 2, [])?;
+        assert!(HybridIndex::new(x.clone(), other.clone(), 1024).is_err());
+        let bytes = 3 * x.summary().sparse_bytes;
+        assert!(HybridIndex::new(x.clone(), x.clone(), bytes - 1).is_err());
+        let build = || HybridIndex::new(x.clone(), x.clone(), bytes);
+        assert_eq!(build()?.sparse_bytes(), bytes);
+        assert!(build()?.with_threads(0).is_err());
+        assert!(build()?.with_threads(257).is_err());
+        assert!(build()?.search(&other, 1, 1024).is_err());
+        assert!(build()?.search_each(&x, 0, |_, _| Ok(())).is_err());
+        assert!(build()?.search(&x, 65537, 1024).is_err());
+        for weights in [[0., 0.], [-1., 1.], [f32::NAN, 1.], [1., f32::INFINITY]] {
+            assert!(build()?.with_fusion(weights, 0).is_err());
+        }
+        for weights in [[f32::MAX; 2], [0., f32::from_bits(1)]] {
+            let index = build()?.with_fusion(weights, if weights[0] > 0. { 0 } else { 60 })?;
+            assert!(index.search(&x, 1, 1024).is_err());
+        }
+        let big = CsrMatrix::from_sorted_rows(1, [[(0, f32::MAX)]])?;
+        let queries = CsrMatrix::from_sorted_rows(1, [[(0, 1.)], [(0, 2.)]])?;
+        let index = HybridIndex::new(x.clone(), big, 1024)?.with_threads(2)?;
+        assert!(index.search(&queries, 1, 1024).is_err());
+        let text_only = index.with_fusion([1., 0.], 0)?;
+        assert_eq!(text_only.search(&queries, 1, 1024)?.row(1)?, [(0, 1.)]);
+        Ok(())
+    }
+}

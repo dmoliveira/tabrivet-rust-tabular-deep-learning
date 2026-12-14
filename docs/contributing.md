@@ -86,7 +86,10 @@ The test executes the Lean specification and compares 2,256 cases with the
 production Rust cursor, including starting positions above 2³².
 `proofs/Workers.lean` proves ordered boundaries, balance, full coverage and
 non-overlap for worker ranges. Another test compares 3,717 ranges with Rust,
-including empty shards and a 65,536-row batch. `proofs/Pairs.lean` proves
+including empty shards and a 65,536-row batch. The [hybrid index](features.md#7-reuse-the-catalog-across-batches)
+uses the same partition. Lean bounds its staging area to 64 lists and
+`max(k, 8192)` result pairs per worker. Rust checks 9,576 cases, including
+partial blocks and `k = 65,536`. `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.
 Rust checks 675 examples, including the first and last pairs in a

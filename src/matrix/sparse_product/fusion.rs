@@ -1,6 +1,28 @@
 //! Weighted reciprocal rank fusion for aligned CSR shortlists.
-use super::{CsrMatrix, Positions, build_rows, rank_row};
+use super::{Cell, CsrMatrix, Positions, build_rows, rank_row};
 use anyhow::{Result, ensure};
+
+pub(super) fn validate_weights(weights: impl Iterator<Item = f32>) -> Result<()> {
+    let mut positive = false;
+    for weight in weights {
+        ensure!(
+            weight.is_finite() && weight >= 0.,
+            "expected finite nonnegative rank weights"
+        );
+        positive |= weight > 0.;
+    }
+    ensure!(positive, "rank fusion needs a positive weight");
+    Ok(())
+}
+
+pub(super) fn votes(ranked: &mut [Cell], weight: f32, constant: u16, i: usize) -> Result<()> {
+    for (j, (_, vote)) in ranked.iter_mut().enumerate() {
+        let denominator = usize::from(constant) + j + 1;
+        *vote = (f64::from(weight) / denominator as f64) as f32;
+        ensure!(*vote > 0., "rank vote underflow in row {i}");
+    }
+    Ok(())
+}
 
 impl CsrMatrix {
     /// Combine independent retrieval scores without comparing their scales.
@@ -36,17 +58,10 @@ impl CsrMatrix {
         rank_constant: u16,
         max_bytes: usize,
     ) -> Result<Self> {
-        ensure!(
-            sources.iter().any(|&(_, weight)| weight > 0.),
-            "rank fusion needs a positive weight"
-        );
+        validate_weights(sources.iter().map(|s| s.1))?;
         let shape = sources[0].0.shape();
-        for &(source, weight) in sources {
+        for &(source, _) in sources {
             ensure!(source.shape() == shape, "rank fusion shape mismatch");
-            ensure!(
-                weight.is_finite() && weight >= 0.,
-                "expected finite nonnegative rank weights"
-            );
         }
         let mut ranked = Vec::new();
         let mut positions = Positions::new(shape.1);
@@ -56,11 +71,7 @@ impl CsrMatrix {
                     continue;
                 }
                 rank_row(source.row(i)?, &mut ranked);
-                for (j, (_, vote)) in ranked.iter_mut().enumerate() {
-                    let denominator = usize::from(rank_constant) + j + 1;
-                    *vote = (f64::from(weight) / denominator as f64) as f32;
-                    ensure!(*vote > 0., "rank vote underflow in row {i}");
-                }
+                votes(&mut ranked, weight, rank_constant, i)?;
                 positions.accumulate(row, 1., &ranked);
             }
             positions.reset(row);

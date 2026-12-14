@@ -9,6 +9,7 @@ const SEARCH: &[&str] = &["dense", "stream", "sparse"];
 const RANK: &[&str] = &["csv", "direct", "sparse"];
 const GRAPH: &[&str] = &["dense", "sparse"];
 const HYBRID: &[&str] = &["text", "buyers", "hybrid"];
+const INDEX: &[&str] = &["matrices", "serial", "parallel"];
 
 #[derive(Clone, Copy)]
 pub enum Job<'a> {
@@ -16,10 +17,15 @@ pub enum Job<'a> {
     Rank(&'a Path),
     Graph,
     Hybrid,
+    Index,
 }
 
 fn rounds(methods: &[&str]) -> usize {
-    if methods == GRAPH { 5 } else { 3 }
+    match methods {
+        GRAPH => 5,
+        INDEX => 9,
+        _ => 3,
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -55,6 +61,23 @@ enum Step {
     Rank { rank_seconds: f64, csv_bytes: u64 },
     Graph { graph_seconds: f64 },
     Retrieve { retrieve_seconds: f64 },
+    Index(IndexTimes),
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+struct IndexTimes {
+    threads: usize,
+    build_seconds: f64,
+    first_seconds: f64,
+    reused_seconds: [f64; 3],
+}
+
+impl IndexTimes {
+    fn reused(self) -> f64 {
+        let mut times = self.reused_seconds;
+        times.sort_unstable_by(f64::total_cmp);
+        times[1]
+    }
 }
 
 impl Step {
@@ -64,6 +87,7 @@ impl Step {
             Self::Rank { .. } => RANK,
             Self::Graph { .. } => GRAPH,
             Self::Retrieve { .. } => HYBRID,
+            Self::Index(_) => INDEX,
         }
     }
 
@@ -73,6 +97,7 @@ impl Step {
             Self::Rank { rank_seconds, .. } => rank_seconds,
             Self::Graph { graph_seconds } => graph_seconds,
             Self::Retrieve { retrieve_seconds } => retrieve_seconds,
+            Self::Index(i) => i.build_seconds + i.first_seconds,
         }
     }
 }
@@ -83,6 +108,13 @@ pub struct Median {
     pub wall_seconds: f64,
     pub peak_bytes: Option<u64>,
     pub csv_bytes: u64,
+    pub index: Option<IndexMedian>,
+}
+
+pub struct IndexMedian {
+    pub build_seconds: f64,
+    pub first_seconds: f64,
+    pub reused_seconds: f64,
 }
 
 impl Comparison {
@@ -113,6 +145,17 @@ impl Comparison {
             _ => 0,
         };
         for (i, t) in self.trials.iter().enumerate() {
+            if let Step::Index(m) = t.step {
+                ensure!(
+                    m.threads == if t.method == "parallel" { 4 } else { 1 }
+                        && m.build_seconds > 0.
+                        && m.first_seconds > 0.
+                        && m.reused_seconds.iter().all(|&v| v > 0.)
+                        && t.step.seconds() + m.reused_seconds.iter().sum::<f64>()
+                            <= t.total_seconds,
+                    "invalid index timings or thread count at trial {i}"
+                );
+            }
             if let Step::Rank {
                 csv_bytes: bytes, ..
             } = t.step
@@ -148,12 +191,33 @@ impl Comparison {
                 values.sort_unstable();
                 Some(values[rounds / 2])
             };
+            let index = if methods == INDEX {
+                let stat = |f: fn(IndexTimes) -> f64| {
+                    let mut v: Vec<_> = rows
+                        .clone()
+                        .map(|t| match t.step {
+                            Step::Index(m) => f(m),
+                            _ => unreachable!("checked method set"),
+                        })
+                        .collect();
+                    v.sort_unstable_by(f64::total_cmp);
+                    v[rounds / 2]
+                };
+                Some(IndexMedian {
+                    build_seconds: stat(|m| m.build_seconds),
+                    first_seconds: stat(|m| m.first_seconds),
+                    reused_seconds: stat(IndexTimes::reused),
+                })
+            } else {
+                None
+            };
             summaries.push(Median {
                 method,
                 step_seconds: median(|t| t.step.seconds()),
                 wall_seconds: median(|t| t.wall_seconds),
                 peak_bytes: peak(|t| t.peak_at_exit_bytes).or_else(|| peak(|t| t.peak_rss_bytes)),
                 csv_bytes: if method == "csv" { csv_bytes } else { 0 },
+                index,
             });
         }
         Ok(summaries)
@@ -216,6 +280,7 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
         Job::Rank(_) => ("rerank", RANK, "rank", "--pool", "pool"),
         Job::Graph => ("related", GRAPH, "graph", "--neighbors", "neighbors"),
         Job::Hybrid => ("hybrid", HYBRID, "retrieve", "--start", "start"),
+        Job::Index => ("index", INDEX, "build + first", "--start", "start"),
     };
     let ranking = matches!(task, Job::Rank(_));
     let hybrid = matches!(task, Job::Hybrid);
@@ -228,6 +293,7 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
     };
     let cases: &[Option<usize>] = match task {
         Job::Hybrid => &[Some(121), Some(182), Some(243)],
+        Job::Index => &[Some(243)],
         Job::Rank(_) => &[Some(10), Some(50), None],
         _ => &[Some(10), Some(50)],
     };
@@ -278,6 +344,10 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
                     "rank_seconds",
                     "graph_seconds",
                     "retrieve_seconds",
+                    "threads",
+                    "build_seconds",
+                    "first_seconds",
+                    "reused_seconds",
                     "csv_bytes",
                     "total_seconds",
                     "peak_rss_bytes",
@@ -320,6 +390,16 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
                 "Days {}..{} · {} histories · up to 50 candidates each",
                 report["start"], report["end"], report["history"]["rows"]
             );
+        } else if matches!(task, Job::Index) {
+            let q = &report["quality"]["ranking"]["at_k"];
+            println!(
+                "{} shoppers · {} candidates · {} index bytes · recall@50 ↑ {:.2}% · NDCG@10 ↑ {:.4}",
+                report["history"]["rows"],
+                report["candidates"]["nonzero"],
+                report["index_bytes"],
+                100. * q[1]["recall"].as_f64().context("missing recall")?,
+                q[0]["ndcg"].as_f64().context("missing NDCG")?
+            );
         } else if matches!(task, Job::Graph) {
             let metrics = &report["validation"]["at_k"];
             println!(
@@ -351,6 +431,15 @@ pub fn run(data: &Path, task: Job<'_>) -> Result<()> {
             );
         }
         for m in result.medians()? {
+            if let Some(i) = &m.index {
+                println!(
+                    "{:>8} · build {:.2} ms · first {:.2} ms · reused {:.2} ms",
+                    m.method,
+                    1000. * i.build_seconds,
+                    1000. * i.first_seconds,
+                    1000. * i.reused_seconds
+                );
+            }
             if hybrid {
                 let q = &report["outcomes"][m.method]["quality"];
                 let scores = &q["ranking"]["at_k"];

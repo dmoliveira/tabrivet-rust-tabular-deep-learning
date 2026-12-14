@@ -6,6 +6,8 @@ use anyhow::{Context, Result, ensure};
 use std::collections::HashMap;
 
 mod fusion;
+mod hybrid;
+pub use hybrid::HybridIndex;
 
 type Cell = (u32, f32);
 
@@ -17,6 +19,21 @@ fn rank_row(cells: &[Cell], scratch: &mut Vec<Cell>) {
     scratch.clear();
     scratch.extend_from_slice(cells);
     scratch.sort_unstable_by(highest_first);
+}
+
+fn keep_positive(row: &mut Vec<Cell>, k: usize) {
+    row.retain(|&(_, v)| v > 0.);
+    if row.len() > k {
+        row.select_nth_unstable_by(k, highest_first);
+        row.truncate(k);
+    }
+}
+
+fn length(row: &[Cell]) -> f64 {
+    row.iter()
+        .map(|&(_, x)| f64::from(x).powi(2))
+        .sum::<f64>()
+        .sqrt()
 }
 
 // Index the active row directly for ordinary vocabularies. Extremely wide
@@ -63,6 +80,25 @@ impl Positions {
             }
             Self::Sparse(index) => index.clear(),
         }
+    }
+
+    fn product(
+        &mut self,
+        input: &[Cell],
+        rhs: &CsrMatrix,
+        row: &mut Vec<Cell>,
+        i: usize,
+    ) -> Result<()> {
+        row.clear();
+        for &(col, weight) in input {
+            self.accumulate(row, weight, rhs.row(col as usize)?);
+        }
+        self.reset(row);
+        ensure!(
+            row.iter().all(|&(_, v)| v.is_finite()),
+            "matrix product overflow in row {i}"
+        );
+        Ok(())
     }
 }
 
@@ -123,11 +159,7 @@ impl CsrMatrix {
         let mut start = 0;
         let mut write = 0;
         for end in &mut self.offsets[1..] {
-            let norm = self.entries[start..*end]
-                .iter()
-                .map(|&(_, x)| f64::from(x).powi(2))
-                .sum::<f64>()
-                .sqrt();
+            let norm = length(&self.entries[start..*end]);
             for read in start..*end {
                 let (col, x) = self.entries[read];
                 let value = (f64::from(x) / norm) as f32;
@@ -232,15 +264,7 @@ impl CsrMatrix {
         ensure!(self.width == rhs.shape().0, "matrix shape mismatch");
         let mut positions = Positions::new(rhs.width);
         build_rows((self.shape().0, rhs.width), k, max_bytes, |i, row| {
-            for &(col, weight) in self.row(i)? {
-                positions.accumulate(row, weight, rhs.row(col as usize)?);
-            }
-            positions.reset(row);
-            ensure!(
-                row.iter().all(|&(_, v)| v.is_finite()),
-                "matrix product overflow in row {i}"
-            );
-            Ok(())
+            positions.product(self.row(i)?, rhs, row, i)
         })
     }
 }
@@ -272,44 +296,65 @@ pub(super) fn build_rows(
     max_bytes: usize,
     mut fill: impl FnMut(usize, &mut Vec<Cell>) -> Result<()>,
 ) -> Result<CsrMatrix> {
-    let limit = output_limit((rows, width), k, max_bytes)?;
-    let mut offsets = Vec::new();
-    offsets.try_reserve_exact(rows + 1)?;
-    offsets.push(0);
-    let mut entries = Vec::new();
+    let mut output = Output::new((rows, width), k, max_bytes)?;
     let mut row = Vec::new();
     for i in 0..rows {
         row.clear();
         fill(i, &mut row)?;
         if let Some(k) = k {
-            row.retain(|&(_, v)| v > 0.);
-            if row.len() > k {
-                row.select_nth_unstable_by(k, highest_first);
-                row.truncate(k);
-            }
+            keep_positive(&mut row, k);
         } else {
             row.retain(|&(_, v)| v != 0.);
         }
+        row.sort_unstable_by_key(|e| e.0);
+        output.push(&row)?;
+    }
+    Ok(output.matrix)
+}
+
+// One output budget shared by all rows, including results produced in parallel.
+struct Output {
+    matrix: CsrMatrix,
+    limit: usize,
+    max_bytes: usize,
+}
+
+impl Output {
+    fn new(shape: (usize, usize), k: Option<usize>, max_bytes: usize) -> Result<Self> {
+        let limit = output_limit(shape, k, max_bytes)?;
+        let mut offsets = Vec::new();
+        offsets.try_reserve_exact(shape.0 + 1)?;
+        offsets.push(0);
+        Ok(Self {
+            matrix: CsrMatrix {
+                width: shape.1,
+                offsets,
+                entries: Vec::new(),
+            },
+            limit,
+            max_bytes,
+        })
+    }
+
+    fn push(&mut self, row: &[Cell]) -> Result<()> {
+        let entries = &mut self.matrix.entries;
         ensure!(
-            row.len() <= limit - entries.len(),
-            "sparse output exceeds {max_bytes} bytes at row {i}"
+            row.len() <= self.limit - entries.len(),
+            "sparse output exceeds {} bytes at row {}",
+            self.max_bytes,
+            self.matrix.offsets.len() - 1
         );
         let required = entries.len() + row.len();
         if required > entries.capacity() {
             let target = required
                 .max(entries.capacity().saturating_mul(2))
-                .min(limit);
+                .min(self.limit);
             entries.try_reserve_exact(target - entries.len())?;
         }
-        row.sort_unstable_by_key(|e| e.0);
-        entries.extend_from_slice(&row);
-        offsets.push(entries.len());
+        entries.extend_from_slice(row);
+        self.matrix.offsets.push(entries.len());
+        Ok(())
     }
-    Ok(CsrMatrix {
-        width,
-        offsets,
-        entries,
-    })
 }
 
 #[cfg(test)]

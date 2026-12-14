@@ -25,6 +25,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
 | Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |
+| Repeated hybrid searches | `HybridIndex::new(text, graph, budget)?` [reuses both indexes](#7-reuse-the-catalog-across-batches) across batches. |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 
 **Dense** stores every cell as a 32-bit float. **CSR** (compressed sparse
@@ -228,6 +229,53 @@ and compare results on earlier windows.
 Use `pool.ranked_columns()` to [measure relevance and catalog coverage](ranking.md#how-much-of-the-catalog-appeared).
 Or pass `Some(&pool)` to [RankNet](candidates.md#send-only-retrieved-rows-to-ranknet)
 to learn the final order from named features.
+
+## 7. Reuse the catalog across batches
+
+If you serve many batches, build the product links and the word index
+once. Use the **same product IDs** in the catalog, graph and queries.
+The query rows can belong to entirely new shoppers.
+
+```rust,ignore
+use tabrivet::matrix::HybridIndex;
+
+let budget = 64 << 20;
+let graph = history.presence_neighbors(10, 1, budget)?;
+let index = HybridIndex::new(text, graph, budget)?.with_threads(4)?;
+println!("Index: {} bytes", index.sparse_bytes());
+let pool = index.search(history, 50, budget)?;
+```
+
+For each shopper, `search` builds a profile from purchase days, finds
+up to 50 positive matches **per source**, then keeps up to 50 after
+fusion. It uses equal weights and constant 60. To customize the vote,
+call `.with_fusion([2., 1.], 60)?` to double the text weight. The text
+rows should have unit length for cosine similarity, as `Tfidf` produces.
+Rebuild the graph when changing the reference period. Future purchases
+belong in the labels, never in that graph.
+
+Use `search` for a CSR pool in product-ID order. To **stream** suggestions
+in score order without collecting the pool, use `search_each` instead:
+
+```rust,ignore
+index.search_each(history, 50, |row, ranked| {
+    // Includes empty lists. Use the first ten of this 50-item search.
+    for &(item, score) in ranked.iter().take(10) {
+        println!("{row},{item},{score}");
+    }
+    Ok(())
+})?;
+```
+
+Calling `search` with `k = 10` also narrows both source lists to ten.
+That can change who wins the vote. Take a prefix **after** fusion when
+you want the first ten of the original 50.
+
+The two byte limits are independent. The constructor checks the product
+vectors, their transpose and the graph together. `search` checks only
+the final pool. Each worker also needs temporary score and lookup buffers.
+Start with the default single thread, then compare local runs with
+`cargo xtask index`. Multiple workers still deliver rows in input order.
 
 ## From clicks to transitions
 

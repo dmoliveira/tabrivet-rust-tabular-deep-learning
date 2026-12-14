@@ -6,7 +6,8 @@
 //! For a sparse vocabulary use [`CsrMatrix::mul_sparse`] and retrieve
 //! candidates directly with [`CsrMatrix::mul_sparse_top_k`]. To find
 //! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
-//! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`].
+//! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`] or
+//! [reuse both indexes](HybridIndex) for many batches.
 //!
 //! ```
 //! use tabrivet::matrix::{CsrMatrix, DenseMatrix};
@@ -23,6 +24,7 @@ use anyhow::{Context, Result, ensure};
 
 mod presence;
 mod sparse_product;
+pub use sparse_product::HybridIndex;
 
 /// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].
 #[derive(Debug, Clone, PartialEq)]
