@@ -92,7 +92,15 @@ non-overlap for worker ranges. Another test compares 3,717 ranges with Rust,
 including empty shards and a 65,536-row batch. The [hybrid index](features.md#7-reuse-the-catalog-across-batches)
 uses the same partition. Lean bounds its staging area to 64 lists and
 `max(k, 8192)` result pairs per worker. Rust checks 9,576 cases, including
-partial blocks and `k = 65,536`. `proofs/Pairs.lean` proves
+partial blocks and `k = 65,536`.
+
+`proofs/Tile.lean` proves that each of eight parallel dot products
+accumulates its terms in the same order as a single query. It needs no
+associativity assumption. Rust checks 192 integer results across six
+widths and compares [batched cosine search](embeddings.md#find-neighbors-for-many-rows)
+with the single-query scores bit for bit on floating-point inputs.
+
+`proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.
 Rust checks 675 examples, including the first and last pairs in a

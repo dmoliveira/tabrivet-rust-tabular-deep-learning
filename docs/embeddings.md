@@ -49,7 +49,7 @@ cargo run --locked --release --example neighbors
 ```
 
 The [source](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/neighbors.rs)
-fits the shelf model and compares a query with three new books. It uses the
+fits the shelf model and compares two queries with three new books. It uses the
 same vectors for two questions: **which books are similar**, and **how
 strongly does the ranker prefer each one**? `predict_embeddings` borrows
 the vectors and runs [just the output layer](predict.md#score-learned-vectors).
@@ -74,9 +74,53 @@ fn closest(model: &Predictor, catalog: &[Row<'_>]) -> anyhow::Result<Vec<(usize,
 }
 ```
 
-For multiple batches, `CosineIndex::new` accepts an iterator of vectors.
-Each search scans contiguous ranges in parallel on catalogs with at least
-256 items. Results keep the same tie order as a serial scan.
+For multiple catalog batches, `CosineIndex::new` accepts an iterator of
+vectors. A single `search` scans contiguous ranges in parallel on catalogs
+with at least 256 items. Equal scores keep the earlier row first.
+
+## Find neighbors for many rows
+
+For two readers and three books, `matches[0]` contains reader zero’s
+closest books. Each pair gives a **catalog row** and its **cosine ↑**.
+Pass nonzero vectors from the same fitted model.
+
+```rust,ignore
+let books = CosineIndex::from_embeddings(catalog)?.with_threads(4)?;
+let matches = books.search_batch(&readers, 2, 1024)?; // 1 KiB for the lists
+for &(book, cosine) in &matches[0] {
+    println!("{} · {cosine:.3}", titles[book]);
+}
+```
+
+`search_batch` checks the output budget before searching. On a 64-bit
+machine, two lists with two results each take `2 × (24 + 2 × 16) = 112`
+logical bytes: one vector header per reader and one ID and score per hit.
+That excludes the index, temporary storage and allocator overhead.
+
+For a large batch, **process one list at a time**. `search_each` calls
+your function in query order, on the calling thread. Write to a CSV or
+count hits there. Return an error to stop.
+
+```rust,ignore
+books.search_each(&readers, 2, |reader, hits| {
+    for &(book, cosine) in hits {
+        csv.serialize((reader, book, cosine))?;
+    }
+    Ok(())
+})?;
+```
+
+For **similar books on every product page**, call `books.related_each(2,
+|book, hits| { ... })`. This skips the book itself by row ID *before*
+choosing the top two. An identical vector from another row is still a
+valid match. A one-book catalog yields an empty list.
+
+Workers can compare eight queries with each book in one pass, keeping
+the same addition order and ties as individual searches. Large widths
+or long lists use single-query scans. Each worker packs at most 64 KiB
+of coordinates and holds at most `max(k, 8192)` heap entries. All
+three methods are exact. Searching every book against every other book
+takes quadratic time but needs no square table of similarities.
 
 ## Which inputs matter?
 

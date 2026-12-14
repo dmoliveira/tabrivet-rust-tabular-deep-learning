@@ -4,6 +4,7 @@ use anyhow::{Result, ensure};
 use rayon::prelude::*;
 use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
+mod batch;
 mod discovery;
 mod diversity;
 mod exposure;
@@ -105,7 +106,7 @@ pub(crate) struct TopK<T> {
 
 impl<T> TopK<T> {
     pub fn new(k: usize) -> Result<Self> {
-        ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
+        check_k(k)?;
         Ok(Self {
             k,
             rows: 0,
@@ -152,6 +153,11 @@ impl<T> TopK<T> {
         self.heap = BinaryHeap::from(entries);
         result
     }
+}
+
+fn check_k(k: usize) -> Result<()> {
+    ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
+    Ok(())
 }
 
 /// Return zero-based indices, best first, retaining only k scores in memory.
@@ -204,11 +210,17 @@ pub(crate) fn cosine(query: &[f32], scale: f64, vector: &[f32], n: f64) -> f64 {
         .zip(query)
         .map(|(&a, &b)| f64::from(a) * f64::from(b))
         .sum();
+    similarity(dot, scale, n)
+}
+
+fn similarity(dot: f64, scale: f64, n: f64) -> f64 {
     (dot / (n * scale)).clamp(-1., 1.)
 }
 
 /// Exact cosine search over a reusable, in-memory catalog. Precomputes norms
 /// once; each query scans the catalog with a bounded top-k heap per shard.
+/// For many queries use [`Self::search_batch`] or [`Self::search_each`].
+/// For item-to-item recommendations use [`Self::related_each`] to skip self.
 /// For a one-off search over a stream, use [`neighbors`] instead.
 pub struct CosineIndex {
     vectors: Vec<f32>,
@@ -260,6 +272,20 @@ impl CosineIndex {
         Ok(self)
     }
 
+    fn scan(
+        &self,
+        query: &[f32],
+        scale: f64,
+        range: std::ops::Range<usize>,
+        top: &mut TopK<usize>,
+    ) -> Result<()> {
+        for i in range {
+            let v = &self.vectors[i * self.width..(i + 1) * self.width];
+            top.add(cosine(query, scale, v, self.norms[i]), i)?;
+        }
+        Ok(())
+    }
+
     /// Return `(row index, cosine)` in descending similarity, with input order
     /// breaking ties regardless of scheduling or thread count.
     pub fn search(&self, query: &[f32], k: usize) -> Result<Vec<(usize, f64)>> {
@@ -269,10 +295,7 @@ impl CosineIndex {
         let rows = self.norms.len();
         let scan = |range: std::ops::Range<usize>| -> Result<Vec<Entry<usize>>> {
             let mut top = TopK::new(k)?;
-            for i in range {
-                let v = &self.vectors[i * self.width..(i + 1) * self.width];
-                top.add(cosine(query, scale, v, self.norms[i]), i)?;
-            }
+            self.scan(query, scale, range, &mut top)?;
             Ok(top.take())
         };
         let best = if let Some(pool) = &self.pool

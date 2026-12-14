@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-26%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-27%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -341,7 +341,10 @@ fn main() -> anyhow::Result<()> {
 ```
 
 For repeated requests [load the best model](docs/predict.md#use-the-rust-api)
-once. See [cosine search](examples/neighbors.rs) and [grouped ranking](docs/ranking.md).
+once. The [books example](examples/neighbors.rs) shows how to [search a batch
+of vectors](docs/embeddings.md#find-neighbors-for-many-rows) and recommend similar
+books without matching each title to itself. For preference scores, see
+[grouped ranking](docs/ranking.md).
 
 When most inputs are zero, [encode once as sparse rows](docs/predict.md#score-sparse-inputs-on-cpu).
 If you need scores and embeddings, [reuse the learned vectors](docs/predict.md#score-learned-vectors)
