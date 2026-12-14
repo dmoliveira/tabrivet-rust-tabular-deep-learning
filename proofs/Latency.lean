@@ -41,6 +41,15 @@ theorem tail (ns : List Nat) (r : Nat) :
     have step : a + xs.sum + r - a = xs.sum + r := by omega
     simp only [List.sum_cons, List.length_cons, bucket, skip, ite_false, step, ih]
 
+-- Removing the middle histogram leaves the lower tail before the upper
+-- tail in the same file. Lower ranks do not change. An upper rank skips
+-- all and only the counted observations.
+theorem upperOffset (lower counted upper k : Nat)
+    (above : lower + counted ≤ k) (fits : k < lower + counted + upper) :
+    lower + (k - lower - counted) = k - counted ∧
+    lower ≤ k - counted ∧ k - counted < lower + upper := by
+  omega
+
 end TabRivet
 
 def main : IO Unit := do

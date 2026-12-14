@@ -45,7 +45,7 @@ impl<const LIMIT: usize> Buffer<LIMIT> {
     }
 
     // Close the write side before selecting any rank. This also reports
-    // buffered I/O errors when all requested percentiles fall below the tail.
+    // buffered I/O errors when all requested percentiles fall in the histogram.
     pub(super) fn finish(self) -> Result<Keys> {
         let Some(writer) = self.spill else {
             return Ok(Keys::Memory(self.values));

@@ -18,43 +18,89 @@ pub struct Benchmark {
     pub p99_us: f64,
     pub seconds: f64,
     pub rows_per_second: f64,
-    /// Temporary file bytes used for long calls, zero for in-memory runs.
+    /// Temporary file bytes for out-of-window timings, zero for in-memory runs.
     pub timing_spill_bytes: u64,
     /// Process-wide peak RAM, including model loading and timing buffers.
     #[serde(flatten)]
     pub memory: crate::ProcessMemory,
 }
 
-// One counter per nanosecond for common single-row calls. Larger times
-// keep their original integer keys, including extreme scheduler pauses.
-const FAST_NS: usize = 8192;
+// Center one counter per nanosecond on the typical call. A fixed window
+// starting at zero would miss most multi-row batches. Short runs need no
+// histogram at all.
+const PILOT: usize = 2048;
+const WINDOW_NS: usize = 8192;
 
-struct Timings<const LIMIT: usize = { order::IN_MEMORY }> {
+#[derive(Default)]
+struct Window {
+    start: u64,
+    below: u64,
     counts: Vec<u64>,
-    tail: order::Buffer<LIMIT>,
+}
+
+impl Window {
+    fn select(&self, outside: &mut order::Keys, k: u64) -> Result<u64> {
+        // Both tails share one store. All lower keys precede the histogram;
+        // all upper keys follow the lower ones in the combined store.
+        if k < self.below {
+            return outside.select(k);
+        }
+        let mut offset = k - self.below;
+        match order::bucket(&self.counts, &mut offset) {
+            Some(i) => Ok(self.start + i as u64),
+            None => outside.select(self.below + offset),
+        }
+    }
+}
+
+#[derive(Default)]
+struct Timings<const LIMIT: usize = { order::IN_MEMORY }> {
+    pilot: Vec<u64>,
+    window: Window,
+    outside: order::Buffer<LIMIT>,
     batches: usize,
 }
 
 impl<const LIMIT: usize> Timings<LIMIT> {
-    fn new() -> Self {
-        Self {
-            counts: vec![0; FAST_NS],
-            tail: order::Buffer::default(),
-            batches: 0,
-        }
-    }
-
     fn record(&mut self, ns: u64) -> Result<()> {
         self.batches = self
             .batches
             .checked_add(1)
             .context("too many timed calls")?;
-        if ns < FAST_NS as u64 {
-            self.counts[ns as usize] += 1;
-        } else {
-            self.tail.push(ns)?;
+        if self.batches <= PILOT {
+            self.pilot.push(ns);
+            return Ok(());
         }
-        Ok(())
+        if self.batches == PILOT + 1 {
+            let mut pilot = std::mem::take(&mut self.pilot);
+            let median = *pilot.select_nth_unstable((PILOT - 1) / 2).1;
+            self.window.start = median.saturating_sub(WINDOW_NS as u64 / 2);
+            self.window.counts = vec![0; WINDOW_NS];
+            for value in pilot {
+                self.insert(value)?;
+            }
+        }
+        self.insert(ns)
+    }
+
+    fn insert(&mut self, ns: u64) -> Result<()> {
+        let w = &mut self.window;
+        if ns < w.start {
+            w.below += 1;
+        } else if ns - w.start < WINDOW_NS as u64 {
+            w.counts[(ns - w.start) as usize] += 1;
+            return Ok(());
+        }
+        self.outside.push(ns)
+    }
+
+    fn finish(self) -> Result<(Window, order::Keys)> {
+        let keys = if self.batches <= PILOT {
+            order::Keys::Memory(self.pilot)
+        } else {
+            self.outside.finish()?
+        };
+        Ok((self.window, keys))
     }
 }
 
@@ -64,23 +110,16 @@ fn index(n: u64, percent: u8) -> u64 {
     (u128::from(n) * u128::from(percent)).div_ceil(100) as u64 - 1
 }
 
-fn percentile(counts: &[u64], tail: &mut order::Keys, mut k: u64) -> Result<u64> {
-    match order::bucket(counts, &mut k) {
-        Some(ns) => Ok(ns as u64),
-        None => tail.select(k),
-    }
-}
-
 impl Predictor {
     /// Benchmark CSV throughput without writing predictions. The first batch
     /// is also used for a separate, untimed-for-throughput warm-up call.
     /// The input may be unlabeled. The final short batch counts as one call.
     /// Nearest-rank percentiles use every call at nanosecond resolution.
-    /// If more than 1,048,576 calls take at least 8,192 ns each, their
-    /// timings use a temporary file (8 bytes per such call).
+    /// If more than 1,048,576 calls fall outside the 8,192 ns histogram
+    /// window, their timings use a temporary file (8 bytes per such call).
     pub fn benchmark(&self, path: &Path, batch_size: usize, passes: usize) -> Result<Benchmark> {
         ensure!((1..=1000).contains(&passes), "passes must be 1..1000");
-        let mut samples: Timings = Timings::new();
+        let mut samples: Timings = Timings::default();
         let mut first = None;
         let mut rows = 0_u64;
         let wall = Instant::now();
@@ -103,16 +142,12 @@ impl Predictor {
             rows = rows.checked_add(read).context("too many benchmark rows")?;
         }
         let first = first.expect("nonempty CSV");
-        let Timings {
-            counts,
-            tail,
-            batches,
-        } = samples;
-        let mut tail = tail.finish()?;
+        let batches = samples.batches;
+        let (window, mut outside) = samples.finish()?;
         let seconds = (wall.elapsed() - first).as_secs_f64();
         ensure!(seconds > 0., "run more passes for a measurable duration");
         let mut micros = |p| -> Result<f64> {
-            let ns = percentile(&counts, &mut tail, index(batches as u64, p))?;
+            let ns = window.select(&mut outside, index(batches as u64, p))?;
             Ok(ns as f64 / 1000.)
         };
         Ok(Benchmark {
@@ -126,7 +161,7 @@ impl Predictor {
             p99_us: micros(99)?,
             seconds,
             rows_per_second: rows as f64 / seconds,
-            timing_spill_bytes: tail.spill_bytes(),
+            timing_spill_bytes: outside.spill_bytes(),
             memory: crate::ProcessMemory::capture(),
         })
     }
@@ -138,37 +173,54 @@ mod tests {
 
     #[test]
     fn exact_percentiles_match_a_full_sort_in_memory_and_on_disk() -> Result<()> {
-        let mut values = Vec::new();
-        let mut memory: Timings = Timings::new();
-        let mut spill = Timings::<32>::new();
-        for i in 0..40_003_u64 {
-            let ns = match i % 10 {
-                0 => 0,
-                1 => FAST_NS as u64 - 1,
-                2 => FAST_NS as u64,
-                3 => u64::MAX,
-                4..=6 => i % 700,
-                _ => i.wrapping_mul(0x9e37_79b9_7f4a_7c15),
-            };
-            values.push(ns);
-            memory.record(ns)?;
-            spill.record(ns)?;
-        }
-        values.sort_unstable();
-        let slow = values.iter().filter(|&&v| v >= FAST_NS as u64).count() as u64;
-        let mut ram = memory.tail.finish()?;
-        let mut disk = spill.tail.finish()?;
-        assert_eq!(ram.spill_bytes(), 0);
-        assert_eq!(disk.spill_bytes(), 8 * slow);
-        for p in [100, 1, 95, 50, 51, 99, 75] {
-            let k = index(values.len() as u64, p);
-            let expected = values[(values.len() * usize::from(p)).div_ceil(100) - 1];
-            assert_eq!(percentile(&memory.counts, &mut ram, k)?, expected);
-            assert_eq!(percentile(&spill.counts, &mut disk, k)?, expected);
+        for center in [0, 105_000_u64, u64::MAX] {
+            let mut values = vec![center; PILOT];
+            for i in 0..40_003_u64 {
+                values.push(match i % 10 {
+                    0 => 0,
+                    1 => center.saturating_sub(4097),
+                    2 => center.saturating_sub(4096),
+                    3 => center.saturating_add(4095),
+                    4 => center.saturating_add(4096),
+                    5 => u64::MAX,
+                    _ => i.wrapping_mul(0x9e37_79b9_7f4a_7c15),
+                });
+            }
+            let mut memory: Timings = Timings::default();
+            let mut spill = Timings::<32>::default();
+            for &ns in &values {
+                memory.record(ns)?;
+                spill.record(ns)?;
+            }
+            let (w, mut ram) = memory.finish()?;
+            let (s, mut disk) = spill.finish()?;
+            values.sort_unstable();
+            assert_eq!(ram.spill_bytes(), 0);
+            assert!(disk.spill_bytes() > 8 * 16_384);
+            for p in [100, 1, 95, 50, 51, 99, 75, 10, 20, 30, 40] {
+                let k = index(values.len() as u64, p);
+                let expected = values[(values.len() * usize::from(p)).div_ceil(100) - 1];
+                assert_eq!(w.select(&mut ram, k)?, expected);
+                assert_eq!(s.select(&mut disk, k)?, expected);
+            }
         }
         Ok(())
     }
 
+    #[test]
+    fn switching_to_counters_keeps_every_initial_call() -> Result<()> {
+        for n in [1, PILOT, PILOT + 1] {
+            let mut timings: Timings = Timings::default();
+            for ns in (0..n).rev() {
+                timings.record(ns as u64)?;
+            }
+            let (window, mut keys) = timings.finish()?;
+            for k in 0..n as u64 {
+                assert_eq!(window.select(&mut keys, k)?, k);
+            }
+        }
+        Ok(())
+    }
     #[test]
     #[ignore = "requires the pinned Lean toolchain"]
     fn lean_latency_rank_and_histogram_offsets_match_rust() -> Result<()> {

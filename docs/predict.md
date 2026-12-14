@@ -174,11 +174,14 @@ If 100 calls are sorted from fastest to slowest, p95 is the 95th call.
 For 101 calls, round up to the 96th. TabRivet finds that value without
 sorting the whole run or sampling a subset of calls.
 
-- **Below 8,192 ns:** one counter for each exact nanosecond. A million
-  calls taking 458 ns all increment the same counter. The table uses 64 KiB.
-- **8,192 ns or longer:** keep the actual durations, up to 1,048,576
-  entries (8 MiB). Beyond that, a temporary file holds all these longer
-  timings at eight bytes each. It closes when the benchmark finishes.
+- **Up to 2,048 calls:** keep each duration as an integer number of nanoseconds.
+- **Longer runs:** center a 64 KiB table on the median of those first
+  calls. Each of its 8,192 counters represents one exact nanosecond.
+  The first calls also count. A million calls taking 458 ns can share
+  one counter.
+- **Outside the table:** keep both faster and slower durations, up to
+  1,048,576 entries (8 MiB). Beyond that, a temporary file holds these
+  durations at eight bytes each. It closes when the benchmark finishes.
 
 `timings.timing_spill_bytes` is zero when the benchmark stayed in memory.
 CSV throughput includes collecting timings and any temporary writes.
