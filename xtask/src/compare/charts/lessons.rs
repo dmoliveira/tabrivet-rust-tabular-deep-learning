@@ -28,12 +28,12 @@ const LESSONS: [(&str, &str, &str, usize, usize); 14] = [
     ("clicks", "10 Clicks", "🖱️ Clicks", 1, 3),
     ("candidates", "11 Pools", "🕰️ Candidates", 1, 4),
     ("hybrid", "12 Hybrid", "🫖 Hybrid", 1, 5),
-    ("msweb", "13 Web", "🖥️ Microsoft Web", 1, 5),
+    ("msweb", "13 Web", "🖥️ Microsoft Web", 2, 6),
     ("confidence", "14 Letters", "🔤 Confidence", 1, 5),
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let rows = csv::Reader::from_path(data.join("notebooks-web-shuffles.csv"))?
+    let rows = csv::Reader::from_path(data.join("notebooks-peer-votes.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<Lesson>>>()?;
     ensure!(rows.len() == LESSONS.len(), "incomplete notebook suite");
@@ -62,7 +62,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         [
             ("Foundations · 9 fits", 0..6),
             ("Model selection and alerts · 18 fits", 6..8),
-            ("Recommendations · 5 fits", 8..13),
+            ("Recommendations · 6 fits", 8..13),
             ("Probability calibration · 1 fit", 13..14),
         ]
         .map(|(title, range)| Group {

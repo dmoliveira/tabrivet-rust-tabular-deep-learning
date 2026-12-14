@@ -1307,7 +1307,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-web-shuffles.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-peer-votes.csv)
 
 The fourteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -1316,12 +1316,14 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **33 best models and 39 lesson SVGs**.
+On the Apple M5 Pro we counted **34 best models and 40 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 
-- All 33 best-model content digests matched the [previous suite](results/notebooks-shuffles.csv).
+- All 33 previous model content digests matched the [Web shuffle suite](results/notebooks-web-shuffles.csv).
+  The 34th matched the [seed-42 peer-vote ranker](#peer-votes).
+  The [earlier shuffle run](results/notebooks-shuffles.csv) predates Web step 10.
   The [reliability suite](results/notebooks-reliability.csv) predates paired shuffles.
   The [earlier Confidence run](results/notebooks-confidence.csv) predates the reliability diagrams.
   The [thirteen-lesson suite](results/notebooks-shift.csv) predates Confidence.
@@ -1352,17 +1354,23 @@ counts and memory units, then verifies the manual’s table and figures.
   and all 12 rows of the [format comparison](../design/shelf-formats.csv).
   The quarterly deviance chart, six recommendations, nine embedding
   vectors and cosine chart were byte-identical to the earlier run.
-- Microsoft Web: both Cargo and Evcxr matched the [archive](results/native-msweb-c91c05c.json)
-  on the two expanded input files (1,174,199 candidate rows), 33,980
-  exported top-ten ID/score pairs and the model content digest. All
-  192 comparison fields matched across six methods and four cutoffs.
-  Step 10 adds a signed `shuffles.svg` chart. The 30 changes and scores
-  in `shuffles.csv` match the [ranker study](#reusing-ranking-scores).
-  Evcxr 0.23 ran 20 code cells, returned five SVGs with text alternatives
-  and reproduced all 33 plotted values when switching among three groups.
-  The default chart from both runners matched the manual byte for byte.
-  The kernel peaked at **24.00 MiB**; the fresh Cargo process used
-  **12.80 MiB** and took **6.53 s**, including **2.89 s** for the shuffles.
+- Microsoft Web: both networks read the same [nine-column feature tables](results/native-peer-votes.json)
+  (1,174,199 candidates). The two model content digests and 67,960
+  top-ten ID/score pairs matched the validation playbooks. All 192
+  original comparison fields matched the [first Web study](results/native-msweb-c91c05c.json).
+  The 30 changes and scores in `shuffles.csv` matched the [ranker study](#reusing-ranking-scores).
+  Step 11 adds `peer-votes.csv`. A separate Rust calculation rebuilt
+  confidence and votes directly from the reference visits and checked
+  all 90 fields against the two rules and the paired rank counts.
+  In this run the two fits took **4.66 s** and **4.57 s**, and the
+  shuffles took **4.74 s**. The full lesson took **15.75 s** and peaked
+  at **13.83 MiB**. The earlier lesson trained only one model.
+- Evcxr 0.23 ran all 24 Web code cells and returned six SVGs with text
+  alternatives. Switching `signal` reproduced all 33 shuffle values.
+  Changing `top` from 1 through 10 reproduced 40 NDCG values in both
+  SVG and text, plus all ten pairs of gains and losses. Both input
+  tables, ranked exports and three comparison CSVs matched Cargo byte
+  for byte. The kernel process peaked at **28.58 MiB** including prior cells.
 - Hybrid: all 230 measurements in 23 CSV rows and the model content digest
   matched the [archive](results/native-hybrid.json). Step 10 reproduced
   the [request study](results/native-requests.json) on 1,460 incoming

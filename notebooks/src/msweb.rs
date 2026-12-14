@@ -1,7 +1,7 @@
 pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     // # 🖥️ 13 · Which visit is missing?
     //
-    // **UCI Anonymous Microsoft Web Data · `cargo notebooks msweb`** · [Data and split](../examples/README.md#recover-a-hidden-site-area) · [RankNet YAML](../examples/msweb/ranking.yaml)
+    // **UCI Anonymous Microsoft Web Data · `cargo notebooks msweb`** · [Data and split](../examples/README.md#recover-a-hidden-site-area) · [Base YAML](../examples/msweb/ranking.yaml) · [Vote YAML](../examples/msweb/votes.yaml)
     //
     // ![Support and Search point to a missing book on a desktop computer](../docs/assets/msweb.webp)
     //
@@ -107,7 +107,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     valid_text.normalize_rows();
     println!("Area × word matrix: {:?}", words.shape());
 
-    // Write eight inputs per candidate. Use `ln(1 + x)` for skewed counts and lift. A missing rule contributes zero. Cosine adds up similarities between the candidate’s visitors and the visitors to each visible area.
+    // Start with eight inputs per candidate. Use `ln(1 + x)` for skewed counts and lift. A missing rule contributes zero. Cosine adds up similarities between the candidate’s visitors and the visitors to each visible area.
 
     let inputs = [
         "log_visitors",
@@ -137,6 +137,17 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         println!("{name:16} {value:.4}");
     }
 
+    // ### 🗳️ Save a ninth input for a second fit
+    // Starting at A, someone who also saw B and C gives **half a vote** to each. Someone who saw only A sits out. Average over voters, using the reference set only. Keep every positive link. For a candidate, average its incoming vote scores over the visitor’s visible areas.
+
+    let graph = lab::timed("Split votes", || reference.peer_votes(n - 1, budget))?;
+    let size = graph.summary();
+    println!("{} links · {} CSR bytes", size.nonzero, size.sparse_bytes);
+    let mut votes = vec![0.; n];
+    valid.mul_sparse_row(0, &graph, &mut votes)?;
+    println!("A → B: {:.2}% of the votes", 100. * graph.get(1, 3)?);
+    println!("d10003 → B: {:.5}", votes[3] / valid.row(0)?.len() as f32);
+
     // ## 🎲 4 · Which candidates compete?
     // **Training:** block the visible areas and the hidden visit. Draw 31 distinct alternatives with a stable visitor key, then put back the positive. An unrecorded visit is not an explicit dislike.
     //
@@ -150,7 +161,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     ] {
         let start = std::time::Instant::now();
         let mut out = csv::Writer::from_path(run.join(format!("{split}.csv")))?;
-        out.serialize((["visitor", "area"], inputs, "visited"))?;
+        out.serialize((["visitor", "area"], inputs, "peer_vote", "visited"))?;
         let mut candidates = Vec::with_capacity(n);
         let mut rows = 0;
         for (i, id) in ids.iter().enumerate() {
@@ -171,9 +182,12 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
                 candidates.extend((0..n).filter(|j| skip.next_if_eq(j).is_none()));
             }
             profiles.mul_sparse_row(i, &inverted, &mut scores)?;
+            seen.mul_sparse_row(i, &graph, &mut votes)?;
+            let count = seen.row(i)?.len() as f32;
             for &area in &candidates {
                 let values = features(pairs.summarize(seen, i, area)?, scores[area]);
-                out.serialize((id, area, values, u8::from(area == target)))?;
+                let peer_vote = votes[area] / count;
+                out.serialize((id, area, values, peer_vote, u8::from(area == target)))?;
                 rows += 1;
             }
         }
@@ -186,7 +200,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     drop((train_text, train, users, positives));
 
     // ## 🧠 5 · Fit RankNet and reveal the answer
-    // RankNet learns to score the hidden visit above the alternatives for the **same** visitor. Validation NDCG@10 chooses the epoch. The test file stays closed. Rank every candidate, then export the ten highest scores per visitor.
+    // The first YAML selects the original eight inputs, leaving `peer_vote` out. RankNet learns to score the hidden visit above alternatives for the **same** visitor. Validation NDCG@10 chooses the epoch. The test file stays closed. Export the ten highest scores per visitor.
 
     let recipe = run.join("ranking.yaml");
     std::fs::copy(data.join("ranking.yaml"), &recipe)?;
@@ -200,15 +214,27 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     assert_eq!(written as usize, visitors.len() * 10);
     println!("Model content · {}", model.content_sha256());
 
-    let mut neural = vec![Vec::new(); visitors.len()];
-    for (j, row) in csv::Reader::from_path(&ranked)?.deserialize().enumerate() {
-        let (visitor, rank, area, _): (String, usize, u32, f64) = row?;
-        let i = j / 10;
-        assert_eq!(visitor, visitors[i]);
-        assert_eq!(rank, j % 10 + 1);
-        assert_eq!(valid.get(i, area as usize)?, 0.);
-        neural[i].push(area);
+    fn top_tens(
+        file: &std::path::Path,
+        visitors: &[String],
+        seen: &CsrMatrix,
+    ) -> csv::Result<Vec<[u32; 10]>> {
+        let mut lists = vec![[0; 10]; visitors.len()];
+        let mut reader = csv::Reader::from_path(file)?;
+        let mut rows = reader.deserialize::<(String, usize, u32, f64)>();
+        for (i, list) in lists.iter_mut().enumerate() {
+            for (j, entry) in list.iter_mut().enumerate() {
+                let (visitor, rank, area, _) = rows.next().expect("missing suggestion")?;
+                assert_eq!(visitor, visitors[i]);
+                assert_eq!(rank, j + 1);
+                assert_eq!(seen.get(i, area as usize).expect("catalog ID"), 0.);
+                *entry = area;
+            }
+        }
+        assert!(rows.next().is_none());
+        Ok(lists)
     }
+    let neural = top_tens(&ranked, &visitors, &valid)?;
     for (j, &area) in neural[example].iter().take(3).enumerate() {
         println!("{} · {}", j + 1, titles[area as usize]);
     }
@@ -404,7 +430,112 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
 
     // With the defaults, shuffling text **improved** the score in nine rounds, by just **0.00045** on average across all ten. Co-visit shuffles hurt in every round. This tests one fitted network. Training again without an input lets the other weights adapt.
     //
-    // **Try next:** rerun from setup with `alternatives = 7` in step 4. Compare training time and NDCG@10 on the **same full validation table**. For the paired-seed study, [compare the eight inputs](../docs/msweb.md#which-features-helped).
+    // ## 🗳️ 11 · Replace mean confidence with peer votes
+    // ![A single token split equally between a teapot and a tin of tea](../docs/assets/peer-votes.webp)
+    //
+    // Use the **same rows, seed and training settings**. The new YAML replaces `mean_confidence` with `peer_vote`. We also try a simple rule: add the votes from visible areas and exclude those areas before selecting ten.
+
+    let vote_recipe = run.join("votes.yaml");
+    std::fs::copy(data.join("votes.yaml"), &vote_recipe)?;
+    let vote_config = Config::load(&vote_recipe)?;
+    lab::settings!(vote_config);
+    println!("Inputs: {}", vote_config.schema.features.join(", "));
+    let vote_model = lab::timed("Fit with peer votes", || {
+        fit(&vote_config, run.join("votes"))
+    })?;
+    println!("Model content · {}", vote_model.content_sha256());
+    let vote_file = run.join("vote-ranked.csv");
+    lab::timed("Score validation + write vote top tens", || {
+        vote_model.recommend_csv(
+            &vote_config.data.validation,
+            &vote_file,
+            256,
+            "visitor",
+            "area",
+            10,
+        )
+    })?;
+    let vote_net = top_tens(&vote_file, &visitors, &valid)?;
+    let vote_rule = valid.mul_sparse_top_k_excluding(&graph, &valid, 10, budget)?;
+
+    // **Compare people, not just totals.** Subtract the hits shared by both networks to count gains and losses. Save all ten cutoffs in `peer-votes.csv`. Each method gets the same hidden answers, even when a rule returns fewer than ten results.
+
+    let cutoffs: Vec<_> = (1..=10).collect();
+    let rates = report_recommendations(&labels, confidence.ranked_columns(), &cutoffs)?;
+    let peers = report_recommendations(&labels, vote_rule.ranked_columns(), &cutoffs)?;
+    let base = report_recommendations(&labels, &neural, &cutoffs)?;
+    let voted = report_recommendations(&labels, &vote_net, &cutoffs)?;
+    let mut paired = Vec::new();
+    let mut file = csv::Writer::from_path(run.join("peer-votes.csv"))?;
+    file.write_record([
+        "k",
+        "base_hits",
+        "vote_hits",
+        "gained",
+        "lost",
+        "confidence_ndcg",
+        "rule_ndcg",
+        "base_ndcg",
+        "vote_ndcg",
+    ])?;
+    for (i, &k) in cutoffs.iter().enumerate() {
+        let mut both = 0;
+        for (visitor, &answer) in hidden.iter().enumerate() {
+            let id = answer as u32;
+            if neural[visitor][..k].contains(&id) && vote_net[visitor][..k].contains(&id) {
+                both += 1;
+            }
+        }
+        let a = base.ranking.at_k[i];
+        let b = voted.ranking.at_k[i];
+        let gained = b.hits - both;
+        let lost = a.hits - both;
+        paired.push((gained, lost));
+        file.serialize((
+            k,
+            a.hits,
+            b.hits,
+            gained,
+            lost,
+            rates.ranking.at_k[i].ndcg,
+            peers.ranking.at_k[i].ndcg,
+            a.ndcg,
+            b.ndcg,
+        ))?;
+    }
+    file.flush()?;
+
+    // **Try it:** change `top` to 1, 3 or 5 and rerun only this cell. Which comparison changes more: the two rules or the two networks? Each chart uses its own scale.
+
+    let top = 10usize;
+    assert!((1..=10).contains(&top));
+    let (gained, lost) = paired[top - 1];
+    println!("Vote net vs base · {gained} gained · {lost} lost");
+    let mut order = Vec::new();
+    for (name, result) in [
+        ("Confidence", &rates),
+        ("Peer rule", &peers),
+        ("Base net", &base),
+        ("Vote net", &voted),
+    ] {
+        let score = result.ranking.at_k[top - 1];
+        let reach = result.exposure[top - 1];
+        println!(
+            "{name:10} · {} hits · {} areas shown",
+            score.hits, reach.distinct_items
+        );
+        order.push((name, score.ndcg));
+    }
+    lab::bars(
+        &run.join("peer-votes.svg"),
+        &format!("Validation · NDCG@{top} ↑"),
+        &order,
+        5,
+    )?;
+
+    // At ten slots, the peer rule found **seven more** visits than the base network but earned **lower NDCG**. Look at the first slot to see why. The vote network gained 94 matches and lost 28 against the base. [Compare by history size](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/peer-votes.html#who-gained-a-hit) or [check the three seeds](../docs/peer-votes.md#which-inputs-won).
+    //
+    // **Try next:** rerun from setup with `alternatives = 7` in step 4. Compare training time and NDCG@10 on the **same full validation table**.
     //
     // To see a case where text wins, set `example = 10` in step 1 and [reveal d10074](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html#reveal-a-visit).
     Ok(())

@@ -22,7 +22,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [10 · Clicks](clicks.ipynb) | Can five clicks beat a transition matrix for next-section suggestions? | `clicks` |
 | [11 · Candidates](candidates.ipynb) | Can we rerank 50 products instead of 128 and still find the same purchases? | `candidates` |
 | [12 · Hybrid](hybrid.ipynb) | Does combining text and shared buyers help at equal list lengths? | `hybrid` |
-| [13 · Microsoft Web](msweb.ipynb) | Can RankNet recover a hidden visit more often than a co-visit rule? | `msweb` |
+| [13 · Microsoft Web](msweb.ipynb) | Does giving each visitor one vote help RankNet find a hidden visit? | `msweb` |
 | [14 · Confidence](confidence.ipynb) | Can we improve letter probabilities without changing the first guess? | `confidence` |
 
 ## Read the output
@@ -100,6 +100,13 @@ In step 10 change `signal` from `"text"` to `"cosine"` or `"text + cosine"`.
 `shuffles.svg` plots changes in NDCG@10 ↑ for ten rounds. Open
 `shuffles.csv` for all 30 changes and the resulting scores.
 [Why did shuffling text help?](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html#when-a-shuffle-helps)
+
+Step 11 fits a second network on the same rows, swapping one input
+for [peer votes](../docs/peer-votes.md). Change `top` from `10` to `1`
+and rerun just the chart cell. The peer rule finds more visits than
+the original network at ten slots, but which puts more hits first?
+Open `peer-votes.csv` for the four NDCG scores and the networks’
+gained and lost hits at each cutoff.
 
 In [Confidence](confidence.ipynb), fit a temperature on 2,963 calibration
 letters. Compare test log loss, Brier score and calibration error in

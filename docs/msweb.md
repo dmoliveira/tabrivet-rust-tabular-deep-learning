@@ -17,8 +17,9 @@ Each visitor gets ten suggestions. Look up the `item` IDs in
 [areas.csv](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/msweb/areas.csv).
 To build the features step by step, run `cargo notebooks msweb` or
 [open lesson 13](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/msweb.ipynb).
-For a second recipe, [split each visitor’s vote](peer-votes.md) and
-compare the two networks on the same candidates.
+Step 11 [splits each visitor’s vote](peer-votes.md) and compares two
+networks on the same candidates. Change `top` to shorten both lists
+without refitting.
 
 ## Reveal a visit
 
@@ -188,7 +189,7 @@ visitors separate for the final check.
 `cargo notebooks msweb`. In step 10, switch `signal` from `"text"` to
 `"cosine"` or `"text + cosine"` without fitting again.
 In the [measured lesson](notebooks.md#how-long-should-i-allow), the
-shuffles took **2.89 s** of **6.53 s**. The native CPU ranker
+shuffles took **4.74 s** of **15.75 s**. The native CPU ranker
 [reuses scores](embeddings.md#reusing-unchanged-scores) for rows whose
 inputs did not change.
 

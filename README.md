@@ -91,7 +91,7 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [10 · Clicks](notebooks/clicks.ipynb) | Predict the next news section from five requests and compare a transition matrix | `cargo notebooks clicks` |
 | [11 · Candidates](notebooks/candidates.ipynb) | Search by text, rerank with RankNet and count the purchases that search missed | `cargo notebooks candidates` |
 | [12 · Hybrid](notebooks/hybrid.ipynb) | Combine text and shared buyers, match list lengths and check recall over time | `cargo notebooks hybrid` |
-| [13 · Microsoft Web](notebooks/msweb.ipynb) | Recover a hidden visit, compare five rules and shuffle text and co-visit scores | `cargo notebooks msweb` |
+| [13 · Microsoft Web](notebooks/msweb.ipynb) | Recover a hidden visit, shuffle inputs and compare two networks with six rules | `cargo notebooks msweb` |
 | [14 · Confidence](notebooks/confidence.ipynb) | Plot confidence before and after scaling, then inspect a misread U | `cargo notebooks confidence` |
 
 Run all fourteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)

@@ -69,6 +69,21 @@ vote. After they split their votes, Knowledge Base receives **12.07%**
 of the total. A visitor who saw many other areas contributes less to
 each individual link.
 
+### Try it in lesson 13
+
+Run `cargo notebooks msweb` or [open the Rust notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/msweb.ipynb).
+Steps 5 and 11 fit both recipes on the same training candidates.
+Compare them with two rules on **3,398 validation visitors**.
+The last column counts distinct areas suggested at least once.
+
+{{#include ../design/peer-lesson.md}}
+
+The peer rule found seven more visits than the base net but put **67
+fewer** answers first. That helps explain its lower NDCG. Change `top`
+from `10` to `1` and rerun just the chart cell. `peer-votes.csv` saves
+all ten cutoffs, including how many visitors gained or lost a hit when
+switching networks. [See lesson time and peak RAM](notebooks.md#time-and-memory).
+
 ## Which inputs won?
 
 Replace `RUN` with the folder from the first command. The grid fits

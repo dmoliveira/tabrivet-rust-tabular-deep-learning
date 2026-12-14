@@ -194,26 +194,41 @@ fn visitors(data: &Value, old: &Value, write: bool) -> Result<[Vec<Group>; 2]> {
             "wrong {split} exports"
         );
         let methods = &old[split]["methods"];
-        let (base, _) = web::check_method("ranknet", &methods["ranknet"], n)?;
-        let (new, _) = web::check_method("ranknet", &case["ranknet"], n)?;
-        let (conf, _) = web::check_method("confidence", &methods["confidence"], n)?;
-        let (votes, _) = web::check_method("peer_vote", &case["peer_vote"], n)?;
+        let base = web::check_method("ranknet", &methods["ranknet"], n)?;
+        let new = web::check_method("ranknet", &case["ranknet"], n)?;
+        let conf = web::check_method("confidence", &methods["confidence"], n)?;
+        let votes = web::check_method("peer_vote", &case["peer_vote"], n)?;
         let ranks: Ranks = serde_json::from_value(case["ranks"].clone())?;
-        check_ranks(&ranks, [&base, &new], &old[split], n)?;
+        check_ranks(&ranks, [&base.0, &new.0], &old[split], n)?;
         explorer[split] = case["ranks"].clone();
         let scores = [
-            ("Confidence", &conf[3]),
-            ("Peer rule", &votes[3]),
-            ("Base net", &base[3]),
-            ("Vote net", &new[3]),
+            ("Confidence", &conf),
+            ("Peer rule", &votes),
+            ("Base net", &base),
+            ("Vote net", &new),
         ];
+        if split == "validation" {
+            let mut table = String::from(
+                "| Method | Hits@1 ↑ | Hits@10 ↑ | NDCG@10 ↑ | Areas shown@10 |\n| --- | ---: | ---: | ---: | ---: |\n",
+            );
+            for (label, (at, areas)) in scores {
+                writeln!(
+                    table,
+                    "| {label} | {} | {} | {:.5} | {areas} |",
+                    at[0].hits, at[3].hits, at[3].ndcg
+                )?;
+            }
+            generated("design/peer-lesson.md", &table, write)?;
+        }
         charts[0].push(Group {
             title: name,
-            bars: scores.map(|(s, l)| (s, l.ndcg)).to_vec(),
+            bars: scores.map(|(s, (at, _))| (s, at[3].ndcg)).to_vec(),
         });
         charts[1].push(Group {
             title: name,
-            bars: scores.map(|(s, l)| (s, 100. * l.hit_rate)).to_vec(),
+            bars: scores
+                .map(|(s, (at, _))| (s, 100. * at[3].hit_rate))
+                .to_vec(),
         });
     }
     generated("design/peer-ranks.json", &format!("{explorer}\n"), write)?;
