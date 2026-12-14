@@ -102,6 +102,8 @@ não uma relação de causa e efeito.
 
 Na [validação do Microsoft Web](msweb.md#when-a-shuffle-helps), embaralhar o texto aumentou o NDCG@10 ↑ em média 0,00045; por isso, o aumento informado da perda de ranqueamento é negativo.
 
+Como próximo experimento, `cargo playbook --peer-votes` permite que cada visitante de referência distribua um voto entre as outras áreas que viu. Substituindo a confiança média por esse método, o NDCG@10 ↑ passou de 0,54914 para 0,56576 na [validação do Microsoft Web](msweb.md#when-a-shuffle-helps) (seed 42). [Receita de votos entre pares](peer-votes.md).
+
 ## 5. Confira um intervalo de predição
 
 O modelo estima o número de anéis da concha de um abalone. Use

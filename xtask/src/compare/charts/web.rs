@@ -146,6 +146,47 @@ struct Exposure {
     returned: u64,
 }
 
+pub(super) fn check_method(key: &str, m: &Value, n: u64) -> Result<([Shortlist; 4], u64)> {
+    let r = &m["ranking"];
+    let lists: [Shortlist; 4] = serde_json::from_value(r["at_k"].clone())?;
+    let reach: [Exposure; 4] = serde_json::from_value(m["exposure"].clone())?;
+    ensure!(
+        m["catalog_size"] == AREAS
+            && r["groups"] == n
+            && r["positive_rows"] == n
+            && r["skipped_zero_gain"] == 0
+            && r["rows"] == lists[3].returned
+            && r["ndcg_at_10"] == lists[3].ndcg
+            && r["mrr_at_10"] == lists[3].mrr,
+        "invalid {key} denominator or summary"
+    );
+    let (mut hits, mut areas, mut ndcg, mut mrr) = (0, 0, 0., 0.);
+    for (i, &k) in SLOTS.iter().enumerate() {
+        let (l, e) = (&lists[i], &reach[i]);
+        let short = e.lists_shorter_than_k;
+        ensure!(
+            l.k == k
+                && e.k == k
+                && l.hits == l.groups_with_hit
+                && (hits..=n).contains(&l.hits)
+                && (l.hit_rate - l.hits as f64 / n as f64).abs() < 1e-12
+                && l.recall == l.hit_rate
+                && (mrr..=l.ndcg + 1e-12).contains(&l.mrr)
+                && (ndcg..=l.hit_rate + 1e-12).contains(&l.ndcg)
+                && (l.hit_rate / k as f64 - 1e-12..=l.hit_rate + 1e-12).contains(&l.precision)
+                && (areas..=AREAS as u64).contains(&e.distinct_items)
+                && (e.catalog_coverage - e.distinct_items as f64 / AREAS as f64).abs() < 1e-12
+                && short <= n
+                && e.returned == l.returned
+                && ((n - short) * k..=n * k - short).contains(&l.returned),
+            "inconsistent {key} at {k} slots"
+        );
+        ensure!(key != "ranknet" || short == 0, "incomplete ranker output");
+        (hits, areas, ndcg, mrr) = (l.hits, e.distinct_items, l.ndcg, l.mrr);
+    }
+    Ok((lists, areas))
+}
+
 fn quality(split: &Value, n: u64) -> Result<[Vec<(&'static str, f64)>; 3]> {
     let mut bars: [_; 3] = std::array::from_fn(|_| vec![]);
     let paired: [[u64; 4]; 4] = serde_json::from_value(split["paired"].clone())?;
@@ -153,50 +194,15 @@ fn quality(split: &Value, n: u64) -> Result<[Vec<(&'static str, f64)>; 3]> {
         ensure!(counts.iter().sum::<u64>() == n, "missing paired visitors");
     }
     for (key, label) in METHODS {
-        let m = &split["methods"][key];
-        let r = &m["ranking"];
-        let lists: [Shortlist; 4] = serde_json::from_value(r["at_k"].clone())?;
-        let reach: [Exposure; 4] = serde_json::from_value(m["exposure"].clone())?;
-        ensure!(
-            m["catalog_size"] == AREAS
-                && r["groups"] == n
-                && r["positive_rows"] == n
-                && r["skipped_zero_gain"] == 0
-                && r["rows"] == lists[3].returned
-                && r["ndcg_at_10"] == lists[3].ndcg
-                && r["mrr_at_10"] == lists[3].mrr,
-            "invalid {key} denominator or summary"
-        );
-        let (mut hits, mut areas, mut ndcg, mut mrr) = (0, 0, 0., 0.);
-        for (i, &k) in SLOTS.iter().enumerate() {
-            let (l, e) = (&lists[i], &reach[i]);
-            let short = e.lists_shorter_than_k;
-            ensure!(
-                l.k == k
-                    && e.k == k
-                    && l.hits == l.groups_with_hit
-                    && (hits..=n).contains(&l.hits)
-                    && (l.hit_rate - l.hits as f64 / n as f64).abs() < 1e-12
-                    && l.recall == l.hit_rate
-                    && (mrr..=l.ndcg + 1e-12).contains(&l.mrr)
-                    && (ndcg..=l.hit_rate + 1e-12).contains(&l.ndcg)
-                    && (l.hit_rate / k as f64 - 1e-12..=l.hit_rate + 1e-12).contains(&l.precision)
-                    && (areas..=AREAS as u64).contains(&e.distinct_items)
-                    && (e.catalog_coverage - e.distinct_items as f64 / AREAS as f64).abs() < 1e-12
-                    && short <= n
-                    && e.returned == l.returned
-                    && ((n - short) * k..=n * k - short).contains(&l.returned),
-                "inconsistent {key} at {k} slots"
-            );
-            let [_, only_net, only_rule, both] = paired[i];
+        let (lists, areas) = check_method(key, &split["methods"][key], n)?;
+        for (l, [_, only_net, only_rule, both]) in lists.iter().zip(paired) {
             match key {
-                "ranknet" => ensure!(short == 0 && l.hits == both + only_net, "network pairs"),
+                "ranknet" => ensure!(l.hits == both + only_net, "network pairs"),
                 "confidence" => ensure!(l.hits == both + only_rule, "confidence pairs"),
                 _ => {}
             }
-            (hits, areas, ndcg, mrr) = (l.hits, e.distinct_items, l.ndcg, l.mrr);
         }
-        bars[0].push((label, ndcg));
+        bars[0].push((label, lists[3].ndcg));
         bars[1].push((label, 100. * lists[3].hit_rate));
         bars[2].push((label, areas as f64));
     }

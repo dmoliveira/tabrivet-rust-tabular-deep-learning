@@ -92,6 +92,11 @@ More links can change which products enter the first ten. On the larger
 catalog, raising the limit from 10 to 50 links **lowered** recall@10
 from 13.60% to 12.49%.
 
+What if each buyer has just **one vote** to divide among their other
+products? [Compare the two graphs](peer-votes.md#does-it-work-for-shopping)
+at 50 links. On the larger catalog the vote rule found more purchases
+in the pool but placed them less well in the first ten.
+
 ### Let RankNet pick ten
 
 On the bundled catalog, pass each pool to the [same six-input

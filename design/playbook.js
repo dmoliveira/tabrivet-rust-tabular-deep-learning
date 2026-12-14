@@ -137,6 +137,7 @@
     deadlines: "Four threads finished 99,428 of 100,416 four-shopper calls on time. Change the deadline to 75 µs and check how many calls were late.",
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     msweb: "With ten slots, RankNet found 77.05% of hidden areas vs 74.81% for conditional visit rates. Compare the same 3,398 validation visitors in comparison.json.",
+    peers: "Validation NDCG@10 rose from 0.54914 to 0.56576 with peer votes. Higher is better: the hidden area appeared earlier on average.",
     features: "128 products × 233 terms. Shopper 0’s strongest terms are alarm, bakelike and clock.",
     wine: "35 rows of 16 numbers, in the original CSV order.",
     letters: "Three pairs of class IDs and probabilities per row, out of 26 possible classes.",
@@ -241,6 +242,9 @@
     ["Discover", "Microsoft Web · Recover a hidden area",
       "Hide one visit, exclude the areas still visible and rank all the remaining choices. Check hit rate and how early the match appeared.",
       "msweb.html", "msweb", "msweb", "playbook"],
+    ["Votes", "Microsoft Web · Split one vote",
+      "Let each reference visitor split a vote among the other areas they saw. Replace one RankNet input and compare who gets a match.",
+      "peer-votes.html#who-gained-a-hit", "msweb", "peers", "playbook", "--peer-votes"],
   ]);
   addGroup("Online Retail", [
     ["Retail", "Online Retail · Rank the next basket",
@@ -307,7 +311,7 @@
         return;
       }
       if (verb === "playbook" || verb === "example") {
-        code.textContent = verb === "playbook" ? `cargo playbook --only ${file}\n`
+        code.textContent = verb === "playbook" ? `cargo playbook --only ${file}${args ? ` ${args}` : ""}\n`
           : `cargo run --locked --release --no-default-features --example ${file}\n`;
         return;
       }

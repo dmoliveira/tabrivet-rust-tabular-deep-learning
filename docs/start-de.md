@@ -104,6 +104,11 @@ stützt, nicht Ursache und Wirkung. [Zusammengehörige Merkmale gemeinsam versch
 
 Bei der [Validierung von Microsoft Web](msweb.md#when-a-shuffle-helps) erhöhte das Mischen des Texts NDCG@10 ↑ im Mittel um 0,00045; der berichtete Anstieg des Ranking-Verlusts ist daher negativ.
 
+Probiere `cargo playbook --peer-votes` aus. Jede Person im Referenzdatensatz
+[verteilt eine Stimme auf die anderen besuchten Bereiche](peer-votes.md).
+Mit diesem Merkmal anstelle der mittleren Konfidenz stieg der NDCG@10 ↑
+auf den Validierungsdaten von Microsoft Web von 0,54914 auf 0,56576 (Seed 42).
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

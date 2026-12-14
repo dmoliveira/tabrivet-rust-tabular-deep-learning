@@ -17,6 +17,8 @@ Each visitor gets ten suggestions. Look up the `item` IDs in
 [areas.csv](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/msweb/areas.csv).
 To build the features step by step, run `cargo notebooks msweb` or
 [open lesson 13](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/msweb.ipynb).
+For a second recipe, [split each visitor’s vote](peer-votes.md) and
+compare the two networks on the same candidates.
 
 ## Reveal a visit
 
@@ -234,6 +236,9 @@ return negative scores and filled every list. Ties favor lower area IDs.
 At ten slots, confidence and RankNet both hit for 2,537 visitors.
 RankNet alone got **128** right and confidence alone got **47** right.
 Both missed 741. The net gain was **81**.
+
+The [peer-vote study](peer-votes.md#who-gained-a-hit) uses this RankNet
+as its baseline. Replacing mean confidence gained another **72 hits**.
 
 | Visible areas | Test visitors | Confidence hits | RankNet hits | Difference |
 | --- | ---: | ---: | ---: | ---: |

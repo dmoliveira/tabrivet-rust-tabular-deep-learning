@@ -100,9 +100,11 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
 <details>
-<summary><strong>Run all 18 recipes on 14 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run 19 recipes on 14 datasets</strong> · model files, CSVs and reports</summary>
 
-`cargo playbook` fits 19 models and reports validation scores. Open the new
+`cargo playbook` fits 19 models for the 18 default recipes. Run
+`cargo playbook --peer-votes` for the alternative Web ranker.
+Both report validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
@@ -251,14 +253,17 @@ or [inspect the paired results and RAM measurements](benchmarks/results/native-m
 
 ```sh
 cargo playbook --only msweb
+cargo playbook --peer-votes
 ```
 
 Hide one visit, exclude the visible areas and rank every remaining
-choice. On **3,453 held-out Microsoft Web visitors**, RankNet found
-**77.18%** of hidden visits in ten slots, versus **75.70%** for co-visit
-cosine. **NDCG@10 ↑** rewards earlier hits: **0.5575** vs **0.5181**.
-[Explore confidence and lift](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html#read-a-co-visit-rule)
-or [compare latency and peak RAM on a million candidates](benchmarks/README.md#recovering-hidden-web-visits).
+choice. On **3,453 held-out Microsoft Web visitors**, replacing mean
+confidence with peer votes raised RankNet’s **hit rate@10 ↑** from
+**77.18% to 79.26%**. **NDCG@10 ↑**, which rewards earlier hits,
+rose from **0.5575 to 0.5710**.
+
+[Explore the 110 gains and 38 losses](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/peer-votes.html#who-gained-a-hit)
+or [compare time and peak RAM on a million candidates](benchmarks/README.md#peer-votes).
 
 ## Use the library
 

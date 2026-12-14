@@ -284,7 +284,7 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 69 benchmark SVGs from the
+`cargo xtask charts --write` renders the 77 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
@@ -296,6 +296,7 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json),
 [Microsoft Web](results/native-msweb-c91c05c.json),
+[peer votes](results/native-peer-votes.json),
 [classifier confidence](#classifier-confidence),
 [paired feature shuffles](#paired-feature-shuffles),
 [notebook measurements](#notebook-runtimes) and
@@ -888,6 +889,121 @@ difference between 32 and 256 rows changed direction in round four.
 Run `cargo xtask charts` to verify the source hashes, paired trials,
 denominators, exposure, timings, six SVGs and the reference triangle
 used by the [interactive explorer](../docs/msweb.md#read-a-co-visit-rule).
+
+## Peer votes
+
+[Walkthrough](../docs/peer-votes.md) · [Raw results](results/native-peer-votes.json) · [Feature grid](../examples/msweb/vote-grid.yaml)
+
+Does a visitor who saw 20 other areas get 20 times the influence of
+someone who saw one? `CsrMatrix::peer_votes` gives them equal totals.
+Each voter divides one vote among the other areas. A visit to just the
+source contributes neither a vote nor a count to the denominator.
+
+Replay the archived counts for both Web splits and the six-round
+timings offline. Change `--slots` from 1 to 10 to compare different
+cutoffs on the same exported top tens:
+
+```sh
+cargo xtask votes --archive --slots 1
+```
+
+To train and measure locally:
+
+```sh
+cargo playbook --peer-votes
+cargo xtask votes VALID
+```
+
+Replace `VALID` with the printed `runs/playbook.*/` directory. This
+offline run covers validation and the bundled 128-product catalog.
+To repeat the complete study, keep `VALID`, replace `TEST` with the new
+test folder, and [prepare the larger catalog](#candidate-retrieval) once:
+
+```sh
+cargo playbook --peer-votes --test
+cargo xtask retail --all-items
+cargo xtask votes VALID --test TEST --expanded data/shopping/retail-full
+```
+
+The supervisor writes `runs/votes.*/native-peer-votes.json`. The record
+includes executable and data digests, all fitted model identities and
+individual timings. `cargo xtask charts` checks the archived results
+offline and verifies four SVGs, two tables and the paired-rank data.
+
+### Which feature to keep
+
+Use the same expanded CSVs, training alternatives and seeds `[42, 7, 123]`.
+The graph uses the reference set alone. The rule sums weights from all
+visible areas. The neural input divides that sum by the visible count.
+Select by **mean validation NDCG@10 ↑** (`1 − mean_score` in the JSON).
+
+| Inputs | Mean ↑ | Seed 42 ↑ |
+| --- | ---: | ---: |
+| Original eight | 0.550301 | 0.549135 |
+| All nine | 0.565708 | 0.564192 |
+| Replace mean confidence with votes | **0.565960** | **0.565757** |
+| Separate control: move mean confidence to the last position | 0.550227 | 0.550035 |
+
+The original fits reproduced all three [previous model digests](results/native-msweb-c91c05c.json).
+The position control checks whether moving the input to a different
+initial weight accounts for the gain. The nine selection fits took
+25.92 s and peaked at 10.34 MiB at exit; the three control fits took
+7.39 s and 9.77 MiB. These are single process measurements.
+
+Deploy the first declared seed, 42. On **3,453 test visitors**, the
+replacement raised NDCG@10 from **0.55750 to 0.57104**. Of 2,737 hits,
+110 were new; 38 old hits were lost. `ranks` stores three 11 × 11 tables
+per split for 1, 2–3 and 4+ visible areas. Rows index the original
+rank, columns the replacement rank; 0 means outside the top ten.
+An independent Rust replay matched all 2,179,190 added feature values,
+both ranked exports on each split and all 726 paired counts. Removing
+the vote column restored the original three expanded CSV hashes.
+
+The validation `shuffles` use the selected network. Over ten paired
+draws, shuffling votes lowered NDCG@10 by 0.51866 on average, cosine by
+0.10096 and both by 0.55242. [Shuffling](#paired-feature-shuffles)
+measures the fitted network’s dependence on the feature. Retraining
+with a replacement is the comparison above.
+
+### Retrieval and exposure
+
+Change only the product graph: shared-buyer cosine → votes. Keep the
+purchase-day weights, repeat eligibility, 50 links per item at most
+and 50 results per shopper. Average recall and NDCG over **buyers with
+validation purchases**. Count exposure across **all** returned lists.
+
+| Products | Buyers / shoppers | Recall@50 ↑ | NDCG@10 ↑ | Distinct products shown at 10 |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 1,161 / 2,920 | 66.93 → 70.84% | 0.2626 → 0.2742 | 127 → 120 |
+| 2,877 | 1,290 / 3,138 | 31.73 → 33.25% | 0.2536 → 0.2342 | 1,742 → 1,060 |
+
+On the larger catalog the pool recovered more purchases, but the top ten lost quality
+and breadth. Both cosine controls match the [earlier study](results/native-related.json)
+on graph digest, candidate digest and the entire validation report.
+
+### Matched process costs
+
+Native release workers from `8db8893`, Rust 1.100.1, macOS 26.4.1,
+one Apple M5 Pro CPU thread. Per workload: exclude one warm-up for
+each worker, then alternate AB/BA for six pairs. Every repeated export
+or untimed report field must match its warm-up. Wall time includes
+startup and exit. Peak RAM is whole-process peak RSS at exit. Read
+**baseline → votes**, medians of six, averaging the middle two.
+
+| Workload | Wall ms ↓ | Peak MiB ↓ | Median paired Δ ms | Votes faster |
+| --- | ---: | ---: | ---: | ---: |
+| Web validation | 372.86 → 383.12 | 7.96 → 7.95 | +9.30 | 2/6 |
+| Web test | 375.51 → 382.56 | 7.96 → 7.97 | +7.01 | 2/6 |
+| Retail 128 | 15.34 → 15.53 | 7.30 → 7.34 | +0.29 | 2/6 |
+| Retail 2,877 | 74.65 → 75.84 | 20.27 → 20.39 | +1.03 | 1/6 |
+
+Web runs `recommend` with batches of 256 on the same prepared CSV for
+both models, writing ten rows per visitor. Retail runs `related` including
+loading, graph construction, retrieval and evaluation. The change column
+uses the six **within-pair** differences. Votes were slower in 17 of
+24 pairs. Full playbook times and in-process peaks have a different
+scope: 7.97 s / 12.38 MiB for validation including shuffles, 4.58 s /
+14.08 MiB for test, each measured once.
 
 ## Classifier confidence
 

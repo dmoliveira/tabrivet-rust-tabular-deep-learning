@@ -31,6 +31,7 @@
 - [Time a shopping request](requests.md)
 - [Predict the next section](clicks.md)
 - [Recover a hidden web visit](msweb.md)
+- [Split one vote among items](peer-votes.md)
 - [Embeddings and importance](embeddings.md)
 
 # Measure

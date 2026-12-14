@@ -107,6 +107,8 @@ affida a queste variabili, non un rapporto di causa-effetto.
 
 Nella [validazione Microsoft Web](msweb.md#when-a-shuffle-helps), mescolare il testo ha aumentato NDCG@10 ↑ in media di 0,00045; l’aumento riportato della perdita di ordinamento è quindi negativo.
 
+Come passo successivo, `cargo playbook --peer-votes` permette a ogni visitatore di riferimento di distribuire un voto tra le altre aree visitate. Sostituendo la confidenza media con questo metodo, NDCG@10 ↑ è passato da 0,54914 a 0,56576 nella [validazione Microsoft Web](msweb.md#when-a-shuffle-helps) (seed 42). [Ricetta dei voti tra pari](peer-votes.md).
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

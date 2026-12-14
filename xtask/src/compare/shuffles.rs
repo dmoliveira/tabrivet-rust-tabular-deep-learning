@@ -1,7 +1,7 @@
 //! Compare different shuffle requests, or two rankers on the same requests.
 //! The validation playbook supplies the models and Rust API outputs.
 use super::{
-    digest, invoke, save,
+    digest, invoke, read_json as json, save,
     trials::{self, Trial},
     valid_hash,
 };
@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     fmt::Write,
-    fs::File,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -167,12 +166,6 @@ pub(super) struct Group {
 pub(super) struct Focus {
     pub baseline: Value,
     pub groups: Vec<Group>,
-}
-
-fn json(path: &Path) -> Result<Value> {
-    Ok(serde_json::from_reader(
-        File::open(path).with_context(|| path.display().to_string())?,
-    )?)
 }
 
 impl Task {
@@ -352,21 +345,42 @@ impl Case {
                 );
             }
         }
+        focus.check(task.recipe == "ranking", task.groups)?;
+        for group in &focus.groups {
+            if group.features.len() == 1 {
+                let single = singles
+                    .iter()
+                    .find(|s| s["feature"] == group.features[0])
+                    .context("missing matching effect")?;
+                ensure!(
+                    single["loss_increase"] == group.loss_increase
+                        && single["stddev"] == group.stddev,
+                    "unpaired single input {}",
+                    group.features[0]
+                );
+            }
+        }
+        Ok(focus)
+    }
+}
+
+impl Focus {
+    pub(super) fn check(&self, ranking: bool, groups: &[&str]) -> Result<()> {
         ensure!(
-            focus
-                .groups
-                .windows(2)
-                .all(|p| p[0].loss_increase >= p[1].loss_increase),
+            self.groups.len() == groups.len()
+                && self
+                    .groups
+                    .windows(2)
+                    .all(|p| p[0].loss_increase >= p[1].loss_increase),
             "unsorted shuffle groups"
         );
-        let ranking = task.recipe == "ranking";
-        let score = base[if ranking { "ndcg_at_10" } else { "rmse" }]
+        let score = self.baseline[if ranking { "ndcg_at_10" } else { "rmse" }]
             .as_f64()
             .context("missing baseline score")?;
         let valid = |v: f64| v.is_finite() && v >= 0. && (!ranking || v <= 1.);
         ensure!(valid(score), "invalid baseline score");
-        for &name in task.groups {
-            let group = focus
+        for &name in groups {
+            let group = self
                 .groups
                 .iter()
                 .find(|g| g.features.iter().map(String::as_str).eq(name.split(',')))
@@ -384,17 +398,6 @@ impl Case {
                 (group.loss_increase - mean).abs() < 1e-12 && (group.stddev - sd).abs() < 1e-12,
                 "incorrect mean or deviation: {name}"
             );
-            if group.features.len() == 1 {
-                let single = singles
-                    .iter()
-                    .find(|s| s["feature"] == name)
-                    .context("missing matching effect")?;
-                ensure!(
-                    single["loss_increase"] == group.loss_increase
-                        && single["stddev"] == group.stddev,
-                    "unpaired single input {name}"
-                );
-            }
             if name == "price,doors,boot" {
                 ensure!(
                     values == [0.; DRAWS],
@@ -402,7 +405,7 @@ impl Case {
                 );
             }
         }
-        Ok(focus)
+        Ok(())
     }
 }
 

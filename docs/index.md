@@ -15,7 +15,7 @@
 <nav class="tr-facts" aria-label="Explore the playbook">
 <a href="notebooks.html"><b>14</b> Rust notebooks</a>
 <a href="recipes.html"><b>14</b> Datasets</a>
-<a href="recipes.html#try-every-task"><b>18</b> Offline recipes</a>
+<a href="recipes.html#try-every-task"><b>19</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
 
@@ -37,7 +37,8 @@ cargo tabrivet evaluate runs/iris/best.safetensors examples/iris/validation.csv
 
 Run from the [checkout](install.md) with Rust 1.90 or newer. Use a new
 output folder for each fit. The results here are examples from the
-native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md).
+native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
+and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
 <a class="tr-study" href="retail.html">
@@ -79,6 +80,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <a class="tr-study" href="embeddings.html#shuffle-related-inputs-together">
 <img width="1200" height="400" src="assets/shuffles.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Auto MPG</span><strong>Which measurements matter? →</strong>Exchange weight and horsepower between cars. Compare the error when you move one measurement or both.</span>
+</a>
+<a class="tr-study" href="peer-votes.html">
+<img width="1200" height="400" src="assets/peer-votes.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Field study / Web and retail</span><strong>What if everyone gets one vote? →</strong>Split a vote across a basket. Find the 110 visitors who gained a match and the 38 who lost one.</span>
 </a>
 </div>
 

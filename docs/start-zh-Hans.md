@@ -74,6 +74,8 @@
 
 在 [Microsoft Web 验证集](msweb.md#when-a-shuffle-helps)上，打乱文本使 NDCG@10 ↑ 平均提高了 0.00045，因此报告的排序损失增量为负。
 
+接下来可以试试 `cargo playbook --peer-votes`：让每位参考访问者把一票分给他们看过的其他区域。用这种方法替代平均置信度后，[Microsoft Web 验证集](msweb.md#when-a-shuffle-helps)的 NDCG@10 ↑ 从 0.54914 提高到 0.56576（seed 42）。[Peer 投票配方](peer-votes.md)。
+
 ## 5. 检查预测区间
 
 用模型预测鲍鱼壳上的环数。用 `calibration.csv` 确定区间宽度，再用 `test.csv` 测量覆盖率。训练和选择模型时都不要使用这两个文件。

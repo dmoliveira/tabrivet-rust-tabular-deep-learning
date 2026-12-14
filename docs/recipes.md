@@ -14,6 +14,8 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
+The default run covers 18 recipes. For the nineteenth, run
+`cargo playbook --peer-votes` to try the [alternative Web ranker](peer-votes.md).
 For classifiers, open `classification.json` for the [confusion matrix](classification.md)
 and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
 For rankers, `ranking.json` compares [four shortlist lengths](ranking.md#compare-shortlist-lengths).
@@ -37,6 +39,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `retail/ranking.yaml` | [Rank products from earlier purchases](retail.md) | 1,884 / 2,920 / 3,351 shopper windows |
 | `msnbc/next.yaml` | [Suggest three news sections from five clicks](clicks.md) | 172,530 / 37,053 / 37,276 visitors |
 | `msweb/ranking.yaml` | [Recover a hidden site area](#recover-a-hidden-site-area) | 5,779 / 3,398 / 3,453 visitors |
+| `msweb/votes.yaml` | [Split one vote per visitor](peer-votes.md) · `--peer-votes` | Same visitors |
 
 For MSNBC, run `cargo playbook --only msnbc`. Compare `msnbc/next/shortlist.csv`
 with `examples/msnbc/sections.csv` to decode the suggestions. In `baselines.json`,
@@ -116,6 +119,11 @@ visitors the network found the hidden area in ten slots **77.05%** of the time, 
 matches anywhere in the list. **NDCG@10 ↑** rewards earlier hits.
 The [source and split notes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md#recover-a-hidden-site-area)
 show how to reproduce the four-way input comparison.
+
+Run `cargo playbook --peer-votes` to use [a vote shared among the other
+areas](peer-votes.md#split-a-vote) instead of mean confidence. Compare
+the new `msweb/votes/comparison.json` with the original. Validation
+NDCG@10 ↑ rose from **0.54914 to 0.56576** for seed 42.
 
 ## Predict a number
 

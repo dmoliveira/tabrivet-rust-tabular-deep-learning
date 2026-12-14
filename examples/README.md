@@ -224,7 +224,8 @@ mean confidence in the same final input slot for a separate check.
 `msweb/votes/comparison.json` includes the vote rule and the selected
 RankNet. `shuffles.json` tests peer votes, cosine and both together on
 validation. To evaluate the fixed seed-42 recipe on test visitors, run
-`cargo playbook --peer-votes --test`.
+`cargo playbook --peer-votes --test`. [Compare both networks](../docs/peer-votes.md)
+or [repeat the paired timings](../benchmarks/README.md#peer-votes).
 
 ## Recommend products from earlier purchases
 

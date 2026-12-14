@@ -76,6 +76,8 @@
 
 [Microsoft Web 검증](msweb.md#when-a-shuffle-helps)에서 텍스트를 섞으면 NDCG@10 ↑가 평균 0.00045 올라가므로, 보고된 순위 손실 증가량은 음수입니다.
 
+다음으로 `cargo playbook --peer-votes`를 실행해 각 참조 방문자가 본 다른 영역에 한 표를 나눠 주도록 할 수 있습니다. 평균 신뢰도를 대신한 이 방법은 seed 42에서 [Microsoft Web 검증](msweb.md#when-a-shuffle-helps)의 NDCG@10 ↑를 0.54914에서 0.56576으로 높였습니다. [동료 투표 레시피](peer-votes.md).
+
 ## 5. 예측 구간 확인하기
 
 전복 껍데기의 성장 고리 수를 예측합니다. `calibration.csv`로 구간의 폭을 정하고 `test.csv`로 실제 관측값이 구간에 포함되는 비율을 측정합니다. 두 파일 모두 학습이나 모델 선택에 사용하지 마세요.

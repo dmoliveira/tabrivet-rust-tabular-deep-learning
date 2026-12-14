@@ -138,6 +138,11 @@ On [Microsoft Web validation](msweb.md#when-a-shuffle-helps), shuffling
 text scores raised NDCG@10 ↑ by 0.00045 on average. Ranking loss went
 down, so `loss_increase` is negative.
 
+Try `cargo playbook --peer-votes`. Each reference visitor
+[splits a vote among the other areas they saw](peer-votes.md).
+Replacing mean confidence with this input raised Microsoft Web
+validation NDCG@10 ↑ from **0.54914 to 0.56576** for seed 42.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

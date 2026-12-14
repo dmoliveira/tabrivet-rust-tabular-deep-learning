@@ -127,6 +127,8 @@ enum Action {
     Confidence(compare::confidence::Args),
     /// Check validation shuffles against the playbook and measure time and peak RAM.
     Shuffles(compare::shuffles::Args),
+    /// Compare peer votes with the original Web ranker and retail cosine retrieval.
+    Votes(compare::votes::Args),
     /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
     Rerank {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
@@ -344,7 +346,11 @@ fn main() -> Result<()> {
     ) || cfg!(windows)
         && matches!(
             action,
-            Action::Replay(_) | Action::Scan { .. } | Action::Confidence(_) | Action::Shuffles(_)
+            Action::Replay(_)
+                | Action::Scan { .. }
+                | Action::Confidence(_)
+                | Action::Shuffles(_)
+                | Action::Votes(_)
         );
     let _guard = shares_cli.then(cli_lock).transpose()?;
     match action {
@@ -380,6 +386,7 @@ fn main() -> Result<()> {
         Action::Requests(args) => compare::requests::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Shuffles(args) => compare::shuffles::run(args),
+        Action::Votes(args) => compare::votes::run(args),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="373" viewBox="0 0 420 373" role="img">
+<title>Hit rate@10 (%)</title>
+<desc>Microsoft Web · one hidden area per visitor. ↑ Higher is better. Web · validation: Confidence 74.81. Peer rule 77.25. Base net 77.05. Vote net 78.99. Web · test: Confidence 74.83. Peer rule 77.01. Base net 77.18. Vote net 79.26.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="373" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Hit rate@10 (%)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Microsoft Web · one hidden area per visitor</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Web · validation</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Confidence</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="157.10" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">74.81</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Peer rule</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="162.23" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">77.25</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Base net</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="161.80" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">77.05</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">Vote net</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="165.87" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">78.99</text>
+</g>
+<path d="M20 216H400" stroke="var(--rail)"/>
+<text x="20" y="240" font-weight="650">Web · test</text>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Confidence</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="157.15" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">74.83</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Peer rule</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="161.71" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">77.01</text>
+</g>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">Base net</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="162.08" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">77.18</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">Vote net</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.46" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">79.26</text>
+</g>
+</g>
+</svg>

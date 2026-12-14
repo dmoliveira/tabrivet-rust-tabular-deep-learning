@@ -103,6 +103,8 @@ değil. [İlişkili girdileri birlikte karıştırma](embeddings.md#shuffle-rela
 
 [Microsoft Web doğrulamasında](msweb.md#when-a-shuffle-helps) metni karıştırmak NDCG@10 ↑ değerini ortalama 0,00045 artırdı; bu yüzden bildirilen sıralama kaybı artışı negatiftir.
 
+Sonraki deneme olarak `cargo playbook --peer-votes` komutuyla her referans ziyaretçisinin gördüğü diğer alanlara bir oy dağıtmasını sağlayabilirsin. Ortalama güvenin yerine bu yöntem kullanıldığında [Microsoft Web doğrulamasında](msweb.md#when-a-shuffle-helps) NDCG@10 ↑, seed 42 ile 0,54914'ten 0,56576'ya yükseldi. [Eş oyları tarifi](peer-votes.md).
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

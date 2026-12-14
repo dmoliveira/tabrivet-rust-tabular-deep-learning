@@ -5,6 +5,9 @@ use super::{
 };
 use anyhow::{Result, ensure};
 
+#[cfg(test)]
+mod votes_lean;
+
 impl DenseMatrix {
     /// Keep the top `k` positive entries of each row of a square similarity
     /// matrix **after excluding its diagonal**. Ties prefer lower column IDs.

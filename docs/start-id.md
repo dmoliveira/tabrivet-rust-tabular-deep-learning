@@ -105,6 +105,8 @@ fitur tersebut, bukan hubungan sebab-akibat.
 
 Pada [validasi Microsoft Web](msweb.md#when-a-shuffle-helps), mengacak teks menaikkan NDCG@10 ↑ rata-rata sebesar 0,00045, sehingga kenaikan loss pemeringkatan yang dilaporkan bernilai negatif.
 
+Sebagai langkah berikutnya, jalankan `cargo playbook --peer-votes` agar setiap pengunjung referensi membagi satu suara di antara area lain yang mereka lihat. Menggantikan confidence rata-rata dengan metode ini menaikkan NDCG@10 ↑ dari 0,54914 menjadi 0,56576 pada [validasi Microsoft Web](msweb.md#when-a-shuffle-helps) (seed 42). [Resep suara sejawat](peer-votes.md).
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

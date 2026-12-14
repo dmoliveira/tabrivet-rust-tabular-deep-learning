@@ -53,3 +53,11 @@ Codex subscription (`--provider codex`). Rust resized the image with
 Lanczos3, reduced the palette and checked that the 1200 × 400 WebP
 decoded to the same pixels. The dial is illustrative; the probabilities
 in the interactive example come from the measured classifier.
+
+## Peer votes
+
+The [peer votes illustration](../docs/assets/peer-votes.webp) shows
+one vote split between two items that share a basket with a mug.
+Codex Image generated the 1920 × 640 screen-print illustration via the
+Codex subscription (`--provider codex`). Rust resized it with Lanczos3,
+reduced the palette and verified all 1200 × 400 pixels after decoding WebP.

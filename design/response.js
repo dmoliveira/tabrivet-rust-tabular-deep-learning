@@ -985,6 +985,66 @@
       webPairs(pairs, data);
     }
   }
+  // Rows are the old model's ranks; columns are the vote model's ranks.
+  // Rank zero means the hidden area did not reach the first ten.
+  function peerRanks(root, data) {
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Visitors", [["test", "Held-out test"], ["validation", "Validation"]]);
+    const slots = choose("Slots", Array.from({ length: 10 }, (_, i) => [i + 1, i + 1]));
+    slots.value = "10";
+    const cohort = choose("Visible areas", [["all", "All"], [0, "One"], [1, "Two or three"], [2, "Four or more"]]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    heading.append(title, element("span", "↑ Higher is better"));
+    const people = element("p", undefined, "tr-meaning");
+    plot.append(heading, people);
+    const base = bar(plot, "original", "Base net");
+    const vote = bar(plot, "match", "Vote net");
+    const outcome = element("div", undefined, "tr-outcomes");
+    const counts = ["Base only", "Votes only", "Both", "Neither"].map(label => {
+      const box = element("div");
+      const value = element("strong");
+      box.append(value, element("span", label));
+      outcome.append(box);
+      return value;
+    });
+    const note = element("p");
+    const gain = element("div", undefined, "tr-plot-heading");
+    const metric = element("strong");
+    gain.append(metric, element("span", "↑ Earlier hits earn more"));
+    plot.append(outcome, note, gain);
+    const oldScore = bar(plot, "original", "Base net");
+    const newScore = bar(plot, "match", "Vote net");
+    function draw() {
+      const k = Number(slots.value);
+      const grids = data[split.value];
+      const selected = cohort.value === "all" ? grids : [grids[Number(cohort.value)]];
+      const credit = rank => rank > 0 && rank <= k ? 1 / Math.log2(rank + 1) : 0;
+      let n = 0, a = 0, b = 0, both = 0, before = 0, after = 0;
+      for (const grid of selected) {
+        grid.forEach((row, i) => row.forEach((v, j) => {
+          const x = credit(i), y = credit(j);
+          n += v;
+          if (x) a += v;
+          if (y) b += v;
+          if (x && y) both += v;
+          before += x * v;
+          after += y * v;
+        }));
+      }
+      title.textContent = `Hit rate@${k}`;
+      people.textContent = `${number(n)} visitors · ${number(a)} hits with the base net, ${number(b)} with votes.`;
+      base(a / n, `${number(100 * a / n, 2)}%`);
+      vote(b / n, `${number(100 * b / n, 2)}%`);
+      [a - both, b - both, both, n - a - b + both].forEach((v, i) => { counts[i].textContent = number(v); });
+      note.textContent = `Net change: ${b > a ? "+" : ""}${number(b - a)} hits. Both models rank the same unseen areas.`;
+      metric.textContent = `NDCG@${k}`;
+      oldScore(before / n, number(before / n, 5));
+      newScore(after / n, number(after / n, 5));
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     // Keep embedded measurements out of the book's full-text search.
@@ -1000,6 +1060,7 @@
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
+    if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));

@@ -9,6 +9,7 @@ pub(crate) mod shuffles;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
 mod trials;
+pub(crate) mod votes;
 
 use anyhow::{Context, Result, ensure};
 use fixtures::Pair;
@@ -117,6 +118,12 @@ fn invoke(cmd: &mut Command) -> Result<Value> {
     let out = cmd.stderr(Stdio::inherit()).output()?;
     ensure!(out.status.success(), "{cmd:?} failed");
     serde_json::from_slice(&out.stdout).with_context(|| format!("invalid JSON from {cmd:?}"))
+}
+
+fn read_json(path: &Path) -> Result<Value> {
+    Ok(serde_json::from_reader(
+        fs::File::open(path).with_context(|| path.display().to_string())?,
+    )?)
 }
 
 fn save(path: &Path, data: &Value) -> Result<()> {

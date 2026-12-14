@@ -473,7 +473,20 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-trail] details { margin: 0; padding: 0; border: none; background: none; }
 .tr-response[data-trail] summary { font-weight: 650; color: var(--tr-accent); cursor: pointer; padding-block: 8px; }
 .tr-response[data-trail] p { margin: 12px 0 0; }
-.tr-response:is([data-web],[data-visits],[data-web-pairs]) .tr-plot { margin-bottom: 0; overflow-wrap: anywhere; }
+.tr-response:is([data-web],[data-visits],[data-web-pairs],[data-peer-ranks]) .tr-plot { margin-bottom: 0; overflow-wrap: anywhere; }
+.tr-response[data-peer-ranks] .tr-track [data-model="original"] { background: var(--tr-copper); }
+.tr-outcomes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 20px 0 10px; }
+.tr-outcomes > div {
+  padding: 10px 6px; text-align: center; border-radius: 8px;
+  background: var(--bg); color: var(--tr-muted); font-size: 13px;
+}
+.tr-outcomes strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.tr-outcomes > div:first-child strong { color: var(--tr-copper); }
+.tr-outcomes > div:nth-child(2) strong { color: var(--tr-accent); }
+@container (max-width: 410px) {
+  .tr-outcomes { grid-template-columns: repeat(2, 1fr); }
+  .tr-response[data-peer-ranks] .tr-controls { grid-template-columns: 1fr; }
+}
 .tr-response[data-web] .tr-track [data-model="confidence"] { background: var(--tr-copper); }
 .tr-response[data-web] .tr-track :is([data-model="hybrid"],[data-model="text"]) { background: var(--tr-muted); }
 .tr-response[data-visits] ul {
@@ -600,7 +613,7 @@ body, .menu-title, .sidebar, .content {
   .tr-response[data-trail] li { animation: tr-reveal .23s calc(.065s * var(--step)) ease-out backwards; }
   .tr-response[data-trail] details[open] .tr-bar { animation: tr-reveal .24s ease-out backwards; }
   .tr-response[data-visits] details[open] ol li { animation: tr-reveal .2s calc(.04s * var(--step)) ease-out backwards; }
-  .tr-response:is([data-web],[data-web-pairs]) .tr-track span { transition: width .24s ease-out; }
+  .tr-response:is([data-web],[data-web-pairs],[data-peer-ranks]) .tr-track span { transition: width .24s ease-out; }
   @keyframes tr-reveal { from { opacity: 0; transform: translateY(8px); } }
 }
 .tr-alerts {

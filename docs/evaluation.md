@@ -217,6 +217,12 @@ These are the same visitors and unseen areas for all six methods. We
 and evaluated the first declared seed. [Check who gained or lost](msweb.md#who-gained-and-who-lost)
 or [compare batch sizes and peak RAM](msweb.md#time-and-peak-ram).
 
+With [one vote per visitor](peer-votes.md), the new ranker found **2,737**
+hidden areas on the same test queries. NDCG@10 ↑ rose from 0.5575 to
+0.5710. In six paired runs, median time to rank and write the lists
+rose from 375.51 to 382.56 ms and peak RAM from 7.96 to 7.97 MiB.
+Run `cargo xtask votes --archive --slots 3` to compare shorter lists offline.
+
 ## Inference speed
 
 **p99 latency ↓** is the time within which 99% of warm calls finish.

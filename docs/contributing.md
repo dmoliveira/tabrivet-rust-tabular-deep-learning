@@ -160,6 +160,12 @@ a squared cosine at most one before rounding. It also proves that packed
 association rows cannot overlap or exceed the buffer. Rust checks 256
 binary column pairs, five minimum support levels and 81 packed positions
 at widths up to 2³¹ − 1.
+`proofs/Votes.lean` models [peer votes](features.md#split-one-vote-among-other-items)
+on three items. For histories of any length it proves that singletons
+and baskets without the source have no effect. An active row sums to
+one in exact rational arithmetic before truncation. Rust checks 4,608
+rows: all 512 ordered three-basket histories, three sources and three
+cutoffs. Larger catalogs also have randomized comparisons to direct sums.
 `proofs/Shuffle.lean` proves that scoring only changed rows and restoring
 their positions yields the full score list in order, provided the scorer
 depends only on the row. Rust checks 13,122 triples of numeric and

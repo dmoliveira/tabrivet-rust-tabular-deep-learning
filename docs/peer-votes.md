@@ -1,0 +1,185 @@
+# What if everyone gets one vote?
+
+A shopper bought a mug and tea. Another bought a mug, tea and a pot.
+What should we suggest with the mug? Give each shopper **one vote**.
+Tea gets one whole vote and half of another. The pot gets half.
+
+<img class="tr-cover" src="assets/peer-votes.webp" width="1200" height="400" alt="A mug leads to a token split between a teapot and a tin of tea.">
+
+The same idea works for web visits. Replacing one input in
+[Microsoft Web’s ranker](msweb.md) recovered **72 more hidden visits**
+on the 3,453 test visitors. Try the validation split first:
+
+```sh
+cargo playbook --peer-votes
+```
+
+Open `msweb/votes/comparison.json` in the printed folder. Find
+`peer_vote` for the rule alone and `ranknet` for the network that
+uses votes alongside text and six other inputs.
+
+## Split a vote
+
+Start from one item. Each person who saw it **and at least one other
+item** splits one vote equally among those other items. Divide the
+totals by the number of voters. Someone who saw only the starting
+item has no suggestion to make.
+
+```rust,ignore
+use tabrivet::matrix::CsrMatrix;
+
+// 0 = mug, 1 = tea, 2 = pot
+let history = CsrMatrix::from_sorted_rows(3, [
+    vec![(0, 1.), (1, 1.)],
+    vec![(0, 1.), (1, 1.), (2, 1.)],
+    vec![(0, 1.)],
+])?;
+let graph = history.peer_votes(2, 1024)?;
+assert_eq!(graph.row(0)?, [(1, 0.75), (2, 0.25)]);
+```
+
+The graph is **directional**. Start from the pot and only the second
+shopper votes. Tea and the mug each get 0.50. Try changing `2` to `1`
+in `peer_votes`: the mug keeps its link to tea at 0.75. The discarded
+quarter stays discarded.
+
+## From a rule to a neural input
+
+For each of 294 site areas, keep up to 293 links. Build the graph from
+[reference visitors only](msweb.md#build-the-ranking-table). Of 19,522
+visitors, 13,539 saw at least two areas. Their 18,700 directed links
+use **151,960 bytes** in [CSR](features.md#split-one-vote-among-other-items)
+on a 64-bit machine.
+
+```rust,ignore
+let graph = reference.peer_votes(293, 4 << 20)?;
+let hits = seen.mul_sparse_top_k_excluding(&graph, &seen, 10, 4 << 20)?;
+```
+
+- **Peer rule:** add the vote scores from all visible areas, exclude
+  those areas, then keep up to ten positive results.
+- **Vote net:** for every unseen candidate, divide the same sum by
+  the number of visible areas. Use this `peer_vote` in place of
+  `mean_confidence`. Keep the strongest conditional rate as a separate
+  input. Fit [RankNet](ranking.md) on the same training alternatives.
+
+For example, **39.93%** of the 2,652 visitors to Support Desktop also
+saw Knowledge Base. Only 2,435 of them visited another area and can
+vote. After they split their votes, Knowledge Base receives **12.07%**
+of the total. A visitor who saw many other areas contributes less to
+each individual link.
+
+## Which inputs won?
+
+Replace `RUN` with the folder from the first command. The grid fits
+three input sets with the same seeds. Choose by mean **validation
+NDCG@10 ↑**. A hit in first place earns 1, a hit in second earns
+about 0.631, and a miss earns zero.
+
+```sh
+cargo tabrivet tune RUN/msweb/study.yaml --grid examples/msweb/vote-grid.yaml --run runs/vote-grid
+```
+
+{{#include ../design/peer-grid.md}}
+
+¹ The separate control moves mean confidence to the same last input
+position as `peer_vote`. This changes which initial weights it receives.
+Replacing mean confidence beat both eight-input controls on every seed.
+Keeping both inputs came close and won on seed 7. We used the
+**first declared seed, 42**, for the selected
+eight-input recipe.
+
+<details>
+<summary>YAML · the selected features and training settings</summary>
+
+```yaml
+{{#include ../examples/msweb/votes.yaml}}
+```
+
+The CSV also includes the original mean confidence so every trial can
+use exactly the same file. The feature list controls what the model sees.
+
+</details>
+
+## Who gained a hit?
+
+```sh
+cargo playbook --peer-votes --test
+```
+
+At ten slots, the original **base net** found 2,665 hidden visits.
+The **vote net** found 2,737. That’s **110 gains and 38 losses**.
+Choose **Four or more** visible areas and switch between one and ten
+slots. Does the winner change?
+
+<div class="tr-response" data-peer-ranks hidden>
+<template><!--
+{{#include ../design/peer-ranks.json}}
+--></template>
+</div>
+
+For those 975 visitors, the vote net had **three fewer** hits at one
+slot (278 → 275) but **18 more** at ten (702 → 720). Across all visitors
+it showed 183 distinct areas at ten slots, up from 155.
+
+Use the same counts offline, without training. Change `--slots` to
+any number from 1 to 10. This changes the scores you read, while the
+timings below always cover exporting ten results.
+
+```sh
+cargo xtask votes --archive --slots 1
+```
+
+<div class="tr-figures">
+<img src="assets/benchmark-peer-web-hit.svg" alt="Test hit rate@10 ↑: confidence 74.83%, peer rule 77.01%, base net 77.18%, vote net 79.26%.">
+<img src="assets/benchmark-peer-web-ndcg.svg" alt="Test NDCG@10 ↑: confidence 0.5298, peer rule 0.5449, base net 0.5575, vote net 0.5710.">
+</div>
+
+**Hit rate ↑** counts a match anywhere in the list. **NDCG ↑** rewards
+earlier hits. These are hidden visits from a fixed log. They tell us
+how well we recovered past choices, not how people would respond to
+new suggestions.
+
+## Does it work for shopping?
+
+```sh
+cargo run --locked --release --no-default-features --example related -- --method votes --neighbors 50 --item 82
+```
+
+For the green alarm clock, the top two links are the red and pink
+clocks. Third place goes to a cake stand. Switch `votes` to `sparse`
+to compare [shared-buyer cosine](related.md).
+
+Both graphs keep up to **50 links** per product. Each shopper’s
+purchase-day counts weight the links. Repeat purchases are eligible.
+Use history through July 2011 to recover purchases in August–September.
+
+<div class="tr-figures">
+<img src="assets/benchmark-peer-retail-recall.svg" alt="Validation recall@50 ↑ with cosine versus peer votes: 128 products, 66.93% to 70.84%; 2,877 products, 31.73% to 33.25%.">
+<img src="assets/benchmark-peer-retail-ndcg.svg" alt="Validation NDCG@10 ↑ with cosine versus peer votes: 128 products, 0.2626 to 0.2742; 2,877 products, 0.2536 to 0.2342.">
+</div>
+
+**Recall@50 ↑** is the share of each buyer’s purchases found in the
+pool, averaged across buyers. Votes improved it in both catalogs. On
+2,877 products, though, **NDCG@10 fell** and the top tens showed
+1,060 distinct products instead of 1,742. For that catalog, try votes
+to [build a pool](candidates.md) and compare cosine if the first ten
+are the final list.
+
+## Time and peak RAM
+
+Read each arrow as **baseline → votes**. Lower is better for both
+time and RAM. Web times scoring a prepared CSV and writing ten results
+per visitor. Retail includes loading, building the graph, retrieving
+and evaluating the lists.
+
+{{#include ../design/peer-times.md}}
+
+Values are medians of six fresh processes on one Apple M5 Pro CPU
+thread. Paired Δ is the median time difference **within** each round.
+The full Web test playbook, including feature generation, fitting and
+exports, took **4.58 s** and peaked at **14.08 MiB** in one run.
+
+[Reproduce the study and inspect all trials](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#peer-votes).
+Data: [Anonymous Microsoft Web Data](msweb.md#what-this-measures)
+and [Online Retail](retail.md), UCI, CC BY 4.0.

@@ -19,6 +19,7 @@ mod retail;
 mod scans;
 mod shuffles;
 mod timings;
+mod votes;
 mod web;
 
 const TASKS: [(&str, &str); 3] = [
@@ -129,7 +130,8 @@ fn labeled_panel(
                 "Stream" | "All 128" | "Direct" | "50 links" | "Buyers" | "Matched"
                 | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
                 "Confidence" | "1 row" | "Base" | "Serial" | "3,010 rows" => "trees",
-                "Parallel" => "dim",
+                "Parallel" | "Base net" => "dim",
+                "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -379,6 +381,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(confidence::figures(data, write)?);
     figures.extend(shuffles::figures(data, write)?);
     figures.extend(web::figures(data, write)?);
+    figures.extend(votes::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);
     figures.extend(timings::figures(data)?);
     figures.extend(candidates::figures(data, write)?);
