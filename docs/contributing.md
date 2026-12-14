@@ -19,7 +19,7 @@ cargo xtask docs
 Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
 checks, Clippy, unit tests, properties and process-level CLI tests.
 `cargo xtask guide` runs the commands shared by the translated quickstarts
-and checks five CSV outputs, the Auto MPG heatmap, the Bike Sharing
+and checks five CSV outputs, the Auto MPG heatmap and paired shuffles, the Bike Sharing
 category chart and all 26 top-k results before and after scaling on Letters.
 `cargo notebooks --check` compares
 the `.ipynb` files with the Rust lessons in `notebooks/src/` and runs

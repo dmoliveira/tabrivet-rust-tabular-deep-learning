@@ -40,7 +40,7 @@
   margin-block: 22px;
   break-inside: avoid;
 }
-.tr-figures > :is(img, svg) { display: block; width: 100%; max-width: 500px; height: auto; justify-self: center; }
+.tr-figures > :is(img, svg) { display: block; width: min(100%, 500px); height: auto; justify-self: center; }
 .tr-figures img { color-scheme: light; }
 :is(.navy, .coal, .ayu) .tr-figures img { color-scheme: dark; }
 
@@ -98,12 +98,16 @@
 .tr-response .tr-track :is([data-model="XGBoost"], [data-model="repeats"], [data-model="last_two"], [data-model="dense"], [data-model="csv"]) { background: var(--tr-copper); }
 .tr-response .tr-track [data-model="hybrid"] { background: var(--tr-accent); }
 .tr-response .tr-track [data-model="text"] { background: var(--tr-copper); }
+.tr-response[data-shuffles] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 192px), 1fr)); }
+.tr-response[data-shuffles] .tr-bar[hidden] { display: none; }
+.tr-response[data-shuffles] label { grid-column: auto; }
+.tr-response[data-shuffles] .tr-track [data-model="original"] { background: var(--tr-copper); }
 .tr-response[data-votes] .tr-track { display: flex; overflow: hidden; }
 .tr-response[data-votes] .tr-track span { border-radius: 0; }
-.tr-response:is([data-shortlists],[data-clicks],[data-candidates],[data-rerank],[data-graph],[data-neighbors],[data-hybrid],[data-votes]) .tr-plot { margin-bottom: 0; }
+.tr-response:is([data-shortlists],[data-clicks],[data-candidates],[data-rerank],[data-graph],[data-neighbors],[data-hybrid],[data-votes],[data-shuffles]) .tr-plot { margin-bottom: 0; }
 .tr-response .tr-plot p + .tr-plot-heading { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--tr-rule); }
 @media (prefers-reduced-motion: no-preference) {
-  .tr-response:is([data-shortlists],[data-clicks],[data-candidates],[data-rerank],[data-graph],[data-neighbors],[data-hybrid],[data-votes]) .tr-track span { transition: width .24s ease-out; }
+  .tr-response:is([data-shortlists],[data-clicks],[data-candidates],[data-rerank],[data-graph],[data-neighbors],[data-hybrid],[data-votes],[data-shuffles]) .tr-track span { transition: width .24s ease-out; }
 }
 .tr-response .tr-values table { display: table; width: 100%; margin: 0; }
 .tr-response .tr-values th, .tr-response .tr-values td {

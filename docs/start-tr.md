@@ -92,6 +92,15 @@ inceleyin. 547 eğitim gününün 92’si ve 92 doğrulama gününün tamamı
 temmuz–eylül dönemine denk gelir. **%83,18** değeri tahmin hatasını
 değil, günlerin aylara göre dağılımındaki değişimi gösterir.
 
+Aynı arabadaki ağırlık ve motor gücünü birlikte karıştırınca, 58 doğrulama
+aracında 10 karıştırmanın ortalamasında RMSE 5,30 mpg arttı. Düşük RMSE daha
+iyidir. Bu, modelin bu özelliklere ne ölçüde dayandığını ölçer; nedenselliği
+değil. [İlişkili girdileri birlikte karıştırma](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

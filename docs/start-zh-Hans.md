@@ -66,6 +66,12 @@
 
 打开 `runs/calendar.svg` 查看[自行车租赁数据](analysis.md#plot-category-shift)。训练集的 547 天中有 92 天在 7 至 9 月，而验证集的 92 天全都在这三个月。**83.18%** 表示各月天数占比的整体变化，不是预测误差。
 
+对同一辆车同时打乱重量和马力，在 58 辆验证车上重复打乱 10 次，RMSE 平均增加 5.30 mpg。RMSE 越低越好。这衡量模型对这些特征的依赖程度，不代表因果关系。[将相关输入一起打乱](embeddings.md#shuffle-related-inputs-together)。
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. 检查预测区间
 
 用模型预测鲍鱼壳上的环数。用 `calibration.csv` 确定区间宽度，再用 `test.csv` 测量覆盖率。训练和选择模型时都不要使用这两个文件。

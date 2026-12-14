@@ -76,6 +76,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <img width="1200" height="400" src="assets/confidence.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Letter Recognition</span><strong>How sure is the first guess? →</strong>Turn the dial on one mistake. Then check how often the classifier is right when it says 85%.</span>
 </a>
+<a class="tr-study" href="embeddings.html#shuffle-related-inputs-together">
+<img width="1200" height="400" src="assets/shuffles.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Field study / Auto MPG</span><strong>Which measurements matter? →</strong>Exchange weight and horsepower between cars. Compare the error when you move one measurement or both.</span>
+</a>
 </div>
 
 ## Follow the workflow

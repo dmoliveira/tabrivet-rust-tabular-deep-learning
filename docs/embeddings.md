@@ -120,6 +120,76 @@ Correlated inputs can hide each other’s importance, and shuffling can
 create unlikely combinations. In the [training heatmap](analysis.md#read-the-heatmap),
 weight and horsepower had a correlation of +0.86.
 
+## Shuffle related inputs together
+
+What if the model uses both measurements? Move weight **and**
+horsepower from the same donor car. That keeps real pairs together,
+including missing values. Fuel economy, year and every other column
+stay with the original car.
+
+<img class="tr-cover" src="assets/shuffles.webp" width="1200" height="400" alt="A hatchback and a station wagon exchange a single card holding weight and engine power.">
+
+After training `runs/fuel` above, compare three experiments in one call:
+
+```sh
+cargo tabrivet importance runs/fuel/best.safetensors examples/mpg/validation.csv --permutations 10 --seed 42 --shuffle-group weight --shuffle-group horsepower --shuffle-group weight,horsepower
+```
+
+**RMSE ↓** rose from **4.17 to 9.47 mpg** when we shuffled the pair.
+The mean increase was **5.30 mpg**, more than either measurement alone.
+You can’t get the joint result by adding the individual changes.
+
+<div class="tr-figures">
+<img src="assets/benchmark-shuffle-mpg.svg" alt="Validation RMSE in mpg, lower is better. Original 4.17, weight shuffled 7.39, horsepower shuffled 5.58, both shuffled 9.47.">
+</div>
+
+### Try a different shuffle
+
+Compare rounds **5** and **9**. Both used the same 58 cars, but the
+pair raised RMSE by **4.41** and **6.20 mpg** respectively. Within
+one round all three experiments use the same donors. Switch datasets
+to see how shuffling works for [car searches](ranking.md#check-the-first-ten-results)
+and [product recommendations](retail.md#what-does-the-fitted-ranker-use).
+
+<div class="tr-response" data-shuffles hidden>
+<template><!--
+{{#include ../design/shuffle-examples.json}}
+--></template>
+</div>
+
+Read the `groups` array in descending order of `loss_increase`:
+
+- `features` names the columns moved together. Repeat `--shuffle-group`
+  to test another set. A one-column group gives the same effect as
+  the corresponding individual shuffle.
+- `per_shuffle` lists the loss change in each round. Compare matching
+  positions across groups. `loss_increase` is the mean and `stddev`
+  the population standard deviation of these changes.
+- A positive change means worse predictions. For a ranker, it’s the
+  **drop** in NDCG@10. A negative change means the shuffle helped on
+  this particular split.
+
+Only the requested groups are scored. Overlap is allowed. Each group must
+be a distinct, nonempty set of model inputs. The limits are 1,024 groups
+and 4,096 names in total. Use the Rust method for names containing commas.
+
+```rust,ignore
+let options = tabrivet::PermutationOptions { repeats: 10, ..Default::default() };
+let result = model.grouped_permutation_importance(
+    "examples/mpg/validation.csv".as_ref(), 128, options,
+    &[&["weight"], &["horsepower"], &["weight", "horsepower"]],
+)?;
+for group in result.groups {
+    println!("{}: {:+.2} mpg", group.features.join(" + "), group.loss_increase);
+}
+```
+
+Run `cargo notebooks regression` for the [complete example](notebooks.md).
+Step 8 lets you change the round without refitting. Shuffling preserves
+the relationship **inside** a group, but the pair may still be unusual
+for that car’s other measurements. To ask whether the model could do
+without these inputs, [refit without them](tuning.md#compare-feature-sets).
+
 ### Large tables and ranking
 
 - For ordinary rows, `--sample-rows 2000` keeps up to 2,000 rows sampled
@@ -134,16 +204,26 @@ weight and horsepower had a correlation of +0.86.
   query. All three scored zero, while shuffling safety reduced mean
   NDCG@10 by 0.404 across ten shuffles with seed 42.
 
-```rust,ignore
-use tabrivet::{PermutationOptions, Predictor};
+For every input separately, omit `--shuffle-group` or call
+`model.permutation_importance(path, 128, options)` in Rust. The original
+`features` report includes the mean and standard deviation per input.
 
-fn explain(model: &Predictor) -> anyhow::Result<()> {
-    let options = PermutationOptions { repeats: 10, seed: 42, sample_rows: None };
-    let path = "examples/mpg/validation.csv".as_ref();
-    let report = model.permutation_importance(path, 256, options)?;
-    for effect in report.features {
-        println!("{}: {:+.3}", effect.feature, effect.loss_increase);
-    }
-    Ok(())
-}
-```
+### Time and peak RAM
+
+The comparison scores the original rows once, then scores each
+requested group once per repeat. On Online Retail, three groups took
+**1.37 s** and **8.05 MiB** peak RAM in one session. All six inputs
+individually took **2.68 s** and **8.03 MiB**. The focused request
+does less work and answers a different question.
+
+<details>
+<summary>Two sessions · validation data, process time and RAM</summary>
+
+{{#include ../design/shuffle-times.md}}
+
+Each entry is a median of six fresh release processes on an Apple M5 Pro,
+including startup, model loading, CSV parsing, ten shuffles and JSON output.
+The previous CLI ran the same individual-input workload. Its scores matched
+exactly. [Protocol and raw measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#paired-feature-shuffles).
+
+</details>

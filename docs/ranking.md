@@ -141,13 +141,22 @@ time can make the same ranker look better.
   `skipped_zero_gain` and left out of both averages. Evaluation needs at
   least one positive grade. The highest mean NDCG@10 selects the model.
 
-To see which inputs change the ordering, [shuffle a feature within
-each query](embeddings.md#shuffle-one-feature-at-a-time):
+For Car Evaluation, [shuffle related inputs](embeddings.md#shuffle-related-inputs-together)
+within each of the eight validation searches:
 
 ```sh
-tabrivet importance runs/search/best.safetensors examples/cars/validation.csv \
-  --permutations 10 --seed 42
+cargo tabrivet importance runs/search/best.safetensors examples/cars/validation.csv --permutations 10 --seed 42 --shuffle-group seats --shuffle-group safety --shuffle-group seats,safety --shuffle-group price,doors,boot
 ```
+
+<div class="tr-figures">
+<img src="assets/benchmark-shuffle-cars.svg" alt="Validation NDCG@10, higher is better. Original 0.9929. Shuffling seats 0.6161, safety 0.5886, both 0.3807 and the three query fields 0.9929.">
+</div>
+
+Moving seats and safety together reduced NDCG@10 by **0.6122** on
+average. The **query trio** (price, doors and boot size) gave exactly
+zero change in all ten rounds. Those three inputs are identical for
+all 36 options in a search. This check cannot tell whether the model
+uses them to interpret other features.
 
 ## Compare shortlist lengths
 

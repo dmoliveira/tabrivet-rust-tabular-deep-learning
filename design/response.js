@@ -127,6 +127,67 @@
     buttons.children[1].click();
     root.hidden = false;
   }
+  // A matching index in each per_shuffle vector uses the same donor rows.
+  // Keep the axis fixed through all ten draws, including the mean view.
+  function shuffles(root, examples) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const dataset = choose("Validation data", [[0, "Auto MPG"], [1, "Car Evaluation"], [2, "Online Retail"]]);
+    const round = choose("Paired shuffle", [[0, "Mean of all ten"],
+      ...Array.from({length: 10}, (_, i) => [i + 1, `Shuffle ${i + 1}`])]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    plot.append(heading);
+    const original = bar(plot, "original", "Original");
+    const left = bar(plot, "left", ""), right = bar(plot, "right", "");
+    const both = bar(plot, "match", "Both together");
+    const query = bar(plot, "control", "Query fields");
+    const rows = plot.querySelectorAll(".tr-bar");
+    const note = element("p", undefined, "tr-meaning"), scope = element("p");
+    plot.append(note, scope);
+    function draw() {
+      const i = dataset.selectedIndex;
+      const { baseline, groups } = examples[i];
+      const ranking = baseline.kind === "ranking";
+      const base = ranking ? baseline.ndcg_at_10 : baseline.rmse;
+      const digits = ranking ? 4 : 2;
+      const units = ranking ? "" : " mpg";
+      const max = ranking ? 1 : Math.ceil(base + Math.max(...groups.flatMap(g => g.per_shuffle)));
+      const delta = g => +round.value ? g.per_shuffle[round.value - 1] : g.loss_increase;
+      const display = (set, change) => {
+        const value = base + (ranking ? -change : change);
+        set(value / max, number(value, digits) + units);
+      };
+      const [a, b, labelA, labelB] = [
+        ["weight", "horsepower", "Weight", "Horsepower"],
+        ["seats", "safety", "Seats", "Safety"],
+        ["similarity", "co_purchase", "Text similarity", "Co-purchase"],
+      ][i];
+      const find = key => groups.find(g => g.features.join(",") === key);
+      const joint = find(`${a},${b}`);
+      title.textContent = ranking ? "NDCG@10 ↑ higher is better" : "RMSE ↓ lower is better";
+      count.textContent = `${number(baseline.rows)} validation rows`;
+      rows[1].firstChild.textContent = labelA;
+      rows[2].firstChild.textContent = labelB;
+      display(original, 0);
+      display(left, delta(find(a)));
+      display(right, delta(find(b)));
+      display(both, delta(joint));
+      rows[4].hidden = i !== 1;
+      if (i === 1) display(query, delta(find("price,doors,boot")));
+      const change = number(delta(joint), digits) + units;
+      const when = +round.value ? `In shuffle ${round.value}` : "On average";
+      note.textContent = `${when}, moving both inputs together ${ranking ? "lowered NDCG@10" : "raised RMSE"} by ${change}.`;
+      scope.textContent = [
+        "Each shuffle moves measurements among the same 58 cars. Fuel economy stays with its original row.",
+        "Each search has 36 cars. Price, doors and boot size are fixed inside a search, so moving all three changes nothing.",
+        "Products trade scores within one shopper’s list. Only the 1,161 shoppers who bought a catalog item contribute to NDCG.",
+      ][i];
+    }
+    draw();
+    root.hidden = false;
+  }
   // The occupied bands and their populations can change after calibration.
   function reliability(root, models) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -927,6 +988,7 @@
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));
+    if (root.hasAttribute("data-shuffles")) return shuffles(root, JSON.parse(source));
     if (root.hasAttribute("data-reliability")) return reliability(root, JSON.parse(source));
     if (root.hasAttribute("data-neighbors")) return neighbors(root, JSON.parse(source));
     if (root.hasAttribute("data-hybrid")) return hybrid(root, JSON.parse(source));

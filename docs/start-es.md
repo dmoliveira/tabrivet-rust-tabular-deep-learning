@@ -93,6 +93,15 @@ Entre julio y septiembre se concentran 92 de
 los 547 días de entrenamiento y los 92 de validación. El **83,18 %** mide
 el cambio en la distribución de los días, no el error de predicción.
 
+Al cambiar juntos el peso y la potencia del mismo coche, el RMSE aumentó
+5,30 mpg de media en los 58 coches de validación, tras 10 permutaciones.
+Un RMSE más bajo es mejor. Esto mide cuánto depende el modelo de esas
+variables, no una relación causal. [Permuta juntas las entradas relacionadas](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. Comprueba un intervalo de predicción
 
 El modelo estima el número de anillos de una concha de abulón. Usa

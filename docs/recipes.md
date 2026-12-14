@@ -17,6 +17,8 @@ To run one dataset, use its folder name: `cargo playbook --only retail`.
 For classifiers, open `classification.json` for the [confusion matrix](classification.md)
 and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
 For rankers, `ranking.json` compares [four shortlist lengths](ranking.md#compare-shortlist-lengths).
+On validation, the MPG regression and the Cars and Retail rankers also
+save `shuffles.json` with [paired changes by input group](embeddings.md#shuffle-related-inputs-together).
 The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
 
@@ -133,8 +135,8 @@ tabrivet importance runs/economy/best.safetensors examples/mpg/validation.csv
 gives large misses more weight. Lower is better for both. On the 58
 validation cars, the training-mean baseline had 11.86 mpg RMSE and
 the model had 4.17. Run `cargo notebooks regression` to compare them.
-To see which measurements matter most,
-[shuffle one feature at a time](embeddings.md#shuffle-one-feature-at-a-time).
+Try [shuffling weight and horsepower](embeddings.md#shuffle-related-inputs-together)
+separately and together. Which change hurts the most?
 
 ## Predict a count
 

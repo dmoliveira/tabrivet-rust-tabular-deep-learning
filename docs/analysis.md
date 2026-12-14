@@ -53,7 +53,7 @@ Choose 2–32 different numeric columns. You can include a regression,
 quantile, count or binary target. Class IDs for multiclass tasks,
 relevance grades and category codes are excluded. Correlations use
 **training rows only**. To learn which inputs a fitted model relies on,
-[shuffle them one at a time](embeddings.md#shuffle-one-feature-at-a-time).
+[shuffle them separately and together](embeddings.md#shuffle-related-inputs-together).
 
 Data: [Auto MPG](https://doi.org/10.24432/C5859H) by R. Quinlan (1993),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We removed

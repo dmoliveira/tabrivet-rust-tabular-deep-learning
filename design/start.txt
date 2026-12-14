@@ -34,6 +34,11 @@ cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weig
 cargo tabrivet describe examples/bikes/poisson.yaml --category-shift runs/calendar.svg
 # ANCHOR_END: analyze
 
+# ANCHOR: shuffle
+cargo tabrivet train examples/mpg/regression.yaml --run runs/fuel
+cargo tabrivet importance runs/fuel/best.safetensors examples/mpg/validation.csv --permutations 10 --seed 42 --shuffle-group weight --shuffle-group horsepower --shuffle-group weight,horsepower
+# ANCHOR_END: shuffle
+
 # ANCHOR: intervals
 cargo tabrivet train examples/abalone/regression.yaml --run runs/rings
 cargo tabrivet calibrate runs/rings/best.safetensors examples/abalone/calibration.csv --coverage 90 -o runs/rings/radius.json

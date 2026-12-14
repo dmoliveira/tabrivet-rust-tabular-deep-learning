@@ -112,8 +112,8 @@ cargo tabrivet tune examples/mpg/regression.yaml --grid inputs.yaml --run runs/m
 Read `drop_features` alongside `mean_score` in `report.json`. Here the score
 is validation **RMSE ↓**, in miles per gallon. A small increase may be worth
 it if you no longer need an expensive measurement. This experiment refits
-each model. [Permutation importance](embeddings.md#shuffle-one-feature-at-a-time)
-instead tests how much an existing model relies on a column.
+each model. [Permutation importance](embeddings.md#shuffle-related-inputs-together)
+instead tests how much an existing model relies on one or more columns.
 
 Only names in `features` or `categorical` are eligible. Each group must
 be distinct, even after reordering. Keep at least one input. Removing the

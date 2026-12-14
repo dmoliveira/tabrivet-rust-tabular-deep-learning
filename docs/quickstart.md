@@ -121,6 +121,19 @@ July–September account for 92 of 547 training days and all 92 validation
 days. That explains the **83.18%** change in month shares. This figure
 measures a change in the inputs, not prediction error.
 
+Which measurements does the fuel economy model use? Compare weight and
+horsepower separately, then [shuffle them together](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
+**RMSE ↓** measures error in miles per gallon. Lower is better. Giving
+each of the 58 validation cars a weight and horsepower from the same
+donor car raised RMSE by **5.30 mpg** on average over ten shuffles.
+That tells us how much the model relies on those inputs. It cannot
+predict the effect of modifying a real car.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

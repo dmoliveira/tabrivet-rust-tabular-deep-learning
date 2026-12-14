@@ -90,6 +90,16 @@ O período de julho a setembro inclui 92 dos 547 dias de treino e todos os 92 di
 de validação. Os **83,18%** medem a mudança na distribuição dos dias
 por mês, não o erro de previsão.
 
+Ao embaralhar juntos o peso e a potência do mesmo carro, o RMSE aumentou
+em média 5,30 mpg nos 58 carros de validação, em 10 embaralhamentos.
+Um RMSE menor é melhor. Isso mede quanto o modelo depende dessas variáveis,
+não uma relação de causa e efeito.
+[Embaralhe juntos os atributos relacionados](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. Confira um intervalo de predição
 
 O modelo estima o número de anéis da concha de um abalone. Use

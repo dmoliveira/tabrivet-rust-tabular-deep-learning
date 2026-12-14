@@ -96,6 +96,16 @@ La période de juillet à septembre représente 92 des 547 jours d’entraîneme
 et les 92 jours de validation. Les **83,18 %** mesurent le changement de
 répartition des jours par mois, et non l’erreur de prédiction.
 
+En permutant ensemble le poids et la puissance d’une même voiture, la RMSE
+a augmenté de 5,30 mpg en moyenne sur les 58 voitures de validation, après
+10 permutations. Une RMSE plus faible est préférable. Cela mesure la
+dépendance du modèle à ces variables, pas un lien de causalité.
+[Permuter ensemble les variables liées](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez

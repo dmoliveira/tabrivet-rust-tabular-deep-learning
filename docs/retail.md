@@ -191,6 +191,27 @@ Co-purchases helped two seeds and hurt one. The mean gain was only
 declared seed, 42. Validation chose epoch 5; training stopped at epoch 8.
 All charts use that model. No test scores entered selection.
 
+## What does the fitted ranker use?
+
+Open `retail/ranking/shuffles.json` after `cargo playbook --only retail`.
+For each shopper, we shuffled the text and co-purchase scores among
+their 128 products. The pair always came from one product. Purchases
+and the other four inputs stayed in place.
+
+<div class="tr-figures">
+<img src="assets/benchmark-shuffle-retail.svg" alt="Validation NDCG@10, higher is better. Original 0.5131, shuffled text 0.5053, shuffled co-purchase 0.4883, both shuffled 0.4493.">
+</div>
+
+Across ten shuffles, **NDCG@10 ↑** fell by **0.0077** for text alone,
+**0.0248** for co-purchases alone and **0.0638** for both together.
+Of 2,920 validation shoppers, 1,161 bought a catalog product and count
+in these averages. [Compare individual rounds](embeddings.md#try-a-different-shuffle).
+
+Why is **0.0248** larger than the **0.0009** gain above? Here we
+disrupt a signal the fitted ranker learned to use. In the earlier
+comparison we trained new models that could adapt to its absence,
+then averaged across three seeds.
+
 ## Read a shortlist
 
 After choosing the recipe, `cargo playbook --only retail --test` also

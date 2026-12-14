@@ -142,6 +142,7 @@
     letters: "Three pairs of class IDs and probabilities per row, out of 26 possible classes.",
     confidence: "The fitted temperature was 1.3825. The model still put N ahead of U on test letter 12, but gave U 3.96% instead of 1.27%.",
     fuel: "Shuffling weight increased validation RMSE by 3.22 mpg on average.",
+    pair: "RMSE rose by 5.30 mpg when both measurements came from the same donor car. Compare all ten shuffles in the walkthrough.",
     similar: "Tides and Flight both match the query. Ties preserve catalog order.",
     grid: "Four settings × three seeds. Width 32 without dropout had the lowest mean log loss.",
     alerts: "On the decision split, the selected rule missed 10 failures and raised 10 false alarms. Check the test split in the walkthrough.",
@@ -192,6 +193,10 @@
       "Shuffle each measurement ten times. See how much the validation error rises and how much it varies.",
       "embeddings.html#shuffle-one-feature-at-a-time", "mpg/regression.yaml", "fuel", "importance",
       "--permutations 10 --seed 42"],
+    ["Pair", "Auto MPG · Move two inputs together",
+      "Keep weight and horsepower paired. Compare their joint effect with each measurement alone on the same 58 cars.",
+      "embeddings.html#shuffle-related-inputs-together", "mpg/regression.yaml", "pair", "importance",
+      "--permutations 10 --seed 42 --shuffle-group weight --shuffle-group horsepower --shuffle-group weight,horsepower"],
   ]);
   addGroup("Uncertainty", [
     ["Quantiles", "Auto MPG · Estimate a percentile",

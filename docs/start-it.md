@@ -95,6 +95,16 @@ Tra luglio e settembre ricadono 92 dei 547 giorni di addestramento e
 tutti i 92 giorni di validazione. L’**83,18%** misura il cambiamento
 nella distribuzione dei giorni per mese, non l’errore di previsione.
 
+Spostando insieme peso e potenza della stessa auto, l’RMSE è aumentato
+in media di 5,30 mpg sulle 58 auto di validazione, in 10 rimescolamenti.
+Un RMSE più basso è migliore. Questa misura indica quanto il modello si
+affida a queste variabili, non un rapporto di causa-effetto.
+[Rimescolare insieme gli input correlati](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

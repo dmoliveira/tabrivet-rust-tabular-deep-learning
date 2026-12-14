@@ -93,6 +93,16 @@ Sebanyak 92 dari 547 hari pelatihan dan seluruh 92 hari validasi jatuh
 pada bulan Juli hingga September. Angka **83,18%** mengukur perubahan
 distribusi hari per bulan, bukan galat prediksi.
 
+Jika bobot dan daya mesin dari mobil yang sama diacak bersama, RMSE naik
+rata-rata 5,30 mpg pada 58 mobil validasi dalam 10 kali pengacakan.
+RMSE yang lebih rendah lebih baik. Ini mengukur ketergantungan model pada
+fitur tersebut, bukan hubungan sebab-akibat.
+[Acak input terkait secara bersamaan](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

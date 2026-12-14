@@ -97,6 +97,40 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Auto MPG: verified the training heatmap and all 58 later model years");
             }
+            "importance" => {
+                let groups = report["groups"]
+                    .as_array()
+                    .context("missing shuffle groups")?;
+                ensure!(
+                    report["rows_seen"] == 58
+                        && report["baseline"]["rows"] == 58
+                        && report["repeats"] == 10
+                        && report["seed"] == 42
+                        && groups.len() == 3,
+                    "unexpected Auto MPG validation sample or settings"
+                );
+                for (group, (names, expected)) in groups.iter().zip([
+                    ("weight,horsepower", 5.30),
+                    ("weight", 3.22),
+                    ("horsepower", 1.40),
+                ]) {
+                    let observed = group["loss_increase"]
+                        .as_f64()
+                        .context("missing RMSE increase")?;
+                    ensure!(
+                        group["features"]
+                            == serde_json::json!(names.split(',').collect::<Vec<_>>())
+                            && group["per_shuffle"]
+                                .as_array()
+                                .is_some_and(|v| v.len() == 10)
+                            && (observed - expected).abs() < 0.005,
+                        "unexpected effect for {names}: {observed}"
+                    );
+                }
+                println!(
+                    "Auto MPG: verified the marginal and joint effects of weight and horsepower"
+                );
+            }
             "train" if line.contains("--max-steps") => ensure!(
                 report["status"] == "paused"
                     && report["updates"] == 7

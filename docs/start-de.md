@@ -93,6 +93,15 @@ Auf Juli bis September entfallen 92 der 547 Trainingstage und alle 92
 Validierungstage. Die **83,18 %** geben an, wie stark sich die Verteilung
 der Tage auf die Monate ändert. Das ist kein Vorhersagefehler.
 
+Verschiebst du Gewicht und PS gemeinsam für dasselbe Auto, steigt der RMSE
+für die 58 Validierungsautos über 10 zufällige Durchläufe im Mittel um 5,30 mpg.
+Ein niedrigerer RMSE ist besser. Das misst, wie stark sich das Modell darauf
+stützt, nicht Ursache und Wirkung. [Zusammengehörige Merkmale gemeinsam verschieben](embeddings.md#shuffle-related-inputs-together).
+
+```sh
+{{#include ../design/start.txt:shuffle}}
+```
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.
