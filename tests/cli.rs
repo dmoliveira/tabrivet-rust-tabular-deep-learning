@@ -1919,6 +1919,108 @@ training: {epochs: 3, shuffle_batches: 3, batch_size: 512, threads: 4, dropout: 
 }
 
 #[test]
+fn ranking_shuffles_match_full_raw_rescoring_with_ties_and_missing_values() -> Result<()> {
+    use rand::{SeedableRng, seq::SliceRandom};
+    use rand_chacha::ChaCha8Rng;
+    use std::fmt::Write;
+    use tabrivet::PermutationOptions;
+
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let csv = p.join("validation.csv");
+    let shuffled = p.join("replayed.csv");
+    let header = "visit,x,genre,grade\n";
+    // In training x has mean zero. An actual zero and a blank therefore
+    // differ only by the missing flag. Two unseen levels also encode alike.
+    let mut train = header.to_owned();
+    for i in 0..12 {
+        writeln!(train, "{i:02},-1,art,0\n{i:02},1,math,2\n{i:02},,art,1")?;
+    }
+    fs::write(p.join("train.csv"), train)?;
+    fs::write(
+        p.join("rank.yaml"),
+        r#"version: 1
+data: {train: train.csv, validation: validation.csv}
+schema: {task: ranking, target: grade, group: visit, features: [x], categorical: [genre]}
+model: {width: 8, blocks: 1}
+training: {epochs: 2, batch_size: 8}
+"#,
+    )?;
+    // Give the CSV and query-local scorers identical batch shapes: LibTorch
+    // GEMM rounding can break ties differently on a short tile. Native scoring
+    // below also exercises unaligned boundaries. The zero-gain query in the
+    // middle must not consume a draw.
+    let size = 19;
+    let queries = [(7 * size, true), (2 * size, false), (size, true), (1, true)];
+    let rows = |replay: Option<&[Vec<usize>]>, columns: &[&str]| -> Result<String> {
+        let mut text = header.to_owned();
+        for (q, (n, active)) in queries.into_iter().enumerate() {
+            for i in 0..n {
+                let j = replay.map_or(i, |order| order[q][i]);
+                let index = |name| if columns.contains(&name) { j } else { i };
+                let x = ["0", "", "0", "0", "-1", "1"][index("x") % 6];
+                let genre = ["art", "art", "poetry", "history", "", "math"][index("genre") % 6];
+                let grade = if active { (i + 1) % 4 } else { 0 };
+                writeln!(text, "{q},{x},{genre},{grade}")?;
+            }
+        }
+        Ok(text)
+    };
+    fs::write(&csv, rows(None, &[])?)?;
+    let config = tabrivet::Config::load(&p.join("rank.yaml"))?;
+    let model = tabrivet::fit(&config, p.join("run"))?;
+    let options = PermutationOptions {
+        seed: 123,
+        repeats: 6,
+        sample_rows: None,
+    };
+    let groups: &[&[&str]] = &[&["x"], &["genre"], &["x", "genre"]];
+    let report = model.grouped_permutation_importance(&csv, size, options, groups)?;
+    let mut rng = ChaCha8Rng::seed_from_u64(options.seed);
+    rng.set_stream(1);
+    let mut orders = vec![Vec::new(); options.repeats];
+    for (n, active) in queries {
+        for round in &mut orders {
+            let mut donors: Vec<_> = (0..n).collect();
+            if active {
+                donors.shuffle(&mut rng);
+            }
+            round.push(donors);
+        }
+    }
+    let ndcg = |m: &tabrivet::Metrics| match m {
+        tabrivet::Metrics::Ranking { ndcg_at_10, .. } => *ndcg_at_10,
+        _ => unreachable!(),
+    };
+    let baseline = model.evaluate(&csv, size)?;
+    assert_eq!(report.baseline, baseline);
+    assert_eq!(report.groups.len(), groups.len());
+    for group in &report.groups {
+        let columns = group
+            .features
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        assert!(group.per_shuffle.windows(2).any(|w| w[0] != w[1]));
+        for (order, &delta) in orders.iter().zip(&group.per_shuffle) {
+            fs::write(&shuffled, rows(Some(order), &columns)?)?;
+            assert_eq!(
+                delta,
+                ndcg(&baseline) - ndcg(&model.evaluate(&shuffled, size)?)
+            );
+        }
+    }
+    #[cfg(not(feature = "torch"))]
+    assert_eq!(
+        report,
+        model
+            .with_threads(4)?
+            .grouped_permutation_importance(&csv, 128, options, groups)?
+    );
+    Ok(())
+}
+
+#[test]
 fn mixed_permutation_matches_swapping_raw_measurements_and_categories_together() -> Result<()> {
     use tabrivet::PermutationOptions;
     let dir = tempfile::tempdir()?;

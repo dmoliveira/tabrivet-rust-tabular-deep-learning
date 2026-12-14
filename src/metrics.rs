@@ -512,6 +512,17 @@ enum Channels {
 }
 
 impl Channels {
+    /// Compare the entire encoded feature, including the missing bit. The
+    /// categorical spans contain only 0 and 1, even for rare or unseen levels.
+    fn same(self, a: &[f32], b: &[f32]) -> bool {
+        match self {
+            Self::Number { value, missing } => {
+                a[value].to_bits() == b[value].to_bits() && a[missing] == b[missing]
+            }
+            Self::Category { start, end } => a[start..end] == b[start..end],
+        }
+    }
+
     fn replace(self, dest: &mut [f32], source: &[f32]) {
         match self {
             Self::Number { value, missing } => {

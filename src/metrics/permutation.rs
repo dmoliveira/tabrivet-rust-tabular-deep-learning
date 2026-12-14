@@ -136,6 +136,62 @@ struct Scorer<'a> {
     size: usize,
     width: usize,
     scratch: Vec<f32>,
+    ranking: Option<RankCache>,
+}
+
+/// One original logit per candidate in the current query. Compact changed
+/// rows into one scoring batch, then restore input order *before* breaking ties.
+/// Only the native row kernel is independent of GEMM tile shape and position.
+#[derive(Default)]
+struct RankCache {
+    original: Vec<f32>,
+    positions: Vec<usize>,
+    scores: Vec<f32>,
+}
+
+impl RankCache {
+    fn shuffled(
+        &mut self,
+        net: &Network,
+        scratch: &mut Vec<f32>,
+        block: &data::Batch,
+        start: usize,
+        columns: &[Channels],
+        donors: &[usize],
+    ) -> Result<&[f32]> {
+        let width = block.x.len() / block.y.len();
+        let rows = block.x[start * width..].chunks_exact(width);
+        scratch.clear();
+        scratch.reserve(donors.len() * width);
+        self.positions.clear();
+        for (i, (row, &from)) in rows.zip(donors).enumerate() {
+            let donor = &block.x[from * width..];
+            if columns.iter().all(|col| col.same(row, donor)) {
+                continue;
+            }
+            self.positions.push(i);
+            let offset = scratch.len();
+            scratch.extend_from_slice(row);
+            for &col in columns {
+                col.replace(&mut scratch[offset..], donor);
+            }
+        }
+        let original = &self.original[start..start + donors.len()];
+        if self.positions.is_empty() {
+            return Ok(original);
+        }
+        let changed = net.score(scratch, self.positions.len())?;
+        if changed.len() == donors.len() {
+            self.scores = changed;
+            return Ok(&self.scores);
+        }
+        self.scores.clear();
+        self.scores.extend_from_slice(original);
+        for (&i, score) in self.positions.iter().zip(changed) {
+            self.scores[i] = score;
+        }
+        Ok(&self.scores)
+    }
 }
 
 impl Scorer<'_> {
@@ -150,30 +206,47 @@ impl Scorer<'_> {
             let start = i * self.size;
             let rows = input.len() / width;
             let end = start + rows;
-            let x = if let Some((cols, order)) = change {
-                self.scratch.clear();
-                self.scratch.extend_from_slice(input);
-                for (dest, &from) in self.scratch.chunks_exact_mut(width).zip(&order[start..end]) {
-                    let donor = &block.x[from * width..];
-                    for &col in cols {
-                        col.replace(dest, donor);
+            let fresh;
+            let scores = match (change, &mut self.ranking) {
+                (Some((cols, order)), Some(rank)) => rank.shuffled(
+                    self.net,
+                    &mut self.scratch,
+                    block,
+                    start,
+                    cols,
+                    &order[start..end],
+                )?,
+                (Some((cols, order)), None) => {
+                    self.scratch.clear();
+                    self.scratch.extend_from_slice(input);
+                    for (dest, &from) in
+                        self.scratch.chunks_exact_mut(width).zip(&order[start..end])
+                    {
+                        let donor = &block.x[from * width..];
+                        for &col in cols {
+                            col.replace(dest, donor);
+                        }
                     }
+                    fresh = self.net.score(&self.scratch, rows)?;
+                    &fresh
                 }
-                &self.scratch[..]
-            } else {
-                input
+                (None, rank) => {
+                    fresh = self.net.score(input, rows)?;
+                    if let Some(rank) = rank {
+                        if start == 0 {
+                            rank.original.clear();
+                        }
+                        rank.original.extend_from_slice(&fresh);
+                    }
+                    &fresh
+                }
             };
             let groups = if block.new_group.is_empty() {
                 &[][..]
             } else {
                 &block.new_group[start..end]
             };
-            stats.add_rows(
-                self.profile,
-                &block.y[start..end],
-                groups,
-                &self.net.score(x, rows)?,
-            )?;
+            stats.add_rows(self.profile, &block.y[start..end], groups, scores)?;
         }
         Ok(())
     }
@@ -291,6 +364,7 @@ fn measure(
         size,
         width,
         scratch: vec![],
+        ranking: (grouped && cfg!(not(feature = "torch"))).then(RankCache::default),
     };
     let mut baseline = Accumulator::new(profile)?;
     let mut effects = vec![vec![0.; repeats]; sets.len()];

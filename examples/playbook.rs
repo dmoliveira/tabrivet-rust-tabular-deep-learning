@@ -134,6 +134,7 @@ fn shuffles(
             &["co_purchase"],
             &["similarity", "co_purchase"],
         ],
+        "msweb/ranking.yaml" => &[&["text"], &["cosine"], &["text", "cosine"]],
         _ => return Ok(()),
     };
     let options = PermutationOptions {
