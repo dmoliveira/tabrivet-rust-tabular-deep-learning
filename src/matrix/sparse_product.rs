@@ -1,0 +1,399 @@
+//! Row-wise CSR products. Each touched column has one accumulator, even
+//! when a partial sum cancels to zero. Reduce in left-column order, just
+//! like `mul_dense_row`, and choose the shortlist only after all additions.
+use super::{CsrMatrix, DenseMatrix};
+use anyhow::{Context, Result, ensure};
+use std::collections::HashMap;
+
+type Cell = (u32, f32);
+
+// Index the active row directly for ordinary vocabularies. Extremely wide
+// inputs (e.g. hashed features) must not allocate a slot per possible column.
+const DIRECT_COLUMNS: usize = 1 << 20;
+const EMPTY: u32 = u32::MAX;
+
+enum Positions {
+    Direct(Vec<u32>),
+    Sparse(HashMap<u32, u32>),
+}
+
+impl Positions {
+    fn new(width: usize) -> Self {
+        if width <= DIRECT_COLUMNS {
+            Self::Direct(vec![EMPTY; width])
+        } else {
+            Self::Sparse(HashMap::new())
+        }
+    }
+
+    fn accumulate(&mut self, row: &mut Vec<Cell>, weight: f32, source: &[Cell]) {
+        for &(column, value) in source {
+            let slot = match self {
+                Self::Direct(index) => &mut index[column as usize],
+                Self::Sparse(index) => index.entry(column).or_insert(EMPTY),
+            };
+            if *slot == EMPTY {
+                // CSR widths never exceed i32::MAX, leaving EMPTY unambiguous.
+                *slot = row.len() as u32;
+                row.push((column, weight * value));
+            } else {
+                row[*slot as usize].1 += weight * value;
+            }
+        }
+    }
+
+    fn reset(&mut self, row: &[Cell]) {
+        match self {
+            Self::Direct(index) => {
+                for &(column, _) in row {
+                    index[column as usize] = EMPTY;
+                }
+            }
+            Self::Sparse(index) => index.clear(),
+        }
+    }
+}
+
+fn collect_dense(values: &[f32], row: &mut Vec<Cell>) {
+    row.extend(
+        values
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &v)| (v != 0.).then_some((i as u32, v))),
+    );
+}
+
+impl DenseMatrix {
+    /// Convert a dense matrix to CSR. Keep every nonzero value and reject
+    /// output pairs and row offsets exceeding `max_bytes`.
+    pub fn to_sparse(&self, max_bytes: usize) -> Result<CsrMatrix> {
+        self.compress(None, max_bytes)
+    }
+
+    /// Keep the largest `k` positive values in each row. Ties prefer
+    /// smaller column IDs. As in [`CsrMatrix::mul_sparse_top_k`], output
+    /// uses column order and `max_bytes` bounds its pairs and offsets.
+    pub fn to_sparse_top_k(&self, k: usize, max_bytes: usize) -> Result<CsrMatrix> {
+        self.compress(Some(k), max_bytes)
+    }
+
+    fn compress(&self, k: Option<usize>, max_bytes: usize) -> Result<CsrMatrix> {
+        build_rows(self.shape(), k, max_bytes, |i, row| {
+            collect_dense(self.row(i)?, row);
+            Ok(())
+        })
+    }
+}
+
+impl CsrMatrix {
+    /// L2-normalize rows in place, leaving empty rows empty. Accumulate
+    /// squared lengths in float64 and remove weights that round to zero.
+    pub fn normalize_rows(&mut self) {
+        let mut start = 0;
+        let mut write = 0;
+        for end in &mut self.offsets[1..] {
+            let norm = self.entries[start..*end]
+                .iter()
+                .map(|&(_, x)| f64::from(x).powi(2))
+                .sum::<f64>()
+                .sqrt();
+            for read in start..*end {
+                let (col, x) = self.entries[read];
+                let value = (f64::from(x) / norm) as f32;
+                if value != 0. {
+                    self.entries[write] = (col, value);
+                    write += 1;
+                }
+            }
+            start = *end;
+            *end = write;
+        }
+        self.entries.truncate(write);
+    }
+
+    /// Multiply m × n by n × p, keeping every nonzero result in CSR.
+    /// Products and sums use float32 in ascending inner-index order.
+    /// `max_bytes` bounds output pairs and row offsets. Separate scratch
+    /// holds one row of touched columns and a lookup table (up to 4 MiB
+    /// for direct indexing, or a sparse map for widths over 2²⁰).
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let visits = CsrMatrix::from_sorted_rows(2, [[(0, 2.), (1, 1.)]])?;
+    /// let items = CsrMatrix::from_sorted_rows(4, [[(2, 3.)], [(3, 8.)]])?;
+    /// let mut profile = visits.mul_sparse(&items, 1024)?;
+    /// assert_eq!(profile.row(0)?, [(2, 6.), (3, 8.)]);
+    /// profile.normalize_rows();
+    /// assert_eq!(profile.row(0)?, [(2, 0.6), (3, 0.8)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn mul_sparse(&self, rhs: &Self, max_bytes: usize) -> Result<Self> {
+        self.sparse_product(rhs, None, max_bytes)
+    }
+
+    /// Keep up to `k` **positive** scores per product row, without forming
+    /// the full matrix. Ties prefer smaller column IDs. Result rows retain
+    /// CSR column order, not score order. Empty queries stay empty.
+    /// `k` must be 1–65,536. The byte budget and scratch are as in
+    /// [`Self::mul_sparse`]. For signed features use that method if you
+    /// also need nonpositive scores.
+    ///
+    /// ```
+    /// use tabrivet::features::Tfidf;
+    /// let items = ["red cup", "green cup", "blue plate"];
+    /// let tf = Tfidf::fit(items, 100)?;
+    /// let words_to_items = tf.transform(items)?.transpose()?;
+    /// let queries = tf.transform(["cup", "unknown"])?;
+    /// let hits = queries.mul_sparse_top_k(&words_to_items, 1, 1024)?;
+    /// assert_eq!(hits.row(0)?[0].0, 0); // equally similar cups: lower ID wins
+    /// assert!(hits.row(1)?.is_empty());
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn mul_sparse_top_k(&self, rhs: &Self, k: usize, max_bytes: usize) -> Result<Self> {
+        self.sparse_product(rhs, Some(k), max_bytes)
+    }
+
+    /// Multiply by a dense right-hand matrix, keeping only the `k` largest
+    /// positive scores per row. Equivalent to [`Self::mul_dense`] followed by
+    /// [`DenseMatrix::to_sparse_top_k`] but reuses one dense score row.
+    /// `max_bytes` bounds the CSR output, separate from that scratch row.
+    pub fn mul_dense_top_k(&self, rhs: &DenseMatrix, k: usize, max_bytes: usize) -> Result<Self> {
+        ensure!(self.width == rhs.shape().0, "matrix shape mismatch");
+        let mut scores = Vec::new();
+        build_rows((self.shape().0, rhs.width), Some(k), max_bytes, |i, row| {
+            scores.resize(rhs.width, 0.);
+            self.mul_dense_row(i, rhs, &mut scores)?;
+            collect_dense(&scores, row);
+            Ok(())
+        })
+    }
+
+    fn sparse_product(&self, rhs: &Self, k: Option<usize>, max_bytes: usize) -> Result<Self> {
+        ensure!(self.width == rhs.shape().0, "matrix shape mismatch");
+        let mut positions = Positions::new(rhs.width);
+        build_rows((self.shape().0, rhs.width), k, max_bytes, |i, row| {
+            for &(col, weight) in self.row(i)? {
+                positions.accumulate(row, weight, rhs.row(col as usize)?);
+            }
+            positions.reset(row);
+            ensure!(
+                row.iter().all(|&(_, v)| v.is_finite()),
+                "matrix product overflow in row {i}"
+            );
+            Ok(())
+        })
+    }
+}
+
+// The callback fills one row with unique, in-bounds, finite cells. It may
+// leave exact zeros (cancellations) and does not need to sort.
+fn build_rows(
+    (rows, width): (usize, usize),
+    k: Option<usize>,
+    max_bytes: usize,
+    mut fill: impl FnMut(usize, &mut Vec<Cell>) -> Result<()>,
+) -> Result<CsrMatrix> {
+    ensure!(
+        rows.max(width) <= i32::MAX as usize,
+        "invalid sparse dimensions"
+    );
+    if let Some(k) = k {
+        ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
+    }
+    let limit = (rows + 1)
+        .checked_mul(size_of::<usize>())
+        .and_then(|n| max_bytes.checked_sub(n))
+        .context("row offsets exceed sparse output budget")?
+        / size_of::<Cell>();
+    let mut offsets = Vec::new();
+    offsets.try_reserve_exact(rows + 1)?;
+    offsets.push(0);
+    let mut entries = Vec::new();
+    let mut row = Vec::new();
+    for i in 0..rows {
+        row.clear();
+        fill(i, &mut row)?;
+        if let Some(k) = k {
+            row.retain(|&(_, v)| v > 0.);
+            if row.len() > k {
+                row.select_nth_unstable_by(k, |a, b| {
+                    b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0))
+                });
+                row.truncate(k);
+            }
+        } else {
+            row.retain(|&(_, v)| v != 0.);
+        }
+        ensure!(
+            row.len() <= limit - entries.len(),
+            "sparse output exceeds {max_bytes} bytes at row {i}"
+        );
+        let required = entries.len() + row.len();
+        if required > entries.capacity() {
+            let target = required
+                .max(entries.capacity().saturating_mul(2))
+                .min(limit);
+            entries.try_reserve_exact(target - entries.len())?;
+        }
+        row.sort_unstable_by_key(|e| e.0);
+        entries.extend_from_slice(&row);
+        offsets.push(entries.len());
+    }
+    Ok(CsrMatrix {
+        width,
+        offsets,
+        entries,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn full_and_truncated_products_match_independent_dense_dots(
+            a in prop::collection::vec(-2..=2i16, 7 * 5),
+            b in prop::collection::vec(-2..=2i16, 5 * 11),
+            k in 1..=14usize,
+        ) {
+            let csr = |v: &[i16], width| CsrMatrix::from_sorted_rows(
+                width, v.chunks_exact(width).map(|row| row.iter().copied().map(f32::from).enumerate())
+            ).unwrap();
+            let left = csr(&a, 5);
+            let right = csr(&b, 11);
+            let result = left.mul_sparse(&right, 1024).unwrap();
+            let short = left.mul_sparse_top_k(&right, k, 1024).unwrap();
+            let dense = right.to_dense(1024).unwrap();
+            let full = left.mul_dense(&dense, 1024).unwrap();
+            prop_assert_eq!(full.to_sparse(1024).unwrap(), result.clone());
+            prop_assert_eq!(full.to_sparse_top_k(k, 1024).unwrap(), short.clone());
+            prop_assert_eq!(left.mul_dense_top_k(&dense, k, 1024).unwrap(), short.clone());
+            prop_assert_eq!(result.shape(), (7, 11));
+            prop_assert_eq!(short.shape(), result.shape());
+            for (i, row) in a.as_chunks::<5>().0.iter().enumerate() {
+                let mut expected = Vec::new();
+                for col in 0..11 {
+                    let dot = (0..5).map(|j| row[j] * b[j * 11 + col]).sum::<i16>();
+                    if dot != 0 {
+                        expected.push((col as u32, f32::from(dot)));
+                    }
+                }
+                prop_assert_eq!(result.row(i).unwrap(), expected.as_slice());
+                expected.retain(|e| e.1 > 0.);
+                expected.sort_by(|a, b| b.1.total_cmp(&a.1));
+                expected.truncate(k);
+                expected.sort_by_key(|e| e.0);
+                prop_assert_eq!(short.row(i).unwrap(), expected.as_slice());
+            }
+        }
+    }
+
+    #[test]
+    fn sparse_vocabulary_keeps_column_order_and_checks_output_bytes() -> Result<()> {
+        let width = i32::MAX as usize;
+        let left = CsrMatrix::from_sorted_rows(
+            3,
+            [vec![(0, 1.), (1, 1.), (2, 1.)], vec![], vec![(0, 1.)]],
+        )?;
+        for n in [7, width] {
+            let last = n - 1;
+            let right = CsrMatrix::from_sorted_rows(
+                n,
+                [
+                    vec![(3, 1.), (last, 2.)],
+                    vec![(1, 1.), (last, -2.)],
+                    vec![(5, -1.), (last, 3.)],
+                ],
+            )?;
+            let bytes = 4 * size_of::<usize>() + 4 * size_of::<Cell>();
+            let top = left.mul_sparse_top_k(&right, 2, bytes)?;
+            assert_eq!(top.summary().sparse_bytes, bytes);
+            assert_eq!(top.row(0)?, [(1, 1.), (last as u32, 3.)]);
+            assert!(top.row(1)?.is_empty());
+            assert_eq!(top.row(2)?, [(3, 1.), (last as u32, 2.)]);
+            assert!(left.mul_sparse_top_k(&right, 2, bytes - 1).is_err());
+            assert!(left.mul_sparse(&right, bytes).is_err());
+            assert!(left.mul_sparse_top_k(&right, 0, bytes).is_err());
+            assert!(left.mul_sparse_top_k(&right, 65_537, bytes).is_err());
+            let product = left.mul_sparse(&right, bytes + 2 * size_of::<Cell>())?;
+            assert_eq!(
+                product.row(0)?,
+                [(1, 1.), (3, 1.), (5, -1.), (last as u32, 3.)]
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn normalize_preserves_empty_rows_and_compacts_underflow() -> Result<()> {
+        let mut x = CsrMatrix::from_sorted_rows(
+            3,
+            [
+                vec![(0, f32::MIN_POSITIVE), (2, -f32::MAX)],
+                vec![],
+                vec![(0, 3.), (1, -4.)],
+                vec![(1, f32::from_bits(1))],
+            ],
+        )?;
+        let mut dense = x.to_dense(48)?;
+        dense.normalize_rows();
+        x.normalize_rows();
+        assert_eq!(x.summary().nonzero, 4);
+        assert_eq!(x.row(0)?, [(2, -1.)]);
+        assert!(x.row(1)?.is_empty());
+        assert_eq!(x.to_dense(48)?, dense);
+        Ok(())
+    }
+
+    #[test]
+    fn reject_shape_budget_and_overflow_even_outside_top_k() -> Result<()> {
+        let x = CsrMatrix::from_sorted_rows(1, [[(0, 2.)]])?;
+        let y = CsrMatrix::from_sorted_rows(2, [[(0, 1.), (1, -f32::MAX)]])?;
+        assert!(y.mul_sparse(&x, 1024).is_err());
+        assert!(x.mul_sparse(&x, 0).is_err());
+        assert!(x.mul_sparse_top_k(&y, 1, 1024).is_err());
+        assert!(x.mul_sparse(&y, 1024).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_sparse_dots_and_output_budget_match_rust() -> Result<()> {
+        let out = std::process::Command::new("lean")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "Sparse.lean"])
+            .output()?;
+        ensure!(
+            out.status.success(),
+            "Lean failed\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = std::str::from_utf8(&out.stdout)?;
+        ensure!(text.lines().count() == 625, "expected 625 sparse fixtures");
+        for line in text.lines() {
+            let fields = line
+                .split_whitespace()
+                .map(str::parse::<i32>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let [a, b, c, d, x, y, bytes] = fields[..] else {
+                anyhow::bail!("bad sparse fixture: {line}");
+            };
+            let left = CsrMatrix::from_sorted_rows(2, [[(0, a as f32), (1, b as f32)]])?;
+            let right = CsrMatrix::from_sorted_rows(
+                2,
+                [
+                    [(0, c as f32), (1, d as f32)],
+                    [(0, d as f32), (1, c as f32)],
+                ],
+            )?;
+            let budget = 2 * size_of::<usize>() + bytes as usize;
+            let product = left.mul_sparse(&right, budget)?;
+            assert_eq!(product.to_dense(8)?.row(0)?, [x as f32, y as f32]);
+            assert!(left.mul_sparse(&right, budget - 1).is_err());
+        }
+        Ok(())
+    }
+}

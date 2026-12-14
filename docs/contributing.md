@@ -119,6 +119,11 @@ cost, retains the earlier candidate on ties and fits total error cost in
 first index reaching the requested fraction, and that skipping complete
 histogram buckets preserves the offset within a bucket or the remaining
 tail. Rust checks 5,100 cases through `u64::MAX`.
+`proofs/Sparse.lean` shows that skipping zero factors preserves an
+integer dot product and that each CSR row fits exactly when its pairs
+plus all previous pairs and offsets fit. Rust checks 625 signed inputs
+at the exact byte budget and one byte below. Separate randomized tests
+compare all three float32 retrieval paths with direct dot products.
 
 These proofs cover a mathematical model. CSV parsing, operating
 system I/O, native tensor kernels and optimizer behavior have separate tests.

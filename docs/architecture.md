@@ -25,6 +25,7 @@ CLI or Rust caller
 | `data/` | Decode CSV and fit transforms. `epoch.rs` verifies training inputs and reconstructs shuffled batches |
 | `data/describe.rs`, `data/describe/heatmap.rs` | Compare inputs without reading comparison labels, accumulate pairwise correlations and render SVG |
 | `matrix.rs`, `features.rs` | Dense and CSR matrices, sparse projections, co-occurrence and TF-IDF |
+| `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |
 | `baskets.rs` | Freeze purchase history at a cutoff and generate candidates with matching baseline scores |
 | `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |

@@ -42,7 +42,8 @@
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
 //! - [`metrics::ClassificationScores`] compares a baseline with the same reports.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
-//! - [`matrix`] combines sparse interactions with dense vectors or model embeddings.
+//! - [`matrix`] combines sparse interactions with text or embeddings and retrieves
+//!   the [top positive scores](matrix::CsrMatrix::mul_sparse_top_k) per row.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
