@@ -27,9 +27,10 @@ is required. [See runtime and RAM](#time-and-memory) or
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/classification.ipynb">Open classification ↗</a>
 </article>
 <article>
+<img class="tr-cover" src="assets/shuffles.webp" width="1200" height="400" alt="Two cars exchange paired measurements of weight and power.">
 <div class="tr-eyebrow">02 / Auto MPG · Validation</div>
 <h3>Can we beat the mean?</h3>
-<p>Plot training correlations. Compare RMSE ↓ on newer cars, then shuffle inputs to see which ones matter.</p>
+<p>Plot training correlations. Compare RMSE ↓ on newer cars, then shuffle weight and horsepower together.</p>
 <div class="tr-reading"><span>Mean baseline <b>11.86 mpg</b></span><span>Network <b>4.17 mpg</b></span></div>
 <code>cargo notebooks regression</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/regression.ipynb">Open regression ↗</a>
@@ -86,7 +87,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/retail.webp" width="1200" height="400" loading="lazy" alt="A basket of purchases becomes a sparse matrix and a ranked shortlist.">
 <div class="tr-eyebrow">09 / Online Retail · Test</div>
 <h3>What will shoppers buy next?</h3>
-<p>Build a sparse history and encode product names. Compare NDCG@10 ↑ and see how many shoppers get a match with three slots or ten.</p>
+<p>Shuffle text and co-purchase scores within each shopper’s list. Then compare test NDCG@10 ↑ and hits at three slots or ten.</p>
 <div class="tr-reading"><span>Repeat purchases <b>0.4295</b></span><span>RankNet <b>0.4558</b></span></div>
 <code>cargo notebooks retail</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb">Open retail ↗</a>
@@ -164,14 +165,14 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-reliability.csv)
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-shuffles.csv)
 on an Apple M5 Pro, the longest lesson was **Tuning**: 12 fits in
-**15.45 s**. **Hybrid** had the highest peak RAM at **15.83 MiB**.
+**12.84 s**. **Hybrid** had the highest peak RAM at **17.50 MiB**.
 It keeps two indexes for comparison. Different lessons do different work.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.16 s, Confidence 2.22 s and Tuning 15.45 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Classification used 5.97 MiB, Confidence 13.11 MiB and Hybrid 15.83 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Regression took 0.97 s, Retail 3.86 s and Tuning 12.84 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Regression used 6.11 MiB, Retail 9.84 MiB and Hybrid 17.50 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -181,7 +182,8 @@ It keeps two indexes for comparison. Different lessons do different work.
 file writes, excluding compilation. Peak RAM covers that whole process.
 The chart counts exclude the two summary plots.
 
-Files on disk are separate. Retail writes about **98 MiB** of output.
+Regression and Retail include [ten paired shuffles](embeddings.md#try-a-different-shuffle)
+on validation data. Files on disk are separate. Retail writes about **98 MiB** of output.
 Candidates prints a command to [benchmark in-memory scoring against CSV](candidates.md#time-the-ranking-step).
 For Hybrid, [measure index reuse](indexing.md) separately from training
 or [time step 10’s incoming shoppers](requests.md).

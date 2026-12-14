@@ -284,7 +284,7 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 66 benchmark SVGs from the
+`cargo xtask charts --write` renders the 69 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
@@ -297,6 +297,7 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [MSNBC results](results/native-msnbc-be2e577.json),
 [Microsoft Web](results/native-msweb-c91c05c.json),
 [classifier confidence](#classifier-confidence),
+[paired feature shuffles](#paired-feature-shuffles),
 [notebook measurements](#notebook-runtimes) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
@@ -1019,6 +1020,57 @@ Each run creates a new `runs/reliability.*/` directory.
 identities, band counts, calibration errors, repeat hashes and both
 published Letters diagrams. `cargo xtask charts` also verifies the table.
 
+## Paired feature shuffles
+
+[Explore ten shuffles](../docs/embeddings.md#try-a-different-shuffle) ·
+[With previous CLI](results/native-shuffles.json) ·
+[Repeat](results/native-shuffles-repeat.json) · [All medians](../design/shuffle-times.md)
+
+```sh
+cargo xtask shuffles --archive
+cargo playbook
+cargo xtask shuffles runs/playbook.EXAMPLE
+```
+
+Replace `EXAMPLE` with the printed suffix. Use the validation playbook.
+The worker checks the model, seed, split digest, saved scores and Rust
+`shuffles.json` reports. Add `--previous PATH` to include an older
+release CLI that understands `importance --permutations`. Both CLIs
+read the **same fitted weights and rows**. The historical worker here
+was `e762413`; the grouped implementation was `f835a58`.
+
+| Validation set | Rows | All individual inputs | Focused groups |
+| --- | ---: | ---: | --- |
+| Auto MPG | 58 | 7 | Weight, horsepower, both |
+| Car Evaluation | 288 | 6 | Seats, safety, both, query fields together |
+| Online Retail | 373,760 | 6 | Text, co-purchase, both |
+
+For each dataset and method, run one warm-up and six timed **fresh
+processes**. Session 1 ran all six orders of previous, current and
+focused. Session 2 alternated current and focused, reversing the order
+each round. The 90 recorded trials exclude 15 warm-ups. Apple M5 Pro,
+macOS 26.4.1, Rust 1.100.1, release, one scoring thread, batches of 128,
+seed 42, ten draws. Wall time includes startup through JSON output and
+exit. Peak RAM is the worker’s resident high-water mark at exit, stored
+in bytes and displayed in MiB. Missing counters stay null.
+
+- Both CLIs returned identical individual-input reports. Each focused
+  singleton matched its individual mean and population standard deviation.
+  Both sessions matched on all 100 recorded loss changes. A separate Rust
+  check moved **raw CSV fields** and ran `evaluate` for every draw. RMSE
+  changes agreed within 0.000001 mpg, NDCG@10 within 10⁻¹². All ten
+  permutations of the three query fields gave exactly zero change.
+- Ranking draws reuse one donor order per eligible query for every
+  requested group. All eight car searches count. Of the 2,920 retail
+  shoppers, 1,759 with no relevant product contribute neither to the
+  score nor to the random stream. See the [fixed ranker vs refitting](../docs/retail.md#what-does-the-fitted-ranker-use).
+- On Retail, asking for three groups instead of six individual effects
+  took less time in **12/12** pairs. The medians were **1.375 vs 2.684 s**
+  and **1.450 vs 2.257 s**. Peak RAM was slightly higher: **8.05 vs
+  8.03 MiB** and **8.06 vs 7.97 MiB**. These requests do different
+  amounts of work. On Cars, the first session’s focused median was
+  **17.831 ms**, slightly slower than **17.599 ms** for all inputs.
+
 ## Exact CSV latency percentiles
 
 The [91 timing trials](results/native-timing-ram.csv) measure the cost of
@@ -1086,7 +1138,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-reliability.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-shuffles.csv)
 
 The fourteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -1095,15 +1147,26 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **33 best models and 36 lesson SVGs**.
+On the Apple M5 Pro we counted **33 best models and 38 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 
-- All 33 best-model content digests matched the [previous suite](results/notebooks-confidence.csv).
+- All 33 best-model content digests matched the [previous suite](results/notebooks-reliability.csv).
+  The [earlier Confidence run](results/notebooks-confidence.csv) predates the reliability diagrams.
   The [thirteen-lesson suite](results/notebooks-shift.csv) predates Confidence.
   The [prior run](results/notebooks-msweb.csv) predates the calendar and format charts and the single-shopper
   session exercise in Hybrid.
+- Regression and Retail: the two new `shuffles.svg` plots matched the
+  [paired shuffle study](#paired-feature-shuffles). All 30 rows in the
+  regression lesson’s `shuffles.csv` agreed on input names, round, RMSE
+  increase and resulting RMSE. Ten older CSVs and charts were byte-identical.
+  Evcxr 0.23 ran all 22 code cells, returned seven SVGs with text
+  alternatives and reproduced both models and the same files. Editing
+  Regression step 8 to show rounds 1, 5, 9, 10 and the mean reproduced
+  the archived scores in both the chart and text. The Evcxr process
+  reported peaks of 16.12 and 23.16 MiB in that order; the table above
+  uses separate Cargo processes for each lesson.
 - Classification: the extra reliability plot shows one validation
   flower in the 80–90% band. Its first guess (82.01%) was the only
   error. All 30 correct species appeared in the first two guesses.

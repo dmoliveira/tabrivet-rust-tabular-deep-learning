@@ -58,6 +58,11 @@ baseline scored **11.86 mpg RMSE** and the network **4.17 mpg**.
 **Lower is better:** RMSE measures error in miles per gallon and gives
 large misses extra weight.
 
+**What does it rely on?** Giving each car another car’s weight and
+horsepower together raised RMSE by **5.30 mpg** on average.
+[Compare all ten shuffles](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/embeddings.html#try-a-different-shuffle)
+or change `shuffle` in the final exercise.
+
 [See benchmark charts](#what-we-measured) · [How to read a score](docs/metrics.md)
 
 To [compare inputs before training](docs/analysis.md), run:
@@ -75,7 +80,7 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | Open a Rust notebook | What you’ll learn | Run from the checkout |
 | --- | --- | --- |
 | [01 · Classification](notebooks/classification.ipynb) | Read an Iris confusion matrix and shortlist species | `cargo notebooks classification` |
-| [02 · Regression](notebooks/regression.ipynb) | Plot correlations, handle missing horsepower and measure feature importance | `cargo notebooks regression` |
+| [02 · Regression](notebooks/regression.ipynb) | Plot correlations and shuffle weight and horsepower separately and together | `cargo notebooks regression` |
 | [03 · Counts](notebooks/counts.ipynb) | Plot calendar shifts and predict daily bike rentals across seasons | `cargo notebooks counts` |
 | [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
 | [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against two baselines | `cargo notebooks ranking` |
@@ -105,6 +110,7 @@ The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
 | `letters/classifier/reliability.svg` | [Confidence vs accuracy](docs/classification.md#plot-reliability) in each band. Add `--only letters --test` for a second chart after scaling. |
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
+| `mpg/regression/shuffles.json` | [Paired effects](docs/embeddings.md#shuffle-related-inputs-together) for weight, horsepower and both together |
 | `shelf/recommend/books.csv` | Two titles per reader |
 | `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |
 | `msnbc/next/shortlist.csv` | Three sections per visitor; check `baselines.json` for repeats and switches |
@@ -114,7 +120,7 @@ The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
 Use `cargo playbook --test` after model selection. For a single classifier
 run `cargo xtask demo`. Run `cargo xtask guide` to execute the multilingual
-quickstarts and check five CSV outputs, the Auto MPG heatmap and the Bike Sharing category chart.
+quickstarts and check five CSV outputs, four SVGs and the Auto MPG shuffle results.
 
 </details>
 

@@ -87,6 +87,44 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         1. - selected.score()
     );
 
+    // ### 🔀 Which similarities does this ranker use?
+    // On **validation**, move the text score, the shared-buyer score or both together between products for the **same shopper**. We keep the model and the purchases fixed. Each group uses the same ten shuffles.
+
+    let groups = lab::timed("Compare three groups × 10 shuffles", || {
+        model.grouped_permutation_importance(
+            &valid,
+            128,
+            tabrivet::PermutationOptions {
+                repeats: 10,
+                ..Default::default()
+            },
+            &[
+                &["similarity"],
+                &["co_purchase"],
+                &["similarity", "co_purchase"],
+            ],
+        )
+    })?;
+    assert_eq!(groups.baseline, selected);
+    let mut scores = vec![("Original", 1. - selected.score())];
+    for group in &groups.groups {
+        let name = match group.features.join(",").as_str() {
+            "similarity" => "Text",
+            "co_purchase" => "Shared buyers",
+            _ => "Both",
+        };
+        println!("{name:14} mean NDCG drop: {:.4}", group.loss_increase);
+        scores.push((name, 1. - selected.score() - group.loss_increase));
+    }
+    lab::bars(
+        &run.join("shuffles.svg"),
+        "Validation · mean NDCG@10 after shuffling ↑",
+        &scores,
+        4,
+    )?;
+
+    // Moving both scores together reduced NDCG@10 from **0.5131 to 0.4493**. That measures what this model relies on. To decide whether to drop a feature, [train again without it](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#which-features-helped).
+
     // ## 📊 5 · Freeze the recipe and check October–November
     // **NDCG@10 ↑** rewards putting purchases near the top. Ideal = 1. Zero-gain shoppers are reported but skipped by every method. Absence of purchase does not establish dislike.
 

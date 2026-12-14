@@ -2,6 +2,8 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     // # 🚗 02 · Can we beat a constant prediction?
     //
     // **Auto MPG · `cargo notebooks regression`** · [Regression recipe](../examples/mpg/regression.yaml)
+    //
+    // ![Two cars exchange a card holding weight and engine power](../docs/assets/shuffles.webp)
 
     // ## 🗓️ 1 · What changed in the newer cars?
     // The target is miles per gallon. Origin is a category, even though the codes look like numbers. A blank horsepower value is missing, not zero.
@@ -111,6 +113,62 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     assert_eq!(effects.features.len(), 7);
 
-    // **Try next:** set horsepower to `Some(85.)` and compare predictions. A shuffle measures dependence on the observed data, not the causal effect of changing a car.
+    // ## 🚙 7 · What if weight and horsepower travel together?
+    // A light car can get a heavy car’s horsepower when we shuffle just one column. Move the two measurements from the **same car** to keep the pair intact. We leave fuel economy and the other inputs in place.
+
+    let paired = lab::timed("Shuffle separately and together", || {
+        model.grouped_permutation_importance(
+            &config.data.validation,
+            64,
+            options,
+            &[&["weight"], &["horsepower"], &["weight", "horsepower"]],
+        )
+    })?;
+    assert_eq!(paired.baseline, metrics);
+    let mut csv = csv::Writer::from_path(run.join("shuffles.csv"))?;
+    csv.write_record(["shuffle", "inputs", "rmse_increase", "rmse"])?;
+    for group in &paired.groups {
+        let inputs = group.features.join(" + ");
+        println!("{inputs:22} {:+.2} mpg on average", group.loss_increase);
+        for (i, change) in group.per_shuffle.iter().enumerate() {
+            csv.serialize((i + 1, &inputs, change, metrics.score() + change))?;
+        }
+    }
+    csv.flush()?;
+
+    // ## 🔍 8 · Does the result depend on the shuffle?
+    // Leave `shuffle` at **0** for the mean, or try **5** and **9**. In each round the three experiments reuse the same row order. The bars show the **resulting error**, so shorter is better.
+
+    let shuffle = 0;
+    assert!(shuffle <= paired.repeats);
+    let mut scores = vec![("Original".to_string(), metrics.score())];
+    for group in &paired.groups {
+        let change = if shuffle == 0 {
+            group.loss_increase
+        } else {
+            group.per_shuffle[shuffle - 1]
+        };
+        let name = if group.features.len() == 2 {
+            "Both".to_string()
+        } else {
+            group.features[0].clone()
+        };
+        scores.push((name, metrics.score() + change));
+    }
+    let which = if shuffle == 0 {
+        format!("Mean of {}", paired.repeats)
+    } else {
+        format!("Shuffle {shuffle}")
+    };
+    lab::bars(
+        &run.join("shuffles.svg"),
+        &format!("{which} · validation RMSE in mpg ↓"),
+        &scores,
+        2,
+    )?;
+
+    // RMSE went from **4.17** to **9.47 mpg** on average. The joint increase (**5.30**) was larger than either individual increase in every round. Don't add the individual effects to estimate a joint effect. The network can use both signals at once.
+    //
+    // **Try next:** set horsepower to `Some(85.)` in step 5. A prediction change describes this model, not the effect of modifying a real car.
     Ok(())
 }

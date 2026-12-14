@@ -17,14 +17,14 @@ struct Lesson {
 // The short names fit next to the bars. Keep the full titles in the table.
 const LESSONS: [(&str, &str, &str, usize, usize); 14] = [
     ("classification", "01 Iris", "🌸 Classification", 2, 2),
-    ("regression", "02 MPG", "🚗 Regression", 1, 2),
+    ("regression", "02 MPG", "🚗 Regression", 1, 3),
     ("counts", "03 Counts", "🚲 Counts", 1, 2),
     ("intervals", "04 Intervals", "🐚 Intervals", 3, 1),
     ("ranking", "05 Ranking", "🍽️ Ranking", 1, 1),
     ("retrieval", "06 Retrieval", "📚 Retrieval", 1, 2),
     ("tuning", "07 Tuning", "🎛️ Tuning", 12, 1),
     ("decisions", "08 Alerts", "🔔 Decisions", 6, 1),
-    ("retail", "09 Retail", "🛒 Retail", 1, 3),
+    ("retail", "09 Retail", "🛒 Retail", 1, 4),
     ("clicks", "10 Clicks", "🖱️ Clicks", 1, 3),
     ("candidates", "11 Pools", "🕰️ Candidates", 1, 4),
     ("hybrid", "12 Hybrid", "🫖 Hybrid", 1, 5),
@@ -33,7 +33,7 @@ const LESSONS: [(&str, &str, &str, usize, usize); 14] = [
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let rows = csv::Reader::from_path(data.join("notebooks-reliability.csv"))?
+    let rows = csv::Reader::from_path(data.join("notebooks-shuffles.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<Lesson>>>()?;
     ensure!(rows.len() == LESSONS.len(), "incomplete notebook suite");

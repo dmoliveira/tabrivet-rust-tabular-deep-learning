@@ -47,9 +47,10 @@ In [Classification](classification.ipynb), open `reliability.svg`.
 The only wrong first guess was 82% confident. Its band has just one flower.
 Check the counts before deciding how much a gap tells you.
 
-The [regression lesson](regression.ipynb) saves a [correlation heatmap](../docs/analysis.md)
-and an error chart. It shows why a pair involving horsepower uses 278
-training cars while weight and fuel economy use 280.
+The [regression lesson](regression.ipynb) starts with a [correlation heatmap](../docs/analysis.md).
+Weight and horsepower rise together. In step 8, compare `shuffle = 5`
+and `shuffle = 9` on `shuffles.svg`. `shuffles.csv` saves the RMSE for
+all three experiments in each of ten rounds.
 
 In [Counts](counts.ipynb), open `calendar.svg`. Although all months are
 familiar, their shares changed by **83.18% total variation**. Compare that
@@ -63,6 +64,8 @@ four choices of `min_frequency`. [Try the interactive comparison](https://dmoliv
 ![Shopping history becomes a sparse matrix and a product shortlist](../docs/assets/retail.webp)
 
 For a validation-only retail run use `cargo playbook --only retail`.
+Open `retail/ranking/shuffles.json` to see how much the fixed ranker
+relies on product text and shared buyers, separately and together.
 The [notebook](retail.ipynb) also scores the final two months with a fixed
 recipe, compares four shortlist lengths, writes unlabeled candidates and
 times batches of 128 items.
