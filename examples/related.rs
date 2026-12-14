@@ -8,8 +8,10 @@ use clap::{Parser, ValueEnum};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
 use tabrivet::{
-    Backend, Predictor, ProcessMemory, baskets::PurchaseLog, features::Tfidf,
-    ranking::report_shortlists,
+    Backend, Predictor, ProcessMemory,
+    baskets::PurchaseLog,
+    features::Tfidf,
+    ranking::{report_recommendations, report_shortlists},
 };
 
 const BUDGET: usize = 64 << 20;
@@ -23,10 +25,10 @@ struct Args {
     /// Maximum outgoing neighbors per product. The shopper pool stays at 50.
     #[arg(long, default_value_t = 10)]
     neighbors: usize,
-    /// Minimum distinct buyers for each pair. Dense reference uses one.
+    /// Minimum distinct buyers for cosine pairs with --method sparse.
     #[arg(long, default_value_t = 1)]
     min_shared: usize,
-    /// Compute the graph directly in CSR or first form a dense square table.
+    /// Cosine via CSR or a dense table, or one shared vote per buyer via CSR.
     #[arg(long, value_enum, default_value = "sparse")]
     method: Method,
     /// Show the three closest neighbors of this product ID.
@@ -42,6 +44,7 @@ struct Args {
 enum Method {
     Dense,
     Sparse,
+    Votes,
 }
 
 fn main() -> Result<()> {
@@ -58,7 +61,7 @@ fn main() -> Result<()> {
     let start = Instant::now();
     let retail::Retail { names, events } = retail::load(&args.data)?;
     ensure!(args.item < names.len(), "unknown item ID");
-    // Only the optional ranker uses text; both paths prepare the same snapshot.
+    // Only the optional ranker uses text; all methods prepare the same snapshot.
     let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
     let log = PurchaseLog::from_sparse(text, events)?;
     let (snapshot, labels) = log.window(243..304)?;
@@ -69,10 +72,11 @@ fn main() -> Result<()> {
             .co_purchase_cosines()?
             .to_sparse_neighbors(args.neighbors, BUDGET)?,
         Method::Sparse => history.presence_neighbors(args.neighbors, args.min_shared, BUDGET)?,
+        Method::Votes => history.peer_votes(args.neighbors, BUDGET)?,
     };
     let graph_seconds = graph_start.elapsed().as_secs_f64();
     let candidates = history.mul_sparse_top_k(&graph, POOL, BUDGET)?;
-    let validation = report_shortlists(&labels, candidates.ranked_columns(), &[10, POOL])?;
+    let validation = report_recommendations(&labels, candidates.ranked_columns(), &[10, POOL])?;
     let ranking = if let Some(path) = &args.model {
         let model = Predictor::load(path, Backend::Cpu)?;
         let lists = snapshot.rerank(&model, Some(&candidates), 128, 10)?;
@@ -85,10 +89,15 @@ fn main() -> Result<()> {
     };
     let mut nearest = graph.row(args.item)?.to_vec();
     nearest.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let metric = if matches!(args.method, Method::Votes) {
+        "vote"
+    } else {
+        "cosine"
+    };
     let closest: Vec<_> = nearest
         .into_iter()
         .take(3)
-        .map(|(id, score)| json!({"item": id, "name": names[id as usize], "cosine": score}))
+        .map(|(id, score)| json!({"item": id, "name": names[id as usize], (metric): score}))
         .collect();
     let graph_sha256 = checksum::digest(&graph, None)?;
     let candidates_sha256 = checksum::digest(&candidates, None)?;
@@ -99,7 +108,7 @@ fn main() -> Result<()> {
         "history": history.summary(), "graph": graph.summary(), "candidates": candidates.summary(),
         "graph_sha256": graph_sha256, "candidates_sha256": candidates_sha256,
         "example": {"item": args.item, "name": names[args.item], "closest": closest},
-        "validation": validation, "ranking": ranking,
+        "validation": validation.ranking, "exposure": validation.exposure, "ranking": ranking,
         "graph_seconds": graph_seconds, "total_seconds": start.elapsed().as_secs_f64(),
         "peak_rss_bytes": memory.peak_rss_bytes, "peak_rss_mib": memory.peak_rss_mib,
     });

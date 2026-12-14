@@ -1,4 +1,4 @@
-//! Nearest columns by binary co-occurrence, without a dense Gram matrix.
+//! Links between columns from binary co-occurrence, without a dense Gram matrix.
 use super::{
     CsrMatrix, DenseMatrix,
     sparse_product::{build_rows, output_limit},
@@ -89,6 +89,70 @@ impl CsrMatrix {
             Ok(())
         })
     }
+
+    /// Build a directed item graph where each shopper has one vote to split.
+    ///
+    /// For a source item A, take just the rows containing A and at least one
+    /// other item. Each of these rows gives `1 / (row_length - 1)` to each
+    /// **other** item. Average across those rows, including zero votes.
+    /// Only presence matters. An item with no such rows has no outgoing links.
+    ///
+    /// Sum in row order in `f64`, then round each average to `f32`. Keep the
+    /// `k` highest positive scores per source (1–65,536), preferring lower
+    /// IDs on ties. A full nonempty row sums to one up to rounding. Truncation
+    /// does **not** redistribute votes. The result is in CSR column order.
+    ///
+    /// `max_bytes` covers output pairs and offsets. Scratch: a sparse
+    /// transpose, one `f64` per column and one row of touched columns.
+    /// Use [`Self::mul_sparse_top_k_excluding`] to recommend unseen items.
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let baskets = CsrMatrix::from_sorted_rows(3, [
+    ///     vec![(0, 2.), (1, 1.)],          // one vote for 1
+    ///     vec![(0, 1.), (1, 1.), (2, 1.)], // half each for 1 and 2
+    ///     vec![(0, 1.)],                   // no other item to vote for
+    /// ])?;
+    /// let links = baskets.peer_votes(2, 1024)?;
+    /// assert_eq!(links.row(0)?, [(1, 0.75), (2, 0.25)]);
+    /// let seen = CsrMatrix::from_sorted_rows(3, [[(0, 1.), (1, 1.)]])?;
+    /// let hits = seen.mul_sparse_top_k_excluding(&links, &seen, 1, 1024)?;
+    /// assert_eq!(hits.row(0)?, [(2, 0.5)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn peer_votes(&self, k: usize, max_bytes: usize) -> Result<Self> {
+        let shape = (self.width, self.width);
+        output_limit(shape, Some(k), max_bytes)?;
+        let columns = self.transpose()?;
+        let mut totals = vec![0.; self.width];
+        build_rows(shape, Some(k), max_bytes, |i, row| {
+            let mut voters = 0usize;
+            for &(user, _) in columns.row(i)? {
+                let items = self.row(user as usize)?;
+                if items.len() == 1 {
+                    continue;
+                }
+                voters += 1;
+                let share = 1. / (items.len() - 1) as f64;
+                for &(other, _) in items {
+                    if other as usize == i {
+                        continue;
+                    }
+                    let total = &mut totals[other as usize];
+                    if *total == 0. {
+                        row.push((other, 0.));
+                    }
+                    *total += share;
+                }
+            }
+            // With no eligible voters, the row is empty.
+            for (other, score) in row {
+                let sum = std::mem::take(&mut totals[*other as usize]);
+                *score = (sum / voters as f64) as f32;
+            }
+            Ok(())
+        })
+    }
 }
 
 #[cfg(test)]
@@ -97,6 +161,41 @@ mod tests {
     use proptest::prelude::*;
 
     proptest! {
+        #[test]
+        fn peer_votes_match_a_direct_average_over_baskets(
+            cells in prop::collection::vec(-1i8..=2, 13 * 7),
+            k in 1..=8usize,
+        ) {
+            let rows = cells.as_chunks::<7>().0;
+            let x = CsrMatrix::from_sorted_rows(7, rows.iter().map(|r|
+                r.iter().map(|&v| f32::from(v)).enumerate()
+            )).unwrap();
+            let graph = x.peer_votes(k, 1024).unwrap();
+            for (i, ids) in graph.ranked_columns().enumerate() {
+                let voters: Vec<_> = rows.iter().filter_map(|r| {
+                    let n = r.iter().filter(|&&v| v != 0).count();
+                    (r[i] != 0 && n > 1).then_some((r, n))
+                }).collect();
+                let mut expected = Vec::new();
+                for j in 0..7 {
+                    let total: f64 = voters.iter()
+                        .filter(|(r, _)| r[j] != 0 && j != i)
+                        .map(|(_, n)| 1. / (n - 1) as f64).sum();
+                    if total > 0. {
+                        expected.push((j as u32, (total / voters.len() as f64) as f32));
+                    }
+                }
+                expected.sort_by(|a,b| b.1.total_cmp(&a.1));
+                expected.truncate(k);
+                prop_assert!(ids.iter().copied().eq(expected.iter().map(|p| p.0)));
+                expected.sort_by_key(|p| p.0);
+                prop_assert_eq!(graph.row(i).unwrap(), expected);
+            }
+            let size = graph.summary().sparse_bytes;
+            prop_assert!(x.peer_votes(k, size - 1).is_err());
+            prop_assert_eq!(graph, x.peer_votes(k, size).unwrap());
+        }
+
         #[test]
         fn neighbors_match_full_cosines_after_filtering(
             cells in prop::collection::vec(-1i8..=2, 9 * 7),
@@ -125,6 +224,29 @@ mod tests {
             prop_assert!(x.presence_neighbors(k, minimum, size - 1).is_err());
             prop_assert_eq!(graph, x.presence_neighbors(k, minimum, size).unwrap());
         }
+    }
+
+    #[test]
+    fn votes_skip_singletons_and_do_not_renormalize_after_top_k() -> Result<()> {
+        let x = CsrMatrix::from_sorted_rows(
+            6,
+            [
+                vec![(0, -1.), (1, 4.), (3, 1.)],
+                vec![(0, 1.), (2, 1.)],
+                vec![(0, 1.)],
+                vec![(4, 1.)],
+                vec![],
+            ],
+        )?;
+        let graph = x.peer_votes(2, 1024)?;
+        assert_eq!(graph.row(0)?, [(1, 0.25), (2, 0.5)]);
+        assert_eq!(graph.row(2)?, [(0, 1.)]);
+        assert!(graph.row(4)?.is_empty() && graph.row(5)?.is_empty());
+        assert!(x.peer_votes(0, 1024).is_err());
+        assert!(x.peer_votes(65_537, 1024).is_err());
+        let wide = CsrMatrix::from_triplets(1, i32::MAX as usize, [])?;
+        assert!(wide.peer_votes(10, 1024).is_err());
+        Ok(())
     }
 
     #[test]

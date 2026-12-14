@@ -1,0 +1,6 @@
+# Run against study.yaml from `cargo playbook --peer-votes`.
+drop_features:
+  - [peer_vote]       # Original eight inputs
+  - []                # Add votes as a ninth input
+  - [mean_confidence] # Replace mean confidence, keeping eight inputs
+seeds: [42, 7, 123]

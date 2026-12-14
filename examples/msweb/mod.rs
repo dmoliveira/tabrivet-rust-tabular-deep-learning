@@ -76,12 +76,13 @@ impl Visits {
 struct Reference {
     pairs: Associations,
     cosines: DenseMatrix,
+    votes: Option<CsrMatrix>,
     words: CsrMatrix,
     inverted: CsrMatrix,
 }
 
 impl Reference {
-    fn fit(dir: &Path, history: &CsrMatrix) -> Result<Self> {
+    fn fit(dir: &Path, history: &CsrMatrix, peer_votes: bool) -> Result<Self> {
         let mut names = Vec::new();
         for record in csv::Reader::from_path(dir.join("areas.csv"))?.deserialize() {
             let (id, _, title, path): (usize, u16, String, String) = record?;
@@ -93,6 +94,9 @@ impl Reference {
         Ok(Self {
             pairs: Associations::fit(history, BUDGET)?,
             cosines: history.presence_cosines(BUDGET)?,
+            votes: peer_votes
+                .then(|| history.peer_votes(N - 1, BUDGET))
+                .transpose()?,
             inverted: words.transpose()?,
             words,
         })
@@ -118,17 +122,31 @@ impl Reference {
         let mut profiles = visits.seen.mul_sparse(&self.words, BUDGET)?;
         profiles.normalize_rows();
         let mut file = csv::Writer::from_path(out.join(format!("{split}.csv")))?;
-        file.serialize((["visitor", "area"], FEATURES, "visited"))?;
+        if self.votes.is_some() {
+            file.serialize((["visitor", "area"], FEATURES, "peer_vote", "visited"))?;
+        } else {
+            file.serialize((["visitor", "area"], FEATURES, "visited"))?;
+        }
         let mut text = [0.; N];
+        let mut votes = [0.; N];
         let mut blocked = Vec::new();
         let mut rows = 0;
         for (i, visitor) in visits.keys.iter().enumerate() {
             let seen = visits.seen.row(i)?;
             let target = visits.hidden[i];
             profiles.mul_sparse_row(i, &self.inverted, &mut text)?;
+            if let Some(graph) = &self.votes {
+                visits.seen.mul_sparse_row(i, graph, &mut votes)?;
+            }
             let mut write = |area: usize| -> Result<()> {
                 let values = self.features(&visits.seen, i, area, text[area])?;
-                file.serialize((visitor, area, values, u8::from(area == target)))?;
+                let label = u8::from(area == target);
+                if self.votes.is_some() {
+                    let mean = votes[area] / seen.len() as f32;
+                    file.serialize((visitor, area, values, mean, label))?;
+                } else {
+                    file.serialize((visitor, area, values, label))?;
+                }
                 rows += 1;
                 Ok(())
             };
@@ -183,6 +201,10 @@ impl Reference {
         add("text", &text)?;
         add("cosine", &cosine)?;
         add("hybrid", &hybrid)?;
+        if let Some(graph) = &self.votes {
+            let votes = seen.mul_sparse_top_k_excluding(graph, seen, 10, BUDGET)?;
+            add("peer_vote", &votes)?;
+        }
         let mut counts = Vec::with_capacity(N);
         let mut confidence = Vec::with_capacity(N * N);
         for from in 0..N {
@@ -265,18 +287,25 @@ impl Evaluation {
     }
 }
 
-pub fn prepare(source: &Path, out: &Path, test: bool) -> Result<Evaluation> {
+pub fn prepare(source: &Path, out: &Path, test: bool, peer_votes: bool) -> Result<Evaluation> {
     fs::create_dir(out)?;
     let mut used = HashSet::new();
     let reference = {
         let history = Visits::load(source, "reference", &mut used)?.seen;
-        Reference::fit(source, &history)?
+        Reference::fit(source, &history, peer_votes)?
     };
     println!(
         "  {} reference visitors · {} bytes of pair counts",
         reference.pairs.rows(),
         reference.pairs.storage_bytes()
     );
+    if let Some(graph) = &reference.votes {
+        let summary = graph.summary();
+        println!(
+            "  {} directed peer links · {} bytes in CSR",
+            summary.nonzero, summary.sparse_bytes
+        );
+    }
     let selected = if test { "test" } else { "validation" };
     let mut evaluation = None;
     for split in ["train", "validation", "test"] {
@@ -289,9 +318,25 @@ pub fn prepare(source: &Path, out: &Path, test: bool) -> Result<Evaluation> {
             evaluation = Some(reference.evaluate(visits, profiles)?);
         }
     }
-    fs::copy(source.join("ranking.yaml"), out.join("ranking.yaml"))?;
-    let mut study = Config::load(&out.join("ranking.yaml"))?;
+    let recipe = if peer_votes {
+        "votes.yaml"
+    } else {
+        "ranking.yaml"
+    };
+    fs::copy(source.join(recipe), out.join(recipe))?;
+    let mut study = Config::load(&out.join(recipe))?;
+    if peer_votes {
+        // Control for the new input's position in the randomly initialized network.
+        let mut control = study.clone();
+        let last = control.schema.features.last_mut().context("no inputs")?;
+        ensure!(last == "peer_vote", "expected peer_vote in the final slot");
+        *last = "mean_confidence".into();
+        control.write_new(&out.join("position-control.yaml"))?;
+    }
     study.schema.features = FEATURES.map(String::from).to_vec();
+    if peer_votes {
+        study.schema.features.push("peer_vote".into());
+    }
     study.write_new(&out.join("study.yaml"))?;
     evaluation.context("missing evaluation split")
 }

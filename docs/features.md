@@ -256,6 +256,33 @@ directly with `presence_neighbors` avoids building the dense table. Its
 scratch holds a CSR transpose, four bytes per product for counts and one
 row of touched products.
 
+### Split one vote among other items
+
+Suppose one shopper buys a mug and tea, another buys a mug, tea and
+a pot, and a third buys only a mug. **Starting from the mug**, the
+first shopper gives tea a whole vote. The second splits one vote
+between tea and the pot. The third has no other item to suggest.
+Average over the **two** voters: tea gets **0.75**, the pot **0.25**.
+
+```rust,ignore
+let graph = history.peer_votes(50, budget)?;
+let hits = seen.mul_sparse_top_k_excluding(&graph, &seen, 10, budget)?;
+```
+
+`history` and `seen` must share a catalog. Only presence matters when
+building the graph. Multiplication uses the **weights** in `seen`.
+Use ones to give each visible item equal weight. For repeat purchases,
+use `history.mul_sparse_top_k(&graph, 50, budget)?` to allow prior items.
+
+Each source keeps up to 50 positive links here, with smaller IDs first
+on ties. Cutting a list short discards its remaining votes. The links
+are directional: from the pot, the mug gets **0.50**. `budget` covers
+pairs and offsets for each CSR result. Construction also needs a sparse
+transpose, eight bytes per item and a row of touched items.
+
+Try [product recommendations](related.md) or
+[a hidden web visit](msweb.md) with the same graph.
+
 ### Is a pair more common than chance?
 
 Suppose 100 of **1,000** shoppers bought a mug, 25 bought a teapot

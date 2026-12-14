@@ -202,6 +202,30 @@ generates the held-out candidates and evaluates that fixed recipe.
 `msweb/ranking/ranked.csv` contains ten IDs per visitor; `comparison.json`
 includes all six methods at 1, 3, 5 and 10 slots.
 
+### Give each visitor one vote
+
+```sh
+cargo playbook --peer-votes
+cargo tabrivet tune RUN/msweb/study.yaml --grid examples/msweb/vote-grid.yaml --run runs/vote-grid
+```
+
+Use the **new** printed `RUN` folder. A visitor who saw A, B and C
+gives half a vote each to B and C when we start at A. A visitor who
+saw only A has no vote to give. Average over the eligible visitors to A.
+Build this [sparse graph](../docs/features.md#split-one-vote-among-other-items)
+from the reference split only.
+
+The expanded table adds `peer_vote`, the mean vote for a candidate
+across the visible areas. The grid compares the original eight inputs,
+all nine, and [replacing mean confidence](msweb/votes.yaml). The last
+option won on mean validation NDCG@10 ↑. `position-control.yaml` puts
+mean confidence in the same final input slot for a separate check.
+
+`msweb/votes/comparison.json` includes the vote rule and the selected
+RankNet. `shuffles.json` tests peer votes, cosine and both together on
+validation. To evaluate the fixed seed-42 recipe on test visitors, run
+`cargo playbook --peer-votes --test`.
+
 ## Recommend products from earlier purchases
 
 D. Chen, [Online Retail](https://doi.org/10.24432/C5BW33) (2015), UCI

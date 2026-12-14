@@ -6,6 +6,7 @@
 //! For a sparse vocabulary use [`CsrMatrix::mul_sparse`] and retrieve
 //! candidates directly with [`CsrMatrix::mul_sparse_top_k`]. To find
 //! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
+//! To give each basket one vote per source item, use [`CsrMatrix::peer_votes`].
 //! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`] or
 //! [reuse both indexes](HybridIndex) for many batches. For one query
 //! at a time, keep a [`HybridSession`] per caller.

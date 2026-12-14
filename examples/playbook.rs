@@ -17,8 +17,12 @@ struct Args {
     #[arg(long)]
     test: bool,
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
+    #[arg(default_value_if("peer_votes", "true", "msweb"))]
     #[arg(long, value_parser = ["iris", "wine", "letters", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
     only: Option<String>,
+    /// Microsoft Web: replace mean confidence with a vote split among other areas.
+    #[arg(long)]
+    peer_votes: bool,
 }
 
 // Keep the compact event log in Git and stream the expanded candidate
@@ -135,6 +139,7 @@ fn shuffles(
             &["similarity", "co_purchase"],
         ],
         "msweb/ranking.yaml" => &[&["text"], &["cosine"], &["text", "cosine"]],
+        "msweb/votes.yaml" => &[&["peer_vote"], &["cosine"], &["peer_vote", "cosine"]],
         _ => return Ok(()),
     };
     let options = PermutationOptions {
@@ -167,6 +172,10 @@ fn shuffles(
 
 fn main() -> Result<()> {
     let args = Args::parse();
+    ensure!(
+        !args.peer_votes || args.only.as_deref() == Some("msweb"),
+        "--peer-votes is for --only msweb"
+    );
     let split = if args.test {
         "test.csv"
     } else {
@@ -197,7 +206,11 @@ fn main() -> Result<()> {
         "shelf/recommend.yaml",
         "retail/ranking.yaml",
         "msnbc/next.yaml",
-        "msweb/ranking.yaml",
+        if args.peer_votes {
+            "msweb/votes.yaml"
+        } else {
+            "msweb/ranking.yaml"
+        },
     ] {
         if args
             .only
@@ -211,11 +224,12 @@ fn main() -> Result<()> {
         let path = if recipe == "retail/ranking.yaml" {
             shopping(&out.join("retail"), args.test)?;
             out.join(recipe)
-        } else if recipe == "msweb/ranking.yaml" {
+        } else if recipe.starts_with("msweb/") {
             web = Some(msweb::prepare(
                 Path::new("examples/msweb"),
                 &out.join("msweb"),
                 args.test,
+                args.peer_votes,
             )?);
             out.join(recipe)
         } else {
