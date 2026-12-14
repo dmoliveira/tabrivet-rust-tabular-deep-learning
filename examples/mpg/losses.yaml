@@ -1,0 +1,3 @@
+# null keeps mean squared error; each number trains with Huber loss.
+huber_delta: [null, 0.25, 0.5, 1.0]
+seeds: [42, 7, 123]

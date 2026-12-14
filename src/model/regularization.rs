@@ -9,6 +9,7 @@ pub(crate) struct TrainingStep<'a> {
     pub(super) pair_seed: u64,
     pub(super) smoothing: f64,
     pub(super) class_weights: Option<&'a [f32]>,
+    pub(super) huber_delta: Option<f64>,
     dropout: Option<Dropout>,
 }
 
@@ -40,6 +41,7 @@ impl<'a> TrainingStep<'a> {
             pair_seed: settings.seed.wrapping_add(completed),
             smoothing: settings.label_smoothing,
             class_weights: settings.class_weights.as_deref(),
+            huber_delta: settings.huber_delta,
             dropout,
         }
     }

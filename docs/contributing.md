@@ -106,6 +106,11 @@ cases. `proofs/Curve.lean` proves the binary ROC tie credit
 and that the accumulated numerator fits in `u128` for up to `u64::MAX`
 rows. Rust compares 512 groups, including counts above 2³².
 
+`proofs/Huber.lean` proves that the clipped residual is bounded, odd,
+monotone and agrees with the residual at both joins. The native regression
+test checks loss and gradient against 972 fixed-point cases, including
+both tails and a denominator larger than the local shard.
+
 `proofs/Shortlist.lean` proves that counting the labels ahead of a class
 gives an in-bounds rank, that better scores come first and that distinct
 IDs break ties. Multiplying scores by a positive rational preserves the

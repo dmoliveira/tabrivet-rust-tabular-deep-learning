@@ -31,6 +31,9 @@ pub struct Grid {
     pub label_smoothing: Option<Vec<f64>>,
     /// Each entry is a full weight vector, in class ID order.
     pub class_weights: Option<Vec<Vec<f32>>>,
+    /// Regression thresholds in target standard deviations. Include `None`
+    /// (YAML `null`) to compare with mean squared error on the same seeds.
+    pub huber_delta: Option<Vec<Option<f64>>>,
     /// Each entry omits a group of named base inputs. Use `[]` as one
     /// entry to include the full feature set in the same comparison.
     pub drop_features: Option<Vec<Vec<String>>>,
@@ -140,6 +143,10 @@ impl Grid {
     fn candidates(&self, config: &Config, seeds: &[u64]) -> Result<Vec<Settings>> {
         config.validate()?;
         distinct("seeds", seeds)?;
+        ensure!(
+            self.huber_delta.is_none() || config.schema.task == Task::Regression,
+            "huber_delta requires regression"
+        );
         // Reject oversized vectors before copying them across other axes.
         if let Some(axis) = &self.class_weights {
             ensure!(
@@ -201,6 +208,13 @@ impl Grid {
             "class_weights",
             self.class_weights.as_deref(),
             |v, x| v.training.class_weights = Some(x),
+        )?;
+        expand(
+            &mut trials,
+            n,
+            "huber_delta",
+            self.huber_delta.as_deref(),
+            |v, x| v.training.huber_delta = x,
         )?;
         if let Some(sets) = &self.drop_features {
             ensure!(sets.len() <= MAX_FITS, "grid exceeds {MAX_FITS} fits");

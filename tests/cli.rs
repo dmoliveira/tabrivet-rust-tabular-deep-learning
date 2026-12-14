@@ -734,6 +734,8 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
     for (spec, expected) in [
         ("width: [8, 8]", "duplicate width"),
         ("seeds: []", "seeds cannot be empty"),
+        ("huber_delta: [null, null]", "duplicate huber_delta"),
+        ("huber_delta: [null, 0]", "huber_delta requires regression"),
         ("width: [8, 0]", "model width"),
         ("seeds: [1, 2]\ntest: missing.csv", "invalid YAML"),
         ("drop_features: [[], [y]]", "unique names from the base"),
@@ -799,6 +801,68 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
         trials[0]["runs"][0]["score"]
     );
     reject(p, &args, "choose a new tuning directory")
+}
+
+#[test]
+fn huber_resumes_exactly_and_competes_with_squared_error_on_rmse() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let mut base = tabrivet::Config::load(&p.join("tables/reg.toml"))?;
+    base.training.huber_delta = Some(0.5);
+    base.write_new(&p.join("robust.yaml"))?;
+    fs::write(p.join("grid.yaml"), "huber_delta: [null, 0.5]\n")?;
+    let report = run(
+        p,
+        &[
+            "tune",
+            "robust.yaml",
+            "--grid",
+            "grid.yaml",
+            "--run",
+            "search",
+        ],
+    )?;
+    assert_eq!(report["metric"], "rmse");
+    let trials = report["leaderboard"].as_array().unwrap();
+    assert_eq!(trials.len(), 2);
+    assert_ne!(trials[0]["mean_score"], trials[1]["mean_score"]);
+    for trial in trials {
+        let huber = trial["number"] == 2;
+        assert_eq!(
+            trial["training"]["huber_delta"].as_f64(),
+            huber.then_some(0.5)
+        );
+        let expected = &trial["runs"][0];
+        let scores = run(
+            p,
+            &[
+                "evaluate",
+                expected["model"].as_str().unwrap(),
+                "tables/val.csv",
+                "--batch-size",
+                "8",
+            ],
+        )?;
+        assert_eq!(scores["rmse"], trial["mean_score"]);
+    }
+    let selected = tabrivet::Config::load(&p.join("search/selected.yaml"))?;
+    assert_eq!(
+        selected.training.huber_delta,
+        trials[0]["training"]["huber_delta"].as_f64()
+    );
+    run(
+        p,
+        &["train", "robust.yaml", "--run", "part", "--max-steps", "7"],
+    )?;
+    run(p, &["resume", "part"])?;
+    for name in ["best.safetensors", "latest.safetensors"] {
+        same_tensors(
+            &p.join("part").join(name),
+            &p.join("search/trial-002/seed-42").join(name),
+        )?;
+    }
+    Ok(())
 }
 
 #[test]

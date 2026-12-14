@@ -372,6 +372,10 @@ The [grid search](docs/tuning.md) writes `report.json` and a reusable
 `selected.yaml`. It compares settings on validation and keeps the first
 declared seed of the winning trial.
 
+For regression, [compare Huber loss with squared error](docs/tuning.md#compare-regression-losses).
+Set `training.huber_delta` in units of the training target’s standard
+deviation. Validation **RMSE ↓** stays in the original units.
+
 For [rare events](docs/decisions.md), `class_weights` changes training.
 The `threshold` command changes the alert decision after fitting. Set
 the cost of a false alarm and a miss, then apply the saved rule with

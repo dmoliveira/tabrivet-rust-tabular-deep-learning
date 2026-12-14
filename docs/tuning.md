@@ -92,6 +92,27 @@ mean deviance for counts, pinball loss for quantiles and `1 − NDCG@10`
 for ranking. Repeated seeds measure optimizer variability. To measure
 generalization across people, queries or time, repeat with new splits.
 
+## Compare regression losses
+
+Should a miss of 20 mpg have twice as much influence on the update as
+a miss of 10 mpg? Squared error gives it twice the slope. With [Huber
+loss](config.md#limit-the-influence-of-large-errors), the slope stops
+growing once the error reaches a threshold.
+
+```sh
+cargo tabrivet tune examples/mpg/regression.yaml --grid examples/mpg/losses.yaml --run runs/mpg-losses
+```
+
+```yaml
+{{#include ../examples/mpg/losses.yaml}}
+```
+
+This runs **12 fits**. In the YAML grid `null` selects mean squared error,
+even if the base recipe sets a threshold. TOML arrays can compare numeric
+thresholds. Omit the entire axis to inherit the recipe. Rank trials by
+**mean validation RMSE ↓** in mpg. Training losses use different scales,
+so comparing those numbers would be misleading.
+
 ## Compare feature sets
 
 Does a model still work if horsepower is unavailable? Save this grid

@@ -100,7 +100,11 @@ representation. Its input weights act as learned vectors. The
 network uses a linear projection and SiLU, followed by zero or more residual
 blocks and one output layer. Each block adds a learned linear transformation
 with SiLU activation to its input. Regression minimizes mean squared error
-on standardized labels. Binary classification uses a stable loss on logits.
+or [Huber loss](config.md#limit-the-influence-of-large-errors) on standardized
+labels. For residual `e = prediction − target`, Huber uses `e² / 2` when
+`|e| ≤ δ` and `δ × (|e| − δ / 2)` otherwise. Its derivative is `e` clipped
+to `[−δ, δ]`. Each shard divides by the full batch size.
+Binary classification uses a stable loss on logits.
 Multiclass training uses cross-entropy, quantiles use pinball loss and
 ranking uses pairwise logistic loss. A local seeded generator initializes
 weights on CPU before transferring tensors to the chosen backend.

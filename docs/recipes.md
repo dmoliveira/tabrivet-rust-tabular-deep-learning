@@ -147,6 +147,8 @@ validation cars, the training-mean baseline had 11.86 mpg RMSE and
 the model had 4.17. Run `cargo notebooks regression` to compare them.
 Try [shuffling weight and horsepower](embeddings.md#shuffle-related-inputs-together)
 separately and together. Which change hurts the most?
+If some labels look unusually large, [compare Huber loss with squared
+error](tuning.md#compare-regression-losses) on the same cars.
 
 ## Predict a count
 

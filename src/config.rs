@@ -225,6 +225,10 @@ pub struct Training {
     /// sum of its true-label weights. Validation is always unweighted.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_weights: Option<Vec<f32>>,
+    /// Regression only: switch from squared error to Huber loss. The threshold
+    /// is in training target standard deviations. Validation still uses RMSE.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub huber_delta: Option<f64>,
     /// Optional global gradient L2 norm cap, applied before AdamW.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clip_norm: Option<f64>,
@@ -258,6 +262,7 @@ impl Default for Training {
             dropout: 0.,
             label_smoothing: 0.,
             class_weights: None,
+            huber_delta: None,
             clip_norm: None,
             warmup_steps: 0,
             cosine_steps: 0,
@@ -326,6 +331,12 @@ impl Training {
                     && weights.len() == schema.classes.unwrap_or(2)
                     && weights.iter().all(|w| (1e-6..=1e6).contains(w)),
                 "class_weights requires a classifier and one weight in [1e-6, 1e6] per class ID"
+            );
+        }
+        if let Some(delta) = self.huber_delta {
+            ensure!(
+                schema.task == Task::Regression && (1e-6..=1e6).contains(&delta),
+                "huber_delta requires regression and a threshold in [1e-6, 1e6]"
             );
         }
         ensure!(
@@ -546,6 +557,25 @@ features = ["x"]
         cfg.training.class_weights = None;
         cfg.training.label_smoothing = 0.1;
         assert!(cfg.validate().is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn huber_only_applies_to_point_regression_and_preserves_default_recipes() -> Result<()> {
+        let mut cfg: Config = toml::from_str(SAMPLE)?;
+        assert!(!serde_json::to_string(&cfg)?.contains("huber_delta"));
+        cfg.training.huber_delta = Some(0.5);
+        assert!(cfg.validate().is_err());
+        cfg.schema.task = Task::Quantile;
+        cfg.schema.quantile = Some(0.5);
+        assert!(cfg.validate().is_err());
+        cfg.schema.task = Task::Regression;
+        cfg.schema.quantile = None;
+        cfg.validate()?;
+        for delta in [f64::NAN, f64::INFINITY, -1., 0., 1e-7, 1e7] {
+            cfg.training.huber_delta = Some(delta);
+            assert!(cfg.validate().is_err());
+        }
         Ok(())
     }
 

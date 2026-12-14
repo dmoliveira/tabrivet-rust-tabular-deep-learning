@@ -148,6 +148,7 @@ checkpoint_steps = 1000
 | Change | When to try it | What to watch |
 | --- | --- | --- |
 | Lower `learning_rate` | Loss spikes or training diverges | Number of updates to reach the same score |
+| Try `huber_delta: 0.5` | A few regression labels look extreme | Validation RMSE ↓ and MAE ↓ in the original units |
 | Add `clip_norm: 1.0` | A few batches have very large gradients | Training progress after clipping |
 | Try `dropout: 0.1` or a smaller network | Training improves while validation stalls | Best validation score across seeds |
 | Try `label_smoothing: 0.02` | A classifier is overconfident on mistakes | Validation log loss and Brier score |
@@ -164,6 +165,23 @@ pauses still create checkpoints. Change one setting at a time in a **new
 run**, keep the split fixed and select settings on validation scores.
 Report several seeds before drawing conclusions. Use the
 [tuning walkthrough](tuning.md) to compare settings on the same split.
+
+## Limit the influence of large errors
+
+For `task: regression`, add `huber_delta: 0.5` under `training` in YAML
+or `huber_delta = 0.5` under `[training]` in TOML. In Rust, set
+`config.training.huber_delta = Some(0.5)`. Omit it for mean squared error.
+
+**Huber loss** grows quadratically for small misses and linearly beyond
+the threshold. The threshold is in **training target standard deviations**.
+If that scale is 6 mpg, `0.5` means 3 mpg. A miss of 30 mpg then has the
+same slope as a miss of 3 mpg in the same direction. Large labels still
+affect the fitted mean and scale. Inspect them before choosing a threshold.
+
+Choose a value from `0.000001` to `1000000`. [Compare several thresholds
+on the same seeds](tuning.md#compare-regression-losses). Validation still
+chooses the epoch with the lowest RMSE ↓. `clip_norm` acts later, on the
+combined parameter gradients for the whole batch.
 
 ## Regularization and optimization
 

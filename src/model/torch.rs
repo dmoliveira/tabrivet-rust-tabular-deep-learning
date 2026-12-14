@@ -125,6 +125,8 @@ impl Network {
                     e.f_mul_scalar(q)?
                         .f_maximum(&e.f_mul_scalar(q - 1.)?)?
                         .f_mean(Kind::Float)?
+                } else if let Some(delta) = step.huber_delta {
+                    scores.f_huber_loss(&y, Reduction::Mean, delta)?
                 } else {
                     scores.f_mse_loss(&y, Reduction::Mean)?
                 }

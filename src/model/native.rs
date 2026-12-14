@@ -187,6 +187,12 @@ fn loss_gradient(
                     };
                     loss += error * slope;
                     *z = slope as f32;
+                } else if let Some(delta) = step.huber_delta {
+                    // Integrating the clipped residual gives e²/2 inside
+                    // the threshold and δ(|e| − δ/2) in either tail.
+                    let slope = error.clamp(-delta, delta);
+                    loss += slope * (error - 0.5 * slope);
+                    *z = slope as f32;
                 } else {
                     loss += error * error;
                     *z = (2. * error) as f32;
@@ -493,6 +499,57 @@ mod tests {
     #[test]
     fn residual_gradients_match_finite_differences() -> Result<()> {
         gradient_check()
+    }
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_huber_matches_native_loss_and_gradients() -> Result<()> {
+        use crate::{Schema, data::Scale};
+        let out = std::process::Command::new("lean")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "Huber.lean"])
+            .output()?;
+        ensure!(
+            out.status.success(),
+            "Lean failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let scale = Scale { mean: 0., std: 1. };
+        let profile = Profile {
+            schema: Schema::new(Task::Regression, "y", vec!["x".into()]),
+            columns: vec![scale],
+            target: scale,
+            model: Default::default(),
+            vocabularies: vec![],
+        };
+        let text = std::str::from_utf8(&out.stdout)?;
+        assert_eq!(text.lines().count(), 81 * 12);
+        // Use eighths to test both joins and fractional deltas exactly.
+        for (i, line) in text.lines().enumerate() {
+            let row = line
+                .split_ascii_whitespace()
+                .map(str::parse::<i32>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let [e, d, twice_loss, slope] = row[..] else {
+                anyhow::bail!("invalid Huber row")
+            };
+            assert_eq!((e, d), (i as i32 / 12 - 40, i as i32 % 12 + 1));
+            let settings = Training {
+                huber_delta: Some(f64::from(d) / 8.),
+                ..Default::default()
+            };
+            let mut score = [e as f32 / 8.];
+            let loss = loss_gradient(
+                &profile,
+                &[0.],
+                &mut score,
+                4.,
+                TrainingStep::new(&settings, 0),
+            )?;
+            assert_eq!(loss * (2. * 64. * 4.), f64::from(twice_loss));
+            assert_eq!(score[0] * (8. * 4.), slope as f32);
+        }
+        Ok(())
     }
 
     #[test]

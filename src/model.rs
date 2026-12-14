@@ -93,6 +93,41 @@ fn initialize(profile: &Profile, seed: u64) -> impl Iterator<Item = (Vec<i64>, V
 
 #[cfg(all(test, feature = "train"))]
 #[test]
+fn huber_uses_the_training_scale_and_normalizes_over_the_whole_batch() -> Result<()> {
+    use crate::{
+        Schema, Task,
+        config::Training,
+        data::{Batch, Scale},
+    };
+    // Zero inputs and zero biases start the model at the training mean.
+    // Residual magnitudes in standard deviations: 0, 0.25, 0.5, 0.5, 2, 4.
+    let profile = Profile {
+        schema: Schema::new(Task::Regression, "y", vec!["x".into()]),
+        columns: vec![Scale { mean: 0., std: 1. }],
+        target: Scale { mean: 20., std: 4. },
+        vocabularies: vec![],
+        model: Default::default(),
+    };
+    let mut batch = Batch::default();
+    for y in [20., 21., 18., 22., 28., 4.] {
+        batch.append(&profile, &[0.], y)?;
+    }
+    #[cfg(feature = "torch")]
+    let net = Trainer::new(&profile, 42, tch::Device::Cpu)?;
+    #[cfg(not(feature = "torch"))]
+    let mut net = Trainer::new(&profile, 42, 1)?;
+    let settings = Training {
+        huber_delta: Some(0.5),
+        ..Default::default()
+    };
+    let actual = net.backward(&profile, &batch, TrainingStep::new(&settings, 0))?;
+    let expected = (0.03125 + 0.125 + 0.125 + 0.875 + 1.875) / 6.;
+    assert!((actual - expected).abs() < 1e-7);
+    Ok(())
+}
+
+#[cfg(all(test, feature = "train"))]
+#[test]
 fn weighting_smoothed_examples_matches_repeating_rows() -> Result<()> {
     use crate::{
         Schema, Task,
