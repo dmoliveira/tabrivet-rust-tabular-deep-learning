@@ -5,7 +5,8 @@ for each row. Higher is better within a query. A negative score can win;
 it is not a probability.
 
 Choose a question: [new diners](#rank-restaurants-for-new-diners),
-[repeat purchases from real shopping logs](retail.md), [car search](#rank-car-options)
+[repeat purchases from real shopping logs](retail.md),
+[retrieval before ranking](#count-retrieval-misses), [car search](#rank-car-options)
 or [synthetic book preferences](#recommend-books).
 
 ## Rank restaurants for new diners
@@ -162,6 +163,33 @@ takes sorted `(group, grade, score)` triples. Both APIs accept 1–64
 distinct lengths from 1 to 65,536. They share a single top-k buffer sized
 for the largest requested length or ten, whichever is greater. A query
 can span many scoring batches.
+
+## Count retrieval misses
+
+Suppose a shopper buys a mug and a plate. Search returns the mug and
+a bowl. The ranker puts the mug first. If you score only these two
+products, recall looks perfect: one match out of one visible purchase.
+Against **all purchases**, recall is **½**. The plate never reached the
+ranker.
+
+```rust,ignore
+use tabrivet::{matrix::CsrMatrix, ranking::report_shortlists};
+
+// Item IDs: mug 0, plate 1, bowl 2. The second shopper bought a bowl.
+let bought = CsrMatrix::from_triplets(2, 3, [(0, 0, 1.), (0, 1, 1.), (1, 2, 1.)])?;
+let results = [vec![0, 2], vec![]]; // best first, then a complete miss
+let report = report_shortlists(&bought, &results, &[1, 2])?;
+assert_eq!(report.at_k[1].recall, 0.25);   // (½ + 0) / 2
+assert_eq!(report.at_k[1].hit_rate, 0.5);  // one of two shoppers
+```
+
+Use **one list per query**, including empty lists. Item IDs must be
+unique within each list. Columns of the sparse label matrix are item IDs;
+store grades 1–31 and omit zeros. Only a query with **no positive label**
+is skipped. For an eligible query, an empty list scores zero. NDCG uses
+the best possible order from the whole label matrix for that query.
+`metrics.rows()` counts the supplied IDs, `positive_rows` counts all
+positive labels. [Run the two-stage shopping example](candidates.md).
 
 ## Recommend books
 

@@ -109,6 +109,52 @@
     draw();
     root.hidden = false;
   }
+  function candidates(root, { studies }) {
+    const measures = {
+      search_seconds: ["Search time", 1000, "ms", "Multiply profiles, keep the best matches and include any dense index conversion."],
+      peak_at_exit_bytes: ["Peak RAM", 1 / 1048576, "MiB", "Highest resident memory of the whole process, including data and validation."],
+      wall_seconds: ["Wall time", 1000, "ms", "Start the process, read the catalog, build profiles, retrieve, validate and exit."],
+    };
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", studies.map((study, i) =>
+      [i, `${number(study.results[0].report.items.rows)} products`]).reverse());
+    const size = choose("Pool limit", studies[0].results.map(({ report }) => [report.top_k, report.top_k]));
+    const metric = choose("Measure", Object.entries(measures).map(([key, [name]]) => [key, name]));
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    const note = element("p", undefined, "tr-meaning");
+    const counts = element("p");
+    head.append(title, element("span", "↓ Lower is better"));
+    plot.append(head, note);
+    const bars = ["dense", "stream", "sparse"].map((key, i) =>
+      [key, bar(plot, key, ["Dense", "Stream", "Sparse · CSR"][i])]);
+    const heading = element("strong");
+    const quality = element("div", undefined, "tr-plot-heading");
+    quality.append(heading, element("span", "↑ Higher is better"));
+    plot.append(counts, quality);
+    const recall = bar(plot, "sparse", "Mean recall");
+    const hit = bar(plot, "sparse", "Hit rate");
+    const detail = element("p");
+    plot.append(detail);
+    function draw() {
+      const { report, trials } = studies[catalog.value].results.find(r => r.report.top_k === +size.value);
+      const { history, candidates, validation: v } = report;
+      const [label, factor, unit, meaning] = measures[metric.value];
+      const medians = bars.map(([key]) => trials.filter(t => t.method === key)
+        .map(t => t[metric.value] * factor).sort((a, b) => a - b)[1]);
+      title.textContent = `${label} · ${number(history.rows)} shoppers`;
+      note.textContent = `${meaning} Median of three runs per method.`;
+      bars.forEach(([, update], i) =>
+        update(medians[i] / Math.max(...medians), `${number(medians[i], 2)} ${unit}`));
+      counts.textContent = `Identical scores for ${number(candidates.nonzero)} candidates. ${number(v.lists_shorter_than_k)} shoppers had fewer than ${size.value} matches with positive similarity.`;
+      heading.textContent = `Validation · up to ${size.value} of ${number(history.columns)}`;
+      recall(v.recall, `${number(100 * v.recall, 2)}%`);
+      hit(v.hit_rate, `${number(100 * v.hit_rate, 2)}%`);
+      detail.textContent = `${number(v.shoppers_with_hit)} of ${number(v.eligible_shoppers)} buyers got a hit. ${number(v.purchases_found)} of ${number(v.unique_purchases)} distinct shopper–product pairs were found. Each buyer counts equally in mean recall.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function clicks(root, data) {
     const methods = { popularity: "Popularity", last_one: "Last one", last_two: "Last two", network: "TabRivet" };
     const { choose, plot } = panel(root, draw);
@@ -188,6 +234,7 @@
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-candidates")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));

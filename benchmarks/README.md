@@ -252,11 +252,13 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the eighteen benchmark SVGs from the
+`cargo xtask charts --write` renders the 22 benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
 [shortlist reports](results/native-retail-shortlists.json),
+[candidate trials](results/native-candidates.json),
+[reranking scores](results/native-rerank.csv),
 [MSNBC results](results/native-msnbc-be2e577.json) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
@@ -305,6 +307,81 @@ was 9.64 vs 9.67 MiB. The wall times, including startup, were 2.83 vs
 2.89 s (medians). The ranges overlap. All six runs matched on input CSV
 hashes, model content digest, predictions, ranked lists, baseline summaries
 and model scores at ten.
+
+### Candidate retrieval
+
+```sh
+cargo xtask candidates
+cargo xtask retail --all-items
+cargo xtask candidates data/shopping/retail-full
+```
+
+The first command uses the offline 128-product catalog. The second
+downloads the verified UCI workbook or uses `RETAIL_ARCHIVE` for a
+[local copy](../examples/README.md#retrieve-candidates-from-a-larger-catalog).
+It keeps every qualifying product with a description before 1 April.
+The last command benchmarks that larger catalog. Each study saves
+`runs/candidates.*/study.json`.
+
+<p align="center">
+  <img src="../docs/assets/benchmark-candidates-time.svg" alt="2,877 products, top 10: dense 106.88 ms, streamed 103.40 ms, sparse 30.60 ms. Lower is better.">
+  <img src="../docs/assets/benchmark-candidates-ram.svg" alt="2,877 products, top 10: dense 64.83 MiB, streamed 30.42 MiB, sparse 10.53 MiB. Lower is better.">
+</p>
+
+The [36 trials](results/native-candidates.json) use revision `ece3157`,
+Rust 1.100.1, Apple M5 Pro, macOS 26.4.1, one thread, release profile
+without default features. For each catalog and limit, run three rounds
+of **dense → stream → sparse**, rotating the start by one each round.
+Each measurement starts a fresh process. Report medians independently.
+
+- **Search time ↓** includes the matrix product and positive top-k
+  selection. Dense and streamed methods also convert the word × product
+  matrix to dense inside this timer. All start with the same sparse
+  profiles and index.
+- **Wall time ↓** spans process start to exit, including input, profile
+  construction, validation and writing the JSON report. No CSV export.
+  The worker's `total_seconds` stops before the JSON print.
+- **Peak RAM ↓** is process peak RSS at exit, in MiB. The archive also
+  records the worker's earlier reading in bytes. The first dense top-10
+  trials took 324 ms and 412 ms wall time. Both count toward the medians.
+
+| Products · limit | Dense wall ↓ | Stream wall ↓ | Sparse wall ↓ | Recall ↑ | Hit rate ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · 10 | 8.03 ms | 8.21 ms | 8.01 ms | 45.05% | 85.36% |
+| 128 · 50 | 8.78 ms | 8.50 ms | 8.08 ms | 74.13% | 94.23% |
+| 2,877 · 10 | 126.09 ms | 122.56 ms | 49.02 ms | 15.76% | 72.56% |
+| 2,877 · 50 | 125.51 ms | 114.93 ms | 49.85 ms | 31.58% | 89.77% |
+
+Features use purchase days through July. Validation uses August–September.
+All three methods matched on every shopper, item and float32 score within
+each setting. The SHA-256 input is row length (`u32`) then each item ID
+(`u32`) and score (`f32`) in column order, little-endian. A separate Rust
+calculation rebuilt TF-IDF, evaluated **9,401,786** direct dot products,
+sorted each row and matched all four CSV exports and validation summaries.
+The catalogs have different vocabularies, shoppers and labels. Compare
+methods within a row.
+
+### Reranking a smaller pool
+
+`cargo notebooks candidates` fits the original 128-product recipe and
+writes [comparison.csv](results/native-rerank.csv). This is a **validation**
+experiment with the same seed-42 model, 1,161 buyers and 9,215 distinct
+shopper–product purchases at all four settings. The model content and both
+input CSV digests matched the [retail study](results/native-retail-604eb12.json).
+Recall and NDCG use all positives, even when none reached the ranker.
+
+The 50-item pool scored 119,852 rows vs 373,760 for all items. At ten
+display slots the mean recall was 49.78% vs 50.03%; NDCG was 0.5119 vs
+0.5131. A separate Rust audit compared all **148,327** rows in both
+filtered pools with the same features in the full validation file.
+Sorting the original model predictions within each pool reproduced all
+**56,950** exported ranks and scores. Recomputed recall, NDCG and MRR
+matched within 1e-12. Network row counts measure work, not speedup.
+
+The [paired outcomes](results/native-rerank-pairs.json) include the first
+single-product buyer by shopper ID in each illustrated case: a miss with
+10 rescued by both larger pools, a hit only with all 128 vs 50, and a hit
+only with 50 vs all 128. [Try the three examples](../docs/candidates.md).
 
 ## Next-section prediction
 
@@ -407,9 +484,10 @@ code also reproduced both Abalone calibration files byte for byte.
 
 ## Notebook runtimes
 
-For [lesson runtimes](results/notebooks-clicks.csv), `cargo notebooks --check`
+For [lesson runtimes](results/notebooks-candidates.csv), `cargo notebooks --check`
 ran each lesson in a fresh process, using the recipe’s thread count. We
 recorded one `lesson.json` per lesson on the same Mac. These timings
-include writing output files and exclude compilation. The [nine-lesson run](results/notebooks-analysis.csv)
+include writing output files and exclude compilation. The [ten-lesson run](results/notebooks-clicks.csv)
+predates two-stage retrieval. The [nine-lesson run](results/notebooks-analysis.csv)
 predates the MSNBC example. The [earlier run](results/notebooks-2026-12-14.csv)
 predates the regression heatmap and additional retail shortlist plot.

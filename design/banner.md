@@ -14,3 +14,8 @@ Rust as a 1200 × 400 WebP. A basket, a sparse purchase matrix and a
 shortlist use the same petrol, copper and seafoam palette as the banner.
 The artwork carries no measurements; Rust draws the score charts from
 the experiment records.
+
+The [candidate search illustration](../docs/assets/candidates.webp)
+uses the same Codex subscription and Rust WebP pipeline. The three
+alarm clocks are the first shopper’s strongest text matches. The grid
+and catalog cards are schematic.

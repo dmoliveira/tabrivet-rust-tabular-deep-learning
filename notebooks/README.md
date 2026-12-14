@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-ten with `cargo notebooks`. Each lesson trains on the included CSVs,
+eleven with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -20,6 +20,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [08 · Decisions](decisions.ipynb) | What if one missed failure costs ten false alarms? | `decisions` |
 | [09 · Online Retail](retail.ipynb) | Do purchase histories and product text beat recommending repeats? | `retail` |
 | [10 · Clicks](clicks.ipynb) | Can five clicks beat a transition matrix for next-section suggestions? | `clicks` |
+| [11 · Candidates](candidates.ipynb) | Can we rerank 50 products instead of 128 and still find the same purchases? | `candidates` |
 
 ## Read the output
 
@@ -44,6 +45,12 @@ In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.
 Run `cargo playbook --only msnbc` for two more rules and results split
 by whether the visitor changed sections.
+
+In [Candidates](candidates.ipynb), search the 128-product catalog with
+sparse matrices and rerank only the retrieved rows. Change `pool_size`
+in step 2. Check `comparison.csv` for rows scored, buyers matched,
+recall, NDCG and MRR at ten. Keep products missed by search in the
+denominator. [Compare time and RAM on 2,877 products](../docs/candidates.md#compare-speed-and-ram).
 
 ## Work cell by cell
 

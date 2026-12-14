@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>10</b> Rust notebooks</a>
+<a href="notebooks.html"><b>11</b> Rust notebooks</a>
 <a href="recipes.html"><b>13</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>17</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -47,6 +47,10 @@ native CPU build. Run `cargo playbook` to try every [dataset recipe](recipes.md)
 <a class="tr-study" href="clicks.html">
 <img width="1200" height="400" src="assets/clicks.webp" alt="">
 <span><span class="tr-eyebrow">Field study / MSNBC</span><strong>Which section comes next? →</strong>Follow five clicks, reveal the sixth and see when a longer history helps predict a change of section.</span>
+</a>
+<a class="tr-study" href="candidates.html">
+<img width="1200" height="400" src="assets/candidates.webp" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Retrieval</span><strong>Which products reach the ranker? →</strong>Search 2,877 products with less RAM. See what a shorter list costs in missed purchases.</span>
 </a>
 </div>
 

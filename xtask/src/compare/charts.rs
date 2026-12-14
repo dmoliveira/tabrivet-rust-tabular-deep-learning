@@ -6,7 +6,9 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{fmt::Write, fs, path::Path};
 
+mod candidates;
 mod clicks;
+mod rerank;
 mod retail;
 mod scans;
 mod timings;
@@ -89,7 +91,8 @@ fn scaled_panel(
             y += 26;
             let paint = match label {
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
-                | "Last two" | "Before" => "trees",
+                | "Last two" | "Before" | "Dense" | "Text" => "trees",
+                "Stream" | "All 128" => "dim",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -309,6 +312,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
     figures.extend(timings::figures(data)?);
+    figures.extend(candidates::figures(data)?);
     // Both sides of the buffer-reuse comparison must describe the exact
     // seeds and validation-selected models in the quality archive.
     for revision in ["75510fc", "5199d9a"] {

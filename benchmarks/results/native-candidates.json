@@ -1,0 +1,631 @@
+{
+  "cpu": "Apple M5 Pro",
+  "os": "macOS 26.4.1",
+  "revision": "ece3157",
+  "rustc": "1.100.1",
+  "studies": [
+    {
+      "catalog_sha256": "e7930b667a46c1edcc6b210a4565f79f9657bd9c1d76c4b6999a9f8f83fe6b40",
+      "events_sha256": "7e90e2226f7b5b04cc965e274f1192e047c581d4158f2deedced6542d9655703",
+      "results": [
+        {
+          "report": {
+            "candidates": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.07618525256849315,
+              "nonzero": 28475,
+              "rows": 2920,
+              "sparse_bytes": 251168
+            },
+            "first_shopper": [
+              {
+                "cosine": 0.6586495637893677,
+                "item": 83,
+                "name": "ALARM CLOCK BAKELIKE RED"
+              },
+              {
+                "cosine": 0.5823614597320557,
+                "item": 82,
+                "name": "ALARM CLOCK BAKELIKE GREEN"
+              },
+              {
+                "cosine": 0.5713843107223511,
+                "item": 84,
+                "name": "ALARM CLOCK BAKELIKE PINK"
+              }
+            ],
+            "history": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.08279644691780821,
+              "nonzero": 30946,
+              "rows": 2920,
+              "sparse_bytes": 270936
+            },
+            "items": {
+              "columns": 233,
+              "dense_bytes": 119296,
+              "density": 0.019480954935622317,
+              "nonzero": 581,
+              "rows": 128,
+              "sparse_bytes": 5680
+            },
+            "profiles": {
+              "columns": 233,
+              "dense_bytes": 2721440,
+              "density": 0.1375698159797754,
+              "nonzero": 93597,
+              "rows": 2920,
+              "sparse_bytes": 772144
+            },
+            "top_k": 10,
+            "validation": {
+              "distinct_items_returned": 128,
+              "eligible_shoppers": 1161,
+              "hit_rate": 0.8535745047372955,
+              "lists_shorter_than_k": 159,
+              "purchases_found": 3332,
+              "recall": 0.4504903498651684,
+              "shoppers_with_hit": 991,
+              "shortlist_sha256": "82bff019bdb6d6bbdbe1506bbcec2c8cd359bed95229d8f421ecf2b7aeac8362",
+              "unique_purchases": 9215
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 6094848,
+              "peak_rss_bytes": 6029312,
+              "round": 1,
+              "search_seconds": 0.002172792,
+              "total_seconds": 0.006177667,
+              "wall_seconds": 0.323842834
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 4587520,
+              "peak_rss_bytes": 4521984,
+              "round": 1,
+              "search_seconds": 0.002100125,
+              "total_seconds": 0.006252084,
+              "wall_seconds": 0.00828525
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 4554752,
+              "peak_rss_bytes": 4489216,
+              "round": 1,
+              "search_seconds": 0.002058917,
+              "total_seconds": 0.006062083,
+              "wall_seconds": 0.008008959
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 4571136,
+              "peak_rss_bytes": 4505600,
+              "round": 2,
+              "search_seconds": 0.002109833,
+              "total_seconds": 0.00617575,
+              "wall_seconds": 0.008213125
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 4636672,
+              "peak_rss_bytes": 4571136,
+              "round": 2,
+              "search_seconds": 0.002067,
+              "total_seconds": 0.005982209,
+              "wall_seconds": 0.007581125
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 6078464,
+              "peak_rss_bytes": 6012928,
+              "round": 2,
+              "search_seconds": 0.002165542,
+              "total_seconds": 0.006167834,
+              "wall_seconds": 0.0076875
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 4538368,
+              "peak_rss_bytes": 4472832,
+              "round": 3,
+              "search_seconds": 0.002308292,
+              "total_seconds": 0.006606125,
+              "wall_seconds": 0.008580792
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 6111232,
+              "peak_rss_bytes": 6045696,
+              "round": 3,
+              "search_seconds": 0.002195875,
+              "total_seconds": 0.006271167,
+              "wall_seconds": 0.008030125
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 4571136,
+              "peak_rss_bytes": 4505600,
+              "round": 3,
+              "search_seconds": 0.002084292,
+              "total_seconds": 0.006101125,
+              "wall_seconds": 0.007583125
+            }
+          ]
+        },
+        {
+          "report": {
+            "candidates": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.3206656678082192,
+              "nonzero": 119852,
+              "rows": 2920,
+              "sparse_bytes": 982184
+            },
+            "first_shopper": [
+              {
+                "cosine": 0.6586495637893677,
+                "item": 83,
+                "name": "ALARM CLOCK BAKELIKE RED"
+              },
+              {
+                "cosine": 0.5823614597320557,
+                "item": 82,
+                "name": "ALARM CLOCK BAKELIKE GREEN"
+              },
+              {
+                "cosine": 0.5713843107223511,
+                "item": 84,
+                "name": "ALARM CLOCK BAKELIKE PINK"
+              }
+            ],
+            "history": {
+              "columns": 128,
+              "dense_bytes": 1495040,
+              "density": 0.08279644691780821,
+              "nonzero": 30946,
+              "rows": 2920,
+              "sparse_bytes": 270936
+            },
+            "items": {
+              "columns": 233,
+              "dense_bytes": 119296,
+              "density": 0.019480954935622317,
+              "nonzero": 581,
+              "rows": 128,
+              "sparse_bytes": 5680
+            },
+            "profiles": {
+              "columns": 233,
+              "dense_bytes": 2721440,
+              "density": 0.1375698159797754,
+              "nonzero": 93597,
+              "rows": 2920,
+              "sparse_bytes": 772144
+            },
+            "top_k": 50,
+            "validation": {
+              "distinct_items_returned": 128,
+              "eligible_shoppers": 1161,
+              "hit_rate": 0.94229112833764,
+              "lists_shorter_than_k": 1168,
+              "purchases_found": 6730,
+              "recall": 0.7412876402218805,
+              "shoppers_with_hit": 1094,
+              "shortlist_sha256": "65ec783b48be650438221e9a7571f8150c49aae1aabed516822ed95dbae0991c",
+              "unique_purchases": 9215
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 7716864,
+              "peak_rss_bytes": 7651328,
+              "round": 1,
+              "search_seconds": 0.002481625,
+              "total_seconds": 0.006943875,
+              "wall_seconds": 0.008782833
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 5390336,
+              "peak_rss_bytes": 5324800,
+              "round": 1,
+              "search_seconds": 0.002320333,
+              "total_seconds": 0.006683625,
+              "wall_seconds": 0.00849675
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 5292032,
+              "peak_rss_bytes": 5226496,
+              "round": 1,
+              "search_seconds": 0.0023615,
+              "total_seconds": 0.006604791,
+              "wall_seconds": 0.008084792
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 5341184,
+              "peak_rss_bytes": 5275648,
+              "round": 2,
+              "search_seconds": 0.00235475,
+              "total_seconds": 0.006685,
+              "wall_seconds": 0.008203083
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 5308416,
+              "peak_rss_bytes": 5242880,
+              "round": 2,
+              "search_seconds": 0.002385834,
+              "total_seconds": 0.006752333,
+              "wall_seconds": 0.008404708
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 7667712,
+              "peak_rss_bytes": 7602176,
+              "round": 2,
+              "search_seconds": 0.002407583,
+              "total_seconds": 0.006672959,
+              "wall_seconds": 0.008529417
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 5308416,
+              "peak_rss_bytes": 5242880,
+              "round": 3,
+              "search_seconds": 0.002357042,
+              "total_seconds": 0.00660775,
+              "wall_seconds": 0.00802325
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 7684096,
+              "peak_rss_bytes": 7618560,
+              "round": 3,
+              "search_seconds": 0.002775166,
+              "total_seconds": 0.007092375,
+              "wall_seconds": 0.009330166
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 5373952,
+              "peak_rss_bytes": 5308416,
+              "round": 3,
+              "search_seconds": 0.002511959,
+              "total_seconds": 0.006893083,
+              "wall_seconds": 0.008862417
+            }
+          ]
+        }
+      ],
+      "worker_sha256": "4806e0a69bbcd760b6603678f55662edb77c7c4ef6816ef201a98df93412f36c"
+    },
+    {
+      "catalog_sha256": "3812cab97d025bea1dbd771266adb215d69fde731142128fbd909a821bbee7c8",
+      "events_sha256": "3dfbd477f43d5efba1730a7d7919666ee1da7ac261553dc34214c3b054d3649a",
+      "results": [
+        {
+          "report": {
+            "candidates": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.003472519906344975,
+              "nonzero": 31350,
+              "rows": 3138,
+              "sparse_bytes": 275912
+            },
+            "first_shopper": [
+              {
+                "cosine": 0.5570135712623596,
+                "item": 1533,
+                "name": "ALARM CLOCK BAKELIKE RED"
+              },
+              {
+                "cosine": 0.5080667734146118,
+                "item": 1534,
+                "name": "ALARM CLOCK BAKELIKE PINK"
+              },
+              {
+                "cosine": 0.4831273853778839,
+                "item": 1532,
+                "name": "ALARM CLOCK BAKELIKE GREEN"
+              }
+            ],
+            "history": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.01484344418148552,
+              "nonzero": 134007,
+              "rows": 3138,
+              "sparse_bytes": 1097168
+            },
+            "items": {
+              "columns": 1808,
+              "dense_bytes": 20806464,
+              "density": 0.0024538528026674788,
+              "nonzero": 12764,
+              "rows": 2877,
+              "sparse_bytes": 125136
+            },
+            "profiles": {
+              "columns": 1808,
+              "dense_bytes": 22694016,
+              "density": 0.05324328668843804,
+              "nonzero": 302076,
+              "rows": 3138,
+              "sparse_bytes": 2441720
+            },
+            "top_k": 10,
+            "validation": {
+              "distinct_items_returned": 2238,
+              "eligible_shoppers": 1290,
+              "hit_rate": 0.7255813953488373,
+              "lists_shorter_than_k": 5,
+              "purchases_found": 3026,
+              "recall": 0.15762850874242043,
+              "shoppers_with_hit": 936,
+              "shortlist_sha256": "143aa0f10ae7eef5d2ea763f16bbc9b074a170ec942e288a2ed46757213217a5",
+              "unique_purchases": 33459
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 67158016,
+              "peak_rss_bytes": 67092480,
+              "round": 1,
+              "search_seconds": 0.11273475,
+              "total_seconds": 0.14238375,
+              "wall_seconds": 0.411879167
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 32145408,
+              "peak_rss_bytes": 32079872,
+              "round": 1,
+              "search_seconds": 0.122971125,
+              "total_seconds": 0.139424958,
+              "wall_seconds": 0.142096584
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 11042816,
+              "peak_rss_bytes": 10977280,
+              "round": 1,
+              "search_seconds": 0.030604416,
+              "total_seconds": 0.046980916,
+              "wall_seconds": 0.049022708
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 31883264,
+              "peak_rss_bytes": 31801344,
+              "round": 2,
+              "search_seconds": 0.103402458,
+              "total_seconds": 0.119713125,
+              "wall_seconds": 0.122564166
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 11042816,
+              "peak_rss_bytes": 10960896,
+              "round": 2,
+              "search_seconds": 0.031143416,
+              "total_seconds": 0.047119083,
+              "wall_seconds": 0.049071041
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 68026368,
+              "peak_rss_bytes": 67960832,
+              "round": 2,
+              "search_seconds": 0.106876791,
+              "total_seconds": 0.122735083,
+              "wall_seconds": 0.126085542
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 11157504,
+              "peak_rss_bytes": 11091968,
+              "round": 3,
+              "search_seconds": 0.03025575,
+              "total_seconds": 0.045997292,
+              "wall_seconds": 0.048007208
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 67977216,
+              "peak_rss_bytes": 67911680,
+              "round": 3,
+              "search_seconds": 0.1067045,
+              "total_seconds": 0.122612417,
+              "wall_seconds": 0.12554
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 31899648,
+              "peak_rss_bytes": 31834112,
+              "round": 3,
+              "search_seconds": 0.094078708,
+              "total_seconds": 0.109908,
+              "wall_seconds": 0.112397167
+            }
+          ]
+        },
+        {
+          "report": {
+            "candidates": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.017326822053901927,
+              "nonzero": 156427,
+              "rows": 3138,
+              "sparse_bytes": 1276528
+            },
+            "first_shopper": [
+              {
+                "cosine": 0.5570135712623596,
+                "item": 1533,
+                "name": "ALARM CLOCK BAKELIKE RED"
+              },
+              {
+                "cosine": 0.5080667734146118,
+                "item": 1534,
+                "name": "ALARM CLOCK BAKELIKE PINK"
+              },
+              {
+                "cosine": 0.4831273853778839,
+                "item": 1532,
+                "name": "ALARM CLOCK BAKELIKE GREEN"
+              }
+            ],
+            "history": {
+              "columns": 2877,
+              "dense_bytes": 36112104,
+              "density": 0.01484344418148552,
+              "nonzero": 134007,
+              "rows": 3138,
+              "sparse_bytes": 1097168
+            },
+            "items": {
+              "columns": 1808,
+              "dense_bytes": 20806464,
+              "density": 0.0024538528026674788,
+              "nonzero": 12764,
+              "rows": 2877,
+              "sparse_bytes": 125136
+            },
+            "profiles": {
+              "columns": 1808,
+              "dense_bytes": 22694016,
+              "density": 0.05324328668843804,
+              "nonzero": 302076,
+              "rows": 3138,
+              "sparse_bytes": 2441720
+            },
+            "top_k": 50,
+            "validation": {
+              "distinct_items_returned": 2798,
+              "eligible_shoppers": 1290,
+              "hit_rate": 0.8976744186046511,
+              "lists_shorter_than_k": 17,
+              "purchases_found": 7478,
+              "recall": 0.3157523874067428,
+              "shoppers_with_hit": 1158,
+              "shortlist_sha256": "37fd616d841b3947d5ca966e9e4c67026d95cdf0fcf14fd9973c37e9bde1fd2a",
+              "unique_purchases": 33459
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "trials": [
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 68141056,
+              "peak_rss_bytes": 68075520,
+              "round": 1,
+              "search_seconds": 0.102335583,
+              "total_seconds": 0.118638,
+              "wall_seconds": 0.121912334
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 31981568,
+              "peak_rss_bytes": 31916032,
+              "round": 1,
+              "search_seconds": 0.101499292,
+              "total_seconds": 0.117786458,
+              "wall_seconds": 0.120457375
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 11042816,
+              "peak_rss_bytes": 10977280,
+              "round": 1,
+              "search_seconds": 0.031245375,
+              "total_seconds": 0.04774825,
+              "wall_seconds": 0.049851375
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 31916032,
+              "peak_rss_bytes": 31850496,
+              "round": 2,
+              "search_seconds": 0.096022542,
+              "total_seconds": 0.112348625,
+              "wall_seconds": 0.114933375
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 11059200,
+              "peak_rss_bytes": 10993664,
+              "round": 2,
+              "search_seconds": 0.030993458,
+              "total_seconds": 0.047008791,
+              "wall_seconds": 0.049150208
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 68042752,
+              "peak_rss_bytes": 67977216,
+              "round": 2,
+              "search_seconds": 0.106523625,
+              "total_seconds": 0.1229245,
+              "wall_seconds": 0.125646166
+            },
+            {
+              "method": "sparse",
+              "peak_at_exit_bytes": 11059200,
+              "peak_rss_bytes": 10993664,
+              "round": 3,
+              "search_seconds": 0.031548083,
+              "total_seconds": 0.048893042,
+              "wall_seconds": 0.051365459
+            },
+            {
+              "method": "dense",
+              "peak_at_exit_bytes": 68009984,
+              "peak_rss_bytes": 67944448,
+              "round": 3,
+              "search_seconds": 0.106237792,
+              "total_seconds": 0.122613417,
+              "wall_seconds": 0.125512708
+            },
+            {
+              "method": "stream",
+              "peak_at_exit_bytes": 32096256,
+              "peak_rss_bytes": 32030720,
+              "round": 3,
+              "search_seconds": 0.0953405,
+              "total_seconds": 0.111549042,
+              "wall_seconds": 0.11400875
+            }
+          ]
+        }
+      ],
+      "worker_sha256": "4806e0a69bbcd760b6603678f55662edb77c7c4ef6816ef201a98df93412f36c"
+    }
+  ],
+  "threads": 1
+}

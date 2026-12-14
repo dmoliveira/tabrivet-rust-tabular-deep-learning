@@ -77,6 +77,25 @@ RankNet led on both. The bars span 0–100%.
 [Switch methods, list lengths and metrics](retail.md#three-slots-or-ten)
 · [Compare runtime and peak RAM](retail.md#cost-of-the-shortlist-report)
 
+### Search a larger catalog
+
+On **2,877 products**, sparse top-10 search took **30.60 ms** for all
+3,138 prior shoppers, versus **106.88 ms** for a dense score matrix.
+Median process peak RAM was **10.53 vs 64.83 MiB**. Both returned the
+same 31,350 item IDs and scores. On the 128-product catalog, all three
+methods took about 2 ms.
+
+<div class="tr-figures">
+<img src="assets/benchmark-candidates-time.svg" alt="Search milliseconds for 2,877 products, top 10: dense 106.88, streamed dense 103.40, sparse 30.60. Top 50: 106.24, 96.02, 31.25. Lower is better.">
+<img src="assets/benchmark-candidates-ram.svg" alt="Process peak RAM in MiB for 2,877 products, top 10: dense 64.83, streamed dense 30.42, sparse 10.53. Top 50: 64.89, 30.50, 10.55. Lower is better.">
+</div>
+
+These are **retrieval** measurements, before the neural ranker. Search
+includes dense conversion where needed. Each value is the median of
+three fresh processes on an Apple M5 Pro. [Change the catalog, list
+length and timer](candidates.md#compare-speed-and-ram) and check what
+the list captured on validation.
+
 ### Next-section recommendations
 
 On [MSNBC click paths](clicks.md), top-three accuracy rose from **85.62%**

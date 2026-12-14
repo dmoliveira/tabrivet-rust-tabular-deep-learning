@@ -2,6 +2,50 @@
 // without JavaScript. The commands are plain text for mdBook's copy button.
 (() => {
   if (location.pathname.endsWith("/print.html")) return;
+  for (const root of document.querySelectorAll("[data-pool]")) {
+    const { examples } = JSON.parse(root.querySelector("template").content.firstChild.data);
+    const shopper = root.querySelector("select");
+    const buttons = root.querySelector(".tr-cutoffs");
+    const grid = root.querySelector(".tr-tiles");
+    const title = root.querySelector("strong");
+    const result = root.querySelector("[aria-live]");
+    for (const e of examples) shopper.add(new Option(`Shopper ${e.shopper}`, e.shopper));
+    for (let i = 0; i < 128; i++) grid.append(document.createElement("span"));
+    let limit = 10;
+    function draw() {
+      const { bought, name, ranked, retrieved } = examples[shopper.selectedIndex];
+      const pool = limit === 128 ? null : retrieved.slice(0, limit);
+      const shown = ranked[limit];
+      const match = retrieved.indexOf(bought) + 1;
+      const rank = shown.indexOf(bought) + 1;
+      title.textContent = `Bought item ${bought} · ${name.toLowerCase()}`;
+      for (const button of buttons.children) button.setAttribute("aria-pressed", String(+button.value === limit));
+      Array.from(grid.children).forEach((tile, id) => {
+        const position = shown.indexOf(id) + 1;
+        const included = !pool || pool.includes(id);
+        tile.classList.toggle("included", included);
+        tile.classList.toggle("bought", id === bought);
+        tile.textContent = position || "";
+        tile.title = `Item ${id} · ${position ? `rank ${position}` : included ? "scored" : "excluded"}`;
+      });
+      const retrieval = !pool ? "All 128 products reached RankNet." :
+        `${pool.length} products reached RankNet. ` + (match ? `The purchase was text match ${match}.` : "The purchase had no positive text match.");
+      const outcome = rank ? `Hit at rank ${rank}.` : pool && !pool.includes(bought)
+        ? "Miss: retrieval left it out." : "Miss: RankNet put it outside the top ten.";
+      result.textContent = `${retrieval} ${outcome}`;
+    }
+    for (const k of [10, 50, 128]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.value = k;
+      button.textContent = k === 128 ? "All 128" : `Up to ${k}`;
+      button.addEventListener("click", () => { limit = k; draw(); });
+      buttons.append(button);
+    }
+    shopper.addEventListener("change", draw);
+    draw();
+    root.hidden = false;
+  }
   for (const figure of document.querySelectorAll("[data-percentiles]")) {
     const [header, row] = figure.querySelector("template").content.firstChild.data
       .trim().split(/\r?\n/).filter(Boolean).map(line => line.split(","));
@@ -83,6 +127,9 @@
     dining: "NDCG@10 was 0.8557 across 23 eligible diners. Higher is better: the best-rated venues appear earlier.",
     books: "Wild Flowers first for Ada and City Sketches first for Kai.",
     retail: "Validation NDCG@10: 0.5131 for RankNet vs 0.4819 for repeats, across 1,161 shoppers with purchases. Higher is better.",
+    retrieve: "28,475 candidates for 2,920 shoppers. On validation, 991 of 1,161 buyers had at least one purchase in their list.",
+    candidates: "Scoring up to 50 products cut network rows by 68%. Validation NDCG@10 fell from 0.5131 to 0.5119. Higher is better.",
+    layouts: "The three methods should match on every ID and score. Compare search time, wall time and peak RAM. Lower is better for each.",
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     features: "128 products × 233 terms. Shopper 0’s strongest terms are alarm, bakelike and clock.",
     wine: "35 rows of 16 numbers, in the original CSV order.",
@@ -131,6 +178,15 @@
     ["Retail", "Online Retail · Rank the next basket",
       "Combine earlier purchases and product descriptions. Compare RankNet with three rules on the same 128 products.",
       "retail.html", "retail", "retail", "playbook"],
+    ["Retrieve", "Online Retail · Find similar products",
+      "Search 128 products with sparse matrices. Keep the ten closest positive text matches per shopper.",
+      "candidates.html#compare-speed-and-ram", "candidates", "retrieve", "example"],
+    ["Rerank", "Online Retail · Choose a pool size",
+      "Train a single neural ranker. Send it 10, 50 or all 128 products and check how many buyers get a match in ten slots.",
+      "candidates.html", "candidates", "candidates", "notebooks"],
+    ["Benchmark", "Online Retail · Time the same search three ways",
+      "Run dense, streamed and sparse retrieval in fresh processes on the bundled catalog. Compare the medians at two list sizes.",
+      "candidates.html#compare-speed-and-ram", "candidates", "layouts", "xtask"],
     ["Clicks", "MSNBC · Predict the sixth section",
       "Suggest three sections from five page requests. Check the results for readers who switched sections and those who stayed.",
       "clicks.html", "msnbc", "msnbc", "playbook"],
@@ -186,6 +242,10 @@
       const command = "cargo tabrivet";
       if (verb === "describe") {
         code.textContent = `${command} describe examples/${file} ${args}\n`;
+        return;
+      }
+      if (verb === "notebooks" || verb === "xtask") {
+        code.textContent = `cargo ${verb} ${file}\n`;
         return;
       }
       if (verb === "playbook" || verb === "example") {

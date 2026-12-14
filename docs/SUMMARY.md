@@ -23,6 +23,7 @@
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)
 - [Online Retail study](retail.md)
+- [Retrieve, then rerank](candidates.md)
 - [Predict the next section](clicks.md)
 - [Embeddings and importance](embeddings.md)
 

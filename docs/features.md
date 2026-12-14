@@ -22,6 +22,8 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
 | Learned product embeddings | `model.embed_batch(&rows)` already returns a `DenseMatrix`. Keep one model and one consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
+| Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
+| A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 
 **Dense** stores every cell as a 32-bit float. **CSR** (compressed sparse
@@ -84,6 +86,38 @@ Higher means closer to the shopper’s text profile. A similarity score
 is not a probability of purchase. [Train a ranker](retail.md) to combine
 it with popularity and repeat behavior.
 
+## 4. Search all shoppers at once
+
+The [candidates example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/candidates.rs)
+builds `history` for all 2,920 shoppers, one row each. Its columns
+use the same product IDs as the rows of `text`. Keep both matrices
+in compressed sparse rows (CSR). Sum the purchased product vectors,
+then normalize before searching:
+
+```sh
+cargo run --locked --release --no-default-features --example candidates
+```
+
+```rust,ignore
+{{#include ../examples/candidates.rs:profiles}}
+let hits = profiles.mul_sparse_top_k(&words_to_items, 10, budget)?;
+for (shopper, ids) in hits.ranked_columns().take(2).enumerate() {
+    println!("{shopper}: {ids:?}");
+}
+```
+
+The **2,920 × 233** profiles times the **233 × 128** index produce up to
+ten products per shopper. The sparse search visits only products sharing
+a term. A tie favors the smaller product ID. `row(i)` is in **column**
+order; `ranked_columns()` gives one list of IDs per row in **score**
+order. Empty results stay empty.
+
+For signed features, `mul_sparse` keeps negatives too. Convert a dense
+result with `to_sparse(max_bytes)` for all nonzeros or
+`to_sparse_top_k(k, max_bytes)` for positive scores only. All three
+top-k methods accept 1–65,536. [Compare three search strategies on
+2,877 products](candidates.md#compare-speed-and-ram).
+
 ## Check the memory budget
 
 Call `history.summary()` before choosing a representation. At the
@@ -102,6 +136,13 @@ the rest of the process count separately toward [peak RAM](metrics.md#speed-and-
 `to_dense`, `mul_dense` and `presence_cosines` take a byte budget for
 their dense output. Transpose a CSR matrix with `transpose()` to access
 items by shopper or shoppers by item without materializing every cell.
+
+For sparse products and conversions the output budget covers **pairs
+plus row offsets**. On a 64-bit host, budget `8 × (rows + 1 + rows × k)`
+bytes for up to `k` entries per row. The sparse product also reuses
+scratch for one row of touched columns. Its lookup table uses four bytes
+per column up to 2²⁰ columns and a sparse map for wider inputs. The
+streamed dense method needs one additional dense score row.
 
 For item co-purchases, `history.presence_cosines(max_bytes)?` computes
 one value per **pair of products**. It counts shoppers who bought both,

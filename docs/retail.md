@@ -16,6 +16,9 @@ each shopper’s top ten. Use `cargo notebooks retail`
 for the [guided Rust lesson](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb)
 including the final test, charts and unlabeled scoring.
 
+Do you need to score all 128 products? [Try a smaller candidate pool](candidates.md)
+with the same model, or compare dense and sparse search on 2,877 products.
+
 ## Results at a glance
 
 On the last two months, **RankNet scored 0.4558 NDCG@10** versus
@@ -218,9 +221,9 @@ model.recommend_csv(&next, &run.join("top10.csv"), 128, "query", "item", 10)?;
 
 The event log ends in November; there are no outcomes here to evaluate
 December. New shoppers have no profile. Use a separate fallback such as
-recent popularity. For a large inventory, retrieve a shortlist first:
-the CSV has shoppers × products rows, and `PurchaseLog` accepts 2–4,096
-products.
+recent popularity. `candidates_csv` emits shoppers × products rows.
+To export only selected pairs use [`shortlist_csv`](candidates.md#send-only-retrieved-rows-to-ranknet).
+Both use `PurchaseLog`, which accepts 2–4,096 products.
 
 ## Runtime and RAM
 

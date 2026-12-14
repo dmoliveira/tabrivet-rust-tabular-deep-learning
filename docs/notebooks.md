@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all ten. Each prints settings, timings and
+Run `cargo notebooks` for all eleven. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -100,11 +100,20 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks clicks</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/clicks.ipynb">Open clicks ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/candidates.webp" width="1200" height="400" loading="lazy" alt="A sparse matrix finds three alarm clocks in the catalog.">
+<div class="tr-eyebrow">11 / Online Retail · Validation</div>
+<h3>How many products should reach the ranker?</h3>
+<p>Retrieve by description and rerank with a neural network. With 68% fewer rows, 1,027 buyers got a match instead of 1,034. Compare NDCG@10 ↑ at ten display slots.</p>
+<div class="tr-reading"><span>Pool of 50 <b>0.5119</b></span><span>All 128 <b>0.5131</b></span></div>
+<code>cargo notebooks candidates</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/candidates.ipynb">Open candidates ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
 [split sizes and data sources](recipes.md), [training heatmap](analysis.md#read-the-heatmap), [ranking caveats](ranking.md#rank-restaurants-for-new-diners),
-[retail shortlists](retail.md#three-slots-or-ten), [section switches](clicks.md#who-benefits-from-three-slots), [alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
+[retail shortlists](retail.md#three-slots-or-ten), [retrieval misses](candidates.md), [section switches](clicks.md#who-benefits-from-three-slots), [alert tradeoffs](decisions.md) and [tuning protocol](tuning.md). Finish choosing settings on validation
 before running a lesson’s final test comparison.
 
 ## Time and memory
@@ -117,20 +126,21 @@ session; different lessons do different work.
 
 | Lesson | Fits | Seconds ↓ | Peak RAM ↓ |
 | --- | ---: | ---: | ---: |
-| 🌸 Classification | 2 | 0.92 | 5.16 MiB |
-| 🚗 Regression | 1 | 0.66 | 5.41 MiB |
-| 🚲 Counts | 1 | 0.26 | 5.83 MiB |
-| 🐚 Intervals | 3 | 1.88 | 6.30 MiB |
-| 🍽️ Ranking | 1 | 0.14 | 5.67 MiB |
-| 📚 Retrieval | 1 | 0.27 | 5.19 MiB |
-| 🎛️ Tuning | 12 | 10.94 | 7.23 MiB |
-| 🔔 Decisions | 6 | 5.38 | 6.52 MiB |
-| 🛒 Retail | 1 | 3.06 | 9.94 MiB |
-| 🖱️ Clicks | 1 | 2.56 | 10.83 MiB |
+| 🌸 Classification | 2 | 1.18 | 5.25 MiB |
+| 🚗 Regression | 1 | 0.75 | 5.66 MiB |
+| 🚲 Counts | 1 | 0.28 | 5.59 MiB |
+| 🐚 Intervals | 3 | 1.78 | 5.89 MiB |
+| 🍽️ Ranking | 1 | 0.13 | 5.55 MiB |
+| 📚 Retrieval | 1 | 0.27 | 5.48 MiB |
+| 🎛️ Tuning | 12 | 11.22 | 7.08 MiB |
+| 🔔 Decisions | 6 | 5.62 | 6.97 MiB |
+| 🛒 Retail | 1 | 3.05 | 10.42 MiB |
+| 🖱️ Clicks | 1 | 2.70 | 12.50 MiB |
+| 🕰️ Candidates | 1 | 2.82 | 12.38 MiB |
 
 Open `lesson.json` for the local time and peak in bytes and MiB.
-[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-clicks.csv)
-include 15 SVGs across ten lessons. The retail
+[Reference measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-candidates.csv)
+cover 18 SVGs across eleven lessons. The retail
 lesson expands the compact events into CSVs on disk, about 98 MiB of output.
 
 ## Run cell by cell

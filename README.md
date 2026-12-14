@@ -82,8 +82,9 @@ Use `--compare incoming.csv` to check a batch without labels.
 | [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
 | [09 · Online Retail](notebooks/retail.ipynb) | Turn sparse purchase histories and product descriptions into a ranked list | `cargo notebooks retail` |
 | [10 · Clicks](notebooks/clicks.ipynb) | Predict the next news section from five requests and compare a transition matrix | `cargo notebooks clicks` |
+| [11 · Candidates](notebooks/candidates.ipynb) | Search by text, rerank with RankNet and count the purchases that search missed | `cargo notebooks candidates` |
 
-Run all ten with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all eleven with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 
@@ -129,6 +130,28 @@ With three slots, repeats matched **24 more shoppers**. With ten, RankNet
 matched **34 more**. [Try different list sizes and metrics](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#three-slots-or-ten).
 
 [Dense and sparse features](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/features.html) · [Compare feature sets](docs/tuning.md#compare-feature-sets) · [Scores by seed and peak RAM](benchmarks/results/native-retail-604eb12.json)
+
+### How many products should reach the ranker?
+
+```sh
+cargo notebooks candidates
+```
+
+First retrieve products by description. Then let the same network pick
+ten. On **validation**, a 50-item pool sent **68% fewer rows** to RankNet
+than all 128 items. NDCG@10 fell from **0.5131 to 0.5119**. Seven fewer
+buyers got a match. [Explore individual lists](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/candidates.html).
+
+<p align="center">
+<img width="48%" src="docs/assets/benchmark-rerank-ndcg.svg" alt="Validation NDCG@10: text 0.4560, rerank 10 items 0.4799, rerank 50 items 0.5119, rank all 128 items 0.5131. Higher is better.">
+<img width="48%" src="docs/assets/benchmark-rerank-rows.svg" alt="Network rows: text only 0, pool of 10 up to 28,475, pool of 50 up to 119,852, full catalog 373,760. Lower is better at equal quality.">
+</p>
+
+On the [optional 2,877-product catalog](examples/README.md#retrieve-candidates-from-a-larger-catalog),
+sparse top-10 retrieval took **30.60 ms** and **10.53 MiB** peak RAM
+vs **106.88 ms** and **64.83 MiB** for dense scoring. Same item IDs and
+scores for 3,138 shoppers. [Three-run medians on an Apple M5 Pro](benchmarks/README.md#candidate-retrieval),
+before reranking.
 
 ## Which news section comes next?
 
