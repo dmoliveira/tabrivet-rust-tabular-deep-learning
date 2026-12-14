@@ -1,8 +1,10 @@
 //! One bounded heap shared by all requested list lengths. Reconstruct the ideal
 //! order from the 32 allowed grades, including positives outside the heap.
-use super::{Entry, Metrics, TopK};
+use super::{Metrics, TopK};
+use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::Serialize;
+use std::collections::HashSet;
 
 /// Ranker diagnostics from one pass, with equal weight per positive-gain
 /// group. A positive is any candidate with relevance greater than zero.
@@ -11,7 +13,7 @@ pub struct RankingReport {
     /// The same summary as [`crate::Predictor::evaluate`], always at 10.
     #[serde(flatten)]
     pub metrics: Metrics,
-    /// Number of positive candidates in the input, across all groups.
+    /// Number of positive labels across all groups, including retrieval misses.
     pub positive_rows: u64,
     /// Exactly the requested cutoffs, in increasing order.
     pub at_k: Vec<RankingAtK>,
@@ -34,7 +36,7 @@ pub struct RankingAtK {
     pub groups_with_hit: u64,
     /// Fraction of eligible queries with at least one positive returned.
     pub hit_rate: f64,
-    /// Mean of `hits / min(k, candidates)` per query.
+    /// Mean of `hits / min(k, candidates)` per query, zero for an empty list.
     pub precision: f64,
     /// Mean of `hits / all positives` per query.
     pub recall: f64,
@@ -77,6 +79,81 @@ pub fn report_scores<G: AsRef<str>>(
             key.clone_into(&mut previous);
         }
     }
+    metrics.report()
+}
+
+/// Evaluate best-first item IDs against **all** labels, including items that
+/// retrieval missed. Each row of `relevance` is a query, columns are item IDs
+/// and entries are integer grades 1..=31 (absent means zero). Supply one
+/// list per row with unique zero-based IDs, including an empty list for a
+/// missed query. Only queries with no positive label are skipped.
+///
+/// `metrics.rows()` counts supplied IDs. Recall and the ideal NDCG ordering
+/// use every positive label. Precision uses the actual length up to `k`;
+/// an empty list scores zero on every metric. Scratch grows with the longest
+/// list, independently of the catalog width.
+///
+/// ```
+/// use tabrivet::{matrix::CsrMatrix, ranking::report_shortlists};
+/// let truth = CsrMatrix::from_triplets(2, 5, [(0, 1, 1.), (0, 4, 1.), (1, 3, 1.)])?;
+/// let report = report_shortlists(&truth, [vec![4, 2], vec![]], &[2])?;
+/// let k = report.at_k[0];
+/// assert_eq!(k.hit_rate, 0.5); // one of two shoppers
+/// assert_eq!(k.recall, 0.25);  // average of 1/2 and 0/1
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub fn report_shortlists(
+    relevance: &CsrMatrix,
+    lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    cutoffs: &[usize],
+) -> Result<RankingReport> {
+    let mut metrics = RankMetrics::with_cutoffs(cutoffs)?;
+    let (queries, items) = relevance.shape();
+    let mut lists = lists.into_iter();
+    let mut seen = HashSet::new();
+    let mut ranked = Vec::new();
+    for row in 0..queries {
+        let Some(list) = lists.next() else {
+            anyhow::bail!("missing shortlist for query {row}");
+        };
+        let labels = relevance.row(row)?;
+        metrics.grades.fill(0);
+        for &(_, grade) in labels {
+            ensure!(
+                (1.0..=31.0).contains(&grade) && grade.fract() == 0.,
+                "expected integer relevance in 1..31 at query {row}"
+            );
+            metrics.grades[grade as usize] += 1;
+        }
+        let ids = list.as_ref();
+        seen.clear();
+        ranked.clear();
+        for &item in ids {
+            ensure!(
+                (item as usize) < items,
+                "unknown item {item} at query {row}"
+            );
+            ensure!(seen.insert(item), "duplicate item {item} at query {row}");
+            if !labels.is_empty() && ranked.len() < metrics.predicted.k {
+                ranked.push(relevance.get(row, item as usize)? as u8);
+            }
+        }
+        metrics.groups += 1;
+        metrics.rows += ids.len() as u64;
+        if labels.is_empty() {
+            metrics.skipped += 1;
+        } else {
+            let positives = labels.len() as u64;
+            metrics.positive_rows += positives;
+            accumulate(
+                ranked.iter().copied(),
+                &mut metrics.grades,
+                positives,
+                &mut metrics.at_k,
+            );
+        }
+    }
+    ensure!(lists.next().is_none(), "more shortlists than queries");
     metrics.report()
 }
 
@@ -155,7 +232,12 @@ impl RankMetrics {
         } else {
             self.positive_rows += positives;
             self.predicted.with_sorted(|entries| {
-                accumulate(entries, &mut self.grades, positives, &mut self.at_k)
+                accumulate(
+                    entries.iter().map(|e| e.value),
+                    &mut self.grades,
+                    positives,
+                    &mut self.at_k,
+                )
             });
         }
         self.grades.fill(0);
@@ -199,39 +281,43 @@ impl RankMetrics {
 }
 
 fn accumulate(
-    entries: &[Entry<u8>],
+    mut ranked: impl Iterator<Item = u8>,
     grades: &mut [u64; 32],
     positives: u64,
     at_k: &mut [RankingAtK],
 ) {
     let mut best = 31;
+    let mut ideal_seen = 0;
     let mut seen = 0;
     let mut hits = 0;
     let mut reciprocal = 0.;
     let mut dcg = 0.;
     let mut ideal = 0.;
     for row in at_k {
-        let end = row.k.min(entries.len());
-        for entry in &entries[seen..end] {
-            while grades[best] == 0 {
-                best -= 1;
-            }
-            grades[best] -= 1;
+        for grade in ranked.by_ref().take(row.k - seen) {
             seen += 1;
-            let divisor = ((seen + 1) as f64).log2();
-            ideal += f64::from((1u32 << best) - 1) / divisor;
-            if entry.value > 0 {
-                dcg += f64::from((1u32 << entry.value) - 1) / divisor;
+            if grade > 0 {
+                dcg += f64::from((1u32 << grade) - 1) / ((seen + 1) as f64).log2();
                 hits += 1;
                 if hits == 1 {
                     reciprocal = 1. / seen as f64;
                 }
             }
         }
+        // The ideal list can be longer than the retrieved list. A missing
+        // relevant item still increases the best possible discounted gain.
+        while ideal_seen < row.k && (ideal_seen as u64) < positives {
+            while grades[best] == 0 {
+                best -= 1;
+            }
+            grades[best] -= 1;
+            ideal_seen += 1;
+            ideal += f64::from((1u32 << best) - 1) / ((ideal_seen + 1) as f64).log2();
+        }
         row.returned += seen as u64;
         row.hits += hits;
         row.groups_with_hit += u64::from(hits != 0);
-        row.precision += hits as f64 / seen as f64;
+        row.precision += hits as f64 / seen.max(1) as f64;
         row.recall += hits as f64 / positives as f64;
         row.mrr += reciprocal;
         row.ndcg += (dcg / ideal).min(1.);
@@ -291,6 +377,55 @@ mod tests {
     }
 
     #[test]
+    fn retrieval_misses_reduce_recall_and_ideal_gain_even_for_empty_lists() -> Result<()> {
+        let truth =
+            CsrMatrix::from_triplets(3, 6, [(0, 2, 2.), (0, 3, 1.), (0, 5, 1.), (1, 0, 31.)])?;
+        let report = report_shortlists(&truth, [vec![3], vec![], vec![0, 1]], &[1, 2, 5])?;
+        assert_eq!(report.positive_rows, 4);
+        assert!(matches!(
+            report.metrics,
+            Metrics::Ranking {
+                groups: 3,
+                skipped_zero_gain: 1,
+                rows: 3,
+                ..
+            }
+        ));
+        let [one, two, five] = report.at_k[..] else {
+            panic!()
+        };
+        for k in [one, two, five] {
+            assert_eq!((k.hits, k.returned), (1, 1));
+            assert_eq!((k.hit_rate, k.precision, k.mrr), (0.5, 0.5, 0.5));
+            assert_eq!(k.recall, 1. / 6.);
+        }
+        let second = 1. / 3_f64.log2();
+        assert_eq!(one.ndcg, 0.5 / 3.);
+        assert_eq!(two.ndcg, 0.5 / (3. + second));
+        assert_eq!(five.ndcg, 0.5 / (3.5 + second));
+        Ok(())
+    }
+
+    #[test]
+    fn reject_misaligned_lists_duplicates_and_invalid_grades() -> Result<()> {
+        let truth = CsrMatrix::from_triplets(2, 4, [(0, 0, 1.)])?;
+        for lists in [
+            vec![vec![0]],
+            vec![vec![0], vec![], vec![]],
+            vec![vec![0, 0], vec![]],
+            vec![vec![], vec![3, 3]],
+            vec![vec![0], vec![4]],
+        ] {
+            assert!(report_shortlists(&truth, lists, &[1]).is_err());
+        }
+        for grade in [-1., 0., 1.5, 32.] {
+            let truth = CsrMatrix::from_triplets(1, 2, [(0, 1, grade)])?;
+            assert!(report_shortlists(&truth, [[0]], &[1]).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "requires the pinned Lean toolchain"]
     fn lean_recall_spec_matches_short_queries_and_stable_ties() -> Result<()> {
         let out = std::process::Command::new("lean")
@@ -310,7 +445,7 @@ mod tests {
                 .split_ascii_whitespace()
                 .map(str::parse::<u64>)
                 .collect::<Result<Vec<_>, _>>()?;
-            let [a, b, c, d, k, returned, hits, positives] = values[..] else {
+            let [a, b, c, d, k, returned, hits, positives, pool, retrieved] = values[..] else {
                 anyhow::bail!("malformed recall fixture")
             };
             let rows = [a, b, c, d].map(|g| ("one", g as u8, 1.));
@@ -322,11 +457,50 @@ mod tests {
             );
             assert_eq!(list.precision, hits as f64 / returned as f64);
             assert_eq!(list.recall, hits as f64 / positives as f64);
+            let truth = CsrMatrix::from_sorted_rows(
+                4,
+                [[a, b, c, d].into_iter().map(|g| g as f32).enumerate()],
+            )?;
+            let ids: Vec<_> = (0..pool as u32).collect();
+            let short = report_shortlists(&truth, [ids], &[k as usize])?;
+            let list = short.at_k[0];
+            assert_eq!(short.positive_rows, positives);
+            assert_eq!((list.returned, list.hits), (k.min(pool), retrieved));
+            assert_eq!(list.recall, retrieved as f64 / positives as f64);
+            assert_eq!(list.precision, retrieved as f64 / k.min(pool).max(1) as f64);
         }
         Ok(())
     }
 
     proptest! {
+        #[test]
+        fn shortlists_match_scored_catalog_with_missing_items_held_out(
+            mut grades in prop::collection::vec(0u8..=31, 1..80),
+            keep in 0..81usize,
+        ) {
+            grades.push(1);
+            let n = grades.len();
+            let truth = CsrMatrix::from_sorted_rows(n, [grades.iter().map(|&g| f32::from(g)).enumerate()]).unwrap();
+            let order: Vec<_> = (0..n as u32).rev().take(keep).collect();
+            let report = report_shortlists(&truth, [&order], &[1, 3, 10, 50, 100]).unwrap();
+            let mut sorted = grades.clone();
+            sorted.sort_unstable_by(|a,b| b.cmp(a));
+            let positives = sorted.iter().filter(|&&g| g > 0).count();
+            for row in &report.at_k {
+                let shown = order.iter().take(row.k).map(|&i| grades[i as usize]).collect::<Vec<_>>();
+                let hits = shown.iter().filter(|&&g| g > 0).count();
+                let gain = |v: &[u8]| v.iter().take(row.k).enumerate()
+                    .map(|(i, &g)| (2f64.powi(g as i32) - 1.) / ((i + 2) as f64).log2()).sum::<f64>();
+                prop_assert!((row.ndcg - gain(&shown) / gain(&sorted)).abs() < 1e-12);
+                prop_assert_eq!(row.recall, hits as f64 / positives as f64);
+                prop_assert_eq!(row.precision, hits as f64 / shown.len().max(1) as f64);
+            }
+            if keep >= n {
+                let scored = grades.iter().enumerate().map(|(i,&g)| ("q", g, i as f32));
+                prop_assert_eq!(report, report_scores(scored, &[1, 3, 10, 50, 100]).unwrap());
+            }
+        }
+
         #[test]
         fn prefixes_match_full_stable_sort(
             mut values in prop::collection::vec((0u8..=31, -3i8..=3), 1..150),

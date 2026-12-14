@@ -6,7 +6,7 @@ use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
 mod report;
 pub(crate) use report::RankMetrics;
-pub use report::{RankingAtK, RankingReport, report_scores};
+pub use report::{RankingAtK, RankingReport, report_scores, report_shortlists};
 
 /// Unflatten a pair offset within one relevance stratum. The first `prefix`
 /// candidates have lower grades. See proofs/Pairs.lean.

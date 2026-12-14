@@ -1,6 +1,6 @@
 //! Rank purchases from earlier shopping behavior and a fixed product catalog.
-//! All items, including repeats, compete in every query. Use this for a small
-//! catalog or shortlist: the exported table has shoppers × products rows.
+//! All items, including repeats, compete by default. For two-stage search,
+//! [`Snapshot::shortlist_csv`] emits features only for retrieved products.
 //!
 //! ```
 //! use tabrivet::{baskets::PurchaseLog, features::Tfidf};
@@ -19,7 +19,7 @@ use crate::{
     storage,
 };
 use anyhow::{Result, ensure};
-use std::{collections::BTreeSet, ops::Range, path::Path};
+use std::{ops::Range, path::Path};
 
 /// One event is a `(day, shopper ID, zero-based item index)` triple.
 /// Product rows must describe the catalog as known at the earliest cutoff.
@@ -138,6 +138,33 @@ impl PurchaseLog {
         })
     }
 
+    /// Freeze features before `window.start` and return **separate** binary
+    /// labels for `[start, end)` in the same shopper × item order. Buyers
+    /// with no earlier history are excluded. A product bought on several days
+    /// counts once. Use all labels for [`crate::ranking::report_shortlists`],
+    /// even when some products never reach the ranker.
+    pub fn window(&self, window: Range<u32>) -> Result<(Snapshot<'_>, CsrMatrix)> {
+        ensure!(!window.is_empty(), "expected a nonempty purchase window");
+        let snapshot = self.before(window.start)?;
+        let mut bought = vec![Vec::new(); snapshot.shoppers.len()];
+        let start = self.events.partition_point(|e| e.0 < window.start);
+        let end = self.events.partition_point(|e| e.0 < window.end);
+        for &(_, shopper, item) in &self.events[start..end] {
+            if let Ok(row) = snapshot.shoppers.binary_search(&shopper) {
+                bought[row].push(item);
+            }
+        }
+        let labels = CsrMatrix::from_sorted_rows(
+            self.items.shape().0,
+            bought.into_iter().map(|mut items| {
+                items.sort_unstable();
+                items.dedup();
+                items.into_iter().map(|item| (item, 1.))
+            }),
+        )?;
+        Ok((snapshot, labels))
+    }
+
     /// Stream labeled candidates to a **new** CSV. Supply non-overlapping
     /// ranges in time order. For each `[start, end)`, freeze features before
     /// `start` and label purchases only inside the range. Earlier windows
@@ -178,23 +205,18 @@ impl PurchaseLog {
             let mut repeats = RankMetrics::with_cutoffs(cutoffs)?;
             let mut content = RankMetrics::with_cutoffs(cutoffs)?;
             for window in windows {
-                let snapshot = self.before(window.start)?;
-                let start = self.events.partition_point(|e| e.0 < window.start);
-                let end = self.events.partition_point(|e| e.0 < window.end);
-                let labels: BTreeSet<_> =
-                    self.events[start..end].iter().map(|e| (e.1, e.2)).collect();
-                for (row, &shopper) in snapshot.shoppers.iter().enumerate() {
-                    let mut hits = labels
-                        .range((shopper, 0)..=(shopper, usize::MAX))
-                        .peekable();
-                    if split == Split::Train {
-                        let count = hits.clone().count();
-                        if count == 0 || count == self.items.shape().0 {
-                            continue;
-                        }
+                let (snapshot, labels) = self.window(window.clone())?;
+                for row in 0..snapshot.shoppers.len() {
+                    let bought = labels.row(row)?;
+                    if split == Split::Train
+                        && (bought.is_empty() || bought.len() == self.items.shape().0)
+                    {
+                        continue;
                     }
-                    snapshot.visit(row, |key, candidate| {
-                        let label = u8::from(hits.next_if(|e| e.1 == candidate.item).is_some());
+                    let mut hits = bought.iter().peekable();
+                    snapshot.visit(row, None, |key, candidate| {
+                        let label =
+                            u8::from(hits.next_if(|e| e.0 as usize == candidate.item).is_some());
                         writer.serialize((key, &candidate, label))?;
                         let first = candidate.item == 0;
                         popularity.add(first, label.into(), candidate.buyers as f32)?;
@@ -251,33 +273,58 @@ impl Snapshot<'_> {
     /// Write unlabeled rows for `Predictor::recommend_csv`. The same feature
     /// code produces training, evaluation and serving rows.
     pub fn candidates_csv(&self, path: &Path) -> Result<()> {
+        self.write_candidates(path, None)
+    }
+
+    /// Export only the nonzero locations of a shopper × item matrix, in
+    /// ascending item order within each shopper. Use the exact row and column
+    /// order of [`Self::history`]. Empty lists emit no records. Scores in the
+    /// matrix select membership only; features match [`Self::candidates_csv`].
+    /// The same product co-purchase table is shared across all shoppers.
+    pub fn shortlist_csv(&self, path: &Path, shortlist: &CsrMatrix) -> Result<()> {
+        ensure!(
+            shortlist.shape() == self.history.shape(),
+            "expected a shortlist with the same shopper × item shape as the history"
+        );
+        self.write_candidates(path, Some(shortlist))
+    }
+
+    fn write_candidates(&self, path: &Path, shortlist: Option<&CsrMatrix>) -> Result<()> {
         storage::atomic(path, false, |file| {
             let mut writer = csv::WriterBuilder::new()
                 .has_headers(false)
                 .from_writer(file);
             writer.write_record(COLUMNS)?;
             for row in 0..self.shoppers.len() {
-                self.visit(
-                    row,
-                    |key, candidate| Ok(writer.serialize((key, candidate))?),
-                )?;
+                let selected = shortlist.map(|m| m.row(row)).transpose()?;
+                self.visit(row, selected, |key, candidate| {
+                    Ok(writer.serialize((key, candidate))?)
+                })?;
             }
             Ok(writer.flush()?)
         })
     }
 
-    fn visit(&self, row: usize, mut emit: impl FnMut(&str, Candidate) -> Result<()>) -> Result<()> {
+    fn visit(
+        &self,
+        row: usize,
+        selected: Option<&[(u32, f32)]>,
+        mut emit: impl FnMut(&str, Candidate) -> Result<()>,
+    ) -> Result<()> {
+        if selected.is_some_and(<[_]>::is_empty) {
+            return Ok(());
+        }
         let key = format!("{:010}-{:020}", self.cutoff, self.shoppers[row]);
         let mut profile = vec![0.; self.items.width()];
         self.history.mul_dense_row(row, self.items, &mut profile)?;
         normalize(&mut profile);
         let purchases = self.history.row(row)?;
         let total = purchases.iter().map(|p| p.1).sum::<f32>();
-        let mut associations = vec![0.; self.items.shape().0];
-        self.history
-            .mul_dense_row(row, &self.related, &mut associations)?;
         let mut iter = purchases.iter().zip(&self.ages[row]).peekable();
-        for (item, vector) in self.items.rows().enumerate() {
+        let mut candidate = |item: usize, vector: &[f32], association: f32| {
+            while iter.peek().is_some_and(|(p, _)| (p.0 as usize) < item) {
+                iter.next();
+            }
             let (days, days_since) = iter
                 .next_if(|(p, _)| p.0 as usize == item)
                 .map_or((0., None), |(p, &age)| (p.1, Some(age)));
@@ -297,10 +344,30 @@ impl Snapshot<'_> {
                     distinct_items: purchases.len(),
                     similarity,
                     // Exclude the product's perfect similarity to itself.
-                    co_purchase: ((associations[item] - days) / total).clamp(0., 1.),
+                    co_purchase: ((association - days) / total).clamp(0., 1.),
                     days_since,
                 },
-            )?;
+            )
+        };
+        if let Some(list) = selected {
+            for &(item, _) in list {
+                let item = item as usize;
+                // Presence cosines are symmetric: read only the selected
+                // product's row and accumulate in the same purchase order.
+                let related = self.related.row(item)?;
+                let sum = purchases
+                    .iter()
+                    .map(|&(i, days)| days * related[i as usize])
+                    .sum();
+                candidate(item, self.items.row(item)?, sum)?;
+            }
+        } else {
+            let mut associations = vec![0.; self.items.shape().0];
+            self.history
+                .mul_dense_row(row, &self.related, &mut associations)?;
+            for (item, vector) in self.items.rows().enumerate() {
+                candidate(item, vector, associations[item])?;
+            }
         }
         Ok(())
     }
@@ -383,6 +450,48 @@ mod tests {
                 .is_err()
         );
         assert!(!path.exists());
+        Ok(())
+    }
+
+    #[test]
+    fn shortlists_preserve_catalog_features_and_full_window_labels() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let items = DenseMatrix::from_flat(2, vec![2., 1., 0., 1., 1., 1., 3., 4.])?;
+        let log = PurchaseLog::new(
+            items,
+            [
+                (1, 80, 3),
+                (2, 80, 0),
+                (3, 80, 3),
+                (1, 20, 2),
+                (2, 50, 0),
+                (3, 50, 3),
+                (4, 50, 1),
+                (5, 80, 3),
+                (6, 80, 3),
+                (6, 80, 1),
+                (5, 20, 2),
+                (5, 99, 2),
+                (7, 50, 2),
+            ],
+        )?;
+        let (snapshot, labels) = log.window(5..7)?;
+        assert_eq!(snapshot.shoppers(), [20, 50, 80]);
+        assert_eq!(labels.shape(), snapshot.history().shape());
+        assert_eq!(labels.row(0)?, [(2, 1.)]);
+        assert!(labels.row(1)?.is_empty());
+        assert_eq!(labels.row(2)?, [(1, 1.), (3, 1.)]);
+        assert_eq!(snapshot.history().row(2)?, [(0, 1.), (3, 2.)]);
+        let all = dir.path().join("all.csv");
+        let path = dir.path().join("short.csv");
+        snapshot.candidates_csv(&all)?;
+        let mask = CsrMatrix::from_triplets(3, 4, [(2, 3, 5.), (2, 1, 9.), (1, 2, -1.)])?;
+        assert!(snapshot.shortlist_csv(&path, &mask.transpose()?).is_err());
+        assert!(!path.exists());
+        snapshot.shortlist_csv(&path, &mask)?;
+        let full = rows(&all)?;
+        assert_eq!(rows(&path)?, [6, 9, 11].map(|i| full[i].clone()));
+        assert!(snapshot.shortlist_csv(&path, &labels).is_err());
         Ok(())
     }
 }

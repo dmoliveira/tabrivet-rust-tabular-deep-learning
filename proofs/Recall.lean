@@ -55,6 +55,13 @@ theorem recallBound (k : Nat) (gs : List Nat) : matchesAt k gs ≤ positives gs 
   have h := monotone k (max k gs.length) gs (by omega)
   rwa [allReturned (max k gs.length) gs (by omega)] at h
 
+-- The full catalog can be partitioned into a reranked pool and the
+-- omitted items. Even a perfect reranker cannot recover a missing positive.
+theorem retrievalCeiling (k : Nat) (pool omitted : List Nat) :
+    matchesAt k pool + positives omitted ≤ positives (pool ++ omitted) := by
+  have h := Nat.add_le_add_right (recallBound k pool) (positives omitted)
+  simpa [positives] using h
+
 end TabRivet
 
 open TabRivet
@@ -67,4 +74,5 @@ def main : IO Unit := do
           let gs := [a, b, c, d]
           if positives gs > 0 then
             for k in [1, 2, 3, 4, 5, 10] do
-              IO.println s!"{a} {b} {c} {d} {k} {min k gs.length} {matchesAt k gs} {positives gs}"
+              let pool := gs.take (a % 3)
+              IO.println s!"{a} {b} {c} {d} {k} {min k gs.length} {matchesAt k gs} {positives gs} {pool.length} {matchesAt k pool}"

@@ -27,7 +27,7 @@ CLI or Rust caller
 | `matrix.rs`, `features.rs` | Dense and CSR matrices, sparse projections, co-occurrence and TF-IDF |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |
-| `baskets.rs` | Freeze purchase history at a cutoff and generate candidates with matching baseline scores |
+| `baskets.rs` | Freeze purchase history, separate future labels, export all products or a CSR shortlist with the same features |
 | `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |
 | `model/torch.rs` | Optional backend using LibTorch operators and autograd |
 | `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |

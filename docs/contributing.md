@@ -107,8 +107,10 @@ on 2,500 cases, including scores whose probabilities round to zero.
 `proofs/Recall.lean` proves that the match count in a ranked prefix
 never exceeds the number returned or the number of positives. It cannot
 decrease with a longer list and reaches every positive when the list
-includes all candidates. Rust checks 1,530 cases, including tied scores
-and requests longer than the list.
+includes all candidates. Matches after reranking plus the omitted
+positives cannot exceed the positives in the full catalog. Rust checks
+1,530 cases twice, once with all candidates and once with an incomplete
+or empty pool, including tied scores and requests longer than the list.
 `proofs/Dropout.lean` proves that activation offsets from different layers
 cannot collide, that resuming at a shard boundary preserves the offset and
 that the addresses fit in the generator's word range. Rust compares 90

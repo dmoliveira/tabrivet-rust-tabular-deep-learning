@@ -7,6 +7,10 @@ use std::collections::HashMap;
 
 type Cell = (u32, f32);
 
+fn highest_first(a: &Cell, b: &Cell) -> std::cmp::Ordering {
+    b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0))
+}
+
 // Index the active row directly for ordinary vocabularies. Extremely wide
 // inputs (e.g. hashed features) must not allocate a slot per possible column.
 const DIRECT_COLUMNS: usize = 1 << 20;
@@ -86,6 +90,27 @@ impl DenseMatrix {
 }
 
 impl CsrMatrix {
+    /// Yield the stored column IDs of each row in descending score order.
+    /// Ties prefer smaller IDs. Absent cells are never returned; stored
+    /// negatives follow positives. The matrix stays in column order. Feed
+    /// the iterator directly to [`crate::ranking::report_shortlists`].
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let scores = CsrMatrix::from_triplets(2, 5, [(0, 0, -1.), (0, 2, 3.), (0, 4, 3.)])?;
+    /// assert_eq!(scores.ranked_columns().collect::<Vec<_>>(), [vec![2, 4, 0], vec![]]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn ranked_columns(&self) -> impl ExactSizeIterator<Item = Vec<u32>> + '_ {
+        let mut scratch = Vec::new();
+        self.offsets.windows(2).map(move |range| {
+            scratch.clear();
+            scratch.extend_from_slice(&self.entries[range[0]..range[1]]);
+            scratch.sort_unstable_by(highest_first);
+            scratch.iter().map(|&(id, _)| id).collect()
+        })
+    }
+
     /// L2-normalize rows in place, leaving empty rows empty. Accumulate
     /// squared lengths in float64 and remove weights that round to zero.
     pub fn normalize_rows(&mut self) {
@@ -216,9 +241,7 @@ fn build_rows(
         if let Some(k) = k {
             row.retain(|&(_, v)| v > 0.);
             if row.len() > k {
-                row.select_nth_unstable_by(k, |a, b| {
-                    b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0))
-                });
+                row.select_nth_unstable_by(k, highest_first);
                 row.truncate(k);
             }
         } else {
