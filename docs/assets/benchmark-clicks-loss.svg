@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="373" viewBox="0 0 420 373" role="img">
+<title>Log loss</title>
+<desc>MSNBC · probability of the next section. ↓ Lower is better. Validation · 37,053 visitors: Popularity 2.5312. Last one 1.3334. Last two 1.1975. TabRivet 1.1000. Test · 37,276 visitors: Popularity 2.5371. Last one 1.3374. Last two 1.1989. TabRivet 1.1065.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="373" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Log loss</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">MSNBC · probability of the next section</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Validation · 37,053 visitors</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Popularity</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.51" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.5312</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Last one</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="110.36" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.3334</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Last two</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="99.11" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1975</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">TabRivet</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="91.05" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1000</text>
+</g>
+<path d="M20 216H400" stroke="var(--rail)"/>
+<text x="20" y="240" font-weight="650">Test · 37,276 visitors</text>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Popularity</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.5371</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Last one</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="110.70" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.3374</text>
+</g>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">Last two</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="99.24" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1989</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">TabRivet</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="91.58" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1065</text>
+</g>
+</g>
+</svg>

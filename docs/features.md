@@ -22,6 +22,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
 | Learned product embeddings | `model.embed_batch(&rows)` already returns a `DenseMatrix`. Keep one model and one consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
+| Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 
 **Dense** stores every cell as a 32-bit float. **CSR** (compressed sparse
 rows) stores row offsets and sorted pairs of column IDs and values.
@@ -113,3 +114,36 @@ TabRivet uses these matrices for feature engineering and retrieval.
 The neural trainer reads the resulting **named columns** from CSV.
 See [the retail notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb)
 for the complete path from events to predictions.
+
+## From clicks to transitions
+
+A purchase matrix counts what someone bought. A **transition matrix**
+counts what followed what. Create a new pair only within a visitor’s
+history, using training data. Here `0` means frontpage and `1` means sports.
+
+```rust,ignore
+use tabrivet::features::{History, Transitions};
+
+let mut table = Transitions::new(2)?;
+for visitor in [[0, 1, 1], [0, 1, 0]] {
+    for pair in visitor.windows(2) {
+        table.observe(pair[0], pair[1])?;
+    }
+}
+assert_eq!(table.counts(0)?, [0, 2]);
+assert_eq!(table.probabilities()?.row(0)?, [0.25, 0.75]);
+
+// New visitor: supply only requests that have already happened.
+let h = History::from_events(&[0, 0, 1, 0, 1])?;
+assert_eq!((h.distinct, h.switches, h.streak, h.last_count), (2, 3, 1, 2));
+```
+
+Why 75% instead of 100%? Add one to both counts, then divide by their
+sum: `[1, 3] / 4`. An unseen row starts uniform. The square table accepts
+2–256 event types. `History` uses a 32-byte set to count different IDs,
+independent of the number of events.
+
+In the [MSNBC study](clicks.md), each visitor supplies just the fifth
+and sixth requests to the training table. The classifier gets the first
+five as categories, plus four numeric counts. [Run the notebook](notebooks.md)
+to compare both on the same visitors.

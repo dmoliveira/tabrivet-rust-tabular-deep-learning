@@ -77,6 +77,15 @@ RankNet led on both. The bars span 0–100%.
 [Switch methods, list lengths and metrics](retail.md#three-slots-or-ten)
 · [Compare runtime and peak RAM](retail.md#cost-of-the-shortlist-report)
 
+### Next-section recommendations
+
+On [MSNBC click paths](clicks.md), top-three accuracy rose from **85.62%**
+for a two-section rule to **87.27%** for the neural model. That’s **614 more
+matches** across the same 37,276 test visitors. The network gained 628
+matches when readers changed sections but lost 14 on repeats.
+[Compare one slot with three](clicks.md#who-benefits-from-three-slots)
+or [check inference time and peak RAM](clicks.md#runtime-and-peak-ram).
+
 ## Inference speed
 
 **p99 latency ↓** is the time within which 99% of warm calls finish.

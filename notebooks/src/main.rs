@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use std::{env, fs, path::Path};
 
 mod classification;
+mod clicks;
 mod counts;
 mod decisions;
 mod intervals;
@@ -19,7 +20,7 @@ mod tuning;
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -125,6 +126,7 @@ fn main() -> Result<()> {
         lesson!(tuning),
         lesson!(decisions),
         lesson!(retail),
+        lesson!(clicks),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;

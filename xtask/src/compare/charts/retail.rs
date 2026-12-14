@@ -12,51 +12,22 @@ fn number(value: &Value) -> Result<f64> {
 fn verify_selection(study: &Value) -> Result<()> {
     let search = &study["validation_search"];
     let fit = &study["training"];
-    let trials = search["leaderboard"]
-        .as_array()
-        .context("missing retail feature study")?;
     ensure!(
-        trials.len() == 3
-            && search["metric"] == "1 - ndcg_at_10"
+        search["metric"] == "1 - ndcg_at_10"
             && fit["inputs"] == search["inputs"]
             && fit["inputs"]["train"]["rows"] == 241_152
             && fit["inputs"]["validation"]["rows"] == 373_760,
         "retail study must compare the same training and validation inputs"
     );
-    let mut previous = 0.;
-    for (trial, omitted) in trials.iter().zip([
-        json!(["days_since"]),
-        json!([]),
-        json!(["co_purchase", "days_since"]),
-    ]) {
-        let runs = trial["runs"].as_array().context("missing paired fits")?;
-        ensure!(
-            runs.len() == 3
-                && trial["drop_features"] == omitted
-                && trial["training"] == trials[0]["training"]
-                && trial["model"] == trials[0]["model"],
-            "retail feature study changed settings"
-        );
-        let mut scores = Vec::new();
-        for (run, seed) in runs.iter().zip([42, 7, 123]) {
-            let loss = number(&run["score"])?;
-            ensure!(
-                run["seed"] == seed && (0. ..=1.).contains(&loss),
-                "invalid retail seed or score"
-            );
-            scores.push(loss);
-        }
-        let mean = scores.iter().sum::<f64>() / 3.;
-        let variance = scores.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / 3.;
-        ensure!(
-            mean >= previous
-                && (mean - number(&trial["mean_score"])?).abs() < 1e-12
-                && (variance.sqrt() - number(&trial["stddev"])?).abs() < 1e-12,
-            "retail validation summary disagrees with individual fits"
-        );
-        previous = mean;
-    }
-    let selected = &trials[0]["runs"][0];
+    super::verify_trials(
+        search,
+        [
+            json!(["days_since"]),
+            json!([]),
+            json!(["co_purchase", "days_since"]),
+        ],
+    )?;
+    let selected = &search["leaderboard"][0]["runs"][0];
     ensure!(
         selected["content_sha256"] == study["content_sha256"]
             && selected["best_epoch"] == fit["best"]["epoch"]

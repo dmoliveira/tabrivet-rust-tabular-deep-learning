@@ -252,11 +252,12 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the fourteen benchmark SVGs from the
+`cargo xtask charts --write` renders the sixteen benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
-[retail study](results/native-retail-604eb12.json)
-and [shortlist reports](results/native-retail-shortlists.json). `cargo xtask charts`
+[retail study](results/native-retail-604eb12.json),
+[shortlist reports](results/native-retail-shortlists.json) and
+[MSNBC results](results/native-msnbc-be2e577.json). `cargo xtask charts`
 checks them without writing. Both run offline. Every panel starts at zero
 and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
 experiment.
@@ -304,10 +305,49 @@ was 9.64 vs 9.67 MiB. The wall times, including startup, were 2.83 vs
 hashes, model content digest, predictions, ranked lists, baseline summaries
 and model scores at ten.
 
-### Notebook runtimes
+## Next-section prediction
 
-For [lesson runtimes](results/notebooks-analysis.csv), `cargo notebooks --check`
+The [MSNBC example](../docs/clicks.md) compares the same visitors with
+popularity and two transition rules. The [record](results/native-msnbc-be2e577.json)
+contains six input hashes, nine validation fits, matched test decisions,
+two playbook runs, three fresh CLI refits and six inference processes.
+
+```sh
+cargo tabrivet tune examples/msnbc/next.yaml --grid examples/msnbc/ablation.yaml --run runs/click-study
+cargo playbook --only msnbc
+cargo playbook --only msnbc --test
+cargo tabrivet train examples/msnbc/next.yaml --run runs/click-fit --quiet
+cargo tabrivet benchmark runs/click-fit/best.safetensors examples/msnbc/test.csv --batch-size 1 --passes 10
+cargo tabrivet benchmark runs/click-fit/best.safetensors examples/msnbc/test.csv --batch-size 256 --passes 10
+```
+
+The search selects mean validation log loss ↓ across three paired seeds.
+Repeating the search reproduced all nine scores, best epochs and model
+content digests. The full recipe had the lowest mean. We deployed its
+first seed (42), fixed in advance. Each refit matched that checkpoint’s
+`content_sha256`.
+
+For an independent Rust check we counted training suffixes of length 0,
+1 and 2, applied the [same smoothing](../docs/clicks.md#compare-the-same-visitors)
+in float64 and sorted all 17 probabilities, including the exported network
+predictions. All **136** top-k counts matched exactly over validation and
+test. Log loss and Brier scores agreed within 2 × 10⁻⁹. On test, both the
+two-section rule and the network hit 31,376 visitors at three. Another
+1,154 matched only the network, 540 only the rule, and 4,206 neither.
+
+Three runs on one Apple M5 Pro thread: **2.43 s** median CLI training
+time, **15.08 MiB** median peak RSS. Training time excludes preflight,
+RAM includes it. The [playbook](../examples/playbook.rs) runs a different
+executable and includes file exports. Inference alternated batch order
+1 → 256, 256 → 1, 1 → 256. Each process read the same 37,276-row CSV ten
+times. Latency covers scoring and decoding; throughput includes CSV input.
+Peak RSS includes model loading and one timing sample per batch.
+
+## Notebook runtimes
+
+For [lesson runtimes](results/notebooks-clicks.csv), `cargo notebooks --check`
 ran each lesson in a fresh process, using the recipe’s thread count. We
 recorded one `lesson.json` per lesson on the same Mac. These timings
-include writing output files and exclude compilation. The [earlier run](results/notebooks-2026-12-14.csv)
+include writing output files and exclude compilation. The [nine-lesson run](results/notebooks-analysis.csv)
+predates the MSNBC example. The [earlier run](results/notebooks-2026-12-14.csv)
 predates the regression heatmap and additional retail shortlist plot.

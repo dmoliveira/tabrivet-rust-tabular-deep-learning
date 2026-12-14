@@ -152,16 +152,13 @@ body, .menu-title, .sidebar, .content {
 .tr-facts b { color: var(--tr-accent); font-size: 2rem; letter-spacing: -.04em; }
 .content .tr-facts + h2 { padding-top: 0; border: none; margin: 1.27em 0 .68em; font-size: 2.65rem; }
 .tr-lab { container-type: inline-size; border: 1px solid var(--tr-rule); border-radius: 14px; overflow: hidden; background: var(--tr-surface); }
-.tr-choices { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; padding: 12px; background: var(--bg); border-bottom: 1px solid var(--tr-rule); }
-@container (max-width: 620px) {
-  .tr-choices { grid-template-columns: repeat(4,minmax(0,1fr)); }
-}
+.tr-choices { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; padding: 12px; background: var(--bg); border-bottom: 1px solid var(--tr-rule); }
 .tr-picker, .tr-scatter select {
   border: 1px solid var(--tr-rule); border-radius: 7px; color: var(--fg); background: var(--bg);
   font: 600 1.5rem/1.3 system-ui,sans-serif; height: 44px; padding-inline: 10px; cursor: pointer;
 }
 .tr-picker { display: none; width: calc(100% - 30px); margin: 15px 15px 0; }
-@container (max-width: 500px) {
+@container (max-width: 809px) {
   .tr-choices { display: none; }
   .tr-picker { display: block; }
 }
@@ -321,13 +318,12 @@ body, .menu-title, .sidebar, .content {
   .tr-scatter circle { transition: cx .28s ease-out, cy .28s ease-out; }
 }
 .tr-lessons .tr-cover { margin-bottom: 1.5em; }
+.tr-studies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; margin-block: 24px; }
 .content a.tr-study {
   display: grid;
-  grid-template-columns: minmax(0, .92fr) minmax(0, 1fr);
-  gap: clamp(16px, 2.4vw, 26px);
-  align-items: center;
+  gap: 16px;
+  align-content: start;
   padding: 16px;
-  margin-block: 24px;
   font-size: 1.45rem;
   line-height: 1.5;
   color: var(--tr-muted);
@@ -339,6 +335,24 @@ body, .menu-title, .sidebar, .content {
 .content a.tr-study:hover { border-color: var(--tr-accent); }
 .tr-study img { border-radius: 9px; width: 100%; }
 .tr-study strong { display: block; color: var(--tr-accent); font-size: 1.95rem; line-height: 1.25; margin-block: .25em; }
+.tr-response[data-trail] label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; }
+.tr-response[data-trail] select { margin: 0; width: auto; min-width: 140px; }
+.tr-response[data-trail] ol { display: flex; flex-wrap: wrap; margin: 18px 0; padding: 0; gap: 6px; list-style: none; }
+.tr-response[data-trail] li {
+  flex: 1 0 auto; padding: 10px 8px; background: var(--bg); color: var(--tr-accent);
+  border: 1px solid var(--tr-rule); border-radius: 8px; font-size: 14px; font-weight: 650; text-align: center;
+}
+.tr-response[data-trail] li span { display: block; color: var(--tr-copper); font: 600 12px/1.5 ui-monospace, monospace; }
+.tr-response[data-trail] details { margin: 0; padding: 0; border: none; background: none; }
+.tr-response[data-trail] summary { font-weight: 650; color: var(--tr-accent); cursor: pointer; padding-block: 8px; }
+.tr-response[data-trail] p { margin: 12px 0 0; }
+@media screen {
+  [data-trail]:not([hidden]) + .tr-answer { display: none; }
+}
+@container (max-width: 480px) {
+  .tr-response[data-trail] ol { flex-direction: column; gap: 4px; }
+  .tr-response[data-trail] li { display: flex; gap: 18px; padding: 6px 12px; }
+}
 .tr-window {
   margin: 1.5em 0;
   padding: clamp(12px, 2vw, 22px);
@@ -398,6 +412,8 @@ body, .menu-title, .sidebar, .content {
   .tr-reveal[open] li { animation: tr-reveal .32s ease-out backwards; }
   .tr-reveal[open] li:nth-child(2) { animation-delay: .08s; }
   .tr-reveal[open] li:nth-child(3) { animation-delay: .16s; }
+  .tr-response[data-trail] li { animation: tr-reveal .23s calc(.065s * var(--step)) ease-out backwards; }
+  .tr-response[data-trail] details[open] .tr-bar { animation: tr-reveal .24s ease-out backwards; }
   @keyframes tr-reveal { from { opacity: 0; transform: translateY(8px); } }
 }
 .tr-alerts {
@@ -416,7 +432,7 @@ body, .menu-title, .sidebar, .content {
 .tr-track i { display: block; background: var(--tr-accent); height: 100%; }
 .content .tr-alerts p { margin: 1em 0 0; color: var(--tr-muted); font-size: 1.45rem; }
 @media (max-width: 740px) {
-  .content a.tr-study, .tr-reveal ol { grid-template-columns: 1fr; }
+  .tr-reveal ol { grid-template-columns: 1fr; }
   .content .tr-hero { grid-template-columns: 1fr; }
   .tr-hero img { display: none; }
   .content .tr-hero h1 { font-size: clamp(3.9rem, 10vw, 4.65rem); }

@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{fmt::Write, fs, path::Path};
 
+mod clicks;
 mod retail;
 mod scans;
 
@@ -86,7 +87,8 @@ fn scaled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
-                "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" => "trees",
+                "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
+                | "Last two" => "trees",
                 _ => "rust",
             };
             let width = if max == 0. { 0. } else { value / max * 210. };
@@ -234,6 +236,51 @@ struct Replay {
     train_sha256: String,
 }
 
+/// The two recommendation studies choose inputs by mean validation loss
+/// and deploy the first seed of that trial, not its luckiest seed.
+fn verify_trials(search: &Value, omissions: [Value; 3]) -> Result<()> {
+    let trials = search["leaderboard"]
+        .as_array()
+        .context("missing feature study")?;
+    ensure!(
+        trials.len() == omissions.len(),
+        "expected three feature sets"
+    );
+    let number = |v: &Value| v.as_f64().context("missing validation loss");
+    let mut previous = 0.;
+    for (trial, omitted) in trials.iter().zip(omissions) {
+        let runs = trial["runs"].as_array().context("missing paired fits")?;
+        ensure!(
+            runs.len() == 3
+                && trial["drop_features"] == omitted
+                && trial["training"] == trials[0]["training"]
+                && trial["model"] == trials[0]["model"],
+            "feature study changed settings"
+        );
+        let mut scores = Vec::new();
+        for (run, seed) in runs.iter().zip([42, 7, 123]) {
+            let loss = number(&run["score"])?;
+            ensure!(
+                run["seed"] == seed
+                    && loss >= 0.
+                    && (search["metric"] != "1 - ndcg_at_10" || loss <= 1.),
+                "invalid study seed or score"
+            );
+            scores.push(loss);
+        }
+        let mean = scores.iter().sum::<f64>() / 3.;
+        let variance = scores.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / 3.;
+        ensure!(
+            mean >= previous
+                && (mean - number(&trial["mean_score"])?).abs() < 1e-12
+                && (variance.sqrt() - number(&trial["stddev"])?).abs() < 1e-12,
+            "validation summary disagrees with individual fits"
+        );
+        previous = mean;
+    }
+    Ok(())
+}
+
 pub(crate) fn published(write: bool) -> Result<()> {
     let data = Path::new("benchmarks/results");
     let manifest: Value =
@@ -259,6 +306,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     }
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(retail::figures(data)?);
+    figures.extend(clicks::figures(data)?);
     // Both sides of the buffer-reuse comparison must describe the exact
     // seeds and validation-selected models in the quality archive.
     for revision in ["75510fc", "5199d9a"] {

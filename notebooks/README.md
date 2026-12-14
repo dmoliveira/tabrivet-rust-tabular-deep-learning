@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-nine with `cargo notebooks`. Each lesson trains on the included CSVs,
+ten with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -19,6 +19,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [07 · Tuning](tuning.ipynb) | Does dropout help across three paired seeds? | `tuning` |
 | [08 · Decisions](decisions.ipynb) | What if one missed failure costs ten false alarms? | `decisions` |
 | [09 · Online Retail](retail.ipynb) | Do purchase histories and product text beat recommending repeats? | `retail` |
+| [10 · Clicks](clicks.ipynb) | Can five clicks beat a transition matrix for next-section suggestions? | `clicks` |
 
 ## Read the output
 
@@ -38,6 +39,11 @@ For a validation-only retail run use `cargo playbook --only retail`.
 The [notebook](retail.ipynb) also scores the final two months with a fixed
 recipe, compares four shortlist lengths, writes unlabeled candidates and
 times batches of 128 items.
+
+In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
+fit a 17-section network and compare it with the last-section rule.
+Run `cargo playbook --only msnbc` for two more rules and results split
+by whether the visitor changed sections.
 
 ## Work cell by cell
 

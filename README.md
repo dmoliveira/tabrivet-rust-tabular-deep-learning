@@ -81,15 +81,16 @@ Use `--compare incoming.csv` to check a batch without labels.
 | [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
 | [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
 | [09 · Online Retail](notebooks/retail.ipynb) | Turn sparse purchase histories and product descriptions into a ranked list | `cargo notebooks retail` |
+| [10 · Clicks](notebooks/clicks.ipynb) | Predict the next news section from five requests and compare a transition matrix | `cargo notebooks clicks` |
 
-Run all nine with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all ten with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 
 <details>
-<summary><strong>Run all 16 recipes on 12 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run all 17 recipes on 13 datasets</strong> · model files, CSVs and reports</summary>
 
-`cargo playbook` fits 17 models and reports validation scores. Open the new
+`cargo playbook` fits 18 models and reports validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
@@ -98,6 +99,7 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
 | `shelf/recommend/books.csv` | Two titles per reader |
 | `retail/ranking/ranked.csv` | Ten products per shopper; compare `retail/ranking/ranking.json` with `retail/validation-top-k.json` |
+| `msnbc/next/shortlist.csv` | Three sections per visitor; check `baselines.json` for repeats and switches |
 | `abalone/upper/regions.csv` | A [calibrated interval](docs/calibration.md) from a pair of quantile models |
 | `maintenance/classifier/threshold.json` | A binary decision rule that counts a missed failure as ten false alarms |
 
@@ -127,6 +129,21 @@ With three slots, repeats matched **24 more shoppers**. With ten, RankNet
 matched **34 more**. [Try different list sizes and metrics](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#three-slots-or-ten).
 
 [Dense and sparse features](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/features.html) · [Compare feature sets](docs/tuning.md#compare-feature-sets) · [Scores by seed and peak RAM](benchmarks/results/native-retail-604eb12.json)
+
+## Which news section comes next?
+
+<a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html"><img src="docs/assets/clicks.webp" width="100%" alt="Five requests at a desktop computer lead to three possible news sections"></a>
+
+```sh
+cargo playbook --only msnbc
+```
+
+**Top 3 accuracy ↑** asks whether any suggestion matched the sixth request.
+On 37,276 held-out visitors the neural network scored **87.27%**, compared
+with **85.62%** for the best of three rules. The network gained 628 matches
+when readers switched sections and lost 14 when they stayed.
+[Explore five click paths](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html)
+or [inspect the paired results and RAM measurements](benchmarks/results/native-msnbc-be2e577.json).
 
 ## Use the library
 

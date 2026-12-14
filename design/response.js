@@ -109,10 +109,86 @@
     draw();
     root.hidden = false;
   }
+  function clicks(root, data) {
+    const methods = { popularity: "Popularity", last_one: "Last one", last_two: "Last two", network: "TabRivet" };
+    const { choose, plot } = panel(root, draw);
+    const group = choose("Sixth request", [["all", "All visitors"], ["switch", "Changed section"], ["repeat", "Same section"]]);
+    const size = choose("Slots", [[3, 3], [1, 1]]);
+    const split = choose("Split", [["test", "Test"], ["validation", "Validation"]]);
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    const note = element("p", undefined, "tr-meaning");
+    const matched = element("p");
+    head.append(title, element("span", "↑ Higher is better"));
+    plot.append(head, note);
+    const bars = Object.keys(methods).map(id => [id, bar(plot, id, methods[id])]);
+    plot.append(matched);
+    function draw() {
+      const rows = data[split.value];
+      const key = `top${size.value}`;
+      const all = group.value === "all";
+      const total = all ? rows.network.rows : rows.network.hits[group.value].rows;
+      const hits = id => all ? rows[id].top_k_hits[size.value - 1] : rows[id].hits[group.value][key];
+      title.textContent = `Top ${size.value} accuracy · ${split.value}`;
+      const who = { all: "visitors in total", repeat: "visitors who stayed in the same section", switch: "visitors who changed sections" };
+      note.textContent = `How often did the shortlist include the next section? ${number(total)} ${who[group.value]}.`;
+      for (const [id, update] of bars) {
+        const fraction = hits(id) / total;
+        update(fraction, `${number(100 * fraction, 2)}%`);
+      }
+      matched.textContent = `TabRivet matched ${number(hits("network"))} visitors. The last-two rule matched ${number(hits("last_two"))}.`;
+      if (all) {
+        const pair = rows.paired[key];
+        matched.textContent += ` Only TabRivet: ${number(pair.network_only)}. Only the rule: ${number(pair.last_two_only)}.`;
+      }
+    }
+    draw();
+    root.hidden = false;
+    const demo = document.querySelector("[data-trail]");
+    if (demo && !location.pathname.endsWith("/print.html")) {
+      const names = demo.querySelector("template").content.firstChild.data.trim()
+        .split(/\r?\n/).slice(1).map(line => line.split(",")[1]);
+      trail(demo, data.validation.examples, names);
+    }
+  }
+  function trail(root, examples, names) {
+    const select = root.querySelector("select");
+    const steps = root.querySelector("ol");
+    const reveal = root.querySelector("details");
+    const answer = reveal.querySelector("p");
+    const slots = reveal.querySelector("div");
+    for (const { row } of examples) select.add(new Option(`Visitor ${row}`, row));
+    select.value = "8";
+    function draw() {
+      const { path, top3, next } = examples[select.selectedIndex];
+      reveal.open = false;
+      steps.replaceChildren();
+      path.forEach((id, i) => {
+        const step = element("li");
+        step.append(element("span", `0${i + 1}`), names[id]);
+        step.style.setProperty("--step", i);
+        steps.append(step);
+      });
+      slots.replaceChildren();
+      let rank;
+      for (let i = 0; i < 3; i++) {
+        const id = top3[2 * i], p = top3[2 * i + 1];
+        if (id === next) rank = i + 1;
+        bar(slots, id === next ? "match" : "other", `${i + 1} · ${names[id]}`)(p, `${number(p * 100, 2)}%`);
+      }
+      const result = rank === 1 ? "Correct with just one slot." :
+        rank ? `Rank ${rank}: a miss with one slot, a hit with three.` : "The network missed it even with three slots.";
+      answer.textContent = `Request 6: ${names[next]}. ${result}`;
+    }
+    select.addEventListener("change", draw);
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));

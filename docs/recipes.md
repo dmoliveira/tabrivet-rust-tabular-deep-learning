@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Twelve datasets ship with the source. Run these commands from the repository
+Thirteen datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -32,6 +32,12 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `restaurants/ranking.yaml` | [Rank rated venues for new diners](ranking.md#rank-restaurants-for-new-diners) | 72 / 28 / 28 diners |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
 | `retail/ranking.yaml` | [Rank products from earlier purchases](retail.md) | 1,884 / 2,920 / 3,351 shopper windows |
+| `msnbc/next.yaml` | [Suggest three news sections from five clicks](clicks.md) | 172,530 / 37,053 / 37,276 visitors |
+
+For MSNBC, run `cargo playbook --only msnbc`. Compare `msnbc/next/shortlist.csv`
+with `examples/msnbc/sections.csv` to decode the suggestions. In `baselines.json`,
+compare `last_two.hits.switch` with `network_hits.switch` to see how often
+the rule and network caught a change of section.
 
 For Online Retail the playbook expands a compact event log into grouped
 CSVs and copies the recipe next to them. Use that copy with the CLI.

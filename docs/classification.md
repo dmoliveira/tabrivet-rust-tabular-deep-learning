@@ -80,6 +80,13 @@ the answer is available, not how often a reader will choose it.
 `predict --top-k` always gives exactly `k` guesses. For a list that
 can be empty or change length with the input, use [class sets](calibration.md#predict-a-set-of-classes).
 
+For a recommendation example, [suggest three news sections](clicks.md).
+To compare an external classifier or baseline with the same report,
+create `tabrivet::metrics::ClassificationScores::new(classes)?`, call
+`push_logits(actual, &logits)?` for each row, then `finish()?`. Supply
+one raw logit for binary classification or one per class for multiclass.
+Probabilities are already normalized; use the raw scores before softmax.
+
 ```rust,ignore
 use tabrivet::{Backend, Predictor, Row};
 
