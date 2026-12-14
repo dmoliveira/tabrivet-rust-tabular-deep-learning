@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 mod fusion;
 mod hybrid;
+mod prefix;
 pub use hybrid::{HybridIndex, HybridSession};
 
 type Cell = (u32, f32);

@@ -166,6 +166,11 @@ and baskets without the source have no effect. An active row sums to
 one in exact rational arithmetic before truncation. Rust checks 4,608
 rows: all 512 ordered three-basket histories, three sources and three
 cutoffs. Larger catalogs also have randomized comparisons to direct sums.
+`proofs/Prefix.lean` shows that selecting the best *k* from the best
+*m* preserves the same entries when *k ≤ m*. It also proves that a row
+prefix can be reduced before adding the next block. Rust checks 5,120
+direct and 15,360 two-stage selections on five-column rows, including
+ties, negatives and empty rows.
 `proofs/Shuffle.lean` proves that scoring only changed rows and restoring
 their positions yields the full score list in order, provided the scorer
 depends only on the row. A second proof covers any donor map when the

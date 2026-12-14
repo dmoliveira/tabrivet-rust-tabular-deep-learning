@@ -7,6 +7,7 @@
 //! candidates directly with [`CsrMatrix::mul_sparse_top_k`]. To find
 //! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
 //! To give each basket one vote per source item, use [`CsrMatrix::peer_votes`].
+//! Try smaller link limits on the same graph with [`CsrMatrix::top_k`].
 //! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`] or
 //! [reuse both indexes](HybridIndex) for many batches. For one query
 //! at a time, keep a [`HybridSession`] per caller.

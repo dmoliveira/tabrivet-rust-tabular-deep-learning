@@ -25,6 +25,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
+| Scores already in CSR | `scores.top_k(k, max_bytes)?` [keeps the largest positive entries](#keep-fewer-links) in each row. |
 | Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |
 | Repeated hybrid searches | `HybridIndex::new(text, graph, budget)?` [reuses both indexes](#7-reuse-the-catalog-across-batches) across batches. |
 | A single shopper | `index.session()` [reuses one caller’s buffers](indexing.md#one-shopper-at-a-time). |
@@ -283,6 +284,31 @@ transpose, eight bytes per item and a row of touched items.
 Try [seven link limits](peer-votes.md#how-many-links-do-you-need),
 [the same rule on two catalogs](peer-votes.md#does-it-work-for-shopping)
 or [turn the votes into a RankNet feature](peer-votes.md#from-a-rule-to-a-neural-input).
+
+### Keep fewer links
+
+Suppose you want to try 50, 20 and 10 links per product. Build the
+largest graph once, then keep the strongest links in each row:
+
+```rust,ignore
+let mut graph = history.peer_votes(50, budget)?;
+for links in [20, 10] {
+    graph = graph.top_k(links, budget)?;
+    let pool = history.mul_sparse_top_k(&graph, 50, budget)?;
+    println!("{links} links: {} candidates", pool.summary().nonzero);
+}
+```
+
+You get the same IDs and weights as building each graph directly.
+If two items tie for last place, the smaller ID wins. `top_k` drops
+negative scores and keeps the remaining entries in **column order**.
+Use `ranked_columns()` for best first.
+
+The budget applies to the new graph. During selection, the previous
+graph is still live and the working buffer holds up to **2 × k pairs**
+(320 bytes for 20 links). You can shrink a graph this way but cannot
+recover discarded links. **Run retrieval again** after each change:
+different links can put different products at the top.
 
 ### Is a pair more common than chance?
 
