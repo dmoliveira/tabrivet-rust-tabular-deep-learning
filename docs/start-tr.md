@@ -115,6 +115,9 @@ Yalnızca oy kuralını denemek için `cargo xtask peer-links --archive` komutun
 `cargo xtask repeats --archive` komutuyla [ilk kez alınan ürünlere yönelik isabetleri karşılaştır](repeats.md).
 2.877 üründe tekrar satın alma bonusu 1 iken ilk 10 öneride 28 isabet vardı.
 Her üçüncü sırayı müşterinin daha önce almadığı bir ürüne ayırınca bu sayı 297’ye çıktı.
+128 ürün için `cargo notebooks repeats` komutunu çalıştır ve [aynı kuralı
+RankNet ile dene](repeats.md#let-ranknet-fill-the-shelf). İlk 10 öneride
+ilk kez alınan ürünlere yönelik isabet sayısı 366’dan 463’e çıktı.
 
 ## 5. Tahmin aralığını kontrol edin
 

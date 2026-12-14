@@ -1149,6 +1149,69 @@
     draw();
     root.hidden = false;
   }
+  // The ten markers describe the source with first choice at each slot.
+  // A bonus pool can also contain new products, so never label these hits.
+  function shelves(root, rows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const rules = rows.filter(r => r.order === "raw");
+    const shelf = choose("Display rule", rules.map((r, i) => [i,
+      +r.step ? `Mixed · 1 in ${r.step}` : `${r.policy} only`]));
+    shelf.value = "5";
+    const fields = {
+      new_hits: "First-time hits", repeat_hits: "Repeat hits",
+      buyers_with_new_hit: "Buyers with a first-time hit", recall_at_10: "Mean recall",
+      distinct_at_10: "Distinct products",
+    };
+    const metric = choose("Also compare at 10", Object.entries(fields));
+    const places = element("ol", undefined, "tr-places");
+    places.setAttribute("aria-hidden", "true");
+    const priority = element("p", undefined, "tr-meaning");
+    plot.append(places, priority);
+    function pair() {
+      const head = element("div", undefined, "tr-plot-heading");
+      const label = element("strong"), scale = element("span");
+      head.append(label, scale);
+      plot.append(head);
+      const raw = bar(plot, "original", "Raw");
+      const net = bar(plot, "ranknet", "RankNet");
+      return (title, field, a, b) => {
+        const percent = field === "recall_at_10", ndcg = field === "ndcg_at_10";
+        const distinct = field === "distinct_at_10";
+        const max = percent || ndcg ? 1 : distinct ? 128 : Math.max(...rows.map(r => +r[field]));
+        const format = v => percent ? `${number(v * 100, 2)}%` : number(v, ndcg ? 5 : 0);
+        label.textContent = title;
+        scale.textContent = `${distinct ? "Catalog" : "↑ Higher is better"} · 0–${percent ? "100%" : number(max)}`;
+        raw(a[field] / max, format(a[field]));
+        net(b[field] / max, format(b[field]));
+      };
+    }
+    const quality = pair(), other = pair();
+    const caption = element("p", undefined, "tr-size");
+    plot.append(caption);
+    function draw() {
+      const a = rules[+shelf.value];
+      const b = rows.find(r => r.order === "RankNet" && r.policy === a.policy && r.step === a.step);
+      const gap = +a.step, preferred = [];
+      places.replaceChildren(...Array.from({ length: 10 }, (_, i) => {
+        const pos = i + 1;
+        const newItem = gap ? pos % gap === 0 : a.policy === "Unseen";
+        if (newItem) preferred.push(pos);
+        const tile = element("li", pos, newItem ? "tr-found" : "");
+        tile.append(element("span", newItem ? "N" : gap ? "B" : a.policy[0]));
+        tile.style.setProperty("--step", i);
+        return tile;
+      }));
+      priority.textContent = gap
+        ? `N · Unseen first at ${preferred.join(", ")}. ${gap === 1 ? "Bonus is the fallback." : "B · Bonus first elsewhere."}`
+        : `${a.policy === "Unseen" ? "N" : a.policy[0]} · ${a.policy} fills all ten slots.`;
+      quality("NDCG@10", "ndcg_at_10", a, b);
+      other(fields[metric.value], metric.value, a, b);
+      caption.textContent = `First-time hits: ${number(a.new_hits)} → ${number(b.new_hits)}. Buyers with at least one: ${number(a.buyers_with_new_hit)} → ${number(b.buyers_with_new_hit)} of 1,161.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The graph limit applies per source area. Slots truncate the final list
   // after summing over visible areas and removing those the visitor saw.
   function peerLinks(root, { slots, rows }) {
@@ -1288,6 +1351,7 @@
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));
+    if (root.hasAttribute("data-shelves")) return shelves(root, records);
     if (root.hasAttribute("data-formats")) return formats(root, records);
     if (!records.some(r => r.model === "TabRivet")) return;
     const { choose, plot } = panel(root, draw);

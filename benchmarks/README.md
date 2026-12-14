@@ -1166,6 +1166,53 @@ It increased peak RAM in **12 of 12 pairs**. On the large catalog, peak
 RSS rose from 23.59 to 30.71 MiB. These times cover a weight search,
 not serving a single request.
 
+## Share scores across pools
+
+[Guide](../docs/candidates.md#rerank-several-pools-together) · [Raw timings](results/native-pool-reuse.json)
+· [Medians](../design/pool-times.md) · [Shelf quality](results/notebook-repeats.csv)
+
+```sh
+cargo xtask pool-reuse --archive
+cargo notebooks repeats --output runs/my-shelves
+cargo xtask pool-reuse runs/my-shelves/ranker/best.safetensors
+```
+
+The first command reads the archive offline. For a new measurement,
+use a fresh notebook directory. Fit one six-input, seed-42 RankNet on
+April–July. Use the best validation epoch from the 128-product catalog.
+The [worker](../examples/pool_reuse.rs) uses native CPU inference with
+batch size 128 and sparse TF-IDF product descriptions.
+
+- **Retail:** freeze the same 2,920 histories as the repeat study. Retrieve
+  up to 50 positive results each from 20-link votes, votes plus a bonus of
+  1 per purchase day, and votes excluding past purchases. Pool sizes total
+  126,080, 126,862 and 121,945. They share 96,350 shopper–product pairs
+  across all three. The union has 152,530 pairs.
+- **Overlap controls:** repeat the votes matrix three times. Separately,
+  make the retail pools disjoint: give each product to the earliest pool
+  containing it, in the order above, without refilling. This preserves the
+  union but leaves 1,996 lists empty. Compare strategies within each case.
+- **Separate vs shared:** rank each pool independently, or compute each
+  shopper–product score once and send it to every eligible top-ten heap.
+  A full-catalog CLI prediction supplied 373,760 independent scores.
+  A separate Rust reconstruction checked all nine CSR inputs and **224,474
+  returned ID/score pairs**. Each output hash covers pools in order, then
+  shoppers in ascending ID order. Hash each list’s `u32` length, including
+  zero, then best-first `u32` IDs and `f32` scores, all little-endian.
+- **Timing:** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, release without
+  default features. One excluded warm-up per strategy and scenario,
+  six AB/BA pairs each, 36 timed processes. The rank clock starts with
+  prepared pools and the shared co-purchase table ready. It covers
+  building the per-shopper union where used, feature generation, scoring,
+  heap selection and collecting scored lists. Process wall time includes
+  startup, loading, retrieval, verification and exit. Peak RSS covers the
+  process. Report medians and separately the median paired wall change.
+
+On the actual pools, network rows ↓ fell **59.3%**, ranking time ↓
+**53.8%** and wall time ↓ **40.8%**. Peak RAM was nearly level at
+10.79 → 10.77 MiB. Without overlap, median wall time was 42.00 → 42.01 ms;
+the median paired change was −0.09 ms. Neither strategy consistently won.
+
 ## Classifier confidence
 
 [Interactive lesson](../docs/confidence.md) · [Session 1](results/native-confidence.json)
@@ -1549,23 +1596,25 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-graph-sweep.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-repeats.csv)
 
-The fifteen lessons run sequentially in fresh processes, each using its
+The sixteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **35 best models and 43 lesson SVGs**.
+On the Apple M5 Pro we counted **36 best models and 46 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The first 34 model content digests matched the [peer-vote suite](results/notebooks-peer-votes.csv).
+- The first 35 model content digests matched the [graph sweep suite](results/notebooks-graph-sweep.csv).
+  Repeats trained the same ranker as Links. The first 34 models match the
+  [peer-vote suite](results/notebooks-peer-votes.csv).
   Links trained the same ranker as Hybrid. The [Web shuffle suite](results/notebooks-web-shuffles.csv)
   predates the [seed-42 peer-vote ranker](#peer-votes).
   The [earlier shuffle run](results/notebooks-shuffles.csv) predates Web step 10.
@@ -1574,6 +1623,13 @@ a guide for a single run, not a speed comparison against earlier suites.
   The [thirteen-lesson suite](results/notebooks-shift.csv) predates Confidence.
   The [prior run](results/notebooks-msweb.csv) predates the calendar and format charts and the single-shopper
   session exercise in Hybrid.
+- Repeats: Evcxr 0.23 ran all 11 code cells and reproduced the three
+  default SVGs and three CSVs byte for byte. Replay steps 6–8 with `every`
+  from 1 through 10. The [combined CSV](results/notebook-repeats.csv)
+  keeps the three single-source rows once per order, followed by each
+  interval. All 26 rows matched an independent reconstruction using
+  373,760 full-catalog CLI scores. All 160 edited bar values matched
+  their text alternatives and CSVs. [Try the controls](../docs/repeats.md#let-ranknet-fill-the-shelf).
 - Links: Evcxr 0.23 ran all ten code cells, displayed three SVGs with
   text alternatives and matched Cargo’s default charts and CSVs byte
   for byte. Change `choice` in step 7 to 50, 20, 10, 5 and 1. The

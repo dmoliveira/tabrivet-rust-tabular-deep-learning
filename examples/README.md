@@ -371,6 +371,20 @@ unseen item when available. Try `--weights 0.05,0.1,0.25` or use
 score report, ranked ID checksums, timings and process peak RAM.
 The second command checks [both catalogs](../docs/repeats.md) offline.
 
+### Share scores across candidate pools
+
+```sh
+cargo xtask pool-reuse --archive
+cargo notebooks repeats --output runs/my-shelves
+cargo xtask pool-reuse runs/my-shelves/ranker/best.safetensors
+```
+
+Read the recorded timings, then run lesson 16 in a **new** directory
+and benchmark its model. The [worker](pool_reuse.rs) scores each unique
+shopper–product pair once, then keeps the best ten in each pool.
+Compare the actual pools with identical and disjoint controls.
+[See results and peak RAM](../docs/candidates.md#rerank-several-pools-together).
+
 ### Combine text and purchase history
 
 ```sh

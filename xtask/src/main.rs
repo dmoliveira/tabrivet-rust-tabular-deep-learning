@@ -135,6 +135,8 @@ enum Action {
     GraphSweep(compare::sweep::Args),
     /// Choose a repeat bonus on earlier purchases and measure first-time hits.
     Repeats(compare::repeats::Args),
+    /// Compare separate and shared RankNet scoring of three overlapping pools.
+    PoolReuse(compare::pools::Args),
     /// Compare CSV, direct and sparse-text RankNet scoring in fresh processes.
     Rerank {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
@@ -396,6 +398,7 @@ fn main() -> Result<()> {
         Action::PeerLinks(args) => compare::links::run(args),
         Action::GraphSweep(args) => compare::sweep::run(args),
         Action::Repeats(args) => compare::repeats::run(args),
+        Action::PoolReuse(args) => compare::pools::run(args),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {

@@ -156,6 +156,9 @@ Run `cargo xtask repeats --archive` and [count first-time purchases](repeats.md)
 On 2,877 products, a repeat bonus of 1 gave 28 first-time hits in the
 first ten suggestions. Reserving every third slot for something the
 shopper hadn’t bought raised that count to 297.
+On 128 products, run `cargo notebooks repeats` and [try the same rule
+with RankNet](repeats.md#let-ranknet-fill-the-shelf). First-time hits
+in the first ten rose from 366 to 463.
 
 For a larger example, predict how many bikes people rent in an hour:
 

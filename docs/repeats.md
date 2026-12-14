@@ -121,6 +121,57 @@ top 50 is enough: before the last slot, at most 49 IDs have been used.
 Use [the discovery report](ranking.md#did-the-list-find-anything-new)
 to score the final order without moving first-time hits up the list.
 
+## Let RankNet fill the shelf
+
+```sh
+cargo notebooks repeats
+```
+
+[Lesson 16](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/repeats.ipynb)
+uses the **128-product catalog**. Start with up to 50 products per
+shopper from each of three searches: votes, bonus and unseen. **Raw**
+keeps the retrieval order. **RankNet** uses the same trained network
+to reorder each pool. **Mixed** combines the bonus and unseen lists
+*after* ordering them.
+
+Try **Mixed · 1 in 3**, then **Votes only**. Does the network always
+help first-time purchases? The tiles show which source picks first at
+each position. Even a bonus slot can go to an unseen product.
+
+<div class="tr-response" data-shelves hidden>
+<template><!--
+{{#include ../benchmarks/results/notebook-repeats.csv}}
+--></template>
+</div>
+
+With three reserved slots, RankNet raised first-time hits from **366 to
+463** and NDCG@10 from **0.4600 to 0.4733**. With votes alone, it raised
+NDCG@10 but **cut first-time hits from 549 to 252**. A better overall
+ordering can hide a loss for shoppers looking for something new.
+
+**Try 1 in 4, then 1 in 5.** Both reserve two places. RankNet found
+379 first purchases and 3,146 repeats in both cases, but NDCG@10
+rose from 0.49152 to 0.49537. The positions of the hits matter.
+
+<details>
+<summary>All ten intervals and three single sources · raw → RankNet</summary>
+
+{{#include ../design/repeat-shelves.md}}
+
+Every column counts only the **first ten** suggestions. **Buyers with
+one** means at least one first-time hit. **Distinct** counts products
+shown anywhere across 2,920 shoppers. All ten slots filled in this
+experiment. With fewer unseen candidates, **1 in 1** can fall back to
+the bonus list; **Unseen only** cannot.
+
+</details>
+
+Change `every` in step 6 and rerun steps 6–8 without refitting.
+Try to reach **450 first-time hits and NDCG@10 ≥ 0.47**. The epoch
+and display rules use the same validation window. See how
+[sharing scores](candidates.md#rerank-several-pools-together) avoids
+222,357 duplicate network inputs across these three searches.
+
 ## Speed or peak RAM?
 
 For a single weight, `mul_sparse_add_top_k` keeps a row of scores at a

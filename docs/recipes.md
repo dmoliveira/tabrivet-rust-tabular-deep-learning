@@ -53,7 +53,9 @@ to see [when repeats reach more shoppers](retail.md#three-slots-or-ten).
 The test table and `test-top-k.json` are generated only with `--test`.
 Use `cargo notebooks candidates` to [rerank a subset](candidates.md)
 on validation, or `cargo notebooks hybrid` to [combine two searches](hybrid.md)
-and compare their recall over time. `cargo xtask retail --all-items` prepares the optional
+and compare their recall over time. In `cargo notebooks repeats`, [reserve
+slots for new products](repeats.md#let-ranknet-fill-the-shelf) after
+reranking. `cargo xtask retail --all-items` prepares the optional
 2,877-product catalog for retrieval benchmarks.
 
 Four more recipes reserve a separate labeled split for calibration.

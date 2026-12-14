@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-fifteen with `cargo notebooks`. Each lesson trains on the included CSVs,
+sixteen with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -25,6 +25,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [13 · Microsoft Web](msweb.ipynb) | Does giving each visitor one vote help RankNet find a hidden visit? | `msweb` |
 | [14 · Confidence](confidence.ipynb) | Can we improve letter probabilities without changing the first guess? | `confidence` |
 | [15 · Links](links.ipynb) | Which product graph finds the most purchases, and which puts them first? | `links` |
+| [16 · Repeats](repeats.ipynb) | Can RankNet find more first purchases if we save three slots for new products? | `repeats` |
 
 ## Read the output
 
@@ -121,6 +122,13 @@ graphs and five link limits. In step 7, change `choice` from `50` to
 `5`, then `20`. Rerun just that cell to compare each pair of pools
 with the same RankNet. Open `display-20.csv` for NDCG@10 ↑ and the
 number of products shown. [Try both catalog sizes](../docs/graph-sweep.md).
+
+In [Repeats](repeats.ipynb), compare three candidate pools in `pools.svg`.
+Change `every` in step 6 from `3` to `2` or `5` and rerun steps 6–8.
+Compare `order-3.svg` (NDCG@10 ↑) with `new-3.svg` (first-time hits@10 ↑).
+Open `shelf-3.csv` for repeat hits, recall, buyers and catalog coverage.
+The [interactive comparison](../docs/repeats.md#let-ranknet-fill-the-shelf)
+includes all ten intervals.
 
 ## Work cell by cell
 

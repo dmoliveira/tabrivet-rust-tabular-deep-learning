@@ -115,6 +115,9 @@ Execute `cargo xtask repeats --archive` e [compare os acertos em primeiras compr
 Com 2.877 produtos e bônus de recompra de 1, foram 28 acertos nas dez
 primeiras sugestões. Ao reservar uma em cada três posições para um
 produto que o cliente ainda não tinha comprado, o total subiu para 297.
+Com 128 produtos, execute `cargo notebooks repeats` e [teste a mesma regra
+com RankNet](repeats.md#let-ranknet-fill-the-shelf). Os acertos em primeiras
+compras nas dez sugestões passaram de 366 para 463.
 
 ## 5. Confira um intervalo de predição
 

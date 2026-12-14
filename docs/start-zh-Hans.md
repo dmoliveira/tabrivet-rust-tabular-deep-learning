@@ -85,6 +85,8 @@
 运行 `cargo xtask repeats --archive`，[比较首次购买的命中数](repeats.md)。
 在 2,877 件商品中，将复购加分设为 1 时，前 10 个推荐位共命中 28 次首次购买。
 每 3 个位置留 1 个给买家没买过的商品后，命中数升至 297 次。
+运行 `cargo notebooks repeats`，在 128 件商品中[用 RankNet 试试同一规则](repeats.md#let-ranknet-fill-the-shelf)。
+前 10 个推荐位的首次购买命中数从 366 次增至 463 次。
 
 ## 5. 检查预测区间
 

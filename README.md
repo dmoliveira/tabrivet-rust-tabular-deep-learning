@@ -94,8 +94,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [13 · Microsoft Web](notebooks/msweb.ipynb) | Recover a hidden visit, shuffle inputs and compare two networks with six rules | `cargo notebooks msweb` |
 | [14 · Confidence](notebooks/confidence.ipynb) | Plot confidence before and after scaling, then inspect a misread U | `cargo notebooks confidence` |
 | [15 · Links](notebooks/links.ipynb) | Trim two product graphs, compare recall and let one RankNet reorder both pools | `cargo notebooks links` |
+| [16 · Repeats](notebooks/repeats.ipynb) | Reserve slots for new products and count first purchases before and after RankNet | `cargo notebooks repeats` |
 
-Run all fifteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all sixteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -205,6 +206,11 @@ With 20 links, a repeat-purchase bonus raised **recall@50 ↑ from
 34.99% to 44.18%** on 2,877 products. First-time hits@10 fell from
 487 to 28. [Reserve every third slot](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/repeats.html)
 and that count rises to **297**, with **42.39% recall@50**.
+
+On 128 products, [lesson 16](notebooks/repeats.ipynb) tries the same
+display rule with RankNet. Scoring shared products once cut median
+ranking time from **55.84 to 25.78 ms**, with **10.77 MiB** peak RAM.
+Run `cargo xtask pool-reuse --archive` for the three comparisons.
 
 ### Does combining the searches help?
 

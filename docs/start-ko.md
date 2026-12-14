@@ -87,6 +87,8 @@
 `cargo xtask repeats --archive`를 실행하고 [첫 구매 적중 수를 비교하세요](repeats.md).
 상품 2,877개에 재구매 보너스 1을 적용하니 상위 10개 추천에서 첫 구매를 28건 맞혔습니다.
 세 번째 자리마다 고객이 아직 사지 않은 상품을 추천하자 297건으로 늘었습니다.
+`cargo notebooks repeats`를 실행하고 상품 128개에 [같은 규칙과 RankNet을 함께 적용해 보세요](repeats.md#let-ranknet-fill-the-shelf).
+상위 10개 추천에서 첫 구매 적중 수가 366건에서 463건으로 늘었습니다.
 
 ## 5. 예측 구간 확인하기
 

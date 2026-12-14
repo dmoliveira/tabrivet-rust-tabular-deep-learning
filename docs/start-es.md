@@ -117,6 +117,9 @@ Ejecuta `cargo xtask repeats --archive` y [cuenta los aciertos en primeras compr
 Con 2.877 productos y un bono de recompra de 1, hubo 28 aciertos entre las
 diez primeras sugerencias. Al reservar uno de cada tres puestos para un
 producto que el cliente aún no había comprado, hubo 297.
+Con 128 productos, ejecuta `cargo notebooks repeats` y [prueba la misma
+regla con RankNet](repeats.md#let-ranknet-fill-the-shelf). Los aciertos
+en primeras compras entre las diez sugerencias subieron de 366 a 463.
 
 ## 5. Comprueba un intervalo de predicción
 

@@ -127,6 +127,9 @@ Lancez `cargo xtask repeats --archive` et [comptez les premiers achats prédits]
 Sur 2 877 produits, avec un bonus de rachat de 1, les dix premières
 suggestions ont permis d’en prédire 28. En réservant une place sur trois
 à un produit que le client n’avait jamais acheté, on passe à 297.
+Sur 128 produits, lancez `cargo notebooks repeats` et [essayez la même
+règle avec RankNet](repeats.md#let-ranknet-fill-the-shelf). Le nombre de
+premiers achats prédits parmi les dix suggestions passe de 366 à 463.
 
 ## 5. Vérifiez un intervalle de prédiction
 

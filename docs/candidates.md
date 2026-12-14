@@ -136,6 +136,37 @@ empty lists. The return value counts the pairs actually scored. Supply
 1–64 pools aligned with the same snapshot. Sharing changes scoring batches;
 on backends with batch-dependent rounding, close ranks can change.
 
+```sh
+cargo xtask pool-reuse --archive
+```
+
+The [three pools in lesson 16](repeats.md#let-ranknet-fill-the-shelf)
+contain 374,887 entries but only **152,530 distinct shopper–product
+pairs**. Sharing cut median ranking time by **54%**. Peak RAM stayed
+near **10.8 MiB**. The top ten IDs and scores matched exactly.
+
+<div class="tr-figures">
+<img src="assets/benchmark-pool-rank.svg" alt="Median ranking time ↓. Separate to shared: 55.84 to 25.78 ms for retail, 56.65 to 20.40 ms for identical lists and 24.19 to 23.88 ms without overlap.">
+<img src="assets/benchmark-pool-ram.svg" alt="Median peak RAM ↓. Separate to shared: 10.79 to 10.77 MiB for retail, 13.25 to 13.23 MiB for identical lists and 11.34 to 11.33 MiB without overlap.">
+</div>
+
+**Separate → shared** · 128 products, 2,920 shoppers, six process pairs
+per comparison on an Apple M5 Pro:
+
+{{#include ../design/pool-times.md}}
+
+**Retail** uses the actual votes, bonus and unseen pools. **Votes × 3**
+repeats the same pool three times. **Disjoint** assigns each overlapping
+product to its first pool without refilling the lists. Sharing had no
+clear wall-time advantage there: three faster runs and three slower ones.
+
+**Rank** includes feature extraction, scoring and collecting the results.
+**Wall** includes startup, retrieval, checksums and exit. **Paired Δ**
+is the median wall-time change within rounds. **Peak MiB** covers the
+whole process. Compare the two strategies **within each row**: preparing
+the controls also costs time and memory.
+[Reproduce the comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#share-scores-across-pools).
+
 <details>
 <summary>Stream scores or inspect the features as CSV</summary>
 

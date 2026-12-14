@@ -118,6 +118,9 @@ Jalankan `cargo xtask repeats --archive` dan [bandingkan prediksi pembelian pert
 Dengan 2.877 produk dan bonus pembelian ulang 1, sepuluh saran teratas
 berhasil memprediksi 28 pembelian pertama. Jika setiap posisi ketiga diisi
 produk yang belum pernah dibeli pelanggan, jumlahnya naik menjadi 297.
+Untuk 128 produk, jalankan `cargo notebooks repeats` dan [coba aturan
+yang sama dengan RankNet](repeats.md#let-ranknet-fill-the-shelf). Jumlah
+pembelian pertama yang berhasil diprediksi dalam sepuluh saran naik dari 366 menjadi 463.
 
 ## 5. Periksa interval prediksi
 

@@ -121,6 +121,9 @@ Esegui `cargo xtask repeats --archive` e [conta i primi acquisti previsti](repea
 Con 2.877 prodotti e un bonus di riacquisto di 1, i primi dieci suggerimenti
 ne hanno individuati 28. Riservando un posto su tre a un prodotto che il
 cliente non aveva mai acquistato, il totale è salito a 297.
+Con 128 prodotti, esegui `cargo notebooks repeats` e [prova la stessa
+regola con RankNet](repeats.md#let-ranknet-fill-the-shelf). I primi
+acquisti previsti nei dieci suggerimenti passano da 366 a 463.
 
 ## 5. Verifica un intervallo di previsione
 

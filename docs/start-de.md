@@ -122,6 +122,9 @@ Starte `cargo xtask repeats --archive` und [zähle die Treffer bei Erstkäufen](
 Bei 2.877 Produkten und einem Wiederkaufsbonus von 1 gab es unter den
 ersten zehn Vorschlägen 28 solcher Treffer. Reserviert man jeden dritten
 Platz für ein bisher nicht gekauftes Produkt, steigt die Zahl auf 297.
+Starte `cargo notebooks repeats` für 128 Produkte und [teste dieselbe
+Regel mit RankNet](repeats.md#let-ranknet-fill-the-shelf). Die Zahl der
+Treffer bei Erstkäufen unter den ersten zehn Vorschlägen stieg von 366 auf 463.
 
 ## 5. Prüfe ein Vorhersageintervall
 

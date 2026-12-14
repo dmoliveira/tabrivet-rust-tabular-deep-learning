@@ -139,6 +139,15 @@ RankNet, including both searches for the hybrid. Use the text baseline
 from the same study. [Compare the three windows, individual runs and
 catalog coverage](hybrid.md#what-counts-as-a-win).
 
+### Share scores across searches
+
+When a product came from several searches for the same shopper, we
+computed one RankNet score and used it in each list. On the 128-product
+catalog, ranking time ↓ fell from **55.84 to 25.78 ms**. Process peak
+RAM ↓ was **10.79 vs 10.77 MiB**. With no overlap, median wall times
+were within 0.02 ms. [Compare the three controls](candidates.md#rerank-several-pools-together)
+or [try the lists yourself](repeats.md#let-ranknet-fill-the-shelf).
+
 ### Reuse the catalog across batches
 
 Keep the recommendations fixed. How much does it cost to run the same
