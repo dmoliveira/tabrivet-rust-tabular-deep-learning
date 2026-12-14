@@ -86,6 +86,7 @@ impl Positions {
         &mut self,
         input: &[Cell],
         rhs: &CsrMatrix,
+        excluded: &[Cell],
         row: &mut Vec<Cell>,
         i: usize,
     ) -> Result<()> {
@@ -93,11 +94,23 @@ impl Positions {
         for &(col, weight) in input {
             self.accumulate(row, weight, rhs.row(col as usize)?);
         }
-        self.reset(row);
         ensure!(
             row.iter().all(|&(_, v)| v.is_finite()),
             "matrix product overflow in row {i}"
         );
+        // Resolve exclusions through the live accumulator, without a second
+        // width-sized bitmap or a lookup per multiply. The top-k selector
+        // drops zeros before truncation. Reject overflow even in hidden cells.
+        for &(col, _) in excluded {
+            let slot = match self {
+                Self::Direct(index) => index[col as usize],
+                Self::Sparse(index) => index.get(&col).copied().unwrap_or(EMPTY),
+            };
+            if slot != EMPTY {
+                row[slot as usize].1 = 0.;
+            }
+        }
+        self.reset(row);
         Ok(())
     }
 }
@@ -191,7 +204,7 @@ impl CsrMatrix {
     /// # Ok::<(), anyhow::Error>(())
     /// ```
     pub fn mul_sparse(&self, rhs: &Self, max_bytes: usize) -> Result<Self> {
-        self.sparse_product(rhs, None, max_bytes)
+        self.sparse_product(rhs, None, None, max_bytes)
     }
 
     /// Multiply one row by a sparse right-hand side. Overwrite a reusable
@@ -242,7 +255,33 @@ impl CsrMatrix {
     /// # Ok::<(), anyhow::Error>(())
     /// ```
     pub fn mul_sparse_top_k(&self, rhs: &Self, k: usize, max_bytes: usize) -> Result<Self> {
-        self.sparse_product(rhs, Some(k), max_bytes)
+        self.sparse_product(rhs, None, Some(k), max_bytes)
+    }
+
+    /// Like [`Self::mul_sparse_top_k`], but remove the nonzero locations in
+    /// `exclude` **before** selecting the best positive scores. The mask must
+    /// have the output shape (query × item); its signs and magnitudes do not
+    /// matter. Masked scores still undergo overflow checks. No mask copy.
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// // Two visitors ask the same question, but the first has seen item 0.
+    /// let queries = CsrMatrix::from_sorted_rows(1, [[(0, 1.)], [(0, 1.)]])?;
+    /// let catalog = CsrMatrix::from_sorted_rows(3, [[(0, 5.), (1, 3.), (2, 3.)]])?;
+    /// let seen = CsrMatrix::from_triplets(2, 3, [(0, 0, 1.)])?;
+    /// let hits = queries.mul_sparse_top_k_excluding(&catalog, &seen, 1, 256)?;
+    /// assert_eq!(hits.row(0)?, [(1, 3.)]); // tie: smaller ID
+    /// assert_eq!(hits.row(1)?, [(0, 5.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn mul_sparse_top_k_excluding(
+        &self,
+        rhs: &Self,
+        exclude: &Self,
+        k: usize,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        self.sparse_product(rhs, Some(exclude), Some(k), max_bytes)
     }
 
     /// Multiply by a dense right-hand matrix, keeping only the `k` largest
@@ -250,21 +289,73 @@ impl CsrMatrix {
     /// [`DenseMatrix::to_sparse_top_k`] but reuses one dense score row.
     /// `max_bytes` bounds the CSR output, separate from that scratch row.
     pub fn mul_dense_top_k(&self, rhs: &DenseMatrix, k: usize, max_bytes: usize) -> Result<Self> {
-        ensure!(self.width == rhs.shape().0, "matrix shape mismatch");
+        self.dense_top_k(rhs, None, k, max_bytes)
+    }
+
+    /// Like [`Self::mul_dense_top_k`], with a sparse query × item mask.
+    /// Remove all stored locations in `exclude` before top-k selection,
+    /// with the same semantics as [`Self::mul_sparse_top_k_excluding`].
+    pub fn mul_dense_top_k_excluding(
+        &self,
+        rhs: &DenseMatrix,
+        exclude: &Self,
+        k: usize,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        self.dense_top_k(rhs, Some(exclude), k, max_bytes)
+    }
+
+    fn product_shape(
+        &self,
+        (inner, width): (usize, usize),
+        exclude: Option<&Self>,
+    ) -> Result<(usize, usize)> {
+        ensure!(self.width == inner, "matrix shape mismatch");
+        let shape = (self.shape().0, width);
+        ensure!(
+            exclude.is_none_or(|m| m.shape() == shape),
+            "exclusion mask must match product shape {shape:?}"
+        );
+        Ok(shape)
+    }
+
+    fn dense_top_k(
+        &self,
+        rhs: &DenseMatrix,
+        exclude: Option<&Self>,
+        k: usize,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        let shape = self.product_shape(rhs.shape(), exclude)?;
         let mut scores = Vec::new();
-        build_rows((self.shape().0, rhs.width), Some(k), max_bytes, |i, row| {
+        build_rows(shape, Some(k), max_bytes, |i, row| {
             scores.resize(rhs.width, 0.);
             self.mul_dense_row(i, rhs, &mut scores)?;
+            if let Some(mask) = exclude {
+                for &(col, _) in mask.row(i)? {
+                    scores[col as usize] = 0.;
+                }
+            }
             collect_dense(&scores, row);
             Ok(())
         })
     }
 
-    fn sparse_product(&self, rhs: &Self, k: Option<usize>, max_bytes: usize) -> Result<Self> {
-        ensure!(self.width == rhs.shape().0, "matrix shape mismatch");
+    fn sparse_product(
+        &self,
+        rhs: &Self,
+        exclude: Option<&Self>,
+        k: Option<usize>,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        let shape = self.product_shape(rhs.shape(), exclude)?;
         let mut positions = Positions::new(rhs.width);
-        build_rows((self.shape().0, rhs.width), k, max_bytes, |i, row| {
-            positions.product(self.row(i)?, rhs, row, i)
+        build_rows(shape, k, max_bytes, |i, row| {
+            let excluded = match exclude {
+                Some(mask) => mask.row(i)?,
+                None => &[],
+            };
+            positions.product(self.row(i)?, rhs, excluded, row, i)
         })
     }
 }
@@ -367,6 +458,7 @@ mod tests {
         fn full_and_truncated_products_match_independent_dense_dots(
             a in prop::collection::vec(-2..=2i16, 7 * 5),
             b in prop::collection::vec(-2..=2i16, 5 * 11),
+            mask in prop::collection::vec(-1..=1i16, 7 * 11),
             k in 1..=14usize,
         ) {
             let csr = |v: &[i16], width| CsrMatrix::from_sorted_rows(
@@ -377,6 +469,10 @@ mod tests {
             let result = left.mul_sparse(&right, 1024).unwrap();
             let short = left.mul_sparse_top_k(&right, k, 1024).unwrap();
             let dense = right.to_dense(1024).unwrap();
+            let exclude = csr(&mask, 11);
+            let visible = left.mul_sparse_top_k_excluding(&right, &exclude, k, 1024).unwrap();
+            let streamed = left.mul_dense_top_k_excluding(&dense, &exclude, k, 1024).unwrap();
+            prop_assert_eq!(&visible, &streamed);
             let full = left.mul_dense(&dense, 1024).unwrap();
             prop_assert_eq!(full.to_sparse(1024).unwrap(), result.clone());
             prop_assert_eq!(full.to_sparse_top_k(k, 1024).unwrap(), short.clone());
@@ -397,6 +493,11 @@ mod tests {
                 prop_assert_eq!(result.row(i).unwrap(), expected.as_slice());
                 expected.retain(|e| e.1 > 0.);
                 expected.sort_by(|a, b| b.1.total_cmp(&a.1));
+                let mut allowed = expected.iter().copied()
+                    .filter(|&(col, _)| mask[i * 11 + col as usize] == 0)
+                    .take(k).collect::<Vec<_>>();
+                allowed.sort_by_key(|e| e.0);
+                prop_assert_eq!(visible.row(i).unwrap(), allowed.as_slice());
                 expected.truncate(k);
                 expected.sort_by_key(|e| e.0);
                 prop_assert_eq!(short.row(i).unwrap(), expected.as_slice());
@@ -428,6 +529,20 @@ mod tests {
             assert!(top.row(1)?.is_empty());
             assert_eq!(top.row(2)?, [(3, 1.), (last as u32, 2.)]);
             assert!(left.mul_sparse_top_k(&right, 2, bytes - 1).is_err());
+            let mask = CsrMatrix::from_triplets(
+                3,
+                n,
+                [(0, last, -1.), (0, 0, 2.), (1, 3, 1.), (2, 3, 1.)],
+            )?;
+            let exact = bytes - size_of::<Cell>();
+            let filtered = left.mul_sparse_top_k_excluding(&right, &mask, 2, exact)?;
+            assert_eq!(filtered.row(0)?, [(1, 1.), (3, 1.)]);
+            assert!(filtered.row(1)?.is_empty());
+            assert_eq!(filtered.row(2)?, [(last as u32, 2.)]);
+            assert!(
+                left.mul_sparse_top_k_excluding(&right, &mask, 2, exact - 1)
+                    .is_err()
+            );
             assert!(left.mul_sparse(&right, bytes).is_err());
             assert!(left.mul_sparse_top_k(&right, 0, bytes).is_err());
             assert!(left.mul_sparse_top_k(&right, 65_537, bytes).is_err());
@@ -468,11 +583,67 @@ mod tests {
         assert!(y.mul_sparse(&x, 1024).is_err());
         assert!(x.mul_sparse(&x, 0).is_err());
         assert!(x.mul_sparse_top_k(&y, 1, 1024).is_err());
+        let dense = y.to_dense(8)?;
+        // Both cells are excluded, but the product must still be finite.
+        assert!(x.mul_sparse_top_k_excluding(&y, &y, 1, 1024).is_err());
+        assert!(x.mul_dense_top_k_excluding(&dense, &y, 1, 1024).is_err());
+        let mask = CsrMatrix::from_triplets(2, 1, [])?;
+        for invalid in [&mask, &y] {
+            assert!(x.mul_sparse_top_k_excluding(&x, invalid, 1, 1024).is_err());
+            assert!(
+                x.mul_dense_top_k_excluding(&x.to_dense(4)?, invalid, 1, 1024)
+                    .is_err()
+            );
+        }
         assert!(x.mul_sparse(&y, 1024).is_err());
         assert!(x.mul_sparse_row(0, &y, &mut [0.; 2]).is_err());
         assert!(x.mul_sparse_row(1, &x, &mut [0.]).is_err());
         assert!(x.mul_sparse_row(0, &x, &mut []).is_err());
         assert!(y.mul_sparse_row(0, &x, &mut [0.]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_excludes_before_selecting_positive_scores() -> Result<()> {
+        let out = std::process::Command::new("lean")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "Exclusion.lean"])
+            .output()?;
+        ensure!(
+            out.status.success(),
+            "Lean failed\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = std::str::from_utf8(&out.stdout)?;
+        ensure!(text.lines().count() == 1536, "missing exclusion fixtures");
+        let query = CsrMatrix::from_sorted_rows(1, [[(0, 1.)]])?;
+        for line in text.lines() {
+            let fields = line
+                .split_whitespace()
+                .map(str::parse::<i32>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let [a, b, c, mask, k, expected @ ..] = fields.as_slice() else {
+                anyhow::bail!("bad exclusion fixture: {line}");
+            };
+            let scores = DenseMatrix::from_flat(3, vec![*a as f32, *b as f32, *c as f32])?;
+            let exclude = CsrMatrix::from_sorted_rows(
+                3,
+                [(0..3).map(|col| (col, ((mask >> col) & 1) as f32))],
+            )?;
+            let budget = 2 * size_of::<usize>() + expected.len() * size_of::<Cell>();
+            let k = *k as usize;
+            let dense = query.mul_dense_top_k_excluding(&scores, &exclude, k, budget)?;
+            let sparse =
+                query.mul_sparse_top_k_excluding(&scores.to_sparse(128)?, &exclude, k, budget)?;
+            assert_eq!(dense, sparse);
+            let ids = sparse.ranked_columns().next().unwrap();
+            assert!(
+                ids.iter().map(|&id| id as i32).eq(expected.iter().copied()),
+                "{line}"
+            );
+        }
         Ok(())
     }
 

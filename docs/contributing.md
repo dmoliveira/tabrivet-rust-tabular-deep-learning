@@ -134,6 +134,10 @@ integer dot product and that each CSR row fits exactly when its pairs
 plus all previous pairs and offsets fit. Rust checks 625 signed inputs
 at the exact byte budget and one byte below. Separate randomized tests
 compare all three float32 retrieval paths with direct dot products.
+`proofs/Exclusion.lean` proves that zeroing excluded columns before
+positive selection preserves the remaining candidates and that no
+excluded ID reaches the shortlist. Rust checks dense and sparse products
+against 1,536 signed-score, mask and cutoff combinations.
 `proofs/Presence.lean` bounds the number of shared rows by both column
 supports. For every retained edge it proves a positive denominator and
 a squared cosine at most one before rounding. Rust checks 256 binary

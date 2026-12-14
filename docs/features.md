@@ -126,9 +126,26 @@ order. Empty results stay empty.
 
 For signed features, `mul_sparse` keeps negatives too. Convert a dense
 result with `to_sparse(max_bytes)` for all nonzeros or
-`to_sparse_top_k(k, max_bytes)` for positive scores only. All three
+`to_sparse_top_k(k, max_bytes)` for positive scores only. All
 top-k methods accept 1–65,536. [Compare three search strategies on
 2,877 products](candidates.md#compare-speed-and-ram).
+
+### Recommend only unseen items
+
+Suppose the two highest scores are for pages already visited. Taking
+the top three and deleting those pages leaves only one suggestion.
+**Exclude before selecting** to keep the next three available matches.
+
+```rust,ignore
+// Profiles: visitor × word. Index: word × page. Seen: visitor × page.
+let hits = profiles.mul_sparse_top_k_excluding(&index, &seen, 3, budget)?;
+```
+
+The mask must have the **output shape**. Every stored location excludes
+that item for that visitor, regardless of its weight. The sparse product
+uses its existing column lookup. For a dense right side, call
+`mul_dense_top_k_excluding` with the same arguments. Both keep only
+positive scores, so a visitor may still get fewer than three.
 
 ## Check the memory budget
 
@@ -253,6 +270,11 @@ call `.with_fusion([2., 1.], 60)?` to double the text weight. The text
 rows should have unit length for cosine similarity, as `Tfidf` produces.
 Rebuild the graph when changing the reference period. Future purchases
 belong in the labels, never in that graph.
+
+For discovery, call `let index = index.exclude_seen();`. A query’s
+nonzero items still shape the scores. They cannot occupy a slot or
+take a vote in either source. Leave this off for recurring purchases
+such as [Online Retail](hybrid.md).
 
 Use `search` for a CSR pool in product-ID order. To **stream** suggestions
 in score order without collecting the pool, use `search_each` instead:

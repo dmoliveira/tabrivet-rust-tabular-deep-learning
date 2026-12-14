@@ -36,6 +36,7 @@ pub struct HybridIndex {
     graph: CsrMatrix,
     weights: [f32; 2],
     constant: u16,
+    exclude_seen: bool,
     pool: model::Pool,
 }
 
@@ -62,6 +63,7 @@ impl HybridIndex {
             graph,
             weights: [1., 1.],
             constant: 60,
+            exclude_seen: false,
             pool: None,
         })
     }
@@ -81,6 +83,17 @@ impl HybridIndex {
         self.weights = weights;
         self.constant = rank_constant;
         Ok(self)
+    }
+
+    /// Recommend only items absent from each query. Every nonzero input
+    /// still contributes to the profile and graph search, but is removed
+    /// from **both** source lists before truncation and rank voting.
+    /// Applies to [`Self::search`] and [`Self::search_each`]. By default,
+    /// repeat recommendations are allowed (e.g. for recurring purchases).
+    #[must_use]
+    pub fn exclude_seen(mut self) -> Self {
+        self.exclude_seen = true;
+        self
     }
 
     /// Use 1–256 threads. A local pool lives as long as the index. One
@@ -211,9 +224,10 @@ impl Scratch {
     }
 
     fn score(&mut self, index: &HybridIndex, input: &[Cell], i: usize, k: usize) -> Result<()> {
+        let excluded = if index.exclude_seen { input } else { &[] };
         if index.weights[0] > 0. {
             self.features
-                .product(input, &index.items, &mut self.profile, i)?;
+                .product(input, &index.items, &[], &mut self.profile, i)?;
             // The materialized CSR path normalizes in feature ID order and
             // drops both exact cancellations and weights rounded to zero.
             self.profile.retain(|e| e.1 != 0.);
@@ -223,12 +237,17 @@ impl Scratch {
                 *v = (f64::from(*v) / norm) as f32;
                 *v != 0.
             });
-            self.products
-                .product(&self.profile, &index.inverted, &mut self.scores[0], i)?;
+            self.products.product(
+                &self.profile,
+                &index.inverted,
+                excluded,
+                &mut self.scores[0],
+                i,
+            )?;
         }
         if index.weights[1] > 0. {
             self.products
-                .product(input, &index.graph, &mut self.scores[1], i)?;
+                .product(input, &index.graph, excluded, &mut self.scores[1], i)?;
         }
         self.votes.clear();
         for (row, weight) in self.scores.iter_mut().zip(index.weights) {
@@ -292,6 +311,7 @@ mod tests {
             weights in prop_oneof![[0u8..=5, 1u8..=5], [1u8..=5, 0u8..=5]],
             k in 1..=10usize,
             constant in 0..=u16::MAX,
+            exclude_seen in any::<bool>(),
         ) {
             let matrix = |data: &[i8], width| CsrMatrix::from_sorted_rows(
                 width, data.chunks_exact(width).map(|r| r.iter().copied().map(f32::from).enumerate())
@@ -310,16 +330,50 @@ mod tests {
                     scores.push(t.row(id).unwrap().iter().map(|&(j,w)| p[j as usize] * w).sum::<f32>());
                 }
             }
-            let a = DenseMatrix::from_flat(7, scores).unwrap().to_sparse_top_k(k, 1024).unwrap();
-            let b = x.mul_dense(&g.to_dense(1024).unwrap(), 1024).unwrap().to_sparse_top_k(k, 1024).unwrap();
+            let select = |mut scores: Vec<f32>| {
+                if exclude_seen {
+                    for (score, &input) in scores.iter_mut().zip(&cells[..63]) {
+                        if input != 0 { *score = 0.; }
+                    }
+                }
+                DenseMatrix::from_flat(7, scores).unwrap().to_sparse_top_k(k, 1024).unwrap()
+            };
+            let a = select(scores);
+            let b = select(x.mul_dense(&g.to_dense(1024).unwrap(), 1024).unwrap().into_flat());
             let expected = CsrMatrix::fuse_ranks(
                 &[(&a, weights[0]), (&b, weights[1])], k, constant, 1024
             ).unwrap();
             let index = HybridIndex::new(t, g, 2048).unwrap().with_fusion(weights, constant).unwrap();
+            let index = if exclude_seen { index.exclude_seen() } else { index };
             let size = expected.summary().sparse_bytes;
             prop_assert_eq!(index.search(&x, k, size).unwrap(), expected);
             prop_assert!(index.search(&x, k, size - 1).is_err());
         }
+    }
+
+    #[test]
+    fn exclude_seen_refills_both_sources_before_they_vote() -> Result<()> {
+        let text = CsrMatrix::from_sorted_rows(1, [[(0, 1.)]; 3])?;
+        let graph = CsrMatrix::from_sorted_rows(3, [vec![(0, 2.), (1, 1.)], vec![], vec![]])?;
+        let x = CsrMatrix::from_sorted_rows(
+            3,
+            [vec![(0, 1.)], vec![(0, 1.), (1, -1.), (2, 1.)], vec![]],
+        )?;
+        let index = HybridIndex::new(text, graph, 1024)?.with_threads(2)?;
+        assert_eq!(index.search(&x, 1, 1024)?.row(0)?, [(0, 2. / 61.)]);
+        let index = index.exclude_seen();
+        let masked = index.search(&x, 1, 1024)?;
+        assert_eq!(masked.row(0)?, [(1, 2. / 61.)]);
+        assert_eq!(masked.row_lengths().collect::<Vec<_>>(), [1, 0, 0]);
+        let mut expected = 0;
+        index.search_each(&x, 1, |row, hits| {
+            assert_eq!(row, expected);
+            assert_eq!(hits, masked.row(row)?);
+            expected += 1;
+            Ok(())
+        })?;
+        assert_eq!(expected, 3);
+        Ok(())
     }
 
     #[test]
