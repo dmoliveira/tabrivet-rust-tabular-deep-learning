@@ -188,7 +188,7 @@ visitors separate for the final check.
 [Compare rounds 7 and 8](embeddings.md#try-a-different-shuffle) or run
 `cargo notebooks msweb`. In step 10, switch `signal` from `"text"` to
 `"cosine"` or `"text + cosine"` without fitting again.
-In the [measured lesson](notebooks.md#how-long-should-i-allow), the
+In the [peer-vote suite](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-peer-votes.csv), the
 shuffles took **4.74 s** of **15.75 s**. The native CPU ranker
 [reuses scores](embeddings.md#reusing-unchanged-scores) for rows whose
 inputs did not change. Try shuffling `seen_count` instead: all candidates

@@ -5,7 +5,7 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Trial {
     round: usize,
     mode: String,
@@ -28,6 +28,10 @@ pub(super) fn schedule(
 }
 
 impl Trial {
+    pub(super) fn wall_seconds(&self) -> f64 {
+        self.wall_seconds
+    }
+
     pub(super) fn new(round: usize, mode: &str, job: &Value) -> Result<Self> {
         Ok(Self {
             round,
@@ -108,6 +112,15 @@ pub(super) fn paired_ms(trials: &[Trial], before: &str, after: &str) -> Result<(
 
 /// Median wall ms and peak MiB. Don't take the median of partial RAM data.
 pub(super) fn medians(trials: &[Trial], mode: &str) -> Option<(f64, String)> {
+    let (wall, peak) = measurements(trials, mode)?;
+    Some((wall, format_mib(peak)))
+}
+
+pub(super) fn format_mib(peak: Option<f64>) -> String {
+    peak.map_or_else(|| "—".into(), |mib| format!("{mib:.2}"))
+}
+
+pub(super) fn measurements(trials: &[Trial], mode: &str) -> Option<(f64, Option<f64>)> {
     let matching = trials.iter().filter(|t| t.mode == mode);
     let mut wall: Vec<_> = matching.clone().map(|t| t.wall_seconds * 1e3).collect();
     if wall.is_empty() {
@@ -116,6 +129,6 @@ pub(super) fn medians(trials: &[Trial], mode: &str) -> Option<(f64, String)> {
     let peak = matching
         .map(|t| t.peak_at_exit_bytes.map(|n| n as f64 / 1_048_576.))
         .collect::<Option<Vec<_>>>()
-        .map_or_else(|| "—".into(), |mut v| format!("{:.2}", median(&mut v)));
+        .map(|mut v| median(&mut v));
     Some((median(&mut wall), peak))
 }

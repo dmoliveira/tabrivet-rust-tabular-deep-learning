@@ -109,6 +109,11 @@ Sebagai langkah berikutnya, jalankan `cargo playbook --peer-votes` agar setiap p
 
 Coba aturan ini saja dengan `cargo xtask peer-links --archive`. Dengan [sepuluh tautan per area](peer-votes.md#how-many-links-do-you-need), graf hanya memerlukan 15% ruang penyimpanan semula dan menemukan 2.622 kunjungan tersembunyi, dibandingkan dengan 2.625 sebelumnya.
 
+Jalankan `cargo notebooks links` dan [ubah jumlah tautan per produk di pelajaran 15](graph-sweep.md).
+Dengan 128 produk dan satu suara per pembeli, recall@50 ↑ tertinggi pada data validasi
+dicapai dengan 50 tautan (70,84%). Sebelum pemeringkatan ulang, NDCG@10 ↑ tertinggi
+dicapai dengan 5 tautan (0,3180). Untuk keduanya, makin tinggi makin baik.
+
 ## 5. Periksa interval prediksi
 
 Model memperkirakan jumlah cincin pada cangkang abalon. Gunakan

@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>14</b> Rust notebooks</a>
+<a href="notebooks.html"><b>15</b> Rust notebooks</a>
 <a href="recipes.html"><b>14</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>19</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -84,6 +84,10 @@ and `cargo playbook --peer-votes` for the alternative Web ranker.
 <a class="tr-study" href="peer-votes.html">
 <img width="1200" height="400" src="assets/peer-votes.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Web and retail</span><strong>What if everyone gets one vote? →</strong>Split a vote across a basket. Find the 110 visitors who gained a match and the 38 who lost one.</span>
+</a>
+<a class="tr-study" href="graph-sweep.html">
+<img width="1200" height="400" src="assets/graph-sweep.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Product links</span><strong>What fits in 256 KiB? →</strong>Trim a graph of 2,877 products. See why a smaller graph can find more purchases, then let a neural network choose the first ten.</span>
 </a>
 </div>
 

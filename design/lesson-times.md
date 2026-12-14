@@ -1,16 +1,17 @@
 | Lesson | Fits | Charts | Seconds ↓ | Peak RAM ↓ |
 | --- | ---: | ---: | ---: | ---: |
-| 🌸 Classification | 2 | 2 | 1.19 | 5.83 MiB |
-| 🚗 Regression | 1 | 3 | 0.77 | 6.36 MiB |
-| 🚲 Counts | 1 | 2 | 0.29 | 6.48 MiB |
-| 🐚 Intervals | 3 | 1 | 1.82 | 6.73 MiB |
-| 🍽️ Ranking | 1 | 1 | 0.11 | 5.75 MiB |
-| 📚 Retrieval | 1 | 2 | 0.25 | 6.16 MiB |
-| 🎛️ Tuning | 12 | 1 | 10.67 | 7.67 MiB |
-| 🔔 Decisions | 6 | 1 | 5.66 | 7.55 MiB |
-| 🛒 Retail | 1 | 4 | 5.49 | 12.31 MiB |
-| 🖱️ Clicks | 1 | 3 | 4.03 | 13.02 MiB |
-| 🕰️ Candidates | 1 | 4 | 3.47 | 13.66 MiB |
-| 🫖 Hybrid | 1 | 5 | 3.83 | 20.48 MiB |
-| 🖥️ Microsoft Web | 2 | 6 | 15.75 | 13.83 MiB |
-| 🔤 Confidence | 1 | 5 | 1.79 | 13.22 MiB |
+| 🌸 Classification | 2 | 2 | 1.23 | 5.52 MiB |
+| 🚗 Regression | 1 | 3 | 0.90 | 6.12 MiB |
+| 🚲 Counts | 1 | 2 | 0.36 | 6.14 MiB |
+| 🐚 Intervals | 3 | 1 | 2.50 | 6.44 MiB |
+| 🍽️ Ranking | 1 | 1 | 0.15 | 6.12 MiB |
+| 📚 Retrieval | 1 | 2 | 0.31 | 5.92 MiB |
+| 🎛️ Tuning | 12 | 1 | 14.78 | 7.19 MiB |
+| 🔔 Decisions | 6 | 1 | 7.52 | 7.03 MiB |
+| 🛒 Retail | 1 | 4 | 10.87 | 11.56 MiB |
+| 🖱️ Clicks | 1 | 3 | 8.07 | 12.83 MiB |
+| 🕰️ Candidates | 1 | 4 | 6.59 | 13.33 MiB |
+| 🫖 Hybrid | 1 | 5 | 6.17 | 17.88 MiB |
+| 🖥️ Microsoft Web | 2 | 6 | 26.45 | 13.47 MiB |
+| 🔤 Confidence | 1 | 5 | 2.55 | 11.25 MiB |
+| ✂️ Links | 1 | 3 | 5.28 | 19.77 MiB |

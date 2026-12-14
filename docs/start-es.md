@@ -108,6 +108,11 @@ Como siguiente experimento, `cargo playbook --peer-votes` permite que cada visit
 
 Prueba solo la regla con `cargo xtask peer-links --archive`. Con [diez enlaces por área](peer-votes.md#how-many-links-do-you-need), el grafo ocupa el 15 % del espacio original y recupera 2622 visitas ocultas en lugar de 2625.
 
+Ejecuta `cargo notebooks links` y [compara los grafos de la lección 15](graph-sweep.md).
+Con 128 productos y un voto por cliente, 50 enlaces por producto dieron el mejor
+recall@50 ↑ en validación (70,84 %). Con 5 enlaces, las compras aparecieron antes
+en la lista sin reordenar (NDCG@10 ↑ de 0,3180). En ambos casos, más es mejor.
+
 ## 5. Comprueba un intervalo de predicción
 
 El modelo estima el número de anillos de una concha de abulón. Usa

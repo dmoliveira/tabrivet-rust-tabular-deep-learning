@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all fourteen. Each prints settings, timings and
+Run `cargo notebooks` for all fifteen. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -137,6 +137,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks confidence</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/confidence.ipynb">Open confidence ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/graph-sweep.webp" width="1200" height="400" loading="lazy" alt="A teapot keeps its link to a cup as the graph loses other links.">
+<div class="tr-eyebrow">15 / Online Retail · Validation</div>
+<h3>How many links should each product keep?</h3>
+<p>Try five graph sizes. Compare the first ten suggestions from 50-link peer votes before and after reranking. NDCG@10 ↑ rewards early hits.</p>
+<div class="tr-reading"><span>Raw <b>0.2742</b></span><span>RankNet <b>0.4791</b></span></div>
+<code>cargo notebooks links</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/links.ipynb">Open links ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -150,6 +159,8 @@ calendar chart](analysis.md#plot-category-shift) in lesson 3 and
 To [read a reliability diagram](classification.md#plot-reliability),
 start with 30 flowers in lesson 1. In lesson 14, see how **the same 3,010
 letters** move between confidence bands without changing class.
+In lesson 15 change `choice` to `20` and rerun step 7. [Compare the
+three different winning limits](graph-sweep.md#let-ranknet-choose-ten).
 
 ## Time and memory
 
@@ -165,14 +176,15 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-peer-votes.csv)
-on an Apple M5 Pro, **Microsoft Web** took **15.75 s** for two fits,
-two exports and a shuffle experiment. **Hybrid** used the most RAM:
-**20.48 MiB**. It keeps two indexes for comparison.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-graph-sweep.csv)
+on an Apple M5 Pro, **Microsoft Web** took **26.45 s** for two fits,
+two exports and a shuffle experiment. **Links** took **5.28 s** and
+used the most RAM: **19.77 MiB**. It keeps ten pools so you can switch
+between them without rebuilding the graphs.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Retail took 5.49 s, Tuning 10.67 s and Microsoft Web 15.75 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Retail used 12.31 MiB, Microsoft Web 13.83 MiB and Hybrid 20.48 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Links took 5.28 s, Tuning 14.78 s and Microsoft Web 26.45 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Microsoft Web used 13.47 MiB, Hybrid 17.88 MiB and Links 19.77 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

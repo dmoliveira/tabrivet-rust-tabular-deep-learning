@@ -96,6 +96,8 @@ What if each buyer has just **one vote** to divide among their other
 products? [Compare the two graphs](peer-votes.md#does-it-work-for-shopping)
 at 50 links. On the larger catalog the vote rule found more purchases
 in the pool but placed them less well in the first ten.
+Now [trim both graphs](graph-sweep.md): the best limit for the first
+ten can differ from the one that finds the most purchases in 50 slots.
 
 ### Let RankNet pick ten
 

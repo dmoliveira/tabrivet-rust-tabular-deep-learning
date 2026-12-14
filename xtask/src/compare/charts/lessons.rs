@@ -15,7 +15,7 @@ struct Lesson {
 }
 
 // The short names fit next to the bars. Keep the full titles in the table.
-const LESSONS: [(&str, &str, &str, usize, usize); 14] = [
+const LESSONS: [(&str, &str, &str, usize, usize); 15] = [
     ("classification", "01 Iris", "🌸 Classification", 2, 2),
     ("regression", "02 MPG", "🚗 Regression", 1, 3),
     ("counts", "03 Counts", "🚲 Counts", 1, 2),
@@ -30,10 +30,11 @@ const LESSONS: [(&str, &str, &str, usize, usize); 14] = [
     ("hybrid", "12 Hybrid", "🫖 Hybrid", 1, 5),
     ("msweb", "13 Web", "🖥️ Microsoft Web", 2, 6),
     ("confidence", "14 Letters", "🔤 Confidence", 1, 5),
+    ("links", "15 Links", "✂️ Links", 1, 3),
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let rows = csv::Reader::from_path(data.join("notebooks-peer-votes.csv"))?
+    let rows = csv::Reader::from_path(data.join("notebooks-graph-sweep.csv"))?
         .deserialize()
         .collect::<csv::Result<Vec<Lesson>>>()?;
     ensure!(rows.len() == LESSONS.len(), "incomplete notebook suite");
@@ -64,6 +65,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             ("Model selection and alerts · 18 fits", 6..8),
             ("Recommendations · 6 fits", 8..13),
             ("Probability calibration · 1 fit", 13..14),
+            ("Product links · 1 fit", 14..15),
         ]
         .map(|(title, range)| Group {
             title,

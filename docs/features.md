@@ -310,6 +310,9 @@ graph is still live and the working buffer holds up to **2 × k pairs**
 recover discarded links. **Run retrieval again** after each change:
 different links can put different products at the top.
 
+[Try a 256 KiB budget](graph-sweep.md#try-a-storage-budget) or run
+`cargo xtask graph-sweep --archive` for both catalogs.
+
 ### Is a pair more common than chance?
 
 Suppose 100 of **1,000** shoppers bought a mug, 25 bought a teapot

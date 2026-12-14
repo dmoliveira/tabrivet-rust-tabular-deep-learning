@@ -1053,6 +1053,58 @@ uses the six **within-pair** differences. Votes were slower in 17 of
 scope: 7.97 s / 12.38 MiB for validation including shuffles, 4.58 s /
 14.08 MiB for test, each measured once.
 
+## Reusing a product graph
+
+[Walkthrough](../docs/graph-sweep.md) · [Raw trials and outputs](results/native-graph-sweep.json)
+· [Quality](../design/graph-scores.md) · [Time and peak RAM](../design/graph-times.md)
+
+```sh
+cargo xtask graph-sweep --archive
+cargo xtask graph-sweep
+cargo xtask retail --all-items
+cargo xtask graph-sweep --expanded data/shopping/retail-full
+```
+
+The first command checks both archived catalogs offline. The second
+measures the bundled 128 products. The last two prepare 2,877 products
+and measure both catalogs. For a single run or custom limits see
+[the example](../examples/README.md#try-several-link-limits).
+
+- **Inputs:** [Online Retail](../docs/retail.md), descriptions available
+  before April 2011. Freeze purchase-day counts through day 242. Score
+  distinct purchases on days `[243, 304)` (August–September). Repeat
+  purchases are eligible. The two catalogs have different buyers and
+  targets: compare methods within each catalog.
+- **Methods:** cosine of binary buyer columns with at least one shared
+  buyer, or [peer votes](#peer-votes). Rebuild from history at 50, 20,
+  10, 5 and 1 outgoing links, or build at 50 and take each smaller
+  `top_k` of the previous graph. No rescaling. For each graph multiply
+  history by the graph and keep up to 50 positive results per shopper.
+  Smaller IDs win ties in both selections.
+- **Controls:** every untimed report must equal the first warm-up,
+  including SHA-256 of each graph and pool. Hash each row’s length as
+  `u32` then its column-ordered `(u32, f32)` pairs, all little-endian.
+  A separate Rust implementation checked **513,928 edges** and
+  **2,270,969 candidate scores** using independent bounded selection,
+  full sorting and row sums. The archive checks all four 50-link
+  controls against [the earlier study](results/native-peer-votes.json)
+  and the complete set of 20 outputs against the audited report digest.
+- **Timing:** [release worker](../examples/graph_sweep.rs) from `3b51315`,
+  inference only, one Apple M5 Pro CPU thread, Rust 1.100.1, macOS 26.4.1.
+  Per catalog and method, exclude one warm-up per strategy, then alternate
+  AB/BA for six pairs. **48 timed processes**, eight warm-ups. Graph
+  time sums the five build or trim intervals before taking the median.
+  Wall time covers spawn through exit including all five retrievals,
+  checksums and JSON. Peak RSS is the process high-water mark at exit.
+  Each median averages the middle two observations. Paired Δ uses
+  the six differences, reuse minus rebuild.
+
+Reuse reduced median wall time by **8.8–9.8%** on 128 products and
+**50.1–53.0%** on 2,877. These are ratios of medians. The smaller
+catalog’s peak rose by 0.11–0.16 MiB; the larger catalog’s fell by
+0.30–0.45 MiB. These costs describe trying all five limits in one
+process, not a request against an already-built graph.
+
 ## Classifier confidence
 
 [Interactive lesson](../docs/confidence.md) · [Session 1](results/native-confidence.json)
@@ -1436,28 +1488,39 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-peer-votes.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-graph-sweep.csv)
 
-The fourteen lessons run sequentially in fresh processes, each using its
+The fifteen lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **34 best models and 40 lesson SVGs**.
+On the Apple M5 Pro we counted **35 best models and 43 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
+Other work ran on the machine during this session. Use these times as
+a guide for a single run, not a speed comparison against earlier suites.
 
-- All 33 previous model content digests matched the [Web shuffle suite](results/notebooks-web-shuffles.csv).
-  The 34th matched the [seed-42 peer-vote ranker](#peer-votes).
+- The first 34 model content digests matched the [peer-vote suite](results/notebooks-peer-votes.csv).
+  Links trained the same ranker as Hybrid. The [Web shuffle suite](results/notebooks-web-shuffles.csv)
+  predates the [seed-42 peer-vote ranker](#peer-votes).
   The [earlier shuffle run](results/notebooks-shuffles.csv) predates Web step 10.
   The [reliability suite](results/notebooks-reliability.csv) predates paired shuffles.
   The [earlier Confidence run](results/notebooks-confidence.csv) predates the reliability diagrams.
   The [thirteen-lesson suite](results/notebooks-shift.csv) predates Confidence.
   The [prior run](results/notebooks-msweb.csv) predates the calendar and format charts and the single-shopper
   session exercise in Hybrid.
+- Links: Evcxr 0.23 ran all ten code cells, displayed three SVGs with
+  text alternatives and matched Cargo’s default charts and CSVs byte
+  for byte. Change `choice` in step 7 to 50, 20, 10, 5 and 1. The
+  [combined CSV](results/notebook-links.csv) contains those five
+  `display-*.csv` exports with a single header. A separate Rust check
+  constructed ten pools and ranked their IDs using 373,760 scores
+  from `predict` on the full validation CSV. All 20 NDCG@10 values
+  and distinct counts agreed. [See the study](#reusing-a-product-graph).
 - Regression and Retail: both `shuffles.svg` plots matched the
   [paired shuffle study](#paired-feature-shuffles). All 30 rows in the
   regression lesson’s `shuffles.csv` agreed on input names, round, RMSE
@@ -1491,7 +1554,7 @@ counts and memory units, then verifies the manual’s table and figures.
   Step 11 adds `peer-votes.csv`. A separate Rust calculation rebuilt
   confidence and votes directly from the reference visits and checked
   all 90 fields against the two rules and the paired rank counts.
-  In this run the two fits took **4.66 s** and **4.57 s**, and the
+  In the [previous run](results/notebooks-peer-votes.csv) the two fits took **4.66 s** and **4.57 s**, and the
   shuffles took **4.74 s**. The full lesson took **15.75 s** and peaked
   at **13.83 MiB**. The earlier lesson trained only one model.
 - Evcxr 0.23 ran all 24 Web code cells and returned six SVGs with text

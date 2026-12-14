@@ -147,6 +147,11 @@ Try the rule alone with `cargo xtask peer-links --archive`.
 [Ten links per area](peer-votes.md#how-many-links-do-you-need) used 15% of
 the full graph’s storage and found 2,622 hidden visits instead of 2,625.
 
+Run `cargo notebooks links` and [change the link limit in lesson 15](graph-sweep.md).
+With 128 products and one vote per buyer, 50 links gave the best validation
+recall@50 ↑ (70.84%), but five gave the best raw NDCG@10 ↑ (0.3180).
+Higher is better for both.
+
 For a larger example, predict how many bikes people rent in an hour:
 
 ```sh

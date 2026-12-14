@@ -107,6 +107,11 @@ Sonraki deneme olarak `cargo playbook --peer-votes` komutuyla her referans ziyar
 
 Yalnızca oy kuralını denemek için `cargo xtask peer-links --archive` komutunu çalıştır. [Alan başına on bağlantı](peer-votes.md#how-many-links-do-you-need) tutulduğunda grafın kapladığı alan ilk boyutunun %15’ine indi ve 2.625 yerine 2.622 gizli ziyaret bulundu.
 
+`cargo notebooks links` komutunu çalıştır ve [15. derste ürün başına bağlantı sayısını değiştir](graph-sweep.md).
+128 ürün için her alıcıya bir oy verildiğinde doğrulama verisinde en yüksek recall@50 ↑
+50 bağlantıyla (%70,84), yeniden sıralamadan önce en yüksek NDCG@10 ↑ ise
+5 bağlantıyla (0,3180) elde edildi. Her iki ölçütte de yüksek değer daha iyidir.
+
 ## 5. Tahmin aralığını kontrol edin
 
 Model, denizkulağı kabuğundaki halka sayısını tahmin eder. Aralık genişliğini

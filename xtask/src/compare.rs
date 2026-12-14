@@ -9,6 +9,7 @@ pub(crate) mod requests;
 pub(crate) mod shuffles;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
+pub(crate) mod sweep;
 mod trials;
 pub(crate) mod votes;
 

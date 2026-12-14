@@ -247,6 +247,10 @@ pool, averaged across buyers. Votes improved it in both catalogs. On
 to [build a pool](candidates.md) and compare cosine if the first ten
 are the final list.
 
+What if you can change the link limit too? With **five links** on
+the larger catalog, votes reached **0.26853 NDCG@10**, ahead of every
+cosine limit we tried. [Explore five graph sizes](graph-sweep.md).
+
 ## Time and peak RAM
 
 Read each arrow as **baseline → votes**. Lower is better for both

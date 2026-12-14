@@ -19,6 +19,7 @@ mod rerank;
 mod retail;
 mod scans;
 mod shuffles;
+mod sweep;
 mod timings;
 mod votes;
 mod web;
@@ -123,7 +124,7 @@ fn labeled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
-                "Original" | "Full" | "Row reuse" => "trees",
+                "Original" | "Full" | "Row reuse" | "Rebuild" => "trees",
                 "Both" => "rust",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
@@ -389,6 +390,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(web::figures(data, write)?);
     figures.extend(votes::figures(data, write)?);
     figures.extend(links::figures(data, write)?);
+    figures.extend(sweep::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);
     figures.extend(timings::figures(data)?);
     figures.extend(candidates::figures(data, write)?);

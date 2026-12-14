@@ -118,6 +118,11 @@ Pour tester la règle seule, lancez `cargo xtask peer-links --archive`.
 Avec [dix liens par rubrique](peer-votes.md#how-many-links-do-you-need),
 le graphe occupe 15 % de l’espace initial et retrouve 2 622 visites masquées au lieu de 2 625.
 
+Lancez `cargo notebooks links` et [comparez les graphes de la leçon 15](graph-sweep.md).
+Avec 128 produits et une voix par client, 50 liens par produit donnent le meilleur
+rappel en validation (recall@50 ↑ : 70,84 %). Avec 5 liens, les achats remontent
+en tête du classement brut (NDCG@10 ↑ : 0,3180). Dans les deux cas, plus le score est élevé, mieux c’est.
+
 ## 5. Vérifiez un intervalle de prédiction
 
 Le modèle estime le nombre d’anneaux sur la coquille d’un ormeau. Utilisez

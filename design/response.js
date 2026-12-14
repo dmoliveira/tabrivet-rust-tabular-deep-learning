@@ -1049,6 +1049,58 @@
       return value;
     });
   }
+  // The two methods have the same edge counts here: both use the same
+  // nonempty buyer intersections. Their weights and pool sizes can differ.
+  function graphSweep(root, rows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", [[2877, "2,877 products"], [128, "128 products"]]);
+    const limit = choose("Links per product", rows[0].steps.map(r => [r.links, r.links]));
+    const metric = choose("Compare", [["recall", "Recall@50"], ["ndcg", "Raw NDCG@10"], ["distinct", "Raw distinct@10"],
+      ["ranked", "RankNet NDCG@10"], ["ranked_distinct", "RankNet distinct@10"]]);
+    limit.value = "10";
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), direction = element("span");
+    head.append(title, direction);
+    plot.append(head);
+    const pairs = ["Cosine", "Votes"].map(name => [
+      bar(plot, "original", `${name} · 50`), bar(plot, "match", `${name} · selected`),
+    ]);
+    const pools = element("p"), size = element("div", undefined, "tr-plot-heading");
+    size.append(element("strong", "Graph size"), element("span", "↓ Less storage"));
+    plot.append(pools, size);
+    const before = bar(plot, "original", "50 links"), after = bar(plot, "match", "Selected");
+    const budget = element("p", undefined, "tr-meaning");
+    plot.append(budget);
+    function draw() {
+      const width = +catalog.value, k = +limit.value;
+      for (const option of metric.options) {
+        if (option.value.startsWith("ranked")) option.disabled = width !== 128;
+      }
+      if (metric.selectedOptions[0].disabled) metric.value = metric.value === "ranked" ? "ndcg" : "distinct";
+      const key = metric.value, exposure = key.endsWith("distinct");
+      const graphs = rows.filter(r => r.products === width);
+      const steps = graphs.map(r => r.steps.find(s => s.links === k));
+      const value = x => key === "recall" ? `${number(100 * x, 2)}%` : number(x, exposure ? 0 : 5);
+      title.textContent = `${metric.selectedOptions[0].text} · ${k} ${k === 1 ? "link" : "links"}`;
+      direction.textContent = exposure ? `Products shown out of ${number(width)}` : "↑ Higher is better";
+      const max = exposure ? width : 1;
+      graphs.forEach((row, i) => {
+        const a = row.steps[0][key], b = steps[i][key];
+        pairs[i][0](a / max, value(a));
+        pairs[i][1](b / max, value(b));
+      });
+      pools.textContent = `Candidates at this limit: ${number(steps[0].candidates)} with cosine and ${number(steps[1].candidates)} with votes. Each shopper gets up to 50.`;
+      const base = graphs[0].steps[0].bytes, bytes = steps[0].bytes;
+      before(1, `${number(base)} B`);
+      after(bytes / base, `${number(bytes)} B`);
+      const cap = width === 128 ? 12 : 256;
+      const fits = bytes <= cap * 1024;
+      budget.textContent = `Each graph uses ${number(bytes / 1024, 2)} KiB, ${number(100 * bytes / base, 1)}% of the 50-link size. It ${fits ? "fits within" : "exceeds"} the ${cap} KiB budget.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The graph limit applies per source area. Slots truncate the final list
   // after summing over visible areas and removing those the visitor saw.
   function peerLinks(root, { slots, rows }) {
@@ -1181,6 +1233,7 @@
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
+    if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));

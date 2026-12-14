@@ -1,7 +1,7 @@
 index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try offline examples for regression, counts, classification, calibration, ranking, recommendations and embeddings.
 install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo, run the gradient check and choose an optional accelerator or inference-only build.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
-notebooks	Fourteen runnable Rust notebooks · TabRivet	Run fourteen tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
+notebooks	Fifteen runnable Rust notebooks · TabRivet	Run fifteen tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
 config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features, missing values, labels, quantiles, ranking groups and CPU threads.
 analysis	Compare two CSV files in Rust · TabRivet	Plot training correlations and changes in category shares in one streaming scan. Check missing values, unfamiliar levels and the effect of pooling rare inputs.
 concepts	Key concepts · TabRivet	Choose a task and split, understand training logs, and decide whether to serve scores, ranked lists or embeddings.
@@ -15,6 +15,7 @@ ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compar
 retail	Recommend products from purchase histories · TabRivet	Rank 128 products on UCI Online Retail. Compare three slots with ten, change the metric and see when repeat purchases beat RankNet.
 candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse search on 2,877 products and in-memory RankNet scoring on 128 products. Explore recall, ranking time, peak RAM and temporary CSV size.
 related	Find products with shared buyers in Rust · TabRivet	Explore 128 products, compare shared buyers with text search and measure how a sparse co-purchase graph changes runtime and peak RAM on 2,877 products.
+graph-sweep	Trim product links in Rust · TabRivet	Try five limits on two product graphs. Compare recall and ranking quality under a storage budget, rerank with RankNet and measure time and peak RAM.
 hybrid	Hybrid recommendations in Rust · TabRivet	Combine product descriptions and shared buyers with reciprocal rank fusion. Compare recall at equal list lengths, rerank with RankNet and measure time and peak RAM.
 indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product descriptions and purchase histories on one or four threads. Explore all nine rounds of build time, repeat searches and peak RAM for two catalogs.
 requests	Time a recommendation request in Rust · TabRivet	Set a deadline for batches of 1, 4 or 16 shoppers. Compare on-time rates, p50, p99, throughput and peak RAM for a reusable session and one or four threads.

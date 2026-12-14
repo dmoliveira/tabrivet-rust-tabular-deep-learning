@@ -113,6 +113,11 @@ Teste die Regel allein mit `cargo xtask peer-links --archive`.
 Mit [zehn Links pro Bereich](peer-votes.md#how-many-links-do-you-need)
 braucht der Graph 15 % des ursprünglichen Speicherplatzes und findet 2.622 statt 2.625 ausgeblendete Besuche.
 
+Starte `cargo notebooks links` und [vergleiche die Graphen aus Lektion 15](graph-sweep.md).
+Bei 128 Produkten und einer Stimme pro Käufer ergaben 50 Verbindungen pro Produkt
+den höchsten Recall@50 ↑ auf den Validierungsdaten (70,84 %). Vor der Neusortierung
+war NDCG@10 ↑ mit 5 Verbindungen am höchsten (0,3180). Für beide Werte gilt: höher ist besser.
+
 ## 5. Prüfe ein Vorhersageintervall
 
 Das Modell schätzt die Anzahl der Ringe an der Schale einer Seeohrschnecke.

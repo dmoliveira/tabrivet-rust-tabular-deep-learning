@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="425" viewBox="0 0 420 425" role="img">
+<title>Raw NDCG@10</title>
+<desc>2,877 products · August–September. ↑ Higher is better. Cosine: 50 links 0.25358. 20 links 0.26027. 10 links 0.26700. 5 links 0.26480. 1 link 0.23536. Votes: 50 links 0.23416. 20 links 0.24288. 10 links 0.25825. 5 links 0.26853. 1 link 0.25505.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="425" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Raw NDCG@10</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">2,877 products · August–September</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Cosine</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">50 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="53.25" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.25358</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">20 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="54.66" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.26027</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">10 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="56.07" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.26700</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">5 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="55.61" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.26480</text>
+</g>
+<g transform="translate(20 227)">
+<text fill="var(--dim)">1 link</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="49.43" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.23536</text>
+</g>
+<path d="M20 242H400" stroke="var(--rail)"/>
+<text x="20" y="266" font-weight="650">Votes</text>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">50 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="49.17" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.23416</text>
+</g>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">20 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="51.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.24288</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">10 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="54.23" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.25825</text>
+</g>
+<g transform="translate(20 370)">
+<text fill="var(--dim)">5 links</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="56.39" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.26853</text>
+</g>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">1 link</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="53.56" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.25505</text>
+</g>
+</g>
+</svg>

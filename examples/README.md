@@ -342,6 +342,20 @@ The [window example](window.rs) times history and label construction.
 Add `--with-pairs` to also build the dense co-purchase table. Check the
 same output `sha256` both ways. `peak_rss_mib` measures the entire process.
 
+### Try several link limits
+
+```sh
+cargo run --locked --release --no-default-features --example graph_sweep -- --links 50,20,10,5,1
+cargo xtask graph-sweep --archive
+cargo notebooks links
+```
+
+The [worker](graph_sweep.rs) builds one peer-vote graph on the bundled
+catalog, trims it to smaller limits and retrieves up to 50 products
+again each time. Try `--method cosine`, `--strategy rebuild` or `--json`.
+The second command checks the [two-catalog study](../docs/graph-sweep.md)
+offline. The notebook fits one RankNet and reranks both 50-link pools.
+
 ### Combine text and purchase history
 
 ```sh

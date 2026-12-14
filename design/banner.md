@@ -61,3 +61,11 @@ one vote split between two items that share a basket with a mug.
 Codex Image generated the 1920 × 640 screen-print illustration via the
 Codex subscription (`--provider codex`). Rust resized it with Lanczos3,
 reduced the palette and verified all 1200 × 400 pixels after decoding WebP.
+
+## Trimming a graph
+
+The [product links illustration](../docs/assets/graph-sweep.webp) shows
+the same five products before and after removing links. Codex Image
+generated the original through the Codex subscription (`--provider codex`).
+Rust converted and verified the 1200 × 400 WebP. The links illustrate
+the operation; the measurements come from the Retail validation window.

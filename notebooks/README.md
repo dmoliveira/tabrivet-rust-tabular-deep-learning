@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-fourteen with `cargo notebooks`. Each lesson trains on the included CSVs,
+fifteen with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -24,6 +24,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [12 · Hybrid](hybrid.ipynb) | Does combining text and shared buyers help at equal list lengths? | `hybrid` |
 | [13 · Microsoft Web](msweb.ipynb) | Does giving each visitor one vote help RankNet find a hidden visit? | `msweb` |
 | [14 · Confidence](confidence.ipynb) | Can we improve letter probabilities without changing the first guess? | `confidence` |
+| [15 · Links](links.ipynb) | Which product graph finds the most purchases, and which puts them first? | `links` |
 
 ## Read the output
 
@@ -114,6 +115,12 @@ letters. Compare test log loss, Brier score and calibration error in
 `before.svg` and `after.svg`. Step 6 checks every class rank in batches
 of 256. Change `example` in step 7 to inspect another letter without
 refitting the network.
+
+In [Links](links.ipynb), compare `recall.svg` with `early.svg` for two
+graphs and five link limits. In step 7, change `choice` from `50` to
+`5`, then `20`. Rerun just that cell to compare each pair of pools
+with the same RankNet. Open `display-20.csv` for NDCG@10 ↑ and the
+number of products shown. [Try both catalog sizes](../docs/graph-sweep.md).
 
 ## Work cell by cell
 

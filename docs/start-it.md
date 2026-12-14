@@ -111,6 +111,12 @@ Come passo successivo, `cargo playbook --peer-votes` permette a ogni visitatore 
 
 Prova la sola regola con `cargo xtask peer-links --archive`. Con [dieci collegamenti per area](peer-votes.md#how-many-links-do-you-need), il grafo occupa il 15% dello spazio originale e recupera 2.622 visite nascoste invece di 2.625.
 
+Esegui `cargo notebooks links` e [confronta i grafi della lezione 15](graph-sweep.md).
+Con 128 prodotti e un voto per cliente, 50 collegamenti per prodotto danno il
+miglior recall@50 ↑ in validazione (70,84%). Con 5 collegamenti gli acquisti
+salgono nella classifica iniziale (NDCG@10 ↑ di 0,3180). Per entrambe le
+metriche è preferibile un valore più alto.
+
 ## 5. Verifica un intervallo di previsione
 
 Il modello stima il numero di anelli sul guscio di un abalone. Usa

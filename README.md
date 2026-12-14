@@ -93,8 +93,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [12 · Hybrid](notebooks/hybrid.ipynb) | Combine text and shared buyers, match list lengths and check recall over time | `cargo notebooks hybrid` |
 | [13 · Microsoft Web](notebooks/msweb.ipynb) | Recover a hidden visit, shuffle inputs and compare two networks with six rules | `cargo notebooks msweb` |
 | [14 · Confidence](notebooks/confidence.ipynb) | Plot confidence before and after scaling, then inspect a misread U | `cargo notebooks confidence` |
+| [15 · Links](notebooks/links.ipynb) | Trim two product graphs, compare recall and let one RankNet reorder both pools | `cargo notebooks links` |
 
-Run all fourteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all fifteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -188,6 +189,11 @@ On 2,877 products, a ten-link graph raised validation recall@50 from
 **31.58% for text to 33.16%**, but reached 11 fewer buyers. Sparse and
 dense graphs returned identical candidates at **18.19 vs 49.77 MiB**
 peak RAM. On the bundled 128 products, dense built the graph faster.
+
+Try `cargo xtask graph-sweep --archive` to [fit a graph in 256 KiB](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/graph-sweep.html).
+With peer votes on 2,877 products, ten links gave **34.95% recall@50 ↑**
+versus **33.25%** for fifty. Reusing the graph across five limits
+cut median wall time from **757 to 378 ms** with **20.88 MiB** peak RAM.
 
 ### Does combining the searches help?
 
