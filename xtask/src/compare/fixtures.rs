@@ -10,7 +10,7 @@ use std::{
 };
 
 const IRIS: [u64; 3] = [7, 41, 42];
-const CASES: [(&str, [u64; 3]); 3] = [
+pub(super) const CASES: [(&str, [u64; 3]); 3] = [
     ("binary", IRIS),
     ("multiclass", IRIS),
     ("regression", [7, 41, 2026]),
@@ -332,6 +332,11 @@ pub fn prepare(args: &Args, out: &Path, tree: Option<&Worker>) -> Result<Vec<Pai
                     dir.display()
                 );
             }
+            if !legacy && meta["test"].is_object() {
+                let bytes = fs::metadata(dir.join("test.labels"))?.len();
+                ensure!(bytes > 0 && bytes % 4 == 0, "invalid test labels");
+                meta["test_rows"] = json!(bytes / 4);
+            }
             let tab = if legacy {
                 historical(&dir.join(tab_file), rows, classes)?
             } else {
@@ -366,7 +371,7 @@ pub fn prepare(args: &Args, out: &Path, tree: Option<&Worker>) -> Result<Vec<Pai
             if trainer.is_some() {
                 save(&path, &meta)?;
             }
-            println!("{task} seed {seed}: {}", meta["quality"]);
+            println!("Prepared {task} · seed {seed}");
             pairs.push(Pair {
                 dir,
                 meta,

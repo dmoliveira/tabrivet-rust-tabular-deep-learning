@@ -73,6 +73,12 @@ enum Action {
     Compare(compare::Args),
     /// Verify published benchmark records, or all raw timings in a local run.
     Verify { directory: Option<PathBuf> },
+    /// Check the benchmark figures against the published measurements.
+    Charts {
+        /// Regenerate the SVGs for the README and playbook.
+        #[arg(long)]
+        write: bool,
+    },
     #[command(hide = true)]
     Measure {
         #[arg(long)]
@@ -180,6 +186,7 @@ fn with_path(dir: &Path) -> Result<Command> {
 
 fn check() -> Result<()> {
     run(cargo().args(["fmt", "--all", "--", "--check"]))?;
+    compare::charts::published(false)?;
     // Feature variants share executable paths, so finish each CLI test
     // suite before switching builds.
     for flag in ["--no-default-features", "--workspace"] {
@@ -257,8 +264,12 @@ fn main() -> Result<()> {
         Action::Replay(args) => replay::run(args),
         Action::Compare(args) => compare::run(args),
         Action::Verify { directory } => {
+            if directory.is_none() {
+                compare::charts::published(false)?;
+            }
             run(Command::new(artifact("verify", &["--no-default-features"])?).args(directory))
         }
+        Action::Charts { write } => compare::charts::published(write),
         Action::Measure { command, cgroup } => {
             if let Some(dir) = cgroup {
                 cgroup::join(&dir)?;

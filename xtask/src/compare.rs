@@ -1,5 +1,6 @@
 //! End-to-end comparison driver. Only the optional `trees` executable loads
 //! the external reference library; every timing process handles one trial.
+pub(crate) mod charts;
 mod fixtures;
 mod report;
 #[path = "../../benchmarks/native/stats.rs"]
@@ -241,9 +242,7 @@ pub fn run(args: Args) -> Result<()> {
         );
         Some(worker)
     } else {
-        println!(
-            "Using archived XGBoost 3.4.1 validation scores ({ARCHIVE}). Only Rust workers will be timed."
-        );
+        println!("Using archived XGBoost 3.4.1 validation scores ({ARCHIVE}).");
         None
     };
     let out = if let Some(path) = &args.output {
@@ -301,7 +300,7 @@ pub fn run(args: Args) -> Result<()> {
         for trial in 1..=args.trials {
             for (j, &(batch, calls)) in args.batches.iter().enumerate() {
                 println!(
-                    "Trial {trial}/{}, {batch} rows per call, {calls} calls per process",
+                    "Trial {trial}/{}, batch size {batch}, {calls} calls per process",
                     args.trials
                 );
                 for (i, pair) in pairs.iter().enumerate() {

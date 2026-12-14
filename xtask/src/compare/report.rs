@@ -1,5 +1,5 @@
-use super::stats::MEASURES;
-use anyhow::{Context, Result, ensure};
+use super::{charts, stats::MEASURES};
+use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fmt::Write, fs, path::Path};
 
@@ -52,6 +52,10 @@ pub fn timings(out: &Path, records: &[Value]) -> Result<()> {
         groups.entry(key).or_insert_with(Vec::new).push(row);
     }
     let mut summary = Vec::new();
+    println!(
+        "\nWarm calls · median across processes · latency ↓ lower is better · rows/s ↑ higher is better"
+    );
+    println!("Task         Batch Model      p50 / p95 / p99 (µs per call)       Rows/s");
     for ((task, batch, model), rows) in groups {
         let n = rows.len();
         let mut item = json!({"task":task,"batch":batch,"model":model,"processes":n,
@@ -68,8 +72,11 @@ pub fn timings(out: &Path, records: &[Value]) -> Result<()> {
             }
         }
         println!(
-            "{task:12} {batch:4} {model:10} p50/p95/p99: {}/{}/{} µs · {} rows/s",
-            item["p50_us"], item["p95_us"], item["p99_us"], item["rows_per_second"]
+            "{task:12} {batch:5} {model:10} {:8.3} / {:8.3} / {:8.3} {:11.0}",
+            item["p50_us"].as_f64().context("missing p50")?,
+            item["p95_us"].as_f64().context("missing p95")?,
+            item["p99_us"].as_f64().context("missing p99")?,
+            item["rows_per_second"].as_f64().context("missing rate")?
         );
         summary.push(item);
     }
@@ -86,10 +93,18 @@ fn escape(text: &str) -> String {
 }
 
 fn quality(pairs: &[Value], key: &str, archived: bool) -> Result<String> {
-    let label = if key == "quality" {
-        "Validation"
+    let (label, purpose, count_key) = if key == "quality" {
+        (
+            "Validation",
+            "These rows selected each model’s best epoch or tree round.",
+            "rows",
+        )
     } else {
-        "Held-out test"
+        (
+            "Held-out test",
+            "These rows were scored after model selection.",
+            "test_rows",
+        )
     };
     let reference = if archived {
         "XGBoost (archived)"
@@ -97,20 +112,42 @@ fn quality(pairs: &[Value], key: &str, archived: bool) -> Result<String> {
         "XGBoost"
     };
     let mut html = format!(
-        r#"<h2>{label} quality</h2>
-<p>Median across the three training seeds. Bike Sharing errors are rentals per hour.</p>
+        r#"<h2>{label} quality</h2><p>{purpose} Each bar shows the median of three seeds.</p>
+<div class="tr-figures">"#
+    );
+    for (_, svg) in charts::quality(pairs, key, archived)? {
+        html.push_str(&svg);
+    }
+    html.push_str("</div>");
+    if pairs.iter().any(|p| p["task"] != "regression") {
+        html.push_str("<p><b>Log loss ↓</b> penalizes confident mistakes. <b>Accuracy ↑</b> counts the share correct. <b>Macro F1 ↑</b> gives each class equal weight when combining precision and recall.</p>");
+    }
+    write!(
+        html,
+        r#"<p>↓ Lower is better · ↑ Higher is better. Ranges show the lowest and highest scores across seeds when they differ at this precision.</p>
 <div class="scroll"><table><thead><tr><th>Task</th><th>Metric</th><th>TabRivet</th><th>{reference}</th></tr></thead><tbody>"#
+    )?;
+    println!("\n{label} · median of three seeds · ↓ lower is better · ↑ higher is better");
+    println!(
+        "{:<20} {:<16} {:>10}   {reference}",
+        "Task", "Metric", "TabRivet"
     );
     for (task, title) in [
         ("binary", "Iris · binary"),
         ("multiclass", "Iris · multiclass"),
         ("regression", "Bike Sharing"),
     ] {
-        let selected: Vec<_> = pairs.iter().filter(|p| p["task"] == task).collect();
-        if selected.is_empty() {
+        let Some(pair) = pairs.iter().find(|p| p["task"] == task) else {
             continue;
-        }
-        ensure!(selected.len() == 3, "expected three seeds");
+        };
+        let rows = pair[count_key].as_u64().context("missing split size")?;
+        anyhow::ensure!(
+            pairs
+                .iter()
+                .filter(|p| p["task"] == task)
+                .all(|p| p[count_key] == rows),
+            "different {label} sizes across seeds"
+        );
         for (metric, name) in [
             ("log_loss", "Log loss ↓"),
             ("accuracy", "Accuracy ↑"),
@@ -121,24 +158,31 @@ fn quality(pairs: &[Value], key: &str, archived: bool) -> Result<String> {
             if (task == "regression") != matches!(metric, "rmse" | "mae") {
                 continue;
             }
-            write!(html, "<tr><th scope='row'>{title}</th><td>{name}</td>")?;
-            for model in ["TabRivet", "XGBoost"] {
-                let mut values = selected
-                    .iter()
-                    .map(|p| {
-                        p[key][model][metric]
-                            .as_f64()
-                            .context("missing quality value")
-                    })
-                    .collect::<Result<Vec<_>>>()?;
-                write!(
-                    html,
-                    "<td data-label='{model}'>{:.5}</td>",
-                    median(&mut values)
-                )?;
+            write!(
+                html,
+                "<tr><th scope='row'>{title} <small>· {rows} rows</small></th><td>{name}</td>"
+            )?;
+            print!("{title:<20} {name:<16}");
+            for (model, heading) in [("TabRivet", "TabRivet"), ("XGBoost", reference)] {
+                let [low, mid, high] =
+                    charts::scores(pairs, task, key, model, metric)?.map(|v| match metric {
+                        "accuracy" => format!("{:.2}%", 100. * v),
+                        "rmse" | "mae" => format!("{v:.2}"),
+                        _ => format!("{v:.4}"),
+                    });
+                print!(" {mid:>10}  ");
+                write!(html, "<td data-label='{heading}'>{mid}")?;
+                if low != high {
+                    write!(html, "<small>{low}–{high}</small>")?;
+                }
+                html.push_str("</td>");
             }
+            println!();
             html.push_str("</tr>");
         }
+    }
+    if pairs.iter().any(|p| p["task"] == "regression") {
+        println!("Bike Sharing: RMSE and MAE in rentals per hour.");
     }
     html.push_str("</tbody></table></div>");
     Ok(html)
@@ -146,8 +190,11 @@ fn quality(pairs: &[Value], key: &str, archived: bool) -> Result<String> {
 
 pub fn write(out: &Path, manifest: &Value) -> Result<()> {
     let archived = manifest["archived_xgboost"] == true;
+    let timed = manifest["quality_only"] == false;
     let note = if archived {
         "XGBoost 3.4.1 validation scores come from the archived December 13, 2026 run. No local XGBoost timings were measured."
+    } else if !timed {
+        "TabRivet and XGBoost 3.4.1 trees scored the same rows. This run compares prediction quality only."
     } else {
         "XGBoost 3.4.1 uses boosted trees. The Rust binding constructs a fresh DMatrix for each timed request."
     };
@@ -162,24 +209,26 @@ pub fn write(out: &Path, manifest: &Value) -> Result<()> {
         escape(manifest["cpu"].as_str().unwrap()),
         std::env::consts::OS
     );
-    let timed = manifest["quality_only"] == false;
+    if manifest["tabrivet_trainer"] == "reused" {
+        html.push_str("<p>Quality scores come from the saved model pairs supplied with <code>--reuse</code>.</p>");
+    }
     if timed {
         write!(
             html,
-            r#"<div class="tr-response"><template>{}</template></div>
+            r#"<h2>Inference on repeated validation rows</h2>
+<div class="tr-response"><template>{}</template></div>
 <noscript>Open summary.csv to view measurements without JavaScript.</noscript>
 <p>Each process measures loading and its first prediction separately, then makes {} warmup calls.
-The chart shows medians across processes. Throughput includes loop overhead and releasing outputs.
-Peak RSS includes the runtime, buffers and prediction checks.</p>"#,
+Throughput includes loop overhead and releasing outputs. Timings exclude CSV parsing and network traffic.</p>"#,
             escape(&fs::read_to_string(out.join("summary.csv"))?),
             super::WARMUP
         )?;
     }
     let pairs = manifest["pairs"].as_array().context("missing pairs")?;
-    html.push_str(&quality(pairs, "quality", archived)?);
     if !archived && pairs.iter().all(|p| p["test"].is_object()) {
         html.push_str(&quality(pairs, "test", false)?);
     }
+    html.push_str(&quality(pairs, "quality", archived)?);
     html.push_str("<footer><a href='manifest.json'>Run details and scores</a>");
     if timed {
         html.push_str("<a href='timings.csv'>Processes</a><a href='summary.csv'>Summary</a><a href='samples.jsonl.gz'>Raw samples</a>");

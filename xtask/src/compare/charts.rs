@@ -1,0 +1,304 @@
+//! Standalone figures for GitHub, mdBook and the offline comparison report.
+//! Only fixed labels and finite numbers enter the SVG. Each panel shares one
+//! linear scale starting at zero; the printed values don't depend on color.
+use anyhow::{Context, Result, ensure};
+use serde::Deserialize;
+use serde_json::Value;
+use std::{fmt::Write, fs, path::Path};
+
+struct Group {
+    title: &'static str,
+    bars: Vec<(&'static str, f64)>,
+}
+
+fn panel(
+    title: &str,
+    subtitle: &str,
+    higher: bool,
+    digits: usize,
+    groups: &[Group],
+) -> Result<String> {
+    let direction = if higher {
+        "↑ Higher is better"
+    } else {
+        "↓ Lower is better"
+    };
+    let mut max = 0.0_f64;
+    let mut height = 87;
+    let mut description = format!("{subtitle}. {direction}.");
+    for group in groups {
+        height += 39 + 26 * group.bars.len();
+        write!(description, " {}", group.title)?;
+        if !group.title.ends_with('?') {
+            description.push(':');
+        }
+        for &(label, value) in &group.bars {
+            ensure!(value.is_finite() && value >= 0., "invalid {title} value");
+            max = max.max(value);
+            write!(description, " {label} {value:.digits$}.")?;
+        }
+    }
+    let mut svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="{height}" viewBox="0 0 420 {height}" role="img">
+<title>{title}</title>
+<desc>{description}</desc>
+<style>
+.tr-chart {{ --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }}
+@media (prefers-color-scheme:dark) {{
+  .tr-chart {{ --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }}
+}}
+</style>
+<rect width="420" height="{height}" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">{title}</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">{direction}</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">{subtitle}</text>
+"#
+    );
+    let mut y = 73;
+    for group in groups {
+        writeln!(svg, r#"<path d="M20 {y}H400" stroke="var(--rail)"/>"#)?;
+        y += 24;
+        writeln!(
+            svg,
+            r#"<text x="20" y="{y}" font-weight="650">{}</text>"#,
+            group.title
+        )?;
+        for &(label, value) in &group.bars {
+            y += 26;
+            let paint = if label == "XGBoost" { "trees" } else { "rust" };
+            let width = if max == 0. { 0. } else { value / max * 210. };
+            writeln!(
+                svg,
+                r#"<g transform="translate(20 {y})">
+<text fill="var(--dim)">{label}</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="{width:.2}" height="12" rx="3" fill="var(--{paint})"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">{value:.digits$}</text>
+</g>"#
+            )?;
+        }
+        y += 15;
+    }
+    svg.push_str("</g>\n</svg>\n");
+    Ok(svg)
+}
+
+/// The same three-seed summary drives both the bars and the numeric table.
+pub(super) fn scores(
+    pairs: &[Value],
+    task: &str,
+    split: &str,
+    model: &str,
+    metric: &str,
+) -> Result<[f64; 3]> {
+    let mut values = [0.; 3];
+    let mut selected = pairs.iter().filter(|p| p["task"] == task);
+    for value in &mut values {
+        let pair = selected.next().context("expected three seeds")?;
+        *value = pair[split][model][metric]
+            .as_f64()
+            .with_context(|| format!("missing {task} {split} {model} {metric}"))?;
+    }
+    ensure!(selected.next().is_none(), "expected three seeds");
+    values.sort_unstable_by(f64::total_cmp);
+    Ok(values)
+}
+
+pub(super) fn quality(
+    pairs: &[Value],
+    split: &str,
+    archived: bool,
+) -> Result<Vec<(&'static str, String)>> {
+    let label = if split == "test" {
+        "Held-out test"
+    } else {
+        "Validation"
+    };
+    let source = if archived { " · XGBoost archived" } else { "" };
+    let mut figures = Vec::new();
+    for (name, title, units, digits, entries) in [
+        (
+            "bike",
+            "Bike Sharing",
+            "rentals per hour",
+            2,
+            [
+                ("regression", "rmse", "RMSE · larger misses weigh more"),
+                ("regression", "mae", "MAE · average absolute miss"),
+            ],
+        ),
+        (
+            "iris",
+            "Iris",
+            "log loss",
+            4,
+            [
+                ("binary", "log_loss", "Binary · is it virginica?"),
+                ("multiclass", "log_loss", "Multiclass · which species?"),
+            ],
+        ),
+    ] {
+        let mut groups = vec![];
+        for (task, metric, title) in entries {
+            if !pairs.iter().any(|p| p["task"] == task) {
+                continue;
+            }
+            let mut bars = vec![];
+            for model in ["TabRivet", "XGBoost"] {
+                bars.push((model, scores(pairs, task, split, model, metric)?[1]));
+            }
+            groups.push(Group { title, bars });
+        }
+        if !groups.is_empty() {
+            let subtitle = format!("{label} · {units}{source}");
+            figures.push((name, panel(title, &subtitle, false, digits, &groups)?));
+        }
+    }
+    Ok(figures)
+}
+
+#[derive(Deserialize)]
+struct Timing {
+    task: String,
+    batch: u32,
+    model: String,
+    p99_us: f64,
+    rows_per_second: f64,
+}
+
+#[derive(Deserialize)]
+struct Replay {
+    rows: u32,
+    threads: u32,
+    wall_seconds: f64,
+    peak_rss_bytes: u64,
+}
+
+pub(crate) fn published(write: bool) -> Result<()> {
+    let data = Path::new("benchmarks/results");
+    let manifest: Value =
+        serde_json::from_reader(fs::File::open(data.join("native-quality-2026-12-14.json"))?)?;
+    let pairs = manifest["pairs"]
+        .as_array()
+        .context("missing paired scores")?;
+    ensure!(
+        manifest["archived_xgboost"] == false
+            && manifest["tabrivet_trainer"] == "rust"
+            && manifest["xgboost"] == "3.4.1"
+            && manifest["quality_only"] == true
+            && pairs.len() == 9,
+        "expected the native paired benchmark"
+    );
+    for (task, seeds) in super::fixtures::CASES {
+        for seed in seeds {
+            ensure!(
+                pairs.iter().any(|p| p["task"] == task && p["seed"] == seed),
+                "missing {task} seed {seed} in published comparison"
+            );
+        }
+    }
+    let mut figures = quality(pairs, "test", false)?;
+    let times = csv::Reader::from_path(data.join(format!("{}-summary.csv", super::ARCHIVE)))?
+        .deserialize()
+        .collect::<csv::Result<Vec<Timing>>>()?;
+    for (name, title, units, batch) in [
+        (
+            "latency",
+            "Warm p99 latency",
+            "1 row per call · microseconds",
+            1,
+        ),
+        (
+            "throughput",
+            "Batch throughput",
+            "512 rows per call · million rows/s",
+            512,
+        ),
+    ] {
+        let mut groups = vec![];
+        for (task, title) in [
+            ("binary", "Iris · binary"),
+            ("multiclass", "Iris · multiclass"),
+            ("regression", "Bike Sharing · hourly rentals"),
+        ] {
+            let mut bars = vec![];
+            for model in ["TabRivet", "XGBoost"] {
+                let row = times
+                    .iter()
+                    .find(|r| r.task == task && r.model == model && r.batch == batch)
+                    .with_context(|| format!("missing {model} {task} batch {batch}"))?;
+                bars.push((
+                    model,
+                    if batch == 1 {
+                        row.p99_us
+                    } else {
+                        row.rows_per_second / 1e6
+                    },
+                ));
+            }
+            groups.push(Group { title, bars });
+        }
+        figures.push((name, panel(title, units, batch == 512, 3, &groups)?));
+    }
+    let runs = csv::Reader::from_path(data.join("native-replay.csv"))?
+        .deserialize()
+        .collect::<csv::Result<Vec<Replay>>>()?;
+    for (name, title, unit, rate) in [
+        (
+            "training",
+            "Training rate",
+            "Million rows/s · whole process",
+            true,
+        ),
+        (
+            "memory",
+            "Peak memory",
+            "Resident memory · MiB per process",
+            false,
+        ),
+    ] {
+        let mut groups = vec![];
+        for (threads, title) in [(1, "One CPU thread"), (4, "Four CPU threads")] {
+            let mut bars = vec![];
+            for (rows, label) in [
+                (1_000_000, "1M rows"),
+                (10_000_000, "10M rows"),
+                (100_000_000, "100M rows"),
+            ] {
+                if threads == 1 && rows > 1_000_000 {
+                    continue;
+                }
+                let run = runs
+                    .iter()
+                    .find(|r| r.threads == threads && r.rows == rows)
+                    .with_context(|| format!("missing {rows}-row replay with {threads} threads"))?;
+                let value = if rate {
+                    f64::from(run.rows) / run.wall_seconds / 1e6
+                } else {
+                    run.peak_rss_bytes as f64 / 1_048_576.
+                };
+                bars.push((label, value));
+            }
+            groups.push(Group { title, bars });
+        }
+        figures.push((name, panel(title, unit, rate, 2, &groups)?));
+    }
+    for (name, svg) in &figures {
+        let file = format!("docs/assets/benchmark-{name}.svg");
+        if write {
+            fs::write(file, svg)?;
+        } else {
+            ensure!(
+                fs::read_to_string(&file).is_ok_and(|s| s == *svg),
+                "stale or missing {file}: run cargo xtask charts --write"
+            );
+        }
+    }
+    println!(
+        "{} {} benchmark figures.",
+        if write { "Wrote" } else { "Checked" },
+        figures.len()
+    );
+    Ok(())
+}

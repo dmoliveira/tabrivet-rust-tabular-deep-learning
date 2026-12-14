@@ -3,28 +3,30 @@
 (() => {
   "use strict";
   const tasks = {
-    regression: "Bike Sharing · Regression",
     binary: "Iris · Binary",
     multiclass: "Iris · Multiclass",
+    regression: "Bike Sharing · Regression",
   };
   const models = {
     TabRivet: "TabRivet", XGBoost: "XGBoost trees",
     Standalone: "Standalone Rust", Previous: "Previous Rust build",
   };
+  const percentile = p => [`p${p} latency`, "µs", 1, 3,
+    `Time for ${p}% of warm calls to finish, measured separately in each process. One call scores a whole batch.`];
   const metrics = {
-    p50_us: ["p50 latency", "µs", 1, 3],
-    p95_us: ["p95 latency", "µs", 1, 3],
-    p99_us: ["p99 latency", "µs", 1, 3],
-    p90_us: ["p90 latency", "µs", 1, 3],
-    p999_us: ["p99.9 latency", "µs", 1, 3],
-    mean_us: ["Mean latency", "µs", 1, 3],
-    max_us: ["Process maximum", "µs", 1, 3],
-    rows_per_second: ["Throughput", "rows/s", 1, 0],
-    calls_per_second: ["Request rate", "calls/s", 1, 0],
-    load_us: ["Model load", "µs", 1, 1],
-    first_us: ["First prediction", "µs", 1, 2],
-    model_bytes: ["Model size", "KiB", 1024, 1],
-    peak_rss_bytes: ["Peak process RSS", "MiB", 1024 ** 2, 1],
+    p50_us: percentile(50),
+    p90_us: percentile(90),
+    p95_us: percentile(95),
+    p99_us: percentile(99),
+    p999_us: percentile(99.9),
+    mean_us: ["Mean latency", "µs", 1, 3, "Average time for one warm call, including unusually slow calls."],
+    max_us: ["Process maximum", "µs", 1, 3, "The slowest warm call in each process. The bars show the median of those maxima."],
+    rows_per_second: ["Throughput", "rows/s", 1, 0, "Rows scored per second over the whole timed loop. A batch of 512 counts as 512 rows."],
+    calls_per_second: ["Request rate", "calls/s", 1, 0, "Complete requests per second. A batch of 512 counts as one request."],
+    load_us: ["Model load", "µs", 1, 1, "Time to open the saved model and prepare it for prediction. Excludes process startup."],
+    first_us: ["First prediction", "µs", 1, 2, "Time for the first batch after loading, before warmup. Model load is timed separately."],
+    model_bytes: ["Model size", "KiB", 1024, 1, "Size of the saved model on disk. Use peak RSS to measure memory while running."],
+    peak_rss_bytes: ["Peak process RSS", "MiB", 1024 ** 2, 1, "Most physical memory used by the process, including libraries, buffers and output checks."],
   };
   const number = (value, digits = 0) => Number(value).toLocaleString("en-US", {
     minimumFractionDigits: digits, maximumFractionDigits: digits,
@@ -56,64 +58,75 @@
     }
     const task = choose("Task", Object.entries(tasks).filter(([t]) => records.some(r => r.task === t)));
     const batches = [...new Set(records.map(r => r.batch))].sort((a, b) => a - b);
-    const batch = choose("Rows per call", batches.map(n => [n, number(n)]));
+    const sizes = batches.map(n => [n, number(n)]);
+    if (sizes.length > 1) sizes.push(["all", "All sizes"]);
+    const batch = choose("Rows per call", sizes);
     const metric = choose("Metric", Object.entries(metrics).map(([id, [title]]) => [id, title]));
-    metric.value = "p95_us";
+    metric.value = "p99_us";
     const plot = element("div", undefined, "tr-plot");
     plot.setAttribute("aria-live", "polite");
+    plot.setAttribute("aria-atomic", "true");
     const details = element("div", undefined, "tr-values");
     details.setAttribute("role", "region");
     details.setAttribute("aria-label", "Response percentiles and throughput");
     details.tabIndex = 0;
     root.append(controls, plot, details);
     function draw() {
-      const rows = Object.keys(models).map(model => records.find(r =>
-        r.model === model && r.task === task.value && r.batch === batch.value)).filter(Boolean);
+      const all = batch.value === "all";
+      const rows = records.filter(r => r.task === task.value && (all || r.batch === batch.value));
       for (const option of metric.options) {
         option.disabled = rows.some(row => !row[option.value]);
       }
       if (!rows.length) return;
-      if (metric.selectedOptions[0].disabled) metric.value = "p95_us";
+      if (metric.selectedOptions[0].disabled) metric.value = "p99_us";
       const key = metric.value;
-      const [title, unit, scale, digits] = metrics[key];
+      const [title, unit, scale, digits, meaning] = metrics[key];
       const rate = key.endsWith("_per_second");
       const max = Math.max(...rows.map(r => Number(r[key])));
       const head = element("div", undefined, "tr-plot-heading");
       head.append(element("strong", title + " · " + unit),
-                  element("span", rate ? "Higher is better ↑" : "Lower is better ↓"));
-      plot.replaceChildren(head);
-      for (const row of rows) {
-        const bar = element("div", undefined, "tr-bar");
-        const track = element("span", undefined, "tr-track");
-        track.setAttribute("aria-hidden", "true");
-        const fill = element("span");
-        fill.style.width = (max ? 100 * Number(row[key]) / max : 0) + "%";
-        fill.dataset.model = row.model;
-        track.append(fill);
-        bar.append(element("span", models[row.model]), track,
-                   element("strong", number(Number(row[key]) / scale, digits)));
-        plot.append(bar);
+                  element("span", rate ? "↑ Higher is better" : "↓ Lower is better"));
+      const context = tasks[task.value] + " · " + (all ? "All batch sizes" : number(batch.value) + (batch.value === "1" ? " row" : " rows") + " per call");
+      plot.replaceChildren(element("p", context, "tr-print-context"), head, element("p", meaning, "tr-meaning"));
+      const ordered = [];
+      for (const size of all ? batches : [batch.value]) {
+        const group = Object.keys(models).map(model => rows.find(r => r.model === model && r.batch === size)).filter(Boolean);
+        if (!group.length) continue;
+        ordered.push(...group);
+        if (all) plot.append(element("strong", number(size) + (size === "1" ? " row" : " rows") + " per call", "tr-size"));
+        for (const row of group) {
+          const bar = element("div", undefined, "tr-bar");
+          const track = element("span", undefined, "tr-track");
+          track.setAttribute("aria-hidden", "true");
+          const fill = element("span");
+          fill.style.width = (max ? 100 * Number(row[key]) / max : 0) + "%";
+          fill.dataset.model = row.model;
+          track.append(fill);
+          bar.append(element("span", models[row.model]), track,
+                     element("strong", number(Number(row[key]) / scale, digits)));
+          plot.append(bar);
+        }
       }
-      const n = rows[0];
-      const counts = n.samples ? number(n.samples) + " warm calls across " : "";
-      plot.append(element("p", counts + n.processes + " processes per model · Median across processes"));
-      if (key === "p99_us") {
+      const n = ordered[0];
+      const counts = all ? " per model and batch size" : ` per model · ${number(n.samples)} timed calls per model`;
+      plot.append(element("p", `Median of ${n.processes} processes${counts}.`));
+      if (key === "p99_us" && !all) {
         const ranges = rows.map(r => models[r.model] + " " + number(r.min_p99_us, 3)
           + "–" + number(r.max_p99_us, 3) + " µs");
         plot.append(element("p", "Range of process p99 values · " + ranges.join(" · ")));
       }
       const table = element("table");
       const heading = table.createTHead().insertRow();
-      const titles = ["Model", "p50 µs", "p95 µs", "p99 µs", "Rows/s", "Peak MiB"];
+      const titles = ["Model", "p50 µs ↓", "p95 µs ↓", "p99 µs ↓", "Rows/s ↑", "Peak MiB ↓"];
       for (const text of titles) {
         const cell = element("th", text);
         cell.scope = "col";
         heading.append(cell);
       }
       const body = table.createTBody();
-      for (const r of rows) {
+      for (const r of ordered) {
         const tr = body.insertRow();
-        const label = element("th", models[r.model]);
+        const label = element("th", models[r.model] + (all ? " · " + number(r.batch) + (r.batch === "1" ? " row" : " rows") : ""));
         label.scope = "row";
         tr.append(label);
         for (const v of [r.p50_us, r.p95_us, r.p99_us]) tr.insertCell().textContent = number(v, 3);
