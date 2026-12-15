@@ -24,7 +24,7 @@ pub(super) struct Run {
     csv_sha256: String,
 }
 
-fn repeat(csv: &[u8], copies: usize) -> Result<Vec<u8>> {
+pub(super) fn repeat(csv: &[u8], copies: usize) -> Result<Vec<u8>> {
     let first = csv
         .iter()
         .position(|&c| c == b'\n')

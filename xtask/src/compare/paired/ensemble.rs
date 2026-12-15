@@ -5,6 +5,7 @@ mod collect;
 mod design;
 mod quality;
 mod service;
+pub(crate) mod weighted;
 
 use super::{
     SEEDS, digest, engines, exports,
@@ -287,6 +288,15 @@ fn protocol() -> Result<()> {
 }
 
 pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
+    visit(root, |_, _, _| Ok(()))
+}
+
+// Let follow-up scoring studies borrow the original decimal exports only
+// after all split, selection, prediction and serving checks for that task.
+fn visit(
+    root: &Path,
+    mut accept: impl FnMut(&Experiment, &BTreeMap<&str, Vec<u8>>, &super::Labels) -> Result<()>,
+) -> Result<Value> {
     protocol()?;
     let file = root.join(FILE);
     let local = (root != Path::new(RESULTS)).then_some(root);
@@ -356,6 +366,7 @@ pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
         let (mut scores, choice) = quality::analyze(ex, &data, &labels, trees, test)?;
         ensure!(choice == ex.selected_mean, "changed validation choice");
         scores["serving"] = Value::Array(service::verify(ex, &data)?);
+        accept(ex, &data, &labels)?;
         reports.push(scores);
     }
     reader.finish()?;

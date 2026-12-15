@@ -1322,6 +1322,106 @@ small models. [Timing boundaries and order](ensemble-protocol.md#measure-the-ext
 For requests that start with numbers or strings in memory, see
 [shared ensemble inputs](#shared-ensemble-inputs).
 
+## Weighted evaluation
+
+[Frozen protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/f398318/benchmarks/weighted-evaluation-protocol.md)
+· [198 process records](results/native-weighted-evaluation.json)
+· [Original predictions](results/ensemble.csv.gz)
+· [Two recordings](../examples/bells/README.md#change-who-counts-at-evaluation)
+
+```sh
+cargo xtask weighted-evaluation --archive
+cargo xtask weighted-evaluation --archive --json > weighted.json
+cargo xtask weighted-evaluation --ensemble runs/ensemble.YOUR_RUN
+cargo xtask weighted-evaluation --archive runs/weighted-evaluation.YOUR_RUN
+```
+
+The first two commands use the published files alone. For new timings,
+provide the directory with the nine original native checkpoints. A new
+fit must match each frozen model’s content digest. The final command
+checks a local report. Replay reconstructs the 48 prediction streams,
+their original order and the two populations. It verifies every report
+and recomputes the paired differences, including which rounds count.
+
+**Question.** Should a sweep with twice as many measurements count twice
+as much? Rescore the [same 18 fits](#average-three-predictions) of
+TabRivet and official XGBoost 3.4.1 on validation and test. Keep all
+features, checkpoint choices and seeds (42, 7, 123). Give each row weight
+1, then give each row `1 / group size` within that split. An Airfoil sweep
+fixes angle, chord, speed and displacement. For Spambase and Digits, group
+by the actual label. Equal-class accuracy is then mean recall. The second
+population describes a reporting preference, not expected traffic.
+
+| Test loss ↓ | Votes | TabRivet 42 | Mean of losses | Loss of mean | XGBoost 42 or mean |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Airfoil RMSE (dB) | 309 readings | 2.264313 | 2.271541 | 2.081424 | 4.110770 |
+| | 21 sweeps | 2.235974 | 2.240754 | 2.058105 | 3.990772 |
+| Spambase log loss | 855 messages | 0.202066 | 0.219855 | 0.198387 | 0.155135 |
+| | 2 classes | 0.205844 | 0.227993 | 0.203502 | 0.156871 |
+| Digits log loss | 1,797 images | 0.144611 | 0.155046 | 0.124228 | 0.133183 |
+| | 10 classes | 0.145319 | 0.155664 | 0.124788 | 0.133394 |
+
+Changing the population never reversed the primary comparison of the
+two engines or of seed 42 versus the mean. Averaging **predictions** did
+change the Digits test leader from XGBoost to TabRivet under both rules.
+XGBoost’s three exports for each split were byte-identical. See
+`quality[].indices` in the JSON for each set of four scores in order:
+42, 7, 123, then their averaged prediction. `mean_of_scores` is separate.
+The original Airfoil validation decision stands: even per sweep, MAE ↓
+worsened from 1.658126 to 1.688958 dB.
+
+There were five strict changes of order among individual seeds, all
+TabRivet. On Spambase validation, 42 beat 123 on log loss ↓, accuracy ↑
+and macro F1 ↑ by row. All three favored 123 by class. On Digits
+validation, macro F1 switched from 42 to 7. On Digits test, 123 led 7
+by **0.00000480** log loss per image; 7 led 123 by **0.00019589** per
+class. `seed_reversals` excludes ties. These are diagnostics on previously
+studied data. There was no new selection.
+
+**Checks.** Release CLI `e7f78e1`, `--no-default-features`, Rust 1.100.1,
+Apple M5 Pro, macOS 26.4.1. The first complete run used fresh serial
+processes. The 96 CSV scores used f64 decimal targets and predictions.
+Use the exported probabilities as written, with a `1e-15` floor on the
+true class only for log loss. The earlier ensemble study divided by the
+row sum and used machine epsilon. The 18 direct evaluations use f32
+labels, restored dB or stable logit loss, and f64 weights. The largest
+direct versus exported RMSE difference was **2.435 × 10⁻⁷ dB**. No
+native true-label probability reached the floor.
+
+An independent Rust calculation grouped rows before averaging, used a
+second pass for variance and scaled integer confusion counts. It matched
+1,140 numeric fields across the 114 original reports within `5.69e-14`,
+and 714 fields on repeated inputs within `3.64e-12`. The checks included
+all 16 equal-sweep RMSEs and all 32 equal-class accuracies. `--archive`
+also checks the published SHA-256, the original selection lock, fitted
+matrices, decimal exports, class decisions, hashes and schedules.
+
+**Cost of reading weights.** Repeat seed 42’s validation data 64 times,
+with one header and the same extra column in both arms. A ignores it; B
+uses `--weight-column report_weight`. Repeat the prediction CSV in
+lockstep. One CPU thread, batches of 512 for inference. Exclude a warm-up
+AB, then alternate AB and BA for six pairs per task and command. Wall
+time includes startup, file reads, scoring and exit. RSS is the whole
+process peak through exit. Δ is the median of **B − A within each pair**.
+
+| Data · rows | Command | Wall ms ↓ A → B | Δ ms · B faster | Peak MiB ↓ A → B | Δ bytes · B lower |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Airfoil · 19,648 | evaluate | 19.080 → 19.924 | +0.544 · 1/6 | 4.250 → 4.320 | +81,920 · 0/6 |
+| | score-predictions | 10.639 → 10.865 | +0.038 · 3/6 | 3.750 → 3.766 | +16,384 · 0/6 |
+| Spambase · 56,000 | evaluate | 114.951 → 118.139 | +2.342 · 1/6 | 4.562 → 4.633 | +49,152 · 0/6 |
+| | score-predictions | 39.573 → 41.053 | +0.981 · 2/6 | 3.766 → 3.781 | +16,384 · 1/6 |
+| Digits · 49,216 | evaluate | 260.982 → 257.088 | +3.660 · 2/6 | 4.703 → 4.773 | +81,920 · 0/6 |
+| | score-predictions | 72.843 → 75.533 | +2.172 · 2/6 | 3.781 → 3.789 | +24,576 · 1/6 |
+
+For Digits inference, the unpaired median fell but **four of six pairs
+took longer** with weights. The median paired wall cost rose in all six
+workloads. Inner CSV scoring medians (ms) were 7.578 → 7.432, 36.338 →
+37.655 and 69.020 → 71.251 in table order. Plain `evaluate` reports no
+inner time, so paired model `operation_ms` is null. All 198 exit peaks
+were available (3,899,392–5,046,272 bytes). The first Airfoil CSV process
+took **416.410 ms** wall versus **2.661 ms** inside the scorer. It stays
+in the 96 quality records, outside the 84-process cost experiment.
+
 ## Numeric ramps
 
 [Try 500 Hz](../docs/piecewise.md#try-500-hz) · [Frozen protocol](piecewise-protocol.md)

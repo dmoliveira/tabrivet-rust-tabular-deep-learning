@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 impl Dataset {
-    fn primary(self) -> &'static str {
+    pub(super) fn primary(self) -> &'static str {
         if self == Self::Airfoil {
             "rmse"
         } else {
