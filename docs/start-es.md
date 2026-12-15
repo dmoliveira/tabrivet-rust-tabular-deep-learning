@@ -331,6 +331,12 @@ Si falta la frecuencia (`None` en `examples/piecewise.rs`), también salen
 cinco ceros, pero el indicador de ausencia pasa
 de 0 a 1. Compara el RMSE ↓ de validación en dB: cuanto menor, mejor.
 
+Ejecuta `cargo notebooks ensemble` y [compara tres predicciones](ensemble.md)
+en el paso 3 de la lección 33. Cambia `row` de `1` a `17` y vuelve a ejecutar
+esa celda. ¿Qué valor se acerca más a la lectura del micrófono en la fila 17
+(110,515 dB): la predicción con la semilla 42 o la media de las tres
+predicciones? Cuanto menor sea el error absoluto, mejor.
+
 ## 11. Un robot se une a la banda. ¿En qué sección va la noticia?
 
 Ejecuta `cargo notebooks headlines`. Los 16 titulares de la [lección 29](notebooks.md)

@@ -238,6 +238,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 `examples/piecewise.rs`에서 주파수가 `None`일 때도 다섯 값이 모두 0이지만 결측 플래그는 0에서 1로 바뀝니다.
 검증 데이터의 RMSE ↓(dB)는 낮을수록 좋습니다.
 
+`cargo notebooks ensemble`을 실행하고 33과 3단계에서 [예측값 세 개를 비교해 보세요](ensemble.md).
+`row`를 `1`에서 `17`로 바꾸고 해당 셀을 다시 실행하세요.
+17번 행의 마이크 측정값(110.515 dB)에 더 가까운 것은 시드 42로 얻은 예측값인가요, 아니면 세 예측값의 평균인가요?
+절대 오차는 작을수록 좋습니다.
+
 ## 11. 로봇이 밴드에 합류했어요. 어느 면에 실을까요?
 
 `cargo notebooks headlines`를 실행하세요. [29과](notebooks.md)에 나오는 기사 제목 16개는 모두 연습용으로 지어낸 거예요.

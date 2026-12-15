@@ -136,6 +136,8 @@ inputs and draws both predictions against the measurements in `sweep.svg`.
 [Move along the curve](airfoil.md#follow-a-sweep) and compare the peaks.
 Run `cargo notebooks ramps` to [encode frequency](piecewise.md) with
 one, five or nine inputs. Compare the errors in `rmse.svg`.
+Run `cargo notebooks ensemble` to [average three fits](ensemble.md)
+of the logged recipe and compare two measures of error.
 
 ## Forecast a meter reading
 

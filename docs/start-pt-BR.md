@@ -329,6 +329,12 @@ ficam em 0; acima do máximo, em 1. Se faltar a frequência (`None` em `examples
 as cinco ficam em 0, mas o indicador de ausência passa de 0 para 1.
 Compare o RMSE ↓ de validação em dB: quanto menor, melhor.
 
+Execute `cargo notebooks ensemble` e [compare três previsões](ensemble.md)
+no passo 3 da lição 33. Mude `row` de `1` para `17` e execute essa célula
+novamente. Qual valor fica mais perto da leitura do microfone na linha 17
+(110,515 dB): a previsão com a semente 42 ou a média das três previsões?
+Quanto menor o erro absoluto, melhor.
+
 ## 11. Um robô entra na banda. Em que seção sai a notícia?
 
 Execute `cargo notebooks headlines`. As 16 manchetes da [lição 29](notebooks.md)

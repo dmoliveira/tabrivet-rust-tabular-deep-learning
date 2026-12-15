@@ -1,6 +1,6 @@
 //! The same audited per-seed and per-process observations feed the terminal,
 //! the static tables, and the interactive comparisons.
-use super::{Group, generated, grouped, number, panel};
+use super::{Group, generated, grouped, list, number, panel};
 use crate::compare::paired::piecewise;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
@@ -15,10 +15,6 @@ fn label(key: &Value) -> Result<&'static str> {
         Some("ramp9") => "Ramp 9",
         _ => anyhow::bail!("unknown encoding {key}"),
     })
-}
-
-fn list(value: &Value) -> Result<&[Value]> {
-    Ok(value.as_array().context("missing study rows")?)
 }
 
 fn plot(ex: &Value, value: impl Fn(&Value) -> &Value) -> Result<Vec<Group>> {

@@ -342,6 +342,12 @@ kelimanya juga 0, tetapi penanda
 data hilang berubah dari 0 menjadi 1. Bandingkan RMSE ↓ validasi dalam dB:
 makin kecil, makin baik.
 
+Jalankan `cargo notebooks ensemble` dan [bandingkan tiga prediksi](ensemble.md)
+pada langkah 3 di pelajaran 33. Ubah nilai `row` dari `1` menjadi `17`, lalu
+jalankan kembali sel itu. Mana yang lebih dekat dengan hasil pengukuran
+mikrofon pada baris 17 (110,515 dB): prediksi dengan seed 42 atau rata-rata
+ketiga prediksi? Makin kecil galat absolutnya, makin baik.
+
 ## 11. Robot bergabung dengan band. Beritanya masuk rubrik apa?
 
 Jalankan `cargo notebooks headlines`. Semua 16 judul berita di [pelajaran 29](notebooks.md)

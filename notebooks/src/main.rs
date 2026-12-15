@@ -21,6 +21,7 @@ mod decisions;
 mod digits;
 mod diversity;
 mod energy;
+mod ensemble;
 mod headlines;
 mod hybrid;
 mod intervals;
@@ -91,6 +92,7 @@ lessons!(
     reviews,
     buckets,
     ramps,
+    ensemble,
 );
 
 #[derive(Parser)]

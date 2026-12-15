@@ -3,7 +3,7 @@
 **Roadmap · 16 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [32 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
+with the [33 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [repeat probabilities with hashed keys](hash-buckets.md),
@@ -24,7 +24,7 @@ or [section weights](sections.md).
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats, within-query comparisons and [exact sparse column deletions](reviews.md#what-tipped-the-balance) | Check explanation stability across seeds and extend per-row effects to mixed tables. |
 | Text | [Word and character features](reviews.md), direct sparse logistic and ReLU models, [exported probability reports](classification.md#score-another-classifier), [cross-site evaluation](sentiment.md), [CSV timings](latency.md#how-much-does-word-lookup-cost) and [reusable Rust sessions](messages.md) | Compare embeddings and probabilities from a single pass. Check latency under concurrent requests. |
 | Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, [direct sparse classification](headlines.md), CPU threads and [checkpoint replay](scale.md) | Add Parquet projection and shard-aware resume. Verify CUDA on hardware. |
-| Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), [streamed sparse files and v1 checks](bundles.md), unlabeled input comparisons and an inference-only build | Test upgrades across releases, monitor changes over time and measure service-level tail latency. |
+| Deployment | [Rust batch and single-row inference](predict.md), [prediction averaging](ensemble.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), [streamed sparse files and v1 checks](bundles.md), unlabeled input comparisons and an inference-only build | Test upgrades across releases, monitor changes over time and measure service-level tail latency. |
 
 For a first contribution, start with **weighted evaluation** or **cross-fold
 reports**. Specify how weighted means and missing classes behave. For
@@ -75,8 +75,9 @@ and accelerator changes still need broader testing.
 - The [tabular ResNet study](https://arxiv.org/abs/2106.11959) and
   [TabArena](https://papers.neurips.cc/paper_files/paper/2025/hash/1697e3fb412da11dc9488249f9e7bbc9-Abstract-Datasets_and_Benchmarks_Track.html)
   give good reasons to compare several model families and compute budgets.
-  A small residual network makes a practical baseline. Defer attention and
-  ensembles until they can justify their extra memory and latency.
+  A small residual network makes a practical baseline. [Averaging three
+  fits](ensemble.md) helped on Digits and Spambase under our quality
+  rule. Measure the extra time and memory before deploying them.
 
 ## What to borrow
 
@@ -150,7 +151,8 @@ The [paired quantile example](calibration.md#vary-the-width-by-row) measures
 coverage and interval width on Abalone. [Training-quantile ramps](piecewise.md)
 test one form of [numerical embedding](https://arxiv.org/abs/2203.05556).
 Next, compare [TabM-style ensembles](https://arxiv.org/abs/2410.24210)
-against the same simple network. Consider a Transformer, multi-label outputs, survival analysis
+with one network and [three independent fits](ensemble.md).
+Consider a Transformer, multi-label outputs, survival analysis
 or a forecasting module only with suitable datasets, splits and evaluation
 rules. Prediction with time-ordered features alone does not establish
 forecasting accuracy.

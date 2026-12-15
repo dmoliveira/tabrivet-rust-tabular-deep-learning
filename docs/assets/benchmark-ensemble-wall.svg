@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="438" viewBox="0 0 420 438" role="img">
+<title>Wall time (ms)</title>
+<desc>Validation ×32 · six processes per mode. ↓ Lower is better. Airfoil: Single 19.715. Resident 27.656. Stream 31.029. Spambase: Single 60.613. Resident 97.476. Stream 114.318. Digits: Single 108.894. Resident 226.823. Stream 260.693.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="438" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Wall time (ms)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Validation ×32 · six processes per mode</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Airfoil</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Single</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="15.88" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">19.715</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Resident</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="22.28" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">27.656</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Stream</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="25.00" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">31.029</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">Spambase</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Single</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="48.83" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">60.613</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Resident</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="78.52" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">97.476</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Stream</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="92.09" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">114.318</text>
+</g>
+<path d="M20 307H400" stroke="var(--rail)"/>
+<text x="20" y="331" font-weight="650">Digits</text>
+<g transform="translate(20 357)">
+<text fill="var(--dim)">Single</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="87.72" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">108.894</text>
+</g>
+<g transform="translate(20 383)">
+<text fill="var(--dim)">Resident</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="182.72" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">226.823</text>
+</g>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">Stream</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">260.693</text>
+</g>
+</g>
+</svg>

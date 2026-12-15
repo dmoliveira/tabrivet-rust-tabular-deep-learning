@@ -47,9 +47,13 @@ cargo notebooks airfoil
 ```
 
 [Lesson 28](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/airfoil.ipynb)
-fits both networks in **3.57 s · 6.64 MiB** in the [recorded lesson run](notebooks.md#time-and-memory).
+fits both networks in **3.41 s · 7.06 MiB** in the [recorded lesson run](notebooks.md#time-and-memory).
 Open `sweep.svg` or change `sweep` in step 5. You can explore all
 21 validation sweeps without retraining.
+
+Can [three fits of the logged recipe](ensemble.md#try-one-reading) help
+on sweep 12? Try row 171 in lesson 33. Its absolute error falls from
+14.54 to 12.49 dB. Compare the change on row 17.
 
 Can the network learn a different slope at low and high frequencies?
 In [lesson 32](piecewise.md), use the same sweeps to compare a single

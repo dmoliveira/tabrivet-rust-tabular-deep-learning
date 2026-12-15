@@ -22,6 +22,7 @@ mod dining;
 mod diversity;
 mod embedding_reuse;
 mod energy;
+mod ensemble;
 mod folds;
 mod group_costs;
 mod history_speed;
@@ -85,6 +86,10 @@ struct Group {
 
 fn number(v: &Value) -> Result<f64> {
     v.as_f64().context("missing benchmark measurement")
+}
+
+fn list(value: &Value) -> Result<&[Value]> {
+    Ok(value.as_array().context("missing study rows")?)
 }
 
 pub(super) fn grouped(n: u64) -> String {
@@ -202,6 +207,8 @@ fn labeled_panel(
                 "Count" if group.bars[0].0 == "Count" => "trees",
                 "Votes" | "Scale" if group.bars[0].0 == "Count" => "dim",
                 "Raw" if title == "RMSE (dB)" => "trees",
+                "Seed 42" if group.bars.last().is_some_and(|b| b.0 == "Mean") => "trees",
+                "Seed 7" | "Seed 123" if group.bars.last().is_some_and(|b| b.0 == "Mean") => "dim",
                 "Scalar" if group.bars[0].0 == "Scalar" => "trees",
                 "Pad 5" | "Pad 9" => "dim",
                 _ if group.bars[0].0 == "Original" => "dim",
@@ -466,6 +473,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(atlas::figures(data, write)?);
     figures.extend(airfoil::figures(data, write)?);
     figures.extend(piecewise::figures(data, write)?);
+    figures.extend(ensemble::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);
     figures.extend(text_speed::figures(data, write)?);

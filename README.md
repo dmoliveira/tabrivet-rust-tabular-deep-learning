@@ -116,8 +116,9 @@ to count affected rows once, even when several features change together.
 | [30 · Reviews](notebooks/reviews.ipynb) | [Edit a review](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/reviews.html#try-a-review) to see which parts of an unfamiliar word match | `cargo notebooks reviews` |
 | [31 · Hash buckets](notebooks/buckets.ipynb) | [Follow two purchases](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hash-buckets.html#follow-two-products) that share a bucket and compare three models | `cargo notebooks buckets` |
 | [32 · Ramps](notebooks/ramps.ipynb) | Turn 500 Hz into five numbers and [compare equally wide models](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/piecewise.html) | `cargo notebooks ramps` |
+| [33 · Three predictions](notebooks/ensemble.ipynb) | Average the answers from three seeds and [check where the error grows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble.html) | `cargo notebooks ensemble` |
 
-Run all 32 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 33 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -518,6 +519,12 @@ The blend made the fewest mistakes: **63.67** per fit versus **68** for trees.
 Searching only below 95% confidence cut median CSV prediction time from
 **27.54 to 14.04 ms** at **5.19 MiB** peak RAM for both voting rules.
 Seed 42 lost two correct answers. [See all three seeds and timings](docs/digit-votes.md).
+
+Another way to use those three fits is to [average their predictions](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble.html).
+On the same Digits split this gave **0.12423 log loss** and **64 errors**
+without a neighbor search. Serving 24,608 validation rows took **226.82 ms**
+with all three models resident versus **108.89 ms** with seed 42 alone.
+Peak RAM rose from **9.305 to 9.812 MiB**.
 
 ## What if the visits have no order?
 

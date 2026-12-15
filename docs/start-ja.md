@@ -237,6 +237,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 `examples/piecewise.rs` の `None` でも 5 つの値はすべて 0 ですが、欠損フラグは 0 から 1 に変わります。
 検証データの RMSE ↓（dB）は小さいほど良い値です。
 
+`cargo notebooks ensemble` を実行し、第 33 課のステップ 3 で [3 つの予測値を比べてみましょう](ensemble.md)。
+`row` を `1` から `17` に変え、そのセルをもう一度実行します。
+行番号 17 のマイクの測定値（110.515 dB）に近いのは、シード 42 の予測値と 3 つの予測値の平均のどちらですか？
+絶対誤差は小さいほど良い値です。
+
 ## 11. ロボットがバンドに加入！ どの面に載せる？
 
 `cargo notebooks headlines` を実行します。[第29課](notebooks.md)の見出しは 16 件とも架空のものです。

@@ -339,6 +339,12 @@ valgono tutte 0, ma l’indicatore del dato
 mancante passa da 0 a 1. Confronta gli RMSE ↓ di validazione in dB:
 più basso è l’errore, meglio è.
 
+Esegui `cargo notebooks ensemble` e [confronta tre previsioni](ensemble.md)
+al passo 3 della lezione 33. Cambia `row` da `1` a `17` ed esegui di nuovo
+quella cella. Quale valore si avvicina di più ai 110,515 dB misurati dal
+microfono alla riga 17: la previsione con seed 42 o la media delle tre
+previsioni? Più piccolo è l’errore assoluto, meglio è.
+
 ## 11. Un robot entra nella band. In quale sezione va la notizia?
 
 Esegui `cargo notebooks headlines`. I 16 titoli della [lezione 29](notebooks.md)

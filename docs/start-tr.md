@@ -332,6 +332,12 @@ Frekans eksikse (`examples/piecewise.rs` dosyasında `None`) beşi de yine
 Doğrulama kümesindeki RMSE ↓ değerlerini dB cinsinden karşılaştır:
 ne kadar düşükse o kadar iyi.
 
+`cargo notebooks ensemble` komutunu çalıştır ve 33. dersin 3. adımında
+[üç tahmini karşılaştır](ensemble.md). `row` değerini `1` yerine `17` yap
+ve o hücreyi yeniden çalıştır. 17. satırdaki mikrofon ölçümüne (110,515 dB)
+hangisi daha yakın: tohum değeri 42 ile elde edilen tahmin mi, yoksa üç
+tahminin ortalaması mı? Mutlak hata ne kadar küçükse o kadar iyi.
+
 ## 11. Bir robot gruba katıldı. Haber hangi sayfada yer alır?
 
 `cargo notebooks headlines` komutunu çalıştır. [29. dersteki](notebooks.md)

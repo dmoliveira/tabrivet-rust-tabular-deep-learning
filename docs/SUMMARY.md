@@ -22,6 +22,7 @@
 - [Train, resume, fine-tune](training.md)
 - [Weight individual rows](row-weights.md)
 - [Tune across seeds](tuning.md)
+- [Average three predictions](ensemble.md)
 - [Split by person or by row?](folds.md)
 - [Mix rows in a batch](packing.md)
 - [Forecast a meter reading](energy.md)

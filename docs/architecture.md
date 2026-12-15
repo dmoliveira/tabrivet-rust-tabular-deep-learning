@@ -83,6 +83,10 @@ still points to its start. [Compare scans and detailed reports](analysis.md#comp
 
 Start at the narrowest interface you need:
 
+- **Several fits of one recipe?** [`Ensemble`](ensemble.md#use-your-own-models)
+  in `predict/ensemble.rs` reuses the first member’s prediction buffer
+  to add the others. CSV inputs are encoded once per batch. Choose
+  `load` for repeat calls or `stream` to keep one model’s weights at a time.
 - **Already have scores?** Feed logits or probabilities into
   [`ClassificationScores`](classification.md#score-another-classifier).
   This reuses the confusion matrix, calibration bins, exact binary ranking

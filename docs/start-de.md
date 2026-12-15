@@ -341,6 +341,12 @@ alle fünf Werte 0, aber das Kennzeichen
 für fehlende Werte wechselt von 0 auf 1. Vergleiche den Validierungs-RMSE ↓
 in dB: je kleiner, desto besser.
 
+Starte `cargo notebooks ensemble` und [vergleiche drei Vorhersagen](ensemble.md)
+in Schritt 3 von Lektion 33. Ändere `row` von `1` auf `17` und führe diese
+Zelle erneut aus. Was liegt näher am Messwert des Mikrofons in Zeile 17
+(110,515 dB): die Vorhersage mit Seed 42 oder der Mittelwert der drei
+Vorhersagen? Je kleiner der absolute Fehler, desto besser.
+
 ## 11. Ein Roboter spielt in der Band. In welches Ressort gehört die Meldung?
 
 Führe `cargo notebooks headlines` aus. Alle 16 Schlagzeilen in [Lektion 29](notebooks.md)

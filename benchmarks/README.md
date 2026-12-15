@@ -4754,17 +4754,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-ramps.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-ensemble.csv)
 
-The 32 lessons run sequentially in fresh processes, each using its
+The 33 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **96 fits** (93 best neural models and
-three logistic classifiers) and **93 lesson SVGs**.
+On the Apple M5 Pro we counted **99 fits** (96 best neural models and
+three logistic classifiers) and **95 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -4772,7 +4772,15 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 32 lessons took **89.735 s**. [Ramps](../docs/piecewise.md) took
+- The 33 lessons took **81.674 s**. [Three predictions](../docs/ensemble.md)
+  took **4.53 s** with **7,569,408 bytes (7.22 MiB)** peak RSS. Evcxr
+  ran eight code cells, checked rows 1, 17 and 171, and reproduced both
+  Cargo SVGs. Batches of 1, 32 and 512 needed 921, 30 and 3 model reloads
+  after verification and produced identical validation metrics. Three
+  model content digests and 1,228 predictions matched the paired study.
+  All 61 shared CSVs and 281 tensor files matched the previous suite
+  after accounting for generated paths and metadata order.
+- The [32 ramp-era lessons](results/notebooks-ramps.csv) took **89.735 s**. [Ramps](../docs/piecewise.md) took
   **3.71 s** with **7,569,408 bytes (7.22 MiB)** peak RSS. All three
   seed-42 model content digests and 921 validation predictions matched
   the paired study. The previous suite's 58 CSVs and 272 tensor files

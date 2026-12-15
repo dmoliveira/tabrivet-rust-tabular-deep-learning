@@ -351,6 +351,18 @@ fits the knots on training only and compares 307 validation predictions per
 model. The [Rust example](piecewise.rs) prints the fitted channels and
 the missing flag for four inputs.
 
+[Lesson 33](../notebooks/ensemble.ipynb) uses the logged features and
+the [three-seed grid](ensemble.yaml). To reuse the fits in a Rust
+application, run the [inference example](ensemble.rs):
+
+```sh
+cargo tabrivet tune examples/airfoil/regression.yaml --grid examples/ensemble.yaml --run runs/sound
+cargo run --locked --release --no-default-features --example ensemble -- runs/sound
+```
+
+The first validation prediction is the mean of three sound levels
+in dB. [Check a single reading and the full validation error](../docs/ensemble.md).
+
 ## Rank restaurants for new diners
 
 R. Medelln and J. Serna, [Restaurant & consumer data](https://doi.org/10.24432/C5DP41)

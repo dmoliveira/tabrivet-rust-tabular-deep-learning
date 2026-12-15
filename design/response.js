@@ -417,6 +417,121 @@
   }
   const bucketEngines = [["TabRivet", "TabRivet"], ["XGBoost", "XGBoost"]];
   const pairedSeeds = [[42, "Seed 42"], [7, "Seed 7"], [123, "Seed 123"]];
+  // Each example comes from the checked export, including exact class IDs.
+  // The three scores and the score of the three predictions are different quantities.
+  function ensemble(root, datasets) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const data = choose("Dataset", datasets.map((d, i) => [i, d.name]));
+    const engine = choose("Model", datasets[0].methods.map((m, i) => [i, m.engine]));
+    const split = choose("Split", [["validation", "Validation"], ["test", "Test"]]);
+    const metric = choose("Measure", []);
+    const example = choose("One row · compared with seed 42", [
+      ["first", "First row"], ["best_change", "Largest drop in error"], ["worst_change", "Largest rise in error"],
+    ]);
+    const labels = [...pairedSeeds.map(([, name]) => name), "Mean"];
+    const colors = ["original", "seed", "seed", "TabRivet"];
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    plot.append(heading);
+    const fill = labels.map((label, i) => bar(plot, colors[i], label));
+    const summary = element("p", undefined, "tr-meaning");
+    const detail = element("div", undefined, "tr-plot-heading");
+    const reading = element("strong"), actual = element("span");
+    detail.append(reading, actual);
+    plot.append(summary, detail);
+    const rowBars = labels.map((label, i) => bar(plot, colors[i], label));
+    const story = element("p", undefined, "tr-meaning");
+    plot.append(story);
+    let previous;
+    function draw() {
+      const task = datasets[data.selectedIndex];
+      if (previous !== task) {
+        const key = metric.value;
+        metric.replaceChildren(...task.metrics.map(([id, name]) => new Option(name, id)));
+        if (task.metrics.some(([id]) => id === key)) metric.value = key;
+        previous = task;
+      }
+      const method = task.methods[engine.selectedIndex], result = method[split.value];
+      const { rows, mean, repeated } = result;
+      const key = metric.value, name = metric.selectedOptions[0].text;
+      const higher = name.includes("↑"), regression = task.metrics[0][0] === "rmse";
+      const unit = regression ? " dB" : "";
+      const values = s => [...s.members, s.mean].map(v => v[key]);
+      const max = higher ? 1 : Math.max(...task.methods.flatMap(m => [...values(m.validation), ...values(m.test)]));
+      title.textContent = `${name} ${higher ? "higher" : "lower"} is better`;
+      count.textContent = `${number(rows.lower + rows.tie + rows.higher)} rows · scale 0–${number(max, higher ? 0 : 6)}${unit}`;
+      values(result).forEach((v, i) => fill[i](v / max, number(v, 6) + unit));
+      const primary = task.metrics[0][0], metricName = regression ? "RMSE" : "log loss";
+      const choice = split.value === "validation" ? method.selected : method.recommend;
+      const action = split.value === "validation" ? "Validation choice" : "After both checks";
+      summary.textContent = (repeated ? "All three prediction files are identical. Averaging gives the same answers." :
+        `Average ${metricName} of three fits: ${number(result.mean_member_loss, 6)}${unit}. ` +
+        `${regression ? "RMSE" : "Log loss"} of their mean prediction: ${number(mean[primary], 6)}${unit} ` +
+        `(${result.change > 0 ? "+" : ""}${number(result.change, 2)}% vs seed 42).`) +
+        ` This split ${result.passes ? "passes" : "misses"} the rule. ${action}: ${choice ? "mean" : "seed 42"}.`;
+      example.disabled = repeated;
+      if (repeated) example.value = "first";
+      const row = rows[example.value];
+      const points = [...row.members, row.mean];
+      const losses = points.map(p => regression ? Math.abs(p[0] - row.actual) :
+        -Math.log(Math.max(Number.EPSILON, p[row.actual + 1] / p.slice(1).reduce((a, b) => a + b, 0))));
+      const scale = Math.max(...losses);
+      const error = regression ? "absolute error" : "log loss";
+      reading.textContent = `Row ${number(row.row)} · ${error} ↓`;
+      actual.textContent = regression ? `Measured ${number(row.actual, 3)} dB` :
+        `True ${task.name === "Digits" ? "digit" : "class"} ${row.actual}`;
+      losses.forEach((v, i) => {
+        const estimate = points[i][0];
+        const label = regression ? `${labels[i]} · ${number(estimate, 3)}` : `${labels[i]} → ${estimate}`;
+        const text = v > 0 && v < 0.000001 ? v.toExponential(2) : number(v, regression ? 3 : 6);
+        rowBars[i](scale ? v / scale : 0, text + unit, label);
+      });
+      const chance = p => {
+        const v = p[row.actual + 1];
+        if (v > 0 && v < 0.000001) return v.toExponential(3);
+        return v < 1 && v > 0.999999 ? `1 − ${(1 - v).toExponential(3)}` : number(v, 6);
+      };
+      const prefix = regression ? "Each prediction is on the left in dB. The bar shows how far it missed. " :
+        `Probability of class ${row.actual} in seed order: ${row.members.map(chance).join(", ")}. Mean: ${chance(row.mean)}. `;
+      story.textContent = prefix + `Across this split, the mean had lower ${error} on ${number(rows.lower)} rows, the same on ${number(rows.tie)} and higher on ${number(rows.higher)}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function ensembleCost(root, datasets) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const data = choose("Dataset", datasets.map((d, i) => [i, d.name]));
+    const size = choose("Validation rows", [[0, "Original"], [1, "Repeat ×32"]]);
+    const metric = choose("Measure", [["wall_ms", "Wall time"], ["predict_ms", "Prediction"], ["load_ms", "Initial load"], ["peak_mib", "Peak RAM"]]);
+    data.value = "2";
+    size.value = "1";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    plot.append(heading);
+    const fill = ["Single", "Resident", "Stream"].map((label, i) => bar(plot, ["original", "TabRivet", "stream"][i], label));
+    const summary = element("p", undefined, "tr-meaning");
+    const note = element("p");
+    plot.append(summary, note);
+    function draw() {
+      const task = datasets[data.selectedIndex], work = task.workloads[size.selectedIndex];
+      const key = metric.value, ram = key === "peak_mib", unit = ram ? "MiB" : "ms";
+      const max = Math.max(...work.values.map(v => v[key]));
+      title.textContent = `${metric.selectedOptions[0].text} ↓ lower is better`;
+      count.textContent = `${number(work.rows)} rows · ${number(Math.ceil(work.rows / 512))} batches · six rounds`;
+      work.values.forEach((v, i) => fill[i](v[key] / max, `${number(v[key], 3)} ${unit}`));
+      const delta = v => `${v[key] > 0 ? "+" : ""}${number(v[key], 3)} ${unit}`;
+      const [resident, stream, reload] = work.changes.map(delta);
+      summary.textContent = `Paired change from Single: Resident ${resident}, Stream ${stream}. Stream minus Resident: ${reload}.`;
+      note.textContent = ram ? `Median peak bytes in chart order: ${work.values.map(v => number(v.peak_bytes)).join(" · ")}.` :
+        `Stream reopened a file ${3 * Math.ceil(work.rows / 512)} times after initial verification. Reloads count toward prediction and wall time.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Use the fitted f64 knots, with the same two f32 boundaries as a raw row.
   // The slider advances by example, not by physical distance.
   function ramps(root, knots) {
@@ -3897,6 +4012,8 @@
     if (root.hasAttribute("data-folds")) return folds(root, JSON.parse(source));
     if (root.hasAttribute("data-sections")) return sections(root, JSON.parse(source));
     if (root.hasAttribute("data-collision")) return collision(root, JSON.parse(source));
+    if (root.hasAttribute("data-ensemble")) return ensemble(root, JSON.parse(source));
+    if (root.hasAttribute("data-ensemble-cost")) return ensembleCost(root, JSON.parse(source));
     if (root.hasAttribute("data-ramps")) return ramps(root, JSON.parse(source));
     if (root.matches("[data-buckets],[data-rank-weighting],[data-piecewise]")) return pairedFits(root, JSON.parse(source));
     if (root.hasAttribute("data-ranked-lists")) return rankedLists(root, JSON.parse(source));

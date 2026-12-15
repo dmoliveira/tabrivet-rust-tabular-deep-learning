@@ -349,6 +349,12 @@ aussi 0, mais l’indicateur d’absence
 passe de 0 à 1. Comparez les RMSE ↓ de validation en dB : plus l’erreur
 est faible, mieux c’est.
 
+Lancez `cargo notebooks ensemble` et [comparez trois prédictions](ensemble.md)
+à l’étape 3 de la leçon 33. Faites passer `row` de `1` à `17`, puis exécutez
+à nouveau cette cellule. Quelle valeur est la plus proche des 110,515 dB
+mesurés par le micro à la ligne 17 : la prédiction avec la graine 42 ou la
+moyenne des trois prédictions ? Plus l’erreur absolue est faible, mieux c’est.
+
 ## 11. Un robot rejoint le groupe. Quelle rubrique choisir ?
 
 Exécutez `cargo notebooks headlines`. Les 16 titres de la [leçon 29](notebooks.md)

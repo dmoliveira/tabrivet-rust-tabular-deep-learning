@@ -234,6 +234,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 再看 `examples/piecewise.rs` 中的 `None`：频率缺失时，5 个输出也都是 0，但缺失标志从 0 变为 1。
 比较验证集上的 RMSE ↓（单位为 dB），越小越好。
 
+运行 `cargo notebooks ensemble`，在第 33 课的第 3 步[比较三个预测值](ensemble.md)。
+把 `row` 从 `1` 改为 `17`，重新运行该单元格。
+第 17 行的麦克风读数是 110.515 dB。随机种子为 42 时的预测值和三个预测值的平均值，哪个更接近这个读数？
+绝对误差越小越好。
+
 ## 11. 机器人加入乐队，这条新闻该放在哪个版面？
 
 运行 `cargo notebooks headlines`。[第 29 课](notebooks.md)中的 16 条新闻标题都是虚构的。

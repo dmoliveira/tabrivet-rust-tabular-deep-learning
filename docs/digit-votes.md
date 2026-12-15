@@ -11,7 +11,7 @@ cargo notebooks digits
 
 [Lesson 20](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/digits.ipynb)
 trains a classifier and draws four figures. [One CPU run](notebooks.md#time-and-memory)
-took **0.62 s** and peaked at **15.50 MiB** after compilation.
+took **0.46 s** and peaked at **11.88 MiB** after compilation.
 
 ## Follow a digit
 
@@ -94,6 +94,11 @@ very little probability on the true digit. **Brier ↓** checks squared
 errors across all ten probabilities. Compare methods within one split.
 The means use seeds 42, 7 and 123 on the same rows, so the number of
 errors can be fractional.
+
+In a [separate experiment](ensemble.md#compare-the-three-tasks), we
+averaged the three networks’ probability vectors instead of scoring
+the three fits separately. That gave **0.12423 log loss and 64 mistakes**
+on Digits. It requires three networks at prediction time.
 
 <details>
 <summary>Which answers changed? See each seed and the searches it made.</summary>

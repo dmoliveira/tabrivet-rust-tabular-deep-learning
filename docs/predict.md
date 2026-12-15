@@ -16,6 +16,11 @@ does not. The result contains one row per input row. The writer commits a
 new output only after the entire file succeeds. Existing files are never
 overwritten by `predict`.
 
+Have several fits of one recipe? Use [`ensemble`](ensemble.md#use-your-own-models)
+to average regression predictions or class probabilities. Repeat
+`--model` for each fit. Add `-o` to export, or supply labels to evaluate.
+The command uses one CPU thread.
+
 For binary or multiclass predictions, you can also [combine the network
 with a vote from labeled training rows](classification.md#ask-three-neighbors-for-a-second-opinion).
 `classify-neighbors` writes the same columns and can compare the two

@@ -263,6 +263,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 عند غياب التردّد (<span dir="ltr">`None`</span> في <span dir="ltr">`examples/piecewise.rs`</span>) تكون القيم الخمس صفرًا أيضًا، لكنّ مؤشّر الغياب يتغيّر من ٠ إلى ١.
 قارن قيم <span dir="ltr">RMSE ↓</span> بالديسيبل على بيانات التحقّق. كلّما انخفضت القيمة كان ذلك أفضل.
 
+شغّل <span dir="ltr">`cargo notebooks ensemble`</span> و[قارن بين ثلاثة تنبؤات](ensemble.md) في الخطوة ٣ من الدرس ٣٣.
+غيّر قيمة <span dir="ltr">`row`</span> من <span dir="ltr">`1`</span> إلى <span dir="ltr">`17`</span> وأعد تشغيل هذه الخليّة.
+أيّهما أقرب إلى قراءة الميكروفون في الصفّ ١٧ (١١٠٫٥١٥ ديسيبل): التنبؤ باستخدام البذرة ٤٢ أم متوسّط التنبؤات الثلاثة؟
+كلّما صغر الخطأ المطلق كان ذلك أفضل.
+
 ## ١١. روبوت ينضمّ إلى فرقة موسيقية. في أيّ قسم ننشر الخبر؟
 
 شغّل <span dir="ltr">`cargo notebooks headlines`</span>. عناوين الأخبار في [الدرس ٢٩](notebooks.md) وعددها ١٦ كلّها من وحي الخيال.

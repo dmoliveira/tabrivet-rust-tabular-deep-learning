@@ -129,6 +129,12 @@ The gap between any two folds cannot exceed the largest group seen so far.
 Rust compares all placements and final loads on 323 small cases with Lean.
 Separate CSV tests check ID identity, disjointness and row order.
 
+`proofs/Ensemble.lean` checks the relation between [three predictions
+and their mean](ensemble.md#try-one-reading) in exact arithmetic. It proves
+the squared error identity and conservation of probability mass, and
+gives a case where one prediction beats the mean. Rust checks the three
+worked examples with the same accumulator used at inference.
+
 `proofs/Tile.lean` proves that each of eight parallel dot products
 accumulates its terms in the same order as a single query. It needs no
 associativity assumption. Rust checks 192 integer results across six

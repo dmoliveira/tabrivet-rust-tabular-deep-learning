@@ -385,6 +385,11 @@ When frequency is missing (`None` in `examples/piecewise.rs`), you get
 five zeros with a missing flag of one. Which model has the lowest
 validation RMSE ↓ in dB?
 
+Run `cargo notebooks ensemble` and [compare three predictions](ensemble.md)
+in step 3 of lesson 33. Change `row` from `1` to `17` and rerun that
+cell. Which is closer to the microphone reading of 110.515 dB,
+seed 42 or the mean of all three predictions? Lower absolute error is better.
+
 ## A robot joins the band. Which desk gets the story?
 
 Run `cargo notebooks headlines`. All 16 headlines in [lesson 29](notebooks.md)

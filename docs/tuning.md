@@ -59,6 +59,10 @@ and the winning model’s probability errors.
   [checkpoints](training.md#checkpoint-files-and-recovery). You can resume
   a paused fit individually. Restart an interrupted search in a fresh directory.
 
+To [average the predictions](ensemble.md) instead, pass the model paths
+from one trial to `ensemble` in seed order. Compare its validation
+score with the first seed before deciding which to use.
+
 To reproduce the selected fit, then evaluate it **once** after all choices
 are final:
 
