@@ -66,7 +66,8 @@ cargo xtask letters examples
 
 This verifies the ZIP digest and all four CSVs. Set `LETTERS_ARCHIVE` to
 use a local ZIP. Omit `examples` to rebuild under `data/recognition/letters`.
-Try the [three-letter shortlist](../docs/classification.md#shortlist-three-letters)
+Try the [three-letter shortlist](../docs/classification.md#shortlist-three-letters),
+[find the closest training rows](../docs/letter-neighbors.md#save-every-match-from-the-command-line)
 or [calibrate probabilities](../docs/confidence.md) on the separate 2,963 letters.
 
 ## Daily rental counts

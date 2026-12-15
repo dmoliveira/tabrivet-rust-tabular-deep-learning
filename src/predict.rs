@@ -1,12 +1,14 @@
 //! Reuse one loaded network for in-process or CSV inference.
 mod benchmark;
 mod calibration;
+mod retrieval;
 mod shortlist;
 mod temperature;
 mod threshold;
 mod transform;
 pub use benchmark::Benchmark;
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
+pub use retrieval::{RetrievalOptions, RetrievalReport};
 pub use shortlist::ClassScore;
 pub use temperature::{Temperature, TemperatureFit, TemperatureScaled};
 pub use threshold::{

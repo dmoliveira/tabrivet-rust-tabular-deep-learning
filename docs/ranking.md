@@ -349,4 +349,5 @@ reader instead of visit. You can also recommend with a binary classifier
 (class 1 probability), regression or quantile model (larger prediction
 wins). Use a task where larger really means better.
 
-For recommendation by similarity, see [embeddings and cosine search](embeddings.md).
+Want a **similar title** instead? [Search a catalog](embeddings.md#search-a-csv-of-queries)
+with `neighbors-batch`, or use `related` to find alternatives for every book.

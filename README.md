@@ -364,8 +364,10 @@ fn main() -> anyhow::Result<()> {
 For repeated requests [load the best model](docs/predict.md#use-the-rust-api)
 once. The [books example](examples/neighbors.rs) shows how to [search a batch
 of vectors](docs/embeddings.md#find-neighbors-for-many-rows) and recommend similar
-books without matching each title to itself. For preference scores, see
-[grouped ranking](docs/ranking.md).
+books without matching each title to itself. For CSV files,
+[`neighbors-batch` and `related`](docs/embeddings.md#search-a-csv-of-queries)
+build one index under a byte budget, stream matches and report peak RAM.
+For preference scores, see [grouped ranking](docs/ranking.md).
 
 When most inputs are zero, [encode once as sparse rows](docs/predict.md#score-sparse-inputs-on-cpu).
 If you need scores and embeddings, [reuse the learned vectors](docs/predict.md#score-learned-vectors)

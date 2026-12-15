@@ -2169,6 +2169,84 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(matches["neighbors"][0]["index"], 3);
     assert_eq!(matches["neighbors"][1]["item"], "Flight");
     assert!(matches["neighbors"][1]["cosine"].as_f64().unwrap() > 0.99999);
+    let batch = run(
+        p,
+        &[
+            "neighbors-batch",
+            model,
+            catalog,
+            "--query",
+            query,
+            "--query-id",
+            "reader",
+            "--item",
+            "title",
+            "--batch-size",
+            "2",
+            "--top-k",
+            "2",
+            "--max-index-mib",
+            "1",
+            "--threads",
+            "4",
+            "-o",
+            "neighbors.csv",
+        ],
+    )?;
+    assert_eq!(batch["rows"], 2);
+    assert_eq!(batch["query_rows"], 1);
+    assert_eq!(batch["catalog_rows"], 6);
+    assert_eq!(batch["output"], "neighbors.csv");
+    assert_eq!(
+        batch["model_content_sha256"],
+        artifact::inspect(&p.join(model))?.content_sha256
+    );
+    assert!(batch["elapsed_seconds"].as_f64().unwrap() > 0.);
+    check_peak_ram(&batch);
+    let mut reader = csv::Reader::from_path(p.join("neighbors.csv"))?;
+    for (i, row) in reader.records().enumerate() {
+        let row = row?;
+        let hit = &matches["neighbors"][i];
+        assert_eq!(&row[1], "Ada");
+        assert_eq!(row[2].parse::<usize>()?, i + 1);
+        assert_eq!(row[3].parse::<usize>()?, hit["index"]);
+        assert_eq!(&row[4], hit["item"]);
+        assert!((row[5].parse::<f64>()? - hit["cosine"].as_f64().unwrap()).abs() < 1e-6);
+    }
+    let related = run(
+        p,
+        &[
+            "related",
+            model,
+            catalog,
+            "--item",
+            "title",
+            "--top-k",
+            "1",
+            "-o",
+            "related.csv",
+        ],
+    )?;
+    check_peak_ram(&related);
+    assert_eq!(related["index_bytes"], batch["index_bytes"]);
+    assert_eq!(related["rows"], 6);
+    let peers = fs::read_to_string(p.join("related.csv"))?;
+    assert!(peers.contains("3,Tides,1,4,Flight,"));
+    assert!(peers.contains("4,Flight,1,3,Tides,"));
+    reject(
+        p,
+        &[
+            "related",
+            model,
+            catalog,
+            "--max-index-mib",
+            "0",
+            "-o",
+            "bad.csv",
+        ],
+        "positive index budget",
+    )?;
+    assert!(!p.join("bad.csv").exists());
     reject(
         p,
         &[

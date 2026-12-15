@@ -97,8 +97,8 @@ pub use metrics::{
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
-    DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, Row, Temperature,
-    TemperatureFit, TemperatureScaled, Thresholded,
+    DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, RetrievalOptions,
+    RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled, Thresholded,
 };
 pub use ranking::{ExposureAtK, RankingAtK, RankingReport, RecommendationReport};
 #[cfg(feature = "train")]

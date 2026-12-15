@@ -155,7 +155,7 @@ impl<T> TopK<T> {
     }
 }
 
-fn check_k(k: usize) -> Result<()> {
+pub(crate) fn check_k(k: usize) -> Result<()> {
     ensure!((1..=65_536).contains(&k), "top-k must be 1..65536");
     Ok(())
 }
@@ -232,14 +232,33 @@ pub struct CosineIndex {
 impl CosineIndex {
     /// Take the contiguous result of [`crate::Predictor::embed_batch`] without copying it.
     pub fn from_embeddings(batch: Embeddings) -> Result<Self> {
+        Self::from_batch(batch, None)
+    }
+
+    pub(crate) fn from_batch(batch: Embeddings, pool: model::Pool) -> Result<Self> {
         let width = batch.width();
-        let norms = batch.rows().map(norm).collect::<Result<_>>()?;
+        let mut norms = Vec::new();
+        norms.try_reserve_exact(batch.shape().0)?;
+        for vector in batch.rows() {
+            norms.push(norm(vector)?);
+        }
         Ok(Self {
             vectors: batch.into_flat(),
             norms,
             width,
-            pool: None,
+            pool,
         })
+    }
+
+    /// Number of catalog rows and coordinates per row.
+    pub fn shape(&self) -> (usize, usize) {
+        (self.norms.len(), self.width)
+    }
+
+    /// Logical bytes in the float32 vectors and float64 norms. Excludes
+    /// spare capacity, thread pools, external IDs and search scratch.
+    pub fn storage_bytes(&self) -> usize {
+        size_of_val(self.vectors.as_slice()) + size_of_val(self.norms.as_slice())
     }
 
     /// Build a catalog in iteration order, validating each vector once.

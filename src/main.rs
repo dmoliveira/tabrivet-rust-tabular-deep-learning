@@ -9,8 +9,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{
-    BinaryThreshold, Calibrated, Calibration, ErrorCosts, Predictor, Temperature, artifact,
-    config::Config, data, device::Backend,
+    BinaryThreshold, Calibrated, Calibration, ErrorCosts, Predictor, RetrievalOptions, Temperature,
+    artifact, config::Config, data, device::Backend,
 };
 #[cfg(feature = "train")]
 use tabrivet::{
@@ -97,6 +97,54 @@ impl Scoring {
         #[cfg(feature = "torch")]
         let _ = lower; // LibTorch uses a process-wide thread budget.
         Ok(upper)
+    }
+}
+
+#[derive(Args)]
+struct Retrieval {
+    #[command(flatten)]
+    scoring: Scoring,
+    /// Optional catalog ID column. Indices are always included.
+    #[arg(long)]
+    item: Option<String>,
+    /// Maximum matches per query.
+    #[arg(long, default_value_t = 10)]
+    top_k: usize,
+    /// Logical limit for catalog embeddings, norms and IDs, in MiB.
+    #[arg(long, default_value_t = 256)]
+    max_index_mib: usize,
+    /// New CSV file for matches in query and rank order.
+    #[arg(long, short)]
+    output: PathBuf,
+}
+
+impl Retrieval {
+    fn run(self, queries: Option<(&Path, Option<&str>)>) -> Result<()> {
+        let s = self.scoring;
+        let options = RetrievalOptions {
+            k: self.top_k,
+            batch_size: s.batch_size,
+            item: self.item.as_deref(),
+            max_index_bytes: self
+                .max_index_mib
+                .checked_mul(1 << 20)
+                .context("index budget overflow")?,
+            // Native scoring already has a private pool. Torch only sets its
+            // own thread count, so CPU search needs an explicit budget.
+            search_threads: cfg!(feature = "torch").then_some(s.threads as usize),
+        };
+        let start = std::time::Instant::now();
+        let predictor = s.predictor()?;
+        let report = match queries {
+            Some((path, id)) => {
+                predictor.neighbors_batch_csv(path, &s.input, &self.output, id, options)?
+            }
+            None => predictor.related_csv(&s.input, &self.output, options)?,
+        };
+        let mut result = serde_json::to_value(report)?;
+        result["output"] = json!(self.output);
+        result["model_content_sha256"] = json!(predictor.content_sha256());
+        print_measured(result, start)
     }
 }
 
@@ -328,6 +376,19 @@ enum Command {
         #[arg(long, default_value_t = 10)]
         top_k: usize,
     },
+    /// Index the input catalog once and stream matches for a CSV of queries.
+    NeighborsBatch {
+        #[command(flatten)]
+        retrieval: Retrieval,
+        /// One or more rows with the model's feature columns.
+        #[arg(long)]
+        query: PathBuf,
+        /// Optional ID column in the query CSV.
+        #[arg(long)]
+        query_id: Option<String>,
+    },
+    /// Find the closest other rows for each catalog item by embedding cosine.
+    Related(Retrieval),
     /// Rank candidate items within each sorted query or user group.
     #[command(visible_alias = "rank")]
     Recommend {
@@ -714,6 +775,14 @@ fn main() -> Result<()> {
                     .neighbors_csv(&query, &s.input, &item, top_k, s.batch_size)?;
             json!({"neighbors": hits})
         }
+        Command::NeighborsBatch {
+            retrieval,
+            query,
+            query_id,
+        } => {
+            return retrieval.run(Some((&query, query_id.as_deref())));
+        }
+        Command::Related(retrieval) => return retrieval.run(None),
         Command::Recommend {
             scoring: s,
             group,

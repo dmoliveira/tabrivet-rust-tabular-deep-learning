@@ -63,7 +63,9 @@ The separate output directory keeps your training CLI intact. Use the same
 model, feature names and CSV format in all builds. The standalone CLI
 offers `init`, `check`, `describe`, `inspect`, `predict`, `evaluate`,
 `calibrate`, [`temperature`](classification.md#adjust-the-probabilities), `threshold`,
-`importance`, `embed`, `neighbors`, `benchmark`, `rank` and `recommend`.
+`importance`, `transform`, `embed`, `neighbors`,
+[`neighbors-batch` and `related`](embeddings.md#search-a-csv-of-queries),
+`benchmark`, `rank` and `recommend`.
 It accepts CPU and resolves `auto` to CPU.
 
 For a Rust application, set

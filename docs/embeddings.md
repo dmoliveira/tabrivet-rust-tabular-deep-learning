@@ -42,6 +42,75 @@ same reader, topic and format as the query. They tie, so the earlier row
 comes first. `index` counts from zero, excluding the header. Cosine measures
 similarity to the query, while `recommend` orders by predicted preference.
 
+## Search a CSV of queries
+
+Use the [fitted Bookshelf model](ranking.md#recommend-books) again.
+The six catalog rows describe books for Ada. Ask for the two closest
+rows to each of nine reader–book combinations. Then find one alternative
+for each catalog entry.
+
+```sh
+cargo tabrivet neighbors-batch runs/books/best.safetensors examples/shelf/catalog.csv \
+  --query examples/shelf/candidates.csv --query-id title --item title \
+  --top-k 2 --threads 4 -o runs/books/matches.csv
+cargo tabrivet related runs/books/best.safetensors examples/shelf/catalog.csv \
+  --item title --top-k 1 -o runs/books/related.csv
+```
+
+| Command | Queries | Output | Does a row match itself? |
+| --- | ---: | ---: | --- |
+| `neighbors-batch` | 9 | 18 matches | Allowed, even if both files are the same |
+| `related` | 6 | 6 matches | Excluded by row index before ranking |
+
+Read `query_index,query_id,rank,index,item,cosine` from either CSV.
+Indices start at **0**, ranks at **1**. The first query, *Wild Flowers*
+for Ada, finds *Tides* and *Flight*. Look up *Tides* in `related.csv`:
+it finds *Flight*. Two rows with identical features can still match.
+One item alone produces just a header.
+
+```csv
+query_index,query_id,rank,index,item,cosine
+0,Wild Flowers,1,3,Tides,1.0
+0,Wild Flowers,2,4,Flight,1.0
+1,City Sketches,1,5,The Gallery,1.0
+1,City Sketches,2,1,Pastel,0.9707272902518419
+```
+
+`--query-id` and `--item` are optional. Omit either to leave that
+field blank. For `related`, `--item` supplies both names. IDs may repeat:
+use the indices to join back to the original rows. Both files need the
+model’s feature columns. Labels and sorted groups are unnecessary.
+
+### Set a catalog budget
+
+Both commands embed the catalog once, keep it in memory and write
+matches in query order. Search is exact, so doubling the catalog
+doubles the number of comparisons per query. `related` checks every
+row against every other row without storing a square matrix.
+
+- **`--max-index-mib 256`** is the default logical storage limit. Each
+  row needs `4 × model width + 8` bytes for its vector and length.
+  With `--item`, add the trimmed UTF-8 bytes of each ID and one offset
+  per row (8 bytes on a 64-bit machine). Keep IDs within 1–256 bytes.
+- **`--batch-size 512`** bounds the number of rows encoded together.
+  Reducing it can save working memory. It won’t shrink the index.
+- **`index_bytes`** in the JSON summary counts catalog storage.
+  **`peak_rss_mib`** covers the whole process, including the network,
+  spare capacity, batches and search workers. Lower is better at equal
+  quality. **`elapsed_seconds`** includes model loading and CSV writes.
+
+Use a new output path. If the catalog exceeds its budget or a row
+fails, the command discards the temporary CSV. For one query and an
+oversized catalog, use the [streaming `neighbors` command](#find-similar-rows).
+The six books need **522 bytes** on a 64-bit system with titles, or
+**432 bytes** without. Try [12,136 letters in 5 MiB](letter-neighbors.md#save-every-match-from-the-command-line).
+
+In Rust, call `model.neighbors_batch_csv(queries, catalog, output,
+Some("title"), options)` or `model.related_csv(catalog, output, options)`.
+Use `tabrivet::RetrievalOptions { item: Some("title"), k: 2,
+..Default::default() }`. The native predictor shares its CPU workers
+with search. Set `search_threads` to override the search pool.
+
 ## Reuse a catalog in Rust
 
 ```sh

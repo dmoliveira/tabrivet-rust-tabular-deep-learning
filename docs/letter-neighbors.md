@@ -138,6 +138,24 @@ println!("{correct} right at rank 1");
 For [item-to-item recommendations](embeddings.md#find-neighbors-for-many-rows),
 use `related_each` to exclude each catalog row from its own results.
 
+### Save every match from the command line
+
+```sh
+cargo notebooks similar --output runs/letter-lab
+cargo tabrivet neighbors-batch runs/letter-lab/letters/best.safetensors examples/letters/train.csv \
+  --query examples/letters/validation.csv --top-k 10 --threads 4 \
+  --max-index-mib 5 -o runs/letter-lab/matches.csv
+```
+
+The [CSV search](embeddings.md#search-a-csv-of-queries) indexes the
+12,136 training rows once and reads one query batch at a time. The
+index takes **4,757,312 bytes**: 12,136 × (96 × 4 + 8). It fits in
+5 MiB but not 4 MiB. The CLI reports whole-process peak RAM separately.
+Its **18,910 matches** use zero-based indices. Find `query_index = 8`
+at rank 1: `index = 2417`
+is the D in training row 2,418. The notebook’s smaller `examples.csv`
+counts rows from one for display.
+
 ## Time and peak RAM
 
 **↓ Lower is better** for time and memory with identical results.

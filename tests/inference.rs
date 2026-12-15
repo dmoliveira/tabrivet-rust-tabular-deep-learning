@@ -6,10 +6,11 @@ use safetensors::{
 };
 use std::{collections::HashMap, fs, path::Path};
 use tabrivet::{
-    Calibration, PermutationOptions, Predictor, Region, Row, artifact,
+    Calibration, PermutationOptions, Predictor, Region, RetrievalOptions, Row, artifact,
     device::Backend,
     matrix::{CsrMatrix, DenseMatrix},
     metrics::Prediction,
+    ranking,
 };
 
 fn fixture(path: &Path) -> Result<()> {
@@ -408,6 +409,141 @@ fn scores_a_portable_model_with_missing_values_and_a_short_final_batch() -> Resu
             assert!((prediction - expected).abs() < 2e-6);
         }
     }
+    Ok(())
+}
+
+const RETRIEVAL_HEADER: &str = "query_index,query_id,rank,index,item,cosine";
+
+#[test]
+fn csv_retrieval_matches_in_memory_neighbors_across_batches() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let catalog = dir.path().join("catalog.csv");
+    let queries = dir.path().join("queries.csv");
+    fs::write(&catalog, "id,x\n\" é,1 \",5\n B ,1\n\"é,1\",5\n猫,3\n")?;
+    fs::write(&queries, "x,q\n5,\" é,1 \"\n3, two \n1,two\n")?;
+    let items = ["é,1", "B", "é,1", "猫"];
+    let vectors = [5., 1., 5., 3.]
+        .map(|x| model.embed(&[Some(x)]))
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    let bytes = 4 * (4 * 2 + 8 + size_of::<usize>()) + items.concat().len();
+    let options = RetrievalOptions {
+        k: 2,
+        batch_size: 2,
+        item: Some("id"),
+        max_index_bytes: bytes,
+        ..Default::default()
+    };
+    let out = dir.path().join("neighbors.csv");
+    let short = RetrievalOptions {
+        max_index_bytes: bytes - 1,
+        ..options
+    };
+    assert!(
+        model
+            .neighbors_batch_csv(&queries, &catalog, &out, Some("q"), short)
+            .is_err()
+    );
+    assert!(!out.exists());
+    let neighbors = model.neighbors_batch_csv(&queries, &catalog, &out, Some("q"), options)?;
+    let related_out = dir.path().join("related.csv");
+    let related = model.related_csv(&catalog, &related_out, options)?;
+
+    // Query vectors are catalog rows 0, 3, 1. Only related drops the source row.
+    for (file, report, sources, ids, exclude_self) in [
+        (
+            out,
+            neighbors,
+            &[0, 3, 1][..],
+            &["é,1", "two", "two"][..],
+            false,
+        ),
+        (related_out, related, &[0, 1, 2, 3][..], &items[..], true),
+    ] {
+        assert_eq!((report.catalog_rows, report.index_bytes), (4, bytes));
+        assert_eq!(
+            (report.query_rows, report.rows),
+            (ids.len() as u64, 2 * ids.len() as u64)
+        );
+        let mut reader = csv::Reader::from_path(file)?;
+        assert!(reader.headers()?.iter().eq(RETRIEVAL_HEADER.split(',')));
+        let mut rows = reader.deserialize::<(usize, String, usize, u64, String, f64)>();
+        for (q, &source) in sources.iter().enumerate() {
+            let hits = ranking::neighbors(&vectors[source], &vectors, vectors.len())?;
+            for (r, (i, score)) in hits
+                .into_iter()
+                .filter(|&(i, _)| !exclude_self || i != q as u64)
+                .take(options.k)
+                .enumerate()
+            {
+                let (query, id, rank, index, item, cosine) = rows.next().unwrap()?;
+                assert_eq!((query, id.as_str(), rank), (q, ids[q], r + 1));
+                assert_eq!((index, item.as_str()), (i, items[i as usize]));
+                assert!((cosine - score).abs() < 1e-5);
+            }
+        }
+        assert!(rows.next().is_none());
+    }
+    Ok(())
+}
+
+#[test]
+fn singleton_without_ids_matches_itself_only_in_batch_search() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let catalog = dir.path().join("catalog.csv");
+    let out = dir.path().join("related.csv");
+    fs::write(&catalog, "x\n5\n")?;
+    let options = RetrievalOptions {
+        max_index_bytes: 16,
+        ..Default::default()
+    };
+    let report = model.related_csv(&catalog, &out, options)?;
+    assert_eq!(
+        (
+            report.catalog_rows,
+            report.query_rows,
+            report.rows,
+            report.index_bytes
+        ),
+        (1, 1, 0, 16)
+    );
+    assert_eq!(fs::read_to_string(out)?.trim_end(), RETRIEVAL_HEADER);
+    let out = dir.path().join("neighbors.csv");
+    let report = model.neighbors_batch_csv(&catalog, &catalog, &out, None, options)?;
+    assert_eq!(report.rows, 1);
+    let row = csv::Reader::from_path(out)?.records().next().unwrap()?;
+    assert!(row.iter().take(5).eq(["0", "", "1", "0", ""]));
+    Ok(())
+}
+
+#[test]
+fn batch_neighbors_publish_only_complete_results_and_never_overwrite() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let catalog = dir.path().join("catalog.csv");
+    let queries = dir.path().join("queries.csv");
+    let out = dir.path().join("neighbors.csv");
+    fs::write(&catalog, "x\n5\n")?;
+    let options = RetrievalOptions {
+        batch_size: 1,
+        ..Default::default()
+    };
+    let search = || model.neighbors_batch_csv(&queries, &catalog, &out, None, options);
+    fs::write(&queries, "x\n5\nbad\n")?;
+    assert!(search().is_err());
+    assert!(!out.exists());
+    fs::write(&out, "original")?;
+    fs::write(&queries, "x\n5\n1\n")?;
+    assert!(search().is_err());
+    assert_eq!(fs::read_to_string(&out)?, "original");
     Ok(())
 }
 
