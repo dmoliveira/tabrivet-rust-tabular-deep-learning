@@ -680,6 +680,46 @@ body, .menu-title, .sidebar, .content {
 }
 @media print { .tr-response[data-atlas] { display: none; } }
 
+/* Follow two actual training rows through one RankNet update. */
+.tr-response[data-rank-pairs] { font-variant-numeric: tabular-nums; break-inside: avoid; }
+.tr-response[data-rank-pairs] .tr-controls { grid-template-columns: 1fr 2fr; }
+.tr-response[data-rank-pairs] label:first-child { grid-column: auto; }
+.tr-response[data-rank-pairs] .tr-plot { margin: 10px 0 0; padding-top: 14px; }
+.tr-response .tr-rank-scope, .tr-response .tr-plot .tr-rank-note { margin: 12px 0 0; font-size: 15px; }
+.tr-response .tr-rank-scope { color: var(--tr-muted); }
+.tr-response .tr-plot .tr-rank-note { color: var(--fg); }
+.tr-response .tr-rank-differences { padding-inline-start: 20px; margin: 6px 0 0; }
+.tr-rank-differences li + li { margin-top: 3px; }
+.tr-rank-nav { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; margin-top: 12px; }
+.tr-rank-nav input { margin: 0; width: 100%; min-width: 0; min-height: 44px; accent-color: var(--tr-accent); }
+.tr-rank-nav button {
+  min-height: 44px; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--tr-muted);
+  font: 620 14px/1.3 system-ui, sans-serif; color: var(--tr-accent); background: var(--bg);
+}
+.tr-rank-nav button[aria-disabled=true] { color: var(--tr-muted); border-style: dashed; }
+.tr-rank-nav button[aria-disabled=false]:hover { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.tr-rank-nav :focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
+.tr-rank-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.tr-rank-cards > div {
+  --mark: var(--tr-accent);
+  display: grid; gap: 4px; padding: 12px; overflow-wrap: anywhere;
+  background: var(--bg); border-radius: 7px; border-top: 4px solid var(--mark); font-size: 14px;
+}
+.tr-rank-cards > div + div { --mark: var(--tr-copper); }
+.tr-rank-cards b { color: var(--mark); }
+.tr-rank-cards strong { font-size: 18px; }
+@container (max-width: 400px) {
+  .tr-response[data-rank-pairs] .tr-controls, .tr-rank-cards { grid-template-columns: 1fr; }
+  .tr-rank-nav { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tr-rank-nav input { grid-area: 1 / 1 / 2 / -1; }
+  .tr-rank-cards > div { border-top: none; border-inline-start: 4px solid var(--mark); gap: 2px; padding: 8px 12px; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .tr-rank-cards > div { animation: tr-reveal .18s ease-out; }
+}
+@media print {
+  .tr-rank-nav { display: none; }
+}
 /* Two linked lessons: step through real readings and inspect frozen predictions. */
 :is([data-energy-view], [data-motion-view], .tr-motion-static) { font-variant-numeric: tabular-nums; }
 .tr-response:is([data-energy-view], [data-motion-view]) .tr-plot { margin: 16px 0 0; padding-top: 16px; }

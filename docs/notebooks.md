@@ -52,9 +52,10 @@ is required. [See runtime and RAM](#time-and-memory) or
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/intervals.ipynb">Open intervals ↗</a>
 </article>
 <article>
+<img class="tr-cover" src="assets/rank-pairs.webp" width="1200" height="400" loading="lazy" alt="Two neighboring restaurants with a pizza and a bowl of noodles above their doors.">
 <div class="tr-eyebrow">05 / Restaurants · Test</div>
 <h3>What will a new diner like?</h3>
-<p>NDCG@10 ↑ rewards highly rated venues near the top. Compare RankNet with venue averages and input order.</p>
+<p><a href="rank-pairs.html#follow-one-update">Inspect one diner’s pairs</a>, then compare RankNet with venue averages and input order. NDCG@10 ↑ rewards highly rated venues near the top.</p>
 <div class="tr-reading"><span>Input order <b>0.8479</b></span><span>RankNet <b>0.8481</b></span></div>
 <code>cargo notebooks ranking</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/ranking.ipynb">Open ranking ↗</a>

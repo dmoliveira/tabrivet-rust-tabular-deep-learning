@@ -227,4 +227,20 @@ sonraki 8.238 görüşmenin 912’sinde müşteri vadeli hesap açmış.
 `parts = 3` yerine `parts = 2` yaz ve tahmin edilen hesap sayısıyla
 gerçek sayıyı karşılaştır.
 
+## 8. RankNet hangi restoranları karşılaştırıyor?
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+Tohum değeri 42 olduğunda ilk güncellemede `U1010` kodlu müşterinin
+verdiği puanlar kullanılır. Sekiz restorandan 28 çift oluşur. RankNet
+puanları eşit olan 11 çifti atlar ve kalan 17 karşılaştırmayı tek bir
+güncellemede kullanır.
+
+İlk çiftteki `[71, 74]` sayıları sıfırdan başlayan veri satırı
+numaralarıdır. 1 puan alan 71. satır, 0 puan alan 74. satırı geçer.
+[05. derste](rank-pairs.md#follow-one-update) `update = 72` yazıp
+yalnızca sekiz müşteriden oluşan kısa bloğu incele.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

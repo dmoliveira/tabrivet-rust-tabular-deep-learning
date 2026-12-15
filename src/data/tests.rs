@@ -24,6 +24,8 @@ fn training_statistics_ignore_validation_and_keep_missing_indicators() -> Result
     let dir = tempfile::tempdir()?;
     let c = example(dir.path(), "x,y\n1,7\n3,7\n,7\nNA,7\nnull,7");
     let scan = inspect(&c)?;
+    assert!(scan.ranking_pairs.is_none());
+    assert!(scan.preview_query(&c, 1, 1).is_err());
     assert_eq!(scan.profile.columns[0], Scale { mean: 2., std: 1. });
     assert_eq!(scan.profile.target.std, 1.);
     let mut xs = vec![];
@@ -35,6 +37,112 @@ fn training_statistics_ignore_validation_and_keep_missing_indicators() -> Result
     scan.inputs.verify(&c, |_| Ok(()))?;
     fs::write(&c.data.validation, "x,y\n3,5\n")?;
     assert!(scan.inputs.verify(&c, |_| Ok(())).is_err());
+    Ok(())
+}
+
+#[test]
+fn ranking_work_counts_distinct_grades_and_caps_each_query_independently() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    // Four unequal pairs for one high and four low, exactly 4096 for 64×64,
+    // then 4160 for 64×65. The final query has three grades (2×2 + 4×1).
+    let mut csv = String::from("group,x,y\n");
+    for (key, low, high) in [("a", 4, 1), ("b", 64, 64), ("c", 64, 65), ("d", 2, 2)] {
+        csv.push_str(&format!("{key},1,0\n").repeat(low));
+        csv.push_str(&format!("{key},2,6\n").repeat(high));
+    }
+    csv.push_str("d,3,31\n");
+    let mut c = example(dir.path(), &csv);
+    c.schema.task = Task::Ranking;
+    c.schema.group = Some("group".into());
+    c.training.batch_size = 129;
+    fs::write(&c.data.validation, "group,x,y\ne,1,0\ne,2,1\n")?;
+    let scan = inspect(&c)?;
+    assert_eq!(
+        scan.ranking_pairs,
+        Some(RankingPairs {
+            queries: 4,
+            longest_query: 129,
+            unequal_pairs: 8268,
+            pairs_per_epoch: 8204,
+            sampled_queries: 1,
+        })
+    );
+    assert_eq!(
+        inspect_from(&c, &scan.profile)?.ranking_pairs,
+        scan.ranking_pairs
+    );
+    c.training.shuffle_batches = 1;
+    c.training.seed = u64::MAX;
+    let sampled = scan.preview_query(&c, 2, 3)?;
+    assert_eq!(sampled.group, "c");
+    assert_eq!(sampled.pair_seed, 5);
+    assert_eq!(sampled.unequal_pairs, 4160);
+    assert_eq!(sampled.pairs.len(), 4096);
+    assert_eq!(
+        sampled
+            .pairs
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        4096
+    );
+    assert!(
+        sampled
+            .pairs
+            .iter()
+            .all(|[hi, lo]| (197..262).contains(hi) && (133..197).contains(lo))
+    );
+    assert_ne!(scan.preview_query(&c, 1, 3)?.pairs, sampled.pairs);
+    for (epoch, query) in [(0, 1), (c.training.epochs + 1, 1), (1, 0), (1, 5)] {
+        assert!(scan.preview_query(&c, epoch, query).is_err());
+    }
+    c.training.batch_size -= 1;
+    assert!(scan.preview_query(&c, 1, 1).is_err());
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("exceeds batch_size")
+    );
+    c.training.batch_size += 1;
+    // A replacement outside the requested block must also invalidate the preview.
+    fs::write(&c.data.train, csv.replace("d,3,31", "d,4,31"))?;
+    assert!(scan.preview_query(&c, 1, 1).is_err());
+    fs::write(&c.data.train, csv + "f,1,1\nf,2,1\n")?;
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("two relevance levels")
+    );
+    Ok(())
+}
+
+#[test]
+fn ranking_preview_compares_fitted_inputs_including_pooled_and_missing_values() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(
+        dir.path(),
+        "q,x,city,y\na,0,R,1\na,-0,S,0\na,,S,0\na,1,T,0\na,-1,T,0\n",
+    );
+    c.schema.task = Task::Ranking;
+    c.schema.group = Some("q".into());
+    c.schema.categorical = vec!["city".into()];
+    c.schema.min_frequency = Some(3);
+    fs::write(&c.data.validation, "q,x,city,y\nv,1,T,1\n")?;
+    let scan = inspect(&c)?;
+    // All three cities are pooled. The missing x has the same normalized
+    // value as 0, but the flag distinguishes it. Signed zero does not.
+    let view = scan.preview_query(&c, 1, 1)?;
+    assert_eq!(view.input_differences, [0, 1, 1, 1]);
+    fs::write(
+        &c.data.train,
+        "q,x,city,y\na,0,U,1\na,0,V,0\na,0,,0\na,1,R,0\n",
+    )?;
+    // Frozen vocabulary: U and V are both unseen (no slot), while a missing
+    // city has a dedicated slot. Two different one-hot bits are one input.
+    let warm = inspect_from(&c, &scan.profile)?;
+    assert_eq!(warm.preview_query(&c, 1, 1)?.input_differences, [0, 1, 2]);
     Ok(())
 }
 
@@ -498,8 +606,26 @@ fn packed_queries_match_frozen_dense_rows_at_every_restart() -> Result<()> {
     };
     let full = collect(Cursor::default())?;
     assert_eq!(full.len(), ranges.len());
-    for (i, &(_, cursor)) in full.iter().enumerate() {
-        assert_eq!(collect(cursor)?, full[i + 1..]);
+    for (i, (ids, cursor)) in full.iter().enumerate() {
+        let view = scan.preview_query(&c, 4, i as u64 + 1)?;
+        let block = &ranges[i / 2 * 2..(i / 2 * 2 + 2).min(ranges.len())];
+        assert_eq!(view.block_start, block[0].start as u64);
+        assert_eq!(
+            view.block_rows,
+            block.iter().map(|r| r.len()).sum::<usize>()
+        );
+        assert_eq!(view.first_row, ids[0] as u64);
+        assert_eq!(
+            view.grades.iter().map(|&g| g as usize).collect::<Vec<_>>(),
+            *ids
+        );
+        assert_eq!(
+            view.group.parse::<usize>()?,
+            ranges.iter().position(|r| r.start == ids[0]).unwrap()
+        );
+        assert_eq!(view.pairs.len(), ids.len() * (ids.len() - 1) / 2);
+        assert_eq!(view.pairs[0], [ids[1] as u64, ids[0] as u64]);
+        assert_eq!(collect(*cursor)?, full[i + 1..]);
     }
     let mut split = full[0].1;
     split.consumed = 1;

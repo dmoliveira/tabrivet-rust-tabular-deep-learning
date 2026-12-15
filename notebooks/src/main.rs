@@ -159,6 +159,45 @@ fn outputs(dir: &Path) -> Result<(usize, usize)> {
     Ok((fits, charts))
 }
 
+// The guide uses a small independent enumeration of every unequal pair.
+// Check it against the actual training API outside the lesson timer.
+fn check_preferences(root: &Path) -> Result<()> {
+    let guide: Value = serde_json::from_slice(&fs::read(root.join("design/rank-pairs.json"))?)?;
+    let config = tabrivet::Config::load(&root.join("examples/restaurants/ranking.yaml"))?;
+    let scan = tabrivet::data::inspect(&config)?;
+    let epochs = guide["epochs"]
+        .as_array()
+        .context("missing ranking schedule")?;
+    let queries = scan
+        .ranking_pairs
+        .context("missing ranking counts")?
+        .queries;
+    ensure!(epochs.len() == 6 && queries == 72);
+    for (epoch, order) in epochs.iter().enumerate() {
+        let ids = order.as_array().context("missing diner indices")?;
+        ensure!(ids.len() as u64 == queries);
+        for (update, id) in ids.iter().enumerate() {
+            let diner = &guide["diners"][id.as_u64().context("invalid diner index")? as usize];
+            let view = scan.preview_query(&config, epoch as u32 + 1, update as u64 + 1)?;
+            ensure!(
+                diner["group"] == view.group
+                    && diner["first_row"] == view.first_row
+                    && diner["grades"] == json!(view.grades)
+                    && diner["pairs"] == json!(view.pairs)
+                    && diner["input_differences"] == json!(view.input_differences),
+                "restaurant guide differs from epoch {} update {}",
+                view.epoch,
+                view.query
+            );
+        }
+    }
+    println!(
+        "Checked all {} restaurant updates against the guide.",
+        epochs.len() as u64 * queries
+    );
+    Ok(())
+}
+
 fn summary(dir: &Path, records: &[Measurement]) -> Result<()> {
     let mut file = csv::Writer::from_path(dir.join("lessons.csv"))?;
     let mut times = Vec::new();
@@ -285,6 +324,9 @@ fn main() -> Result<()> {
         println!("⏱ Lesson · {:.1} ms · 📦 {memory}", elapsed * 1000.);
         let (fits, charts) = outputs(dir)?;
         ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");
+        if args.check && name == "ranking" {
+            check_preferences(root)?;
+        }
         if args.check && name == "retrieval" {
             ensure!(
                 fs::read(dir.join("formats.csv"))?

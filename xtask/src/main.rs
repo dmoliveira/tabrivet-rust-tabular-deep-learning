@@ -164,6 +164,8 @@ enum Action {
     Exports(compare::suffix::exports::Args),
     /// Check identical training outputs and compare packed shuffle memory with an older CLI.
     PackedTraining(compare::packed_training::Args),
+    /// Compare RankNet traversal, including cross-version checkpoint recovery.
+    RankPairs(compare::rank_pairs::Args),
     /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
@@ -422,6 +424,7 @@ fn main() -> Result<()> {
                 | Action::Suffix(_)
                 | Action::Exports(_)
                 | Action::PackedTraining(_)
+                | Action::RankPairs(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
                 | Action::Review(_)
@@ -476,6 +479,7 @@ fn main() -> Result<()> {
         Action::Suffix(args) => compare::suffix::run(args),
         Action::Exports(args) => compare::suffix::exports::run(args),
         Action::PackedTraining(args) => compare::packed_training::run(args),
+        Action::RankPairs(args) => compare::rank_pairs::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Review(args) => compare::paired::run(args, compare::paired::REVIEW),

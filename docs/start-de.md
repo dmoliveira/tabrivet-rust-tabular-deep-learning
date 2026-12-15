@@ -238,4 +238,20 @@ Dabei gab es bei den 8.238 späteren Anrufen 912 Abschlüsse. Ändere
 `parts = 3` in `parts = 2` und vergleiche die Zahl der vorhergesagten
 Abschlüsse mit der tatsächlichen Zahl.
 
+## 8. Welche Restaurants vergleicht RankNet?
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+Mit Seed 42 kommen beim ersten Update die Bewertungen von Gast `U1010`
+zum Einsatz. Aus acht Restaurants ergeben sich 28 Paare. RankNet
+überspringt die 11 Paare mit gleicher Bewertung und nutzt die übrigen
+17 Vergleiche für ein einziges Update.
+
+Das erste Paar `[71, 74]` verweist auf Datenzeilen, die ab null
+nummeriert sind. Zeile 71 (1 Punkt) gewinnt gegen Zeile 74 (0 Punkte).
+Setze in [Lektion 05](rank-pairs.md#follow-one-update) `update = 72`
+und sieh dir den kurzen Block mit nur acht Gästen an.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

@@ -91,6 +91,17 @@ new candidates. Open `runs/books/books.csv` for six recommendations and
 
 See [ranking and recommendations](ranking.md) for the query format and metrics.
 
+## Inspect a ranking update
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+The first command previews the first diner without fitting. Of 28 possible
+pairs, **11 tie**. Row 71 beats row 74 in the first of the other 17.
+[Step through those pairs](rank-pairs.md#follow-one-update), then change
+`update` to 72 in lesson 05 to see the last block.
+
 ## Try a prediction interval
 
 The [Abalone walkthrough](calibration.md) adds one step after training:

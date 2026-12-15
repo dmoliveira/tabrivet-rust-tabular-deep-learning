@@ -3,7 +3,8 @@
 Train and resume a classifier, compare two guesses, adjust probabilities,
 recommend books, plot input changes and try robust regression.
 Forecast a meter reading, identify a phone activity, read a ranking
-benchmark and decide how much mail to review.
+benchmark, decide how much mail to review and inspect the restaurant
+pairs that teach a ranker.
 Choose a quickstart below. The reference chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">

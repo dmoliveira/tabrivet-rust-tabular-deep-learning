@@ -161,4 +161,14 @@
 
 [第 26 课](bank.md#follow-the-calls)中，模型在 Bank 数据上一次也没预测为 `yes`，准确率 ↑ 却达到 88.93%。实际上，后期的 8,238 次通话中有 912 次记录为已认购。把 `parts = 3` 改为 `parts = 2`，比较预测和实际的认购笔数。
 
+## 8. 看看 RankNet 比较了哪些餐厅
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+把随机种子设为 42，第一次更新用的就是食客 `U1010` 给出的评分。8 家餐厅两两配对，共有 28 对。RankNet 跳过评分相同的 11 对，用剩下 17 对的比较结果做一次更新。
+
+第一对 `[71, 74]` 中的两个数是从 0 开始计数的数据行号。第 71 行（1 分）胜过第 74 行（0 分）。在[第 05 课](rank-pairs.md#follow-one-update)中，试着改成 `update = 72`，看看这个只有 8 位食客的小数据块。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

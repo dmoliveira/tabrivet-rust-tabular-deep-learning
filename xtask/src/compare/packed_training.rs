@@ -3,7 +3,9 @@
 mod search;
 
 use super::{
-    digest, invoke, read_json, save,
+    digest,
+    fit_trials::{self, Sample, id},
+    invoke, read_json, save,
     trials::{self, SIDES},
     valid_hash,
 };
@@ -104,23 +106,6 @@ impl Recipe {
     }
 }
 
-#[derive(Serialize, Deserialize, PartialEq)]
-struct Identity {
-    model_content_sha256: String,
-    checkpoint_content_sha256: String,
-    validation_csv_sha256: String,
-    epochs_sha256: String,
-}
-
-#[derive(Serialize, Deserialize)]
-struct Sample {
-    #[serde(flatten)]
-    trial: trials::Trial,
-    fit_seconds: f64,
-    fit_peak_bytes: Option<u64>,
-    identity: Identity,
-}
-
 #[derive(Serialize, Deserialize)]
 struct Case {
     name: String,
@@ -191,23 +176,7 @@ impl Case {
             "input budgets disagree for {}",
             self.name
         );
-        let stats = trials::compare(self.samples.iter().map(|s| (&s.trial, s.fit_seconds)))?;
-        let first = &self.samples[0].identity;
-        for h in [
-            &first.model_content_sha256,
-            &first.checkpoint_content_sha256,
-            &first.validation_csv_sha256,
-            &first.epochs_sha256,
-        ] {
-            ensure!(valid_hash(h));
-        }
-        ensure!(
-            self.samples
-                .iter()
-                .all(|s| s.identity == *first && s.fit_peak_bytes != Some(0)),
-            "training outcome changed for {}",
-            recipe.name
-        );
+        let stats = fit_trials::compare(&self.samples).context(recipe.name)?;
         Ok(Summary {
             name: recipe.name,
             dense_bytes,
@@ -215,29 +184,6 @@ impl Case {
             stats,
         })
     }
-}
-
-fn id(artifact: &Value) -> Result<String> {
-    Ok(artifact["content_sha256"]
-        .as_str()
-        .context("missing content hash")?
-        .into())
-}
-
-// Keep all epochs, removing only runtime and RAM readings.
-fn epochs(path: &Path) -> Result<Vec<Value>> {
-    let mut rows = vec![];
-    for line in fs::read_to_string(path.join("metrics.jsonl"))?.lines() {
-        let mut row: Value = serde_json::from_str(line)?;
-        if row["event"] == "epoch" {
-            let event = row.as_object_mut().context("invalid epoch")?;
-            event.remove("elapsed_seconds");
-            event.remove("peak_rss_bytes");
-            ensure!(event["epoch"] == rows.len() + 1);
-            rows.push(row);
-        }
-    }
-    Ok(rows)
 }
 
 fn measure(recipe: Recipe, root: &Path, previous: &Path, current: &Path) -> Result<Case> {
@@ -275,29 +221,17 @@ fn measure(recipe: Recipe, root: &Path, previous: &Path, current: &Path) -> Resu
             0,
         )?;
         let fit = &job["result"];
-        // Inspect, hash and export outside the timed training process.
         save(&run.join("fit.json"), &job)?;
-        let inspect = |file: &str| invoke(Command::new(cli).arg("inspect").arg(run.join(file)));
-        let model = inspect("best.safetensors")?;
-        let latest = inspect("latest.safetensors")?;
-        let progress = &latest["progress"];
-        let settings = &progress["settings"];
-        let log = epochs(&run)?;
+        let checked = fit_trials::inspect(cli, &run, &dir, fit)?;
+        let settings = &checked.settings;
         if case.samples.is_empty() {
             case.best = fit["best"].clone();
         }
         ensure!(
             fit["inputs"] == case.inputs
                 && fit["best"] == case.best
-                && fit["device"] == "cpu"
-                && fit["rows_in_epoch"] == 0
-                && fit["completed_epochs"] == log.len()
-                && log.last().is_some_and(|e| e["validation"] == fit["last"])
                 && (side == SIDES[0] || fit["buffers"] == case.buffers)
-                && model["profile"] == case.profile
-                && latest["profile"] == case.profile
-                && progress["best"] == case.best
-                && progress["inputs"] == case.inputs
+                && checked.profile == case.profile
                 && settings["batch_size"] == recipe.batch
                 && settings["shuffle_batches"] == recipe.blocks
                 && settings["threads"] == if recipe.dataset == "letters" { 2 } else { 1 }
@@ -305,38 +239,13 @@ fn measure(recipe: Recipe, root: &Path, previous: &Path, current: &Path) -> Resu
             "inconsistent fit in {}",
             run.display()
         );
-        let csv = run.join("validation.csv");
-        let export = invoke(
-            Command::new(cli)
-                .arg("predict")
-                .arg(run.join("best.safetensors"))
-                .arg(dir.join("validation.csv"))
-                .arg("-o")
-                .arg(&csv),
-        )?;
-        ensure!(
-            export["rows"] == case.inputs["validation"]["rows"]
-                && export["model_content_sha256"] == model["content_sha256"]
-        );
-        let identity = Identity {
-            model_content_sha256: id(&model)?,
-            checkpoint_content_sha256: id(&latest)?,
-            validation_csv_sha256: digest(&csv)?,
-            epochs_sha256: sha256(serde_json::to_vec(&log)?.as_slice())?,
-        };
+        let identity = checked.identity;
         ensure!(
             case.samples.first().is_none_or(|s| s.identity == identity),
             "changed model, checkpoint, prediction CSV or validation log in {}",
             run.display()
         );
-        case.samples.push(Sample {
-            trial: trials::Trial::new(round, side, &job)?,
-            fit_seconds: fit["elapsed_seconds"]
-                .as_f64()
-                .context("missing fit time")?,
-            fit_peak_bytes: fit["peak_rss_bytes"].as_u64(),
-            identity,
-        });
+        case.samples.push(Sample::new(round, side, &job, identity)?);
     }
     ensure!(digest(&config)? == case.hashes[0]);
     case.summary(recipe)?;

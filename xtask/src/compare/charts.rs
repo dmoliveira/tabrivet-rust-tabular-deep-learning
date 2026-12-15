@@ -21,9 +21,12 @@ mod letter_neighbors;
 mod links;
 mod motion;
 mod neighbor_votes;
+#[path = "../../../src/data/order.rs"]
+mod order;
 mod packing;
 mod pools;
 mod quartiles;
+mod rank_pairs;
 mod related;
 mod repeats;
 mod requests;
@@ -55,6 +58,14 @@ struct Group {
 
 fn number(v: &Value) -> Result<f64> {
     v.as_f64().context("missing benchmark measurement")
+}
+
+fn grouped(n: u64) -> String {
+    if n < 1000 {
+        n.to_string()
+    } else {
+        format!("{},{:03}", grouped(n / 1000), n % 1000)
+    }
 }
 
 fn generated(path: &str, content: &str, write: bool) -> Result<()> {
@@ -423,6 +434,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(clicks::figures(data)?);
     figures.extend(suffix::figures(data, write)?);
     figures.extend(packing::figures(data, write)?);
+    figures.extend(rank_pairs::figures(data, write)?);
     figures.extend(sparse_inputs::figures(data, write)?);
     figures.extend(embedding_reuse::figures(data, write)?);
     figures.extend(letter_neighbors::figures(data, write)?);

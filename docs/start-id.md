@@ -235,4 +235,20 @@ tercatat 912 pembukaan deposito dalam 8.238 panggilan berikutnya. Ubah
 `parts = 3` menjadi `parts = 2`, lalu bandingkan jumlah pembukaan deposito
 yang diprediksi dengan jumlah sebenarnya.
 
+## 8. Restoran mana yang dibandingkan RankNet?
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+Dengan seed 42, pembaruan pertama menggunakan penilaian pelanggan `U1010`.
+Delapan restoran membentuk 28 pasangan. RankNet melewati 11 pasangan
+dengan nilai yang sama dan menggunakan 17 perbandingan dalam satu
+pembaruan.
+
+Pasangan pertama `[71, 74]` menunjukkan nomor baris data, mulai dari nol.
+Baris 71 (nilai 1) mengalahkan baris 74 (nilai 0). Di
+[pelajaran 05](rank-pairs.md#follow-one-update), coba ubah nilai `update`
+menjadi 72 untuk melihat blok yang hanya berisi delapan pelanggan.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

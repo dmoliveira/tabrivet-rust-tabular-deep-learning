@@ -2667,11 +2667,49 @@ schema: {task: ranking, target: grade, group: visit, features: [x]}
 training: {epochs: 3, shuffle_batches: 3, batch_size: 512, threads: 4, dropout: 0.15}
 "#,
     )?;
+    let check = run(
+        p,
+        &["check", "rank.yaml", "--preview-query", "2", "--epoch", "2"],
+    )?;
+    assert_eq!(check["ranking_pairs"]["sampled_queries"], 4);
+    let preview = &check["preview"];
+    assert_eq!(preview["pairs"].as_array().unwrap().len(), 4096);
+    assert_eq!(preview["block_rows"], 257 + 183 + 512);
+    let first = preview["first_row"].as_u64().unwrap();
+    let size = preview["grades"].as_array().unwrap().len() as u64;
+    for pair in preview["pairs"].as_array().unwrap() {
+        let [high, low] = [0, 1].map(|i| pair[i].as_u64().unwrap());
+        assert!((first..first + size).contains(&high) && (first..first + size).contains(&low));
+        assert!((high - first) % 4 > (low - first) % 4);
+    }
+    assert!(
+        !exec(
+            p,
+            &[
+                "check",
+                "rank.yaml",
+                "--preview-query",
+                "1",
+                "--preview-batch",
+                "1"
+            ]
+        )?
+        .status
+        .success()
+    );
     run(p, &["train", "rank.yaml", "--run", "full"])?;
-    run(
+    let paused = run(
         p,
         &["train", "rank.yaml", "--run", "split", "--max-steps", "7"],
     )?;
+    let prior = run(
+        p,
+        &["check", "rank.yaml", "--preview-query", "1", "--epoch", "2"],
+    )?;
+    assert_eq!(
+        paused["rows_in_epoch"],
+        size + prior["preview"]["grades"].as_array().unwrap().len() as u64
+    );
     let completed = run(p, &["resume", "split"])?;
     assert_eq!(completed["updates"], 15);
     for name in ["latest.safetensors", "best.safetensors"] {

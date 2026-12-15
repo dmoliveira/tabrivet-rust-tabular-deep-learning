@@ -7,14 +7,51 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     // A query contains all venues a diner rated. No diner crosses splits; venues can recur. RankNet sees preferences and venue attributes, never IDs or post-visit food and service scores.
 
     use std::collections::BTreeMap;
-    use tabrivet::{Config, fit, ranking::evaluate_scores};
+    use tabrivet::{Config, data, fit, ranking::evaluate_scores};
     let config = Config::load("../examples/restaurants/ranking.yaml".as_ref())?;
     lab::settings!(config);
+    let scan = data::inspect(&config)?;
+    let work = scan.ranking_pairs.expect("ranking recipe");
+    println!(
+        "{} ratings · {} diners · {} comparisons per epoch",
+        scan.inputs.train.rows, work.queries, work.pairs_per_epoch
+    );
+
+    // ## 🔎 2 · Which two venues does the network compare?
+    // Edit **epoch** and **update** (both start at 1). Try update 72 in the last, shorter block. CSV row IDs start at 0 after the header. A preference compares two different grades from the **same** diner.
+
+    let (epoch, update) = (1, 1);
+    let view = scan.preview_query(&config, epoch, update)?;
+    let n = view.grades.len();
+    let ties = n * (n - 1) / 2 - view.unequal_pairs;
+    println!(
+        "{} · {n} venues · {ties} ties · {} comparisons",
+        view.group,
+        view.pairs.len()
+    );
+    println!(
+        "{} rows in this block · grades from row {}: {:?}",
+        view.block_rows, view.first_row, view.grades
+    );
+    let identical = view.input_differences.iter().filter(|&&d| d == 0).count();
+    println!("{identical} comparisons have matching inputs despite different ratings");
+    for (&[higher, lower], differences) in view.pairs.iter().zip(&view.input_differences).take(5) {
+        let grade = |id: u64| view.grades[(id - view.first_row) as usize];
+        println!(
+            "Row {higher} ({}) beats row {lower} ({}) · {differences} inputs differ",
+            grade(higher),
+            grade(lower)
+        );
+    }
+
+    // ## 🧠 3 · Fit one update per diner
+    // With seed 42 the first diner has eight ratings. Of 28 possible pairs, 11 are ties. The network sees the remaining 17 together. In pair 1 all eight inputs match, so the model has no way to prefer one venue. Compare pair 5.
+
     let model = lab::timed("Fit RankNet", || fit(&config, run.join("restaurants")))?;
     let neural = model.evaluate(&config.data.validation, 64)?;
     println!("{} validation ratings", neural.rows());
 
-    // ## 🧮 2 · Build a simple competitor
+    // ## 🧮 4 · Build a simple competitor
     // Predict each venue’s average **training** rating. Fall back to the global training mean when the venue is new. The first three columns are diner, venue and relevance (0–2).
 
     let mut venues = BTreeMap::<String, (u32, u32)>::new();
@@ -31,7 +68,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     }
     println!("{n} ratings · {} venues", venues.len());
 
-    // ## 🔎 3 · Inspect three results per diner
+    // ## 🍜 5 · Inspect three results per diner
     // Each row keeps its venue ID. Scores are only comparable within one query. Five validation groups have no positive ratings; both metrics exclude them.
 
     let ranked = run.join("ranked.csv");
@@ -40,7 +77,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         println!("{line}");
     }
 
-    // ## 📊 4 · Freeze the recipe, then compare against two baselines
+    // ## 📊 6 · Freeze the recipe, then compare against two baselines
     // First give every venue the same score. Stable ties reproduce the input order (ascending venue ID). Then try the venue mean. All methods see the same candidates.
     //
     // **NDCG@10 ↑** rewards highly rated venues near the top. Higher is better; 1 is ideal. TabRivet minimizes `score()`, which returns `1 − NDCG@10`.

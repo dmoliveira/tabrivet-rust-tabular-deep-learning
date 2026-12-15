@@ -42,6 +42,24 @@ pub fn guide() -> Result<()> {
             serde_json::from_slice(&out.stdout).with_context(|| line)?;
         fs::write(dir.join(format!("{steps:02}-{verb}.json")), &out.stdout)?;
         match verb {
+            "check" if line.contains("--preview-query") => {
+                let first = &report["preview"];
+                ensure!(
+                    report["ranking_pairs"]["queries"] == 72
+                        && report["ranking_pairs"]["pairs_per_epoch"] == 1261
+                        && first["group"] == "U1010"
+                        && first["grades"] == serde_json::json!([2, 1, 1, 1, 0, 1, 1, 0])
+                        && first["first_row"] == 70
+                        && first["pairs"]
+                            .as_array()
+                            .is_some_and(|pairs| pairs.len() == 17)
+                        && first["pairs"][0] == serde_json::json!([71, 74])
+                        && first["input_differences"][0] == 0
+                        && first["input_differences"][4] == 2,
+                    "unexpected first RankNet update"
+                );
+                println!("Restaurants: checked pair counts and input differences for U1010");
+            }
             "check" => ensure!(
                 report["inputs"]["train"]["rows"] == 90
                     && report["inputs"]["validation"]["rows"] == 30,

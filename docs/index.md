@@ -61,6 +61,10 @@ and `cargo playbook --peer-votes` for the alternative Web ranker.
 <img width="1200" height="400" src="assets/motion.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Phone sensors</span><strong>Sitting or standing? →</strong>Choose a person and inspect six guesses for each window. Find the confident mistakes that change which model wins.</span>
 </a>
+<a class="tr-study" href="rank-pairs.html">
+<img width="1200" height="400" src="assets/rank-pairs.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Field study / Restaurants</span><strong>Which pairs does RankNet compare? →</strong>Eight ratings give 28 possible pairs. Step through the 17 that teach the network what one diner prefers.</span>
+</a>
 <a class="tr-study" href="packing.html">
 <img width="1200" height="400" src="assets/packing.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Training memory</span><strong>Which rows meet in one update? →</strong>Mix more days into a bike rental model. Watch the first batch change, then see how to fit 131,072 visitors into a 4.25 MiB buffer.</span>

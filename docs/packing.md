@@ -83,7 +83,8 @@ println!("First four IDs: {:?}", &first.row_ids[..4]);
 The preview reconstructs just the requested block’s order. It assumes
 the training file is unchanged. It works for ungrouped rows. A
 [ranker](ranking.md) needs actual group boundaries: it shuffles whole
-queries and keeps candidates together.
+queries and keeps candidates together. Use [the query preview](rank-pairs.md#preview-your-own-query)
+to see which rows it compares.
 
 ## Does more mixing help?
 

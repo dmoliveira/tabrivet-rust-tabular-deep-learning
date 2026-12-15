@@ -86,7 +86,7 @@ fn input_hash(name: &str, file: &str) -> Result<String> {
     digest(&source(name).join(file))
 }
 
-fn compact_inputs(name: &str, test: bool) -> Result<BTreeMap<String, String>> {
+pub(super) fn compact_inputs(name: &str, test: bool) -> Result<BTreeMap<String, String>> {
     let files: &[&str] = match name {
         "msweb" => &[
             "areas.csv",
@@ -457,6 +457,18 @@ fn measure(
     Ok(fit)
 }
 
+pub(super) fn prepare(playbook: &Path, name: &str, table: &Path, test: bool) -> Result<()> {
+    let mut cmd = Command::new(playbook);
+    cmd.args(["--only", name, "--prepare"]).arg(table);
+    if name == "msweb" {
+        cmd.arg("--peer-votes");
+    }
+    if test {
+        cmd.arg("--test");
+    }
+    crate::run(&mut cmd)
+}
+
 fn collect(args: &Args) -> Result<PathBuf> {
     let datasets = || selected(args.only.as_deref(), args.hourly);
     if datasets().any(|(name, _)| name == "hourly-bike") {
@@ -480,15 +492,12 @@ fn collect(args: &Args) -> Result<PathBuf> {
     for (name, files) in datasets() {
         let input = if matches!(name, "retail" | "msweb") {
             let table = dir.join(format!("{name}-candidates"));
-            let mut cmd = Command::new(playbook.as_ref().context("missing playbook")?);
-            cmd.args(["--only", name, "--prepare"]).arg(&table);
-            if name == "msweb" {
-                cmd.arg("--peer-votes");
-            }
-            if args.include_test {
-                cmd.arg("--test");
-            }
-            crate::run(&mut cmd)?;
+            prepare(
+                playbook.as_deref().context("missing playbook")?,
+                name,
+                &table,
+                args.include_test,
+            )?;
             table
         } else {
             source(name)

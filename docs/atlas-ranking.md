@@ -36,6 +36,8 @@ with rule-based grades, not recorded buyer choices.
 One diner–venue pair with a 0–2 rating. Assign diners by ID hash:
 82 / 28 / 28. Remove 10 training diners whose ratings never varied,
 losing 62 rows. Keep every validation and test diner.
+[Step through all 72 training queries](rank-pairs.md#follow-one-update)
+to see which venue pairs have different grades.
 
 {{#include ../design/atlas-records.md:restaurants}}
 

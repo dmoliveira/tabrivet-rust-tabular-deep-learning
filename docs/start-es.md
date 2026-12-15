@@ -230,4 +230,19 @@ Sin embargo, hubo 912 suscripciones en las 8238 llamadas posteriores.
 Cambia `parts = 3` por `parts = 2` y compara el número de suscripciones
 previstas con el real.
 
+## 8. ¿Qué restaurantes compara RankNet?
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+Con la semilla 42, la primera actualización usa las valoraciones del
+comensal `U1010`. Sus ocho restaurantes forman 28 pares. RankNet descarta
+los 11 empates y usa las 17 comparaciones en una sola actualización.
+
+El primer par, `[71, 74]`, indica filas de datos numeradas desde cero.
+La fila 71 (1 punto) gana a la 74 (0 puntos). En la
+[lección 05](rank-pairs.md#follow-one-update), prueba con `update = 72`
+para ver un bloque de solo ocho comensales.
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

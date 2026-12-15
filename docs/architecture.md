@@ -23,6 +23,7 @@ CLI or Rust caller
 | `main.rs`, `wizard.rs` | Clap arguments, interactive config creation, signal handler, JSON output |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/` | Decode CSV and fit transforms. `epoch.rs` verifies training inputs and reconstructs shuffled batches |
+| `data/ranking_pairs.rs` | Count training comparisons and preview one shuffled query, including differences after preprocessing |
 | `data/describe.rs`, `data/describe/heatmap.rs` | Compare inputs without reading comparison labels, accumulate pairwise correlations and render SVG |
 | `matrix.rs`, `features.rs` | Dense and CSR matrices, sparse projections, co-occurrence and TF-IDF |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
@@ -65,6 +66,19 @@ of true-label weights when class weights are enabled. Gradients merge in
 shard order, then one optimizer step updates the weights. Ranking keeps
 one complete query per update. The two trainers share initialization,
 shuffling, recovery, fitted profiles, metrics and artifact layout.
+
+For [RankNet](rank-pairs.md), a stable counting sort stores one `u16`
+row index per candidate. A grade with `w` rows and `p` lower-rated rows
+contributes `w × p` pairs. At most 4,096 are visited per query. Below
+or at that limit a cursor visits each lower row in order. Above it,
+sampling uses a seeded set of offsets, mapped back to candidate rows
+by grade. Both paths keep the original CSV order within each grade.
+
+Native CPU training computes the pairwise derivative on every update.
+It keeps the pre-update scores until the checkpoint decision. If the log
+needs `last_batch_loss`, it replays the same pairs to compute the mean
+logistic loss, including on a mid-epoch pause. The optional Torch trainer
+computes the scalar loss directly for automatic differentiation.
 
 The optional `torch` feature selects [tch](https://github.com/LaurentMazare/tch-rs)
 and LibTorch for CPU or accelerator training. LibTorch thread settings are

@@ -14,7 +14,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [02 · Regression](regression.ipynb) | Can we beat a training-mean baseline on newer cars? | `regression` |
 | [03 · Counts](counts.ipynb) | Does daily rental error change with the season? | `counts` |
 | [04 · Intervals](intervals.ipynb) | Can we keep coverage with narrower intervals? | `intervals` |
-| [05 · Ranking](ranking.ipynb) | Can RankNet beat both venue averages and input order for new diners? | `ranking` |
+| [05 · Ranking](ranking.ipynb) | [Which restaurant pairs look identical](../docs/rank-pairs.md) to RankNet, and can it beat two baselines for new diners? | `ranking` |
 | [06 · Retrieval](retrieval.ipynb) | Which books score highest? Which have similar embeddings? | `retrieval` |
 | [07 · Tuning](tuning.ipynb) | Does dropout help across three paired seeds? | `tuning` |
 | [08 · Decisions](decisions.ipynb) | What if one missed failure costs ten false alarms? | `decisions` |

@@ -19,6 +19,7 @@ classification	Read a classifier report · TabRivet	Read a confusion matrix, sho
 confidence	Calibrate classifier probabilities in Rust · TabRivet	Adjust a temperature on a real test letter. Explore confidence bands, compare log loss and Brier score across three seeds and measure time and peak RAM.
 decisions	Choose a binary alert threshold in Rust · TabRivet	Compare class weights on rare AI4I failures. Set costs for false alarms and missed events, save the decision rule and test it on new rows.
 ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compare hit rate, precision, recall, NDCG and reciprocal rank for several shortlist lengths in one pass.
+rank-pairs	Which pairs does RankNet compare? · TabRivet	Inspect one diner’s ratings before fitting. Step through six epochs of preferences and compare native training time and peak RAM on five ranking workloads.
 retail	Recommend products from purchase histories · TabRivet	Rank 128 products on UCI Online Retail. Compare three slots with ten, change the metric and see when repeat purchases beat RankNet.
 candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse search on 2,877 products and in-memory RankNet scoring on 128 products. Explore recall, ranking time, peak RAM and temporary CSV size.
 related	Find products with shared buyers in Rust · TabRivet	Explore 128 products, compare shared buyers with text search and measure how a sparse co-purchase graph changes runtime and peak RAM on 2,877 products.

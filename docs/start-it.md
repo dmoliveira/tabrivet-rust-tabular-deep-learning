@@ -236,4 +236,19 @@ un’accuratezza ↑ dell’88,93% senza mai prevedere `yes`. Eppure nelle
 `parts = 3` con `parts = 2` e confronta il numero di sottoscrizioni
 previste con quello effettivo.
 
+## 8. Quali ristoranti confronta RankNet?
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+Con il seed 42, il primo aggiornamento usa i voti del cliente `U1010`.
+Gli otto ristoranti formano 28 coppie. RankNet scarta le 11 coppie
+a pari merito e usa i 17 confronti in un unico aggiornamento.
+
+La prima coppia, `[71, 74]`, indica due righe di dati numerate a partire
+da zero. La riga 71 (voto 1) batte la riga 74 (voto 0). Nella
+[lezione 05](rank-pairs.md#follow-one-update), prova a impostare
+`update = 72` per vedere un blocco di soli otto clienti.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

@@ -42,7 +42,7 @@ impl<'a> TrainingStep<'a> {
             }
         });
         Self {
-            pair_seed: settings.seed.wrapping_add(completed),
+            pair_seed: crate::ranking::pair_seed(settings.seed, completed),
             smoothing: settings.label_smoothing,
             class_weights: settings.class_weights.as_deref(),
             huber_delta: huber.map(|h| h.delta),

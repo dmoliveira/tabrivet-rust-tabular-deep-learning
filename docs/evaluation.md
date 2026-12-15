@@ -366,6 +366,11 @@ inspect the p99 ranges](latency.md#native-rust-and-xgboost).
 
 ## Peak RAM
 
+[RankNet training on five datasets](rank-pairs.md#training-time-and-peak-ram)
+compares two changes to the same CPU trainer. Retail’s median paired
+fit time fell by **99.97 ms**. Peak RSS fell by **0.52 MiB** on lists of
+65,536 candidates but rose by **0.05 MiB** on Cars.
+
 For a [fixed-order training comparison](packing.md#process-time-and-peak-ram),
 compare the packed and dense shuffle buffers on five workloads. The
 tables distinguish configured bytes, process peaks and elapsed time.

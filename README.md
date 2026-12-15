@@ -88,7 +88,7 @@ to count affected rows once, even when several features change together.
 | [02 · Regression](notebooks/regression.ipynb) | Plot correlations and shuffle weight and horsepower separately and together | `cargo notebooks regression` |
 | [03 · Counts](notebooks/counts.ipynb) | Plot calendar shifts and predict daily bike rentals across seasons | `cargo notebooks counts` |
 | [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
-| [05 · Ranking](notebooks/ranking.ipynb) | Rank restaurants for new diners against two baselines | `cargo notebooks ranking` |
+| [05 · Ranking](notebooks/ranking.ipynb) | [Inspect one diner’s 17 preferences](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-pairs.html), then compare two baselines | `cargo notebooks ranking` |
 | [06 · Retrieval](notebooks/retrieval.ipynb) | Compare candidate formats, recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
 | [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
 | [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
@@ -124,6 +124,11 @@ in the browser. Run `cargo xtask signals --archive` to replay the
 Set a [review budget](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/spam.html#choose-a-review-budget)
 or [follow the calls](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bank.html#follow-the-calls).
 `cargo xtask review --archive` replays the [paired classification benchmarks](benchmarks/README.md#messages-and-later-calls).
+
+**Inspect a RankNet update** with `cargo tabrivet check examples/restaurants/ranking.yaml --preview-query 1`.
+The diner rated two venues differently, yet all eight inputs match.
+[Step through the pairs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-pairs.html#follow-one-update)
+or [compare training time and peak RAM on five workloads](benchmarks/README.md#ranknet-pairs).
 
 <details>
 <summary><strong>Run 24 recipes on 19 datasets</strong> · model files, CSVs and reports</summary>

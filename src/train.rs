@@ -342,6 +342,8 @@ impl Session {
                     || (settings.checkpoint_steps > 0
                         && self.p.updates.is_multiple_of(settings.checkpoint_steps))
                 {
+                    #[cfg(not(feature = "torch"))]
+                    let loss = loss.value()?;
                     run.checkpoint(&self)?;
                     let seconds = start.elapsed().as_secs_f64();
                     let rate = processed as f64 / seconds.max(1e-9);

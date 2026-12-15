@@ -128,6 +128,7 @@
     notes: "A cutoff from 189 labeled calibration rows. Check for empty sets on new data.",
     search: "24 rows in ranked.csv: three options for each of eight constructed queries.",
     dining: "NDCG@10 was 0.8557 across 23 eligible diners. Higher is better: the best-rated venues appear earlier.",
+    preferences: "Diner U1010 rated eight venues. RankNet skips 11 ties and learns from 17 comparisons. The first pair is [71, 74].",
     books: "Wild Flowers first for Ada and City Sketches first for Kai.",
     retail: "Validation NDCG@10: 0.5131 for RankNet vs 0.4819 for repeats, across 1,161 shoppers with purchases. Higher is better.",
     retrieve: "28,475 candidates for 2,920 shoppers. On validation, 991 of 1,161 buyers had at least one purchase in their list.",
@@ -273,6 +274,9 @@
       "--false-negative-cost 10 -o runs/alerts/threshold.json"],
   ]);
   addGroup("Ranking", [
+    ["Pairs", "Restaurants · Inspect an update",
+      "Choose one training query before fitting. See which rows RankNet compares and how many pairs it uses per epoch.",
+      "rank-pairs.html#follow-one-update", "restaurants/ranking.yaml", "preferences", "check", "--preview-query 1 --epoch 1"],
     ["Rank", "Restaurants · Rank rated venues",
       "Evaluate preferences for new diners, keeping each person’s ratings in a single split.",
       "ranking.html#rank-restaurants-for-new-diners", "restaurants/ranking.yaml", "dining"],
@@ -388,8 +392,8 @@
       intent.textContent = description;
       reading.textContent = observations[run];
       const command = "cargo tabrivet";
-      if (verb === "describe") {
-        code.textContent = `${command} describe examples/${file} ${args}\n`;
+      if (verb === "describe" || verb === "check") {
+        code.textContent = `${command} ${verb} examples/${file} ${args}\n`;
         return;
       }
       if (verb === "notebooks" || verb === "xtask") {

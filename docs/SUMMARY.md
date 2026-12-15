@@ -35,6 +35,7 @@
 - [Choose an alert threshold](decisions.md)
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)
+- [Inspect a RankNet update](rank-pairs.md)
 - [Online Retail study](retail.md)
 - [Retrieve, then rerank](candidates.md)
 - [Find products with shared buyers](related.md)

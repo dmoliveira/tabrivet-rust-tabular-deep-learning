@@ -1,13 +1,9 @@
 //! Fixed-order measurements and the separate experiment that changes order.
-use super::{Group, generated, panel};
+use super::{Group, generated, order, panel};
 use crate::compare::packed_training;
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
 use std::{fmt::Write, path::Path};
-
-// Use the actual training permutation, not a browser approximation.
-#[path = "../../../../src/data/order.rs"]
-mod order;
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let (cases, grid) = packed_training::verify(data, true)?;

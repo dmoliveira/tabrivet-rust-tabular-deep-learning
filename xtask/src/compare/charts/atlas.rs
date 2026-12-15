@@ -59,13 +59,7 @@ const CHAPTERS: [Chapter; 3] = [
 
 fn count(value: &Value) -> Result<String> {
     let n = value.as_u64().context("missing count")?;
-    Ok(if n >= 1_000_000 {
-        format!("{},{:03},{:03}", n / 1_000_000, n / 1000 % 1000, n % 1000)
-    } else if n >= 1000 {
-        format!("{},{:03}", n / 1000, n % 1000)
-    } else {
-        n.to_string()
-    })
+    Ok(super::grouped(n))
 }
 
 fn mib(t: &Timing) -> Result<f64> {

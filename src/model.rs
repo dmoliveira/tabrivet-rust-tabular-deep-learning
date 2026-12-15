@@ -122,6 +122,8 @@ fn huber_uses_the_training_scale_and_normalizes_over_the_whole_batch() -> Result
     };
     let huber = profile.huber_threshold(&settings)?;
     let actual = net.backward(&profile, &batch, TrainingStep::new(&settings, 0, huber))?;
+    #[cfg(not(feature = "torch"))]
+    let actual = actual.value()?;
     let expected = (0.03125 + 0.125 + 0.125 + 0.875 + 1.875) / 6.;
     assert!((actual - expected).abs() < 1e-7);
     Ok(())
@@ -166,7 +168,10 @@ fn weighting_smoothed_examples_matches_repeating_rows() -> Result<()> {
                 label_smoothing: 0.1,
                 ..Default::default()
             };
-            net.backward(&profile, batch, TrainingStep::new(&settings, 0, None))
+            let loss = net.backward(&profile, batch, TrainingStep::new(&settings, 0, None))?;
+            #[cfg(not(feature = "torch"))]
+            let loss = loss.value()?;
+            Ok::<_, anyhow::Error>(loss)
         };
         assert!((loss(&original, Some(weights))? - loss(&expanded, None)?).abs() < 1e-6);
     }

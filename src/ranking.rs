@@ -21,9 +21,16 @@ pub(crate) use report::RankMetrics;
 pub use report::{RankingAtK, RankingReport, report_scores, report_shortlists};
 pub use sampling::sample_unseen;
 
+/// Maximum number of unequal-grade pairs used by one RankNet update.
+/// Above this limit the trainer samples uniformly without replacement.
+pub const PAIRS_PER_QUERY: usize = 4096;
+
+pub(crate) fn pair_seed(seed: u64, completed_updates: u64) -> u64 {
+    seed.wrapping_add(completed_updates)
+}
+
 /// Unflatten a pair offset within one relevance stratum. The first `prefix`
 /// candidates have lower grades. See proofs/Pairs.lean.
-#[cfg(feature = "train")]
 fn indices(prefix: usize, offset: usize) -> (usize, usize) {
     (prefix + offset / prefix, offset % prefix)
 }
@@ -31,41 +38,75 @@ fn indices(prefix: usize, offset: usize) -> (usize, usize) {
 /// Enumerate every unequal pair in small queries. Sample without replacement
 /// from large ones: a fixed stride can silently select the same low-grade item
 /// for every pair. No quadratic list of candidate pairs is constructed.
-#[cfg(feature = "train")]
 pub(crate) fn pairs(
     labels: &[f32],
     seed: u64,
 ) -> Result<impl ExactSizeIterator<Item = (usize, usize)> + use<>> {
     use rand::{SeedableRng, seq::index};
     use rand_chacha::ChaCha8Rng;
-    // At most 65536 * 65535 / 2 distinct pairs, also safe on 32-bit targets.
     ensure!(labels.len() <= 65_536, "query exceeds the batch limit");
-    let mut order: Vec<_> = (0..labels.len()).collect();
-    order.sort_by_key(|&i| labels[i] as u8);
-    let mut strata = vec![];
-    let mut total = 0usize;
-    let mut start = 0;
-    for end in 1..=order.len() {
-        if end == order.len() || labels[order[start]] != labels[order[end]] {
-            if start > 0 {
-                strata.push((total, start));
-                total += (end - start) * start;
-            }
-            start = end;
+    // Stable counting sort: the order within a grade matters for both the
+    // sample offsets and the order of floating-point gradient additions.
+    let mut cursor = [0usize; 32];
+    for &label in labels {
+        let grade = label as u8;
+        ensure!(
+            grade < 32 && f32::from(grade) == label,
+            "expected integer relevance 0..31"
+        );
+        cursor[grade as usize] += 1;
+    }
+    // At most 31 nonempty products plus a sentinel. Even C(65536, 2)
+    // fits a 32-bit usize. Only the zero-based row IDs narrow to u16.
+    let mut strata = [(usize::MAX, 0); 32];
+    let (mut used, mut total, mut start) = (0, 0, 0);
+    for slot in &mut cursor {
+        let width = *slot;
+        *slot = start;
+        if width > 0 && start > 0 {
+            strata[used] = (total, start);
+            used += 1;
+            total += width * start;
         }
+        start += width;
     }
     ensure!(
         total > 0,
         "ranking needs two different relevance levels per training query"
     );
-    let count = total.min(4096);
+    let mut order = vec![0u16; labels.len()];
+    for (i, &label) in labels.iter().enumerate() {
+        let slot = &mut cursor[label as usize];
+        order[*slot] = i as u16;
+        *slot += 1;
+    }
+    let count = total.min(PAIRS_PER_QUERY);
     let selected =
         (total > count).then(|| index::sample(&mut ChaCha8Rng::seed_from_u64(seed), total, count));
+    let (mut next, mut prefix, mut high, mut low) = (0, 0, 0, 0);
     Ok((0..count).map(move |i| {
-        let offset = selected.as_ref().map_or(i, |sample| sample.index(i));
-        let (base, prefix) = strata[strata.partition_point(|&(n, _)| n <= offset) - 1];
-        let (high, low) = indices(prefix, offset - base);
-        (order[high], order[low])
+        let (h, l) = if let Some(sample) = &selected {
+            let offset = sample.index(i);
+            let j = strata[..used].partition_point(|&(base, _)| base <= offset);
+            let (base, p) = strata[j - 1];
+            indices(p, offset - base)
+        } else {
+            // Consecutive offsets need no search or division. Walk every
+            // lower row for this high row before advancing to the next.
+            if i == strata[next].0 {
+                prefix = strata[next].1;
+                high = prefix;
+                next += 1;
+            }
+            let pair = (high, low);
+            low += 1;
+            if low == prefix {
+                low = 0;
+                high += 1;
+            }
+            pair
+        };
+        (usize::from(order[h]), usize::from(order[l]))
     }))
 }
 
@@ -612,6 +653,43 @@ mod tests {
 
     #[cfg(feature = "train")]
     #[test]
+    fn pair_order_preserves_ties_grade_gaps_and_the_sampling_boundary() -> Result<()> {
+        // Stable row order by grade is 1,4 | 2,3 | 0,5.
+        let labels = [31., -0., 7., 7., 0., 31.];
+        let expected = [
+            (2, 1),
+            (2, 4),
+            (3, 1),
+            (3, 4),
+            (0, 1),
+            (0, 4),
+            (0, 2),
+            (0, 3),
+            (5, 1),
+            (5, 4),
+            (5, 2),
+            (5, 3),
+        ];
+        assert!(pairs(&labels, 1)?.eq(expected));
+        assert_eq!(pairs(&labels, 2)?.nth(6), Some(expected[6]));
+        for bad in [32., -1., 0.5, f32::NAN, f32::INFINITY] {
+            assert!(pairs(&[0., bad, 1.], 0).is_err());
+        }
+        // A single high row makes the expected order independent of the
+        // implementation of the grade buckets and the stratum decoder.
+        let mut grades = vec![0.; 4097];
+        grades[0] = 1.;
+        assert!(pairs(&grades, 42)?.eq((1..=4096).map(|i| (0, i))));
+        grades.push(0.);
+        use rand::SeedableRng;
+        let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(42);
+        let offsets = rand::seq::index::sample(&mut rng, 4097, 4096);
+        assert!(pairs(&grades, 42)?.eq(offsets.iter().map(|i| (0, i + 1))));
+        Ok(())
+    }
+
+    #[cfg(feature = "train")]
+    #[test]
     fn only_distinct_within_query_pairs_are_selected_with_a_hard_cap() -> Result<()> {
         use std::collections::BTreeSet;
         let labels = [2., 1., 0., 2., 1.];
@@ -656,10 +734,15 @@ mod tests {
                 .split_ascii_whitespace()
                 .map(str::parse::<usize>)
                 .collect::<Result<Vec<_>, _>>()?;
-            let [prefix, offset, high, low] = values[..] else {
+            let [prefix, width, offset, high, low] = values[..] else {
                 anyhow::bail!("malformed pair fixture")
             };
             assert_eq!(indices(prefix, offset), (high, low));
+            if prefix * width <= 4096 {
+                let mut grades = vec![0.; prefix + width];
+                grades[prefix..].fill(31.);
+                assert_eq!(pairs(&grades, 42)?.nth(offset), Some((high, low)));
+            }
         }
         Ok(())
     }

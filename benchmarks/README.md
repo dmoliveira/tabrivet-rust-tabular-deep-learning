@@ -1173,6 +1173,55 @@ validation log loss across seeds 42, 7 and 123; retain the first seed.
 Use the [notebook](../notebooks/shuffle.ipynb) for a smaller grid on
 daily rentals. Neither grid scores the test split.
 
+## RankNet pairs
+
+[Follow a diner’s 17 comparisons](../docs/rank-pairs.md) ·
+[Traversal only](results/native-rank-order.json) ·
+[Traversal and deferred loss](results/native-rank-pairs.json)
+
+```sh
+cargo tabrivet check examples/restaurants/ranking.yaml --preview-query 1 --epoch 1
+cargo notebooks ranking --check
+cargo xtask rank-pairs --archive
+cargo xtask rank-pairs --previous /path/to/previous/release/tabrivet
+```
+
+The notebook check compares every ordered pair and fitted input difference
+in the viewer with the Rust training preview (432 updates, 7,566 pairs).
+`--archive` verifies both pinned records offline, including the common
+control, recipes, source fingerprints, sample order and result identities.
+For fresh timings, build `cargo build --release --locked --bin tabrivet`
+in a separate checkout of `8cfad44` and pass its path to `--previous`.
+The runner builds the current release and saves all evidence in a new
+`runs/rank-pairs.*/` folder. It uses training and validation data only.
+
+| Training input | Rows | Queries | What to check |
+| --- | ---: | ---: | --- |
+| [Cars](../examples/cars/ranking.yaml) | 1,152 | 32 | Multiple grades per 36-option search |
+| [Restaurants](../examples/restaurants/ranking.yaml) | 610 | 72 | Varying list lengths and tied ratings |
+| [Online Retail](../examples/retail/ranking.yaml) | 241,152 | 1,884 | All 128 products, up to 4,096 unequal pairs per shopper |
+| [Microsoft Web](../examples/msweb/ranking.yaml) | 184,928 | 5,779 | One positive and 31 sampled alternatives |
+| [Generated stress case](../xtask/src/compare/rank_pairs.rs) | 524,288 | 8 | 32 grades × 2,048 candidates each; sample 32,768 of 16,642,998,272 pairs per epoch |
+
+The runner counts unequal grades independently in CSV order. It compares
+the fitted profiles, pauses the control after update 3 and finishes with
+the new trainer. The second study also checks the current trainer’s pause,
+including the pre-update loss. Both trainers must match the resumed fit’s
+model and checkpoint `content_sha256`, all epoch metrics and ordered
+validation prediction CSV. Numeric timing and memory fields are excluded
+from epoch hashes. The second record stores the checkpoint losses.
+
+Each study ran on 15 December 2026 with Rust 1.100.1, macOS 26.4.1,
+Apple M5 Pro, CPU, seed 42, one thread (two for the stress case). Exclude
+one warm-up per version, then time six alternating AB/BA rounds per dataset
+in fresh processes. **Fit time ↓** excludes preflight. **Wall time ↓**
+includes startup through exit; **peak RSS ↓** uses the process exit
+counter in bytes. Data preparation, cross-version recovery, inspection
+and prediction export are outside the timed fits. Compare the median
+paired change within each session, keeping the original control timings
+with their own candidate. Benchmark binaries are identified by SHA-256
+in each record. The traversal-only build was an intermediate experiment.
+
 ## Click history
 
 ```sh

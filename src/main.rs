@@ -282,10 +282,13 @@ enum Command {
         #[arg(long)]
         from: Option<PathBuf>,
         /// Show zero-based training row IDs for this batch (1-based, ungrouped data).
-        #[arg(long)]
+        #[arg(long, group = "preview")]
         preview_batch: Option<u64>,
-        /// Epoch for --preview-batch (1-based; default 1).
-        #[arg(long, requires = "preview_batch")]
+        /// Show this ranking update's query, grades and ordered pairs (1-based).
+        #[arg(long, group = "preview")]
+        preview_query: Option<u64>,
+        /// Epoch for --preview-batch or --preview-query (1-based; default 1).
+        #[arg(long, requires = "preview")]
         epoch: Option<u32>,
     },
     /// Summarize training data and compare incoming features without fitting a model.
@@ -581,6 +584,7 @@ fn main() -> Result<()> {
             config,
             from,
             preview_batch,
+            preview_query,
             epoch,
         } => {
             let config = Config::load(&config)?;
@@ -591,15 +595,32 @@ fn main() -> Result<()> {
                 data::inspect(&config)?
             };
             #[derive(serde::Serialize)]
+            #[serde(untagged)]
+            enum Preview {
+                Batch(data::BatchPreview),
+                Query(data::QueryPreview),
+            }
+            #[derive(serde::Serialize)]
             struct Check {
                 #[serde(flatten)]
                 inspection: data::Inspection,
                 #[serde(skip_serializing_if = "Option::is_none")]
-                preview: Option<data::BatchPreview>,
+                preview: Option<Preview>,
             }
-            let preview = preview_batch
-                .map(|batch| inspection.preview_batch(&config.training, epoch.unwrap_or(1), batch))
-                .transpose()?;
+            let epoch = epoch.unwrap_or(1);
+            let preview = if let Some(query) = preview_query {
+                Some(Preview::Query(
+                    inspection.preview_query(&config, epoch, query)?,
+                ))
+            } else {
+                preview_batch
+                    .map(|batch| {
+                        inspection
+                            .preview_batch(&config.training, epoch, batch)
+                            .map(Preview::Batch)
+                    })
+                    .transpose()?
+            };
             return print_measured(
                 Check {
                     inspection,

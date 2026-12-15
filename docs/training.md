@@ -76,6 +76,8 @@ ahead for the following query.
 
 For ungrouped inputs, [preview the row IDs](packing.md#inspect-your-own-schedule)
 for a particular update with `check --preview-batch 1 --epoch 1`.
+For ranking, `check --preview-query 1 --epoch 1` shows the
+[whole query and ordered comparisons](rank-pairs.md#preview-your-own-query).
 
 Exact replay tests hold engine, device, thread count, inputs and toolchain constant.
 `--device cpu` or another explicit backend can move a resumed run. Expect

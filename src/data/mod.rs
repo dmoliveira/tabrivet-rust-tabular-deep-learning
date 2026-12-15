@@ -6,6 +6,7 @@ mod describe;
 pub(crate) mod events;
 mod order;
 mod quartiles;
+mod ranking_pairs;
 #[cfg(test)]
 mod tests;
 
@@ -28,6 +29,7 @@ pub use describe::{
 };
 pub use order::BatchPreview;
 pub use quartiles::TargetQuartiles;
+pub use ranking_pairs::{QueryPreview, RankingPairs};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -282,6 +284,9 @@ pub struct Inspection {
     pub inputs: Inputs,
     /// Input budgets for this recipe, separate from measured process memory.
     pub buffers: TrainingBuffers,
+    /// Training queries and loss comparisons, only for ranking.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranking_pairs: Option<RankingPairs>,
     /// Only present when estimating a new robust regression transform.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_quartiles: Option<TargetQuartiles>,
@@ -297,7 +302,7 @@ impl Inspection {
     /// Reconstructs just one block's permutation without reading the CSV or
     /// fitting a model. Assumes the same file order as at inspection. This
     /// previews the schedule even if early stopping would end training sooner.
-    /// Ranking uses variable-length queries and needs the actual group keys.
+    /// For ranking, use [`Self::preview_query`] with the actual group keys.
     ///
     /// ```
     /// let c = tabrivet::Config::load("examples/bikes/poisson.yaml".as_ref())?;
@@ -315,7 +320,7 @@ impl Inspection {
     ) -> Result<BatchPreview> {
         ensure!(
             self.profile.schema.group.is_none(),
-            "batch preview requires ungrouped rows; ranking shuffles whole queries"
+            "batch preview requires ungrouped rows; use query preview for ranking"
         );
         let buffers = self.profile.training_buffers(settings)?;
         ensure!(
@@ -376,16 +381,12 @@ pub(crate) fn inspect_with(
     // A merge of two sorted streams catches shared queries with O(1) keys.
     let mut validation_available =
         schema.group.is_some() && validation_rows.next().context("validation CSV")?.is_some();
-    let mut group_len = 0;
-    let mut relevance = 0u32;
+    let mut pairs = schema
+        .group
+        .as_ref()
+        .map(|_| ranking_pairs::Counter::default());
     while let Some(row) = rows.next().context("training CSV")? {
         if row.new_group {
-            ensure!(
-                group_len == 0 || relevance.count_ones() >= 2,
-                "each training group needs at least two relevance levels"
-            );
-            group_len = 0;
-            relevance = 0;
             while validation_available && validation_rows.current_group() < row.group {
                 validation_available = validation_rows.next().context("validation CSV")?.is_some();
                 if validation_rows.count.is_multiple_of(65536) {
@@ -397,13 +398,11 @@ pub(crate) fn inspect_with(
                 "a query group appears in both training and validation"
             );
         }
-        if schema.group.is_some() {
-            group_len += 1;
-            ensure!(
-                group_len <= config.training.batch_size,
-                "training group exceeds batch_size"
-            );
-            relevance |= 1 << row.label as u32;
+        if let Some(counter) = &mut pairs {
+            if row.new_group {
+                counter.close()?;
+            }
+            counter.push(row.label, config.training.batch_size)?;
         }
         if let Some(profile) = frozen {
             ensure!(
@@ -437,10 +436,7 @@ pub(crate) fn inspect_with(
         }
     }
     ensure!(rows.count > 0, "empty training data");
-    ensure!(
-        group_len == 0 || relevance.count_ones() >= 2,
-        "each training group needs at least two relevance levels"
-    );
+    let ranking_pairs = pairs.map(ranking_pairs::Counter::finish).transpose()?;
     ensure!(
         frozen.is_some() || !schema.task.is_classification() || seen.iter().all(|x| *x),
         "every declared class must occur in training"
@@ -494,6 +490,7 @@ pub(crate) fn inspect_with(
     );
     Ok(Inspection {
         buffers: TrainingBuffers::new(&profile, &config.training),
+        ranking_pairs,
         profile,
         inputs: Inputs { train, validation },
         target_quartiles,

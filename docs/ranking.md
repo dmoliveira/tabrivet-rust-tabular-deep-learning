@@ -16,6 +16,7 @@ Each diner in [UCI Restaurant & consumer data](https://doi.org/10.24432/C5DP41)
 rated a few venues from 0 to 2. A diner belongs to exactly one split.
 The model sees preferences and venue attributes available before a visit.
 It cannot see the diner ID, venue ID, food rating or service rating.
+Before training, [step through one diner’s 17 comparisons](rank-pairs.md#follow-one-update).
 
 ```yaml
 {{#include ../examples/restaurants/ranking.yaml}}
@@ -100,6 +101,8 @@ replacement. The seed and update counter determine the sample, so each
 epoch can compare different items and resume reproduces the next sample.
 On large queries the Rust trainer runs the network across threads, then
 compares scores across the entire query.
+Run `cargo tabrivet check examples/cars/ranking.yaml` to see
+[the pair count and sampling budget](rank-pairs.md#how-many-pairs-fit).
 
 ### Sample training alternatives
 

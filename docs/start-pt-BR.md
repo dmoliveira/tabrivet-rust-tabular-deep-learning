@@ -229,4 +229,19 @@ houve 912 adesões nas 8.238 ligações posteriores. Troque `parts = 3`
 por `parts = 2` e compare o número de adesões previstas com o de adesões
 registradas.
 
+## 8. Quais restaurantes o RankNet compara?
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+Com a semente 42, a primeira atualização usa as notas do cliente `U1010`.
+Os oito restaurantes formam 28 pares. O RankNet ignora os 11 empates
+e usa as 17 comparações em uma única atualização.
+
+O primeiro par, `[71, 74]`, indica linhas de dados numeradas a partir
+de zero. A linha 71 (nota 1) vence a linha 74 (nota 0). Na
+[lição 05](rank-pairs.md#follow-one-update), experimente `update = 72`
+para ver um bloco de apenas oito clientes.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

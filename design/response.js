@@ -761,6 +761,97 @@
     draw();
     root.hidden = false;
   }
+  function rankPairs(root, { diners, epochs, columns }) {
+    const { choose, plot } = panel(root, draw);
+    const epoch = choose("Epoch", epochs.map((_, i) => [i, `${i + 1} of ${epochs.length}`]));
+    const update = choose("Update within epoch", []);
+    const scope = element("p", undefined, "tr-rank-scope");
+    scope.setAttribute("role", "status");
+    const nav = element("div", undefined, "tr-rank-nav");
+    const back = action("Previous pair", () => show(slider.valueAsNumber - 1));
+    const next = action("Next pair", () => show(slider.valueAsNumber + 1));
+    const slider = element("input");
+    Object.assign(slider, { type: "range", min: "1", step: "1" });
+    slider.setAttribute("aria-label", "Pair in training order");
+    slider.addEventListener("input", () => show(slider.valueAsNumber));
+    nav.append(slider, back, next);
+    root.addEventListener("keydown", event => {
+      // Keep native selection and scrubbing keys out of mdBook's chapter shortcuts.
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    plot.before(scope, nav);
+
+    const context = element("div", undefined, "tr-print-context");
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), position = element("span");
+    heading.append(title, position);
+    const cards = element("div", undefined, "tr-rank-cards");
+    const note = element("p", undefined, "tr-rank-note");
+    const differences = element("ul", undefined, "tr-rank-differences");
+    plot.append(context, heading, cards, note, differences);
+
+    let order, diner;
+    function draw() {
+      if (order !== epochs[epoch.value]) {
+        order = epochs[epoch.value];
+        const saved = update.selectedIndex;
+        update.replaceChildren(...order.map((id, i) =>
+          new Option(`${i + 1} of ${order.length} · ${diners[id].group}`, i)));
+        update.selectedIndex = Math.max(0, Math.min(saved, order.length - 1));
+      }
+      diner = diners[order[update.value]];
+      const n = diner.venues.length, total = n * (n - 1) / 2;
+      const count = diner.pairs.length;
+      scope.textContent = `${n} venues make ${total} possible ${total === 1 ? "pair" : "pairs"}. ` +
+        (total === count ? "No grades tie, so RankNet uses every pair." :
+          `RankNet skips ${total - count} with equal grades and uses ${count}.`);
+      context.textContent = `Epoch ${epoch.selectedIndex + 1} · Update ${update.selectedIndex + 1}`;
+      title.textContent = `Diner ${diner.group}`;
+      slider.max = count;
+      slider.disabled = count === 1;
+      show(1);
+    }
+    function show(k) {
+      const count = diner.pairs.length;
+      if (k < 1 || k > count) return;
+      slider.value = k;
+      position.textContent = `Pair ${k} of ${count}`;
+      slider.setAttribute("aria-valuetext", position.textContent);
+      back.setAttribute("aria-disabled", String(k === 1));
+      next.setAttribute("aria-disabled", String(k === count));
+      // Keep accumulation order and absolute CSV IDs. Only the lookups are local.
+      const rows = diner.pairs[k - 1];
+      rows.forEach((row, side) => {
+        const old = cards.children[side];
+        if (old?.dataset.row === String(row)) return;
+        const i = row - diner.first_row;
+        const card = element("div");
+        card.dataset.row = row;
+        card.append(element("b", side ? "Lower rated" : "Preferred"),
+          element("strong", `Venue ${diner.venues[i]}`),
+          element("span", `Grade ${diner.grades[i]} · CSV row ${row}`));
+        if (old) old.replaceWith(card);
+        else cards.append(card);
+      });
+      const [a, b] = rows.map(row => diner.features[row - diner.first_row]);
+      const n = diner.input_differences[k - 1];
+      note.textContent = n === 0
+        ? `All ${columns.length} inputs match. The ratings differ, but the network has no information to tell these venues apart.`
+        : `${n} of ${columns.length} inputs differ. Compare the preferred venue with the lower-rated one:`;
+      const value = (v, column) => column === "franchise" && v ? (v === "t" ? "yes" : "no") : v || "missing";
+      differences.replaceChildren();
+      columns.forEach((column, i) => {
+        if (a[i] === b[i]) return;
+        const item = element("li"), label = column.replaceAll("_", " ");
+        item.append(element("b", `${label[0].toUpperCase()}${label.slice(1)}: `),
+          `${value(a[i], column)} vs ${value(b[i], column)}`);
+        differences.append(item);
+      });
+      differences.hidden = n === 0;
+    }
+    draw();
+    root.hidden = false;
+  }
   function shortlists(root, data) {
     const methods = { popularity: "Popularity", repeats: "Repeats", content: "Text cosine", ranknet: "RankNet" };
     const scores = {
@@ -2615,6 +2706,7 @@
     if (root.hasAttribute("data-diversity")) return diversity(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
+    if (root.hasAttribute("data-rank-pairs")) return rankPairs(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));

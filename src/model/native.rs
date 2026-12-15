@@ -172,7 +172,6 @@ fn loss_gradient(
         "non-finite logits, reduce learning_rate"
     );
     let mut loss = 0.;
-    let mut denominator = total;
     match profile.schema.task {
         Task::Regression | Task::Quantile => {
             for (z, &target) in logits.iter_mut().zip(y) {
@@ -250,29 +249,79 @@ fn loss_gradient(
                 row[target as usize] -= weight * (1. - step.smoothing) as f32;
             }
         }
-        Task::Ranking => {
-            let pairs = crate::ranking::pairs(y, step.pair_seed)?;
-            denominator = pairs.len() as f64;
-            let scores = logits.to_vec();
-            logits.fill(0.);
-            for (high, low) in pairs {
-                let diff = f64::from(scores[low]) - f64::from(scores[high]);
-                loss += diff.max(0.) + (-diff.abs()).exp().ln_1p();
-                let g = (1. / (1. + (-diff).exp())) as f32;
-                logits[high] -= g;
-                logits[low] += g;
-            }
-        }
+        Task::Ranking => unreachable!("ranking uses a query-wide gradient"),
     }
     ensure!(
         loss.is_finite(),
         "non-finite loss, check training labels and learning_rate"
     );
-    let scale = 1. / denominator as f32;
+    let scale = 1. / total as f32;
     for z in logits {
         *z *= scale;
     }
-    Ok(loss / denominator)
+    Ok(loss / total)
+}
+
+/// The optimizer needs the derivative on every update, but only checkpoint
+/// records need the scalar loss. Keep the pre-update scores until the caller
+/// knows whether a checkpoint (including an interrupt) was requested.
+pub(crate) enum BatchLoss<'a> {
+    Scalar(f64),
+    Ranking {
+        scores: Vec<f32>,
+        labels: &'a [f32],
+        seed: u64,
+    },
+}
+
+impl BatchLoss<'_> {
+    pub fn value(self) -> Result<f64> {
+        match self {
+            Self::Scalar(loss) => Ok(loss),
+            Self::Ranking {
+                scores,
+                labels,
+                seed,
+            } => {
+                // Replay the same offsets. No forward pass or pair list is needed.
+                let pairs = crate::ranking::pairs(labels, seed)?;
+                let n = pairs.len();
+                let mut loss = 0.;
+                for (high, low) in pairs {
+                    let diff = f64::from(scores[low]) - f64::from(scores[high]);
+                    loss += diff.max(0.) + (-diff.abs()).exp().ln_1p();
+                }
+                Ok(loss / n as f64)
+            }
+        }
+    }
+}
+
+fn ranking_gradient<'a>(labels: &'a [f32], logits: &mut [f32], seed: u64) -> Result<BatchLoss<'a>> {
+    // Finite f32 logits imply finite f64 differences and softplus sums
+    // (at most 4096 terms). Validate even on updates that won't be logged.
+    ensure!(
+        logits.iter().all(|x| x.is_finite()),
+        "non-finite logits, reduce learning_rate"
+    );
+    let pairs = crate::ranking::pairs(labels, seed)?;
+    let scale = 1. / pairs.len() as f32;
+    let scores = logits.to_vec();
+    logits.fill(0.);
+    for (high, low) in pairs {
+        let diff = f64::from(scores[low]) - f64::from(scores[high]);
+        let g = (1. / (1. + (-diff).exp())) as f32;
+        logits[high] -= g;
+        logits[low] += g;
+    }
+    for z in logits {
+        *z *= scale;
+    }
+    Ok(BatchLoss::Ranking {
+        scores,
+        labels,
+        seed,
+    })
 }
 
 pub(crate) struct Trainer {
@@ -306,12 +355,12 @@ impl Trainer {
         Ok(self.weights.clone())
     }
 
-    pub fn backward(
+    pub fn backward<'a>(
         &mut self,
         profile: &Profile,
-        batch: &Batch,
+        batch: &'a Batch,
         step: TrainingStep,
-    ) -> Result<f64> {
+    ) -> Result<BatchLoss<'a>> {
         let n = batch.y.len();
         let total = step.total_weight(&batch.y);
         let weights = &self.weights;
@@ -329,10 +378,19 @@ impl Trainer {
             self.workers.push(Worker::new(weights));
         }
         let active = &mut self.workers[..workers];
+        let mut ranking_loss = None;
         if workers == 1 {
             let worker = &mut active[0];
             worker.forward(weights, &batch.x, n, 0, step);
-            worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, total, step)?;
+            if profile.schema.task == Task::Ranking {
+                ranking_loss = Some(ranking_gradient(
+                    &batch.y,
+                    &mut worker.delta,
+                    step.pair_seed,
+                )?);
+            } else {
+                worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, total, step)?;
+            }
             worker.backprop(weights, &batch.x, n);
         } else {
             let width = profile.inputs();
@@ -344,13 +402,12 @@ impl Trainer {
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         worker.forward(weights, inputs(&r), r.len(), r.start, step);
-                        worker.loss = 0.;
                     });
                     let mut scores = Vec::with_capacity(n);
                     for worker in active.iter() {
                         scores.extend_from_slice(&worker.delta);
                     }
-                    active[0].loss = loss_gradient(profile, &batch.y, &mut scores, total, step)?;
+                    ranking_loss = Some(ranking_gradient(&batch.y, &mut scores, step.pair_seed)?);
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         worker.delta.copy_from_slice(&scores[r.clone()]);
@@ -386,7 +443,7 @@ impl Trainer {
                 }
             }
         }
-        Ok(active.iter().map(|w| w.loss).sum())
+        Ok(ranking_loss.unwrap_or_else(|| BatchLoss::Scalar(active.iter().map(|w| w.loss).sum())))
     }
 }
 
@@ -586,7 +643,7 @@ mod tests {
                 ..Default::default()
             };
             let mut net = Trainer::new(&profile, 12, 1)?;
-            let measured = net.backward(&profile, &batch, step)?;
+            let measured = net.backward(&profile, &batch, step)?.value()?;
             let gradients = net.workers[0].gradients.clone();
             // Independent soft-target cross-entropy, keeping the mask fixed
             // on both sides of each finite difference.
@@ -713,8 +770,8 @@ mod tests {
             ..Default::default()
         };
         let step = TrainingStep::new(&settings, 16, None);
-        let loss = serial.backward(&profile, &batch, step)?;
-        assert!((loss - parallel.backward(&profile, &batch, step)?).abs() < 1e-6);
+        let loss = serial.backward(&profile, &batch, step)?.value()?;
+        assert!((loss - parallel.backward(&profile, &batch, step)?.value()?).abs() < 1e-6);
         for (a, b) in serial.workers[0]
             .gradients
             .iter()
@@ -723,6 +780,27 @@ mod tests {
         {
             assert!((a - b).abs() < 1e-6);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn deferred_ranking_loss_uses_pre_update_scores_and_skips_equal_grades() -> Result<()> {
+        // The two preferred rows each face the same low row. Their margins
+        // give likelihoods of 1/2 and 3/4, with no comparison between them.
+        let mut scores = [0., 0., 3f32.ln()];
+        let loss = ranking_gradient(&[0., 1., 1.], &mut scores, 0)?;
+        for (actual, expected) in scores.iter().zip([0.375, -0.25, -0.125]) {
+            assert!((actual - expected).abs() < 1e-7);
+        }
+        scores.fill(42.);
+        assert!((loss.value()? + (0.5_f64 * 0.75).ln() / 2.).abs() < 1e-7);
+
+        let mut extremes = [f32::MAX, f32::MIN];
+        let loss = ranking_gradient(&[0., 1.], &mut extremes, 0)?;
+        assert_eq!(extremes, [1., -1.]);
+        assert_eq!(loss.value()?, 2. * f64::from(f32::MAX));
+        // Even if no scalar is requested, invalid logits must fail immediately.
+        assert!(ranking_gradient(&[0., 1.], &mut [0., f32::NAN], 0).is_err());
         Ok(())
     }
 
@@ -756,8 +834,8 @@ mod tests {
         for update in [9, 10] {
             let settings = Training::default();
             let step = TrainingStep::new(&settings, update, None);
-            let reference = serial.backward(&profile, &batch, step)?;
-            let actual = parallel.backward(&profile, &batch, step)?;
+            let reference = serial.backward(&profile, &batch, step)?.value()?;
+            let actual = parallel.backward(&profile, &batch, step)?.value()?;
             assert_eq!(parallel.workers.len(), 4);
             assert!((reference - actual).abs() < 1e-6);
             for (a, b) in serial.workers[0]

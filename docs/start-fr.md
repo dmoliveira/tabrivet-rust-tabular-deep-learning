@@ -243,4 +243,20 @@ compte 912 souscriptions parmi les 8 238 appels suivants. Remplacez
 `parts = 3` par `parts = 2` et comparez le nombre de souscriptions
 prédit au nombre observé.
 
+## 8. Quels restaurants RankNet compare-t-il ?
+
+```sh
+{{#include ../design/start.txt:preferences}}
+```
+
+Avec la graine 42, la première mise à jour utilise les notes du client
+`U1010`. Les huit restaurants forment 28 paires. RankNet écarte les
+11 paires à égalité et utilise les 17 comparaisons restantes pour une
+seule mise à jour.
+
+La première paire, `[71, 74]`, désigne deux lignes de données numérotées
+à partir de zéro. La ligne 71 (note de 1) l’emporte sur la ligne 74
+(note de 0). Dans la [leçon 05](rank-pairs.md#follow-one-update),
+essayez `update = 72` pour voir un bloc de huit clients seulement.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

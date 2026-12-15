@@ -57,3 +57,8 @@ cargo notebooks spam
 cargo notebooks bank
 cargo xtask review --archive
 # ANCHOR_END: review
+
+# ANCHOR: preferences
+cargo tabrivet check examples/restaurants/ranking.yaml --preview-query 1 --epoch 1
+cargo notebooks ranking
+# ANCHOR_END: preferences
