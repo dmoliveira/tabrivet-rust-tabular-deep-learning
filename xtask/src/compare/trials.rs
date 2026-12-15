@@ -9,6 +9,7 @@ use serde_json::Value;
 pub(super) const SIDES: [&str; 2] = ["previous", "current"];
 
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Trial {
     round: usize,
     mode: String,

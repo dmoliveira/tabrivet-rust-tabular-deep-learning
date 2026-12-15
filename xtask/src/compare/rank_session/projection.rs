@@ -1,18 +1,17 @@
 //! Hold the request API fixed, switching only the scoring executable.
 use super::{
-    Allocation, Dataset, FORMATS, MODES, Plan, RESULTS, Sample, calls, collect, criteria, digest,
-    print_queries, print_resolution, read, uniform_prefixes, valid_hash,
+    Allocation, Dataset, FORMATS, MODES, Plan, RESULTS, Sample, calls, collect, digest, read,
+    uniform_prefixes, valid_hash,
 };
 use crate::{
-    artifact,
     compare::{invoke, trials::SIDES},
     output_dir,
 };
 use anyhow::{Context, Result, ensure};
+use calls::builds::{self, Decision, Workers};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
-    collections::BTreeSet,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -59,92 +58,59 @@ struct Experiment {
     inputs: Vec<Input>,
 }
 
-#[derive(Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-struct Workers<T> {
-    calls: [T; 2],
-    alloc: [T; 2],
-}
-
-impl Workers<String> {
-    fn check(&self) -> Result<()> {
-        let hashes: BTreeSet<_> = self
-            .calls
-            .iter()
-            .chain(&self.alloc)
-            .map(|h| h.to_ascii_lowercase())
-            .collect();
+fn experiment(programs: &Workers<PathBuf>, root: &Path, plan: Plan) -> Result<Experiment> {
+    let dir = root.join(plan.dataset.key());
+    let model_file_sha256 = collect::check_inputs(&dir, &plan)?;
+    let mut inputs = vec![];
+    for format in FORMATS {
+        let command = |path: &Path| {
+            let mut cmd = Command::new(path);
+            cmd.arg(&dir).arg(format);
+            cmd
+        };
+        let probe = |path: &Path| -> Result<Allocation> {
+            let a: Allocation = serde_json::from_value(invoke(&mut command(path))?)?;
+            a.check(&plan, format)?;
+            Ok(a)
+        };
+        let allocations = [probe(&programs.alloc[0])?, probe(&programs.alloc[1])?];
         ensure!(
-            hashes.len() == 4 && hashes.iter().all(|hash| valid_hash(hash)),
-            "expected four distinct worker digests"
+            allocations[0] == allocations[1],
+            "allocation or response change"
         );
-        Ok(())
-    }
-}
-
-impl Workers<PathBuf> {
-    fn hashes(&self) -> Result<Workers<String>> {
-        let pair = |p: &[PathBuf; 2]| -> Result<_> { Ok([digest(&p[0])?, digest(&p[1])?]) };
-        Ok(Workers {
-            calls: pair(&self.calls)?,
-            alloc: pair(&self.alloc)?,
-        })
-    }
-
-    fn measure(&self, root: &Path, plan: Plan) -> Result<Experiment> {
-        let dir = root.join(plan.dataset.key());
-        let model_file_sha256 = collect::check_inputs(&dir, &plan)?;
-        let mut inputs = vec![];
-        for format in FORMATS {
-            let command = |path: &Path| {
-                let mut cmd = Command::new(path);
-                cmd.arg(&dir).arg(format);
-                cmd
-            };
-            let probe = |path: &Path| -> Result<Allocation> {
-                let a: Allocation = serde_json::from_value(invoke(&mut command(path))?)?;
-                a.check(&plan, format)?;
-                Ok(a)
-            };
-            let allocations = [probe(&self.alloc[0])?, probe(&self.alloc[1])?];
-            ensure!(
-                allocations[0] == allocations[1],
-                "allocation or response change"
-            );
-            let expected = json!({"content_sha256": plan.content_sha256, "format":format,
+        let expected = json!({"content_sha256": plan.content_sha256, "format":format,
                 "top_sha256": plan.top_sha256});
-            let mut timers = vec![];
-            for api in MODES {
-                println!("{} · {format} · {api}", plan.dataset.title());
-                let [throughput, latency] = calls::measure(
-                    |side| command(&self.calls[side]),
-                    &SIDES,
-                    [api; 2],
-                    plan.passes,
-                    &expected,
-                )?;
-                timers.push(Timers {
-                    api: api.into(),
-                    throughput,
-                    latency,
-                });
-            }
-            inputs.push(Input {
-                format: format.into(),
-                allocations,
-                timers,
+        let mut timers = vec![];
+        for api in MODES {
+            println!("{} · {format} · {api}", plan.dataset.title());
+            let [throughput, latency] = calls::measure(
+                |side| command(&programs.calls[side]),
+                &SIDES,
+                [api; 2],
+                plan.passes,
+                &expected,
+            )?;
+            timers.push(Timers {
+                api: api.into(),
+                throughput,
+                latency,
             });
         }
-        ensure!(
-            collect::check_inputs(&dir, &plan)? == model_file_sha256,
-            "model changed"
-        );
-        Ok(Experiment {
-            plan,
-            model_file_sha256,
-            inputs,
-        })
+        inputs.push(Input {
+            format: format.into(),
+            allocations,
+            timers,
+        });
     }
+    ensure!(
+        collect::check_inputs(&dir, &plan)? == model_file_sha256,
+        "model changed"
+    );
+    Ok(Experiment {
+        plan,
+        model_file_sha256,
+        inputs,
+    })
 }
 
 #[derive(Serialize, Deserialize)]
@@ -159,34 +125,17 @@ fn measure(root: &Path, previous: &Path) -> Result<PathBuf> {
     let protocol_sha256 = digest(Path::new(PROTOCOL))?;
     ensure!(protocol_sha256 == PLAN, "changed projection protocol");
     let plans = uniform_prefixes()?.into_iter().map(Plan::new);
-    let old = |name: &str| {
-        previous
-            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
-            .canonicalize()
-    };
-    let (calls, alloc) = (old("rank_calls")?, old("rank_alloc")?);
-    let before = [digest(&calls)?, digest(&alloc)?];
-    let flags = ["--release", "--no-default-features"];
-    let programs = Workers {
-        calls: [calls, artifact("rank_calls", &flags)?],
-        alloc: [alloc, artifact("rank_alloc", &flags)?],
-    };
-    let workers = programs.hashes()?;
-    workers.check()?;
-    ensure!(
-        [&workers.calls[0], &workers.alloc[0]] == before.each_ref(),
-        "previous build overwritten"
-    );
+    let (programs, workers) = Workers::prepare(previous, ["rank_calls", "rank_alloc"])?;
     let dir = output_dir("rank-projection.")?;
     println!("Saving measurements to {}", dir.display());
     let experiments = plans
-        .map(|p| programs.measure(root, p))
+        .map(|p| experiment(&programs, root, p))
         .collect::<Result<_>>()?;
     ensure!(
         programs.hashes()? == workers,
         "workers changed during timing"
     );
-    collect::save(
+    builds::save(
         &dir.join(FILE),
         &Study {
             protocol_sha256,
@@ -269,39 +218,13 @@ pub(in crate::compare) fn summaries(dir: &Path) -> Result<Vec<Row>> {
     Ok(rows)
 }
 
-pub(in crate::compare) struct Decision {
-    pub primary: bool,
-    pub improved: usize,
-    pub regressions: usize,
-    pub peak_misses: usize,
-    pub tail_misses: usize,
-}
-
-impl Decision {
-    pub fn from(rows: &[Row]) -> Self {
-        let mut d = Self {
-            primary: false,
-            improved: 0,
-            regressions: 0,
-            peak_misses: 0,
-            tail_misses: 0,
-        };
-        for row in rows.iter().filter(|r| !r.control()) {
-            let c = criteria(&row.stats.rounds, 5);
-            if row.primary() {
-                d.primary = c.met();
-            }
-            d.improved += usize::from(c.faster);
-            d.regressions += usize::from(c.regression);
-            d.peak_misses += usize::from(!c.peak_ok);
-            d.tail_misses += usize::from(!c.tail_ok);
-        }
-        d
-    }
-
-    pub fn adopt(&self) -> bool {
-        self.primary && self.improved >= 15 && self.regressions == 0 && self.peak_misses == 0
-    }
+pub(in crate::compare) fn decision(rows: &[Row]) -> Decision {
+    Decision::assess(
+        15,
+        rows.iter()
+            .filter(|r| !r.control())
+            .map(|r| (r.primary(), &r.stats)),
+    )
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -315,40 +238,16 @@ pub fn run(args: Args) -> Result<()> {
     let rows = summaries(&dir)?;
     println!("Previous → current · six pairs · time and RAM ↓ · queries/s ↑");
     for r in &rows {
-        let c = criteria(&r.stats.rounds, 5);
-        let role = if r.primary() {
-            "primary"
-        } else if r.control() {
-            "control"
-        } else {
-            "replication"
-        };
         println!(
-            "{} · {} · {} · {role}{}{}{}",
+            "{} · {} · {} · {}",
             r.dataset.title(),
             r.format,
             r.api,
-            if c.regression { " · warm > +2%" } else { "" },
-            if !c.tail_ok { " · p99 > +5%" } else { "" },
-            if !c.peak_ok {
-                " · peak unavailable or > +1 MiB"
-            } else {
-                ""
-            },
+            builds::role(&r.stats, r.primary(), r.control())
         );
-        print_queries(&r.stats, SIDES);
-        super::print_startup(&r.stats);
-        print_resolution(&r.stats);
+        r.stats.print(SIDES, "query", "queries");
+        r.stats.print_resolution();
     }
-    let d = Decision::from(&rows);
-    println!(
-        "Projected workloads: {}/18 improved · {} warm regressions · {} p99 flags · {} peak misses · primary {} · {}",
-        d.improved,
-        d.regressions,
-        d.tail_misses,
-        d.peak_misses,
-        if d.primary { "passed" } else { "missed" },
-        if d.adopt() { "adopt" } else { "keep previous" }
-    );
+    decision(&rows).print();
     Ok(())
 }

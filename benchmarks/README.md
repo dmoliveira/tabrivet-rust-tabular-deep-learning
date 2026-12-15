@@ -3079,6 +3079,95 @@ ec29f7d2da73c08fb1fd6fbef19d0a095b4e69ae8b8182223610f02edfc78daa  retail
 7c51d43665201500e48f0b73bd8ac88fc4acce402c51199c92bfac86a4a764b4  restaurants
 ```
 
+## CPU projection at width 32
+
+[Compare requests and rows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/row-projection.html#compare-request-and-row-rates) ·
+[Frozen protocol](row-projection-protocol.md) ·
+[Measurements](results/native-row-projection.json.gz) ·
+[Collector and replay](../xtask/src/compare/paired/piecewise/projection.rs)
+
+**Should we extend the [width-16 change](#cpu-projection-at-width-16)
+to the default width?** Yes under the advance rule. For one dense
+Abalone Scalar row, the primary workload, warm time fell from **386.5
+to 347.6 ns** (paired −39.9 ns, −10.31%, six wins), p99 from **459 to
+417 ns** and wall time by a paired **7.004 ms** per process. Peak RSS
+was **2,785,280 → 2,777,088 bytes** (2.656 → 2.648 MiB), with a
+paired median difference of **zero bytes**.
+
+| Paired warm time change ↓ | Dense · 1 | Dense · ≤64 | CSR · 1 | CSR · ≤64 |
+| --- | ---: | ---: | ---: | ---: |
+| Airfoil Scalar | −14.08% | −12.41% | −12.61% | −14.49% |
+| Airfoil Ramp 9 | −11.59% | −13.42% | −13.13% | −15.01% |
+| Abalone Scalar | **−10.31%** | −11.28% | −14.55% | −14.60% |
+| Abalone Ramp 9 | −10.93% | −11.10% | −14.32% | −15.34% |
+| Bank Scalar | −9.80% | −10.06% | −16.19% | −13.87% |
+| Bank Ramp 9 | −8.89% | −10.60% | −14.32% | −12.32% |
+
+- All **24/24** dense and sparse cases met the 5% reduction and five-win
+  rule (required ≥20, none >2% slower). [Warm time](../design/row-projection-time.md)
+  and [wall time](../design/row-projection-process.md) fell in **144/144**
+  pairs. Paired median peak changes ranged from −40 to +32 KiB
+  (limit +1 MiB); 62 pairs fell, 43 tied and 39 rose.
+- [p99](../design/row-projection-latency.md) fell in **90/144** pairs.
+  The 5% upper limit applied to the primary case. **Six** other cases
+  exceeded it; the largest was Airfoil Ramp 9, CSR ≤64, at **+31.15%**.
+  [All flags](../design/row-projection-flags.md) include a seventh on a
+  cached-vector control. Of [12 controls](../design/row-projection-controls.md),
+  six got faster and six slower. Their warm calls skip the changed layers.
+  Exclude them from adoption but count vector preparation in wall time and RAM.
+- For each measure take the median of six within-round differences.
+  Divide that by the previous median for percentages. Apply thresholds
+  to signed integer middle sums before rounding. [Rates](../design/row-projection-rates.md)
+  use actual row and request totals, including the 51, 5 and 46 rows
+  in the final short batches of Airfoil, Abalone and Bank.
+
+**Scope.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, native release,
+one CPU caller. Use both seed-42 encodings from [Numeric ramps](#numeric-ramps)
+in file order. Repeat each validation matrix 512, 384 or 20 times,
+respectively. The [worker](native/row_calls.rs) times scoring, consuming
+and dropping results. [Load and first call](../design/row-projection-startup.md),
+preparation of encoded inputs and one verification pass fall outside
+the warm clock. Use outer-clock processes for wall time through exit
+and peak RSS. Use separate processes for nearest-rank percentiles,
+keeping 1,095,457 → 1,096,136 measured zero ticks.
+
+The first complete run had **1,008 timing processes**. For each
+clock and workload, exclude the first process per build, then alternate
+launch order over six pairs, previous first in round one. The 864
+measured processes made **72,591,552 requests covering 142,818,048
+rows**. An independent Rust calculation reconstructed all 40,422
+histogram bins and the decision. [72 allocator probes](native/row_alloc.rs)
+matched [heap events and bytes](../design/row-projection-heap.md), model
+content and prediction CSVs. An output-major reference derived the
+six hidden digests from 575,872 little-endian float32 values in 17,996
+rows. No tolerance or row sampling.
+
+```sh
+# Offline replay, including the twelve controls.
+cargo xtask row-projection --archive
+
+# For fresh measurements, build the old workers separately.
+git worktree add --detach ../row-before c2a9623
+cargo build --locked --release --no-default-features --manifest-path ../row-before/Cargo.toml \
+  --target-dir ../row-before/target --example row_calls --example row_alloc
+
+# Or reuse the printed directory of an existing piecewise run.
+cargo xtask piecewise
+cargo xtask row-projection --piecewise runs/piecewise.EXAMPLE \
+  --previous ../row-before/target/release/examples
+cargo xtask row-projection --archive runs/row-projection.EXAMPLE
+```
+
+Replace `.EXAMPLE` with the printed suffix. The measured source was
+`c2a9623` → `9701f4e`; the driver builds the current checkout for side
+two. Both use the same workers. No XGBoost or test export is needed.
+Each process checks its output against the fixed workload. Replay also
+checks a workload identifier over the four worker digests, model file
+digest and expected output, so equal-length timing series cannot be
+accidentally exchanged. These identifiers were added to the first run
+after collection; stripping them reproduced all **656,856** original
+uncompressed bytes. The published gzip has a separate pinned SHA-256.
+
 ## Restaurant features
 
 [Inspect a validation pair](../docs/dining.md#try-a-pair) ·

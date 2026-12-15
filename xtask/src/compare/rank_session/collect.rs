@@ -4,11 +4,10 @@ use super::{
 };
 use crate::{artifact, compare::invoke, install::sha256, output_dir};
 use anyhow::{Context, Result, ensure};
-use flate2::{Compression, write::GzEncoder};
 use serde_json::json;
 use std::{
     fs::File,
-    io::{BufWriter, Read, Write},
+    io::Read,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -87,14 +86,6 @@ pub(super) fn measure(root: &Path) -> Result<PathBuf> {
         allocation_worker_sha256,
         experiments,
     };
-    save(&dir.join(FILE), &study)?;
+    calls::builds::save(&dir.join(FILE), &study)?;
     Ok(dir)
-}
-
-pub(super) fn save(path: &Path, study: &impl serde::Serialize) -> Result<()> {
-    let file = BufWriter::new(File::create_new(path)?);
-    let mut archive = GzEncoder::new(file, Compression::default());
-    serde_json::to_writer(&mut archive, study)?;
-    archive.finish()?.flush()?;
-    Ok(())
 }

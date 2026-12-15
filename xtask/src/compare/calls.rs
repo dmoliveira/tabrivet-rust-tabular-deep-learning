@@ -1,4 +1,6 @@
 //! Fresh-process call measurements, in control then candidate order.
+pub(super) mod builds;
+
 use super::{
     report::median,
     trials::{self, Comparison, Trial},
@@ -115,7 +117,93 @@ pub(in crate::compare) fn middle_sum(mut values: [i128; 6]) -> i128 {
     values[2] + values[3]
 }
 
+pub(super) struct Criteria {
+    pub faster: bool,
+    pub regression: bool,
+    pub tail_ok: bool,
+    pub peak_ok: bool,
+}
+
+impl Criteria {
+    pub fn met(&self) -> bool {
+        self.faster && self.tail_ok && self.peak_ok
+    }
+}
+
+pub(super) fn criteria(rounds: &[[Reading; 2]; 6], reduction_percent: i128) -> Criteria {
+    // Each pair has the same call count. Keep signed integer middle sums
+    // through inclusive decisions, including half ticks and half bytes.
+    let peaks = rounds.map(|[a, b]| Some(i128::from(b.peak_bytes?) - i128::from(a.peak_bytes?)));
+    let base = middle_sum(rounds.map(|[a, _]| i128::from(a.elapsed_ns)));
+    let warm = rounds.map(|[a, b]| i128::from(b.elapsed_ns) - i128::from(a.elapsed_ns));
+    let tail = rounds.map(|[a, b]| i128::from(b.latency_ns[2]) - i128::from(a.latency_ns[2]));
+    let change = 100 * middle_sum(warm);
+    Criteria {
+        faster: warm.iter().filter(|&&d| d < 0).count() >= 5 && change <= -reduction_percent * base,
+        regression: change > 2 * base,
+        tail_ok: 20 * middle_sum(tail)
+            <= middle_sum(rounds.map(|[a, _]| i128::from(a.latency_ns[2]))),
+        peak_ok: peaks.iter().all(Option::is_some)
+            && middle_sum(peaks.map(Option::unwrap)) <= 2 * 1_048_576,
+    }
+}
+
 impl Summary {
+    pub fn print(&self, modes: [&str; 2], unit: &str, plural: &str) {
+        let [a, b] = self.mean_ns();
+        let [lo, hi] = self.range_ns;
+        println!(
+            "  {a:.1} → {b:.1} ns/{unit} · paired Δ {:+.1} ns ({:+.2}%, {}/6 faster) · range {lo:+.1} to {hi:+.1} ns",
+            self.delta_ns(),
+            self.change_percent(),
+            self.time.faster
+        );
+        let peak = |mib: Option<f64>| {
+            mib.map_or_else(
+                || "—".into(),
+                |x| format!("{} bytes ({x:.3} MiB)", x * 1_048_576.),
+            )
+        };
+        for (i, mode) in modes.iter().enumerate() {
+            let [p50, p95, p99] = self.latency_ns[i];
+            let t = [&self.time.previous, &self.time.current][i];
+            println!(
+                "  {mode}: {:.0} {plural}/s · p50/95/99 {p50}/{p95}/{p99} ns · wall {:.3} ms · peak {}",
+                self.calls_per_second[i],
+                t.wall_ms,
+                peak(t.peak_mib)
+            );
+        }
+        println!(
+            "  paired Δ p99 {:+.1} ns ({}/6 faster) · wall {:+.3} ms ({}/6 faster) · peak {}",
+            self.p99_delta_ns,
+            self.p99_faster,
+            self.time.paired_wall_ms,
+            self.time.wall_faster,
+            peak(self.time.paired_peak_mib)
+        );
+        let setup = if self.setup_ns == [None, None] && unit != "query" {
+            String::new()
+        } else {
+            format!("session setup {} ns · ", self.setup())
+        };
+        println!(
+            "  load {:.1} → {:.1} µs · {setup}first {} → {} ns",
+            self.load_us[0], self.load_us[1], self.first_ns[0], self.first_ns[1]
+        );
+    }
+
+    pub fn print_resolution(&self) {
+        if self.zero_ticks != [0, 0] {
+            println!(
+                "  calls below clock resolution: {} → {} of {} per side",
+                self.zero_ticks[0],
+                self.zero_ticks[1],
+                self.calls * 6
+            );
+        }
+    }
+
     /// Either side can have a session. A batch has no setup observation.
     pub fn setup(&self) -> String {
         match self.setup_ns {
