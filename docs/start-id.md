@@ -128,6 +128,8 @@ memuat H jika memakai masukan yang sudah distandardisasi dan D jika memakai
 embedding yang dipelajari model. Coba baris 12: kali ini, masukanlah yang
 menghasilkan huruf yang tepat.
 
+Jalankan `cargo notebooks digits` dan [telusuri satu digit di pelajaran 20](digit-votes.md#follow-a-digit). Minta tiga contoh latih memberikan suara. Pada baris validasi 205, menggabungkan suara mengubah 8 yang salah menjadi 1 yang benar; pada baris 337, 2 yang benar menjadi 1 yang salah. Bandingkan kedua baris, lalu bandingkan 48 dan 769 pencarian: apakah log loss ↓ (lebih rendah lebih baik) berubah meskipun keduanya menghasilkan 760 jawaban benar?
+
 Jalankan `cargo notebooks links` dan [ubah jumlah tautan per produk di pelajaran 15](graph-sweep.md).
 Dengan 128 produk dan satu suara per pembeli, recall@50 ↑ tertinggi pada data validasi
 dicapai dengan 50 tautan (70,84%). Sebelum pemeringkatan ulang, NDCG@10 ↑ tertinggi

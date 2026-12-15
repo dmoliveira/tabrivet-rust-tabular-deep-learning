@@ -1172,6 +1172,76 @@ The 240 illustrated hits are the first three validation queries in each
 of four nearest-label outcomes at seed 42, intentionally oversampling
 errors. The example CSV counts rows and ranks from one and classes from zero.
 
+## Neighbor votes
+
+```sh
+cargo xtask neighbor-votes --archive
+cargo xtask neighbor-votes
+cargo xtask neighbor-votes --xgboost /path/to/libxgboost.dylib
+```
+
+[Fixed plan](neighbor-votes.md) · [Measurements](results/native-neighbor-votes.json) ·
+[Predictions and ordered matches](results/neighbor-votes.jsonl.gz) ·
+[Walkthrough](../docs/digit-votes.md)
+
+The archive command recomputes outcomes without training or loading
+XGBoost. The second command runs a new neural comparison, and the third
+adds the [official 3.4.1 library](#live-xgboost). Run outputs go to a
+fresh `runs/neighbor-votes.*/` folder. The [plan at ee2cbcd](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/ee2cbcd/benchmarks/neighbor-votes.md)
+predates scoring the 1,797 test digits. The separate 1,891-letter results
+are exploratory validation scores.
+
+**Quality.** The network and trees use the same train-fitted float32
+channels (32 for Letters, 128 for Digits) and original class IDs. Only
+the training vectors enter the neighbor index. The full rule gives half
+the mass to three training labels, one equal vote each. The selective
+rule does that only below 95% network confidence. Both rules beat the
+network on test log loss ↓ for all three seeds. Mean loss was **0.15505**
+for the network, **0.13913** for full voting, **0.15085** for selective
+voting and **0.13318** for trees. The tree worker gave the same model
+and predictions at all seeds within each task. These rows are repeated
+measurements of the same writers.
+
+**Replay.** The compressed JSON lines run in dataset order (Letters,
+Digits), then seed (42, 7, 123), then CSV order. Each holds the network
+probabilities, three `[zero_based_training_index, cosine]` pairs and the
+raw tree probabilities, or `null` without trees. Score probabilities as
+returned, without clipping. The largest tree mass error was below
+`8.81e-8`. Each ordered digest hashes the predicted class as little-endian
+`u64` followed by the class probabilities as little-endian `f64` values,
+including tree outputs widened from float32. The archive binds the trace,
+input and recipe hashes, model content digests, workers and library.
+
+An independent Rust reconstruction matched the six network probability
+streams and the first three hits per row, including cosine bits. All
+24 prediction hashes matched. Reloading each of the six tree files
+also reproduced its predictions. Lesson 20 uses separate seed-42
+validation exports: [network probabilities](results/digit-network.csv)
+and [training matches](results/digit-matches.csv). All 7,690 probabilities
+and 2,307 matches agreed with the independent calculation.
+
+**Time and RAM.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. Each timed
+[native worker](../examples/neighbor_votes.rs) gets four threads and
+512-row batches. Run one excluded warm-up per mode and dataset, then
+six balanced rounds: 36 timed processes. Check each output against
+its quality run outside the timer. Prediction covers CSV reading,
+encoding, any lookup, probability calculation and publishing the output.
+Model load and training index construction are separate. Wall time and
+exit peak RSS cover the full process. No tree timing enters the neural
+prediction comparison. Fit process times include saving models; the
+single-thread tree worker also exports predictions, whereas the two-thread
+neural trainer writes checkpoints.
+
+| Seed 42 | Full → selective prediction medians ↓ | Median paired change | Faster | Median peak RSS ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Digits · test | 27.54 → 14.04 ms | −13.48 ms | 6/6 | 5.19 → 5.19 MiB |
+| Letters · validation | 78.34 → 26.37 ms | −49.38 ms | 6/6 | 9.73 → 9.77 MiB |
+
+Paired differences use the two observations in each round before taking
+the median. Both modes retain **1,200,222** index bytes on Digits or
+**4,769,448** on Letters. For the fastest path and smallest peak, use
+the network alone. On Digits that took **12.26 ms** and **3.49 MiB**.
+
 ## Recovering hidden web visits
 
 [Microsoft Web guide](../docs/msweb.md) · [Raw results](results/native-msweb-c91c05c.json) · [Data and split](../examples/README.md#recover-a-hidden-site-area)
@@ -2029,23 +2099,29 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-letter-neighbors.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-neighbor-votes.csv)
 
-The nineteen lessons run sequentially in fresh processes, each using its
+The twenty lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **62 best models and 57 lesson SVGs**.
+On the Apple M5 Pro we counted **63 best models and 61 lesson SVGs**.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The first 61 model content digests matched the [embedding reuse suite](results/notebooks-embedding-reuse.csv).
+- The first 62 model content digests matched the [similar letters suite](results/notebooks-letter-neighbors.csv).
+  The full run took **62.766 s**. Handwritten digits took **0.50 s**
+  with **12,222,464 bytes (11.66 MiB)** peak RSS. Its model matched
+  the playbook. Evcxr ran all ten code cells and reproduced the four
+  SVGs and both CSVs byte for byte. All five edited examples and their
+  15 training labels matched the independent validation calculation.
+- In the similar letters suite the first 61 model content digests matched the [embedding reuse suite](results/notebooks-embedding-reuse.csv).
   Lesson 19 reproduced lesson 14’s classifier. The full run took **62.608 s**.
   Similar letters took **1.33 s** with **16,252,928 bytes (15.50 MiB)**
   peak RSS. Evcxr ran all 11 cells and matched Cargo’s three SVGs and

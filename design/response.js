@@ -1822,6 +1822,85 @@
     draw();
     root.hidden = false;
   }
+  function digitVotes(root, rows) {
+    const { choose, plot } = panel(root, draw);
+    const row = choose("Validation row", rows.map(r => [r.row, `Row ${r.row} · digit ${r.truth}`]));
+    const weight = element("label", "Vote weight");
+    const value = element("strong");
+    value.setAttribute("aria-hidden", "true");
+    const slider = element("input");
+    Object.assign(slider, { type: "range", min: "0", max: "100", step: "5", value: "50" });
+    weight.append(value, slider);
+    const controls = root.querySelector(".tr-controls");
+    controls.append(weight);
+    // Keep native select and range navigation, without changing mdBook chapters.
+    controls.addEventListener("keydown", event => {
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    plot.removeAttribute("aria-live");
+    const preview = element("div", undefined, "tr-digits");
+    const cards = Array.from({ length: 4 }, (_, i) => {
+      const card = element("div"), grid = element("div", undefined, "tr-pixels");
+      grid.setAttribute("aria-hidden", "true");
+      const pixels = Array.from({ length: 64 }, () => element("span"));
+      grid.append(...pixels);
+      const digit = element("b"), source = element("small");
+      card.append(element("strong", i ? `Neighbor ${i}` : "Query"), grid, digit, source);
+      preview.append(card);
+      return sample => {
+        pixels.forEach((pixel, j) => { pixel.style.opacity = sample.pixels[j] / 16; });
+        digit.textContent = i ? `Digit ${sample.label}` : `True digit ${sample.truth}`;
+        source.textContent = `${i ? "Training" : "Validation"} row ${sample.row}`;
+      };
+    });
+    const status = element("div");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-atomic", "true");
+    const head = element("div", undefined, "tr-plot-heading");
+    const outcome = element("strong"), mix = element("span"), predictions = element("p", "", "tr-meaning");
+    head.append(outcome, mix);
+    status.append(head, predictions);
+    const comparison = element("div", undefined, "tr-digit-bars");
+    plot.append(preview, status, comparison);
+    const percent = p => `${number(100 * p, 2)}%`;
+    const winner = p => p.indexOf(Math.max(...p)); // First maximum favors the lower digit.
+    function draw() {
+      const r = rows[row.selectedIndex];
+      const { probabilities, truth, neighbors } = r;
+      [r, ...neighbors].forEach((sample, i) => cards[i](sample));
+      const counts = probabilities.map(() => 0);
+      for (const { label } of neighbors) counts[label]++;
+      const network = winner(probabilities);
+      // Only voted digits can overtake the network winner. Keep their positions fixed.
+      const digits = new Set([network, ...neighbors.map(n => n.label), truth]);
+      comparison.replaceChildren();
+      const bars = Array.from(digits, d => {
+        const pair = element("div");
+        pair.append(element("b", `Digit ${d} · ${counts[d]}/3 votes`));
+        bar(pair, "network", "Network")(probabilities[d], percent(probabilities[d]));
+        comparison.append(pair);
+        return [d, bar(pair, "blend", "Blend")];
+      });
+      function adjust() {
+        const w = slider.valueAsNumber / 100;
+        value.textContent = `${slider.value}%`;
+        slider.setAttribute("aria-valuetext", `${slider.value}% neighbor vote`);
+        const blend = probabilities.map((p, d) => (1 - w) * p + w * (counts[d] / neighbors.length));
+        const best = winner(blend);
+        outcome.textContent = best === network ? "Kept the network’s answer" : best === truth ? "The vote fixed a mistake" :
+          network === truth ? "The vote changed a correct answer to a wrong one" : "Both wrong";
+        mix.textContent = `${100 - slider.valueAsNumber}% network · ${slider.value}% vote`;
+        predictions.textContent = `True digit ${truth}. Network: ${network} (${percent(probabilities[network])}). ` +
+          `Blend: ${best} (${percent(blend[best])}).` +
+          (blend.lastIndexOf(blend[best]) !== best ? " Tie: the lower digit wins." : "");
+        for (const [d, update] of bars) update(blend[d], percent(blend[d]));
+      }
+      slider.oninput = adjust;
+      adjust();
+    }
+    draw();
+    root.hidden = false;
+  }
   function letterPrecision(root, { seeds, queries, inputs }) {
     const { choose, plot } = panel(root, draw);
     const seed = choose("Training seed", seeds.map(s => [s.seed, `Seed ${s.seed}`]));
@@ -1858,6 +1937,7 @@
     if (root.hasAttribute("data-learned-vector")) return learnedVector(root, JSON.parse(source));
     if (root.hasAttribute("data-embedding-times")) return embeddingTimes(root, JSON.parse(source));
     if (root.hasAttribute("data-type-tray")) return typeTray(root, JSON.parse(source));
+    if (root.hasAttribute("data-digit-votes")) return digitVotes(root, JSON.parse(source));
     if (root.hasAttribute("data-letter-precision")) return letterPrecision(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));

@@ -83,7 +83,7 @@ fn fit(dir: &Path, features: usize, classes: usize, seed: u64) -> Result<()> {
     let (objective, metric) = match classes {
         0 => ("reg:squarederror", "rmse"),
         2 => ("binary:logistic", "logloss"),
-        3 => ("multi:softprob", "mlogloss"),
+        3..=256 => ("multi:softprob", "mlogloss"),
         _ => anyhow::bail!("unsupported class count"),
     };
     let mut booster = Booster::new_with_cached_dmats(&Default::default(), &[&train, &validation])?;
@@ -100,8 +100,8 @@ fn fit(dir: &Path, features: usize, classes: usize, seed: u64) -> Result<()> {
     ] {
         booster.set_param(key, value)?;
     }
-    if classes == 3 {
-        booster.set_param("num_class", "3")?;
+    if classes > 2 {
+        booster.set_param("num_class", &classes.to_string())?;
     }
     let (mut best, mut selected) = (f32::INFINITY, 0);
     for i in 0..2000 {

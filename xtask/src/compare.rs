@@ -6,6 +6,7 @@ pub(crate) mod diversity;
 mod fixtures;
 pub(crate) mod letter_neighbors;
 pub(crate) mod links;
+pub(crate) mod neighbor_votes;
 pub(crate) mod pools;
 pub(crate) mod quartiles;
 pub(crate) mod repeats;

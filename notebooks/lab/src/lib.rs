@@ -4,7 +4,9 @@
 use std::{fmt::Write, fs, io, path::Path, time::Instant};
 
 mod changes;
+mod digits;
 pub use changes::changes;
+pub use digits::digit_strip;
 
 /// Print resolved values, including defaults omitted from a short recipe.
 #[macro_export]

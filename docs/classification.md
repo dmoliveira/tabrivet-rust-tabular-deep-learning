@@ -147,8 +147,8 @@ Choose it on validation, since a confident network can still be wrong.
 On the same letters, `searched` fell from **1,891 to 204**. The selective
 rule fixed 20 errors and introduced 4. It saved 1,687 lookups at the cost
 of three correct answers and higher log loss (0.10217 vs 0.08898).
-The reference still occupies **4.55 MiB**. Try it on
-[handwritten digits](recipes.md#read-handwritten-digits) as well.
+The reference still occupies **4.55 MiB**. [Follow a handwritten
+digit](digit-votes.md#follow-a-digit) to see why a vote can help or hurt.
 
 In Rust, use `classifier.with_search_below(0.95)?`. A cutoff of zero
 skips all lookups. Omit the cutoff to search even when the network

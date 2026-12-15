@@ -129,6 +129,8 @@ tra i dati di addestramento è una H con gli input standardizzati e una D
 con gli embedding appresi. Prova la riga 12: stavolta trovi la lettera
 giusta con gli input.
 
+Esegui `cargo notebooks digits` e [segui una cifra nella lezione 20](digit-votes.md#follow-a-digit). Fai votare tre esempi di addestramento. Nella riga 205 di validazione, combinare i voti cambia un 8 sbagliato nell’1 corretto; nella riga 337, cambia un 2 corretto in un 1 sbagliato. Confronta le righe, poi 48 e 769 ricerche: la perdita logaritmica ↓ (più bassa è meglio) cambia anche se entrambe danno 760 risposte corrette?
+
 Esegui `cargo notebooks links` e [confronta i grafi della lezione 15](graph-sweep.md).
 Con 128 prodotti e un voto per cliente, 50 collegamenti per prodotto danno il
 miglior recall@50 ↑ in validazione (70,84%). Con 5 collegamenti gli acquisti

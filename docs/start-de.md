@@ -131,6 +131,8 @@ Zeile 9 der Validierungsdaten zeigt ein D. Die nächste Zeile im Trainingssatz
 zeigt bei standardisierten Eingaben ein H, bei gelernten Embeddings ein D.
 Probier Zeile 12 aus: Diesmal liefern die Eingaben den richtigen Buchstaben.
 
+Starte `cargo notebooks digits` und [folge einer Ziffer in Lektion 20](digit-votes.md#follow-a-digit). Lass drei Trainingsbeispiele abstimmen. In Zeile 205 der Validierungsdaten macht das Mischen der Stimmen aus einer falschen 8 die richtige 1; in Zeile 337 wird aus einer richtigen 2 eine falsche 1. Vergleiche die Zeilen und dann 48 mit 769 Suchvorgängen: Ändert sich der Log-Loss ↓ (niedriger ist besser), obwohl beide 760 richtige Ergebnisse liefern?
+
 Starte `cargo notebooks links` und [vergleiche die Graphen aus Lektion 15](graph-sweep.md).
 Bei 128 Produkten und einer Stimme pro Käufer ergaben 50 Verbindungen pro Produkt
 den höchsten Recall@50 ↑ auf den Validierungsdaten (70,84 %). Vor der Neusortierung

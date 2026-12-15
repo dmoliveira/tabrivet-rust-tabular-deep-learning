@@ -163,6 +163,12 @@ Validation row 9 is a D. Its closest training letter is an H using
 standardized inputs and a D using learned vectors. Try row 12: this
 time the inputs find the right letter.
 
+Run `cargo notebooks digits` and [follow a digit in lesson 20](digit-votes.md#follow-a-digit).
+On validation row 205, three training examples help correct an 8 to a 1.
+On row 337, they turn a correct 2 into a wrong 1. Compare 48 searches
+with 769. Does log loss ↓ (lower is better) change even though both
+rules get 760 right?
+
 Run `cargo notebooks links` and [change the link limit in lesson 15](graph-sweep.md).
 With 128 products and one vote per buyer, 50 links gave the best validation
 recall@50 ↑ (70.84%), but five gave the best raw NDCG@10 ↑ (0.3180).

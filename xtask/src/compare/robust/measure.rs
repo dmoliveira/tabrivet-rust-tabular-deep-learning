@@ -1,6 +1,6 @@
 use super::{CALLS, Case, Fit, LossGrid, Protocol, Raw, SEEDS, SETS, Scale, Study, alter, labels};
 use crate::{
-    compare::{WARMUP, Worker, digest, invoke, save},
+    compare::{WARMUP, Worker, digest, fixtures::matrix, invoke, save},
     replay::timed,
 };
 use anyhow::{Context, Result, ensure};
@@ -11,49 +11,6 @@ use std::{
     path::Path,
     process::Command,
 };
-
-// There is just one fitted preprocessing profile per grid. Export it
-// once, then feed the exact same feature bytes to both response workers.
-fn matrix(
-    cli: &Path,
-    model: &Path,
-    input: &Path,
-    output: &Path,
-    width: usize,
-    y: &[f32],
-) -> Result<String> {
-    let table = output.with_extension("features.csv");
-    let report = invoke(
-        Command::new(cli)
-            .arg("transform")
-            .arg(model)
-            .arg(input)
-            .arg("-o")
-            .arg(&table),
-    )?;
-    ensure!(
-        report["rows"] == y.len() && report["dimensions"] == width,
-        "unexpected transform dimensions"
-    );
-    let mut file = BufWriter::new(fs::File::create_new(output)?);
-    let mut count = 0;
-    for record in csv::Reader::from_path(table)?.records() {
-        let row = record?;
-        ensure!(row.len() == width, "missing input channels");
-        for value in &row {
-            file.write_all(&value.parse::<f32>()?.to_le_bytes())?;
-        }
-        count += 1;
-    }
-    file.flush()?;
-    ensure!(count == y.len(), "incomplete matrix");
-    let mut labels = BufWriter::new(fs::File::create_new(input.with_extension("labels"))?);
-    for value in y {
-        labels.write_all(&value.to_le_bytes())?;
-    }
-    labels.flush()?;
-    digest(output)
-}
 
 struct Model<'a> {
     worker: &'a Worker,

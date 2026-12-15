@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-nineteen with `cargo notebooks`. Each lesson trains on the included CSVs,
+twenty with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -29,6 +29,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [17 · Robust regression](robust.ipynb) | What happens to validation error when 5% of training labels gain a zero? | `robust` |
 | [18 · Diversity](diversity.ipynb) | Can we spread similar products apart and still predict purchases? | `diversity` |
 | [19 · Similar letters](similar.ipynb) | Which letters move closer when a network learns their shapes? | `similar` |
+| [20 · Handwritten digits](digits.ipynb) | Can three neighbors help a network tell a 1 from an 8? | `digits` |
 
 ## Read the output
 
@@ -164,6 +165,12 @@ and `k` from `5` to `1` in step 6. [Compare the two first choices](../docs/lette
 with the network’s prediction. To time single-threaded search, rerun
 from step 2 with `threads = 1` in step 3. The neighbor IDs and scores
 in `examples.csv` should stay the same.
+
+In [Handwritten digits](digits.ipynb), step 6 shows the ink counts of a
+validation digit and three nearby training examples. Try `example = 337`
+and compare it with `205`. In step 2 change the vote `weight` from `0.5`
+to `0.25`. Which guess changes? [Try the slider](../docs/digit-votes.md#follow-a-digit)
+or inspect `network.csv` and `matches.csv` in the printed evidence folder.
 
 ## Work cell by cell
 

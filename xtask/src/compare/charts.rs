@@ -16,6 +16,7 @@ mod index;
 mod lessons;
 mod letter_neighbors;
 mod links;
+mod neighbor_votes;
 mod pools;
 mod quartiles;
 mod related;
@@ -404,6 +405,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(sparse_inputs::figures(data, write)?);
     figures.extend(embedding_reuse::figures(data, write)?);
     figures.extend(letter_neighbors::figures(data, write)?);
+    figures.extend(neighbor_votes::figures(data, write)?);
     figures.extend(confidence::figures(data, write)?);
     figures.extend(shuffles::figures(data, write)?);
     figures.extend(web::figures(data, write)?);

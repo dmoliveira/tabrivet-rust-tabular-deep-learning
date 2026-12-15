@@ -1,7 +1,7 @@
 index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try offline examples for regression, counts, classification, calibration, ranking, recommendations and embeddings.
 install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo, run the gradient check and choose an optional accelerator or inference-only build.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
-notebooks	Nineteen runnable Rust notebooks · TabRivet	Run nineteen tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
+notebooks	Twenty runnable Rust notebooks · TabRivet	Run twenty tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
 robust	Huber loss for regression in Rust · TabRivet	Compare squared error and Huber loss on Abalone and Auto MPG. Change 5% of training labels, then check validation error, prediction time and peak RAM.
 scaling	Robust regression target scaling in Rust · TabRivet	Compare mean and standard deviation with median and interquartile range. See how a Huber cutoff moves in real units and check validation RMSE, time and RAM.
 config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features, missing values, labels, quantiles, ranking groups and CPU threads.
@@ -27,6 +27,7 @@ clicks	Predict the next news section in Rust · TabRivet	Use five recorded reque
 sparse-inputs	Sparse CPU inference in Rust · TabRivet	Follow five requests into nine stored values. Compare dense and sparse inputs for prediction and embeddings with measured times and peak RAM at three batch sizes.
 embedding-reuse	Reuse learned embeddings in Rust · TabRivet	Compare cosine similarity and class probabilities as a vector changes length. Measure time and peak RAM when prediction reuses the learned features.
 letter-neighbors	Find similar letters with Rust embeddings · TabRivet	See which letters move closer after training. Compare precision and accuracy across three seeds, then time exact cosine search and measure peak RAM.
+digit-votes	Classify handwritten digits with three neighbors · TabRivet	Blend network probabilities with three votes. See a mistake fixed and a correct answer lost. Compare unseen writers, log loss, search time and peak RAM.
 msweb	Recover a hidden web visit in Rust · TabRivet	Explore support, confidence and lift on Microsoft Web visits. Rank unseen areas with RankNet, compare five rules and measure latency and peak RAM.
 peer-votes	Peer votes for recommendations in Rust · TabRivet	Share one vote among related items in a sparse graph. Compare RankNet hits on Microsoft Web and see where higher retail recall costs early matches.
 embeddings	Embeddings and feature importance · TabRivet	Export vectors and find similar rows. Compare ten paired shuffles on cars, purchases and web visits. See how score reuse affects wall time and RAM.

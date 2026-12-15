@@ -134,6 +134,8 @@ enum Action {
     EmbeddingReuse(compare::sparse_inputs::Args),
     /// Compare exact neighbors in standardized and learned Letter Recognition features.
     LetterNeighbors(compare::letter_neighbors::Args),
+    /// Compare network, full and selective voting on letters and writer-held-out digits.
+    NeighborVotes(compare::neighbor_votes::Args),
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
     /// Compare squared error and Huber loss on clean and altered training labels.
@@ -375,6 +377,7 @@ fn main() -> Result<()> {
                 | Action::Scan { .. }
                 | Action::Confidence(_)
                 | Action::LetterNeighbors(_)
+                | Action::NeighborVotes(_)
                 | Action::Robust(_)
                 | Action::Quartiles(_)
                 | Action::Shuffles(_)
@@ -416,6 +419,7 @@ fn main() -> Result<()> {
         Action::SparseInputs(args) => compare::sparse_inputs::run(args),
         Action::EmbeddingReuse(args) => compare::sparse_inputs::reuse::run(args),
         Action::LetterNeighbors(args) => compare::letter_neighbors::run(args),
+        Action::NeighborVotes(args) => compare::neighbor_votes::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
         Action::Quartiles(args) => compare::quartiles::run(args),

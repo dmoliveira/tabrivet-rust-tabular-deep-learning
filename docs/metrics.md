@@ -44,6 +44,11 @@ swap places when you change the metric](robust.md#compare-the-same-validation-ro
 19 were caught. That’s **59.4% precision** and **79.2% recall**.
 [Compare the two rules](decisions.md) or [read a confusion matrix](classification.md).
 
+**When metrics disagree:** On [handwritten digits from new writers](digit-votes.md#does-it-work-on-new-writers),
+three votes mixed with the network made fewer mistakes than the tree
+reference. The trees had lower log loss. Check both the winning label
+and how much probability went to the true one.
+
 ## Rankings and uncertainty
 
 | Metric | What it tells you |

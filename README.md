@@ -98,8 +98,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [17 · Robust regression](notebooks/robust.ipynb) | What if 8 rings becomes 80? Compare four losses on original and altered labels | `cargo notebooks robust` |
 | [18 · Diversity](notebooks/diversity.ipynb) | Spread similar products apart and measure the cost in lost matches | `cargo notebooks diversity` |
 | [19 · Similar letters](notebooks/similar.ipynb) | Find the ten closest letters before and after learning features | `cargo notebooks similar` |
+| [20 · Handwritten digits](notebooks/digits.ipynb) | See when three votes fix a mistake and when they cause one | `cargo notebooks digits` |
 
-Run all nineteen with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all twenty with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -324,6 +325,25 @@ Can those neighbors help the classifier? [Give three training examples
 half the vote](docs/classification.md#ask-three-neighbors-for-a-second-opinion).
 On the same validation letters, this corrected **23** network mistakes
 and introduced **4**. The extra index takes **4.55 MiB**.
+
+## Is that a 1 or an 8?
+
+<a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/digit-votes.html#follow-a-digit"><img src="docs/assets/digit-votes.webp" width="100%" alt="An eight on squared paper becomes a grid. A network and three handwritten examples vote."></a>
+
+```sh
+cargo notebooks digits
+cargo xtask neighbor-votes --archive
+```
+
+[Change the vote weight](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/digit-votes.html#follow-a-digit)
+on two actual handwritten digits. On 1,797 test examples from **13 unseen
+writers**, mixing three votes with the network cut mean **log loss ↓**
+from **0.15505 to 0.13913** across three seeds. XGBoost reached **0.13318**.
+The blend made the fewest mistakes: **63.67** per fit versus **68** for trees.
+
+Searching only below 95% confidence cut median CSV prediction time from
+**27.54 to 14.04 ms** at **5.19 MiB** peak RAM for both voting rules.
+Seed 42 lost two correct answers. [See all three seeds and timings](docs/digit-votes.md).
 
 ## What if the visits have no order?
 

@@ -105,6 +105,9 @@ of mistakes in `decisions.json`.
 cargo playbook --only digits
 ```
 
+For an illustrated version, run `cargo notebooks digits` and
+[change the weight of the three votes](digit-votes.md#follow-a-digit).
+
 Each CSV row is an 8 × 8 grid. Read `p00` through `p07` for the top
 edge and `p70` through `p77` for the bottom. A 0 means blank paper,
 16 means solid ink. The last column is the digit, 0–9.

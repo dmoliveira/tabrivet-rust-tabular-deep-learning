@@ -2,7 +2,15 @@
 //! Recalculate every score and latency percentile from the archived rows.
 mod measure;
 
-use super::{digest, fixtures, read_json, report::median, stats, trials::format_mib, valid_hash};
+use super::{
+    digest,
+    fixtures::{self, labels},
+    read_json,
+    report::median,
+    stats,
+    trials::format_mib,
+    valid_hash,
+};
 use anyhow::{Context, Result, ensure};
 use flate2::read::GzDecoder;
 use serde::{Deserialize, Serialize};
@@ -234,16 +242,6 @@ fn alter(path: &Path, target: &str) -> Result<Vec<u8>> {
         }
     }
     Ok(output.into_inner()?)
-}
-
-fn labels(bytes: &[u8], target: &str) -> Result<Vec<f32>> {
-    let mut input = csv::Reader::from_reader(bytes);
-    let col = input
-        .headers()?
-        .iter()
-        .position(|k| k == target)
-        .context("missing target")?;
-    input.records().map(|r| Ok(r?[col].parse()?)).collect()
 }
 
 pub(super) fn average(fits: &[Fit], get: fn(&Fit) -> f64) -> f64 {

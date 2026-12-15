@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>19</b> Rust notebooks</a>
+<a href="notebooks.html"><b>20</b> Rust notebooks</a>
 <a href="recipes.html"><b>15</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>20</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 19 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="digit-votes.html">
+<img width="1200" height="400" src="assets/digit-votes.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Handwritten digits</span><strong>Is that a 1 or an 8? →</strong>Give three nearby examples a vote. Change their influence and see which mistakes disappear and which ones you introduce.</span>
+</a>
 <a class="tr-study" href="letter-neighbors.html">
 <img width="1200" height="400" src="assets/letter-neighbors.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Letter Recognition</span><strong>Why is a D next to an H? →</strong>Follow one letter through two searches. See when a network brings more D’s together and when it moves the right answer away.</span>

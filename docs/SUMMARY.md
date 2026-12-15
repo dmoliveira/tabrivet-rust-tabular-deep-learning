@@ -23,6 +23,7 @@
 - [Score sparse inputs](sparse-inputs.md)
 - [Reuse learned vectors](embedding-reuse.md)
 - [Find similar letters](letter-neighbors.md)
+- [Ask three neighbors](digit-votes.md)
 - [Read a classifier report](classification.md)
 - [Calibrate class probabilities](confidence.md)
 - [Choose an alert threshold](decisions.md)

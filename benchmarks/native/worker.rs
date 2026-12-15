@@ -47,7 +47,7 @@ impl Args {
         ensure!(
             (1..=256).contains(&features)
                 && (1..=100_000).contains(&rows)
-                && matches!(classes, 0 | 2 | 3)
+                && matches!(classes, 0 | 2..=256)
                 && (1..=1024).contains(&batch)
                 && warmup <= 10_000
                 && (1..=1_000_000).contains(&calls),

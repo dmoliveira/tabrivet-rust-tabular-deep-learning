@@ -5,6 +5,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
     fs,
+    io::{BufWriter, Write},
     path::{Path, PathBuf},
     process::Command,
 };
@@ -108,7 +109,7 @@ pub(super) fn score(labels: &[f32], values: &[f64], classes: usize) -> Result<Va
     Ok(json!({"log_loss":loss/n, "accuracy":accuracy, "macro_f1":f1}))
 }
 
-fn csv_predictions(path: &Path) -> Result<Vec<f64>> {
+pub(super) fn csv_predictions(path: &Path) -> Result<Vec<f64>> {
     let mut values = Vec::new();
     for row in csv::Reader::from_path(path)?.records() {
         for field in &row? {
@@ -116,6 +117,58 @@ fn csv_predictions(path: &Path) -> Result<Vec<f64>> {
         }
     }
     Ok(values)
+}
+
+pub(super) fn labels(bytes: &[u8], target: &str) -> Result<Vec<f32>> {
+    let mut input = csv::Reader::from_reader(bytes);
+    let col = input
+        .headers()?
+        .iter()
+        .position(|k| k == target)
+        .context("missing target")?;
+    input.records().map(|r| Ok(r?[col].parse()?)).collect()
+}
+
+// Export a fitted design matrix once for both workers. Keep labels separate.
+pub(super) fn matrix(
+    cli: &Path,
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    width: usize,
+    y: &[f32],
+) -> Result<String> {
+    let table = output.with_extension("features.csv");
+    let report = invoke(
+        Command::new(cli)
+            .arg("transform")
+            .arg(model)
+            .arg(input)
+            .arg("-o")
+            .arg(&table),
+    )?;
+    ensure!(
+        report["rows"] == y.len() && report["dimensions"] == width,
+        "unexpected transform dimensions"
+    );
+    let mut file = BufWriter::new(fs::File::create_new(output)?);
+    let mut count = 0;
+    for record in csv::Reader::from_path(table)?.records() {
+        let row = record?;
+        ensure!(row.len() == width, "missing input channels");
+        for value in &row {
+            file.write_all(&value.parse::<f32>()?.to_le_bytes())?;
+        }
+        count += 1;
+    }
+    file.flush()?;
+    ensure!(count == y.len(), "incomplete matrix");
+    let mut labels = BufWriter::new(fs::File::create_new(input.with_extension("labels"))?);
+    for value in y {
+        labels.write_all(&value.to_le_bytes())?;
+    }
+    labels.flush()?;
+    digest(output)
 }
 
 // Frozen NPY v1 fixtures use little-endian f64 matrices. The historical

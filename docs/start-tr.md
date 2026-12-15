@@ -124,6 +124,8 @@ Doğrulama verisinin 9. satırındaki harf D. Eğitim verisindeki en yakın
 satırda standartlaştırılmış girdilere göre H, öğrenilen gömme vektörlerine
 göre D var. 12. satırı dene: Bu kez doğru harfi girdilerle buluyorsun.
 
+`cargo notebooks digits` komutunu çalıştır ve [20. derste bir rakamın izini sür](digit-votes.md#follow-a-digit). Üç eğitim örneğine oy verdir. Doğrulama verisinin 205. satırında oyları birleştirmek yanlış 8'i doğru 1'e; 337. satırında ise doğru 2'yi yanlış 1'e çevirir. Satırları, ardından 48 ve 769 aramayı karşılaştır: İkisi de 760 doğru sonuç verse de log kaybı ↓ (düşük olması daha iyi) değişiyor mu?
+
 `cargo notebooks links` komutunu çalıştır ve [15. derste ürün başına bağlantı sayısını değiştir](graph-sweep.md).
 128 ürün için her alıcıya bir oy verildiğinde doğrulama verisinde en yüksek recall@50 ↑
 50 bağlantıyla (%70,84), yeniden sıralamadan önce en yüksek NDCG@10 ↑ ise

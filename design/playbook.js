@@ -147,6 +147,7 @@
     sparse: "At 8,192 rows per batch on one thread, peak RAM fell from 10.33 to 7.24 MiB. Every probability and embedding matched.",
     vectors: "On one thread with CSR inputs, embedding plus prediction fell from 21.91 to 14.40 ms. Peak RAM was 8.07 vs 8.03 MiB.",
     typeTray: "For validation row 9, three of the first five matches were D’s using the inputs. All five were D’s using the learned vectors.",
+    digitVotes: "On validation row 205 the vote corrects an 8 to a 1. Compare 48 lookups with 769: both get 760 digits right, but the probabilities differ.",
     msweb: "With ten slots, RankNet found 77.05% of hidden areas vs 74.81% for conditional visit rates. Compare the same 3,398 validation visitors in comparison.json.",
     peers: "Validation NDCG@10 rose from 0.54914 to 0.56576 with peer votes. Higher is better: the hidden area appeared earlier on average.",
     links: "Ten links per area used 15% of full graph storage and found 2,622 hidden visits, three fewer than the full rule. Check who gained or lost a hit.",
@@ -221,6 +222,9 @@
       "--permutations 10 --seed 42 --shuffle-group weight --shuffle-group horsepower --shuffle-group weight,horsepower"],
   ]);
   addGroup("Uncertainty", [
+    ["Digits", "Handwriting · Ask three neighbors",
+      "Combine network probabilities with three training labels. What if you only search below 95% confidence?",
+      "digit-votes.html#follow-a-digit", "digits", "digitVotes", "notebooks"],
     ["Quantiles", "Auto MPG · Estimate a percentile",
       "Fit the 90th percentile. Check how many validation cars fall at or below the estimate.",
       "recipes.html#estimate-a-percentile", "mpg/quantile.yaml", "upper"],

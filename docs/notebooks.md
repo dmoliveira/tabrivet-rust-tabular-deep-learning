@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all nineteen. Each prints settings, timings and
+Run `cargo notebooks` for all twenty. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -182,6 +182,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks similar</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/similar.ipynb">Open similar letters ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/digit-votes.webp" width="1200" height="400" loading="lazy" alt="A handwritten eight and three training examples.">
+<div class="tr-eyebrow">20 / Handwritten digits · Validation</div>
+<h3>Is that a 1 or an 8?</h3>
+<p>Compare mistakes ↓ before and after three neighbors vote. Compare 769 searches with 48. Which rule gives better probabilities?</p>
+<div class="tr-reading"><span>Network <b>11 errors</b></span><span>Both blends <b>9 errors</b></span></div>
+<code>cargo notebooks digits</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/digits.ipynb">Open handwritten digits ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -224,6 +233,10 @@ In lesson 19, change `example` from `9` to `12` in step 6. Set `k = 1`
 and rerun that cell. [Which search gets the Y right?](letter-neighbors.md#follow-a-letter)
 Try `k = 10`. How many of the other nine letters match?
 
+In lesson 20, [inspect the ink patterns](digit-votes.md#follow-a-digit)
+in step 6. Try `example = 337`, then `34`. Is the network right?
+What happens if you change the vote weight in step 2 to `0.25`?
+
 ## Time and memory
 
 ```sh
@@ -238,16 +251,15 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-letter-neighbors.csv)
-on an Apple M5 Pro, the 19 lessons took **62.61 s** in total.
-**Similar letters** took **1.33 s** and peaked at **15.50 MiB**, including training.
-**Tuning** took the longest: **10.56 s** for 12 fits. **Links** used
-the most RAM: **18.45 MiB**. It keeps ten pools so you can switch between
-them without rebuilding the graphs.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-neighbor-votes.csv)
+on an Apple M5 Pro, the 20 lessons took **62.77 s** in total.
+**Handwritten digits** took **0.50 s** and peaked at **11.66 MiB**, including training.
+**Tuning** took the longest: **10.88 s** for 12 fits. **Hybrid** used
+the most RAM: **18.05 MiB**.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Similar letters took 1.33 s, robust regression 10.20 s and Tuning 10.56 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Similar letters used 15.50 MiB, Hybrid 17.00 MiB and Links 18.45 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Handwritten digits took 0.50 s, robust regression 10.56 s and Tuning 10.88 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Handwritten digits used 11.66 MiB, Links 17.75 MiB and Hybrid 18.05 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

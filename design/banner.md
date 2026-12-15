@@ -126,3 +126,12 @@ not pictures of the letters. Codex Image generated the original 1920 × 640
 illustration via the subscription (`--provider codex`). Rust resized it to
 1200 × 400 with Lanczos3, rounded the color channels to multiples of four
 and checked the decoded WebP against every pixel.
+
+## Handwritten digits
+
+The [opening illustration](../docs/assets/digit-votes.webp) follows a
+penciled eight through a network and three votes. Codex Image generated
+the 1920 × 640 screenprint via the subscription (`--provider codex`).
+Rust resized it to 1200 × 400 with Lanczos3, rounded channels to multiples
+of four and verified every decoded WebP pixel. The interactive grids and
+notebook figures use the actual UCI counts in [the examples](../examples/README.md#handwritten-digits).
