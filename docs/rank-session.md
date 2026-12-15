@@ -12,6 +12,10 @@ On the main test, dense Retail inputs, batch scoring was faster in
 five of six rounds. With the same shoppers’ hidden vectors already in
 memory, the session was faster in all six.
 
+This comparison used the original CPU loop. In a follow-up we
+[sped up both APIs](rank-projection.md#compare-the-same-call) on
+the same queries, keeping the model and scores fixed.
+
 ## Break a tie for third place
 
 Run these commands from the checkout. Skip training if you already

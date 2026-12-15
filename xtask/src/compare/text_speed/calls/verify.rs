@@ -105,7 +105,13 @@ impl Workload {
         let counters = &self.allocations;
         counters.check(self)?;
         let buffers = counters.buffer_bytes;
-        let stats = analyze(&self.throughput, &self.latency, &MODES, calls, buffers)?;
+        let stats = analyze(
+            &self.throughput,
+            &self.latency,
+            &MODES,
+            calls,
+            [None, Some(buffers)],
+        )?;
         let on_time = MODES.map(|mode| {
             self.latency
                 .iter()

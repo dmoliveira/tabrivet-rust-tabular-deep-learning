@@ -1,5 +1,6 @@
 //! One validation query at a time: public batch SDK + top_k vs RankSession.
 mod collect;
+pub(crate) mod projection;
 
 use super::{
     calls::{self, Events, Reading, Sample, middle_sum},
@@ -89,7 +90,7 @@ impl Plan {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Allocation {
     format: String,
@@ -172,37 +173,44 @@ pub(super) struct Summary {
     pub stats: calls::Summary,
 }
 
-fn speed_criteria(rounds: &[[Reading; 2]; 6]) -> bool {
+struct Criteria {
+    faster: bool,
+    regression: bool,
+    tail_ok: bool,
+    peak_ok: bool,
+}
+
+impl Criteria {
+    fn met(&self) -> bool {
+        self.faster && self.tail_ok && self.peak_ok
+    }
+}
+
+fn criteria(rounds: &[[Reading; 2]; 6], reduction_percent: i128) -> Criteria {
     // Every pair has the same number of queries. Compare the integer
     // elapsed times directly; a float conversion can round exactly 2% down.
-    let mut peaks = [0; 6];
-    for (change, [a, b]) in peaks.iter_mut().zip(rounds) {
-        let (Some(x), Some(y)) = (a.peak_bytes, b.peak_bytes) else {
-            return false;
-        };
-        *change = i128::from(y) - i128::from(x);
-    }
+    let peaks = rounds.map(|[a, b]| Some(i128::from(b.peak_bytes?) - i128::from(a.peak_bytes?)));
+    let base = middle_sum(rounds.map(|[a, _]| i128::from(a.elapsed_ns)));
     let warm = rounds.map(|[a, b]| i128::from(b.elapsed_ns) - i128::from(a.elapsed_ns));
     let tail = rounds.map(|[a, b]| i128::from(b.latency_ns[2]) - i128::from(a.latency_ns[2]));
-    warm.iter().filter(|&&d| d < 0).count() >= 5
-        && -50 * middle_sum(warm) >= middle_sum(rounds.map(|[a, _]| i128::from(a.elapsed_ns)))
-        && 20 * middle_sum(tail) <= middle_sum(rounds.map(|[a, _]| i128::from(a.latency_ns[2])))
-        && middle_sum(peaks) <= 2 * 1_048_576
+    let change = 100 * middle_sum(warm);
+    Criteria {
+        faster: warm.iter().filter(|&&d| d < 0).count() >= 5 && change <= -reduction_percent * base,
+        regression: change > 2 * base,
+        tail_ok: 20 * middle_sum(tail)
+            <= middle_sum(rounds.map(|[a, _]| i128::from(a.latency_ns[2]))),
+        peak_ok: peaks.iter().all(Option::is_some)
+            && middle_sum(peaks.map(Option::unwrap)) <= 2 * 1_048_576,
+    }
 }
 
 impl Summary {
-    pub fn change_percent(&self) -> f64 {
-        100. * self.stats.delta_ns() / self.stats.mean_ns()[0]
-    }
-
     pub fn recommended(&self) -> bool {
-        speed_criteria(&self.stats.rounds)
+        criteria(&self.stats.rounds, 2).met()
     }
 
     fn print(&self) {
         let s = &self.stats;
-        let [a, b] = s.mean_ns();
-        let [lo, hi] = s.range_ns;
         println!(
             "{} · {} · {} queries / {} candidates / {} hits per pass · {} calls/trial · {}",
             self.dataset.title(),
@@ -217,40 +225,8 @@ impl Summary {
                 "speed criteria not met"
             }
         );
-        println!(
-            "  {a:.1} → {b:.1} ns/query · paired Δ {:+.1} ns ({:+.2}%, {}/6 faster) · range {lo:+.1} to {hi:+.1} ns",
-            s.delta_ns(),
-            self.change_percent(),
-            s.time.faster
-        );
-        let peak = |mib: Option<f64>| {
-            mib.map_or_else(
-                || "—".into(),
-                |x| format!("{} bytes ({x:.3} MiB)", x * 1_048_576.),
-            )
-        };
-        for (i, mode) in MODES.iter().enumerate() {
-            let [p50, p95, p99] = s.latency_ns[i];
-            let t = [&s.time.previous, &s.time.current][i];
-            println!(
-                "  {mode}: {:.0} queries/s · p50/95/99 {p50}/{p95}/{p99} ns · wall {:.3} ms · peak {}",
-                s.calls_per_second[i],
-                t.wall_ms,
-                peak(t.peak_mib)
-            );
-        }
-        println!(
-            "  paired Δ p99 {:+.1} ns ({}/6 faster) · wall {:+.3} ms ({}/6 faster) · peak {}",
-            s.p99_delta_ns,
-            s.p99_faster,
-            s.time.paired_wall_ms,
-            s.time.wall_faster,
-            peak(s.time.paired_peak_mib)
-        );
-        println!(
-            "  load {:.1} → {:.1} µs · session setup {} ns · first {} → {} ns",
-            s.load_us[0], s.load_us[1], s.setup_ns, s.first_ns[0], s.first_ns[1]
-        );
+        print_queries(s, MODES);
+        print_startup(s);
         println!(
             "  allocations/resizes/frees per pass: {}/{}/{} ({} bytes) → 0/0/0 · {} retained bytes",
             self.batch.allocations,
@@ -259,28 +235,83 @@ impl Summary {
             self.batch.allocated_bytes,
             s.buffers
         );
-        if s.zero_ticks != [0, 0] {
-            println!(
-                "  calls below clock resolution: {} → {} of {} per side",
-                s.zero_ticks[0],
-                s.zero_ticks[1],
-                s.calls * 6
-            );
-        }
+        print_resolution(s);
     }
 }
 
-pub(super) fn summaries(dir: &Path) -> Result<Vec<Summary>> {
-    let file = dir.join(FILE);
+fn print_startup(s: &calls::Summary) {
+    println!(
+        "  load {:.1} → {:.1} µs · session setup {} ns · first {} → {} ns",
+        s.load_us[0],
+        s.load_us[1],
+        s.setup(),
+        s.first_ns[0],
+        s.first_ns[1]
+    );
+}
+
+fn print_queries(s: &calls::Summary, modes: [&str; 2]) {
+    let [a, b] = s.mean_ns();
+    let [lo, hi] = s.range_ns;
+    println!(
+        "  {a:.1} → {b:.1} ns/query · paired Δ {:+.1} ns ({:+.2}%, {}/6 faster) · range {lo:+.1} to {hi:+.1} ns",
+        s.delta_ns(),
+        s.change_percent(),
+        s.time.faster
+    );
+    let peak = |mib: Option<f64>| {
+        mib.map_or_else(
+            || "—".into(),
+            |x| format!("{} bytes ({x:.3} MiB)", x * 1_048_576.),
+        )
+    };
+    for (i, mode) in modes.iter().enumerate() {
+        let [p50, p95, p99] = s.latency_ns[i];
+        let t = [&s.time.previous, &s.time.current][i];
+        println!(
+            "  {mode}: {:.0} queries/s · p50/95/99 {p50}/{p95}/{p99} ns · wall {:.3} ms · peak {}",
+            s.calls_per_second[i],
+            t.wall_ms,
+            peak(t.peak_mib)
+        );
+    }
+    println!(
+        "  paired Δ p99 {:+.1} ns ({}/6 faster) · wall {:+.3} ms ({}/6 faster) · peak {}",
+        s.p99_delta_ns,
+        s.p99_faster,
+        s.time.paired_wall_ms,
+        s.time.wall_faster,
+        peak(s.time.paired_peak_mib)
+    );
+}
+
+fn print_resolution(s: &calls::Summary) {
+    if s.zero_ticks != [0, 0] {
+        println!(
+            "  calls below clock resolution: {} → {} of {} per side",
+            s.zero_ticks[0],
+            s.zero_ticks[1],
+            s.calls * 6
+        );
+    }
+}
+
+fn read<T: serde::de::DeserializeOwned>(dir: &Path, name: &str, audited: &str) -> Result<T> {
+    let file = dir.join(name);
     if dir == Path::new(RESULTS) {
-        ensure!(digest(&file)? == AUDITED, "changed ranking session archive");
+        ensure!(digest(&file)? == audited, "changed {name}");
     }
     let mut reader = BufReader::new(MultiGzDecoder::new(File::open(file)?)).take(32 << 20);
-    let study: Study = serde_json::from_reader(&mut reader)?;
+    let study = serde_json::from_reader(&mut reader)?;
+    ensure!(reader.limit() > 0, "oversized ranking study");
+    Ok(study)
+}
+
+pub(super) fn summaries(dir: &Path) -> Result<Vec<Summary>> {
+    let study: Study = read(dir, FILE, AUDITED)?;
     let prefixes = uniform_prefixes()?;
     ensure!(
-        reader.limit() > 0
-            && study.version == 1
+        study.version == 1
             && study.protocol_sha256 == PLAN
             && digest(Path::new(PROTOCOL))? == PLAN
             && valid_hash(&study.worker_sha256)
@@ -312,7 +343,7 @@ pub(super) fn summaries(dir: &Path) -> Result<Vec<Summary>> {
                 &w.latency,
                 &MODES,
                 p.queries * p.passes,
-                bytes,
+                [None, Some(bytes)],
             )
             .with_context(|| format!("{} · {format}", p.dataset.title()))?;
             summaries.push(Summary {
@@ -360,7 +391,7 @@ mod tests {
             peak_bytes: Some(5 << 20),
             ..Reading::default()
         };
-        let passes = |s| speed_criteria(&[[batch, s]; 6]);
+        let passes = |s| criteria(&[[batch, s]; 6], 2).met();
         assert!(passes(session));
         assert!(!passes(Reading {
             elapsed_ns: 39_200_001,
@@ -376,13 +407,46 @@ mod tests {
         }));
         let mut rounds = [[batch, session]; 6];
         rounds[0][1] = batch;
-        assert!(speed_criteria(&rounds));
+        assert!(criteria(&rounds, 2).met());
         rounds[1][1] = batch;
-        assert!(!speed_criteria(&rounds));
+        assert!(!criteria(&rounds, 2).met());
         rounds[1][1] = Reading {
             peak_bytes: None,
             ..session
         };
-        assert!(!speed_criteria(&rounds));
+        assert!(!criteria(&rounds, 2).met());
+    }
+
+    #[test]
+    fn projection_limits_use_paired_changes_even_when_the_medians_are_equal() {
+        // Five rounds improve by exactly 5% of the old median. The sixth
+        // crosses the median and masks the change if we subtract medians.
+        let mut rounds = [90, 95, 100, 100, 110, 115].map(|elapsed_ns| {
+            let before = Reading {
+                elapsed_ns,
+                ..Reading::default()
+            };
+            [
+                before,
+                Reading {
+                    elapsed_ns: elapsed_ns - 5,
+                    ..before
+                },
+            ]
+        });
+        rounds[0][1].elapsed_ns = 120;
+        assert!(criteria(&rounds, 5).faster);
+        rounds[1][1].elapsed_ns += 1;
+        rounds[2][1].elapsed_ns += 1;
+        assert!(!criteria(&rounds, 5).faster);
+
+        let base = Reading {
+            elapsed_ns: 100,
+            ..Reading::default()
+        };
+        let regresses =
+            |elapsed_ns| criteria(&[[base, Reading { elapsed_ns, ..base }]; 6], 5).regression;
+        assert!(!regresses(102));
+        assert!(regresses(103));
     }
 }

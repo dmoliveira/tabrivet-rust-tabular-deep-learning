@@ -23,6 +23,9 @@ was **14.66 MiB** versus **7.88 MiB** for Uniform.
 On dense Retail queries, session time rose **0.28%** and peak RAM
 fell **0.086 MiB** by the paired measures. With hidden vectors already
 cached, time fell **36.03%**. All candidate scores matched.
+In a [follow-up with the API held fixed](rank-projection.md#compare-the-same-call),
+the new CPU loop cut dense Retail session time **42.86%**. Paired
+p99 fell **6.979 µs** and peak RAM rose **16 KiB**.
 
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,

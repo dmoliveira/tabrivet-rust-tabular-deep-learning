@@ -480,6 +480,12 @@ body, .menu-title, .sidebar, .content {
 .tr-response.tr-paired .tr-controls label { grid-column: auto; }
 .tr-response.tr-paired .tr-plot { margin-bottom: 0; }
 .tr-response.tr-paired .tr-bar[hidden] { display: none; }
+.tr-response[data-rank-projection] .tr-controls { grid-template-columns: minmax(218px, 1.7fr) .85fr 1.1fr .85fr; }
+@container (max-width: 620px) {
+  .tr-response[data-rank-projection] .tr-controls { grid-template-columns: 1fr 1fr; }
+  .tr-response[data-rank-projection] .tr-controls label:first-child { grid-column: 1 / -1; }
+  .tr-response[data-rank-projection] .tr-controls label:last-child { grid-column: 1 / -1; }
+}
 @container (max-width: 550px) {
   .tr-response.tr-paired .tr-controls { grid-template-columns: 1fr 1fr; }
   .tr-response.tr-paired:not([data-adaptive]) .tr-controls label:first-child { grid-column: 1 / -1; }

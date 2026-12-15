@@ -1,4 +1,4 @@
-//! Fresh-process call measurements, in batch then session order.
+//! Fresh-process call measurements, in control then candidate order.
 use super::{
     report::median,
     trials::{self, Comparison, Trial},
@@ -40,17 +40,21 @@ pub(in crate::compare) struct Sample {
 
 /// Launch a new process for every sample, including the two warm-ups on
 /// **each** clock. Verify a full pass in every worker before retaining times.
+/// The two sides can be different APIs in one binary, or the same API in
+/// different binaries. Store the side name independently of the API.
 pub(in crate::compare) fn measure(
-    command: impl Fn() -> Command,
-    modes: &'static [&'static str; 2],
+    command: impl Fn(usize) -> Command,
+    sides: &'static [&'static str; 2],
+    apis: [&str; 2],
     passes: usize,
     output: &Value,
 ) -> Result<[Vec<Sample>; 2]> {
     let clock = |histogram: bool| -> Result<Vec<Sample>> {
         let mut samples = vec![];
-        for (round, mode) in trials::schedule(modes) {
-            let mut cmd = command();
-            cmd.arg(mode).arg(passes.to_string());
+        for (round, mode) in trials::schedule(sides) {
+            let side = usize::from(mode == sides[1]);
+            let mut cmd = command(side);
+            cmd.arg(apis[side]).arg(passes.to_string());
             if histogram {
                 cmd.arg("--histogram");
             }
@@ -84,11 +88,11 @@ pub(in crate::compare) struct Summary {
     pub p99_faster: usize,
     pub load_us: [f64; 2],
     pub first_ns: [f64; 2],
-    pub setup_ns: f64,
+    setup_ns: [Option<f64>; 2],
     pub buffers: usize,
     /// Calls that finished in the same clock tick, excluding warm-ups.
     pub zero_ticks: [u128; 2],
-    /// Measurements in control/session order, without retaining histograms.
+    /// Measurements in control/candidate order, without retaining histograms.
     pub rounds: [[Reading; 2]; 6],
 }
 
@@ -112,6 +116,19 @@ pub(in crate::compare) fn middle_sum(mut values: [i128; 6]) -> i128 {
 }
 
 impl Summary {
+    /// Either side can have a session. A batch has no setup observation.
+    pub fn setup(&self) -> String {
+        match self.setup_ns {
+            [None, None] => "—".into(),
+            [None, Some(ns)] | [Some(ns), None] => ns.to_string(),
+            [Some(a), Some(b)] => format!("{a} → {b}"),
+        }
+    }
+
+    pub fn change_percent(&self) -> f64 {
+        100. * self.delta_ns() / self.mean_ns()[0]
+    }
+
     pub fn mean_ns(&self) -> [f64; 2] {
         [0, 1].map(|side| {
             middle_sum(self.rounds.map(|pair| i128::from(pair[side].elapsed_ns))) as f64
@@ -165,7 +182,7 @@ pub(in crate::compare) fn analyze(
     latency: &[Sample],
     modes: &'static [&'static str; 2],
     calls: usize,
-    buffers: usize,
+    capacities: [Option<usize>; 2],
 ) -> Result<Summary> {
     ensure!(calls > 0, "empty call workload");
     let pair = |samples: &[Sample]| {
@@ -185,7 +202,7 @@ pub(in crate::compare) fn analyze(
     for (histogram, samples) in [(false, throughput), (true, latency)] {
         for (i, s) in samples.iter().enumerate() {
             let t = &s.timing;
-            let session = s.trial.mode() == modes[1];
+            let side = usize::from(s.trial.mode() == modes[1]);
             let total = [t.load_ns, t.first_ns, t.setup_ns.unwrap_or(0), t.elapsed_ns]
                 .into_iter()
                 .map(u128::from)
@@ -195,8 +212,8 @@ pub(in crate::compare) fn analyze(
                     && t.load_ns > 0
                     && t.first_ns > 0
                     && t.setup_ns != Some(0)
-                    && t.setup_ns.is_some() == session
-                    && t.buffer_bytes == session.then_some(buffers)
+                    && t.setup_ns.is_some() == capacities[side].is_some()
+                    && t.buffer_bytes == capacities[side]
                     && total as f64 <= s.trial.wall_seconds() * 1e9 + 1.
                     && t.bins.is_empty() != histogram,
                 "changed setup, call count, window or buffer capacity"
@@ -207,7 +224,6 @@ pub(in crate::compare) fn analyze(
             }
             // The complete schedules above guarantee one reading per side
             // per round, although launch order alternates.
-            let side = usize::from(session);
             let reading = &mut rounds[i / modes.len() - 1][side];
             if let Some(q) = quantiles {
                 reading.latency_ns = q;
@@ -246,8 +262,10 @@ pub(in crate::compare) fn analyze(
         p99_faster: p99_changes.iter().filter(|&&n| n < 0.).count(),
         load_us: medians(|r| r.load_ns).map(|ns| ns / 1e3),
         first_ns: medians(|r| r.first_ns),
-        setup_ns: median(&mut rounds.map(|pair| pair[1].setup_ns as f64)),
-        buffers,
+        setup_ns: std::array::from_fn(|i| {
+            capacities[i].map(|_| median(&mut rounds.map(|pair| pair[i].setup_ns as f64)))
+        }),
+        buffers: capacities[1].unwrap_or_default(),
         zero_ticks,
         rounds,
     })
@@ -291,7 +309,7 @@ mod tests {
     fn validate_both_schedules_and_warmups_before_exclusion() -> Result<()> {
         let mut outer = samples(false)?;
         let mut latency = samples(true)?;
-        let check = |a: &[Sample], b: &[Sample]| analyze(a, b, &MODES, 2, 64);
+        let check = |a: &[Sample], b: &[Sample]| analyze(a, b, &MODES, 2, [None, Some(64)]);
         let s = check(&outer, &latency)?;
         assert_eq!(s.range_ns, [-10., -10.]);
         assert_eq!(s.latency_ns, [[30.; 3], [20.; 3]]);

@@ -2069,10 +2069,22 @@
       },
     });
   }
-  function rankSession(root, studies) {
+  function rankBuilds(choose, studies) {
+    const names = [...new Set(studies.map(s => s.name))];
+    const input = choose("Dataset and input", names.map(n => [n, n]));
+    const api = choose("API", [["Batch", "Batch"], ["Session", "Session"]]);
+    const primary = studies.find(s => s.primary);
+    input.value = primary.name;
+    api.value = primary.api;
+    return () => studies.find(s => s.name === input.value && s.api === api.value);
+  }
+  function rankQueries(root, studies) {
+    const builds = root.hasAttribute("data-rank-projection");
     pairedProcesses(root, studies, {
-      task: "Dataset and input", control: "Batch", after: "Session",
-      name: s => s.name, size: s => `${number(s.calls)} queries per process`,
+      task: "Dataset and input", pick: builds ? rankBuilds : undefined,
+      control: builds ? "Before" : "Batch", after: builds ? "Fixed 16" : "Session",
+      name: s => builds ? `${s.name} · ${s.api}` : s.name,
+      size: s => `${number(s.calls)} queries per process`,
       measures: {
         warm_ns: ["Warm query", "ns", 1],
         queries_per_second: ["Throughput", "queries/s", 0, true],
@@ -2087,12 +2099,16 @@
     });
   }
   // The Rust replay pairs each round before sorting the differences.
-  function pairedProcesses(root, studies, { task, control = "Before", after, name, size, measures }) {
+  function pairedProcesses(root, studies, { task, pick, control = "Before", after, name, size, measures }) {
     if (location.pathname.endsWith("/print.html")) return;
     root.classList.add("tr-paired");
     const { choose, plot } = panel(root, draw);
-    const workload = choose(task, studies.map((s, i) => [i, name(s)]));
-    workload.selectedIndex = Math.max(0, studies.findIndex(s => s.primary));
+    function singleMenu() {
+      const workload = choose(task, studies.map((s, i) => [i, name(s)]));
+      workload.selectedIndex = Math.max(0, studies.findIndex(s => s.primary));
+      return () => studies[workload.selectedIndex];
+    }
+    const selected = pick ? pick(choose, studies) : singleMenu();
     const measure = choose("Measure", Object.entries(measures).map(([id, [label]]) => [id, label]));
     const round = choose("Round", [[0, "Median"], ...Array.from({ length: 6 }, (_, i) => [i + 1, i + 1])]);
     const heading = element("div", undefined, "tr-plot-heading");
@@ -2104,7 +2120,7 @@
     const delta = element("strong", undefined, "tr-size"), explanation = element("p");
     plot.append(delta, explanation);
     function draw() {
-      const s = studies[workload.selectedIndex], id = measure.value, r = round.selectedIndex;
+      const s = selected(), id = measure.value, r = round.selectedIndex;
       const [label, unit, digits, higher] = measures[id], m = s[id];
       title.textContent = `${label} (${unit})`;
       direction.textContent = higher ? "↑ Higher is better" : "↓ Lower is better";
@@ -3788,7 +3804,7 @@
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
-    if (root.hasAttribute("data-rank-session")) return rankSession(root, JSON.parse(source));
+    if (root.matches("[data-rank-session],[data-rank-projection]")) return rankQueries(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

@@ -35,7 +35,11 @@ impl Tables {
         writeln!(
             self.cold,
             "| {title} | {:.1} → {:.1} | {} | {} → {} |",
-            s.load_us[0], s.load_us[1], s.setup_ns, s.first_ns[0], s.first_ns[1]
+            s.load_us[0],
+            s.load_us[1],
+            s.setup(),
+            s.first_ns[0],
+            s.first_ns[1]
         )?;
         let (old, new) = (&s.time.previous, &s.time.current);
         let peak = |v: Option<f64>| v.context("missing published process peak");

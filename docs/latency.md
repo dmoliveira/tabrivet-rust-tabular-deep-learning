@@ -6,6 +6,7 @@ predictions, check **rows per second ↑**. For a memory budget, check
 [See held-out prediction quality](evaluation.md).
 For recommendation searches, [set a deadline and count late calls](requests.md#try-a-deadline).
 For a ranker, [time a complete list](rank-weighting.md#time-one-query) including top-ten selection.
+For the width-16 CPU change, [compare each API across builds](rank-projection.md#compare-the-same-call).
 For a wide classifier, [compare dense and sparse inputs](sparse-inputs.md#choose-a-batch)
 on the same rows with one or four scoring threads.
 When you also need embeddings, [time both outputs together](embedding-reuse.md#time-both-outputs).

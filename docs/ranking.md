@@ -121,7 +121,8 @@ session. Close scores can round differently in LibTorch batch calls.
 [Compare the two APIs on 284 lists](rank-session.md#compare-one-round).
 The warmed session avoided allocations on all twelve inputs. It was
 faster in every round with cached vectors and slower in every round
-with raw Retail rows.
+with raw Retail rows. The [new width-16 scoring loop](rank-projection.md)
+reduced warm time for both APIs on dense inputs, parsed rows and CSR.
 
 ## Rank car options
 

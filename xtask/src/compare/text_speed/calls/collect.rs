@@ -52,7 +52,7 @@ fn measure_case(
     ensure!(valid_hash(&bits_sha256));
     let allocations = serde_json::from_value(invoke(&mut command(counter))?)?;
     let passes = passes(&case);
-    let [throughput, latency] = calls::measure(|| command(worker), &MODES, passes, output)?;
+    let [throughput, latency] = calls::measure(|_| command(worker), &MODES, MODES, passes, output)?;
     ensure!(
         digest(&input)? == case.input_sha256 && digest(&model)? == model_file_sha256,
         "model or input changed during timing"

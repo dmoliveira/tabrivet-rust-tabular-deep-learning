@@ -2870,6 +2870,122 @@ Retained capacity covers one encoded row, two hidden vectors, the
 selection heap and the output slice. It excludes model weights and
 caller-owned inputs. Use the batch API to collect scores in input order.
 
+## CPU projection at width 16
+
+[Compare the two builds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-projection.html#compare-the-same-call) ·
+[Frozen protocol](rank-projection-protocol.md) ·
+[Measurements](results/native-rank-projection.json.gz) ·
+[Collector and replay](../xtask/src/compare/rank_session/projection.rs)
+
+The [session study](#cpu-ranking-sessions) compared APIs. Here we
+**hold the API fixed** and change the [packed projection](../src/model/row.rs).
+At output width 16, a local array holds all sums until the last active
+input. This applies to dense, residual and sparse scoring. The scalar
+head, input order, float32 multiply and add, and SiLU stay the same.
+We kept the change: the first complete run passed all adoption checks.
+
+| Median paired warm time change ↓ · Batch / Session | Dense | Parsed rows | CSR | Cached vectors (control) |
+| --- | ---: | ---: | ---: | ---: |
+| Retail | −43.68% / **−42.86%** | −41.07% / −40.78% | −43.61% / −42.73% | −3.83% / −10.50% |
+| Microsoft Web | −46.57% / −47.55% | −43.12% / −43.61% | −46.15% / −47.07% | −2.04% / −1.99% |
+| Restaurants | −28.98% / −30.81% | −19.34% / −17.69% | −37.94% / −40.32% | **+2.19%** / −0.75% |
+
+**Primary: Retail dense session.** Median time per 128-product query
+fell from 14,080.1 to 7,998.6 ns. Paired Δ was −6,034.1 ns, p99
+−6,979 ns, wall time −25.53 ms per process and peak RSS **+16,384
+bytes** (3.188 → 3.203 MiB). Take the median of the six within-round
+differences, divided by the previous median for percentages. Use signed
+integer middle sums for the decision, before rounding.
+
+- All **18/18** projected workloads had ≥5/6 wins and a drop ≥5%
+  (required: primary and ≥15/18, none >2% slower). Warm and wall
+  times fell in **108/108** pairs, p99 in **107/108**. No median
+  paired p99 rose >5% (required for primary). All paired median
+  peak changes were within the +1 MiB limit; only **43/108**
+  individual pairs used less RAM.
+- The six vector controls bypass both projections inside the warm
+  timer. Their movement, including the slowdown in restaurant batches,
+  limits attribution to the arithmetic alone. Process costs still
+  include computing the vectors. These controls do not enter the decision.
+- See [times](../design/rank-projection-time.md),
+  [controls](../design/rank-projection-controls.md),
+  [rates and ranges](../design/rank-projection-rates.md),
+  [latency](../design/rank-projection-latency.md),
+  [startup](../design/rank-projection-startup.md) and
+  [wall time and peak RAM](../design/rank-projection-process.md).
+
+**Scope.** One CPU caller, Apple M5 Pro, macOS 26.4.1, Rust 1.100.1,
+release `--no-default-features`. Same [validation prefixes](rank-session-protocol.md#fixed-inputs)
+and Uniform seed-42 models, with one width-16 residual block. Reuse
+all 284 lists in order. Each process runs 32 passes for Retail and Web
+(4,096 calls) or 512 for Restaurants (14,336). Each API, input and
+clock has one excluded process per build, then six alternating pairs,
+previous first in round one. **672 timing processes**: 96 excluded,
+4,325,376 measured calls across the two clocks.
+
+The [worker](native/rank_calls.rs) records loading, session creation
+and first call separately. A full fingerprint pass precedes timing.
+The warm loop includes encoding for parsed rows, scoring, stable top-ten
+selection, reading indices and scores, and dropping owned outputs.
+CSV parsing, input preparation, startup, verification and reporting
+contribute to process wall time and peak through exit, outside that loop.
+Use only outer-clock processes for those costs. Compute nearest-rank
+percentiles per latency process, then take medians. Keep every tick,
+including 3,806 → 3,094 zero readings for restaurant vector sessions.
+In **24 separate probes**, [allocation counts, bytes and retained capacities](../design/rank-session-allocations.md)
+matched across builds. Both warmed sessions had zero heap events.
+
+```sh
+# Offline: recheck the archive, reconstruct both clocks and decide.
+cargo xtask rank-projection --archive
+
+# Fresh: build the previous workers in a separate target directory.
+git worktree add --detach ../rank-before f08563d
+cargo build --locked --release --no-default-features --manifest-path ../rank-before/Cargo.toml \
+  --target-dir ../rank-before/target --example rank_calls --example rank_alloc --bin tabrivet
+
+# Reuse a complete three-dataset run or prepare it once with this command.
+cargo xtask rank-weighting
+cargo xtask rank-projection --previous ../rank-before/target/release/examples \
+  --ranking runs/rank-weighting.EXAMPLE
+cargo xtask rank-projection --archive runs/rank-projection.EXAMPLE
+```
+
+Substitute the printed directories. The measured workers used `f08563d`
+and `54a432c`; the new driver builds the **current checkout** for the
+second side. Its archive records all four executable digests. No test
+split or XGBoost is required. The driver verifies model identity,
+validation CSV, fitted inputs, groups and the top-ten and full rankings
+as in the session study. A separate cross-build check matched all
+**862,096** hidden float32 values from dense and CSR prefixes, **53,881**
+scores and **2,773** returned positions. This also checks that close
+scores did not change order.
+
+To check hidden values outside the timer, export the same prefix with
+both CLIs. These three CSVs have one physical line per record. Use
+`msweb` with 37,260 lines or `restaurants` with 239 to repeat the
+Retail example. The header is included in each count.
+
+```sh
+cargo build --locked --release --no-default-features --bin tabrivet --target-dir target
+d=runs/rank-weighting.EXAMPLE/retail
+head -n 16385 "$d/validation.csv" > "$d/hidden-input.csv"
+../rank-before/target/release/tabrivet embed "$d/uniform-42/best.safetensors" \
+  "$d/hidden-input.csv" --output "$d/before.csv"
+target/release/tabrivet embed "$d/uniform-42/best.safetensors" \
+  "$d/hidden-input.csv" --output "$d/after.csv"
+cmp "$d/before.csv" "$d/after.csv"
+```
+
+The CSV values round-tripped to the original float32 bits. SHA-256
+of the CLI exports on this host:
+
+```text
+ec29f7d2da73c08fb1fd6fbef19d0a095b4e69ae8b8182223610f02edfc78daa  retail
+7cfe2347f0a31f994140b568ac357c1f86a0c42de040366d5ccf2d130b974384  msweb
+7c51d43665201500e48f0b73bd8ac88fc4acce402c51199c92bfac86a4a764b4  restaurants
+```
+
 ## Restaurant features
 
 [Inspect a validation pair](../docs/dining.md#try-a-pair) ·

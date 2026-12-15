@@ -13,7 +13,7 @@ use std::{
     process::Command,
 };
 
-fn check_inputs(dir: &Path, p: &Plan) -> Result<String> {
+pub(super) fn check_inputs(dir: &Path, p: &Plan) -> Result<String> {
     let groups = File::open(dir.join("prefix.groups"))?;
     let matrix = File::open(dir.join("prefix.f32"))?;
     ensure!(
@@ -44,7 +44,7 @@ fn experiment(root: &Path, plan: Plan, worker: &Path, counter: &Path) -> Result<
         let output = json!({"content_sha256": plan.content_sha256, "format":format,
             "top_sha256": plan.top_sha256});
         let [throughput, latency] =
-            calls::measure(|| command(worker), &MODES, plan.passes, &output)?;
+            calls::measure(|_| command(worker), &MODES, MODES, plan.passes, &output)?;
         workloads.push(Workload {
             format: format.into(),
             allocations,
@@ -87,9 +87,14 @@ pub(super) fn measure(root: &Path) -> Result<PathBuf> {
         allocation_worker_sha256,
         experiments,
     };
-    let file = BufWriter::new(File::create_new(dir.join(FILE))?);
-    let mut archive = GzEncoder::new(file, Compression::default());
-    serde_json::to_writer(&mut archive, &study)?;
-    archive.finish()?.flush()?;
+    save(&dir.join(FILE), &study)?;
     Ok(dir)
+}
+
+pub(super) fn save(path: &Path, study: &impl serde::Serialize) -> Result<()> {
+    let file = BufWriter::new(File::create_new(path)?);
+    let mut archive = GzEncoder::new(file, Compression::default());
+    serde_json::to_writer(&mut archive, study)?;
+    archive.finish()?.flush()?;
+    Ok(())
 }

@@ -178,6 +178,12 @@ all twelve inputs and met the speed criteria on eight.
 [Compare six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-session.html#compare-one-round)
 or run `cargo xtask rank-session --archive`.
 
+The [width-16 CPU update](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-projection.html)
+cut warm query time in all 108 pairs that used the new loop. On Retail,
+ranking 128 products from dense inputs took **14.08 → 8.00 µs** per
+session call. Peak RAM rose **16 KiB**. Replay the paired measurements
+with `cargo xtask rank-projection --archive`.
+
 <details>
 <summary><strong>Run 26 recipes on 20 datasets</strong> · model files, CSVs and reports</summary>
 

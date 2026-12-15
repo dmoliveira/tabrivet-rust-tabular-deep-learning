@@ -143,7 +143,7 @@ pub fn run(args: Args) -> Result<()> {
             s.range_ns[1],
             s.load_us[0],
             s.load_us[1],
-            s.setup_ns,
+            s.setup(),
             s.first_ns[0],
             s.first_ns[1],
             s.buffers,
