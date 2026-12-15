@@ -41,6 +41,10 @@ name = "encode"
 path = "benchmarks/native/encode.rs"
 
 [[example]]
+name = "bundle"
+path = "benchmarks/native/bundle.rs"
+
+[[example]]
 name = "verify"
 path = "benchmarks/native/verify.rs"
 
