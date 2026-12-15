@@ -438,6 +438,17 @@ donne le même poids à 3 et 9 s. [Modifiez les poids](row-weights.md#change-one
 Dans `skip.yaml`, les deux premières lignes forment un lot à part.
 Vous devriez voir un lot ignoré et une seule mise à jour.
 
+Dans la [leçon 35](weighted-evaluation.md#count-the-listeners), les deux
+prédictions restent fixes. Si vous donnez une voix à chaque enregistrement,
+la **RMSE ↓** vaut 3,606 s pour la prédiction de 8 s. Une personne a
+écouté l’enregistrement de 3 s et trois ont écouté celui de 9 s. Avec
+une voix par personne, la RMSE tombe à 2,646 s. Essayez `--prediction short`.
+Pourquoi la prédiction de 6 s donne-t-elle une RMSE de 3 s dans les deux cas ?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 Lancez `cargo xtask sections --archive --by-section` et [comparez deux rubriques](sections.md#follow-one-section).
 Dans les données d’entraînement, au cinquième clic, **29 826** visiteurs
 étaient sur `frontpage` et **401** sur `bbs`. Si chaque rubrique reçoit

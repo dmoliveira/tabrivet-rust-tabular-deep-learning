@@ -168,6 +168,16 @@ Why did **RMSE ↓** rise from 3 to about 3.61 s? Validation counts
 to see how the error changes. In `skip.yaml`, the first two rows form a
 batch of their own. Expect one skipped batch and one update.
 
+In [lesson 35](weighted-evaluation.md#count-the-listeners), keep both
+predictions fixed. At 8 s the **RMSE ↓** is 3.606 s per recording.
+One person heard the 3 s recording and three heard the 9 s one.
+Give each listener a vote and the RMSE falls to 2.646 s.
+Try `--prediction short`. Why does predicting 6 s give 3 s either way?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 Try `cargo xtask sections --archive --by-section` to [compare two news sections](sections.md#follow-one-section).
 In training, **29,826** visitors were on `frontpage` at the fifth click
 and **401** on `bbs`. Give both sections equal total weight. Does that

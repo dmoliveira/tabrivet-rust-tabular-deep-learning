@@ -11,6 +11,9 @@ of some big misses but increased the average distance from the microphone
 reading. For **handwritten digits** and **spam probabilities**, three
 networks passed both of our quality checks. They cost more to run.
 
+Would those results change if each wind-tunnel sweep or each class had
+one vote? [Rescore these exact predictions](weighted-evaluation.md#compare-the-same-predictions).
+
 ## Try one reading
 
 ```sh

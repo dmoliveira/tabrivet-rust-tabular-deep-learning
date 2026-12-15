@@ -33,6 +33,10 @@ At **6 s** both validation errors are 3 s. At **8 s** they are 5 s and
 **√((25 + 1) / 2) ≈ 3.61 s**. The weighted training objective improved,
 but the two validation recordings still count equally.
 
+What if three people heard the longer recording and only one heard
+the shorter one? [Give each listener one vote](weighted-evaluation.md)
+when you evaluate the saved model. At 8 s the RMSE falls to **2.65 s**.
+
 ## Run the experiment
 
 Run these commands once from the repository root with fresh output paths:

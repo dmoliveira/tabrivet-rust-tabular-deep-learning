@@ -50,6 +50,7 @@ CLI or Rust caller
 | `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
+| `metrics/weighted.rs`, `metrics/weighted/`, `data/aligned.rs` | Accumulate [weighted scores](weighted-evaluation.md) across batches. Share strict CSV scans, optional ID checks and file digests with ranking |
 | `data/groups.rs`, `metrics/report/grouped.rs`, `metrics/curves.rs` | Intern exact IDs, accumulate [overall and group reports](groups.md) and merge binary scores with a single shared sort buffer |
 | `predict/transform.rs` | Export fitted features and score dense or compressed sparse inputs |
 | `predict/rank.rs`, `model/row.rs` | Reuse one numeric row and a bounded heap. [Project active categories](rank-inputs.md) in schema order before the first activation |

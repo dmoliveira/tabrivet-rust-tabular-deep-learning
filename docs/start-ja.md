@@ -307,6 +307,12 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 なぜ **RMSE ↓** は 3 秒から約 3.61 秒に増えたのでしょうか。検証では 3 秒と 9 秒を同じ重みで扱うからです。[重みを変えてみましょう](row-weights.md#change-one-weight)。
 `skip.yaml` では最初の 2 行だけで 1 バッチになります。最初のバッチがスキップされ、更新が 1 回になるか確かめてください。
 
+[レッスン 35](weighted-evaluation.md#count-the-listeners) では、2 つの予測値は変えません。録音ごとに 1 票と数えると、予測値が 8 秒のときの **RMSE ↓** は 3.606 秒です。3 秒の録音を聞いた人は 1 人、9 秒の録音を聞いた人は 3 人です。聞いた人 1 人につき 1 票と数えると、RMSE は 2.646 秒に下がります。`--prediction short` を試してみましょう。予測値が 6 秒だと、どちらの数え方でも RMSE が 3 秒になるのはなぜでしょうか。
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 `cargo xtask sections --archive --by-section` を実行し、[ニュースの 2 つの欄を比べてみましょう](sections.md#follow-one-section)。
 学習データでは、5 回目のクリックで `frontpage` を開いた人は **29,826 人**、`bbs` を開いた人は **401 人**です。
 各欄の重みの合計をそろえると、6 回目のクリックを予測する際の **対数損失 ↓** は両方のグループで下がるでしょうか。

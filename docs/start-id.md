@@ -434,6 +434,18 @@ Validasi memberi bobot yang sama pada 3 dan 9 detik.
 dua baris pertama membentuk batch tersendiri. Seharusnya ada satu
 batch yang dilewati dan satu pembaruan.
 
+Dalam [pelajaran 35](weighted-evaluation.md#count-the-listeners), kedua
+prediksi tetap sama. Jika tiap rekaman mendapat satu suara, **RMSE ↓**
+untuk prediksi 8 detik adalah 3,606 detik. Satu orang mendengarkan
+rekaman 3 detik dan tiga orang mendengarkan rekaman 9 detik. Jika tiap
+pendengar mendapat satu suara, RMSE turun menjadi 2,646 detik. Coba
+`--prediction short`. Mengapa kedua cara itu menghasilkan RMSE 3 detik
+untuk prediksi 6 detik?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 Jalankan `cargo xtask sections --archive --by-section` dan [bandingkan dua rubrik berita](sections.md#follow-one-section).
 Dalam data latih, pada klik kelima **29.826** pengunjung berada di `frontpage`
 dan **401** di `bbs`. Jika tiap rubrik mendapat bobot total yang sama,

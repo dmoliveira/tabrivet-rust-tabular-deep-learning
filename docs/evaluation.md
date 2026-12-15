@@ -12,6 +12,12 @@ Jump to [classification](atlas-classes.md), [forecasts and counts](atlas-numbers
 or [ranking and recommendations](atlas-ranking.md). The atlas runs each
 listed recipe once; the comparisons below use repeated seeds or timings.
 
+**[Who gets a vote?](weighted-evaluation.md#which-seed-wins)** On 875
+Spambase messages, seed 42 beat 123 on validation log loss ↓ by message
+(**0.155052 vs 0.156316**). With one vote per class, seed 123 won
+(**0.161220 vs 0.162409**). [Compare the same predictions](weighted-evaluation.md#compare-the-same-predictions)
+on Spambase, Airfoil and Digits, including XGBoost and the cost in time and RAM.
+
 **Ranking · [What goes on the first page?](rank-weighting.md)** On
 1,521 eligible Retail shoppers, Uniform RankNet reached **0.45724**
 mean test NDCG@10 ↑, Swap **0.45666** and XGBoost **0.44389**.

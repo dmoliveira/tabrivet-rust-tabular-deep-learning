@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-34 with `cargo notebooks`. Each lesson trains on included data,
+35 with `cargo notebooks`. Each lesson trains on included data,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -44,6 +44,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [32 · Ramps](ramps.ipynb) | How far up the ramp is 500 Hz? | `ramps` |
 | [33 · Three predictions](ensemble.ipynb) | Is the mean closer to the microphone reading? | `ensemble` |
 | [34 · Bookmarks](bookmarks.ipynb) | Which list finds [both matches](../docs/rank-map.md) early? | `bookmarks` |
+| [35 · Listeners](listeners.ipynb) | How does [counting each listener](../docs/weighted-evaluation.md) change the better prediction? | `listeners` |
 
 ## Read the output
 
@@ -136,6 +137,11 @@ In [Three predictions](ensemble.ipynb), change `row` from `1` to `17`
 and then `171` in step 3. Read `reading.svg`. When does averaging make
 a miss larger? Check `validation.svg` for the result across 307 readings.
 Try `batch = 32` in step 5 and [compare loading costs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble.html#keep-the-models-or-reload-them).
+
+In [Listeners](listeners.ipynb), change `audience` from `3.` to `2.`
+and then `1.` in step 2. When do the two predictions tie? Compare
+`bell.svg` with `mail.svg`. Why do seeds 42 and 123 swap places
+when every class gets one vote?
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

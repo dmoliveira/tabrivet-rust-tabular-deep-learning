@@ -55,6 +55,11 @@ average log loss over the visitors in each section. Then average the
 Here the group is the current section, and the label is the next one.
 Use [`--group-by`](groups.md#read-the-report) to get both averages.
 
+To give each true class one vote, weight each row by the reciprocal
+of its class count. Accuracy then equals balanced accuracy. [Try the
+same 875 messages](weighted-evaluation.md#which-seed-wins) both ways.
+Use `--weight-column` to apply your own weights to summary metrics.
+
 **When metrics disagree:** On [handwritten digits from new writers](digit-votes.md#does-it-work-on-new-writers),
 three votes mixed with the network made fewer mistakes than the tree
 reference. The trees had lower log loss. Check both the winning label

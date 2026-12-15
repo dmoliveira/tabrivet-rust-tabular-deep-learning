@@ -27,6 +27,7 @@ mod headlines;
 mod hybrid;
 mod intervals;
 mod links;
+mod listeners;
 mod motion;
 mod msweb;
 mod ramps;
@@ -95,6 +96,7 @@ lessons!(
     ramps,
     ensemble,
     bookmarks,
+    listeners,
 );
 
 #[derive(Parser)]

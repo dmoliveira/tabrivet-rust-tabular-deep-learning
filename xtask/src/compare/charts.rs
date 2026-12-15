@@ -74,6 +74,7 @@ mod timings;
 mod topics;
 mod votes;
 mod web;
+mod weighted;
 
 const TASKS: [(&str, &str); 3] = [
     ("binary", "Iris · binary"),
@@ -477,6 +478,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(airfoil::figures(data, write)?);
     figures.extend(piecewise::figures(data, write)?);
     figures.extend(ensemble::figures(data, write)?);
+    figures.extend(weighted::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);
     figures.extend(text_speed::figures(data, write)?);

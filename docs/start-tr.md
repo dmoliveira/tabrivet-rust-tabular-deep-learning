@@ -422,6 +422,17 @@ partide. İlk iki satırın ağırlığı sıfır. 10 saniyelik örneğin ağır
 `skip.yaml` ilk iki satırı ayrı bir partiye koyar. İlk partinin
 atlanmasını ve yalnızca bir güncelleme yapılmasını bekleyin.
 
+[35. derste](weighted-evaluation.md#count-the-listeners) iki tahmin de
+sabit kalır. Her kayda bir oy verirseniz 8 saniyelik tahmin için
+**RMSE ↓** değeri 3,606 saniye olur. 3 saniyelik kaydı bir kişi,
+9 saniyelik kaydı üç kişi dinledi. Her dinleyiciye bir oy verirseniz
+RMSE 2,646 saniyeye düşer. `--prediction short` seçeneğini deneyin.
+6 saniyelik tahmin için RMSE neden her iki durumda da 3 saniye?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 `cargo xtask sections --archive --by-section` komutunu çalıştırıp [iki haber bölümünü karşılaştırın](sections.md#follow-one-section).
 Eğitim verilerinde beşinci tıklamada **29.826** ziyaretçi `frontpage`,
 **401** ziyaretçi ise `bbs` bölümündeydi. Her bölüme eşit toplam ağırlık

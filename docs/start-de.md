@@ -428,6 +428,17 @@ Validierung zählen 3 und 9 s gleich viel. [Ändere die Gewichte](row-weights.md
 In `skip.yaml` bilden die ersten beiden Zeilen einen eigenen Batch.
 Er sollte übersprungen werden. Für den zweiten Batch bleibt ein Update.
 
+In [Lektion 35](weighted-evaluation.md#count-the-listeners) bleiben beide
+Vorhersagen gleich. Mit einer Stimme pro Aufnahme ergibt die Vorhersage
+von 8 s einen **RMSE ↓** von 3,606 s. Eine Person hörte die 3 s lange
+Aufnahme, drei Personen hörten die 9 s lange Aufnahme. Gibst du jeder
+Person eine Stimme, sinkt der RMSE auf 2,646 s. Probiere `--prediction short`
+aus. Warum beträgt der RMSE für die Vorhersage von 6 s in beiden Fällen 3 s?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 Starte `cargo xtask sections --archive --by-section` und [vergleiche zwei Nachrichtenrubriken](sections.md#follow-one-section).
 In den Trainingsdaten waren beim fünften Klick **29.826** Personen auf
 `frontpage` und **401** auf `bbs`. Wenn jede Rubrik das gleiche Gesamtgewicht

@@ -118,8 +118,9 @@ to count affected rows once, even when several features change together.
 | [32 · Ramps](notebooks/ramps.ipynb) | Turn 500 Hz into five numbers and [compare equally wide models](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/piecewise.html) | `cargo notebooks ramps` |
 | [33 · Three predictions](notebooks/ensemble.ipynb) | Average the answers from three seeds and [check where the error grows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble.html) | `cargo notebooks ensemble` |
 | [34 · Bookmarks](notebooks/bookmarks.ipynb) | [Move the second match](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-map.html) and score predictions from another ranker | `cargo notebooks bookmarks` |
+| [35 · Listeners](notebooks/listeners.ipynb) | [Give each listener a vote](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/weighted-evaluation.html) and see why two classifiers swap places | `cargo notebooks listeners` |
 
-Run all 34 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 35 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -745,6 +746,9 @@ cargo tabrivet score-predictions examples/bells/listeners.csv --target seconds -
 Use `--classes 2` instead of `--prediction long` for a binary probability
 export, or `--probabilities no,yes` for named columns. The Rust SDK offers
 `PredictionCsv` for files and `WeightedScores` for a stream of rows.
+On Spambase, seed 42 got one more message right than seed 123. Which
+won when [both classes counted equally](docs/weighted-evaluation.md#which-seed-wins)?
+See [the six timing and RAM comparisons](benchmarks/README.md#weighted-evaluation).
 
 ## Choose an objective
 

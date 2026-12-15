@@ -416,6 +416,17 @@ Por que o **RMSE ↓** subiu de 3 para cerca de 3,61 s? Na validação,
 Em `skip.yaml`, as duas primeiras linhas formam um lote separado.
 Você deve ver um lote ignorado e uma atualização.
 
+Na [lição 35](weighted-evaluation.md#count-the-listeners), as duas
+previsões continuam fixas. Se você der um voto a cada gravação, o
+**RMSE ↓** da previsão de 8 s será de 3,606 s. Uma pessoa ouviu a
+gravação de 3 s e três ouviram a de 9 s. Com um voto por ouvinte,
+o RMSE cai para 2,646 s. Experimente `--prediction short`. Por que
+a previsão de 6 s dá um RMSE de 3 s nos dois casos?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 Execute `cargo xtask sections --archive --by-section` e [compare duas seções de notícias](sections.md#follow-one-section).
 Nos dados de treino, **29.826** visitantes estavam em `frontpage` no
 quinto clique e **401** em `bbs`. Dar o mesmo peso total a cada seção

@@ -1325,6 +1325,7 @@ For requests that start with numbers or strings in memory, see
 ## Weighted evaluation
 
 [Frozen protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/f398318/benchmarks/weighted-evaluation-protocol.md)
+· [Interactive results](../docs/weighted-evaluation.md#which-seed-wins)
 · [198 process records](results/native-weighted-evaluation.json)
 · [Original predictions](results/ensemble.csv.gz)
 · [Two recordings](../examples/bells/README.md#change-who-counts-at-evaluation)
@@ -5156,17 +5157,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-map.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-listeners.csv)
 
-The 34 lessons run sequentially in fresh processes, each using its
+The 35 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **100 fits** (97 best neural models and
-three logistic classifiers) and **97 lesson SVGs**.
+On the Apple M5 Pro we counted **102 fits** (99 best neural models and
+three logistic classifiers) and **99 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -5174,7 +5175,14 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 34 lessons took **82.914 s**. [Bookmarks](../docs/rank-map.md) took
+- The 35 lessons took **91.026 s**. [Listeners](../docs/weighted-evaluation.md)
+  took **1.034 s** with **9,224,192 bytes (8.80 MiB)** peak RSS. Both
+  models, 1,750 validation predictions and 875 weighted rows matched
+  the ensemble and weighted studies. All 62 shared CSVs and 293 tensor
+  files matched the previous suite after accounting for generated paths
+  and metadata order. Evcxr 0.23.0 ran eight cells, checked three edits
+  and reproduced both SVGs with text alternatives and all three CSVs.
+- The [34 MAP-era lessons](results/notebooks-map.csv) took **82.914 s**. [Bookmarks](../docs/rank-map.md) took
   **0.19 s** with **7,028,736 bytes (6.70 MiB)** peak RSS. The model and
   238 validation scores matched the paired ranking study. All 61 shared
   CSVs and 290 tensor files matched the previous suite after accounting

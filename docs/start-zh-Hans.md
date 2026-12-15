@@ -303,6 +303,12 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 为什么 **RMSE ↓** 反而从 3 秒升到约 3.61 秒？因为验证时，3 秒和 9 秒这两行的权重相同。[试着调整权重](row-weights.md#change-one-weight)。
 在 `skip.yaml` 中，前两行单独组成一个批次。看看训练时是否跳过了第一个批次，只更新了一次。
 
+在[第 35 课](weighted-evaluation.md#count-the-listeners)中，两个预测值都保持不变。每段录音算一票时，预测值为 8 秒的 **RMSE ↓** 是 3.606 秒。3 秒的录音有 1 人听过，9 秒的录音有 3 人听过。改为每位听众算一票，RMSE 就降到 2.646 秒。试试 `--prediction short`。为什么预测值为 6 秒时，两种算法得出的 RMSE 都是 3 秒？
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 运行 `cargo xtask sections --archive --by-section`，[比较两个新闻栏目](sections.md#follow-one-section)。
 在训练数据中，第五次点击时有 **29,826** 人打开了 `frontpage`，**401** 人打开了 `bbs`。
 让每个栏目的总权重相同后，预测第六次点击时，两组的**对数损失 ↓** 都会降低吗？

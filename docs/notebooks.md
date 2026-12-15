@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 34. Each prints settings, timings and
+Run `cargo notebooks` for all 35. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -318,7 +318,20 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks bookmarks</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/bookmarks.ipynb">Open bookmarks ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/weighted-evaluation.webp" width="1200" height="400" loading="lazy" alt="Two microphones measure the sound of air flowing past a wing.">
+<div class="tr-eyebrow">35 / 2 recordings · 875 messages</div>
+<h3>Who gets a vote?</h3>
+<p>Count each listener once. Then score the same two spam classifiers by message and by class. Which one wins?</p>
+<div class="tr-reading"><span>RMSE ↓ per take <b>3.606 s</b></span><span>Per listener <b>2.646 s</b></span></div>
+<code>cargo notebooks listeners</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/listeners.ipynb">Open listeners ↗</a>
+</article>
 </div>
+
+In [lesson 35](weighted-evaluation.md#count-the-listeners), change
+`audience` to `2.` in step 2. Do the predictions tie? Try `1.` next.
+In step 5, explain why the two seeds swap places on accuracy.
 
 In [lesson 34](rank-map.md#move-the-second-bookmark), try `second = 3`
 in step 2. In step 3 return `vec![0_u32, 4]`, then `Vec::<u32>::new()`.
@@ -439,16 +452,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-map.csv)
-on an Apple M5 Pro, the 34 lessons took **82.91 s** in total.
-**Bookmarks** trained and checked one ranker in **0.19 s**, using **6.70 MiB** at peak.
-**Hash buckets** had the highest peak RAM at **22.53 MiB**.
-**Tuning** took the longest: **11.15 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-listeners.csv)
+on an Apple M5 Pro, the 35 lessons took **91.03 s** in total.
+**Listeners** trained and scored two classifiers in **1.03 s**, using **8.80 MiB** at peak.
+**Hash buckets** had the highest peak RAM at **20.53 MiB**.
+**Tuning** took the longest: **10.86 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Bookmarks took 0.19 s and Tuning 11.15 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Bookmarks used 6.70 MiB and Hash buckets 22.53 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Listeners took 1.03 s and Tuning 10.86 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Listeners used 8.80 MiB and Hash buckets 20.53 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -457,9 +470,9 @@ Other work was running on this machine.
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
-The **100 fits** include three logistic models in lessons 29 and 30.
+The **102 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table.
-The **97 charts** exclude the two summary plots. For the cost of
+The **99 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

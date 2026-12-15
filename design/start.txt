@@ -99,3 +99,9 @@ cargo tabrivet predict runs/bells-plain/latest.safetensors examples/bells/valida
 cargo tabrivet predict runs/bells-weighted/latest.safetensors examples/bells/validation.csv -o runs/bells-weighted/seconds.csv
 cargo tabrivet train examples/bells/skip.yaml --run runs/bells-skip
 # ANCHOR_END: bells
+
+# ANCHOR: listeners
+cargo tabrivet score-predictions examples/bells/listeners.csv --target seconds --prediction long
+cargo tabrivet score-predictions examples/bells/listeners.csv --target seconds --prediction long --weight-column listeners
+cargo notebooks listeners
+# ANCHOR_END: listeners

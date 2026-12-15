@@ -3246,6 +3246,111 @@
     draw();
     root.hidden = false;
   }
+  // Read the two fixed takes from the same unquoted numeric CSV as lesson 35.
+  function listeners(root, source) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const takes = source.trim().split("\n").slice(1).map(line => line.split(",").map(Number));
+    const { choose, plot } = panel(root, draw);
+    const counts = Array.from({length: 7}, (_, i) => [i, `${i} listener${i === 1 ? "" : "s"}`]);
+    const audience = takes.map(([, seconds, n]) => {
+      const control = choose(`${seconds} s recording`, counts);
+      control.value = n;
+      return control;
+    });
+    const metric = choose("Error ↓", [["rmse", "RMSE"], ["mae", "MAE"]]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), mass = element("span");
+    heading.append(title, mass);
+    const formula = element("p", undefined, "tr-meaning");
+    plot.append(heading, formula);
+    const bars = ["text", "network"].map((id, i) => bar(plot, id, `Predict ${takes[0][3 + i]} s`));
+    const result = element("p", undefined, "tr-size");
+    plot.append(result);
+    function draw() {
+      const [a, b] = audience.map(control => Number(control.value));
+      const total = a + b;
+      const square = metric.value === "rmse";
+      const name = square ? "RMSE" : "MAE";
+      title.textContent = `${name} ↓ · lower is better`;
+      if (!total) {
+        mass.textContent = "No listeners";
+        formula.textContent = "The total weight is zero. Give at least one recording a listener.";
+        bars.forEach(update => update(0, "—"));
+        result.textContent = "The scorer would reject this file.";
+        return;
+      }
+      const effective = total ** 2 / (a ** 2 + b ** 2);
+      mass.textContent = `Total weight ${total} · effective rows ${number(effective, 2)}`;
+      const errors = bars.map((update, i) => {
+        const [x, y] = takes.map(row => Math.abs(row[1] - row[3 + i]) ** (square ? 2 : 1));
+        const mean = (a * x + b * y) / total;
+        const value = square ? Math.sqrt(mean) : mean;
+        update(value / 5, `${number(value, 3)} s`);
+        if (i === 1) {
+          const ratio = `(${a} × ${x} + ${b} × ${y}) / ${total}`;
+          formula.textContent = `Predict 8 s: ${square ? `√(${ratio})` : ratio} = ${number(value, 3)} s.`;
+        }
+        return value;
+      });
+      const winner = errors[0] === errors[1] ? "Both predictions tie." :
+        `Predicting ${errors[0] < errors[1] ? 6 : 8} s gives the smaller error.`;
+      result.textContent = `${winner} Scale: 0–5 s. The two recordings stay fixed.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function weightedEvaluation(root, { tasks, methods }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const data = choose("Dataset", tasks.map(t => [t.dataset, t.dataset]));
+    const split = choose("Split", [["validation", "Validation"], ["test", "Test"]]);
+    const vote = choose("One vote per", [["row", "Row"], ["group", "Class"]]);
+    const metric = choose("Measure", []);
+    data.value = "Spambase";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const meaning = element("p", undefined, "tr-meaning");
+    plot.append(heading, meaning);
+    const bars = methods.map((name, i) => bar(plot, i === 5 ? "XGBoost" : i === 4 ? "TabRivet" : "seed", name));
+    const note = element("p"), comparison = element("p", undefined, "tr-size");
+    plot.append(note, comparison);
+    let previous;
+    function draw() {
+      const task = tasks[data.selectedIndex], { populations, metrics } = task;
+      if (previous !== task) {
+        const index = Math.max(metric.selectedIndex, 0);
+        metric.replaceChildren(...metrics.map((name, i) => new Option(name, i)));
+        metric.selectedIndex = index;
+        vote.options[1].textContent = populations[1].vote;
+        previous = task;
+      }
+      const pair = populations.filter(p => p.split === split.value);
+      const group = pair[vote.selectedIndex], k = metric.selectedIndex;
+      const higher = metrics[k].endsWith("↑");
+      const max = higher ? 1 : Math.ceil(100 * Math.max(...populations.flatMap(p => p.scores.map(v => v[k])))) / 100;
+      title.textContent = `${metrics[k]} · ${higher ? "higher" : "lower"} is better`;
+      count.textContent = `${number(group.rows)} rows · ${number(group.effective, 2)} effective`;
+      meaning.textContent = `One vote per ${group.vote.toLowerCase()} · total weight ${number(group.mass)}. ` +
+        `Scale: 0–${number(max, higher ? 0 : 2)} for both splits and both voting rules.`;
+      bars.forEach((update, i) => {
+        const value = group.scores[i][k];
+        update(value / max, number(value, 6));
+      });
+      note.textContent = "TabRivet: three seeds, their average score and the score after averaging predictions. XGBoost: identical seed exports.";
+      const order = pair.map(p => {
+        const ids = [0, 1, 2].sort((a, b) => (p.scores[a][k] - p.scores[b][k]) * (higher ? -1 : 1));
+        const ranking = ids.map((id, i) => {
+          const join = !i ? "" : p.scores[ids[i - 1]][k] === p.scores[id][k] ? " = " : " → ";
+          return join + methods[id].split(" ")[1];
+        });
+        return `${p.vote}: ${ranking.join("")}`;
+      });
+      comparison.textContent = `Individual seeds, best first. ${order.join(". ")}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Exact constant-predictor optima, separate from the measured AdamW fits.
   function bells(root) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -4120,6 +4225,8 @@
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-listeners")) return listeners(root, source);
+    if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));

@@ -308,6 +308,12 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 **RMSE ↓**가 3초에서 약 3.61초로 늘어난 이유는 뭘까요? 검증에서는 3초와 9초에 같은 가중치를 주기 때문입니다. [가중치를 바꿔 보세요](row-weights.md#change-one-weight).
 `skip.yaml`에서는 처음 두 행만으로 한 배치를 만듭니다. 첫 배치를 건너뛰고 한 번만 업데이트하는지 확인해 보세요.
 
+[35과](weighted-evaluation.md#count-the-listeners)에서는 두 예측값을 그대로 둡니다. 녹음마다 한 표씩 주면 예측값이 8초일 때 **RMSE ↓**는 3.606초입니다. 3초짜리 녹음은 한 명이, 9초짜리 녹음은 세 명이 들었습니다. 들은 사람마다 한 표씩 주면 RMSE가 2.646초로 낮아집니다. `--prediction short`를 써 보세요. 예측값이 6초일 때는 어느 쪽으로 계산해도 RMSE가 3초인 이유가 뭘까요?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 `cargo xtask sections --archive --by-section`을 실행하고 [뉴스 섹션 두 개를 비교해 보세요](sections.md#follow-one-section).
 훈련 데이터에서 다섯 번째 클릭으로 `frontpage`를 연 사람은 **29,826명**, `bbs`를 연 사람은 **401명**입니다.
 섹션별 가중치의 합을 같게 하면 여섯 번째 클릭을 예측할 때 두 그룹 모두 **로그 손실 ↓**이 줄어들까요?

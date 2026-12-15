@@ -418,6 +418,17 @@ que los 2 s. El valor óptimo es **(2 + 3 × 10) / 4 = 8 s**.
 En `skip.yaml`, las dos primeras filas forman un lote aparte. Deberías
 ver un lote omitido y una actualización.
 
+En la [lección 35](weighted-evaluation.md#count-the-listeners), las dos
+predicciones se mantienen fijas. Si das un voto a cada grabación, el
+**RMSE ↓** de la predicción de 8 s es de 3,606 s. Una persona escuchó
+la grabación de 3 s y tres escucharon la de 9 s. Si das un voto a cada
+oyente, el RMSE baja a 2,646 s. Prueba `--prediction short`. ¿Por qué
+la predicción de 6 s da un RMSE de 3 s en ambos casos?
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
 Ejecuta `cargo xtask sections --archive --by-section` y [compara dos secciones de noticias](sections.md#follow-one-section).
 En los datos de entrenamiento, **29.826** visitantes estaban en `frontpage`
 en el quinto clic y **401** en `bbs`. Si ambas secciones reciben el mismo

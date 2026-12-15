@@ -353,6 +353,20 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 [جرّب تغيير الأوزان](row-weights.md#change-one-weight).
 في `skip.yaml` يشكّل الصفّان الأولان دفعة مستقلة. تأكّد من تخطّي الدفعة الأولى وإجراء تحديث واحد فقط.
 
+في [الدرس ٣٥](weighted-evaluation.md#count-the-listeners) يبقى التنبؤان ثابتين.
+إذا أعطينا كل تسجيل صوتًا واحدًا، كانت قيمة <span dir="ltr">**RMSE ↓**</span> للتنبؤ بـ٨ ثوانٍ هي ٣٫٦٠٦ ثانية.
+سمع شخص واحد التسجيل الذي استمرّ ٣ ثوانٍ، وسمع ثلاثة أشخاص التسجيل الذي استمرّ ٩ ثوانٍ.
+إذا أعطينا كل مستمع صوتًا واحدًا، انخفضت القيمة إلى ٢٫٦٤٦ ثانية.
+جرّب <span dir="ltr">`--prediction short`</span>. لماذا يبلغ الخطأ ٣ ثوانٍ في الحالتين عندما نتنبأ بـ٦ ثوانٍ؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:listeners}}
+```
+
+</div>
+
 شغّل <span dir="ltr">`cargo xtask sections --archive --by-section`</span> ثم [قارن بين قسمين للأخبار](sections.md#follow-one-section).
 في بيانات التدريب، وصل **٢٩٬٨٢٦** زائرًا إلى `frontpage` و**٤٠١** إلى `bbs` عند النقرة الخامسة.
 إذا أعطينا كل قسم الوزن الإجمالي نفسه، فهل تنخفض **الخسارة اللوغاريتمية ↓** عند توقّع النقرة السادسة لدى المجموعتين؟
