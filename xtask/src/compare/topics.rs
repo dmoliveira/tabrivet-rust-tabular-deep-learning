@@ -1,10 +1,15 @@
 //! Chronological classification from sparse headlines. Every worker is a
 //! fresh release process. Only the preparation worker reads the ZIP.
 mod collect;
-mod stats;
 mod trace;
 
-use super::{atlas::Timing, digest, read_json, valid_hash};
+pub(super) use super::text::Fit;
+use super::{
+    atlas::Timing,
+    digest, read_json,
+    text::{SEEDS, Task, methods, same, stats},
+    valid_hash,
+};
 use crate::{datasets::news, ram_mib};
 use anyhow::{Context, Result, ensure};
 use flate2::bufread::GzDecoder;
@@ -24,8 +29,6 @@ const AUDITED: &str = "7656e634509e8262b6731145a2dc8f986d57efb2edae1169d24376d20
 const VALIDATION: &str = "3e21e290a0c5f223a11d3becf4c69d6b96567ffbec86d33c04f5d0495653b4c3";
 const VOCAB: &str = "b5fea652510f9a0bbd7adfd8c7b76709607b2ff6db60d090d4a99a0095608e40";
 const TOPICS: [&str; 4] = ["business", "entertainment", "health", "technology"];
-const METHODS: [&str; 3] = ["logistic", "relu32", "trees"];
-const SEEDS: [u64; 3] = [42, 7, 123];
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -49,23 +52,6 @@ pub(super) struct Input {
     pub matrix: Value,
     pub active_histogram: Vec<usize>,
     pub encoding: Timing,
-}
-
-#[derive(Serialize, Deserialize)]
-pub(super) struct Export {
-    pub process: Timing,
-    csv_sha256: String,
-}
-
-#[derive(Serialize, Deserialize)]
-pub(super) struct Fit {
-    pub method: String,
-    pub seed: u64,
-    pub process: Timing,
-    pub history: Value,
-    pub model_bytes: u64,
-    model_sha256: String,
-    pub exports: BTreeMap<String, Export>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -96,10 +82,6 @@ fn settings(trees: bool) -> Value {
             "selection_metric":"mlogloss", "absent":"missing","boost_from_average":1});
     }
     s
-}
-
-fn methods(trees: bool) -> &'static [&'static str] {
-    &METHODS[..if trees { 3 } else { 2 }]
 }
 
 impl Input {
@@ -171,74 +153,6 @@ impl Input {
     }
 }
 
-impl Fit {
-    fn folder(&self, root: &Path) -> PathBuf {
-        root.join(format!("{}-{}", self.method, self.seed))
-    }
-
-    fn check(&self) -> Result<()> {
-        self.process.check()?;
-        ensure!(self.model_bytes > 0 && valid_hash(&self.model_sha256));
-        let h = &self.history;
-        let losses: Vec<f64> = serde_json::from_value(h["validation_loss"].clone())?;
-        ensure!(!losses.is_empty() && losses.iter().all(|v| v.is_finite() && *v >= 0.));
-        let mut best = 0;
-        for i in 1..losses.len() {
-            if self.method == "trees" {
-                ensure!(i - best <= 25, "tree patience exceeded");
-            }
-            if losses[i] < losses[best] {
-                best = i;
-            }
-        }
-        ensure!(
-            h["best_epoch"] == best + 1
-                && h["fit_seconds"]
-                    .as_f64()
-                    .is_some_and(|v| v > 0. && v <= self.process.wall_seconds)
-        );
-        if self.method == "trees" {
-            ensure!(losses.len() == 300.min(best + 26));
-        } else {
-            let params = if self.method == "logistic" {
-                23_105 * 4
-            } else {
-                23_105 * 32 + 33 * 4
-            };
-            let online: Vec<f64> = serde_json::from_value(h["online_loss"].clone())?;
-            ensure!(
-                losses.len() == 8
-                    && online.len() == 8
-                    && online.iter().all(|&v| v >= 0.)
-                    && h["parameters"] == params
-                    && h["fit_bytes"].as_u64().is_some_and(|v| v > 0)
-                    && h["content_sha256"].as_str().is_some_and(valid_hash)
-            );
-        }
-        for export in self.exports.values() {
-            export.process.check()?;
-            ensure!(valid_hash(&export.csv_sha256));
-        }
-        Ok(())
-    }
-}
-
-// Platform log implementations may differ by a few ulps.
-fn same(a: &Value, b: &Value) -> bool {
-    match (a, b) {
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
-        }
-        (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(v, w)| same(v, w))
-        }
-        (Value::Number(x), Value::Number(y)) if x.is_f64() && y.is_f64() => {
-            (x.as_f64().unwrap() - y.as_f64().unwrap()).abs() < 1e-12
-        }
-        _ => a == b,
-    }
-}
-
 // The first run stopped at validation. Check that all designs reached the
 // later window with the same parameters, not just the same mean score.
 fn frozen(dir: &Path, study: &Study) -> Result<()> {
@@ -256,22 +170,7 @@ fn frozen(dir: &Path, study: &Study) -> Result<()> {
         ensure!(first.inputs[split].hashes == study.inputs[split].hashes);
     }
     for (a, b) in first.fits.iter().zip(&study.fits) {
-        ensure!(
-            a.method == b.method
-                && a.seed == b.seed
-                && if a.method == "trees" {
-                    a.model_sha256 == b.model_sha256
-                } else {
-                    a.history["content_sha256"] == b.history["content_sha256"]
-                }
-                && a.history["best_epoch"] == b.history["best_epoch"]
-                && a.history["online_loss"] == b.history["online_loss"]
-                && a.history["validation_loss"] == b.history["validation_loss"]
-                && a.exports["validation"].csv_sha256 == b.exports["validation"].csv_sha256,
-            "changed validation fit: {} seed {}",
-            a.method,
-            a.seed
-        );
+        a.matches_validation(b)?;
     }
     Ok(())
 }
@@ -308,9 +207,11 @@ pub(super) fn verified(dir: &Path) -> Result<Study> {
     }
     for (i, fit) in s.fits.iter().enumerate() {
         ensure!(
-            fit.method == METHODS[i / 3] && fit.seed == SEEDS[i % 3] && fit.exports.len() == n - 1
+            fit.method == methods(trees)[i / 3]
+                && fit.seed == SEEDS[i % 3]
+                && fit.exports.len() == n - 1
         );
-        fit.check()?;
+        fit.check(Task::News)?;
     }
     let file = dir.join(TRACE);
     ensure!(digest(&file)? == s.trace_sha256, "changed News predictions");

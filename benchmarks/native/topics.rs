@@ -1,10 +1,11 @@
-//! Fresh-process text encoding, sparse training and prediction for UCI News.
-//! Only the encoding step reads titles. Models receive ordered binary rows.
+//! Fresh-process encoding, sparse training and prediction for UCI text.
+//! Only the encoding step reads raw text. Models receive ordered binary rows.
 mod news_data;
+mod sentences;
 
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand, ValueEnum};
-use news_data::{Probabilities, TOPICS, WIDTH, read_rows};
+use news_data::{Probabilities, Task, WIDTH, read_rows};
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -39,16 +40,26 @@ enum Action {
         #[arg(value_parser = ["train", "validation", "test"])]
         split: String,
     },
+    EncodeSentiment {
+        root: PathBuf,
+        #[arg(value_parser = ["words", "triples"])]
+        encoding: String,
+        #[arg(value_parser = ["train", "validation", "source_test", "target_test"])]
+        split: String,
+    },
     Fit {
+        #[arg(long, value_enum, default_value = "news")]
+        task: Task,
         data: PathBuf,
         dir: PathBuf,
         seed: u64,
         model: Model,
     },
     Predict {
+        #[arg(long, value_enum, default_value = "news")]
+        task: Task,
         data: PathBuf,
         dir: PathBuf,
-        #[arg(value_parser = ["validation", "test"])]
         split: String,
     },
 }
@@ -59,14 +70,25 @@ enum Model {
     Relu32,
 }
 
-fn vocabulary(data: &Path) -> Result<BinaryVocabulary> {
+fn vocabulary(task: Task, data: &Path) -> Result<BinaryVocabulary> {
     let words = fs::read_to_string(data.join(TERMS))?;
     let vocab = BinaryVocabulary::from_terms(
         words.lines().map(str::to_owned).collect(),
         VocabularyLimits::default(),
     )?;
-    ensure!(vocab.terms().len() == WIDTH, "unexpected vocabulary size");
+    ensure!(
+        task.dimensions("train")?.1.contains(&vocab.terms().len()),
+        "unexpected vocabulary size"
+    );
     Ok(vocab)
+}
+
+fn save_terms(data: &Path, v: &BinaryVocabulary) -> Result<()> {
+    let mut file = BufWriter::new(File::create_new(data.join(TERMS))?);
+    for word in v.terms() {
+        writeln!(file, "{word}")?;
+    }
+    Ok(file.flush()?)
 }
 
 fn encode(data: &Path, split: &str) -> Result<Value> {
@@ -82,15 +104,11 @@ fn encode(data: &Path, split: &str) -> Result<Value> {
         let titles = reader.records().map(|r| Ok(r?[3].to_owned()));
         let v = BinaryVocabulary::try_fit(titles, 3, VocabularyLimits::default())?;
         ensure!(v.terms().len() == WIDTH, "wrong training vocabulary size");
-        let mut file = BufWriter::new(File::create_new(data.join(TERMS))?);
-        for word in v.terms() {
-            writeln!(file, "{word}")?;
-        }
-        file.flush()?;
+        save_terms(data, &v)?;
         reader = csv::Reader::from_path(&path)?;
         v
     } else {
-        vocabulary(data)?
+        vocabulary(Task::News, data)?
     };
     let mut counts = [0usize; 4];
     let mut stories = HashMap::new();
@@ -110,6 +128,13 @@ fn encode(data: &Path, split: &str) -> Result<Value> {
     let x = vocab.try_transform(titles, BUDGET)?;
     labels.flush()?;
     groups.flush()?;
+    let active = write_matrix(data, split, &x)?;
+    Ok(
+        json!({"matrix":x.summary(), "active_histogram":active, "topics":counts, "stories":stories.len()}),
+    )
+}
+
+fn write_matrix(data: &Path, split: &str, x: &CsrMatrix) -> Result<Vec<usize>> {
     let s = x.summary();
     let mut out = BufWriter::new(File::create_new(data.join(format!("{split}.csr")))?);
     out.write_all(&(s.rows as u64).to_le_bytes())?;
@@ -128,49 +153,58 @@ fn encode(data: &Path, split: &str) -> Result<Value> {
         }
     }
     out.flush()?;
-    Ok(json!({"matrix":s, "active_histogram":active, "topics":counts, "stories":stories.len()}))
+    Ok(active)
 }
 
-fn matrix(data: &Path, split: &str) -> Result<(CsrMatrix, Vec<usize>)> {
-    let mut builder = CsrBuilder::new(WIDTH, BUDGET)?;
-    let labels = read_rows(data, split, |row| {
+fn matrix(task: Task, data: &Path, split: &str, columns: usize) -> Result<(CsrMatrix, Vec<usize>)> {
+    let mut builder = CsrBuilder::new(columns, BUDGET)?;
+    let (labels, width) = read_rows(task, data, split, |row| {
         builder.push_row(row.iter().map(|&i| (i, 1.)))
     })?;
+    ensure!(width == columns, "wrong {split} width");
     Ok((
         builder.finish()?,
         labels.into_iter().map(usize::from).collect(),
     ))
 }
 
-fn fit(data: &Path, dir: &Path, seed: u64, model: Model) -> Result<Value> {
+fn fit(task: Task, data: &Path, dir: &Path, seed: u64, model: Model) -> Result<Value> {
     let start = Instant::now();
+    let vocabulary = vocabulary(task, data)?;
+    let width = vocabulary.terms().len();
     let arch = match model {
         Model::Logistic => Architecture::Logistic,
         Model::Relu32 => Architecture::Relu { hidden: 32 },
     };
     let cfg = Config {
         architecture: arch,
-        classes: 4,
+        classes: task.labels().len(),
         seed,
-        epochs: 8,
-        active_inputs: 9,
+        epochs: if task == Task::News { 8 } else { 12 },
+        active_inputs: if task == Task::Sentiment && vocabulary.terms().any(|s| s.starts_with('~'))
+        {
+            48
+        } else {
+            9
+        },
         learning_rate: match model {
             Model::Logistic => 0.10,
             Model::Relu32 => 0.03,
         },
     };
-    let (x, y) = matrix(data, "train")?;
-    let (valid, labels) = matrix(data, "validation")?;
-    let bytes = cfg.fit_bytes(y.len(), WIDTH)?;
+    let (x, y) = matrix(task, data, "train", width)?;
+    let (valid, labels) = matrix(task, data, "validation", width)?;
+    let bytes = cfg.fit_bytes(y.len(), width)?;
     let fit = cfg.fit((&x, &y), (&valid, &labels), BUDGET)?;
     drop((x, y, valid, labels));
-    let features = vocabulary(data)?
-        .terms()
-        .map(str::to_owned)
+    let features = vocabulary.terms().map(str::to_owned).collect::<Vec<_>>();
+    let names = task
+        .labels()
+        .iter()
+        .copied()
+        .map(String::from)
         .collect::<Vec<_>>();
-    let hash = fit
-        .model
-        .save(&dir.join(MODEL), &features, &TOPICS.map(String::from))?;
+    let hash = fit.model.save(&dir.join(MODEL), &features, &names)?;
     Ok(json!({
         "best_epoch":fit.best_epoch, "parameters":fit.model.parameters().len(),
         "online_loss":fit.history.iter().map(|e|e.online_loss).collect::<Vec<_>>(),
@@ -180,12 +214,12 @@ fn fit(data: &Path, dir: &Path, seed: u64, model: Model) -> Result<Value> {
     }))
 }
 
-fn predict(data: &Path, dir: &Path, split: &str) -> Result<Value> {
+fn predict(task: Task, data: &Path, dir: &Path, split: &str) -> Result<Value> {
     let start = Instant::now();
     let saved = Classifier::load(&dir.join(MODEL), BUDGET)?;
-    ensure!(saved.labels == TOPICS && vocabulary(data)?.terms().eq(&saved.features));
-    let (x, _) = matrix(data, split)?;
-    let mut csv = Probabilities::new(dir, split)?;
+    ensure!(saved.labels == task.labels() && vocabulary(task, data)?.terms().eq(&saved.features));
+    let (x, _) = matrix(task, data, split, saved.features.len())?;
+    let mut csv = Probabilities::new(task, dir, split)?;
     saved
         .model
         .stream(&x, Output::Probabilities, 1024, |_, p| csv.push(p))?;
@@ -199,13 +233,24 @@ fn predict(data: &Path, dir: &Path, split: &str) -> Result<Value> {
 fn main() -> Result<()> {
     let mut result = match Args::parse().action {
         Action::Encode { data, split } => encode(&data, &split)?,
+        Action::EncodeSentiment {
+            root,
+            encoding,
+            split,
+        } => sentences::encode(&root, &encoding, &split)?,
         Action::Fit {
+            task,
             data,
             dir,
             seed,
             model,
-        } => fit(&data, &dir, seed, model)?,
-        Action::Predict { data, dir, split } => predict(&data, &dir, &split)?,
+        } => fit(task, &data, &dir, seed, model)?,
+        Action::Predict {
+            task,
+            data,
+            dir,
+            split,
+        } => predict(task, &data, &dir, &split)?,
     };
     result["peak_rss_bytes"] = json!(ProcessMemory::capture().peak_rss_bytes);
     println!("{result}");

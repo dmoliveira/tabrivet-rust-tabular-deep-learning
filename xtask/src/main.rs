@@ -82,6 +82,14 @@ enum Action {
         #[arg(long)]
         include_test: bool,
     },
+    /// Group movie and product review sentences by their bag of words.
+    Sentences {
+        #[arg(default_value = "data/text")]
+        directory: PathBuf,
+        /// Also decode held-out source labels and the Yelp target domain.
+        #[arg(long)]
+        include_test: bool,
+    },
     /// Group equal UCI Spambase message features before splitting.
     Spam {
         #[arg(default_value = "data/review")]
@@ -193,6 +201,8 @@ enum Action {
     Signals(compare::paired::Args),
     /// Compare sparse headline classifiers on chronological UCI News windows.
     Topics(compare::topics::Args),
+    /// Compare words and character triples on product, film and restaurant reviews.
+    Sentiment(compare::sentiment::Args),
     /// Compare raw and logged airfoil inputs on complete frequency sweeps.
     Noise(compare::paired::Args),
     /// Compare four airfoil input designs on validation only, three seeds each.
@@ -462,6 +472,7 @@ fn main() -> Result<()> {
                 | Action::Atlas(_)
                 | Action::Signals(_)
                 | Action::Topics(_)
+                | Action::Sentiment(_)
                 | Action::Noise(_)
                 | Action::NoiseGrid { .. }
                 | Action::Review(_)
@@ -498,6 +509,16 @@ fn main() -> Result<()> {
             println!("{:#}", datasets::news::prepare(&directory, include_test)?);
             Ok(())
         }
+        Action::Sentences {
+            directory,
+            include_test,
+        } => {
+            println!(
+                "{:#}",
+                datasets::sentences::prepare(&directory, include_test)?
+            );
+            Ok(())
+        }
         Action::Spam { directory } => datasets::spam(&directory),
         Action::Bank { directory } => datasets::bank(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
@@ -532,6 +553,7 @@ fn main() -> Result<()> {
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Topics(args) => compare::topics::run(args),
+        Action::Sentiment(args) => compare::sentiment::run(args),
         Action::Noise(args) => compare::paired::run(args, compare::paired::noise::PAIRED),
         Action::NoiseGrid { archive } => {
             compare::paired::grid::compare(archive, compare::paired::noise::GRID)

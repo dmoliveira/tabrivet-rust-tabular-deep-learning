@@ -12,6 +12,7 @@ mod msnbc;
 mod msweb;
 pub(crate) mod news;
 mod retail;
+pub(crate) mod sentences;
 mod spam;
 pub use airfoil::airfoil;
 pub use bank::bank;

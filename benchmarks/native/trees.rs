@@ -5,6 +5,7 @@ mod news_trees;
 mod worker;
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
+use news_data::Task::{News, Sentiment};
 use serde_json::json;
 use std::{
     fs,
@@ -29,6 +30,16 @@ enum Action {
         seed: u64,
     },
     NewsPredict {
+        data: PathBuf,
+        dir: PathBuf,
+        split: String,
+    },
+    SentimentFit {
+        data: PathBuf,
+        dir: PathBuf,
+        seed: u64,
+    },
+    SentimentPredict {
         data: PathBuf,
         dir: PathBuf,
         split: String,
@@ -156,8 +167,12 @@ fn main() -> Result<()> {
     let args = Args::parse();
     xgb::load_library(args.library).map_err(anyhow::Error::msg)?;
     match args.action {
-        Action::NewsFit { data, dir, seed } => news_trees::fit(&data, &dir, seed),
-        Action::NewsPredict { data, dir, split } => news_trees::predict(&data, &dir, &split),
+        Action::NewsFit { data, dir, seed } => news_trees::fit(News, &data, &dir, seed),
+        Action::NewsPredict { data, dir, split } => news_trees::predict(News, &data, &dir, &split),
+        Action::SentimentFit { data, dir, seed } => news_trees::fit(Sentiment, &data, &dir, seed),
+        Action::SentimentPredict { data, dir, split } => {
+            news_trees::predict(Sentiment, &data, &dir, &split)
+        }
         Action::Version => {
             // A newly serialized model records the loaded runtime version,
             // independently of the Rust binding and any frozen input files.

@@ -38,6 +38,7 @@ mod review;
 mod robust;
 mod scaling;
 mod scans;
+mod sentiment;
 mod shoppers;
 mod shuffles;
 mod signals;
@@ -161,7 +162,10 @@ fn labeled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
-                "Prior" | "ReLU 32" if subtitle.starts_with("News ·") => "dim",
+                "Prior" if subtitle.starts_with("News ·") => "dim",
+                "ReLU 32" if subtitle.starts_with("News ·") || subtitle.contains(" · scale 0–") => {
+                    "dim"
+                }
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" => "trees",
                 "Batch · 1" | "Network" => "dim",
@@ -433,6 +437,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(atlas::figures(data, write)?);
     figures.extend(airfoil::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
+    figures.extend(sentiment::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);

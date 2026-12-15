@@ -243,6 +243,143 @@ projection, chronological split, deduplication, numeric topic labels,
 word encoding and anonymous story ordinals. Original titles, story IDs
 and trained artifacts stay local.
 
+## Sentiment transfer
+
+[Interactive loss breakdown](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sentiment.html#where-the-loss-comes-from) · [Frozen protocol](sentiment-protocol.md) · [Validation run](results/native-sentiment-validation.json) · [Full run](results/native-sentiment.json) · [Prediction trace](results/native-sentiment-forecasts.json.gz)
+
+**Can a classifier trained on products and movies recognize the tone of
+restaurant reviews?** Validation picked XGBoost with words and character
+triples. Its log loss was **0.48715** on new Amazon and IMDb sentences
+and **0.49100** on Yelp. For logistic regression, triples helped accuracy
+on Yelp but made the probabilities worse.
+
+```sh
+cargo xtask sentiment --archive
+cargo xtask sentiment
+cargo xtask sentiment --include-test --xgboost .deps/xgboost-3.4.1/libxgboost.dylib
+cargo xtask sentences
+```
+
+The first command checks the published forecasts offline. The second
+fits the Rust classifiers through validation. The third adds official
+XGBoost 3.4.1 and scores both tests after selection. Substitute the path
+to your library. Replay a local run with `--archive runs/sentiment.YOUR_ID`.
+The last command prepares train and validation under `data/text/sentences/`;
+add `--include-test` for both tests. Set `SENTENCES_ARCHIVE` to reuse the
+original ZIP, SHA-256 `afc26626d710899948693e1a61405dce197f57ffa719fa1130d346b4cc095343`.
+
+### Rows and columns
+
+Each site contributed 500 positive and 500 negative sentences. The
+authors avoided neutral examples, so these counts cannot estimate how
+often customers leave positive reviews. Read each physical line at its
+last tab, Amazon before IMDb. Only sentence text supplies features.
+
+**Split before learning words.** Lowercase, take Unicode alphanumeric
+runs, sort and deduplicate, then join with single ASCII spaces. For each
+source bag, read the first eight SHA-256 bytes as an unsigned big-endian
+integer modulo five: 0 validation, 1 familiar test, 2–4 train. Exclude Yelp
+bags matching **any** source bag, including familiar test. This removed
+one negative sentence. Keep within-split copies and give each row one vote.
+
+| Split | Amazon / IMDb | Kept | Negative / positive | Bags | Known word tokens | No known word |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Train | 615 / 612 | 1,227 | 613 / 614 | 1,213 | 13,519 / 15,484 (87.31%) | 2 |
+| Validation | 209 / 203 | 412 | 205 / 207 | 408 | 4,240 / 5,177 (81.90%) | 0 |
+| Familiar test | 176 / 185 | 361 | 182 / 179 | 357 | 3,746 / 4,600 (81.43%) | 1 |
+| Yelp test | — | 999 | 499 / 500 | 994 | 8,302 / 11,112 (74.71%) | 5 |
+
+Keep binary features present in at least two training rows. For triples,
+pad each word with `^` and `$`, slide a three-Unicode-scalar window and
+prefix each result with `~`. Apply the threshold independently, even
+for triples from rare words. Keep empty rows; triples filled all eight.
+
+| Training inputs | Columns | Active cells | Logical CSR KiB | Dense f32 KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Words | 1,168 | 12,369 | 106.23 | 5,598.19 |
+| Words + triples | 3,477 | 71,389 | 567.32 | 16,665.15 |
+
+### Three seeds and a training prior
+
+Seeds 42, 7, 123. Multinomial logistic and ReLU(32) ran 12 shuffled
+passes of online AdaGrad (accumulator 0.01, rates 0.10 and 0.03).
+ReLU fan-in was 9 for words and 48 with triples. XGBoost used CPU
+`hist`, `gbtree`, binary logistic, depth 6, eta 0.2, no subsampling,
+200 rounds maximum and patience 25. Absent entries are missing for
+trees and zero for Rust. Keep the earliest validation loss minimum.
+
+**Before fitting**, commit [`de08b23`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/de08b23)
+fixed the protocol. **Before test**, [`b709792`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/b709792)
+recorded validation. Lowest mean reloaded validation log loss selected
+words + triples with XGBoost (single model: seed 42, round 99 of 124).
+Only then did we decode familiar test labels and open the Yelp member.
+Each frozen design scored both tests without refitting.
+
+| Model | Inputs | Validation loss ↓ | Familiar loss ↓ | Familiar accuracy ↑ | Familiar macro F1 ↑ | Yelp loss ↓ | Yelp accuracy ↑ | Yelp macro F1 ↑ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Training prior | — | 0.69314 | 0.69315 | 49.58% | 0.33148 | 0.69315 | 50.05% | 0.33356 |
+| Logistic | Words | 0.48250 | 0.47823 | 76.08% | 0.76040 | 0.51425 | 74.34% | 0.74291 |
+| Logistic | Words + triples | 0.57611 | 0.59992 | 76.18% | 0.76147 | 0.62148 | 75.91% | 0.75898 |
+| ReLU 32 | Words | 0.58600 | 0.60867 | 69.25% | 0.69200 | 0.62982 | 67.83% | 0.67748 |
+| ReLU 32 | Words + triples | 0.56024 | 0.57168 | 71.38% | 0.71287 | 0.57817 | 71.40% | 0.71304 |
+| XGBoost | Words | 0.49579 | 0.50809 | 75.62% | 0.75623 | 0.50714 | 72.87% | 0.72731 |
+| **XGBoost** | **Words + triples** | 0.48099 | 0.48715 | 76.73% | 0.76730 | 0.49100 | 74.97% | 0.74975 |
+
+Average seed scores, not probabilities. Sentence log loss in nats uses
+exported f32 probabilities widened to f64 with a `1e-15` true-class
+floor. Ties predict negative. The prior always predicts training shares.
+
+![Log loss ↓. Words-only logistic leads on familiar sites; XGBoost with triples leads on Yelp. Values in the table above.](../docs/assets/benchmark-sentiment-loss.svg)
+
+**Triples minus words** (loss ↓). On Yelp, logistic accuracy rose even
+as loss worsened. Triples helped ReLU; the tree interval includes zero.
+Paired 95% percentile intervals use 20,000 whole-bag bootstrap draws
+with seeds together. They describe these sentences, not variation across sites.
+
+| Model | Familiar Δ [95% CI] | Yelp Δ [95% CI] |
+| --- | ---: | ---: |
+| Logistic | +0.1217 [+0.0475, +0.2037] | +0.1072 [+0.0627, +0.1556] |
+| ReLU 32 | −0.0370 [−0.0825, +0.0101] | −0.0517 [−0.0798, −0.0238] |
+| XGBoost | −0.0209 [−0.0675, +0.0286] | −0.0161 [−0.0431, +0.0117] |
+
+### Process costs and offline replay
+
+Medians across three fresh processes per stage, one CPU thread, Apple
+M5 Pro, macOS. Fit wall time covers matrix reads, training, selection
+and saving. Yelp export covers reload, reading 999 encoded rows, scoring
+and CSV writes. Preparation and encoding run separately. MiB is peak RSS.
+
+| Model | Inputs | Fit ms ↓ | Fit MiB ↓ | Yelp ms ↓ | Yelp MiB ↓ | Model bytes ↓ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Logistic | Words | 14.01 | 3.06 | 2.10 | 2.92 | 22,312 |
+| Logistic | Words + triples | 12.53 | 3.84 | 2.76 | 3.52 | 61,568 |
+| ReLU 32 | Words | 22.15 | 3.44 | 2.24 | 3.20 | 162,856 |
+| ReLU 32 | Words + triples | 41.20 | 6.17 | 3.02 | 4.33 | 479,192 |
+| XGBoost | Words | 47.61 | 10.78 | 5.44 | 6.84 | 143,729 |
+| XGBoost | Words + triples | 150.23 | 18.64 | 5.93 | 7.59 | 149,748 |
+
+![Median fit time ↓. Adding triples raises XGBoost from 47.61 to 150.23 ms and ReLU from 22.15 to 41.20 ms.](../docs/assets/benchmark-sentiment-fit.svg)
+
+Offline replay rebuilds 54 CSVs from the anonymous trace and checks
+their SHA-256 digests, selection, scores and paired intervals. Independent
+Rust checks matched all 63,792 probabilities bit for bit. Both runs
+agreed on all 18 validation CSV hashes, 12 native `content_sha256` IDs
+and six tree UBJ digests. Eight native file hashes differed despite
+identical content IDs.
+
+The gzip JSON trace holds four splits in table order, each with `labels`
+and local bag numbers (`groups`). Training has no `forecasts`. For each
+other split, read 18 blocks in encoding, model, then seed order. Each row
+is `[p_negative, p_positive]`. The [replay code](../xtask/src/compare/sentiment/trace.rs)
+also derives the confidence breakdown from these rows.
+
+Source: Dimitrios Kotzias (2015), [UCI Sentiment Labelled Sentences](https://doi.org/10.24432/C57604),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Related paper:
+Kotzias, Denil, de Freitas and Smyth, *From Group to Individual Labels
+Using Deep Features* (KDD 2015). Changes: map 0/1 to negative/positive,
+split by bag, exclude source overlap from Yelp, encode text and assign
+anonymous bag numbers. Sentences and fitted models stay local.
+
 ## Appliance forecasts and smartphone activities
 
 [Study the one-hour forecasts](../docs/energy.md) · [Explore activity mistakes](../docs/motion.md)

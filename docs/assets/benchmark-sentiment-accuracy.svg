@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="789" viewBox="0 0 420 789" role="img">
+<title>Accuracy (%)</title>
+<desc>Mean of 3 seed scores · scale 0–100. ↑ Higher is better. Validation · Words: Logistic 81.07. ReLU 32 73.38. XGBoost 75.00. Validation · Words + triples: Logistic 79.94. ReLU 32 73.14. XGBoost 76.70. Familiar test · Words: Logistic 76.08. ReLU 32 69.25. XGBoost 75.62. Familiar test · Words + triples: Logistic 76.18. ReLU 32 71.38. XGBoost 76.73. Yelp test · Words: Logistic 74.34. ReLU 32 67.83. XGBoost 72.87. Yelp test · Words + triples: Logistic 75.91. ReLU 32 71.40. XGBoost 74.97.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="789" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Accuracy (%)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Mean of 3 seed scores · scale 0–100</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Validation · Words</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Logistic</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="170.24" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">81.07</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">ReLU 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="154.10" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">73.38</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="157.50" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">75.00</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">Validation · Words + triples</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Logistic</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="167.86" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">79.94</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">ReLU 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="153.59" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">73.14</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="161.07" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">76.70</text>
+</g>
+<path d="M20 307H400" stroke="var(--rail)"/>
+<text x="20" y="331" font-weight="650">Familiar test · Words</text>
+<g transform="translate(20 357)">
+<text fill="var(--dim)">Logistic</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="159.78" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">76.08</text>
+</g>
+<g transform="translate(20 383)">
+<text fill="var(--dim)">ReLU 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="145.43" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">69.25</text>
+</g>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="158.81" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">75.62</text>
+</g>
+<path d="M20 424H400" stroke="var(--rail)"/>
+<text x="20" y="448" font-weight="650">Familiar test · Words + triples</text>
+<g transform="translate(20 474)">
+<text fill="var(--dim)">Logistic</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="159.97" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">76.18</text>
+</g>
+<g transform="translate(20 500)">
+<text fill="var(--dim)">ReLU 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="149.89" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">71.38</text>
+</g>
+<g transform="translate(20 526)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="161.14" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">76.73</text>
+</g>
+<path d="M20 541H400" stroke="var(--rail)"/>
+<text x="20" y="565" font-weight="650">Yelp test · Words</text>
+<g transform="translate(20 591)">
+<text fill="var(--dim)">Logistic</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="156.12" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">74.34</text>
+</g>
+<g transform="translate(20 617)">
+<text fill="var(--dim)">ReLU 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="142.45" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">67.83</text>
+</g>
+<g transform="translate(20 643)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="153.03" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">72.87</text>
+</g>
+<path d="M20 658H400" stroke="var(--rail)"/>
+<text x="20" y="682" font-weight="650">Yelp test · Words + triples</text>
+<g transform="translate(20 708)">
+<text fill="var(--dim)">Logistic</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="159.41" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">75.91</text>
+</g>
+<g transform="translate(20 734)">
+<text fill="var(--dim)">ReLU 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="149.95" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">71.40</text>
+</g>
+<g transform="translate(20 760)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="157.45" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">74.97</text>
+</g>
+</g>
+</svg>

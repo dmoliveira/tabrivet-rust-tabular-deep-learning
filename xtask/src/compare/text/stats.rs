@@ -1,17 +1,18 @@
-//! News metrics from exported probabilities, in frozen class and seed order.
+//! Grouped text metrics from exported probabilities, in frozen class and seed
+//! order. The grouping unit is a story for News and a word bag for reviews.
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 
-fn story_sizes(labels: &[u8], stories: &[u16]) -> Result<Vec<usize>> {
+fn group_sizes(labels: &[u8], stories: &[u16], classes: usize) -> Result<Vec<usize>> {
     ensure!(
         !labels.is_empty() && labels.len() == stories.len(),
-        "expected aligned, nonempty labels and stories"
+        "expected aligned, nonempty labels and groups"
     );
     let mut sizes = Vec::new();
     for (i, (&label, &id)) in labels.iter().zip(stories).enumerate() {
-        ensure!(label < 4, "invalid label at row {i}");
+        ensure!(usize::from(label) < classes, "invalid label at row {i}");
         let id = usize::from(id);
-        ensure!(id <= sizes.len(), "out-of-order new story at row {i}");
+        ensure!(id <= sizes.len(), "out-of-order new group at row {i}");
         if id == sizes.len() {
             sizes.push(0);
         }
@@ -20,7 +21,7 @@ fn story_sizes(labels: &[u8], stories: &[u16]) -> Result<Vec<usize>> {
     Ok(sizes)
 }
 
-fn loss(row: &[f64; 4], label: u8, i: usize) -> Result<f64> {
+fn loss(row: &[f64], label: u8, i: usize) -> Result<f64> {
     ensure!(
         row.iter().all(|p| (0.0..=1.0).contains(p))
             && (row.iter().sum::<f64>() - 1.0).abs() <= 1e-6,
@@ -29,34 +30,42 @@ fn loss(row: &[f64; 4], label: u8, i: usize) -> Result<f64> {
     Ok(-row[usize::from(label)].max(1e-15).ln())
 }
 
-pub(super) fn score(labels: &[u8], stories: &[u16], probs: &[[f32; 4]]) -> Result<Value> {
+pub(in crate::compare) fn score<const N: usize>(
+    labels: &[u8],
+    stories: &[u16],
+    probs: &[[f32; N]],
+) -> Result<Value> {
     ensure!(probs.len() == labels.len(), "prediction count mismatch");
     report(labels, stories, |i| probs[i].map(f64::from))
 }
 
-pub(super) fn baseline(labels: &[u8], stories: &[u16], counts: [usize; 4]) -> Result<Value> {
+pub(in crate::compare) fn baseline<const N: usize>(
+    labels: &[u8],
+    stories: &[u16],
+    counts: [usize; N],
+) -> Result<Value> {
     let total = counts.iter().sum::<usize>();
     ensure!(total > 0, "empty prior");
     let prior = counts.map(|n| n as f64 / total as f64);
     report(labels, stories, |_| prior)
 }
 
-fn report(
+fn report<const N: usize>(
     labels: &[u8],
     stories: &[u16],
-    probabilities: impl Fn(usize) -> [f64; 4],
+    probabilities: impl Fn(usize) -> [f64; N],
 ) -> Result<Value> {
-    let sizes = story_sizes(labels, stories)?;
+    let sizes = group_sizes(labels, stories, N)?;
     let mut sums = vec![0.0; sizes.len()];
     let mut total = 0.0;
-    let mut confusion = [[0usize; 4]; 4];
+    let mut confusion = vec![vec![0usize; N]; N];
     for (i, &label) in labels.iter().enumerate() {
         let row = probabilities(i);
         let nll = loss(&row, label, i)?;
         total += nll;
         sums[usize::from(stories[i])] += nll;
         let mut best = 0;
-        for j in 1..4 {
+        for j in 1..N {
             if row[j] > row[best] {
                 best = j;
             }
@@ -64,10 +73,13 @@ fn report(
         confusion[usize::from(label)][best] += 1;
     }
     let story_total: f64 = sums.iter().zip(&sizes).map(|(s, &n)| s / n as f64).sum();
-    let class_support = confusion.map(|row| row.iter().sum::<usize>());
+    let class_support = confusion
+        .iter()
+        .map(|row| row.iter().sum::<usize>())
+        .collect::<Vec<_>>();
     let mut correct = 0;
     let mut f1 = 0.0;
-    for k in 0..4 {
+    for k in 0..N {
         correct += confusion[k][k];
         let predicted = confusion.iter().map(|row| row[k]).sum::<usize>();
         let denominator = class_support[k] + predicted;
@@ -78,7 +90,7 @@ fn report(
     Ok(json!({
         "support": labels.len(), "class_support": class_support, "stories": sizes.len(),
         "log_loss": total / labels.len() as f64, "story_log_loss": story_total / sizes.len() as f64,
-        "accuracy": correct as f64 / labels.len() as f64, "macro_f1": f1 / 4.0,
+        "accuracy": correct as f64 / labels.len() as f64, "macro_f1": f1 / N as f64,
         "confusion": confusion,
     }))
 }
@@ -125,17 +137,17 @@ impl Delta {
 }
 
 /// Candidate minus reference, averaging losses (never probabilities) across seeds.
-pub(super) fn paired(
+pub(in crate::compare) fn paired<const N: usize>(
     labels: &[u8],
     stories: &[u16],
-    reference: &[Vec<[f32; 4]>],
-    candidate: &[Vec<[f32; 4]>],
+    reference: &[Vec<[f32; N]>],
+    candidate: &[Vec<[f32; N]>],
 ) -> Result<Value> {
     ensure!(
         reference.len() == 3 && candidate.len() == 3,
         "expected three seeds per side"
     );
-    let sizes = story_sizes(labels, stories)?;
+    let sizes = group_sizes(labels, stories, N)?;
     let mut sums = vec![0.0; sizes.len()];
     for (a, b) in reference.iter().zip(candidate) {
         ensure!(
@@ -259,9 +271,9 @@ mod tests {
     #[test]
     fn rejects_malformed_inputs() {
         let p = [[0.25; 4]];
-        assert!(score(&[], &[], &[]).is_err());
+        assert!(score::<4>(&[], &[], &[]).is_err());
         assert!(score(&[0], &[], &p).is_err());
-        assert!(score(&[0], &[0], &[]).is_err());
+        assert!(score::<4>(&[0], &[0], &[]).is_err());
         assert!(score(&[4], &[0], &p).is_err());
         assert!(score(&[0, 1], &[0, 2], &[p[0]; 2]).is_err());
         for bad in [f32::NAN, f32::INFINITY, -0.1, 0.3, 1.1] {
