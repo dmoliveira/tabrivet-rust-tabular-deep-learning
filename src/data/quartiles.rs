@@ -79,33 +79,32 @@ impl<const LIMIT: usize> Labels<LIMIT> {
         })
     }
 
-    // Select a nondecreasing sequence of zero-based ranks.
+    // Return zero-based order statistics in the caller's order.
     fn select<const N: usize>(
         self,
         rows: u64,
         ranks: [u64; N],
         progress: impl FnMut(u64) -> Result<()>,
     ) -> Result<([u32; N], u64)> {
-        ensure!(
-            ranks.is_sorted() && ranks.iter().all(|&k| k < rows),
-            "invalid target ranks"
-        );
+        ensure!(ranks.iter().all(|&k| k < rows), "invalid target ranks");
         let keys = self.keys.finish()?;
         let spill_bytes = keys.spill_bytes();
         let selected = match keys {
             Keys::Memory(mut values) => {
                 ensure!(values.len() as u64 == rows, "missing target labels");
-                // The ranks are nondecreasing, and ties in the requested
-                // positions are common. Never partition an earlier prefix again.
+                // For two labels all three interpolation pairs request [0, 1].
+                // Partition in increasing order, then gather in the original order.
+                let mut sorted = ranks;
+                sorted.sort_unstable();
                 let mut start = 0;
-                ranks.map(|k| {
+                for k in sorted {
                     let k = k as usize;
                     if k >= start {
                         values[start..].select_nth_unstable(k - start);
                         start = k + 1;
                     }
-                    values[k]
-                })
+                }
+                ranks.map(|k| values[k as usize])
             }
             Keys::Disk { file, bytes } => {
                 ensure!(bytes / 4 == rows, "incomplete target spill");
@@ -248,6 +247,12 @@ mod tests {
             let mut ys: Vec<_> = xs.into_iter().map(|x| x as f32 / 8.).collect();
             check(&mut ys).unwrap();
         }
+    }
+
+    #[test]
+    fn two_labels_share_both_endpoints_of_every_quartile() -> Result<()> {
+        check(&mut [10., -2.])?;
+        check(&mut [0., 0.])
     }
 
     #[test]
