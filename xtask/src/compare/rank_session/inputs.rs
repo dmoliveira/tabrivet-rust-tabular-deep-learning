@@ -21,7 +21,7 @@ const PLAN: &str = "22325af000afa2ac2e7493fc8ff8f01c80627fa89eb3b081aebff60f4ead
 const FIXTURES: &str = "rank-inputs-fixtures.json";
 const REFERENCE: &str = "6dba924a3bf8004e6637592701ceb38fc5d24425aa51cf2b6d78f263519d9440";
 const FILE: &str = "native-rank-inputs.json.gz";
-const AUDITED: &str = "";
+const AUDITED: &str = "895baa869889ebeb070ced412ac4eca78dee63d0492718a238de328874b27124";
 const FORMATS: [&str; 2] = ["rows", "csr"];
 
 #[derive(clap::Args)]
