@@ -118,6 +118,10 @@ separate reference.
 
 {{#include ../design/rank-weighting-scores.md}}
 
+[Compare MAP@1, 3, 5 and 10 on these same predictions](rank-map.md#compare-the-same-predictions).
+It gives credit at every match. On Restaurants, the method with the best
+first match differs from the one with the highest MAP@10.
+
 - **Retail:** Swap reached slightly more buyers, but the first purchase
   tended to appear later. Hit rate rose by **0.46 percentage points**;
   MRR fell by **0.00322**.

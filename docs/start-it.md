@@ -77,6 +77,15 @@ tutte le righe della stessa visita quando dividi i dati.
 fornisce 16 valori per candidato. Per prevedere un numero, prova
 `examples/mpg/regression.yaml`.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+Nella [lezione 34](rank-map.md#move-the-second-bookmark), entrambe le liste
+iniziano con un libro che piace al lettore. Se l’altro passa dal quinto al
+secondo posto, **MAP@5 ↑** sale da **0,70 a 1,00** e MRR@5 resta a 1.
+Al passo 2, imposta `second = 3`. Come cambia MAP@3?
+
 In `cargo notebooks regression`, **RMSE ↓** misura l’errore in miglia
 per gallone e dà più peso agli errori grandi. Più è basso, meglio è.
 [Vedi risultati e grafici](evaluation.md).

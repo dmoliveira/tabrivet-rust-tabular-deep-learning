@@ -773,6 +773,122 @@
     draw();
     root.hidden = false;
   }
+  // Measure before replacing the list so that a moving item keeps its
+  // identity. Newly visible items and entirely different queries don't move.
+  function reorder(list, rows, sameQuery) {
+    const move = sameQuery && matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    const offsets = new Map();
+    if (move) for (const row of list.children) offsets.set(row.dataset.item, row.offsetTop);
+    list.replaceChildren(...rows);
+    if (move) for (const row of list.children) {
+      const y = offsets.get(row.dataset.item);
+      if (y !== undefined && y !== row.offsetTop) {
+        row.animate([{transform: `translateY(${y - row.offsetTop}px)`}, {transform: "none"}],
+          {duration: 260, easing: "ease-out"});
+      }
+    }
+  }
+  function bookmarks(root, source) {
+    if (location.pathname.endsWith("/print.html")) return;
+    // The five fixed titles in the lesson CSV have no quoting or commas.
+    const books = source.trim().split("\n").slice(1).map(row => {
+      const [, title, grade] = row.split(",");
+      return { title, grade: Number(grade) };
+    });
+    const matches = books.filter(b => b.grade > 0);
+    const { choose, plot } = panel(root, draw);
+    const first = choose("First book", matches.map(b => [b.title, b.title]));
+    const second = choose("Second match", [2, 3, 4, 5].map(i => [i, `Rank ${i}`]));
+    const length = choose("Show", [1, 3, 5].map(i => [i, `Top ${i}`]));
+    second.value = length.value = "5";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), scores = element("span");
+    heading.append(title, scores);
+    const formula = element("p", undefined, "tr-meaning");
+    const list = element("ol", undefined, "tr-order");
+    list.setAttribute("aria-label", "Book order and precision at each match");
+    plot.append(heading, formula, list);
+    function draw() {
+      const k = Number(length.value);
+      const order = books.filter(b => b.grade === 0);
+      order.unshift(matches[first.selectedIndex]);
+      order.splice(Number(second.value) - 1, 0, matches[1 - first.selectedIndex]);
+      const terms = [];
+      let credit = 0;
+      const rows = order.map(({title, grade}, i) => {
+        const shown = i < k, hit = shown && grade > 0;
+        if (hit) {
+          terms.push(`${terms.length + 1}/${i + 1}`);
+          credit += terms.length / (i + 1);
+        }
+        const row = element("li"), book = element("span", title);
+        row.dataset.item = title;
+        row.dataset.hit = hit;
+        book.append(element("small", `Grade ${grade}`));
+        row.append(element("b", `${i + 1}.`), book,
+          element("span", !shown ? `Outside ${k}` : hit ? `Precision ${terms.at(-1)}` : "No match"));
+        return row;
+      });
+      const gain = items => items.slice(0, k).reduce((sum, b, i) =>
+        sum + (2 ** b.grade - 1) / Math.log2(i + 2), 0);
+      const divisor = Math.min(k, matches.length);
+      const ap = number(credit / divisor, 4);
+      title.textContent = `AP@${k} ↑ ${ap}`;
+      scores.textContent = `Reciprocal rank ↑ 1 · NDCG@${k} ↑ ${number(gain(order) / gain(matches), 4)}`;
+      formula.textContent = `(${terms.join(" + ")}) ÷ ${divisor} = ${ap}. ${terms.length} of ${matches.length} matches shown.`;
+      reorder(list, rows, true);
+    }
+    draw();
+    root.hidden = false;
+  }
+  function rankMap(root, { rows, seeds }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const datasets = [...new Set(rows.map(r => r.dataset))];
+    const dataset = choose("Dataset", datasets.map(d => [d, d]));
+    const split = choose("Split", [["test", "Test"], ["validation", "Validation"]]);
+    const seed = choose("Show", [["mean", "Mean"], ...seeds.map(s => [s, `Seed ${s}`])]);
+    const metrics = [
+      ["map", "MAP", "Precision at each match, with credit for finding several matches early."],
+      ["mrr", "MRR", "Reciprocal rank of the first match. Later matches add no credit."],
+      ["ndcg", "NDCG", "Higher grades earn more credit, especially near the top."],
+      ["hit_rate", "Hit rate", "Share of eligible queries with at least one match."],
+      ["precision", "Precision", "Average fraction of returned items that matched."],
+      ["recall", "Recall", "Average fraction of all relevant items found."],
+    ];
+    const metric = choose("Metric ↑", metrics);
+    const cutoff = choose("List length", rows[0].stable.map(p => [p.k, `Top ${p.k}`]));
+    const order = choose("Exact ties", [["stable", "Earlier first"], ["reversed", "Later first"]]);
+    dataset.value = "Restaurants";
+    cutoff.value = "10";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const meaning = element("p", undefined, "tr-meaning");
+    plot.append(heading, meaning);
+    const bars = ["TabRivet", "swap", "XGBoost"].map(id => bar(plot, id, ""));
+    const change = element("p"), selection = element("p");
+    plot.append(change, selection);
+    function draw() {
+      const group = rows.filter(r => r.dataset === dataset.value && r.split === split.value);
+      const { eligible, groups, selected } = group[0];
+      const [key, name, description] = metrics[metric.selectedIndex];
+      title.textContent = `${name}@${cutoff.value} ↑ · higher is better`;
+      count.textContent = `${number(eligible)} of ${number(groups)} queries count`;
+      meaning.textContent = description + " Scale: 0–1.";
+      const differences = group.map((row, i) => {
+        const scores = seed.value === "mean" ? row : row.seeds[seed.selectedIndex - 1];
+        const value = tie => scores[tie][cutoff.selectedIndex][key];
+        const x = value(order.value), delta = value("reversed") - value("stable");
+        bars[i](x, number(x, 6), row.method);
+        return `${row.method} ${delta > 0 ? "+" : ""}${number(delta, 6)}`;
+      });
+      change.textContent = `Later first minus earlier first: ${differences.join(" · ")}.`;
+      selection.textContent = `Original RankNet choice by mean validation NDCG@10: ${selected}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function rankedLists(root, examples) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -800,17 +916,13 @@
       const before = original.blocks.flat().slice(0, 10);
       // Reverse inside each score block *before* truncating at ten.
       const top = current.blocks.flatMap(block => reverse ? [...block].reverse() : block).slice(0, 10);
-      const move = q === previous && matchMedia("(prefers-reduced-motion: no-preference)").matches;
-      const offsets = new Map();
-      if (move) for (const row of list.children) offsets.set(row.dataset.item, row.offsetTop);
-      previous = q;
       const count = top.filter(i => q.items[i][1] > 0).length;
       const score = current.ndcg ? number(current.ndcg[priority.selectedIndex], 5) : "excluded";
       title.textContent = `${current.method} · NDCG@10 ↑ ${score}`;
       baseline.textContent = original.ndcg ? `Uniform · earlier first: ${number(original.ndcg[0], 5)}` : "No positive grades";
       context.textContent = `${q.positive} of ${q.total} candidates have a positive grade. ${count} in the first ${top.length}. ` +
         "Previous positions use Uniform with earlier rows first.";
-      list.replaceChildren(...top.map((i, rank) => {
+      reorder(list, top.map((i, rank) => {
         const [name, grade] = q.items[i], from = before.indexOf(i);
         const row = element("li");
         row.dataset.item = i;
@@ -823,14 +935,8 @@
         row.append(element("b", `${rank + 1}.`), item,
           element("span", from < 0 ? "Outside 10" : `Was ${from + 1}`));
         return row;
-      }));
-      if (move) for (const row of list.children) {
-        const y = offsets.get(row.dataset.item);
-        if (y !== undefined && y !== row.offsetTop) {
-          row.animate([{transform: `translateY(${y - row.offsetTop}px)`}, {transform: "none"}],
-            {duration: 260, easing: "ease-out"});
-        }
-      }
+      }), q === previous);
+      previous = q;
     }
     draw();
     root.hidden = false;
@@ -4027,6 +4133,8 @@
     if (root.hasAttribute("data-ramps")) return ramps(root, JSON.parse(source));
     if (root.matches("[data-buckets],[data-rank-weighting],[data-piecewise]")) return pairedFits(root, JSON.parse(source));
     if (root.hasAttribute("data-ranked-lists")) return rankedLists(root, JSON.parse(source));
+    if (root.hasAttribute("data-bookmarks")) return bookmarks(root, source);
+    if (root.hasAttribute("data-rank-map")) return rankMap(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));

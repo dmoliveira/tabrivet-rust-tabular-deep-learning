@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::json;
 use std::{fmt::Write, path::Path};
 
-fn label(method: Method) -> &'static str {
+pub(super) fn label(method: Method) -> &'static str {
     match method {
         Method::Uniform => "Uniform",
         Method::Swap => "Swap",

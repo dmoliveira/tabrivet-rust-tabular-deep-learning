@@ -18,6 +18,9 @@ mean test NDCG@10 ↑, Swap **0.45666** and XGBoost **0.44389**.
 On Microsoft Web, XGBoost led at **0.57141**. Its median serving peak
 was **14.66 MiB** versus **7.88 MiB** for Uniform.
 [Compare whole-query timings](rank-weighting.md#time-one-query).
+On Restaurants, [which model leads depends on the metric](rank-map.md#compare-the-same-predictions).
+XGBoost found the first match earlier, but Uniform led on MAP@10 ↑
+across **all** matches, **0.86504 vs 0.85751**.
 
 **Serving · [Reuse a ranking session](rank-session.md#compare-one-round).**
 On dense Retail queries, session time rose **0.28%** and peak RAM

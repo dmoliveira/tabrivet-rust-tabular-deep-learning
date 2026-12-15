@@ -51,6 +51,7 @@
 - [Rank and recommend](ranking.md)
 - [Inspect a RankNet update](rank-pairs.md)
 - [Compare top-ten weights](rank-weighting.md)
+- [Find the second match](rank-map.md)
 - [Serve a shortlist in Rust](rank-session.md)
 - [Speed up a ranking query](rank-projection.md)
 - [Skip inactive categories](rank-inputs.md)

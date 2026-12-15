@@ -11,6 +11,7 @@ use std::{
 
 mod airfoil;
 mod bank;
+mod bookmarks;
 mod buckets;
 mod candidates;
 mod classification;
@@ -93,6 +94,7 @@ lessons!(
     buckets,
     ramps,
     ensemble,
+    bookmarks,
 );
 
 #[derive(Parser)]

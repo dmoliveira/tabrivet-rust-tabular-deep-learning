@@ -77,7 +77,9 @@ inputs and cached vectors](row-projection.md#predict-two-ring-counts).
 - **Quantile regression** reports [pinball loss ↓ and coverage](recipes.md#estimate-a-percentile).
   Compare coverage with the requested percentile.
 - **Ranking** returns raw scores. [Order results per group](ranking.md) or
-  evaluate NDCG@10 ↑ and MRR@10 ↑.
+  evaluate NDCG@10 ↑ and MRR@10 ↑. Use `evaluate --detailed` for
+  [MAP and five other measures](ranking.md#compare-shortlist-lengths).
+  Use [`score-ranking` for external predictions](rank-map.md#keep-predictions-aligned).
 
 Validation chooses the lowest RMSE, mean Poisson deviance, log loss or pinball loss, or the
 highest NDCG@10 for ranking. Each metric accumulates

@@ -5056,17 +5056,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-ensemble.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-map.csv)
 
-The 33 lessons run sequentially in fresh processes, each using its
+The 34 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **99 fits** (96 best neural models and
-three logistic classifiers) and **95 lesson SVGs**.
+On the Apple M5 Pro we counted **100 fits** (97 best neural models and
+three logistic classifiers) and **97 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -5074,7 +5074,15 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 33 lessons took **81.674 s**. [Three predictions](../docs/ensemble.md)
+- The 34 lessons took **82.914 s**. [Bookmarks](../docs/rank-map.md) took
+  **0.19 s** with **7,028,736 bytes (6.70 MiB)** peak RSS. The model and
+  238 validation scores matched the paired ranking study. All 61 shared
+  CSVs and 290 tensor files matched the previous suite after accounting
+  for generated paths and metadata order. After moving a borrowed CSV
+  mapping into its cell’s closure for Evcxr, Cargo reproduced both SVGs
+  and the CSV exactly. Evcxr ran eight cells, verified six edits and
+  reproduced both SVGs with text alternatives.
+- The [33 ensemble-era lessons](results/notebooks-ensemble.csv) took **81.674 s**. [Three predictions](../docs/ensemble.md)
   took **4.53 s** with **7,569,408 bytes (7.22 MiB)** peak RSS. Evcxr
   ran eight code cells, checked rows 1, 17 and 171, and reproduced both
   Cargo SVGs. Batches of 1, 32 and 512 needed 921, 30 and 3 model reloads

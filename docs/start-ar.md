@@ -60,6 +60,12 @@
 
 ستجد في `runs/books/books.csv` كتابين مقترحين لكل قارئ. يحفظ `vectors.csv` متجهًا من ١٦ قيمة لكل خيار. للتنبؤ بقيمة عددية، جرّب `examples/mpg/regression.yaml`.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+في [الدرس ٣٤](rank-map.md#move-the-second-bookmark)، تبدأ كلتا القائمتين بكتاب يحبّه القارئ. إذا نقلت الكتاب الآخر الذي يحبّه من المرتبة الخامسة إلى الثانية، ترتفع قيمة <bdi dir="ltr">**MAP@5 ↑**</bdi> من **٠٫٧٠ إلى ١٫٠٠**، وتبقى قيمة <bdi dir="ltr">MRR@5</bdi> عند ١. في الخطوة الثانية، جرّب <bdi dir="ltr">`second = 3`</bdi>. كيف تتغيّر قيمة <bdi dir="ltr">MAP@3</bdi>؟
+
 في مثال `cargo notebooks regression` يقيس **RMSE ↓** خطأ التنبؤ بالأميال لكل غالون، ويعطي الأخطاء الكبيرة وزنًا أكبر. كلما انخفضت قيمته كان ذلك أفضل. [اطّلع على النتائج والرسوم البيانية](evaluation.md).
 
 ```sh

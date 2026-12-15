@@ -117,8 +117,9 @@ to count affected rows once, even when several features change together.
 | [31 · Hash buckets](notebooks/buckets.ipynb) | [Follow two purchases](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hash-buckets.html#follow-two-products) that share a bucket and compare three models | `cargo notebooks buckets` |
 | [32 · Ramps](notebooks/ramps.ipynb) | Turn 500 Hz into five numbers and [compare equally wide models](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/piecewise.html) | `cargo notebooks ramps` |
 | [33 · Three predictions](notebooks/ensemble.ipynb) | Average the answers from three seeds and [check where the error grows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble.html) | `cargo notebooks ensemble` |
+| [34 · Bookmarks](notebooks/bookmarks.ipynb) | [Move the second match](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-map.html) and score predictions from another ranker | `cargo notebooks bookmarks` |
 
-Run all 33 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 34 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -169,6 +170,14 @@ positions more weight](docs/ranking.md#weight-the-first-ten-results) changes eac
 On Retail, Swap won validation but improved test NDCG@10 ↑ on only one
 of three seeds. [Reorder 84 real lists](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-weighting.html#follow-a-lunch-bag)
 or run `cargo xtask rank-weighting --archive` for the comparison with XGBoost.
+
+**Score a ranking CSV** with `cargo tabrivet score-ranking examples/shelf/bookmarks.csv --group visit --target relevance`.
+Both lists start with a match. Add `--score together` to see MAP@5 ↑
+rise from 0.70 to 1.00 while MRR@5 stays at 1.
+[Compare six metrics at four cutoffs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-map.html#compare-the-same-predictions)
+or run `cargo xtask rank-map --archive`. The same Rust scorer checked
+[25.18 million exported predictions](benchmarks/README.md#mean-average-precision-at-four-cutoffs)
+in 4.15 s of scoring time across 54 processes, each peaking below 3.68 MiB.
 
 For restaurants, try [adding distance or cuisine](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dining.html#try-a-pair).
 Distance separated all 69 validation pairs with identical inputs, yet
@@ -762,7 +771,10 @@ or run `cargo xtask confidence --archive` for [timing and RAM studies](benchmark
 For a ranking model, `evaluate --top-k 1,3,5,10` compares [shortlist lengths](docs/ranking.md#compare-shortlist-lengths)
 in one pass. Hit rate ↑ counts queries with a match, precision ↑ measures
 how much of each list was relevant, and recall ↑ measures how many of the
-relevant items it found.
+relevant items it found. MRR ↑ rewards the first match, MAP ↑ rewards
+early matches throughout the list and NDCG ↑ accounts for relevance grades.
+Use [`RankingScores` or `RankingCsv`](docs/rank-map.md#rust-sdk) to
+apply the same measures to another ranker.
 
 For a range of values or a set of likely classes, use `calibrate` on a
 separate labeled split. Pass the saved JSON to `predict --calibration`

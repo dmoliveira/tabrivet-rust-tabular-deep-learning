@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="438" viewBox="0 0 420 438" role="img">
+<title>Score files (ms)</title>
+<desc>Test CSVs · median of three processes. ↓ Lower is better. Retail: Uniform 69.172. Swap 68.601. XGBoost 70.086. Microsoft Web: Uniform 170.523. Swap 172.419. XGBoost 167.904. Restaurants: Uniform 0.162. Swap 0.151. XGBoost 0.151.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="438" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Score files (ms)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Test CSVs · median of three processes</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Retail</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Uniform</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="84.25" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">69.172</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Swap</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="83.55" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">68.601</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="85.36" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">70.086</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">Microsoft Web</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Uniform</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="207.69" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">170.523</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Swap</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">172.419</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="204.50" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">167.904</text>
+</g>
+<path d="M20 307H400" stroke="var(--rail)"/>
+<text x="20" y="331" font-weight="650">Restaurants</text>
+<g transform="translate(20 357)">
+<text fill="var(--dim)">Uniform</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="0.20" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.162</text>
+</g>
+<g transform="translate(20 383)">
+<text fill="var(--dim)">Swap</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="0.18" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.151</text>
+</g>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">XGBoost</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="0.18" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.151</text>
+</g>
+</g>
+</svg>

@@ -58,6 +58,12 @@
 
 `runs/books/books.csv`에는 독자마다 추천 도서 두 권이 들어 있습니다. `vectors.csv`에는 후보마다 16차원 벡터가 저장됩니다. 숫자를 예측하려면 `examples/mpg/regression.yaml`을 사용해 보세요.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+[34강](rank-map.md#move-the-second-bookmark)에서는 두 목록 모두 독자가 좋아하는 책으로 시작합니다. 독자가 좋아하는 다른 책을 5위에서 2위로 올리면 **MAP@5 ↑**는 **0.70에서 1.00으로** 오르지만 MRR@5는 1로 유지됩니다. 2단계에서 `second = 3`으로 바꾸면 MAP@3은 어떻게 달라질까요?
+
 `cargo notebooks regression`에서 **RMSE ↓**는 연비 예측 오차를 갤런당 마일로 나타냅니다. 큰 오차에 더 큰 가중치를 주며, 낮을수록 좋습니다. [결과와 그래프 보기](evaluation.md).
 
 ```sh

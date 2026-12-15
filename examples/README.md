@@ -883,6 +883,10 @@ identifiers, never features. Candidates contain new titles for each reader.
 `query.csv` and `catalog.csv` demonstrate exact cosine search for one
 reader. Two items share the query’s features to demonstrate stable ties.
 The small split tests mechanics, not recommendation quality in production.
+`bookmarks.csv` contains separate hand-written scores for five books.
+Run `cargo tabrivet score-ranking examples/shelf/bookmarks.csv --group visit --target relevance`
+and repeat with `--score together`. In [lesson 34](../notebooks/bookmarks.ipynb),
+compare [finding the first match with finding both](../docs/rank-map.md).
 
 See separate notes for [Iris](iris/README.md), [Bike Sharing](../docs/evaluation.md)
 and the [generated scaling fixture](../docs/scale.md).

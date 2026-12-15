@@ -66,6 +66,7 @@ and how much probability went to the true one.
 | --- | --- |
 | **NDCG@10 ↑** | How close the first ten results are to the ideal ordering, with more credit for high grades near the top. Best: 1. |
 | **MRR@10 ↑** | Mean reciprocal rank of the first positive result. First place scores 1, second ½, no hit in ten scores 0. |
+| **[MAP@k ↑](rank-map.md)** | Mean average precision. For each query, sum precision at every hit in the first k, then divide by the smaller of k and the total number of positives. |
 | **Hit rate@k ↑** | Share of eligible queries with at least one relevant item in the first k results. |
 | **Precision@k ↑** | Average share of each returned list that was relevant. |
 | **Recall@k ↑** | Average share of each query’s relevant items found in the first k. |
@@ -80,13 +81,13 @@ and how much probability went to the true one.
 [Ranking](ranking.md#compare-shortlist-lengths) averages over eligible
 queries, not rows. In [Online Retail](retail.md#three-slots-or-ten), 1,521 of 3,351 test
 shoppers bought something from the catalog. Only those 1,521 contribute to
-the five ranking scores. The tuning score is **1 − NDCG@10 ↓** so all searches
+the six ranking scores. The tuning score is **1 − NDCG@10 ↓** so all searches
 minimize a loss. [Coverage](calibration.md#check-coverage-and-size-together)
 alone can be misleading: returning every label covers every answer.
 
 With [one hidden visit per query](msweb.md#compare-six-methods), recall
-equals hit rate. A match at rank two earns 1 for a hit, 0.631 for NDCG
-and 0.5 for reciprocal rank. Try changing the list length.
+equals hit rate and MAP equals MRR. A match at rank two earns 1 for a hit,
+0.631 for NDCG and 0.5 for both reciprocal rank and AP. Try changing the list length.
 Or [move a purchase from fifth to seventh](rank-weighting.md#follow-a-lunch-bag):
 the hit rate stays the same while NDCG and reciprocal rank fall.
 

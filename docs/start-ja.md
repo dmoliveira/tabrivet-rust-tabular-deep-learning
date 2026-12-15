@@ -56,6 +56,12 @@
 
 `runs/books/books.csv` には読者ごとに 2 冊の推薦が、`vectors.csv` には候補ごとに 16 次元のベクトルが出力されます。数値を予測する場合は `examples/mpg/regression.yaml` を試してください。
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+[レッスン 34](rank-map.md#move-the-second-bookmark) では、どちらのリストでも読者が気に入った本が先頭にあります。もう 1 冊を 5 位から 2 位に上げると、**MAP@5 ↑** は **0.70 から 1.00** に上がりますが、MRR@5 は 1 のままです。手順 2 で `second = 3` に変えると、MAP@3 はどうなりますか？
+
 `cargo notebooks regression` の **RMSE ↓** は燃費の予測誤差をマイル毎ガロンで表します。大きな誤差ほど重く評価され、値は小さいほど良好です。[結果とグラフを見る](evaluation.md)。
 
 ```sh

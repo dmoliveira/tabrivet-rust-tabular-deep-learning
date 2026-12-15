@@ -20,6 +20,8 @@ construction of the candidate CSVs.
 
 [Compare two RankNet objectives with XGBoost](rank-weighting.md#compare-the-models)
 on the same Retail, Microsoft Web and Restaurant inputs over three seeds.
+[Compare all six metrics at four list lengths](rank-map.md#compare-the-same-predictions)
+on those predictions, or score another ranker’s CSV.
 
 ## Car options
 

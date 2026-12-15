@@ -78,6 +78,15 @@ et gardez chaque visite dans un seul jeu de données.
 fournit un vecteur de 16 valeurs par candidat. Pour prédire une valeur
 numérique, essayez `examples/mpg/regression.yaml`.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+Dans la [leçon 34](rank-map.md#move-the-second-bookmark), chaque liste commence
+par un livre qui plaît au lecteur. Quand l’autre livre passe de la cinquième
+à la deuxième place, **MAP@5 ↑** passe de **0,70 à 1,00** et MRR@5 reste à 1.
+À l’étape 2, essayez `second = 3`. Que devient MAP@3 ?
+
 Dans `cargo notebooks regression`, la **RMSE ↓** mesure l’erreur en
 miles par gallon et donne plus de poids aux grands écarts. Plus elle est
 faible, mieux c’est. [Voir les résultats et les graphiques](evaluation.md).

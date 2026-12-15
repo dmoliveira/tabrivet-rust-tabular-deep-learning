@@ -56,6 +56,12 @@
 
 `runs/books/books.csv` 为每位读者推荐两本书。`vectors.csv` 为每个候选项保存一个 16 维向量。要预测数值，请试用 `examples/mpg/regression.yaml`。
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+[第 34 课](rank-map.md#move-the-second-bookmark)的两份书单都把读者喜欢的书排在第一位。把另一本喜欢的书从第五位移到第二位，**MAP@5 ↑** 从 **0.70 升至 1.00**，而 MRR@5 仍为 1。在第 2 步中设为 `second = 3`，MAP@3 会怎样变化？
+
 在 `cargo notebooks regression` 中，**RMSE ↓** 用每加仑行驶的英里数衡量预测误差。较大的误差权重更高，RMSE 越低越好。[查看结果和图表](evaluation.md)。
 
 ```sh

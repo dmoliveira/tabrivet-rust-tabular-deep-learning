@@ -15,7 +15,7 @@ struct Lesson {
 }
 
 // The short names fit next to the bars. Keep the full titles in the table.
-const LESSONS: [(&str, &str, &str, usize, usize); 33] = [
+const LESSONS: [(&str, &str, &str, usize, usize); 34] = [
     ("classification", "01 Iris", "🌸 Classification", 2, 2),
     ("regression", "02 MPG", "🚗 Regression", 1, 3),
     ("counts", "03 Counts", "🚲 Counts", 1, 2),
@@ -49,13 +49,14 @@ const LESSONS: [(&str, &str, &str, usize, usize); 33] = [
     ("buckets", "31 Buckets", "🏷️ Hash buckets", 3, 3),
     ("ramps", "32 Ramps", "🪽 Numeric ramps", 3, 1),
     ("ensemble", "33 Mean", "🪶 Three predictions", 3, 2),
+    ("bookmarks", "34 Marks", "🔖 Bookmarks", 1, 2),
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let path = data.join("notebooks-ensemble.csv");
+    let path = data.join("notebooks-map.csv");
     ensure!(
         crate::compare::digest(&path)?
-            == "a0bc49f8ccf895242085035536e8abee8804b28abd18ab30f4e3025060a2108f",
+            == "4e4940f57fce58e80c0368b898bfba85c84980f6faa1a5084e41bf9367b22a8a",
         "notebook measurements differ from the verified suite"
     );
     let rows = csv::Reader::from_path(path)?
@@ -102,6 +103,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             ("Repeat purchases · 3 fits", 30..31),
             ("Numeric ramps · 3 fits", 31..32),
             ("Prediction averaging · 3 fits", 32..33),
+            ("Scoring a ranked list · 1 fit", 33..34),
         ]
         .map(|(title, range)| Group {
             title,

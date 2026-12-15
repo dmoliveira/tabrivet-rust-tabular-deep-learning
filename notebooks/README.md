@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-33 with `cargo notebooks`. Each lesson trains on included data,
+34 with `cargo notebooks`. Each lesson trains on included data,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -43,6 +43,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [31 · Hash buckets](buckets.ipynb) | When do two products look the same? | `buckets` |
 | [32 · Ramps](ramps.ipynb) | How far up the ramp is 500 Hz? | `ramps` |
 | [33 · Three predictions](ensemble.ipynb) | Is the mean closer to the microphone reading? | `ensemble` |
+| [34 · Bookmarks](bookmarks.ipynb) | Which list finds [both matches](../docs/rank-map.md) early? | `bookmarks` |
 
 ## Read the output
 

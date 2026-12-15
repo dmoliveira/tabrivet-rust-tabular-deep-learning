@@ -74,6 +74,15 @@ Aynı ziyarete ait tüm satırları tek bir veri kümesinde tutun.
 her aday için 16 boyutlu bir vektör içerir. Sayısal bir değer tahmin etmek
 için `examples/mpg/regression.yaml` örneğini deneyin.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+[34. derste](rank-map.md#move-the-second-bookmark) her iki listenin başında da
+okurun sevdiği bir kitap var. Sevdiği diğer kitap beşinci sıradan ikinci
+sıraya çıkınca **MAP@5 ↑** değeri **0,70’ten 1,00’e** yükseliyor.
+MRR@5 ise 1’de kalıyor. İkinci adımda `second = 3` yapın. MAP@3 nasıl değişiyor?
+
 `cargo notebooks regression` örneğinde **RMSE ↓** hatayı galon başına mil
 cinsinden ölçer. Büyük hatalara daha fazla ağırlık verir. RMSE ne kadar
 düşükse o kadar iyidir. [Sonuçlar ve grafikler](evaluation.md).

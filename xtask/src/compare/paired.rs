@@ -27,7 +27,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const SEEDS: [u64; 3] = [42, 7, 123];
+pub(super) const SEEDS: [u64; 3] = [42, 7, 123];
 
 fn engines(trees: bool) -> impl Iterator<Item = fit::Engine> {
     std::iter::once(fit::Engine::TabRivet).chain(trees.then_some(fit::Engine::XGBoost))

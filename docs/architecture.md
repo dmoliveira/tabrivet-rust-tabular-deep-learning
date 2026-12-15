@@ -57,6 +57,7 @@ CLI or Rust caller
 | `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
 | `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram. [Visit each buyer’s scores](ranking.md#count-retrieval-misses) before averaging |
+| `ranking/scores.rs` | [Score an external ranker](rank-map.md#rust-sdk) from sorted groups or aligned CSVs. Stream finite `f64` scores into the same reducer used by the model |
 | `ranking/swap.rs` | Compute [pair weights from the first ten positions](ranking.md#weight-the-first-ten-results) for the Rust SDK and both training backends |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |
 

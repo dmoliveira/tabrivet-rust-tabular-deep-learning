@@ -87,6 +87,21 @@ pub fn guide() -> Result<()> {
             serde_json::from_slice(&out.stdout).with_context(|| line)?;
         fs::write(dir.join(format!("{steps:02}-{verb}.json")), &out.stdout)?;
         match verb {
+            "score-ranking" => {
+                let points = report["at_k"].as_array().context("missing ranked scores")?;
+                let together = line.contains("--score together");
+                let expected: &[f64] = if together { &[1.] } else { &[1., 0.5, 0.7] };
+                ensure!(
+                    report["positive_rows"] == 2
+                        && points
+                            .iter()
+                            .map(|s| s["map"].as_f64())
+                            .eq(expected.iter().copied().map(Some))
+                        && points.iter().all(|s| s["mrr"] == 1.)
+                        && points.last().is_some_and(|s| s["k"] == 5 && s["hits"] == 2),
+                    "changed bookmark positions"
+                );
+            }
             "text" => {
                 let digest = report["content_sha256"]
                     .as_str()

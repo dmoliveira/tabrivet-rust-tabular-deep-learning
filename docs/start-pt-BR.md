@@ -73,6 +73,15 @@ Veja dois títulos por leitor em `runs/books/books.csv`. O arquivo
 `vectors.csv` traz 16 valores por candidato. Para prever um número,
 experimente `examples/mpg/regression.yaml`.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+Na [lição 34](rank-map.md#move-the-second-bookmark), as duas listas começam
+com um livro de que o leitor gosta. Quando o outro passa do quinto para o
+segundo lugar, **MAP@5 ↑** sobe de **0,70 para 1,00** e MRR@5 continua em 1.
+No passo 2, defina `second = 3`. O que acontece com MAP@3?
+
 Em `cargo notebooks regression`, o **RMSE ↓** mede o erro em milhas por
 galão e dá mais peso aos erros grandes. Quanto menor, melhor.
 [Veja os resultados e gráficos](evaluation.md).

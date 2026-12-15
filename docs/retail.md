@@ -396,7 +396,7 @@ which ran first. Medians from `ranking/runtime.json`:
 | Report | Recipe time ↓ | Peak RAM ↓ |
 | --- | ---: | ---: |
 | Original scores at 10 | 2.80 s | 9.64 MiB |
-| All five metrics at 1, 3, 5, 10 | 2.75 s | 9.67 MiB |
+| Five metrics at 1, 3, 5, 10, before [MAP](rank-map.md) | 2.75 s | 9.67 MiB |
 
 The timing ranges overlapped (2.75–2.82 s vs 2.74–2.88 s). These runs
 show similar cost. All six produced identical predictions, ranked lists

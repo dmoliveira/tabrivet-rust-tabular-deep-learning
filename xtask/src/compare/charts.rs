@@ -43,6 +43,7 @@ mod pools;
 mod purchase_tables;
 mod quartiles;
 mod rank_inputs;
+mod rank_map;
 mod rank_pairs;
 mod rank_projection;
 mod rank_session;
@@ -498,6 +499,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(packing::figures(data, write)?);
     figures.extend(rank_pairs::figures(data, write)?);
     figures.extend(rank_weighting::figures(data, write)?);
+    figures.extend(rank_map::figures(data, write)?);
     figures.extend(rank_session::figures(data, write)?);
     figures.extend(rank_projection::figures(data, write)?);
     figures.extend(rank_inputs::figures(data, write)?);

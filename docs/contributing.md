@@ -241,7 +241,9 @@ thirds, and weights zero and one.
 never exceeds the number returned or the number of positives. It cannot
 decrease with a longer list and reaches every positive when the list
 includes all candidates. Matches after reranking plus the omitted
-positives cannot exceed the positives in the full catalog. Rust checks
+positives cannot exceed the positives in the full catalog. Each hit adds
+at most one unit of precision, so [AP@k](rank-map.md) is at most one
+even with incomplete retrieval. Rust checks exact AP fractions and counts in
 1,530 cases twice, once with all candidates and once with an incomplete
 or empty pool, including tied scores and requests longer than the list.
 `proofs/Exposure.lean` proves that an item's best position is inside a

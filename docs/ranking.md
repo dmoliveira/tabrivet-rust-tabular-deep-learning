@@ -299,9 +299,10 @@ match. There are two relevant venues in total.
 | Precision ↑ | What fraction of the returned list was relevant? | 1/3 |
 | Recall ↑ | What fraction of all relevant items did we find? | 1/2 |
 | MRR ↑ | How early was the first match? | 1/2 |
+| [MAP ↑](rank-map.md) | How early was each match? | (1/2) ÷ 2 = 1/4 |
 
 Each `at_k` entry averages these values and NDCG **per eligible query**.
-NDCG gives higher grades extra credit. All five metrics skip queries
+NDCG gives higher grades extra credit. All six metrics skip queries
 with no positive grade. Precision uses the actual length if a list has
 fewer than k items. `hits`, `returned` and `groups_with_hit` are totals
 over those same eligible queries. Dividing `hits` by `positive_rows`
@@ -314,7 +315,7 @@ Use validation to choose the metric and list length before testing.
 ```rust,ignore
 let report = model.ranking_report(&validation, 256, &[1, 3, 10])?;
 for list in report.at_k {
-    println!("Recall@{}: {:.1}%", list.k, list.recall * 100.);
+    println!("k={} · recall ↑ {:.1}% · MAP ↑ {:.4}", list.k, list.recall * 100., list.map);
 }
 ```
 
@@ -323,6 +324,8 @@ takes sorted `(group, grade, score)` triples. Both APIs accept 1–64
 distinct lengths from 1 to 65,536. They share a single top-k buffer sized
 for the largest requested length or ten, whichever is greater. A query
 can span many scoring batches.
+For external `f64` scores, [stream rows or read an exported CSV](rank-map.md#rust-sdk)
+with `RankingScores`, `RankingCsv` or `cargo tabrivet score-ranking`.
 
 ## Count retrieval misses
 
@@ -340,6 +343,7 @@ let bought = CsrMatrix::from_triplets(2, 3, [(0, 0, 1.), (0, 1, 1.), (1, 2, 1.)]
 let results = [vec![0, 2], vec![]]; // best first, then a complete miss
 let report = report_shortlists(&bought, &results, &[1, 2])?;
 assert_eq!(report.at_k[1].recall, 0.25);   // (½ + 0) / 2
+assert_eq!(report.at_k[1].map, 0.25);      // first shopper: precision 1 ÷ 2 purchases
 assert_eq!(report.at_k[1].hit_rate, 0.5);  // one of two shoppers
 ```
 

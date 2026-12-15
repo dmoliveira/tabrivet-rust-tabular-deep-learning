@@ -29,6 +29,12 @@ cargo tabrivet recommend runs/books/best.safetensors examples/shelf/candidates.c
 cargo tabrivet embed runs/books/best.safetensors examples/shelf/candidates.csv -o runs/books/vectors.csv
 # ANCHOR_END: books
 
+# ANCHOR: bookmarks
+cargo tabrivet score-ranking examples/shelf/bookmarks.csv --group visit --target relevance --top-k 1,3,5
+cargo tabrivet score-ranking examples/shelf/bookmarks.csv --group visit --target relevance --score together --top-k 5
+cargo notebooks bookmarks
+# ANCHOR_END: bookmarks
+
 # ANCHOR: analyze
 cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg --heatmap runs/cars.svg
 cargo tabrivet describe examples/bikes/poisson.yaml --category-shift runs/calendar.svg

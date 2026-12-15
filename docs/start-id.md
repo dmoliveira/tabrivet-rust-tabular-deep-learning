@@ -75,6 +75,16 @@ kunjungan. Jangan pisahkan satu kunjungan ke dalam beberapa set data.
 menyimpan 16 angka yang mewakili setiap kandidat. Untuk memprediksi
 nilai numerik, coba `examples/mpg/regression.yaml`.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+Di [pelajaran 34](rank-map.md#move-the-second-bookmark), kedua daftar diawali
+dengan buku yang disukai pembaca. Saat buku lain yang disukainya naik
+dari posisi kelima ke posisi kedua, **MAP@5 ↑** naik dari **0,70 menjadi
+1,00** dan MRR@5 tetap 1. Pada langkah 2, coba `second = 3`. Apa yang
+terjadi pada MAP@3?
+
 Dalam `cargo notebooks regression`, **RMSE ↓** mengukur galat dalam mil
 per galon. Galat besar mendapat bobot lebih tinggi. Semakin rendah
 RMSE, semakin baik. [Lihat hasil dan grafik](evaluation.md).

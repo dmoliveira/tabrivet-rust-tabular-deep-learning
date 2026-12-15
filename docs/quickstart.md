@@ -91,6 +91,15 @@ new candidates. Open `runs/books/books.csv` for six recommendations and
 
 See [ranking and recommendations](ranking.md) for the query format and metrics.
 
+```sh
+{{#include ../design/start.txt:bookmarks}}
+```
+
+In [lesson 34](rank-map.md#move-the-second-bookmark), both lists start
+with a book the reader likes. Move the second match from fifth to second:
+**MAP@5 ↑** rises from **0.70 to 1.00**, while MRR@5 stays at 1.
+In step 2, set `second = 3`. What happens to MAP@3?
+
 ## Inspect a ranking update
 
 ```sh
