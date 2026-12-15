@@ -296,6 +296,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 sekizinci sıradayken (`index = 7`) ilk sıraya çıktı.
 Puanlar eşitse girdide daha önce gelen satır öncelik kazanır.
 
+Şimdi `venue.yaml` ile [restoran kimliğini ekle](rank-inputs.md#try-two-restaurant-models).
+İki çıktının ilk ve son satırlarını karşılaştır. Girdi kanalı sayısı
+38’den 169’a çıkıyor ama 64 bitlik bir Mac’te her oturum yine 224 bayt
+tampon alanı ayırıyor.
+
 ## 9. Hangi ürün ilk ona giriyor?
 
 ```sh

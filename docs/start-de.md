@@ -306,6 +306,11 @@ Schau dir das erste Ergebnis für `U1004` an. Restaurant `135106` liegt
 vorn, obwohl es in der Eingabe an achter Stelle stand (`index = 7`).
 Bei gleicher Punktzahl hat die frühere Eingabezeile Vorrang.
 
+[Füge die Restaurant-ID hinzu](rank-inputs.md#try-two-restaurant-models).
+Verwende dazu `venue.yaml` und vergleiche die erste und die letzte
+Zeile der Ausgabe. Die Zahl der Kanäle steigt von 38 auf 169. Auf einem
+64-Bit-Mac reservieren beide Sitzungen jeweils 224 Byte.
+
 ## 9. Was kommt unter die ersten zehn?
 
 ```sh

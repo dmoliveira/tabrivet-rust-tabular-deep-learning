@@ -210,6 +210,8 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 查看 `U1004` 的第一条推荐。餐厅 `135106` 在输入列表中排第八（`index = 7`），排序后位居第一。得分相同时，输入中靠前的行优先。
 
+接着用 `venue.yaml` [加入餐厅 ID](rank-inputs.md#try-two-restaurant-models)，比较两次输出的首行和末行。输入通道从 38 个增加到 169 个，但在 64 位 Mac 上，两个会话各自保留的缓冲区仍为 224 字节。
+
 ## 9. 看看哪件商品进入了前十名
 
 ```sh

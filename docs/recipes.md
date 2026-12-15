@@ -49,6 +49,7 @@ with any folder below. Omit `--archive` for a fresh validation run. See
 | `cars/classifier.yaml` | Classify categorical inputs | 1,152 / 288 / 288 |
 | `cars/ranking.yaml` | [Order options within a search](ranking.md) | 32 / 8 / 8 queries |
 | `restaurants/ranking.yaml` | [Rank rated venues for new diners](ranking.md#rank-restaurants-for-new-diners) | 72 / 28 / 28 diners |
+| `restaurants/venue.yaml` | [Add the venue ID and compare session buffers](rank-inputs.md#try-two-restaurant-models) | 72 / 28 / 28 diners |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
 | `retail/ranking.yaml` | [Rank products from earlier purchases](retail.md) | 1,884 / 2,920 / 3,351 shopper windows |
 | `retail/shoppers.yaml` | [Ask 200 similar shoppers](shoppers.md) · `--shopper-votes` | Same shopper windows |

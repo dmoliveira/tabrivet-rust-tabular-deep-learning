@@ -42,6 +42,7 @@ mod piecewise;
 mod pools;
 mod purchase_tables;
 mod quartiles;
+mod rank_inputs;
 mod rank_pairs;
 mod rank_projection;
 mod rank_session;
@@ -211,6 +212,7 @@ fn labeled_panel(
                 "Seed 7" | "Seed 123" if group.bars.last().is_some_and(|b| b.0 == "Mean") => "dim",
                 "Scalar" if group.bars[0].0 == "Scalar" => "trees",
                 "Pad 5" | "Pad 9" => "dim",
+                "Direct" if group.bars[0].0 == "Before" => "rust",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",
@@ -498,6 +500,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(rank_weighting::figures(data, write)?);
     figures.extend(rank_session::figures(data, write)?);
     figures.extend(rank_projection::figures(data, write)?);
+    figures.extend(rank_inputs::figures(data, write)?);
     figures.extend(row_projection::figures(data, write)?);
     figures.extend(dining::figures(data, write)?);
     figures.extend(shoppers::figures(data, write)?);

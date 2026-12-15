@@ -52,6 +52,7 @@ CLI or Rust caller
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
 | `data/groups.rs`, `metrics/report/grouped.rs`, `metrics/curves.rs` | Intern exact IDs, accumulate [overall and group reports](groups.md) and merge binary scores with a single shared sort buffer |
 | `predict/transform.rs` | Export fitted features and score dense or compressed sparse inputs |
+| `predict/rank.rs`, `model/row.rs` | Reuse one numeric row and a bounded heap. [Project active categories](rank-inputs.md) in schema order before the first activation |
 | `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
 | `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |

@@ -213,6 +213,8 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 `U1004`의 첫 번째 결과를 확인하세요. 입력 목록에서 여덟 번째(`index = 7`)였던 식당 `135106`이 1위입니다. 점수가 같으면 입력 목록에서 앞에 있는 행이 우선합니다.
 
+이번에는 `venue.yaml`로 [식당 ID를 추가](rank-inputs.md#try-two-restaurant-models)하고 출력의 첫 줄과 마지막 줄을 비교하세요. 입력 채널이 38개에서 169개로 늘어도 64비트 Mac에서 각 세션이 확보한 버퍼 크기는 224바이트로 같습니다.
+
 ## 9. 상위 10위 안에 드는 상품 확인하기
 
 ```sh

@@ -408,6 +408,17 @@ cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
 cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
 ```
 
+Try [the same example with a venue ID](../docs/rank-inputs.md#try-two-restaurant-models):
+
+```sh
+cargo tabrivet train examples/restaurants/venue.yaml --run runs/venues
+cargo run --no-default-features --example rank_session -- runs/venues/best.safetensors
+```
+
+The number of fitted channels grows from 38 to 169. Both sessions
+retain 224 bytes for three results on a 64-bit Mac. Look at the first
+venue for `U1004`: the model with the extra feature picks `132955`.
+
 To rebuild the splits:
 
 ```sh

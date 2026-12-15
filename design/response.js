@@ -2301,10 +2301,10 @@
       },
     });
   }
-  function buildMenus(choose, studies) {
+  function buildMenus(choose, studies, task) {
     const rows = studies[0].batch !== undefined;
     const fields = rows ? [["name", "Model"], ["input", "Input"], ["batch", "Rows per request"]]
-      : [["name", "Dataset and input"], ["api", "API"]];
+      : [["name", task], ["api", "API"]];
     const primary = studies.find(s => s.primary);
     const menus = fields.map(([key, title]) => {
       const values = [...new Set(studies.map(s => s[key]))];
@@ -2316,14 +2316,23 @@
   }
   function inferenceCalls(root, studies) {
     const shared = root.hasAttribute("data-ensemble-inputs");
+    const direct = root.hasAttribute("data-rank-inputs");
     const rows = shared || root.hasAttribute("data-row-projection");
-    const builds = rows || root.hasAttribute("data-rank-projection");
+    const version = shared ? "Shared" : rows ? "Fixed 32" : direct ? "Direct"
+      : root.hasAttribute("data-rank-projection") ? "Fixed 16" : null;
     const unit = rows ? "request" : "query";
+    function size(s) {
+      if (rows) return `${number(s.calls)} requests · ${number(s.rows)} rows per process`;
+      const queries = `${number(s.calls)} queries per process`;
+      if (!direct) return queries;
+      const [a, b] = s.session_buffer_bytes;
+      return `${queries} · session buffers: ${number(a)} → ${number(b)} bytes`;
+    }
     pairedProcesses(root, studies, {
-      task: "Dataset and input", pick: builds ? buildMenus : undefined,
-      control: builds ? "Before" : "Batch", after: shared ? "Shared" : rows ? "Fixed 32" : builds ? "Fixed 16" : "Session",
-      name: s => rows ? `${s.name} · ${s.input} · ${s.batch}` : builds ? `${s.name} · ${s.api}` : s.name,
-      size: s => rows ? `${number(s.calls)} requests · ${number(s.rows)} rows per process` : `${number(s.calls)} queries per process`,
+      task: direct ? "Dataset and model" : "Dataset and input", pick: version ? buildMenus : undefined,
+      control: version ? "Before" : "Batch", after: version || "Session",
+      name: s => rows ? `${s.name} · ${s.input} · ${s.batch}` : version ? `${s.name} · ${s.api}` : s.name,
+      size,
       measures: {
         warm_ns: [`Warm ${unit}`, "ns", 1],
         ...rows ? {
@@ -2350,7 +2359,7 @@
       workload.selectedIndex = Math.max(0, studies.findIndex(s => s.primary));
       return () => studies[workload.selectedIndex];
     }
-    const selected = pick ? pick(choose, studies) : singleMenu();
+    const selected = pick ? pick(choose, studies, task) : singleMenu();
     const measure = choose("Measure", Object.entries(measures).map(([id, [label]]) => [id, label]));
     const round = choose("Round", [[0, "Median"], ...Array.from({ length: 6 }, (_, i) => [i + 1, i + 1])]);
     const heading = element("div", undefined, "tr-plot-heading");
@@ -4049,7 +4058,7 @@
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
-    if (root.matches("[data-rank-session],[data-rank-projection],[data-row-projection],[data-ensemble-inputs]")) return inferenceCalls(root, JSON.parse(source));
+    if (root.matches("[data-rank-session],[data-rank-projection],[data-rank-inputs],[data-row-projection],[data-ensemble-inputs]")) return inferenceCalls(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

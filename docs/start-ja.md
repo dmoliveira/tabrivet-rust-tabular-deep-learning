@@ -212,6 +212,8 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 `U1004` の最初の結果を見てください。入力リストで 8 番目（`index = 7`）だった店 `135106` が 1 位です。スコアが同じ場合は、入力で先に出てくる行が優先されます。
 
+次に `venue.yaml` で[店舗 ID を追加](rank-inputs.md#try-two-restaurant-models)し、出力の最初と最後の行を比べてください。入力チャネルは 38 から 169 に増えますが、64 ビットの Mac で各セッションが確保するバッファはどちらも 224 バイトです。
+
 ## 9. 上位 10 件に入る商品を調べる
 
 ```sh

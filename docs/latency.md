@@ -7,6 +7,7 @@ predictions, check **rows per second ↑**. For a memory budget, check
 For recommendation searches, [set a deadline and count late calls](requests.md#try-a-deadline).
 For a ranker, [time a complete list](rank-weighting.md#time-one-query) including top-ten selection.
 For the width-16 CPU change, [compare each API across builds](rank-projection.md#compare-the-same-call).
+For categorical IDs, [compare session buffers and peak RAM](rank-inputs.md#compare-the-same-model).
 At the default width of 32, [compare single rows and short batches](row-projection.md#compare-request-and-row-rates).
 For three models, [measure the cost of encoding raw inputs](ensemble-inputs.md#compare-the-same-request).
 For a wide classifier, [compare dense and sparse inputs](sparse-inputs.md#choose-a-batch)

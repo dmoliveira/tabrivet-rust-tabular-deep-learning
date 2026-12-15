@@ -33,6 +33,7 @@ To read your own measurement, put its directory after `--archive`.
 ```sh
 cargo xtask ensemble-inputs --archive --json > inputs.json
 cargo xtask row-projection --archive --json > rows.json
+cargo xtask rank-inputs --archive --json > ranking.json
 cargo xtask rank-projection --archive --json > queries.json
 cargo xtask rank-session --archive --json > sessions.json
 ```
@@ -50,11 +51,12 @@ The final short batch counts as one request with 46 rows.
 | `paired_delta`, `wins` inside a measure | Median of second minus first within rounds, and how often the second side did strictly better. Lower time and RAM or higher throughput wins. |
 | `metrics.peak_bytes`, `metrics.peak_mib` | Exact process peaks in pairs, then a paired MiB summary. Missing readings stay `null` and suppress the summary and speed recommendation. |
 | `heap`, `calls_per_probe` | Allocations, resizes, frees and bytes for one full warmed pass on each side, plus the number of calls in that pass. |
+| `metrics.session_buffer_bytes` in `ranking.json` | Previous and current retained capacities per session. Both sides can allocate zero bytes inside the loop and still differ here. |
 | `metrics.criteria`, `decision.adopt` | Per-workload checks and whole-build decision. `rank-session` instead reports `recommend_session` on each workload. |
 
 For request sizes and timing boundaries see [shared inputs](#shared-ensemble-inputs),
 [single-model scoring](#cpu-projection-at-width-32) and
-[ranking](#cpu-projection-at-width-16). The JSON retains the separate
+[ranking](#cpu-projection-at-width-16), including [categorical inputs](#cpu-ranking-with-categorical-inputs). The JSON retains the separate
 histogram clock's p50, p95 and p99 per round. The compressed archives
 also include the full histograms and excluded warm-ups.
 
@@ -3194,6 +3196,114 @@ ec29f7d2da73c08fb1fd6fbef19d0a095b4e69ae8b8182223610f02edfc78daa  retail
 7cfe2347f0a31f994140b568ac357c1f86a0c42de040366d5ccf2d130b974384  msweb
 7c51d43665201500e48f0b73bd8ac88fc4acce402c51199c92bfac86a4a764b4  restaurants
 ```
+
+## CPU ranking with categorical inputs
+
+[Compare the six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-inputs.html#compare-the-same-model) ·
+[Frozen protocol](rank-inputs-protocol.md) · [Models and input identities](results/rank-inputs-fixtures.json) ·
+[Measurements](results/native-rank-inputs.json.gz) · [Collector and replay](../xtask/src/compare/rank_session/inputs.rs)
+
+`RankSession::rank` previously cleared and scanned a whole fitted row.
+Now it keeps just the numeric prefix, then adds each active categorical
+weight column in input order before SiLU. The two builds scored the
+**same fitted model** in each row. We kept the change after the first
+complete run passed the predeclared checks.
+
+| Parsed rows | Warm µs/query ↓ | Paired change | Faster | Session bytes ↓ | Paired peak RSS ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Retail · Key | 21.405 → 16.377 | −24.85% | 6/6 | 1,016 → 496 | +8 KiB |
+| Microsoft Web · Key | 76.590 → 42.444 | **−43.63%** | 6/6 | 1,696 → 512 | +400 KiB |
+| Restaurants · Base | 1.943 → 1.889 | −2.57% | 4/6 | 600 → 448 | +8 KiB |
+| Restaurants · Key | 3.052 → 2.722 | −15.13% | 5/6 | 1,124 → 448 | +40 KiB |
+
+**Primary: Microsoft Web · Key.** Median throughput rose from 13,058 to
+23,562 queries/s ↑, p99 fell from 103,250 to 64,979.5 ns ↓ (paired
+−46,042 ns) and wall time from 352.68 to 207.13 ms ↓. Process peak RAM
+rose from 11,165,696 to 11,591,680 bytes (10.648 → 11.055 MiB). The
+median of the six differences was **+409,600 bytes**, distinct from the
+difference of medians. Divide paired changes by the previous median for
+percentages. Use signed integer middle sums before rounding.
+
+* **3/4** categorical workloads including the primary met both speed
+  thresholds (≥5% lower paired warm time and ≥5/6 wins). None rose >2%,
+  exceeded +1 MiB paired peak or had a paired p99 increase >5%. Among
+  24 individual pairs, warm time fell in 21, p99 and wall time in 19
+  each, peak RSS in nine.
+* The [eight controls](../design/rank-inputs-controls.md) cover numeric-only
+  rows and all six precomputed CSR inputs. Web Key CSR was **0.33% slower**.
+  Four controls exceeded +5% paired p99: Retail Base rows +11.53%,
+  Retail Key CSR +5.28%, Restaurants Base CSR +24.24% and Key CSR +5.01%.
+  They bypass the categorical lookup inside the timer.
+* Both builds had **zero warmed session heap events** across 24 probes.
+  The batch controls matched. Capacity fell by four bytes per fitted
+  categorical channel on both APIs. See [buffers](../design/rank-inputs-buffers.md),
+  [times](../design/rank-inputs-time.md), [rates and ranges](../design/rank-inputs-rates.md),
+  [latency](../design/rank-inputs-latency.md), [startup](../design/rank-inputs-startup.md)
+  and [process costs](../design/rank-inputs-process.md).
+
+**Inputs.** Base reuses the [Uniform RankNet seed-42 models](rank-weighting-protocol.md).
+Key appends one exact categorical feature to each training recipe. Each
+run uses a width-16 network with one residual block and selects the
+earliest best validation NDCG@10. No test split or predictive comparison.
+Keep the first complete validation queries including zero-gain lists.
+
+| Dataset | Training rows | Key (training levels) | Key epoch | Fitted width Base → Key | Validation queries / candidates |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Retail | 241,152 | `item` (128) | 3 | 12 → 142 | 128 / 16,384 |
+| Microsoft Web | 184,928 | `area` (294) | 2 | 16 → 312 | 128 / 37,259 |
+| Restaurants | 610 | [`venue` (129)](../examples/restaurants/venue.yaml) | 19 | 38 → 169 | 28 / 238 |
+
+A separate Rust calculation refit the input layouts from training
+rows and read SafeTensors in output-major order. It reproduced **14,793,354**
+float32 input cells, **107,762** scores and **5,546** returned indices
+and scores across 568 model/query combinations. The restaurant prefix
+includes 65 missing fields and one unknown venue, `135011`. Both builds
+matched the top-ten and complete list hashes on parsed rows and CSR.
+An additional per-query allocator check covered both `k = 10` and
+`k = 65,536`: 4,544 warmed session calls with zero heap events. The
+22,184 top-ten and 431,048 full-list index/score pairs matched batch
+results bit for bit across both formats and builds.
+
+**Clocks.** One caller on Apple M5 Pro, macOS 26.4.1, Rust 1.100.1.
+Use [the two clocks](rank-projection-protocol.md#fresh-paired-experiment)
+with the session API and `k = 10`. Repeat the prefix 32 times on Retail
+and Web or 512 times on Restaurants. Each of the 12 workloads has two
+excluded processes per clock, then six alternating pairs, previous first.
+**336 timing processes**, 48 excluded, **2,162,688 measured calls**.
+The outer timer includes preprocessing for parsed rows, scoring, selection
+and reading all returned scores and indices. Use those processes for
+wall time and peak RSS through exit, including CSV loading, input
+preparation and result checks. Compute nearest-rank percentiles in
+separate processes, then take their medians.
+
+```sh
+# Offline replay. Use --json with --archive for individual pairs.
+cargo xtask rank-inputs --archive
+
+# Fresh run. Keep the baseline executables outside the current build.
+git worktree add --detach ../rank-inputs-before a168f28
+cargo build --locked --release --no-default-features \
+  --manifest-path ../rank-inputs-before/Cargo.toml \
+  --target-dir ../rank-inputs-before/target --example rank_calls --example rank_alloc
+
+# Reuse a full three-dataset rank-weighting run or create one here.
+cargo xtask rank-weighting
+cargo xtask rank-inputs --prepare runs/rank-weighting.EXAMPLE
+cargo xtask rank-inputs --fixtures runs/rank-fixtures.EXAMPLE \
+  --previous ../rank-inputs-before/target/release/examples
+cargo xtask rank-inputs --archive runs/rank-inputs.EXAMPLE --json
+```
+
+Substitute the printed directories and keep other builds and benchmarks
+idle during measurement. The archive used `a168f28` → `3547401`; a fresh
+run compares the saved workers to the **current checkout**. Preparation
+checks training and validation identities, fitted prefixes, selection
+history and model content. Replay binds each observation to all four
+worker digests, its model file, input format and expected response.
+To reconstruct `request_sha256`, hash the UTF-8 compact JSON array
+`[workers.calls, workers.alloc, model_file_sha256, output]`. `output`
+is an object with keys `content_sha256`, `format`, `top_sha256` in
+that order. Both worker arrays use previous then current.
 
 ## CPU projection at width 32
 

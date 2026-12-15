@@ -187,6 +187,8 @@ Use `predict_csv` and `evaluate` to stream whole files.
 Use `embed_csv` and `recommend_csv` to export vectors or top-k results.
 For a single query in memory, [`model.rank_session(10)?`](ranking.md#serve-one-list-at-a-time)
 returns a reusable CPU ranker. It keeps only the best ten rows and scores.
+For categorical values, `session.rank(&candidates)?` reads the
+[active weights directly](rank-inputs.md), so you can pass parsed rows.
 For purchase logs, [`Snapshot::rerank_each`](candidates.md#send-only-retrieved-rows-to-ranknet)
 streams each shopper’s top products and scores directly from memory.
 Run `cargo doc --no-deps --open` for the local API reference.

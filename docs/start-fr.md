@@ -314,6 +314,11 @@ Examinez le premier résultat pour `U1004`. Le restaurant `135106` arrive
 en tête alors qu’il était huitième dans la liste initiale (`index = 7`).
 À score égal, la ligne qui apparaît en premier dans cette liste l’emporte.
 
+[Ajoutez l’identifiant du restaurant](rank-inputs.md#try-two-restaurant-models)
+avec `venue.yaml`. Comparez la première et la dernière ligne : le nombre
+de canaux passe de 38 à 169, mais chaque session réserve toujours
+224 octets sur un Mac 64 bits.
+
 ## 9. Quel produit entre dans les dix premiers ?
 
 ```sh

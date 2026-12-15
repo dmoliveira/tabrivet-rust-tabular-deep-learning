@@ -26,6 +26,9 @@ cached, time fell **36.03%**. All candidate scores matched.
 In a [follow-up with the API held fixed](rank-projection.md#compare-the-same-call),
 the new CPU loop cut dense Retail session time **42.86%**. Paired
 p99 fell **6.979 µs** and peak RAM rose **16 KiB**.
+On Web with area IDs, [skipping inactive categories](rank-inputs.md)
+cut warm time **43.63%**. Buffers shrank **1,184 bytes** per session,
+while paired process peak RAM rose **400 KiB**.
 
 **Default width · [Score one row or a batch](row-projection.md).**
 On a single dense Abalone row, warm scoring time fell **10.31%**,

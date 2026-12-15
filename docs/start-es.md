@@ -297,6 +297,11 @@ Fíjate en el primer resultado para `U1004`. El restaurante `135106` queda
 primero aunque era el octavo en la lista de entrada (`index = 7`).
 En caso de empate, gana la fila que aparece antes en la entrada.
 
+Ahora [añade el identificador del restaurante](rank-inputs.md#try-two-restaurant-models)
+con `venue.yaml`. Compara la primera y la última línea: los canales
+pasan de 38 a 169, pero en un Mac de 64 bits ambas sesiones reservan
+224 bytes.
+
 ## 9. ¿Qué producto entra entre los diez primeros?
 
 ```sh

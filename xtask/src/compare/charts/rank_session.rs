@@ -16,6 +16,24 @@ pub(super) fn name(dataset: Dataset, format: &str) -> Result<String> {
     Ok(format!("{} · {input}", dataset.title()))
 }
 
+pub(super) fn time_table() -> String {
+    String::from(
+        "| Input · API | ns/query ↓ | Paired Δ ns | Change | Faster |\n| --- | ---: | ---: | ---: | ---: |\n",
+    )
+}
+
+pub(super) fn time(table: &mut String, name: &str, api: &str, stats: &Summary) -> Result<()> {
+    let [a, b] = stats.mean_ns();
+    writeln!(
+        table,
+        "| {name} · {api} | {a:.1} → {b:.1} | {:+.1} | {:+.2}% | {}/6 |",
+        stats.delta_ns(),
+        stats.change_percent(),
+        stats.time.faster
+    )?;
+    Ok(())
+}
+
 pub(super) struct Queries {
     tables: Tables,
     rates: String,
@@ -39,6 +57,7 @@ impl Queries {
         api: Option<&str>,
         primary: bool,
         s: &Summary,
+        buffers: Option<[usize; 2]>,
     ) -> Result<[f64; 2]> {
         let label = api.map_or_else(|| name.to_owned(), |a| format!("{name} · {a}"));
         let rss = self.tables.add(&label, s)?;
@@ -56,6 +75,9 @@ impl Queries {
         record["primary"] = primary.into();
         if let Some(api) = api {
             record["api"] = api.into();
+        }
+        if let Some(bytes) = buffers {
+            record["session_buffer_bytes"] = json!(bytes);
         }
         self.records.push(record);
         Ok(rss)
@@ -86,7 +108,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         let title = row.dataset.title();
         let name = name(row.dataset, row.format)?;
         let primary = row.dataset == Dataset::Retail && row.format == "dense";
-        let rss = queries.add(&name, None, primary, s)?;
+        let rss = queries.add(&name, None, primary, s, None)?;
         let [a, b] = s.mean_ns();
         writeln!(
             times,

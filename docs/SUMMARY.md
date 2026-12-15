@@ -53,6 +53,7 @@
 - [Compare top-ten weights](rank-weighting.md)
 - [Serve a shortlist in Rust](rank-session.md)
 - [Speed up a ranking query](rank-projection.md)
+- [Skip inactive categories](rank-inputs.md)
 - [Compare restaurant features](dining.md)
 - [Online Retail study](retail.md)
 - [Predict a repeat purchase](hash-buckets.md)

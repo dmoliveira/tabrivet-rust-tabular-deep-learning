@@ -110,8 +110,10 @@ on the command line can stream a query across several batches.
 Cache encoded rows or unmodified vectors with the model’s `content_sha256`;
 the width alone cannot identify how they were made.
 
-The CPU session reuses a single row’s working memory and space for `k`
-results. The example reports **376 bytes** of buffers on a 64-bit Mac.
+The CPU session reuses one row’s numeric channels, two hidden vectors
+and space to select and return `k` results. It [looks up categorical
+weights directly](rank-inputs.md#try-two-restaurant-models). The example
+reports **224 bytes** of buffers on a 64-bit Mac, even with the venue ID.
 `buffer_bytes()` excludes the model, caller inputs, stack and allocator
 overhead. It measures a different quantity from process peak RAM.
 Use one session per caller. Each runs on one CPU thread. With `torch`,

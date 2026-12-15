@@ -175,7 +175,8 @@ allocator. The second measures the space kept for the next call.
 We counted one warmed pass in a separate program. `buffer_bytes()` counts
 the input, hidden values, selection and result buffers. It excludes
 model weights, caller inputs, stack and allocator overhead. The example
-above keeps three results and needs **376 bytes** on this machine.
+above keeps three results. It used **376 bytes** in this study and uses
+**224 bytes** after [removing the categorical buffer](rank-inputs.md).
 
 ## Replay the measurements
 

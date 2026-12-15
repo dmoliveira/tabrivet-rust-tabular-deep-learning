@@ -307,6 +307,11 @@ peringkat pertama meski berada di urutan kedelapan dalam daftar masukan
 (`index = 7`). Jika skornya sama, baris yang muncul lebih awal di daftar
 masukan didahulukan.
 
+Sekarang [tambahkan ID restoran](rank-inputs.md#try-two-restaurant-models)
+dengan `venue.yaml`. Bandingkan baris pertama dan terakhir dari kedua
+hasil. Jumlah kanal masukan naik dari 38 menjadi 169, tetapi tiap sesi
+tetap menyediakan buffer 224 byte di Mac 64 bit.
+
 ## 9. Produk mana yang masuk sepuluh besar?
 
 ```sh

@@ -160,6 +160,8 @@ for restaurant rows the first batch took longer in the new build.
 Both builds kept [the same allocation counts](rank-session.md#what-did-the-session-keep).
 The warmed sessions allocated nothing and retained 496, 512 and 600
 bytes of buffers for Retail, Web and Restaurants respectively.
+In a [later study with categorical inputs](rank-inputs.md), restaurant
+sessions kept 448 bytes for the same ten results.
 
 ## Replay the results
 

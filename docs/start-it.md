@@ -304,6 +304,10 @@ Guarda il primo risultato per `U1004`. Il ristorante `135106` è in testa,
 anche se era ottavo nella lista iniziale (`index = 7`). A parità di
 punteggio, ha la precedenza la riga che compare prima nella lista iniziale.
 
+Ora [aggiungi l’identificativo del ristorante](rank-inputs.md#try-two-restaurant-models)
+con `venue.yaml`. Confronta la prima e l’ultima riga: i canali passano
+da 38 a 169, ma su un Mac a 64 bit ogni sessione riserva sempre 224 byte.
+
 ## 9. Quale prodotto entra nei primi dieci?
 
 ```sh

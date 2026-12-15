@@ -1,11 +1,11 @@
 //! Compare the same API across builds; cached vectors bypass both projections.
 use super::{
     Group, generated, panel,
-    rank_session::{Queries, name},
+    rank_session::{Queries, name, time, time_table},
 };
 use crate::compare::rank_session::projection;
 use anyhow::{Result, ensure};
-use std::{fmt::Write, path::Path};
+use std::path::Path;
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let rows = projection::summaries(data)?;
@@ -15,9 +15,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         "projection results disagree with the manual"
     );
     let mut queries = Queries::new();
-    let mut times = String::from(
-        "| Input · API | ns/query ↓ | Paired Δ ns | Change | Faster |\n| --- | ---: | ---: | ---: | ---: |\n",
-    );
+    let mut times = time_table();
     let mut controls = times.clone();
     let (mut dense, mut csr, mut tail, mut peaks) = (vec![], vec![], vec![], vec![]);
     for row in &rows {
@@ -28,31 +26,24 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         } else {
             "Session"
         };
-        let rss = queries.add(&name, Some(api), row.primary(), s)?;
-        let [a, b] = s.mean_ns();
+        let rss = queries.add(&name, Some(api), row.primary(), s, None)?;
         let output = if row.control() {
             &mut controls
         } else {
             &mut times
         };
-        writeln!(
-            output,
-            "| {name} · {api} | {a:.1} → {b:.1} | {:+.1} | {:+.2}% | {}/6 |",
-            s.delta_ns(),
-            s.change_percent(),
-            s.time.faster
-        )?;
+        time(output, &name, api, s)?;
         if row.api == "session" {
             let group = |[x, y]: [f64; 2]| Group {
                 title: row.dataset.title(),
                 bars: vec![("Before", x), ("Fixed 16", y)],
             };
             if row.format == "dense" {
-                dense.push(group([a, b]));
+                dense.push(group(s.mean_ns()));
                 tail.push(group(s.latency_ns.map(|q| q[2])));
                 peaks.push(group(rss));
             } else if row.format == "csr" {
-                csr.push(group([a, b]));
+                csr.push(group(s.mean_ns()));
             }
         }
     }

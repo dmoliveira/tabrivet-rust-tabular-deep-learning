@@ -119,6 +119,10 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 Check the first result for `U1004`. Venue `135106` comes first even though
 it was eighth in the input (`index = 7`). Earlier rows win ties.
 
+Now [add the venue ID](rank-inputs.md#try-two-restaurant-models) with
+`venue.yaml`. Compare the first and last lines: 38 channels become
+169, but both sessions keep 224 bytes on a 64-bit Mac.
+
 ## Try a prediction interval
 
 The [Abalone walkthrough](calibration.md) adds one step after training:

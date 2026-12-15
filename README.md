@@ -186,6 +186,11 @@ ranking 128 products from dense inputs took **14.08 → 8.00 µs** per
 session call. Peak RAM rose **16 KiB**. Replay the paired measurements
 with `cargo xtask rank-projection --archive`.
 
+With categorical IDs, a ranking session [reads only active category weights](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-inputs.html).
+On Microsoft Web the same top ten took **76.59 → 42.44 µs** per query.
+Session buffers fell **1,696 → 512 bytes** while paired process peak
+RAM rose **400 KiB**. Replay `cargo xtask rank-inputs --archive`.
+
 At the [default width of 32](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/row-projection.html),
 the same idea cut warm time by **8.89–16.19%** across 24 dense and
 sparse workloads. Six had **higher p99 by more than 5%**. Try the
