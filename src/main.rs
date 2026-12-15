@@ -358,6 +358,12 @@ enum Command {
         /// Plot classifier confidence vs accuracy in a new SVG. Implies --detailed.
         #[arg(long, value_name = "FILE.svg", conflicts_with_all = ["calibration", "threshold", "top_k"])]
         reliability: Option<PathBuf>,
+        /// Binary only: review top percentages (e.g. 1,5,10). Implies --detailed.
+        #[arg(long, value_delimiter = ',', value_parser = clap::value_parser!(u8).range(1..=100), conflicts_with_all = ["calibration", "threshold", "top_k"])]
+        review_percent: Vec<u8>,
+        /// Plot precision and recall in a new SVG. Defaults to 1,5,10,20,50,100 percent.
+        #[arg(long, value_name = "FILE.svg", conflicts_with_all = ["calibration", "threshold", "top_k", "reliability"])]
+        review_chart: Option<PathBuf>,
         /// Ranking only: report up to 64 list sizes in one pass (e.g. 1,5,20).
         #[arg(long, value_delimiter = ',', conflicts_with_all = ["calibration", "threshold"])]
         top_k: Vec<usize>,
@@ -680,6 +686,8 @@ fn main() -> Result<()> {
             regions,
             detailed,
             reliability,
+            mut review_percent,
+            review_chart,
             mut top_k,
             threshold,
             temperature,
@@ -691,10 +699,25 @@ fn main() -> Result<()> {
                 "reliability chart requires a binary or multiclass classifier"
             );
             let chart = reliability.as_deref().map(chart_output).transpose()?;
-            let detailed = detailed || chart.is_some();
+            let review_chart = review_chart.as_deref().map(chart_output).transpose()?;
+            if review_chart.is_some() && review_percent.is_empty() {
+                review_percent.extend_from_slice(tabrivet::ReviewReport::DEFAULT_PERCENTAGES);
+            }
+            ensure!(
+                review_percent.is_empty() || task == tabrivet::Task::Binary,
+                "review budgets require a binary classifier"
+            );
+            let detailed = detailed || chart.is_some() || !review_percent.is_empty();
             let classifier = |report: tabrivet::ClassificationReport| -> Result<_> {
                 if let Some(path) = &chart {
                     report.save_reliability(path)?;
+                }
+                if let Some(path) = &review_chart {
+                    report
+                        .review
+                        .as_ref()
+                        .context("missing review budgets")?
+                        .save_svg(path)?;
                 }
                 Ok(serde_json::to_value(report)?)
             };
@@ -709,7 +732,11 @@ fn main() -> Result<()> {
                 let fitted = Temperature::load(&path)?;
                 let scaled = predictor.temperature_scaled(&fitted)?;
                 if detailed {
-                    classifier(scaled.classification_report(&s.input, s.batch_size)?)?
+                    classifier(scaled.classification_report_with_review(
+                        &s.input,
+                        s.batch_size,
+                        &review_percent,
+                    )?)?
                 } else {
                     serde_json::to_value(scaled.evaluate(&s.input, s.batch_size)?)?
                 }
@@ -723,7 +750,11 @@ fn main() -> Result<()> {
                 }
                 serde_json::to_value(predictor.ranking_report(&s.input, s.batch_size, &top_k)?)?
             } else if detailed {
-                classifier(predictor.classification_report(&s.input, s.batch_size)?)?
+                classifier(predictor.classification_report_with_review(
+                    &s.input,
+                    s.batch_size,
+                    &review_percent,
+                )?)?
             } else {
                 serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
             }

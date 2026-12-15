@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-31%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-32%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items

@@ -1494,6 +1494,52 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         let stats = run(p, &["evaluate", m, val.to_str().unwrap()])?;
         assert!(stats["accuracy"].as_f64().unwrap() > 0.8);
         let report = run(p, &["evaluate", m, val.to_str().unwrap(), "--detailed"])?;
+        let review = [
+            "evaluate",
+            m,
+            val.to_str().unwrap(),
+            "--review-percent",
+            "1,10,100",
+        ];
+        if task == "binary" {
+            let mut ranked = run(p, &review)?;
+            let queue = ranked.as_object_mut().unwrap().remove("review").unwrap();
+            assert_eq!(ranked, report);
+            assert_eq!(queue["rows"], 30);
+            assert_eq!(queue["positives"], 10);
+            let budgets = &queue["budgets"];
+            assert_eq!(budgets[0]["reviewed"], 0);
+            assert!(budgets[0]["precision"].is_null());
+            assert_eq!(budgets[1]["reviewed"], 3);
+            assert_eq!(budgets[2]["min_positives"], 10);
+            assert_eq!(budgets[2]["lift"], 1.);
+            let plot = [
+                "evaluate",
+                m,
+                val.to_str().unwrap(),
+                "--review-chart",
+                "queue.svg",
+            ];
+            let defaults = run(p, &plot)?;
+            assert_eq!(defaults["review"]["budgets"][2], budgets[1]);
+            let svg = fs::read_to_string(p.join("queue.svg"))?;
+            assert!(svg.contains("Top 10%: reviewed 3;"));
+            reject(p, &plot, "exists")?;
+            assert_eq!(fs::read_to_string(p.join("queue.svg"))?, svg);
+            reject(
+                p,
+                &[
+                    "evaluate",
+                    m,
+                    val.to_str().unwrap(),
+                    "--review-percent",
+                    "20,10",
+                ],
+                "increase strictly",
+            )?;
+        } else {
+            reject(p, &review, "binary classifier")?;
+        }
         let chart = format!("{task}.svg");
         let plot = [
             "evaluate",

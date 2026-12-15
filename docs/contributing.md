@@ -130,6 +130,13 @@ cases. `proofs/Curve.lean` proves the binary ROC tie credit
 and that the accumulated numerator fits in `u128` for up to `u64::MAX`
 rows. Rust compares 512 groups, including counts above 2³².
 
+`proofs/Review.lean` checks rounding a [review budget](classification.md#how-many-rows-can-you-review)
+down, which hit counts a tied score permits and why both extremes are
+attainable. Given equal representation of positives at each tied position,
+it bounds the expected count and checks the widened products. Rust checks
+ten fixtures through `u64::MAX` and compares all 100 percentages with
+exhaustive subsets of a tie split across temporary files.
+
 `proofs/Huber.lean` proves that the clipped residual is bounded, odd,
 monotone and agrees with the residual at both joins. The native regression
 test checks loss and gradient against 972 fixed-point cases, including

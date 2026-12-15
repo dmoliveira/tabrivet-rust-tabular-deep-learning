@@ -76,6 +76,37 @@ fn binary_fixture(path: &Path) -> Result<()> {
 }
 
 #[test]
+fn review_queues_keep_cutoff_ties_across_batches_and_temperature_scaling() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let path = p.join("binary.safetensors");
+    binary_fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let cal = p.join("cal.csv");
+    let input = p.join("fresh.csv");
+    fs::write(&cal, "x,y\n2,0\n4,1\n6,0\n")?;
+    fs::write(&input, "x,y\n3,1\n3,0\n3,0\n3,1\n3,1\n")?;
+    let (temperature, _) = model.fit_temperature(&cal, 1)?;
+    let scaled = model.temperature_scaled(&temperature)?;
+    let budgets = &[20, 40, 60, 80, 100];
+    assert!(
+        scaled
+            .classification_report_with_review(&cal, 2, budgets)
+            .is_err()
+    );
+    let raw = model.classification_report_with_review(&input, 1, budgets)?;
+    let calibrated = scaled.classification_report_with_review(&input, 3, budgets)?;
+    assert_eq!(raw.review, calibrated.review);
+    let queue = raw.review.unwrap();
+    let b = &queue.budgets[2];
+    assert_eq!((b.reviewed, b.min_positives, b.max_positives), (3, 1, 3));
+    assert_eq!(b.expected_positives, 1.8);
+    assert_eq!(b.tie.unwrap().rows, 5);
+    assert!(queue.svg()?.contains("expected positives 1.80, range 1–3"));
+    Ok(())
+}
+
+#[test]
 fn suffix_csv_keeps_raw_event_ids_and_publishes_only_complete_results() -> Result<()> {
     use tabrivet::{Schema, Task, features::SuffixModel};
     let dir = tempfile::tempdir()?;

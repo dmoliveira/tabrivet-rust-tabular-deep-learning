@@ -36,6 +36,7 @@ swap places when you change the metric](robust.md#compare-the-same-validation-ro
 | **Balanced accuracy ↑** | Average recall across the classes present in the data. |
 | **ROC AUC ↑** | How often a positive outranks a negative. Ties count half. Random ordering averages 0.5. |
 | **Average precision ↑** | Precision weighted by gains in recall as the cutoff falls. Compare with the fraction of positives. |
+| **Lift at a review budget ↑** | [Precision in the top-scored rows](classification.md#how-many-rows-can-you-review) divided by the overall positive rate. At 2× you expect twice as many positives as in a random sample of the same size. |
 | **Brier score ↓** | Mean squared error for the class 1 probability in binary tasks. Multiclass scores sum over classes before averaging. |
 | **Calibration error ↓** | Mean absolute gap between confidence and accuracy, weighted by the number of rows in each [confidence band](confidence.md#does-85-confidence-mean-85-correct). |
 | **Total cost ↓** | False alarms × their price, plus misses × their price. Compare at the same prices and row count. |

@@ -81,9 +81,15 @@ impl<const CHUNK: usize> Scores<CHUNK> {
         })
     }
 
-    pub fn finish(self) -> Result<(Option<f64>, Option<f64>)> {
+    pub(super) fn finish(
+        self,
+        mut observe: impl FnMut([u64; 2], [u64; 2]),
+    ) -> Result<(Option<f64>, Option<f64>)> {
         let mut curve = Curve::default();
-        self.groups(|_, counts| curve.advance(counts))?;
+        self.groups(|_, counts| {
+            observe(curve.above, counts);
+            curve.advance(counts);
+        })?;
         Ok(curve.finish())
     }
 
@@ -213,8 +219,8 @@ mod tests {
             tiny.push(z, y)?;
             normal.push(z, y)?;
         }
-        let (auc, ap) = tiny.finish()?;
-        assert_eq!((auc, ap), normal.finish()?);
+        let (auc, ap) = tiny.finish(|_, _| {})?;
+        assert_eq!((auc, ap), normal.finish(|_, _| {})?);
         let mut wins = 0.;
         let mut precision = 0.;
         let positives = rows.iter().filter(|r| r.1 == 1).count();
@@ -248,7 +254,7 @@ mod tests {
         for (label, ap) in [(0, None), (1, Some(1.))] {
             let mut scores = Scores::<4>::default();
             scores.push(0., label)?;
-            assert_eq!(scores.finish()?, (None, ap));
+            assert_eq!(scores.finish(|_, _| {})?, (None, ap));
         }
         Ok(())
     }

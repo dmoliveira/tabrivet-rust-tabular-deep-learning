@@ -3,6 +3,8 @@ mod curves;
 mod permutation;
 mod reliability;
 mod report;
+mod review;
+mod review_plot;
 use crate::{
     config::Task,
     data::{self, Profile},
@@ -19,6 +21,7 @@ pub(crate) use report::classification_report;
 pub use report::{
     ClassMetrics, ClassificationReport, ClassificationScores, ConfidenceBin, TopKAccuracy,
 };
+pub use review::{ReviewAtPercent, ReviewReport, ReviewTie};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 

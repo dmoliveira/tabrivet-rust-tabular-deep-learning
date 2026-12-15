@@ -1,6 +1,6 @@
 //! Optional classifier diagnostics. The training loop only uses the summary
 //! reducer, so it never sorts validation scores or opens temporary files.
-use super::{Metrics, Network, Profile, Reducer, curves, data};
+use super::{Metrics, Network, Profile, Reducer, ReviewReport, curves, data};
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::path::Path;
@@ -61,6 +61,9 @@ pub struct ClassificationReport {
     pub roc_auc: Option<f64>,
     /// Non-interpolated AP, defined for binary data with at least one positive.
     pub average_precision: Option<f64>,
+    /// Optional binary queue diagnostics requested with [`ClassificationScores::with_review`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review: Option<ReviewReport>,
 }
 
 #[derive(Default)]
@@ -95,6 +98,7 @@ pub struct ClassificationScores {
     brier: f64,
     weights: Vec<f64>,
     scores: Option<curves::Scores>,
+    review_percent: Vec<u8>,
 }
 
 impl ClassificationScores {
@@ -109,7 +113,39 @@ impl ClassificationScores {
             brier: 0.,
             weights: Vec::with_capacity(classes),
             scores: (classes == 2).then(curves::Scores::default),
+            review_percent: vec![],
         })
+    }
+
+    /// Add binary review budgets in increasing whole percentages (1–100).
+    /// An empty slice disables review. All budgets reuse the ROC/AP sort.
+    ///
+    /// ```
+    /// use tabrivet::metrics::ClassificationScores;
+    /// let mut scores = ClassificationScores::new(2)?.with_review(&[50, 100])?;
+    /// for (actual, logit) in [(1, 2.), (0, 1.), (1, 1.), (0, -1.)] {
+    ///     scores.push_logits(actual, &[logit])?;
+    /// }
+    /// let report = scores.finish()?.review.unwrap();
+    /// let half = &report.budgets[0];
+    /// // One certain hit, plus one place for two equally scored rows.
+    /// assert_eq!((half.min_positives, half.max_positives), (1, 2));
+    /// assert_eq!(half.expected_positives, 1.5);
+    /// assert_eq!(half.lift, Some(1.5));
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn with_review(mut self, percentages: &[u8]) -> Result<Self> {
+        ensure!(
+            percentages.is_empty() || self.scores.is_some(),
+            "review budgets require a binary classifier"
+        );
+        ensure!(
+            percentages.iter().all(|p| (1..=100).contains(p))
+                && percentages.windows(2).all(|p| p[0] < p[1]),
+            "review percentages must increase strictly from 1 to 100"
+        );
+        self.review_percent = percentages.to_vec();
+        Ok(self)
     }
 
     /// Supply one finite binary logit (class 1 versus class 0), or one
@@ -206,8 +242,19 @@ impl ClassificationScores {
                 accuracy: b.correct as f64 / rows,
             });
         }
+        let mut review = (!self.review_percent.is_empty()).then(|| {
+            ReviewReport::new(
+                metrics.rows(),
+                per_class[1].support,
+                self.review_percent.len(),
+            )
+        });
         let (roc_auc, average_precision) = match self.scores {
-            Some(scores) => scores.finish()?,
+            Some(scores) => scores.finish(|above, group| {
+                if let Some(r) = &mut review {
+                    r.advance(&self.review_percent, above, group);
+                }
+            })?,
             None => (None, None),
         };
         let mut hits = 0;
@@ -235,6 +282,7 @@ impl ClassificationScores {
             confusion_matrix: self.confusion,
             roc_auc,
             average_precision,
+            review,
         })
     }
 }
@@ -244,12 +292,14 @@ pub(crate) fn classification_report(
     profile: &Profile,
     path: &Path,
     size: usize,
+    percentages: &[u8],
 ) -> Result<ClassificationReport> {
     ensure!(
         profile.schema.task.is_classification(),
         "detailed evaluation requires a binary or multiclass classifier"
     );
-    let mut report = ClassificationScores::new(profile.schema.classes.unwrap_or(2))?;
+    let mut report =
+        ClassificationScores::new(profile.schema.classes.unwrap_or(2))?.with_review(percentages)?;
     data::batches(path, profile, true, size, |batch| {
         let outputs = net.logits(batch)?;
         for (&actual, scores) in batch

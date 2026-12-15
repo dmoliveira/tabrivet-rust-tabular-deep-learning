@@ -230,6 +230,54 @@ Both fields are `null` for multiclass models. The binary calculation orders
 the raw scores before converting them to probabilities. This preserves
 differences near 0 and 1. Ties enter the calculation together.
 
+## How many rows can you review?
+
+Suppose you can check **10%** of a batch by hand. Which matters more:
+finding most positives, or spending few places on false alarms? Try
+several queue sizes on one labeled file:
+
+```sh
+tabrivet evaluate runs/virginica/best.safetensors examples/iris/test.csv \
+  --review-percent 5,10,20,50,100 --review-chart runs/virginica/review.svg
+```
+
+Look under `review.budgets`. A **10%** budget on 30 flowers gives
+**3 places**. The model puts three virginicas first. Precision is
+**3/3 = 100%**, recall is **3/10 = 30%**, and lift is **3×** the
+positive rate of 10/30. All three metrics are **higher is better ↑**
+when comparing models at the same budget.
+
+| Field | How to read it |
+| --- | --- |
+| `reviewed` | Total rows × percent ÷ 100, rounded down. A small percentage can leave zero places. |
+| `expected_positives` | Class-1 rows found among the highest scores, averaging over tied orders. |
+| `min_positives`, `max_positives` | The possible range if a tie crosses the boundary. |
+| `precision` | Expected positives divided by places. `null` with no places. |
+| `recall` | Expected positives divided by all class-1 rows. `null` with no positives. |
+| `lift` | Precision divided by the positive rate on these rows. `null` with no places or no positives. |
+
+**What if two rows tie for the last place?** If one is positive,
+either zero or one more hit is possible. With a fair draw you expect
+half a hit. `tie` gives the group size, positives and places taken.
+The calculation uses counts, so rerunning it never draws a different
+sample. It evaluates a queue, without assigning a decision to any row.
+
+Use increasing whole percentages from 1 through 100. With just
+`--review-chart FILE.svg`, the budgets are 1, 5, 10, 20, 50 and 100%.
+Omit `--review-chart` for JSON alone. One pass and one
+score sort cover every budget, ROC AUC and average precision. Above
+1,048,576 rows the sort uses temporary files. A positive
+[temperature](confidence.md) leaves the order and results unchanged.
+
+```rust
+let report = model.classification_report_with_review(
+    "validation.csv".as_ref(), 512, &[5, 10, 20],
+)?;
+let review = report.review.unwrap();
+println!("{}", review.table()?);
+review.save_svg("review.svg".as_ref())?;
+```
+
 ## Can you trust the probabilities?
 
 Look at `confidence_bins`. For each row the highest probability is the

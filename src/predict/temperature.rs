@@ -293,8 +293,20 @@ impl TemperatureScaled<'_> {
         path: &Path,
         batch_size: usize,
     ) -> Result<metrics::ClassificationReport> {
+        self.classification_report_with_review(path, batch_size, &[])
+    }
+
+    /// As in [`Predictor::classification_report_with_review`]. A positive
+    /// temperature leaves raw score order, ties and review metrics unchanged.
+    pub fn classification_report_with_review(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        percentages: &[u8],
+    ) -> Result<metrics::ClassificationReport> {
         let mut report =
-            metrics::ClassificationScores::new(self.model.profile.schema.classes.unwrap_or(2))?;
+            metrics::ClassificationScores::new(self.model.profile.schema.classes.unwrap_or(2))?
+                .with_review(percentages)?;
         self.scan(path, batch_size, |label, logits| {
             report.add(label, logits, self.scale)
         })?;

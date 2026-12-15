@@ -98,7 +98,7 @@ pub use memory::ProcessMemory;
 pub use metrics::{
     ClassMetrics, ClassificationReport, ConfidenceBin, GroupedPermutationImportance, Metrics,
     PermutationEffect, PermutationGroupEffect, PermutationImportance, PermutationOptions,
-    Prediction, TopKAccuracy,
+    Prediction, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,

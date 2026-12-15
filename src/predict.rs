@@ -337,7 +337,20 @@ impl Predictor {
         path: &Path,
         batch_size: usize,
     ) -> Result<metrics::ClassificationReport> {
-        metrics::classification_report(&self.net, &self.profile, path, batch_size)
+        self.classification_report_with_review(path, batch_size, &[])
+    }
+
+    /// Include precision, recall, lift and tie bounds at increasing whole
+    /// percentages of the highest class-1 scores (1–100). For example,
+    /// `&[5, 10]` checks two binary queues in the same scan and sort as
+    /// [`Self::classification_report`]. An empty slice omits the queues.
+    pub fn classification_report_with_review(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        percentages: &[u8],
+    ) -> Result<metrics::ClassificationReport> {
+        metrics::classification_report(&self.net, &self.profile, path, batch_size, percentages)
     }
 
     /// Compare hit rate, precision, recall, MRR and NDCG for several
