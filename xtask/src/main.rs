@@ -136,6 +136,8 @@ enum Action {
     LetterNeighbors(compare::letter_neighbors::Args),
     /// Compare network, full and selective voting on letters and writer-held-out digits.
     NeighborVotes(compare::neighbor_votes::Args),
+    /// Compare float32 and int8 search and voting on validation letters and digits.
+    CompactIndex(compare::neighbor_votes::compact::Args),
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
     /// Compare squared error and Huber loss on clean and altered training labels.
@@ -378,6 +380,7 @@ fn main() -> Result<()> {
                 | Action::Confidence(_)
                 | Action::LetterNeighbors(_)
                 | Action::NeighborVotes(_)
+                | Action::CompactIndex(_)
                 | Action::Robust(_)
                 | Action::Quartiles(_)
                 | Action::Shuffles(_)
@@ -420,6 +423,7 @@ fn main() -> Result<()> {
         Action::EmbeddingReuse(args) => compare::sparse_inputs::reuse::run(args),
         Action::LetterNeighbors(args) => compare::letter_neighbors::run(args),
         Action::NeighborVotes(args) => compare::neighbor_votes::run(args),
+        Action::CompactIndex(args) => compare::neighbor_votes::compact::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
         Action::Quartiles(args) => compare::quartiles::run(args),

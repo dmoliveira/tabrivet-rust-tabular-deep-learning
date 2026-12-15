@@ -8,6 +8,7 @@ use std::{fmt::Write, fs, path::Path};
 
 mod candidates;
 mod clicks;
+mod compact;
 mod confidence;
 mod diversity;
 mod embedding_reuse;
@@ -135,7 +136,7 @@ fn labeled_panel(
             y += 26;
             let paint = match label {
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
-                "Separate" | "Inputs" | "Single" | "All rows" => "trees",
+                "Separate" | "Inputs" | "Single" | "All rows" | "Float32" => "trees",
                 "Batch · 1" | "Network" => "dim",
                 "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
                 "Both" => "rust",
@@ -406,6 +407,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(embedding_reuse::figures(data, write)?);
     figures.extend(letter_neighbors::figures(data, write)?);
     figures.extend(neighbor_votes::figures(data, write)?);
+    figures.extend(compact::figures(data, write)?);
     figures.extend(confidence::figures(data, write)?);
     figures.extend(shuffles::figures(data, write)?);
     figures.extend(web::figures(data, write)?);

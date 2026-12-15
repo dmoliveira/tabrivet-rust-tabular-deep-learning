@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 19 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="compact-index.html">
+<img width="1200" height="400" src="assets/compact-index.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Search memory</span><strong>How does an E become an S? →</strong>Fit 12,136 letters into 2 MiB. Watch two close matches swap places, then check how often rounding changes the answer.</span>
+</a>
 <a class="tr-study" href="digit-votes.html">
 <img width="1200" height="400" src="assets/digit-votes.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Handwritten digits</span><strong>Is that a 1 or an 8? →</strong>Give three nearby examples a vote. Change their influence and see which mistakes disappear and which ones you introduce.</span>

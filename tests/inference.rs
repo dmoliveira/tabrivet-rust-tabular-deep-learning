@@ -235,6 +235,9 @@ fn int8_lookup_can_change_a_vote_without_rounding_the_network_input() -> Result<
     let index = build(22)?;
     assert_eq!(index.index_precision(), IndexPrecision::Int8);
     assert_eq!(index.index_bytes(), 22);
+    let pair = index.index().search(q.row(0)?, 2)?;
+    assert_eq!(pair, [(0, 1.), (1, 1.)]);
+    assert_eq!(index.reference_labels(), [1, 0]);
     assert_eq!(
         index.predict_embeddings(&q)?,
         [Prediction::Classification {
@@ -765,6 +768,22 @@ fn csv_retrieval_matches_in_memory_neighbors_across_batches() -> Result<()> {
         .map(|x| model.embed(&[Some(x)]))
         .into_iter()
         .collect::<Result<Vec<_>>>()?;
+    let mut offsets = vec![];
+    let n = model.embed_csv_each(&queries, 2, |base, rows| {
+        offsets.push((base, rows.shape().0));
+        for (i, row) in rows.rows().enumerate() {
+            assert_eq!(row, vectors[[0, 3, 1][base as usize + i]]);
+        }
+        Ok(())
+    })?;
+    assert_eq!((n, offsets), (3, vec![(0, 2), (2, 1)]));
+    let err = model
+        .embed_csv_each(&queries, 1, |base, _| {
+            assert_eq!(base, 0);
+            anyhow::bail!("stop after first row")
+        })
+        .unwrap_err();
+    assert!(err.to_string().contains("stop after first row"));
     let bytes = 4 * (4 * 2 + 8 + size_of::<usize>()) + items.concat().len();
     let options = RetrievalOptions {
         k: 2,

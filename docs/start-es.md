@@ -127,6 +127,8 @@ aprendidos. Prueba con la fila 12: esta vez aciertan las entradas.
 
 Ejecuta `cargo notebooks digits` y [sigue una cifra en la lección 20](digit-votes.md#follow-a-digit). Deja votar a tres ejemplos de entrenamiento. En la fila 205 de validación, combinar los votos cambia un 8 incorrecto por el 1 correcto; en la fila 337, cambia un 2 correcto por un 1 incorrecto. Compara las filas y luego 48 frente a 769 búsquedas: ¿cambia la pérdida logarítmica ↓ (menor es mejor), aunque ambas aciertan 760?
 
+Ejecuta `cargo xtask compact-index --archive` y [observa cómo dos letras intercambian posiciones](compact-index.md#when-two-letters-swap). En la fila 1169 de validación de Letters, el redondeo con `--index-precision int8` cambia el tercer voto: la respuesta pasa de E (correcta) a S (incorrecta).
+
 Ejecuta `cargo notebooks links` y [compara los grafos de la lección 15](graph-sweep.md).
 Con 128 productos y un voto por cliente, 50 enlaces por producto dieron el mejor
 recall@50 ↑ en validación (70,84 %). Con 5 enlaces, las compras aparecieron antes

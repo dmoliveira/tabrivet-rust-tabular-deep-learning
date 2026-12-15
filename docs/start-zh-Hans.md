@@ -90,6 +90,8 @@
 
 运行 `cargo notebooks digits`，在[第 20 课中追踪一个数字](digit-votes.md#follow-a-digit)。让 3 个训练样本投票。在验证集第 205 行，混合投票会把错误的 8 改成正确的 1；在第 337 行，却会把正确的 2 改成错误的 1。比较这两行，再比较搜索 48 次和 769 次：两者都答对了 760 个，对数损失 ↓（越低越好）是否有变化？
 
+运行 `cargo xtask compact-index --archive`，看看[两个字母如何互换排名](compact-index.md#when-two-letters-swap)。在 Letters 验证集的第 1169 行，`--index-precision int8` 的舍入改变了第三票，预测结果从正确的 E 变成了错误的 S。
+
 运行 `cargo notebooks links`，在[第 15 课中调整每件商品的链接数](graph-sweep.md)。
 在包含 128 件商品的目录中，每位买家投一票。验证时，每件商品保留 50 条链接的 recall@50 ↑ 最高（70.84%），
 保留 5 条时，重排前的 NDCG@10 ↑ 最高（0.3180）。两个指标都是越高越好。

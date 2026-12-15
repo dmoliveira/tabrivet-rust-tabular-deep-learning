@@ -1,6 +1,7 @@
 //! Paired, fixed-rule probability comparisons. The compressed trace holds the
 //! network probabilities, three training IDs and cosines, and optional tree
 //! probabilities. Replay uses the original labels, never a stored correctness flag.
+pub(crate) mod compact;
 mod measure;
 
 use super::{digest, fixtures, read_json, report::median, trials, valid_hash};
@@ -149,6 +150,66 @@ pub(super) struct Outcome {
     predictions_sha256: String,
 }
 
+impl Outcome {
+    fn matches(&self, other: &Self) -> bool {
+        self.predictions_sha256 == other.predictions_sha256
+            && self.correct == other.correct
+            && self.changed == other.changed
+            && self.helped == other.helped
+            && self.hurt == other.hurt
+            && self.searched == other.searched
+            && (self.brier - other.brier).abs() < 1e-12
+            && (self.log_loss - other.log_loss).abs() < 1e-12
+    }
+}
+
+#[derive(Default)]
+struct Scores {
+    total: Outcome,
+    hash: Sha256,
+    rows: usize,
+}
+
+impl Scores {
+    fn push(
+        &mut self,
+        p: &[f64],
+        y: usize,
+        top: usize,
+        searched: bool,
+        tolerance: f64,
+    ) -> Result<usize> {
+        ensure!(
+            p.iter().all(|v| (0.0..=1.0).contains(v))
+                && (p.iter().sum::<f64>() - 1.).abs() < tolerance
+                && p[y] > 0.,
+            "invalid probabilities or infinite log loss"
+        );
+        self.rows += 1;
+        let best = winner(p);
+        let r = &mut self.total;
+        r.correct += usize::from(best == y);
+        r.searched += usize::from(searched);
+        r.changed += usize::from(best != top);
+        r.helped += usize::from(best == y && top != y);
+        r.hurt += usize::from(best != y && top == y);
+        r.log_loss -= p[y].ln();
+        for (i, &probability) in p.iter().enumerate() {
+            r.brier += (probability - f64::from(i == y)).powi(2);
+        }
+        hash_row(&mut self.hash, best, p);
+        Ok(best)
+    }
+
+    fn finish(self) -> Outcome {
+        let mut r = self.total;
+        r.brier /= self.rows as f64;
+        r.log_loss /= self.rows as f64;
+        r.predictions_sha256 = hex::encode(self.hash.finalize());
+        r
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Sample {
     #[serde(flatten)]
@@ -159,8 +220,42 @@ struct Sample {
     predictions_sha256: String,
 }
 
+impl Sample {
+    fn check(&self, has_index: bool, digest: &str) -> Result<()> {
+        ensure!(
+            self.load_seconds > 0.
+                && self.predict_seconds > 0.
+                && if has_index {
+                    self.index_seconds > 0.
+                } else {
+                    self.index_seconds == 0.
+                }
+                && self.load_seconds + self.index_seconds + self.predict_seconds
+                    <= self.trial.wall_seconds()
+                && self.predictions_sha256 == digest,
+            "inconsistent timing record"
+        );
+        Ok(())
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 pub(super) struct Observation(pub Vec<f64>, pub [(usize, f64); 3], Option<Vec<f64>>);
+
+fn read_hits<const K: usize>(set: Dataset, path: &Path) -> Result<Vec<[(usize, f64); K]>> {
+    let mut reader = csv::Reader::from_path(path)?;
+    let mut hits = reader.deserialize::<(usize, String, usize, usize, String, f64)>();
+    let mut rows = vec![[(0, 0.); K]; set.queries];
+    for (i, row) in rows.iter_mut().enumerate() {
+        for (j, pair) in row.iter_mut().enumerate() {
+            let (query, _, rank, index, _, cosine) = hits.next().context("short hit list")??;
+            ensure!((query, rank) == (i, j + 1));
+            *pair = (index, cosine);
+        }
+    }
+    ensure!(hits.next().is_none());
+    Ok(rows)
+}
 
 fn observations(
     set: Dataset,
@@ -168,20 +263,13 @@ fn observations(
     neighbors: &Path,
     tree: Option<&[f64]>,
 ) -> Result<Vec<Observation>> {
-    let mut reader = csv::Reader::from_path(neighbors)?;
-    let mut hits = reader.deserialize::<(usize, String, usize, usize, String, f64)>();
+    let hits = read_hits(set, neighbors)?;
     let raw = fixtures::csv_predictions(network)?;
     let stride = set.classes + 1;
     ensure!(raw.len() == set.queries * stride && tree.is_none_or(|t| t.len() == raw.len()));
     let mut rows = Vec::with_capacity(set.queries);
-    for (i, row) in raw.chunks_exact(stride).enumerate() {
+    for (i, (row, pairs)) in raw.chunks_exact(stride).zip(hits).enumerate() {
         ensure!(row[0] == winner(&row[1..]) as f64);
-        let mut pairs = [(0, 0.); 3];
-        for (j, pair) in pairs.iter_mut().enumerate() {
-            let (query, _, rank, index, _, cosine) = hits.next().context("short hit list")??;
-            ensure!((query, rank) == (i, j + 1));
-            *pair = (index, cosine);
-        }
         let probabilities = tree.map(|values| &values[i * stride..(i + 1) * stride]);
         ensure!(probabilities.is_none_or(|r| r[0] == winner(&r[1..]) as f64));
         rows.push(Observation(
@@ -190,7 +278,6 @@ fn observations(
             probabilities.map(|r| r[1..].to_vec()),
         ));
     }
-    ensure!(hits.next().is_none());
     Ok(rows)
 }
 
@@ -233,63 +320,49 @@ fn hash_row(hash: &mut Sha256, class: usize, p: &[f64]) {
     }
 }
 
+fn check_hits(hits: &[(usize, f64)], train: usize) -> Result<()> {
+    for (rank, &(idx, cosine)) in hits.iter().enumerate() {
+        ensure!(
+            idx < train
+                && cosine.abs() <= 1. + 1e-12
+                && hits[..rank]
+                    .iter()
+                    .all(|&(j, c)| idx != j && (c > cosine || (c == cosine && j < idx))),
+            "invalid or unordered neighbor"
+        );
+    }
+    Ok(())
+}
+
+fn blend(net: &[f64], votes: [usize; 3], mixed: &mut [f64]) {
+    for (i, p) in mixed.iter_mut().enumerate() {
+        let count = votes.iter().filter(|&&label| label == i).count();
+        *p = (net[i] + count as f64 / 3.) / 2.;
+    }
+}
+
 // Independently reconstruct both rules using only the archived evidence.
 fn evaluate(set: Dataset, trees: bool, rows: &[Observation]) -> Result<Vec<Outcome>> {
     let labels = set.labels("train")?;
     let actual = set.labels(set.split)?;
     ensure!(rows.len() == actual.len());
     let methods = 3 + usize::from(trees);
-    let mut totals: Vec<_> = (0..methods).map(|_| Outcome::default()).collect();
-    let mut hashes = vec![Sha256::new(); methods];
+    let mut scores: Vec<_> = (0..methods).map(|_| Scores::default()).collect();
     let mut mixed = vec![0.; set.classes];
     for (Observation(net, hits, tree), y) in rows.iter().zip(actual) {
         ensure!(net.len() == set.classes && tree.is_some() == trees);
         let top = winner(net);
         let routed = net[top] < 0.95;
-        for (rank, &(idx, cosine)) in hits.iter().enumerate() {
-            ensure!(
-                idx < labels.len()
-                    && cosine.abs() <= 1. + 1e-12
-                    && hits[..rank]
-                        .iter()
-                        .all(|&(j, c)| idx != j && (c > cosine || (c == cosine && j < idx))),
-                "invalid or unordered neighbor"
-            );
-        }
-        let votes = hits.map(|(id, _)| labels[id]);
-        for (i, p) in mixed.iter_mut().enumerate() {
-            let count = votes.iter().filter(|&&label| label == i).count();
-            *p = (net[i] + count as f64 / 3.) / 2.;
-        }
+        check_hits(hits, labels.len())?;
+        blend(net, hits.map(|(id, _)| labels[id]), &mut mixed);
         let selective = if routed { &mixed } else { net };
         for (m, p) in [net, &mixed, selective].into_iter().chain(tree).enumerate() {
-            ensure!(
-                p.len() == set.classes
-                    && p.iter().all(|v| (0.0..=1.0).contains(v))
-                    && (p.iter().sum::<f64>() - 1.).abs() < if m == 3 { 1e-5 } else { 1e-12 }
-                    && p[y] > 0.,
-                "invalid probabilities or infinite log loss"
-            );
-            let best = winner(p);
-            let r = &mut totals[m];
-            r.correct += usize::from(best == y);
-            r.searched += usize::from(m == 1 || (m == 2 && routed));
-            r.changed += usize::from(best != top);
-            r.helped += usize::from(best == y && top != y);
-            r.hurt += usize::from(best != y && top == y);
-            r.log_loss -= p[y].ln();
-            for (i, &probability) in p.iter().enumerate() {
-                r.brier += (probability - f64::from(i == y)).powi(2);
-            }
-            hash_row(&mut hashes[m], best, p);
+            ensure!(p.len() == set.classes);
+            let searched = m == 1 || (m == 2 && routed);
+            scores[m].push(p, y, top, searched, if m == 3 { 1e-5 } else { 1e-12 })?;
         }
     }
-    for (r, hash) in totals.iter_mut().zip(hashes) {
-        r.brier /= rows.len() as f64;
-        r.log_loss /= rows.len() as f64;
-        r.predictions_sha256 = hex::encode(hash.finalize());
-    }
-    Ok(totals)
+    Ok(scores.into_iter().map(Scores::finish).collect())
 }
 
 pub(super) struct Summary {
@@ -305,35 +378,43 @@ pub(super) struct Summary {
 
 impl Case {
     pub fn summary(&self) -> Result<Vec<Summary>> {
-        let trials: Vec<_> = self.timings.iter().map(|s| s.trial.clone()).collect();
-        trials::check(&trials, trials::schedule(&MODES))?;
-        let samples = |mode: &str, get: fn(&Sample) -> f64| {
-            self.timings
-                .iter()
-                .filter(|s| s.trial.mode() == mode)
-                .map(|s| get(s) * 1e3)
-                .collect::<Vec<_>>()
-        };
-        let full = samples("all", |s| s.predict_seconds);
-        let mut summary = vec![];
-        for (i, mode) in MODES.into_iter().enumerate() {
-            let (wall_ms, peak_mib) =
-                trials::measurements(&trials, mode).context("missing trials")?;
-            let mut predict = samples(mode, |s| s.predict_seconds);
-            let mut delta: Vec<_> = predict.iter().zip(&full).map(|(a, b)| a - b).collect();
-            summary.push(Summary {
-                method: METHODS[i],
-                load_ms: median(&mut samples(mode, |s| s.load_seconds)),
-                index_ms: median(&mut samples(mode, |s| s.index_seconds)),
-                predict_ms: median(&mut predict),
-                wall_ms,
-                peak_mib,
-                paired_ms: median(&mut delta),
-                faster: delta.iter().filter(|&&d| d < 0.).count(),
-            });
-        }
-        Ok(summary)
+        summarize(&self.timings, &MODES, &METHODS, "all")
     }
+}
+
+fn summarize(
+    timings: &[Sample],
+    modes: &'static [&'static str],
+    names: &[&'static str],
+    base: &str,
+) -> Result<Vec<Summary>> {
+    let trials: Vec<_> = timings.iter().map(|s| s.trial.clone()).collect();
+    trials::check(&trials, trials::schedule(modes))?;
+    let samples = |mode: &str, get: fn(&Sample) -> f64| {
+        timings
+            .iter()
+            .filter(|s| s.trial.mode() == mode)
+            .map(|s| get(s) * 1e3)
+            .collect::<Vec<_>>()
+    };
+    let full = samples(base, |s| s.predict_seconds);
+    let mut summary = vec![];
+    for (&method, &mode) in names.iter().zip(modes) {
+        let (wall_ms, peak_mib) = trials::measurements(&trials, mode).context("missing trials")?;
+        let mut predict = samples(mode, |s| s.predict_seconds);
+        let mut delta: Vec<_> = predict.iter().zip(&full).map(|(a, b)| a - b).collect();
+        summary.push(Summary {
+            method,
+            load_ms: median(&mut samples(mode, |s| s.load_seconds)),
+            index_ms: median(&mut samples(mode, |s| s.index_seconds)),
+            predict_ms: median(&mut predict),
+            wall_ms,
+            peak_mib,
+            paired_ms: median(&mut delta),
+            faster: delta.iter().filter(|&&d| d < 0.).count(),
+        });
+    }
+    Ok(summary)
 }
 
 pub(super) fn verify(dir: &Path, archived: bool) -> Result<Vec<Case>> {
@@ -389,18 +470,7 @@ pub(super) fn verify(dir: &Path, archived: bool) -> Result<Vec<Case>> {
             let results = evaluate(set, trees, &rows)?;
             ensure!(fit.results.len() == results.len());
             for (a, b) in fit.results.iter().zip(results) {
-                ensure!(
-                    a.predictions_sha256 == b.predictions_sha256
-                        && a.correct == b.correct
-                        && a.changed == b.changed
-                        && a.helped == b.helped
-                        && a.hurt == b.hurt
-                        && a.searched == b.searched
-                        && (a.brier - b.brier).abs() < 1e-12
-                        && (a.log_loss - b.log_loss).abs() < 1e-12,
-                    "wrong {} quality for seed {seed}",
-                    set.name
-                );
+                ensure!(a.matches(&b), "wrong {} quality for seed {seed}", set.name);
             }
         }
         case.summary()?;
@@ -409,19 +479,7 @@ pub(super) fn verify(dir: &Path, archived: bool) -> Result<Vec<Case>> {
                 .iter()
                 .position(|&mode| mode == s.trial.mode())
                 .context("invalid mode")?;
-            ensure!(
-                s.load_seconds > 0.
-                    && s.predict_seconds > 0.
-                    && if m == 0 {
-                        s.index_seconds == 0.
-                    } else {
-                        s.index_seconds > 0.
-                    }
-                    && s.load_seconds + s.index_seconds + s.predict_seconds
-                        <= s.trial.wall_seconds()
-                    && s.predictions_sha256 == case.fits[0].results[m].predictions_sha256,
-                "inconsistent timing record"
-            );
+            s.check(m != 0, &case.fits[0].results[m].predictions_sha256)?;
         }
     }
     ensure!(

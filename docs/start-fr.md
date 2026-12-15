@@ -138,6 +138,8 @@ qui donnent la bonne lettre.
 
 Lancez `cargo notebooks digits` et [suivez un chiffre dans la leçon 20](digit-votes.md#follow-a-digit). Faites voter trois exemples d’entraînement. À la ligne 205 de validation, combiner les votes remplace un 8 incorrect par le bon chiffre, 1 ; à la ligne 337, cela remplace un 2 correct par un 1 incorrect. Comparez ces lignes, puis 48 et 769 recherches : la perte logarithmique ↓ (plus basse est meilleure) change-t-elle, alors que les deux donnent 760 bonnes réponses ?
 
+Lancez `cargo xtask compact-index --archive` et [regardez deux lettres échanger leurs places](compact-index.md#when-two-letters-swap). À la ligne 1169 du jeu de validation de Letters, l’arrondi avec `--index-precision int8` modifie le troisième vote : la réponse passe de E (juste) à S (fausse).
+
 Lancez `cargo notebooks links` et [comparez les graphes de la leçon 15](graph-sweep.md).
 Avec 128 produits et une voix par client, 50 liens par produit donnent le meilleur
 rappel en validation (recall@50 ↑ : 70,84 %). Avec 5 liens, les achats remontent

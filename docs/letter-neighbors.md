@@ -162,7 +162,7 @@ counts rows from one for display.
 Now change the budget to `--max-index-mib 2`, add
 [`--index-precision int8`](embeddings.md#pack-a-smaller-index) and write
 to `runs/letter-lab/packed.csv`. This stores **1,262,144 bytes**. Compare
-the first ten indices for each query. Which letters changed neighbors?
+the first ten indices for each query. [What happened on row 1169?](compact-index.md#when-two-letters-swap)
 
 ## Time and peak RAM
 

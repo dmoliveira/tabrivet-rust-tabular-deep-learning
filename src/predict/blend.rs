@@ -263,6 +263,19 @@ impl NeighborClassifier<'_> {
         self.labels.len()
     }
 
+    /// Borrow the existing search index to inspect matches without rebuilding
+    /// it. Use original embeddings from the same predictor. Direct searches
+    /// use the requested `k` independently of the vote rule or cutoff.
+    pub fn index(&self) -> &ranking::CosineIndex {
+        &self.index
+    }
+
+    /// Training class IDs in catalog order. Index by the zero-based row ID
+    /// returned by [`Self::index`]'s search methods.
+    pub fn reference_labels(&self) -> &[u8] {
+        &self.labels
+    }
+
     /// SHA-256 of the bytes read from the reference CSV, or `None` for
     /// an index built directly from embeddings.
     pub fn reference_sha256(&self) -> Option<&str> {

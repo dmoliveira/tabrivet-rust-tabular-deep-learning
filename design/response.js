@@ -1901,6 +1901,101 @@
     draw();
     root.hidden = false;
   }
+  function compactIndex(root, { row, truth, network, modes }) {
+    const k = 3, alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const percent = p => `${number(100 * p, 2)}%`;
+    const letters = new Set([truth, ...modes.flatMap(m => m.hits.map(h => h.label))]);
+    const controls = element("fieldset");
+    const choices = element("div", undefined, "tr-controls");
+    controls.append(element("legend", "Index format"), choices);
+    controls.addEventListener("keydown", event => {
+      if (/^Arrow/.test(event.key)) event.stopPropagation();
+    });
+    const plot = element("div", undefined, "tr-plot");
+    const head = element("div", undefined, "tr-plot-heading");
+    head.append(element("strong", `Row ${row} · true letter ${truth}`), element("span", `Top ${k} vote`));
+    const list = element("ol", undefined, "tr-index-ranks");
+    list.setAttribute("aria-label", "Training rows by cosine similarity");
+    const slots = modes[0].hits.map((_, i) => {
+      const slot = element("li");
+      slot.dataset.rank = i + 1;
+      slot.dataset.vote = i < k;
+      slot.append(element("span", `#${i + 1}`), element("strong", i < k ? "Votes" : "No vote"));
+      list.append(slot);
+      return slot;
+    });
+    const status = element("div");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-atomic", "true");
+    const outcome = element("strong"), detail = element("p", "", "tr-meaning");
+    status.append(outcome, detail);
+    const comparison = element("div", undefined, "tr-index-scores");
+    plot.append(head, list, status, element("b", "Blend · 50% network + 50% neighbor vote"), comparison);
+    root.append(controls, plot);
+
+    const group = `tr-index-${document.querySelectorAll("[data-compact-index] fieldset").length}`;
+    const tiles = new Map();
+    const results = modes.map(({ name, bytes, hits }, i) => {
+      const input = element("input"), label = element("label");
+      Object.assign(input, { type: "radio", name: group, value: name, checked: i === 0 });
+      input.addEventListener("change", () => draw(i));
+      label.append(input, element("b", name), element("span", `${number(bytes / 1024 ** 2, 2)} MiB`));
+      choices.append(label);
+
+      const votes = hits.slice(0, k).map(h => h.label);
+      const blend = network.map((p, id) => {
+        const count = votes.filter(v => v === alphabet[id]).length;
+        return (p + count / k) / 2;
+      });
+      const best = Math.max(...blend);
+      const winner = alphabet[blend.indexOf(best)]; // First maximum wins in A–Z order.
+      const card = element("div");
+      card.dataset.mode = name;
+      card.append(element("b", `${name} · ${winner} wins (${percent(best)})`));
+      for (const letter of letters) {
+        const p = blend[alphabet.indexOf(letter)];
+        bar(card, letter === truth ? "match" : "dense", letter)(p, percent(p));
+      }
+      comparison.append(card);
+      return { card, votes, winner, best };
+    });
+
+    function draw(index) {
+      const { name, hits } = modes[index];
+      const { votes, winner, best } = results[index];
+      root.dataset.mode = name;
+      results.forEach(({ card }, i) => card.setAttribute("aria-current", i === index));
+      // Track identity by training row, leaving rank and voting eligibility in place.
+      const before = new Map();
+      if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        for (const tile of tiles.values()) before.set(tile, tile.getBoundingClientRect().top);
+      }
+      hits.forEach(({ row, label, cosine }, i) => {
+        let tile = tiles.get(row);
+        if (!tile) {
+          tile = element("div", undefined, "tr-index-hit");
+          tile.dataset.row = row;
+          tile.classList.toggle("tr-same", label === truth);
+          tile.append(element("b", label), element("span", `Row ${row}`), element("span"));
+          tiles.set(row, tile);
+        }
+        tile.lastChild.textContent = `Cosine ${number(cosine, 6)}`;
+        if (tile.parentNode !== slots[i]) slots[i].insertBefore(tile, slots[i].lastChild);
+      });
+      for (const [tile, top] of before) {
+        tile.getAnimations().forEach(animation => animation.cancel());
+        const delta = top - tile.getBoundingClientRect().top;
+        if (delta) tile.animate([
+          { transform: `translateY(${delta}px)` }, { transform: "translateY(0)" },
+        ], { duration: 320, easing: "ease-in-out" });
+      }
+      outcome.textContent = `${name} predicts ${winner} (${percent(best)}) · ${winner === truth ? "Correct" : "Incorrect"}`;
+      detail.textContent = `Votes: ${votes.join(", ")}. Rank ${k} adds a vote for ${votes[k - 1]}; ` +
+        `${hits[k].label} at rank ${k + 1} does not vote.`;
+    }
+    draw(0);
+    root.hidden = false;
+  }
   function letterPrecision(root, { seeds, queries, inputs }) {
     const { choose, plot } = panel(root, draw);
     const seed = choose("Training seed", seeds.map(s => [s.seed, `Seed ${s.seed}`]));
@@ -1938,6 +2033,7 @@
     if (root.hasAttribute("data-embedding-times")) return embeddingTimes(root, JSON.parse(source));
     if (root.hasAttribute("data-type-tray")) return typeTray(root, JSON.parse(source));
     if (root.hasAttribute("data-digit-votes")) return digitVotes(root, JSON.parse(source));
+    if (root.hasAttribute("data-compact-index")) return compactIndex(root, JSON.parse(source));
     if (root.hasAttribute("data-letter-precision")) return letterPrecision(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));

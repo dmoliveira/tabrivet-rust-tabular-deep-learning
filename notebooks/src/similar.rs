@@ -208,5 +208,47 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
         }
         csv.flush()?;
     }
+
+    // ## 🗜️ 8 · Can rounding change a vote?
+    // [Watch an E turn into an S](../docs/compact-index.md#when-two-letters-swap). Use the same vector for both predictions. The network keeps half the weight. The remaining half goes to the nearest `voters` labels.
+    //
+    // Which training row just misses the vote? The last match printed gets **no vote**. Try `voters = 4`. Only one index is live at a time. The size includes training labels and excludes the network.
+
+    use tabrivet::{IndexPrecision, NeighborOptions, Prediction};
+    let voters = 3usize;
+    let inspect = 1169usize;
+    assert!((1..=10).contains(&voters) && (1..=actual.len()).contains(&inspect));
+    let query = query_z.select_rows(&[inspect - 1], 1024)?;
+    println!(
+        "Row {inspect} · true {}",
+        char::from(b'A' + actual[inspect - 1] as u8)
+    );
+    for format in [IndexPrecision::F32, IndexPrecision::Int8] {
+        let options = NeighborOptions {
+            k: voters,
+            ..Default::default()
+        };
+        let votes =
+            model.neighbor_classifier_with_precision(&config.data.train, options, format)?;
+        let answer = votes.predict_embeddings(&query)?;
+        if let Prediction::Classification {
+            prediction,
+            probabilities,
+        } = &answer[0]
+        {
+            println!(
+                "{format:?} · {:.2} MiB · predicts {} ({:.2}%)",
+                votes.index_bytes() as f64 / 1_048_576.,
+                char::from(b'A' + *prediction as u8),
+                100. * probabilities[*prediction]
+            );
+        }
+        let hits = votes.index().search(query.row(0)?, voters + 1)?;
+        for (rank, (id, cosine)) in hits.into_iter().enumerate() {
+            let letter = char::from(b'A' + votes.reference_labels()[id]);
+            let status = if rank < voters { "vote" } else { "no vote" };
+            println!("  {letter} · row {:5} · {cosine:.6} · {status}", id + 1);
+        }
+    }
     Ok(())
 }

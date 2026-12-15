@@ -66,6 +66,8 @@ cargo tabrivet classify-neighbors runs/my-digits/digits/best.safetensors example
 Remove `--search-below 0.95` to ask on every row. Replace `--compare`
 with `-o runs/my-digits/answers.csv` to save probabilities. For repeated
 requests, [keep the index in memory](classification.md#save-predictions-or-reuse-the-index).
+To fit a smaller memory budget, [compare float32 with int8](compact-index.md)
+on these 769 validation digits.
 
 ## Does it work on new writers?
 

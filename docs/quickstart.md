@@ -169,6 +169,10 @@ On row 337, they turn a correct 2 into a wrong 1. Compare 48 searches
 with 769. Does log loss ↓ (lower is better) change even though both
 rules get 760 right?
 
+Run `cargo xtask compact-index --archive` and [watch two letters swap](compact-index.md#when-two-letters-swap).
+With `--index-precision int8`, rounding changes the third vote on Letters
+validation row 1169. A correct E becomes a wrong S.
+
 Run `cargo notebooks links` and [change the link limit in lesson 15](graph-sweep.md).
 With 128 products and one vote per buyer, 50 links gave the best validation
 recall@50 ↑ (70.84%), but five gave the best raw NDCG@10 ↑ (0.3180).

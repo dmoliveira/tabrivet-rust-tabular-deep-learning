@@ -21,6 +21,11 @@ Expect **35 rows × 16 columns**. `model.width` sets the number of columns.
 `embedding_0` through `embedding_15` stay in input row order. Keep the
 input IDs alongside the vectors. Labels are optional for `embed`.
 
+In Rust, `model.embed_csv_each(path, 512, |base, vectors| { … })`
+delivers one matrix at a time. `base` is the zero-based row number of
+the first vector in the batch. [Inspect the closest labels](compact-index.md#inspect-the-votes-in-rust)
+directly without a temporary file.
+
 Only compare vectors produced by the same fitted model. Rebuild a saved
 index when you change the model. A model trained to classify wine can put
 similar cultivars close together; that does not make it a general measure
@@ -154,6 +159,7 @@ For CSV jobs, pass `tabrivet::IndexPrecision::Int8` as the last argument
 of `neighbors_batch_csv_with_precision` or `related_csv_with_precision`.
 Check the overlap of the two shortlists **and** the outcome you care about,
 such as purchases found, on the same validation rows.
+See [how often rounding changed a vote](compact-index.md).
 
 ## Reuse a catalog in Rust
 

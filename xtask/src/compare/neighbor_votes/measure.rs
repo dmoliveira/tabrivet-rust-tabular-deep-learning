@@ -1,6 +1,6 @@
 use super::{
-    Case, Dataset, FILE, Fit, MODES, Observation, RAW, SEEDS, SETS, Sample, Study, Training,
-    digest, evaluate, fixtures, hash_row, trials, winner,
+    Case, Dataset, FILE, Fit, MODES, RAW, SEEDS, SETS, Sample, Study, Training, digest, evaluate,
+    fixtures, hash_row, trials, winner,
 };
 use crate::{
     compare::{Worker, classifier_recipe, invoke, save},
@@ -41,12 +41,12 @@ fn training(job: &Value, epoch: &Value, sha256: String) -> Result<Training> {
     })
 }
 
-struct Run<'a> {
-    cli: &'a Path,
-    worker: &'a Path,
-    trees: Option<&'a Worker>,
-    set: Dataset,
-    dir: PathBuf,
+pub(super) struct Run<'a> {
+    pub cli: &'a Path,
+    pub worker: &'a Path,
+    pub trees: Option<&'a Worker>,
+    pub set: Dataset,
+    pub dir: PathBuf,
 }
 
 impl Run<'_> {
@@ -54,7 +54,7 @@ impl Run<'_> {
         self.dir.join(format!("{}.csv", self.set.split))
     }
 
-    fn sample(
+    pub(super) fn sample(
         &self,
         seed: u64,
         mode: &str,
@@ -64,35 +64,14 @@ impl Run<'_> {
     ) -> Result<Sample> {
         let run = self.dir.join(seed.to_string());
         let output = run.join(format!("{prefix}-{mode}.csv"));
-        let job = timed(
-            Command::new(self.worker)
-                .arg(run.join("best.safetensors"))
-                .arg(self.dir.join("train.csv"))
-                .arg(self.query())
-                .arg(&output)
-                .arg(mode),
-            None,
-            0,
-        )?;
-        let result = &job["result"];
-        let n = if mode == "network" { 0 } else { self.set.train };
-        ensure!(
-            result["mode"] == mode
-                && result["rows"] == self.set.queries
-                && result["model_content_sha256"] == model
-                && result["batch_size"] == 512
-                && result["threads"] == 4
-                && result["reference_rows"] == n
-                && result["index_bytes"] == n * 393
-                && if n == 0 {
-                    result["reference_sha256"].is_null()
-                } else {
-                    result["reference_sha256"] == digest(&self.dir.join("train.csv"))?
-                },
-            "inconsistent {mode} worker"
-        );
+        // The precision comparison always asks three neighbors on every row.
+        let (rule, precision) = match mode {
+            "f32" | "int8" => ("all", mode),
+            _ => (mode, "f32"),
+        };
+        let job = self.worker_job(&run, &output, rule, precision, model)?;
         let time = |key: &str| {
-            result[key]
+            job["result"][key]
                 .as_f64()
                 .with_context(|| format!("missing {key}"))
         };
@@ -103,6 +82,46 @@ impl Run<'_> {
             predict_seconds: time("predict_seconds")?,
             predictions_sha256: prediction_hash(&output, self.set)?,
         })
+    }
+
+    pub(super) fn worker_job(
+        &self,
+        run: &Path,
+        output: &Path,
+        rule: &str,
+        precision: &str,
+        model: &str,
+    ) -> Result<Value> {
+        let job = timed(
+            Command::new(self.worker)
+                .arg(run.join("best.safetensors"))
+                .arg(self.dir.join("train.csv"))
+                .arg(self.query())
+                .arg(output)
+                .arg(rule)
+                .args(["--index-precision", precision]),
+            None,
+            0,
+        )?;
+        let result = &job["result"];
+        let n = if rule == "network" { 0 } else { self.set.train };
+        ensure!(
+            result["mode"] == rule
+                && result["rows"] == self.set.queries
+                && result["model_content_sha256"] == model
+                && result["batch_size"] == 512
+                && result["threads"] == 4
+                && result["reference_rows"] == n
+                && result["index_bytes"] == n * if precision == "int8" { 105 } else { 393 }
+                && if n == 0 {
+                    result["reference_sha256"].is_null() && result["index_precision"].is_null()
+                } else {
+                    result["index_precision"] == precision
+                        && result["reference_sha256"] == digest(&self.dir.join("train.csv"))?
+                },
+            "inconsistent {rule} worker"
+        );
+        Ok(job)
     }
 
     fn tree(&self, seed: u64, worker: &Worker) -> Result<(Training, Vec<f64>)> {
@@ -123,8 +142,14 @@ impl Run<'_> {
         Ok((fit, values))
     }
 
-    fn observations(&self, run: &Path, tree: Option<&[f64]>) -> Result<Vec<Observation>> {
-        let path = run.join("hits.csv");
+    pub(super) fn export_hits(
+        &self,
+        run: &Path,
+        path: &Path,
+        k: usize,
+        precision: &str,
+        model: &str,
+    ) -> Result<()> {
         let report = invoke(
             Command::new(self.cli)
                 .arg("neighbors-batch")
@@ -136,15 +161,86 @@ impl Run<'_> {
                     "--threads",
                     "4",
                     "--top-k",
-                    "3",
+                    &k.to_string(),
+                    "--index-precision",
+                    precision,
                     "--batch-size",
                     "512",
                     "-o",
                 ])
-                .arg(&path),
+                .arg(path),
         )?;
-        ensure!(report["rows"] == self.set.queries * 3);
-        super::observations(self.set, &run.join("quality-network.csv"), &path, tree)
+        ensure!(
+            report["rows"] == self.set.queries * k
+                && report["model_content_sha256"] == model
+                && report["catalog_rows"] == self.set.train
+                && report["query_rows"] == self.set.queries
+                && report["index_precision"] == precision
+                && report["index_bytes"]
+                    == self.set.train * if precision == "int8" { 104 } else { 392 }
+        );
+        Ok(())
+    }
+
+    pub(super) fn fit(&self, seed: u64, inputs: &[String]) -> Result<(Training, Value)> {
+        let recipe = self.dir.join(format!("classifier-{seed}.yaml"));
+        fs::write(&recipe, classifier_recipe(&self.set.source(), seed)?)?;
+        let run = self.dir.join(seed.to_string());
+        let job = timed(
+            Command::new(self.cli)
+                .arg("train")
+                .arg(recipe)
+                .arg("--run")
+                .arg(&run)
+                .arg("--quiet"),
+            None,
+            0,
+        )?;
+        let result = &job["result"];
+        save(&run.join("training.json"), result)?;
+        ensure!(
+            result["inputs"]["train"]["sha256"] == inputs[1]
+                && result["inputs"]["validation"]["sha256"] == inputs[2]
+        );
+        let mut meta = invoke(
+            Command::new(self.cli)
+                .arg("inspect")
+                .arg(run.join("best.safetensors")),
+        )?;
+        let hash = meta["content_sha256"]
+            .as_str()
+            .context("missing model digest")?;
+        let network = training(&job, &result["best"]["epoch"], hash.to_owned())?;
+        ensure!(
+            meta["profile"]["model"]["width"] == 96,
+            "unexpected embedding width"
+        );
+        Ok((network, meta["profile"].take()))
+    }
+
+    pub(super) fn timings(
+        &self,
+        modes: &'static [&'static str],
+        model: &str,
+        digests: &[&str],
+    ) -> Result<Vec<Sample>> {
+        ensure!(modes.len() == digests.len());
+        let mut timings = vec![];
+        for (round, mode) in trials::schedule(modes) {
+            let sample = self.sample(SEEDS[0], mode, &format!("round-{round}"), round, model)?;
+            let i = modes
+                .iter()
+                .position(|&m| m == mode)
+                .context("unknown mode")?;
+            ensure!(
+                sample.predictions_sha256 == digests[i],
+                "different {mode} prediction in round {round}"
+            );
+            if round > 0 {
+                timings.push(sample);
+            }
+        }
+        Ok(timings)
     }
 
     fn measure(&self, trace: &mut impl Write) -> Result<Case> {
@@ -163,33 +259,12 @@ impl Run<'_> {
         let mut profile = Value::Null;
         let mut fits = vec![];
         for seed in SEEDS {
-            let recipe = self.dir.join(format!("classifier-{seed}.yaml"));
-            fs::write(&recipe, classifier_recipe(&set.source(), seed)?)?;
             let run = self.dir.join(seed.to_string());
-            let job = timed(
-                Command::new(self.cli)
-                    .arg("train")
-                    .arg(recipe)
-                    .arg("--run")
-                    .arg(&run)
-                    .arg("--quiet"),
-                None,
-                0,
-            )?;
-            let result = &job["result"];
-            save(&run.join("training.json"), result)?;
-            ensure!(
-                result["inputs"]["train"]["sha256"] == inputs[1]
-                    && result["inputs"]["validation"]["sha256"] == inputs[2]
-            );
             let model = run.join("best.safetensors");
-            let meta = invoke(Command::new(self.cli).arg("inspect").arg(&model))?;
-            let hash = meta["content_sha256"]
-                .as_str()
-                .context("missing model digest")?;
-            let network = training(&job, &result["best"]["epoch"], hash.to_owned())?;
+            let (network, fitted) = self.fit(seed, &inputs)?;
+            let hash = &network.sha256;
             if seed == SEEDS[0] {
-                profile = meta["profile"].clone();
+                profile = fitted.clone();
                 if self.trees.is_some() {
                     for &(split, name) in &splits {
                         let input = self.dir.join(format!("{split}.csv"));
@@ -207,7 +282,7 @@ impl Run<'_> {
                 }
             }
             ensure!(
-                !profile.is_null() && meta["profile"] == profile,
+                !profile.is_null() && fitted == profile,
                 "different fitted features"
             );
             let trees = self.trees.map(|w| self.tree(seed, w)).transpose()?;
@@ -216,8 +291,14 @@ impl Run<'_> {
             for sample in samples {
                 observed.push(sample?.predictions_sha256);
             }
-            let rows =
-                self.observations(&run, trees.as_ref().map(|(_, values)| values.as_slice()))?;
+            let hits = run.join("hits.csv");
+            self.export_hits(&run, &hits, 3, "f32", hash)?;
+            let rows = super::observations(
+                set,
+                &run.join("quality-network.csv"),
+                &hits,
+                trees.as_ref().map(|(_, values)| values.as_slice()),
+            )?;
             let results = evaluate(set, trees.is_some(), &rows)?;
             for (r, sha) in results.iter().zip(observed) {
                 ensure!(
@@ -237,27 +318,11 @@ impl Run<'_> {
                 results,
             });
         }
-        let mut timings = vec![];
-        for (round, mode) in trials::schedule(&MODES) {
-            let sample = self.sample(
-                SEEDS[0],
-                mode,
-                &format!("round-{round}"),
-                round,
-                &fits[0].network.sha256,
-            )?;
-            let i = MODES
-                .iter()
-                .position(|&m| m == mode)
-                .context("unknown mode")?;
-            ensure!(
-                sample.predictions_sha256 == fits[0].results[i].predictions_sha256,
-                "different {mode} prediction in round {round}"
-            );
-            if round > 0 {
-                timings.push(sample);
-            }
-        }
+        let digests = fits[0].results[..3]
+            .iter()
+            .map(|r| r.predictions_sha256.as_str())
+            .collect::<Vec<_>>();
+        let timings = self.timings(&MODES, &fits[0].network.sha256, &digests)?;
         for (i, &(split, _)) in splits.iter().enumerate() {
             ensure!(digest(&self.dir.join(format!("{split}.csv")))? == inputs[i + 1]);
         }

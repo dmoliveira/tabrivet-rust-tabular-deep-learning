@@ -1242,6 +1242,67 @@ the median. Both modes retain **1,200,222** index bytes on Digits or
 **4,769,448** on Letters. For the fastest path and smallest peak, use
 the network alone. On Digits that took **12.26 ms** and **3.49 MiB**.
 
+## Compact index
+
+```sh
+cargo xtask compact-index --archive
+cargo xtask compact-index
+```
+
+[Guide and animated example](../docs/compact-index.md) ·
+[Raw timings and scores](results/native-compact-index.json) ·
+[Network probabilities and both top tens](results/compact-index.jsonl.gz)
+
+The first command checks the archived record and replays the predictions
+offline. The second writes new fits, ordered CSVs, search results and
+timings under `runs/compact-index.*/`. Both datasets use **validation**
+queries here: 1,891 letters against 12,136 training rows and 769 digits
+against 3,054. Change only the seed (42, 7, 123) in each classifier
+recipe. Stop on validation log loss. All six selected epochs and model
+content digests matched the [voting study](#neighbor-votes).
+
+**Search.** Scan all 96-coordinate embeddings in both formats. Float32
+uses float64 dots. Int8 rounds `127 × x / max_abs` in float64, halfway
+away from zero, for each catalog and query row separately. Sum signed
+integer products exactly, and normalize using the lengths of the codes.
+Break ties by earlier training row. For classification, average the
+network probabilities with the label frequencies of the first three
+matches. Use the original float32 vector for the network.
+
+**Replay.** Each gzip JSON line is `[network, [float32_hits, int8_hits]]`.
+Order: Letters then Digits, then seed, then CSV row. Hits are pairs of
+zero-based training ID and cosine. The replay checks order and uniqueness,
+uses original labels to count shared IDs and same-label hits at each
+cutoff 1–10, and rebuilds the two probability vectors. Each ordered hit
+digest hashes little-endian `u64` ID and `f64` cosine pairs. Predictions
+use the [same digest as above](#neighbor-votes). Raw training and
+validation CSVs, recipes, model contents, worker binaries and trace
+are bound by SHA-256. An independent Rust calculation matched all
+**159,600** hits including cosine bits, all **18** prediction streams
+and every repetition. Of **7,980** validation decisions, ten had a
+different vote distribution. Letters seed 42 lost one correct answer.
+
+**Time and RAM.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. The
+[inference-only worker](../examples/neighbor_votes.rs) uses four threads,
+512-row batches and seed 42. Run two separate series: top-ten lookup and
+three-vote CSV prediction. Exclude one warm-up per dataset, series and
+format; then alternate AB and BA three times each. That gives **48**
+timed processes and **8** warm-ups. Check each output after exit.
+Search time sums `search_each` calls including the copy to a reusable
+batch buffer, excluding query encoding and file writes. Voting measures
+model load, labeled index construction and CSV prediction separately.
+Wall time and peak RSS include the entire worker.
+
+| Median paired Int8 − Float32 | Search@10 ↓ | Build for votes ↓ | Predict ↓ | Voting wall ↓ | Voting peak ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Letters | −34.20 ms | +0.66 ms | −38.70 ms | −37.54 ms | −4.55 MiB |
+| Digits | −3.36 ms | +0.27 ms | −3.13 ms | −2.83 ms | −1.04 MiB |
+
+Take the difference **within each round**, then the median. Search
+and prediction were faster with Int8 in every pair. Building the voting
+index was slower in four of six Letters pairs and all six Digits pairs.
+See the [individual medians](../docs/compact-index.md#is-a-smaller-index-faster).
+
 ## Recovering hidden web visits
 
 [Microsoft Web guide](../docs/msweb.md) · [Raw results](results/native-msweb-c91c05c.json) · [Data and split](../examples/README.md#recover-a-hidden-site-area)

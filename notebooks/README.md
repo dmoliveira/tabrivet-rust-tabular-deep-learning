@@ -164,7 +164,9 @@ In [Similar letters](similar.ipynb), change `example` from `9` to `12`
 and `k` from `5` to `1` in step 6. [Compare the two first choices](../docs/letter-neighbors.md#follow-a-letter)
 with the network’s prediction. To time single-threaded search, rerun
 from step 2 with `threads = 1` in step 3. The neighbor IDs and scores
-in `examples.csv` should stay the same.
+in `examples.csv` should stay the same. In step 8, compare [the closest
+four rows](../docs/compact-index.md#when-two-letters-swap). Why does
+changing `voters` from `3` to `4` make the two predictions agree?
 
 In [Handwritten digits](digits.ipynb), step 6 shows the ink counts of a
 validation digit and three nearby training examples. Try `example = 337`

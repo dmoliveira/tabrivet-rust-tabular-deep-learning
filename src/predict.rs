@@ -481,15 +481,51 @@ impl Predictor {
         self.net.score_embeddings(vectors)
     }
 
+    /// Stream hidden vectors from a CSV without writing an intermediate file.
+    /// Each call receives the zero-based offset of the first data row and
+    /// the corresponding matrix, in input order. Targets are optional.
+    /// Return an error to stop; earlier calls are not rolled back.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// let votes = model.neighbor_classifier(
+    ///     "examples/letters/train.csv".as_ref(), Default::default(),
+    /// )?;
+    /// model.embed_csv_each("examples/letters/validation.csv".as_ref(), 512, |base, rows| {
+    ///     votes.index().search_each(&rows, 3, |i, hits| {
+    ///         let nearest = votes.reference_labels()[hits[0].0];
+    ///         println!("Row {}: closest class {nearest}", base + i as u64);
+    ///         Ok(())
+    ///     })
+    /// })?;
+    /// # Ok(()) }
+    /// ```
+    pub fn embed_csv_each(
+        &self,
+        input: &Path,
+        batch_size: usize,
+        mut emit: impl FnMut(u64, Embeddings) -> Result<()>,
+    ) -> Result<u64> {
+        let mut base = 0;
+        data::batches(input, &self.profile, false, batch_size, |batch| {
+            let vectors = self.net.embed(&batch.x, batch.y.len())?;
+            emit(
+                base,
+                Embeddings::from_flat(self.profile.model.width, vectors)?,
+            )?;
+            base += batch.y.len() as u64;
+            Ok(())
+        })
+    }
+
     /// Stream one embedding per input row to a new CSV.
     pub fn embed_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
         let width = self.profile.model.width;
         storage::atomic(output, false, |file| {
             let mut writer = csv::Writer::from_writer(file);
             writer.write_record((0..width).map(|i| format!("embedding_{i}")))?;
-            let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
-                let vectors = self.net.embed(&batch.x, batch.y.len())?;
-                for row in vectors.chunks_exact(width) {
+            let rows = self.embed_csv_each(input, batch_size, |_, vectors| {
+                for row in vectors.rows() {
                     writer.serialize(row)?;
                 }
                 Ok(())

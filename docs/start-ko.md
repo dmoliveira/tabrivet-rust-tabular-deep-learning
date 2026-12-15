@@ -92,6 +92,8 @@
 
 `cargo notebooks digits`를 실행하고 [20과에서 숫자 하나를 따라가 보세요](digit-votes.md#follow-a-digit). 훈련 예시 3개가 투표하게 합니다. 검증 데이터의 205번 행에서는 투표를 섞으면 틀린 8이 정답인 1로 바뀌지만, 337번 행에서는 정답인 2가 틀린 1로 바뀝니다. 두 행을 비교한 다음 탐색 48회와 769회를 비교해 보세요. 둘 다 760개를 맞혀도 로그 손실 ↓(낮을수록 좋음)은 달라지나요?
 
+`cargo xtask compact-index --archive`를 실행하고 [두 글자의 순위가 바뀌는 모습](compact-index.md#when-two-letters-swap)을 확인하세요. Letters 검증 데이터의 1169번째 행에서는 `--index-precision int8`로 반올림하면 세 번째 표가 달라져 예측이 정답 E에서 오답 S로 바뀝니다.
+
 `cargo notebooks links`를 실행하고 [15과에서 상품당 링크 수를 바꿔 보세요](graph-sweep.md).
 상품 128개에 대해 구매자마다 한 표씩 주면 검증 데이터의 recall@50 ↑는 링크가 50개일 때 가장 높았습니다(70.84%).
 재정렬 전 NDCG@10 ↑는 5개일 때 가장 높았습니다(0.3180). 두 지표 모두 높을수록 좋습니다.

@@ -195,7 +195,8 @@ For a smaller index, rerun the comparison with `--index-precision int8
 **1,274,280 bytes** (`width + 9` per row). Only the
 [cosine search](embeddings.md#pack-a-smaller-index) uses rounded vectors.
 The network probabilities and the 95% routing decision use the original
-embeddings. A different neighbor can still change the final class.
+embeddings. A different neighbor can still
+[change the final class](compact-index.md#when-two-letters-swap).
 
 ```rust,ignore
 let votes = model.neighbor_classifier_with_precision(

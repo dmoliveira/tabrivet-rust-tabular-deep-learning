@@ -28,6 +28,7 @@ sparse-inputs	Sparse CPU inference in Rust · TabRivet	Follow five requests into
 embedding-reuse	Reuse learned embeddings in Rust · TabRivet	Compare cosine similarity and class probabilities as a vector changes length. Measure time and peak RAM when prediction reuses the learned features.
 letter-neighbors	Find similar letters with Rust embeddings · TabRivet	See which letters move closer after training. Compare precision and accuracy across three seeds, then time exact cosine search and measure peak RAM.
 digit-votes	Classify handwritten digits with three neighbors · TabRivet	Blend network probabilities with three votes. See a mistake fixed and a correct answer lost. Compare unseen writers, log loss, search time and peak RAM.
+compact-index	Pack a cosine index into signed bytes · TabRivet	Watch two training letters swap places when coordinates are rounded. Compare float32 and int8 matches, votes, prediction time and peak RAM in Rust.
 msweb	Recover a hidden web visit in Rust · TabRivet	Explore support, confidence and lift on Microsoft Web visits. Rank unseen areas with RankNet, compare five rules and measure latency and peak RAM.
 peer-votes	Peer votes for recommendations in Rust · TabRivet	Share one vote among related items in a sparse graph. Compare RankNet hits on Microsoft Web and see where higher retail recall costs early matches.
 embeddings	Embeddings and feature importance · TabRivet	Export vectors and find similar rows. Compare ten paired shuffles on cars, purchases and web visits. See how score reuse affects wall time and RAM.

@@ -63,6 +63,18 @@ Every class rank stayed the same. Brier score worsened slightly on
 two seeds. The [single-row measurements](confidence.md#scoring-a-new-row)
 show about 0.10 MiB more peak RAM with scaling.
 
+### Neighbor voting and search memory
+
+On [1,797 digits from new writers](digit-votes.md#does-it-work-on-new-writers),
+mixing the network and three nearest labels lowered mean log loss ↓ from
+**0.15505 to 0.13913**. The tree reference reached **0.13318**.
+
+On a separate [validation comparison](compact-index.md), packing a
+96-coordinate search index into signed bytes saved **73% of index
+storage**. Of 7,980 predictions over two datasets and three seeds,
+one changed class. Check search agreement, probability quality and
+whole-process peak RAM on your own data.
+
 ### Product recommendations
 
 On [UCI Online Retail](retail.md), the six-input neural ranker improved

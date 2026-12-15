@@ -232,6 +232,8 @@ instead of descriptions, without changing a single suggestion.
 In lesson 19, change `example` from `9` to `12` in step 6. Set `k = 1`
 and rerun that cell. [Which search gets the Y right?](letter-neighbors.md#follow-a-letter)
 Try `k = 10`. How many of the other nine letters match?
+In step 8, change `voters` to `4`. [Which two letters swap
+places](compact-index.md#when-two-letters-swap) when you shrink the index?
 
 In lesson 20, [inspect the ink patterns](digit-votes.md#follow-a-digit)
 in step 6. Try `example = 337`, then `34`. Is the network right?
@@ -255,7 +257,8 @@ In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/b
 on an Apple M5 Pro, the 20 lessons took **62.77 s** in total.
 **Handwritten digits** took **0.50 s** and peaked at **11.66 MiB**, including training.
 **Tuning** took the longest: **10.88 s** for 12 fits. **Hybrid** used
-the most RAM: **18.05 MiB**.
+the most RAM: **18.05 MiB**. This run predates the extra vote comparison
+in lesson 19, step 8.
 
 <div class="tr-figures">
 <img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Handwritten digits took 0.50 s, robust regression 10.56 s and Tuning 10.88 s. All values follow.">

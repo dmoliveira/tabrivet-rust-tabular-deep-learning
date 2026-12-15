@@ -327,8 +327,11 @@ On the same validation letters, this corrected **23** network mistakes
 and introduced **4**. The extra index takes **4.55 MiB**.
 
 Need to fit the index into 2 MiB? Try [`--index-precision int8`](docs/embeddings.md#pack-a-smaller-index).
-At width 96 this takes **105 bytes** per labeled training example instead of
-**393**. Both paths search every row. Rounding can change the closest match.
+The labeled index shrank to **1.22 MiB**. On the same 1,891 letters,
+median CSV prediction fell from **72.02 to 33.82 ms** and peak RAM from
+**9.71 to 5.16 MiB**. One correct E became an S.
+[Watch the third vote change](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/compact-index.html#when-two-letters-swap)
+or replay [the comparison](docs/compact-index.md) with `cargo xtask compact-index --archive`.
 
 ## Is that a 1 or an 8?
 

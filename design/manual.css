@@ -592,6 +592,65 @@ body, .menu-title, .sidebar, .content {
   [data-digit-votes] { break-inside: avoid; }
   .tr-pixels { print-color-adjust: exact; }
 }
+[data-compact-index] { font-variant-numeric: tabular-nums; break-inside: avoid; }
+[data-compact-index] fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+[data-compact-index] legend { padding: 0 0 7px; color: var(--tr-muted); font-size: 13px; font-weight: 650; }
+.tr-response[data-compact-index] .tr-controls, .tr-index-scores {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.tr-response[data-compact-index] .tr-controls label {
+  display: grid; grid-column: auto; grid-template-columns: auto 1fr auto; align-items: center;
+  gap: 0 8px; padding: 12px; cursor: pointer;
+}
+[data-compact-index] label, .tr-index-scores > div {
+  border: 1px solid var(--tr-rule); border-radius: 9px; background: var(--bg);
+}
+[data-compact-index] input { width: 17px; height: 17px; margin: 0; accent-color: var(--tr-accent); }
+[data-compact-index] label b { color: var(--fg); font-size: 15px; }
+[data-compact-index] label:hover { border-color: var(--tr-accent); }
+[data-compact-index] label:has(:checked), .tr-index-scores [aria-current=true] {
+  border-color: var(--tr-accent); background: color-mix(in srgb, var(--tr-accent) 7%, var(--tr-surface));
+}
+[data-compact-index] label:has(:focus-visible) { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
+.tr-response[data-compact-index] .tr-plot { margin: 16px 0 0; padding-top: 16px; }
+.tr-response .tr-index-ranks { display: grid; gap: 6px; list-style: none; margin: 12px 0 20px; padding: 0; }
+.tr-index-ranks li {
+  display: grid; grid-template-columns: 2em minmax(0, 1fr) 4.5em; align-items: center;
+  gap: 8px; color: var(--tr-muted); font-size: 13px; text-align: center;
+}
+.tr-index-ranks [data-vote=true] strong { color: var(--tr-accent); }
+.tr-index-ranks [data-vote=false] { border-top: 1px dashed var(--tr-muted); padding-top: 7px; }
+.tr-index-hit {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 12px;
+  padding: 6px 12px; border: 1px solid var(--tr-rule); border-radius: 8px;
+  background: var(--bg); text-align: left;
+}
+.tr-index-hit b {
+  width: 34px; text-align: center; font: 800 24px/34px Georgia, serif; color: var(--tr-copper);
+  border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.tr-index-hit.tr-same b { color: var(--tr-accent); }
+.tr-index-hit span:first-of-type { font-size: 14px; font-weight: 650; color: var(--fg); }
+.tr-index-ranks [data-vote=true] .tr-index-hit { z-index: 1; }
+.tr-index-ranks [data-vote=true]:has(+ [data-vote=false]) .tr-index-hit { border-color: var(--tr-accent); }
+[data-compact-index] [role=status] strong { font-size: 18px; }
+.tr-index-scores { margin-top: 8px; font-size: 14px; }
+.tr-index-scores > div { padding: 12px; }
+.tr-response .tr-index-scores .tr-bar { grid-template-columns: 1em minmax(0, 1fr) 5em; gap: 6px; margin: 8px 0 0; }
+.tr-response .tr-index-scores .tr-track { grid-area: auto; height: 9px; }
+@container (max-width: 490px) {
+  .tr-response[data-compact-index] .tr-controls label { grid-template-columns: auto 1fr; padding: 8px; gap: 2px 6px; }
+  [data-compact-index] label span { grid-column: 1/-1; text-align: center; }
+  .tr-index-ranks li { gap: 4px; grid-template-columns: 1.5em minmax(0, 1fr) 4.2em; }
+  .tr-index-hit { grid-template-columns: auto 1fr; padding: 6px; column-gap: 6px; }
+  .tr-index-hit b { grid-row: span 2; width: 28px; font-size: 21px; }
+  .tr-index-hit span:last-child { font-size: 12px; }
+  .tr-index-scores { grid-template-columns: 1fr; }
+}
+@container (max-width: 232px) {
+  .tr-index-hit { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .tr-index-hit b { grid-row: auto; }
+}
 .tr-vector {
   display: grid; grid-template-columns: repeat(32, 1fr); height: 138px; margin-block: 12px;
   background: linear-gradient(transparent calc(50% - .5px), var(--tr-muted) calc(50% - .5px) calc(50% + .5px), transparent 0);

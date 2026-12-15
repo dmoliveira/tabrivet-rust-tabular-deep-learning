@@ -60,6 +60,7 @@ and how much probability went to the true one.
 | **Recall@k ↑** | Average share of each query’s relevant items found in the first k. |
 | **[Catalog coverage@k](ranking.md#how-much-of-the-catalog-appeared)** | Fraction of products shown at least once across **all** top-k lists. Higher means wider exposure. Check relevance alongside it. |
 | **Cosine similarity ↑** | How closely two embedding vectors point in the same direction. A score of 1 means the same direction, not necessarily the same item. |
+| **[Top-k agreement ↑](compact-index.md#how-often-does-this-happen)** | Share of exact matches also present in the approximate top k, regardless of order. Checks row IDs. Precision@k checks relevance instead. |
 | **[Within-list overlap ↓](ranking.md#spread-similar-items-apart)** | Average positive part of cosine across pairs on the same list. Lower means more variety under the chosen features. Pairs with a zero vector are counted separately. |
 | **Quantile coverage ◎** | Fraction at or below the predicted percentile. For a 90th percentile, look for about 90%. |
 | **Interval or set coverage ◎** | Fraction of true answers inside the predicted region. Check against the chosen coverage level. |
