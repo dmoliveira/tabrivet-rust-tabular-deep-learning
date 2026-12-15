@@ -165,6 +165,11 @@ Treffer bei Erstkäufen unter den ersten zehn Vorschlägen stieg von 366 auf 463
 In den 30 Tagen vor dem 1. August kaufte er 10 der 21 Produkte aus seiner Kaufhistorie.
 Wie viele zählen noch, wenn du `-- --within-days 8` anhängst?
 
+Starte `cargo notebooks buckets` und [vergleiche zwei Produkte](hash-buckets.md#follow-two-products)
+in Lektion 31. Bei 256 Gruppen landen beide Schlüssel von Kunde 203 in
+Gruppe 159. Wähle **Hash 1,024**. Welches Produkt kauft der Kunde mit
+höherer Wahrscheinlichkeit erneut? Sehen die Bäume von XGBoost das genauso?
+
 Starte `cargo xtask decay --archive` und [gewichte jüngere Käufe stärker](decay.md#compare-the-same-buyers).
 Bei 2.877 Produkten hatten im Oktober und November 38 Käufer in den ersten
 zehn Vorschlägen nun mindestens einen Treffer bei Erstkäufen statt zuvor

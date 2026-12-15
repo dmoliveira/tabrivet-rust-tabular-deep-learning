@@ -415,6 +415,111 @@
     draw();
     root.hidden = false;
   }
+  const bucketEngines = [["TabRivet", "TabRivet"], ["XGBoost", "XGBoost"]];
+  const bucketSeeds = [[42, "Seed 42"], [7, "Seed 7"], [123, "Seed 123"]];
+  function collision(root, examples) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const width = choose("Inputs", [[0, "Base"], [256, "Hash 256"], [1024, "Hash 1,024"]]);
+    const model = choose("Learner", bucketEngines);
+    const seed = choose("Training run", bucketSeeds);
+    width.value = "256";
+    const heading = element("div", undefined, "tr-plot-heading");
+    heading.append(element("strong", "Chance of buying again"), element("span", "Validation · 0–100%"));
+    const story = element("p", undefined, "tr-meaning");
+    plot.append(heading, story);
+    const items = [bar(plot, "network", "Harmonica"), bar(plot, "text", "Bunting")];
+    const result = element("strong", undefined, "tr-size");
+    plot.append(result);
+    function draw() {
+      const row = examples.find(r => r.buckets === +width.value && r.engine === model.value);
+      const pair = row.p[seed.selectedIndex];
+      story.textContent = {
+        0: "The model sees the same two numbers for each product. There is no key.",
+        256: "Both keys go to bucket 159. The two rows still look identical.",
+        1024: "The harmonica goes to bucket 415 and the bunting to 671. The model can tell them apart.",
+      }[width.value];
+      pair.forEach((p, i) => items[i](p, `${number(p * 100, 4)}%`));
+      const gap = (pair[0] - pair[1]) * 100;
+      result.textContent = (gap === 0 ? "The scores tie." :
+        `${gap > 0 ? "Harmonica" : "Bunting"} leads by ${number(Math.abs(gap), 4)} percentage points.`) +
+        " Shopper 203 bought only the harmonica again.";
+    }
+    draw();
+    root.hidden = false;
+  }
+  function buckets(root, { choices, rows }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const scores = [
+      ["log_loss", "Log loss ↓", "nats", 6],
+      ["average_precision", "Average precision ↑", "", 6],
+      ["roc_auc", "ROC AUC ↑", "", 6],
+      ["brier_score", "Brier score ↓", "", 6],
+    ];
+    const measures = [
+      ...["Test", "Validation"].flatMap(split => scores.map(([field, name, unit, digits]) =>
+        [field, `${split} · ${name}`, unit, digits, split.toLowerCase()])),
+      ["fit", "Fit time ↓", "ms", 2], ["fit_peak", "Fit peak RAM ↓", "MiB", 2],
+      ["export", "Test export time ↓", "ms", 2], ["export_peak", "Export peak RAM ↓", "MiB", 2],
+      ["model", "Model size ↓", "bytes", 0],
+      ...[50, 95, 99].map(p => [`p${p}`, `Warm p${p} ↓`, "µs", 3, "requests"]),
+      ["rate", "Warm calls/s ↑", "calls/s", 0, "requests"],
+      ["peak", "Serving peak RAM ↓", "MiB", 2, "requests"],
+    ];
+    const metric = choose("Measure", measures.map((m, i) => [i, m[1]]));
+    const model = choose("Learner", bucketEngines);
+    const sample = choose("Show", [["all", "Mean of 3"], ...bucketSeeds]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), direction = element("span");
+    heading.append(title, direction);
+    const context = element("p", undefined, "tr-meaning");
+    plot.append(heading, context);
+    const bars = ["Base", "Hash 256", "Hash 1,024", "Manual 256", "Manual 1,024"]
+      .map((label, i) => bar(plot, i === 0 ? "text" : i < 3 ? "network" : "manual", label));
+    const lines = plot.querySelectorAll(".tr-bar");
+    const delta = element("strong", undefined, "tr-size");
+    const bytes = element("p");
+    plot.append(delta, bytes);
+    function draw() {
+      const [field, name, unit, digits, group] = measures[metric.selectedIndex];
+      const serving = group === "requests", quality = group && !serving;
+      const ram = unit === "MiB", divisor = ram ? 1048576 : 1;
+      const selected = choices[model.value];
+      sample.options[0].text = quality ? "Mean of 3" : "Median of 3";
+      bucketSeeds.forEach(([, text], i) => {
+        sample.options[i + 1].text = serving ? `Round ${i + 1}` : text;
+      });
+      const take = values => {
+        if (sample.selectedIndex) return values[sample.selectedIndex - 1];
+        return quality ? values.reduce((a, b) => a + b) / values.length : [...values].sort((a, b) => a - b)[1];
+      };
+      const fits = rows.filter(r => r.engine === model.value && !(quality && r.manual));
+      const values = fits.map(r => group ? r[group].map(x => x[field]) : r[field]);
+      // Fix the zero-based scale across all seeds or rounds for this metric.
+      const max = Math.max(...values.flat());
+      const display = n => `${number(n / divisor, digits)}${unit ? ` ${unit}` : ""}`;
+      title.textContent = name;
+      direction.textContent = `${name.endsWith("↑") ? "Higher" : "Lower"} is better · 0–${display(max)}`;
+      context.textContent = serving ? "One encoded row per request · seed 42 · 16,384 timed calls per process." :
+        quality ? `${group === "test" ? "37,060 test" : "30,946 validation"} pairs. The two manual controls match the corresponding hashed predictions.` :
+        model.value === "TabRivet" ? "Native CSV workers. Manual starts with bucket names already written to disk." :
+        "Tree workers start with prepared dense matrices. Preparation is excluded.";
+      const shown = values.map(take);
+      bars.forEach((update, i) => {
+        lines[i].hidden = i >= shown.length;
+        if (!lines[i].hidden) update(shown[i] / max, number(shown[i] / divisor, digits));
+      });
+      const chosen = values[fits.findIndex(f => f.buckets === selected && !f.manual)];
+      const change = take(chosen.map((x, i) => x - values[0][i]));
+      const which = sample.selectedIndex ? "Change" : quality ? "Mean change" : "Median paired change";
+      delta.textContent = `Validation chose Hash ${number(selected)}. ${which} from Base: ${change > 0 ? "+" : ""}${display(change)}.`;
+      bytes.hidden = !ram;
+      bytes.textContent = ram ? `Peak bytes in bar order: ${shown.map(v => number(v)).join(" · ")}.` : "";
+    }
+    draw();
+    root.hidden = false;
+  }
   // A row answers "where did it go?", a column "what arrived here?".
   // Raw counts stay visible when precision and recall have different bases.
   function news(root, { topics, seeds, models, matrices }) {
@@ -3549,6 +3654,8 @@
     if (root.hasAttribute("data-bundles")) return bundles(root, JSON.parse(source));
     if (root.hasAttribute("data-folds")) return folds(root, JSON.parse(source));
     if (root.hasAttribute("data-sections")) return sections(root, JSON.parse(source));
+    if (root.hasAttribute("data-collision")) return collision(root, JSON.parse(source));
+    if (root.hasAttribute("data-buckets")) return buckets(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));

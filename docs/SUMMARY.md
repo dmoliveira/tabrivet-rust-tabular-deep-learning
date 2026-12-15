@@ -48,6 +48,7 @@
 - [Inspect a RankNet update](rank-pairs.md)
 - [Compare restaurant features](dining.md)
 - [Online Retail study](retail.md)
+- [Predict a repeat purchase](hash-buckets.md)
 - [Ask similar shoppers](shoppers.md)
 - [Retrieve, then rerank](candidates.md)
 - [Find products with shared buyers](related.md)

@@ -176,6 +176,12 @@ n’avaient rien acheté depuis plus de 30 jours. Pourquoi le NDCG@10 ↑ a-t-il
 Dans les 30 jours précédant le 1er août, il a acheté 10 des 21 produits de son historique.
 Combien en reste-t-il si vous ajoutez `-- --within-days 8` ?
 
+Lancez `cargo notebooks buckets` et [suivez deux produits](hash-buckets.md#follow-two-products)
+dans la leçon 31. Avec 256 groupes, les deux clés du client 203 tombent
+dans le groupe 159. Sélectionnez **Hash 1,024**. Quel produit le client
+a-t-il le plus de chances de racheter ? Les arbres de XGBoost donnent-ils
+la même réponse ?
+
 Lancez `cargo xtask hybrid-age --archive` et [modifiez uniquement la recherche textuelle](hybrid-age.md#change-one-search).
 Avec 2 877 produits, sélectionnez **Text** et **Recall@50** ↑.
 En donnant plus de poids aux achats récents dans la recherche textuelle uniquement, le rappel passe de 30,35 % à 31,23 %.

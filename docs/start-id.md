@@ -163,6 +163,11 @@ Jalankan `cargo run --example history` untuk [melihat riwayat belanja pelanggan 
 Dalam 30 hari sebelum 1 Agustus, pelanggan ini membeli 10 dari 21 produk dalam riwayatnya.
 Berapa produk yang terhitung jika kamu menambahkan `-- --within-days 8`?
 
+Jalankan `cargo notebooks buckets` dan [bandingkan dua produk](hash-buckets.md#follow-two-products)
+di pelajaran 31. Dengan 256 kelompok, kedua kunci pelanggan 203 masuk
+ke kelompok 159. Pilih **Hash 1,024**. Produk mana yang lebih mungkin
+dibeli lagi? Apakah pohon keputusan XGBoost memberi jawaban yang sama?
+
 Jalankan `cargo xtask decay --archive` dan [beri bobot lebih besar pada pembelian terbaru](decay.md#compare-the-same-buyers).
 Dalam pengujian Oktober–November dengan 2.877 produk, untuk 38 pelanggan
 jumlah prediksi pembelian pertama yang tepat di 10 saran teratas naik dari

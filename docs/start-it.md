@@ -163,6 +163,11 @@ acquisti previsti nei dieci suggerimenti passano da 366 a 463.
 Nei 30 giorni prima del 1º agosto ha comprato 10 dei 21 prodotti nella sua cronologia.
 Quanti ne conti se aggiungi `-- --within-days 8`?
 
+Esegui `cargo notebooks buckets` e [segui due prodotti](hash-buckets.md#follow-two-products)
+nella lezione 31. Con 256 gruppi, le due chiavi del cliente 203 finiscono
+nel gruppo 159. Scegli **Hash 1,024**. Quale prodotto ha più probabilità
+di essere riacquistato? Gli alberi di XGBoost danno la stessa risposta?
+
 Esegui `cargo xtask decay --archive` e [dai più peso agli acquisti recenti](decay.md#compare-the-same-buyers).
 A ottobre e novembre, su 2.877 prodotti, per 38 clienti i dieci suggerimenti
 hanno previsto almeno un primo acquisto invece di nessuno.

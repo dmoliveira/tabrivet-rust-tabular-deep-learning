@@ -186,7 +186,8 @@ labels such as `b0042` for bucket 42. `comparison_unseen` and
 `row_shift.unseen_category` detect **new buckets** in that column.
 A brand-new string in a familiar bucket is invisible to these checks.
 The chart marks hashed columns with `#`. Both shifts use bucket shares,
-before and after rare-level pooling.
+before and after rare-level pooling. For example, [5,102 new Retail keys](hash-buckets.md#count-keys-before-hashing)
+all landed in buckets seen during training.
 
 **Every candidate format is familiar. Did the mix change?** Look at
 `format` in the report. Audio gained **19.17 percentage points**.

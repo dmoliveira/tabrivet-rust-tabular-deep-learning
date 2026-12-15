@@ -114,6 +114,10 @@
 截至 8 月 1 日，记录中的 21 种商品有 10 种是在此前 30 天内买过的。
 加上 `-- --within-days 8` 后，还有几种符合条件？
 
+运行 `cargo notebooks buckets`，在第 31 课中[比较两件商品](hash-buckets.md#follow-two-products)。
+有 256 个哈希桶时，买家 203 的两个键都落在 159 号桶里。
+切换到 **Hash 1,024**，哪件商品的复购概率更高？XGBoost 的决策树也给出相同的答案吗？
+
 运行 `cargo xtask decay --archive`，[提高近期购买记录的权重](decay.md#compare-the-same-buyers)。
 用 2,877 件商品预测 10 月和 11 月的购买行为时，38 位买家在前 10 个推荐位中的首次购买命中数从 0 次增至至少 1 次。
 选择 **Over 30 days ago**：其中 36 位买家距离上次购买已超过 30 天。为什么 NDCG@10 ↑ 反而下降了？

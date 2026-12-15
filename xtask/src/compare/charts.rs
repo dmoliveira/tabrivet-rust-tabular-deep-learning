@@ -8,6 +8,7 @@ use std::{fmt::Write, fs, path::Path};
 
 mod airfoil;
 mod atlas;
+mod buckets;
 mod bundles;
 mod candidates;
 mod clicks;
@@ -466,6 +467,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(scaling::figures(data, write)?);
     figures.extend(quartiles::figures(data, write)?);
     figures.extend(retail::figures(data)?);
+    figures.extend(buckets::figures(data, write)?);
     figures.extend(clicks::figures(data)?);
     figures.extend(sections::figures(data, write)?);
     figures.extend(suffix::figures(data, write)?);

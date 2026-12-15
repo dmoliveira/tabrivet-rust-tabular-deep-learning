@@ -166,6 +166,12 @@ whole-process peak RAM on your own data.
 
 ### Product recommendations
 
+**Will a shopper buy the same product again?** On 37,060 earlier
+pairs, adding [256 hash buckets](hash-buckets.md#compare-the-same-pairs)
+lowered TabRivet’s mean test log loss ↓ from **0.451841 to 0.429211**.
+Median training peak RAM rose from **10.48 to 12.89 MiB**. Compare
+[XGBoost and the cost of each width](hash-buckets.md#time-and-peak-ram).
+
 On [UCI Online Retail](retail.md), the six-input neural ranker improved
 held-out **NDCG@10 ↑** from **0.4295** for repeat frequency to **0.4558**.
 Higher means purchases appeared nearer the top. All methods ranked the

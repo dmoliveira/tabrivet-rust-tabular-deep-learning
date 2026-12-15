@@ -241,6 +241,11 @@ in the first ten rose from 366 to 463.
 On 1 August, 10 of 21 products were bought in the previous 30 days.
 How many qualify if you add `-- --within-days 8`?
 
+Run `cargo notebooks buckets` and [follow two products](hash-buckets.md#follow-two-products)
+in lesson 31. With 256 buckets, both of shopper 203’s keys land in
+bucket 159. Switch to **Hash 1,024**. Which product gets the higher
+probability of a repeat purchase? Do the trees agree?
+
 Run `cargo xtask decay --archive`. [Give recent purchases more weight](decay.md#compare-the-same-buyers).
 In October–November, 38 buyers gained a first-time hit in the top ten
 on 2,877 products. Select **Over 30 days ago**: 36 of them were in this

@@ -23,6 +23,10 @@ rankers on the same shoppers across three seeds.
 Do you need to score all 128 products? [Try a smaller candidate pool](candidates.md)
 with the same model, or compare dense and sparse search on 2,877 products.
 
+To estimate a probability for each product a shopper has already bought,
+[predict a repeat purchase](hash-buckets.md). That lesson uses the same
+128 products and keeps shoppers who never return.
+
 ## Results at a glance
 
 On the last two months, **RankNet scored 0.4558 NDCG@10** versus

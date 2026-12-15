@@ -116,6 +116,7 @@ impl Channels {
 pub(super) struct Design {
     pub info: Value,
     pub labels: BTreeMap<&'static str, Vec<f32>>,
+    pub example: [usize; 2],
     recipe: String,
     columns: Value,
 }
@@ -172,6 +173,23 @@ impl Design {
             );
             cutoffs.push(json!({"split":split, "cutoff":cutoff, "rows":pairs, "positives":hits}));
         }
+        // Locate the illustrated pair by key, independent of CSV line numbers.
+        let example = ["203:28", "203:38"]
+            .map(|key| splits["validation"].iter().position(|row| row.key == key));
+        let [Some(a), Some(b)] = example else {
+            anyhow::bail!("missing shopper 203 example")
+        };
+        for (i, bought, large) in [(a, 1, 415), (b, 0, 671)] {
+            let row = &splits["validation"][i];
+            ensure!(
+                i < super::serve::ROWS
+                    && row.x == [1, 178]
+                    && row.bought == bought
+                    && retail_key::bucket(&row.key, 256) == 159
+                    && retail_key::bucket(&row.key, 1024) == large,
+                "changed collision example"
+            );
+        }
         let channels = Channels::fit(&splits["train"])?;
         let mut info = json!({"events_sha256":EVENTS,"catalog_sha256":CATALOG,"recipe_sha256":RECIPE,
             "cutoffs":cutoffs,"training_buckets":{"256":channels.occupancy(256)?, "1024":channels.occupancy(1024)?}});
@@ -186,6 +204,7 @@ impl Design {
         Ok(Self {
             info,
             labels,
+            example: [a, b],
             recipe,
             columns: json!(columns),
         })

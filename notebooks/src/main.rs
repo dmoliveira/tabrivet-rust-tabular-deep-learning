@@ -11,6 +11,7 @@ use std::{
 
 mod airfoil;
 mod bank;
+mod buckets;
 mod candidates;
 mod classification;
 mod clicks;
@@ -46,7 +47,7 @@ mod tuning;
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank", "shoppers", "airfoil", "headlines", "reviews"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank", "shoppers", "airfoil", "headlines", "reviews", "buckets"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -294,6 +295,7 @@ fn main() -> Result<()> {
         lesson!(airfoil),
         lesson!(headlines),
         lesson!(reviews),
+        lesson!(buckets),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;

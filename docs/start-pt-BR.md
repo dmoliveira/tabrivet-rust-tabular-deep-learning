@@ -157,6 +157,11 @@ compras nas dez sugestões passaram de 366 para 463.
 Nos 30 dias anteriores a 1º de agosto, ele comprou 10 dos 21 produtos do histórico.
 Quantos entram na conta se você acrescentar `-- --within-days 8`?
 
+Execute `cargo notebooks buckets` e [acompanhe dois produtos](hash-buckets.md#follow-two-products)
+na lição 31. Com 256 grupos, as duas chaves do cliente 203 caem no grupo
+159. Selecione **Hash 1,024**. Qual produto o cliente tem mais chance
+de comprar de novo? As árvores do XGBoost concordam?
+
 Execute `cargo xtask decay --archive` e [dê mais peso às compras recentes](decay.md#compare-the-same-buyers).
 Em outubro e novembro, com 2.877 produtos, 38 clientes passaram de zero
 acertos em primeiras compras para pelo menos um nas dez sugestões.

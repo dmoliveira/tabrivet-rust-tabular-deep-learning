@@ -78,6 +78,15 @@ a familiar striped mug with a new teapot. Codex Image generated the
 Rust resized it with Lanczos3, reduced the palette and verified every
 pixel after decoding the 1200 × 400 WebP.
 
+## Hash buckets
+
+The [bucket illustration](../docs/assets/hash-buckets.webp) shows a cup
+and an alarm clock sending their tags to the same tray. The subscription
+image tool (`gpt-codex-images`) generated the 2172 × 724 original.
+Rust resized it and verified all 480,000 pixels of the decoded 1200 × 400
+WebP. The items illustrate a collision. The measured example uses a
+harmonica and paper bunting from the Retail catalog.
+
 ## Purchase age
 
 The [shelf illustration](../docs/assets/decay.webp) shows the doormat,

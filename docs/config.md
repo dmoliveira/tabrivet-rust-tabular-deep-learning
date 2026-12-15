@@ -182,6 +182,10 @@ scores against leaving the column out. A saved hashed vocabulary contains
 slot numbers instead of the raw codes. Hashing is deterministic and does
 not anonymize the input.
 
+For a real example, [compare 25,844 shopper–product keys](hash-buckets.md).
+See why 5,102 new keys produced zero new buckets, then measure what
+changes when you leave the column out.
+
 ## Tuning defaults
 
 These two sections are optional. All values shown are the defaults.

@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-30 with `cargo notebooks`. Each lesson trains on included data,
+31 with `cargo notebooks`. Each lesson trains on included data,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -40,6 +40,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [28 · Airfoil noise](airfoil.ipynb) | Which inputs put the sound peak at the measured frequency? | `airfoil` |
 | [29 · Headlines](headlines.ipynb) | Does a robot on stage belong in entertainment or technology? | `headlines` |
 | [30 · Reviews](reviews.ipynb) | Can a movie review teach us about soup? | `reviews` |
+| [31 · Hash buckets](buckets.ipynb) | When do two products look the same? | `buckets` |
 
 ## Read the output
 
@@ -111,6 +112,12 @@ soups. In step 5, remove `slow` from a review and check the change in
 both probabilities. [Edit all six reviews](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/reviews.html#try-a-review)
 in the browser. The Cargo runner saves 80 combinations in `reviews.json`
 after timing the lesson.
+
+In [Hash buckets](buckets.ipynb), create a chronological table of earlier
+purchases. In step 3, change `sizes` to `[256, 512, 1024]`. At which
+width do shopper 203’s two keys first separate? Compare `products.svg`
+with `loss.svg` and `bytes.svg`. [Try the three training seeds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hash-buckets.html#follow-two-products)
+to see whether the order of the two products changes.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

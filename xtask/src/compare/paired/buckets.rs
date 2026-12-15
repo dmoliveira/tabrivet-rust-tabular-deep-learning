@@ -356,7 +356,14 @@ fn check_files(root: &Path, design: &Design, fits: &[Fit]) -> Result<()> {
     Ok(())
 }
 
-pub(in crate::compare) fn verified(root: &Path) -> Result<(Study, Vec<serve::Trial>)> {
+pub(in crate::compare) struct Replay {
+    pub study: Study,
+    pub calls: Vec<serve::Trial>,
+    /// Validation probabilities for the harmonica and bunting, by CSV digest.
+    pub example: BTreeMap<String, [f64; 2]>,
+}
+
+pub(in crate::compare) fn verified(root: &Path) -> Result<Replay> {
     let local = (root != Path::new(RESULTS)).then_some(root);
     let file = root.join(FILE);
     if local.is_none() {
@@ -437,7 +444,15 @@ pub(in crate::compare) fn verified(root: &Path) -> Result<(Study, Vec<serve::Tri
         }
     }
     let calls = serve::verify(root, &study, &prefix)?;
-    Ok((study, calls))
+    let example = prefix
+        .into_iter()
+        .map(|(hash, scores)| (hash, design.example.map(|i| scores[i * 3 + 2])))
+        .collect();
+    Ok(Replay {
+        study,
+        calls,
+        example,
+    })
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -449,7 +464,7 @@ pub fn run(args: Args) -> Result<()> {
             args.include_test,
         )?,
     };
-    let (study, calls) = verified(&root)?;
+    let Replay { study, calls, .. } = verified(&root)?;
     println!(
         "{} fits · {} timed calls · validation choices: {:?}",
         study.fits.len(),

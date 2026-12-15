@@ -336,6 +336,9 @@ the saved reports.
 
 ## Hashing shopper and product keys
 
+[Compare each seed, response time and memory](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hash-buckets.html#compare-the-same-pairs)
+· [Rust notebook](../notebooks/buckets.ipynb)
+
 [Frozen plan](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/4f363ad/benchmarks/hash-buckets-protocol.md)
 · [Run one model](../examples/README.md#predict-a-repeat-purchase)
 · [24 fits, hashes, scores and process costs](results/native-hash-buckets.json)
@@ -4161,17 +4164,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-reviews.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-buckets.csv)
 
-The 30 lessons run sequentially in fresh processes, each using its
+The 31 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **85 fits** (82 best neural models and
-three logistic classifiers) and **87 lesson SVGs**.
+On the Apple M5 Pro we counted **88 fits** (85 best neural models and
+three logistic classifiers) and **90 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -4179,7 +4182,13 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 30 lessons took **85.041 s**. [Reviews](../docs/reviews.md)
+- The 31 lessons took **94.284 s**. [Hash buckets](../docs/hash-buckets.md)
+  took **1.23 s** with **23,658,496 bytes (22.56 MiB)** peak RSS. All
+  three model content digests and 92,838 validation predictions matched
+  the seed-42 benchmarks. Evcxr ran ten code cells and the 512-bucket
+  edit, matching both CSVs and three SVGs. The previous 56 CSVs and
+  248 tensor files matched after accounting for metadata ordering.
+- The [30 review lessons](results/notebooks-reviews.csv) took **85.041 s**. [Reviews](../docs/reviews.md)
   took **17.33 ms** with **4,423,680 bytes (4.22 MiB)** peak RSS. All
   80 edits matched both reloaded classifiers. Evcxr ran nine code cells
   and five edits. The earlier 56 CSVs and 246 tensor files agreed with

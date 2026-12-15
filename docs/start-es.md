@@ -158,6 +158,11 @@ en primeras compras entre las diez sugerencias subieron de 366 a 463.
 El 1 de agosto había comprado 10 de los 21 productos en los 30 días anteriores.
 ¿Cuántos quedan si añades `-- --within-days 8`?
 
+Ejecuta `cargo notebooks buckets` y [sigue dos productos](hash-buckets.md#follow-two-products)
+en la lección 31. Con 256 grupos, las dos claves del cliente 203 caen en
+el grupo 159. Elige **Hash 1,024**. ¿Qué producto tiene mayor probabilidad
+de volver a comprarse? ¿Coinciden los árboles de XGBoost?
+
 Ejecuta `cargo xtask decay --archive` y [da más peso a las compras recientes](decay.md#compare-the-same-buyers).
 En octubre y noviembre, con 2.877 productos, 38 compradores pasaron de cero
 aciertos en primeras compras a uno o más entre las diez sugerencias.

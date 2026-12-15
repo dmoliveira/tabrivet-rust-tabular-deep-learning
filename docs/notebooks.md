@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 30. Each prints settings, timings and
+Run `cargo notebooks` for all 31. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -282,6 +282,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks reviews</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/reviews.ipynb">Open reviews ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/hash-buckets.webp" width="1200" height="400" loading="lazy" alt="A cup and an alarm clock send their tags to the same tray.">
+<div class="tr-eyebrow">31 / 25,844 training keys</div>
+<h3>When do two products look the same?</h3>
+<p>Predict repeat purchases. See why a harmonica and paper bunting tie with 256 buckets. Compare their chances with 1,024.</p>
+<div class="tr-reading"><span>Harmonica <b>11.02%</b></span><span>Bunting <b>10.19%</b></span></div>
+<code>cargo notebooks buckets</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/buckets.ipynb">Open hash buckets ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -368,6 +377,11 @@ In lesson 30, [try a review](reviews.md#try-a-review). In step 5 change
 `review` to `"Fast service but awful dumplings"`. What happens to the
 positive probability when you remove `Fast`? Try repeating `awful`.
 
+In lesson 31, [follow two products](hash-buckets.md#follow-two-products).
+Set `sizes` to `[256, 512, 1024]` in step 3. Which bucket gets each
+product at 512? This edits the collision check. Step 4 still fits the
+original three models for comparison.
+
 ## Time and memory
 
 ```sh
@@ -382,16 +396,15 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-reviews.csv)
-on an Apple M5 Pro, the 30 lessons took **85.04 s** in total.
-**Reviews** took **17.33 ms** and peaked at **4.22 MiB**.
-**Tuning** took the longest: **12.42 s**.
-**Similar letters** used the most RAM: **18.41 MiB**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-buckets.csv)
+on an Apple M5 Pro, the 31 lessons took **94.28 s** in total.
+**Hash buckets** took **1.23 s** and had the highest peak RAM at **22.56 MiB**.
+**Tuning** took the longest: **12.71 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Reviews took 17.33 ms and Tuning 12.42 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Reviews used 4.22 MiB and Similar letters 18.41 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Hash buckets took 1.23 s and Tuning 12.71 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Hash buckets used 22.56 MiB and Similar letters 21.88 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -400,9 +413,9 @@ Other work was running on this machine.
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
-The **85 fits** include three logistic models in lessons 29 and 30.
+The **88 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table.
-The **87 charts** exclude the two summary plots. For the cost of
+The **90 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)
