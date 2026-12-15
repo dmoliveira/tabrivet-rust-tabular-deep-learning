@@ -49,8 +49,42 @@ pub(crate) struct Decoder {
     offset: u64,
 }
 
+/// A validated view of one decoded record. The decoder cannot reuse either
+/// buffer while any field (including a lazy category) is still borrowed.
+#[derive(Clone, Copy)]
+pub(crate) struct Fields<'a> {
+    text: &'a str,
+    ends: &'a [usize],
+}
+
+impl<'a> Fields<'a> {
+    fn new(bytes: &'a [u8], ends: &'a [usize]) -> Result<Self> {
+        let text = std::str::from_utf8(bytes).context("CSV must be UTF-8")?;
+        // csv-core removes delimiters. Invalid bytes on opposite sides of
+        // a comma can form a valid character in the concatenated buffer.
+        ensure!(
+            text.is_ascii() || ends.iter().all(|&end| text.is_char_boundary(end)),
+            "invalid UTF-8 across CSV fields"
+        );
+        Ok(Self { text, ends })
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.ends.len()
+    }
+
+    pub(crate) fn raw_field(&self, index: usize) -> &'a str {
+        let start = if index == 0 { 0 } else { self.ends[index - 1] };
+        &self.text[start..self.ends[index]]
+    }
+
+    fn field(&self, index: usize) -> &'a str {
+        self.raw_field(index).trim()
+    }
+}
+
 impl Decoder {
-    pub(crate) fn read(&mut self) -> Result<Option<usize>> {
+    pub(crate) fn read(&mut self) -> Result<Option<Fields<'_>>> {
         let mut quotes = quotes::Quotes::Start;
         let (mut bytes, mut fields) = (0, 0);
         loop {
@@ -70,16 +104,7 @@ impl Decoder {
             fields += nfields;
             match result {
                 ReadRecordResult::Record => {
-                    let text =
-                        std::str::from_utf8(&self.data[..bytes]).context("CSV must be UTF-8")?;
-                    ensure!(
-                        text.is_ascii()
-                            || self.ends[..fields]
-                                .iter()
-                                .all(|&end| text.is_char_boundary(end)),
-                        "invalid UTF-8 across CSV fields"
-                    );
-                    return Ok(Some(fields));
+                    return Fields::new(&self.data[..bytes], &self.ends[..fields]).map(Some);
                 }
                 ReadRecordResult::End => return Ok(None),
                 ReadRecordResult::InputEmpty => continue,
@@ -89,14 +114,11 @@ impl Decoder {
         }
     }
 
-    fn field(&self, index: usize) -> &str {
-        self.raw_field(index).trim()
-    }
-
-    pub(crate) fn raw_field(&self, index: usize) -> &str {
-        let start = if index == 0 { 0 } else { self.ends[index - 1] };
-        // All bytes were validated and delimiters are ASCII.
-        std::str::from_utf8(&self.data[start..self.ends[index]]).expect("validated CSV field")
+    // Reborrow a header or deferred ranking row of known width. The last
+    // field ends at the decoded length, even when it is empty. No I/O.
+    pub(super) fn replay(&self, width: usize) -> Result<Fields<'_>> {
+        let ends = &self.ends[..width];
+        Fields::new(&self.data[..ends.last().copied().unwrap_or(0)], ends)
     }
 
     pub(crate) fn into_sha256(self) -> Result<String> {
@@ -135,13 +157,13 @@ pub(super) struct Record<'a> {
     pub group: &'a str,
     pub item: &'a str,
     pub new_group: bool,
-    pub(super) decoder: &'a Decoder,
+    pub(super) fields: Fields<'a>,
     categorical: &'a [usize],
 }
 
 impl Record<'_> {
     pub fn categories(&self) -> impl Iterator<Item = &str> {
-        self.categorical.iter().map(|&i| self.decoder.field(i))
+        self.categorical.iter().map(|&i| self.fields.field(i))
     }
 }
 
@@ -171,10 +193,10 @@ impl Decoder {
             ends: vec![0; COLUMN_LIMIT],
             offset: 0,
         };
-        let width = decoder.read()?.context("CSV has no header")?;
+        let header = decoder.read()?.context("CSV has no header")?;
         let mut indices = HashMap::new();
-        for i in 0..width {
-            let name = decoder.field(i);
+        for i in 0..header.len() {
+            let name = header.field(i);
             ensure!(
                 !name.is_empty() && !name.contains(char::is_control),
                 "invalid CSV header at column {}",
@@ -223,11 +245,12 @@ pub fn infer_features(path: &Path, schema: &mut Schema, exclude: &[String]) -> R
     while let Some(fields) = decoder.read()? {
         row += 1;
         ensure!(
-            width == fields,
-            "data row {row}: expected {width} columns, got {fields}"
+            width == fields.len(),
+            "data row {row}: expected {width} columns, got {}",
+            fields.len()
         );
         for (index, name, observed, text) in &mut candidates {
-            let value = decoder.field(*index);
+            let value = fields.field(*index);
             if !*text && !missing(value) {
                 *observed = true;
                 match value.parse::<f32>() {
@@ -399,23 +422,27 @@ impl<'a> Rows<'a> {
 
     pub(super) fn next(&mut self) -> Result<Option<Record<'_>>> {
         let deferred = std::mem::take(&mut self.deferred);
-        if !deferred {
+        let fields = if deferred {
+            self.decoder.replay(self.width)?
+        } else {
             self.previous_offset = self.decoder.offset;
-            let Some(width) = self.decoder.read()? else {
+            let Some(fields) = self.decoder.read()? else {
                 return Ok(None);
             };
             ensure!(
-                width == self.width,
-                "data row {}: expected {} columns, got {width}",
+                fields.len() == self.width,
+                "data row {}: expected {} columns, got {}",
                 self.count + 1,
-                self.width
+                self.width,
+                fields.len()
             );
-        }
+            fields
+        };
         self.count += 1;
         let row = self.count;
         let mut new_group = deferred;
         if let Some(i) = self.group {
-            let group = key(self.decoder.field(i), row)?;
+            let group = key(fields.field(i), row)?;
             ensure!(
                 group >= self.last_group.as_str(),
                 "data row {row}: group IDs must be sorted in ascending UTF-8 order"
@@ -428,12 +455,12 @@ impl<'a> Rows<'a> {
             }
         }
         let item = if let Some(i) = self.item {
-            key(self.decoder.field(i), row)?
+            key(fields.field(i), row)?
         } else {
             ""
         };
         for (i, col) in self.columns.iter().enumerate() {
-            let text = self.decoder.field(*col);
+            let text = fields.field(*col);
             self.values[i] = if missing(text) {
                 f32::NAN
             } else {
@@ -441,7 +468,7 @@ impl<'a> Rows<'a> {
             };
         }
         let label = if let Some(col) = self.target {
-            let text = self.decoder.field(col);
+            let text = fields.field(col);
             match self.schema.task {
                 Task::Regression | Task::Quantile => finite(text, row, &self.schema.target)?,
                 Task::Poisson => {
@@ -481,7 +508,7 @@ impl<'a> Rows<'a> {
         };
         let weight = self
             .weight
-            .map(|(i, name)| super::weights::parse(self.decoder.field(i), row, name))
+            .map(|(i, name)| super::weights::parse(fields.field(i), row, name))
             .transpose()?;
         Ok(Some(Record {
             values: &self.values,
@@ -490,7 +517,7 @@ impl<'a> Rows<'a> {
             group: &self.last_group,
             item,
             new_group,
-            decoder: &self.decoder,
+            fields,
             categorical: &self.categorical,
         }))
     }

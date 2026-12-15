@@ -525,12 +525,96 @@ fn rejects_invalid_rows_and_oversized_records() -> Result<()> {
     ] {
         assert!(inspect(&example(dir.path(), bad)).is_err(), "{bad}");
     }
-    assert!(inspect(&example(dir.path(), b"x,y\n\xc2,\xa1")).is_err());
+    // Removing the comma would turn these two invalid fields into “¡”.
+    // Validate even unused fields, before reporting an extra column.
+    for row in [
+        b"x,y,a,b\n1,2,\xc2,\xa1".as_slice(),
+        b"x,y,a\n1,2,\xc2,\xa1",
+    ] {
+        let error = inspect(&example(dir.path(), row)).unwrap_err();
+        assert_eq!(
+            error.root_cause().to_string(),
+            "invalid UTF-8 across CSV fields"
+        );
+    }
     let long = format!("x,y\n{},1", "2".repeat(1024 * 1024 + 1));
     assert!(inspect(&example(dir.path(), long)).is_err());
     let mut config = example(dir.path(), "x,y\n1,2.0000000001\n0,0\n1,1");
     config.schema.task = Task::Binary;
     assert!(inspect(&config).is_err());
+    Ok(())
+}
+
+#[test]
+fn strict_csv_checks_quotes_before_encoding_and_keeps_buffer_limits() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let file = dir.path().join("rows.csv");
+    for (row, message) in [
+        (b"a,\xff\"".as_slice(), "invalid CSV quoting"),
+        (b"a,\"\xff", "unterminated CSV quote"),
+        (b"a,\xff", "CSV must be UTF-8"),
+        (b"a,\xc2,\xa1", "invalid UTF-8 across CSV fields"),
+    ] {
+        fs::write(&file, [b"id,x\n".as_slice(), row].concat())?;
+        assert_eq!(
+            CsvFolds::from_csv(&file, "id", 2, 42)
+                .unwrap_err()
+                .to_string(),
+            message
+        );
+    }
+    // A final field at EOF can use the very last decoded byte.
+    for (row, extra, message) in [
+        ("x".repeat(1 << 20), "x", "decoded CSV record exceeds 1 MiB"),
+        (",".repeat(4095), ",", "CSV exceeds 4096 fields"),
+    ] {
+        fs::write(&file, format!("first\n{row}"))?;
+        let (mut csv, _) = Decoder::open_strict(&file, false)?;
+        let fields = csv.read()?.unwrap();
+        assert_eq!(fields.len(), if extra == "," { 4096 } else { 1 });
+        assert_eq!(
+            fields.raw_field(fields.len() - 1),
+            if extra == "," { "" } else { &row }
+        );
+        fs::write(&file, format!("first\n{row}{extra}"))?;
+        let (mut csv, _) = Decoder::open_strict(&file, false)?;
+        assert_eq!(csv.read().err().unwrap().to_string(), message);
+    }
+    Ok(())
+}
+
+#[test]
+fn deferred_unicode_row_preserves_categories_position_and_fingerprint() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let head = "q,x,y,kind,pad\r\na,1,0,first,\r\nb,2,1,\"";
+    // Split the four-byte fruit across the 128 KiB input buffer boundary.
+    let pad = " ".repeat(128 * 1024 - 1 - head.len());
+    let data = format!("{head}{pad}🍎,\"\"赤\"\"\u{3000}\",\r\nb,3,0,,");
+    let mut c = example(dir.path(), &data);
+    c.schema.task = Task::Ranking;
+    c.schema.group = Some("q".into());
+    c.schema.categorical = vec!["kind".into()];
+    let mut rows = Rows::scan(&c.data.train, &c.schema)?;
+    assert_eq!(rows.next()?.unwrap().group, "a");
+    let offset = rows.position();
+    assert!(rows.next()?.unwrap().new_group);
+    let after = rows.position();
+    rows.defer_group();
+    assert_eq!((rows.position(), rows.count), (offset, 1));
+    let row = rows.next()?.unwrap();
+    assert!(row.new_group && row.categories().eq(["🍎,\"赤\""]));
+    assert_eq!(
+        (row.group, row.label, row.values),
+        ("b", 1., [2.].as_slice())
+    );
+    assert_eq!((rows.position(), rows.count), (after, 2));
+    let row = rows.next()?.unwrap();
+    assert!(!row.new_group && row.categories().eq([""]));
+    assert!(rows.next()?.is_none());
+    let fingerprint = rows.dataset()?;
+    assert_eq!((fingerprint.rows, fingerprint.groups), (3, Some(2)));
+    use sha2::Digest;
+    assert_eq!(fingerprint.sha256, hex::encode(sha2::Sha256::digest(data)));
     Ok(())
 }
 

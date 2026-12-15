@@ -2,7 +2,11 @@
 use super::{FoldSize, Group, GroupFolds};
 use crate::{
     Config,
-    data::{Dataset, Decoder, csv::key, inspect},
+    data::{
+        Dataset, Decoder,
+        csv::{Fields, key},
+        inspect,
+    },
 };
 use anyhow::{Context, Result, ensure};
 use csv::Writer;
@@ -81,8 +85,8 @@ impl Rows {
         })
     }
 
-    fn next(&mut self) -> Result<Option<&str>> {
-        let Some(width) = self.decoder.read()? else {
+    fn next(&mut self) -> Result<Option<(&str, Fields<'_>)>> {
+        let Some(fields) = self.decoder.read()? else {
             return Ok(None);
         };
         self.count = self
@@ -91,21 +95,22 @@ impl Rows {
             .context("CSV row count overflow")?;
         let row = self.count;
         ensure!(
-            width == self.width,
-            "data row {row}: expected {} columns, got {width}",
-            self.width
+            fields.len() == self.width,
+            "data row {row}: expected {} columns, got {}",
+            self.width,
+            fields.len()
         );
-        let id = key(self.decoder.raw_field(self.column), row)?;
+        let id = key(fields.raw_field(self.column), row)?;
         // The tabular reader trims fields. Reject padding rather than allow
         // two distinct raw IDs to collapse into one query after splitting.
         ensure!(id.trim() == id, "data row {row}: group ID must be trimmed");
-        Ok(Some(id))
+        Ok(Some((id, fields)))
     }
+}
 
-    fn write(&self, out: &mut Writer<File>) -> Result<()> {
-        out.write_record((0..self.width).map(|i| self.decoder.raw_field(i)))?;
-        Ok(())
-    }
+fn write_row(out: &mut Writer<File>, fields: Fields<'_>) -> Result<()> {
+    out.write_record((0..fields.len()).map(|i| fields.raw_field(i)))?;
+    Ok(())
 }
 
 impl CsvFolds {
@@ -121,7 +126,7 @@ impl CsvFolds {
         let mut rows = Rows::open(&path, group)?;
         let mut groups = BTreeMap::<String, Group>::new();
         let mut id_bytes = 0;
-        while let Some(id) = rows.next()? {
+        while let Some((id, _)) = rows.next()? {
             if let Some(g) = groups.get_mut(id) {
                 g.rows += 1; // bounded by the checked CSV row count
             } else {
@@ -229,16 +234,17 @@ impl CsvFolds {
         let mut rows = Rows::open(&self.path, &self.group)?;
         let mut train = Writer::from_path(stage.path().join("train.csv"))?;
         let mut validation = Writer::from_path(stage.path().join("validation.csv"))?;
-        rows.write(&mut train)?;
-        rows.write(&mut validation)?;
+        let header = rows.decoder.replay(rows.width)?;
+        write_row(&mut train, header)?;
+        write_row(&mut validation, header)?;
         let mut held = 0;
-        while let Some(id) = rows.next()? {
+        while let Some((id, fields)) = rows.next()? {
             let fold = self.plan.fold(id).context("new group in changed input")?;
             if fold == holdout {
-                rows.write(&mut validation)?;
+                write_row(&mut validation, fields)?;
                 held += 1;
             } else {
-                rows.write(&mut train)?;
+                write_row(&mut train, fields)?;
             }
         }
         ensure!(

@@ -363,9 +363,20 @@ pub fn describe(config: &Config, correlate: &[&str]) -> Result<Description> {
 }
 
 /// Compare an arbitrary incoming CSV with a labeled training CSV. The second
-/// file needs only feature columns, even for ranking. Extra columns are ignored.
+/// file needs only feature columns, even for ranking. Extra columns count
+/// toward the CSV limits and file digest but do not affect the statistics.
 /// Memory is bounded by the schema, training vocabulary and requested pairs;
 /// unseen comparison categories are counted without storing their names.
+///
+/// ```
+/// use tabrivet::{Config, data};
+/// let c = Config::load("examples/bank/classifier.yaml".as_ref())?;
+/// // Pass another path in place of `validation` to check a new batch.
+/// let scan = data::describe_csv(&c.schema, &c.data.train, &c.data.validation, &[])?;
+/// assert_eq!((scan.train.rows, scan.comparison.rows), (24_712, 8_238));
+/// assert_eq!((scan.numeric.len(), scan.categorical.len()), (3, 8));
+/// # Ok::<(), anyhow::Error>(())
+/// ```
 pub fn describe_csv(
     schema: &Schema,
     train: &Path,

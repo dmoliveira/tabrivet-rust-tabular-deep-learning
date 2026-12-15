@@ -110,7 +110,7 @@ fn every_raw_row_is_held_out_once_with_its_exact_id_in_source_order() -> Result<
     let tmp = tempfile::tempdir()?;
     let input = tmp.path().join("rows.csv");
     let data = concat!(
-        "id,text,x\r\n01,\"first\nline\",0\r\n1,\" a \"\"quote\"\" \",1\r\né,,2\r\n",
+        " id ,\" 文,字 \",x\r\n01,\"first\nline\",0\r\n1,\" a \"\"quote\"\" \",1\r\né,,2\r\n",
         "01,\"a,b\",3\r\ne\u{301}, ,4\r\n\"a,b\",last,5\r\n1,,6"
     );
     fs::write(&input, data)?;
@@ -120,7 +120,7 @@ fn every_raw_row_is_held_out_once_with_its_exact_id_in_source_order() -> Result<
     assert_eq!(csv.plan().assignments().len(), 5);
     let records = |path: &Path| -> Result<Vec<csv::StringRecord>> {
         let mut reader = csv::Reader::from_path(path)?;
-        assert!(reader.headers()?.iter().eq(["id", "text", "x"]));
+        assert!(reader.headers()?.iter().eq([" id ", " 文,字 ", "x"]));
         Ok(reader.records().collect::<csv::Result<_>>()?)
     };
     let source = records(&input)?;

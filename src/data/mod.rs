@@ -1,4 +1,14 @@
 //! Training-only statistics, streaming batches and deterministic block shuffling.
+//!
+//! CSV input needs a header, a consistent field count and valid UTF-8 in
+//! **every** field, even unused columns. The reader reuses a 1 MiB decoded
+//! record buffer and space for 4,096 field ends. Tabular values are trimmed
+//! before parsing. [`CsvFolds`] preserves decoded field contents, including
+//! spaces, and requires group IDs to be trimmed already.
+//!
+//! Use [`describe`] to compare feature distributions, [`inspect`] to check
+//! labeled splits and fit a training profile, or [`describe_csv`] to check
+//! an incoming file that has no labels.
 mod baseline;
 mod categories;
 mod csv;

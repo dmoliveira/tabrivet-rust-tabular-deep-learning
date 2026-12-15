@@ -1,6 +1,6 @@
 //! Intern unsorted reporting keys once. Batch positions hold two-byte
 //! IDs, independent of the model's inputs and ranking query boundaries.
-use super::{Batch, Dataset, Decoder, Profile, Rows};
+use super::{Batch, Dataset, Decoder, Profile, Rows, csv::Fields};
 use anyhow::{Context, Result, ensure};
 use std::{collections::HashMap, path::Path};
 
@@ -64,9 +64,9 @@ impl<'a> GroupBatch<'a> {
         })
     }
 
-    pub(crate) fn push(&mut self, decoder: &Decoder) -> Result<()> {
+    pub(crate) fn push(&mut self, fields: Fields<'_>) -> Result<()> {
         self.ids
-            .push(self.index.intern(decoder.raw_field(self.column))?);
+            .push(self.index.intern(fields.raw_field(self.column))?);
         Ok(())
     }
 }
@@ -95,7 +95,7 @@ pub(crate) fn grouped_batches(
     while let Some(row) = rows.next()? {
         number += 1;
         groups
-            .push(row.decoder)
+            .push(row.fields)
             .with_context(|| format!("data row {number}"))?;
         batch.append_record(profile, &row)?;
         if groups.ids.len() == size {

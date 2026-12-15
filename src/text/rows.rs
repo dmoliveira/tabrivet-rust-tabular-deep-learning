@@ -64,20 +64,21 @@ pub(super) fn open_with_groups<'a>(
 
 impl Documents<'_> {
     fn read(&mut self) -> Result<Option<(String, Option<usize>)>> {
-        let Some(width) = self.decoder.read()? else {
+        let Some(fields) = self.decoder.read()? else {
             ensure!(self.rows > 0, "CSV has no data rows");
             return Ok(None);
         };
         ensure!(
-            width == self.width,
-            "expected {} columns, got {width}",
-            self.width
+            fields.len() == self.width,
+            "expected {} columns, got {}",
+            self.width,
+            fields.len()
         );
-        let text = self.decoder.raw_field(self.text);
+        let text = fields.raw_field(self.text);
         let limit = VocabularyLimits::default().max_document_bytes;
         ensure!(text.len() <= limit, "document exceeds {limit} bytes");
         let label = if let Some((index, labels)) = &self.target {
-            let value = self.decoder.raw_field(*index);
+            let value = fields.raw_field(*index);
             Some(
                 labels
                     .iter()
@@ -88,7 +89,7 @@ impl Documents<'_> {
             None
         };
         if let Some(groups) = &mut self.groups {
-            groups.push(&self.decoder)?;
+            groups.push(fields)?;
         }
         Ok(Some((text.to_owned(), label)))
     }
