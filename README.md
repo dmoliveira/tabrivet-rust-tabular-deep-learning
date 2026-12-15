@@ -305,6 +305,11 @@ changes one shopper’s first five suggestions:
 cargo run --locked --release --no-default-features --example decay -- --half-life-days 60 --shopper 0
 ```
 
+On 2,877 products in October–November, [decay vs counts](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/decay.html)
+reached **71 vs 34 buyers** with a first-time hit in the top ten.
+But **NDCG@10 ↑ fell from 0.35468 to 0.34266** and paired peak RAM ↓
+rose by **3.54 MiB**. Check both catalogs with `cargo xtask decay --archive`.
+
 On 128 products, [lesson 16](notebooks/repeats.ipynb) tries the same
 display rule with RankNet. Scoring shared products once cut median
 ranking time from **55.84 to 25.78 ms**, with **10.77 MiB** peak RAM.

@@ -112,6 +112,10 @@
 `cargo notebooks repeats`를 실행하고 상품 128개에 [같은 규칙과 RankNet을 함께 적용해 보세요](repeats.md#let-ranknet-fill-the-shelf).
 상위 10개 추천에서 첫 구매 적중 수가 366건에서 463건으로 늘었습니다.
 
+`cargo xtask decay --archive`를 실행하고 [최근 구매에 더 높은 가중치를 주세요](decay.md#compare-the-same-buyers).
+상품 2,877개를 대상으로 10~11월 구매를 예측하니, 고객 38명의 상위 10개 추천에서 첫 구매 적중 수가 0건에서 1건 이상으로 늘었습니다.
+**Over 30 days ago**를 선택해 보세요. 이 중 36명은 마지막 구매 후 30일이 넘었습니다. 그런데 왜 NDCG@10 ↑는 낮아졌을까요?
+
 `cargo notebooks diversity`를 실행하고 [18과](diversity.md#move-the-red-clock)에서 빨간 시계의 순위를 확인해 보세요.
 텍스트 유사도에 대한 페널티를 8로 설정하면 한 고객의 추천 목록에서 빨간 시계가 2위에서 5위로 내려갑니다.
 검증용 진열대 전체에서 텍스트 평균 중복도 ↓가 0.1195에서 0.1012로 낮아집니다.

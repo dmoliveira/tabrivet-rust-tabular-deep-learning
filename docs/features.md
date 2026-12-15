@@ -377,6 +377,9 @@ let (past, month) = log.before_with_affinity(243, budget, |age| f64::from(age <=
 let age = past.days_since_last_purchase(0)?; // row zero, not shopper ID zero
 ```
 
+[Follow the red clock](decay.md#follow-the-red-clock) to see why the
+product with the largest bonus need not be the first recommendation.
+
 ### Recommend only unseen items
 
 Suppose the two highest scores are for pages already visited. Taking

@@ -1,5 +1,6 @@
 //! Grouped text metrics from exported probabilities, in frozen class and seed
 //! order. The grouping unit is a story for News and a word bag for reviews.
+use crate::compare::resample::{Draws, interval};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 
@@ -98,29 +99,6 @@ fn report<const N: usize>(
 const REPS: usize = 20_000;
 const STATE: u64 = 0x0035_9420_7123;
 
-// SplitMix64; reject the incomplete final block before reducing modulo n.
-fn draw(state: &mut u64, n: u64, limit: u64) -> usize {
-    loop {
-        *state = state.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = *state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        z ^= z >> 31;
-        if z < limit {
-            return (z % n) as usize;
-        }
-    }
-}
-
-fn interval(mut values: Vec<f64>) -> [f64; 2] {
-    values.sort_unstable_by(f64::total_cmp);
-    [0.025, 0.975].map(|p| {
-        let x = p * (values.len() - 1) as f64;
-        let j = x as usize;
-        values[j] + x.fract() * (values[j + 1] - values[j])
-    })
-}
-
 #[derive(Default)]
 struct Delta {
     rows: usize,
@@ -186,14 +164,13 @@ pub(in crate::compare) fn paired<const N: usize>(
     // Reset per comparison. Both estimands use the same n whole-story draws;
     // the headline denominator varies with the sampled story sizes.
     let n = deltas.len() as u64;
-    let limit = u64::MAX - u64::MAX % n;
-    let mut state = STATE;
+    let mut rng = Draws::new(STATE, deltas.len());
     let mut headlines = Vec::with_capacity(REPS);
     let mut equal = Vec::with_capacity(REPS);
     for _ in 0..REPS {
         let mut sample = Delta::default();
         for _ in 0..n {
-            sample.add(&deltas[draw(&mut state, n, limit)]);
+            sample.add(&deltas[rng.index()]);
         }
         headlines.push(sample.headline_sum / sample.rows as f64);
         equal.push(sample.story_sum / n as f64);

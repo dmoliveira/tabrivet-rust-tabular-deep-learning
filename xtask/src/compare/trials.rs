@@ -62,7 +62,7 @@ pub(super) fn check(
     check_order(trials, schedule.into_iter().filter(|(r, _)| *r != 0))
 }
 
-fn check_order(
+pub(super) fn check_order(
     trials: &[Trial],
     mut timed: impl Iterator<Item = (usize, &'static str)>,
 ) -> Result<()> {

@@ -13,6 +13,7 @@ mod candidates;
 mod clicks;
 mod compact;
 mod confidence;
+mod decay;
 mod dining;
 mod diversity;
 mod embedding_reuse;
@@ -182,6 +183,8 @@ fn labeled_panel(
                 }
                 "Stay" | "Switch" if title == "Lost hits" => "trees",
                 "Both" => "rust",
+                "Count" if group.bars[0].0 == "Count" => "trees",
+                "Votes" | "Scale" if group.bars[0].0 == "Count" => "dim",
                 "Raw" if title == "RMSE (dB)" => "trees",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
@@ -476,6 +479,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(links::figures(data, write)?);
     figures.extend(sweep::figures(data, write)?);
     figures.extend(repeats::figures(data, write)?);
+    figures.extend(decay::figures(data, write)?);
     figures.extend(pools::figures(data, write)?);
     figures.extend(diversity::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);

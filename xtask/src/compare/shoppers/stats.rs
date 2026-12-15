@@ -208,20 +208,6 @@ impl Ranking {
 const REPS: usize = 20_000;
 const STATE: u64 = 0x243_304_200;
 
-// SplitMix64 with rejection so every index has the same multiplicity.
-fn draw(state: &mut u64, n: u64, limit: u64) -> usize {
-    loop {
-        *state = state.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = *state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        z ^= z >> 31;
-        if z < limit {
-            return (z % n) as usize;
-        }
-    }
-}
-
 // Reset for each group. Every draw carries all metrics of one shopper's
 // three-seed mean difference; rows retain ascending shopper order.
 fn bootstrap(rows: &[Pair]) -> [[f64; 2]; METRICS.len()] {
@@ -229,29 +215,7 @@ fn bootstrap(rows: &[Pair]) -> [[f64; 2]; METRICS.len()] {
         .iter()
         .map(|[a, b]| std::array::from_fn(|i| b[i] - a[i]))
         .collect();
-    let n = rows.len() as u64;
-    let limit = u64::MAX - u64::MAX % n;
-    let mut state = STATE;
-    let mut samples = Vec::with_capacity(REPS);
-    for _ in 0..REPS {
-        let mut total = [0.; METRICS.len()];
-        for _ in 0..n {
-            let idx = draw(&mut state, n, limit);
-            for (sum, d) in total.iter_mut().zip(deltas[idx]) {
-                *sum += d;
-            }
-        }
-        samples.push(total.map(|x| x / n as f64));
-    }
-    std::array::from_fn(|i| {
-        let mut values: Vec<_> = samples.iter().map(|s| s[i]).collect();
-        values.sort_unstable_by(f64::total_cmp);
-        [0.025, 0.975].map(|p| {
-            let x = p * (REPS - 1) as f64;
-            let j = x as usize;
-            values[j] + x.fract() * (values[j + 1] - values[j])
-        })
-    })
+    crate::compare::resample::paired(&deltas, REPS, STATE)
 }
 
 // Indices are better/equal/worse, including the lower-is-better first rank.

@@ -237,6 +237,11 @@ On 128 products, run `cargo notebooks repeats` and [try the same rule
 with RankNet](repeats.md#let-ranknet-fill-the-shelf). First-time hits
 in the first ten rose from 366 to 463.
 
+Run `cargo xtask decay --archive`. [Give recent purchases more weight](decay.md#compare-the-same-buyers).
+In October–November, 38 buyers gained a first-time hit in the top ten
+on 2,877 products. Select **Over 30 days ago**: 36 of them were in this
+group. Why did NDCG@10 ↑ fall even as first-time hits rose?
+
 Run `cargo notebooks diversity` and [follow the red clock in lesson 18](diversity.md#move-the-red-clock).
 With a text penalty of 8, it moves from slot 2 to slot 5 for one shopper.
 Across all validation shelves, average text overlap ↓ falls from 0.1195

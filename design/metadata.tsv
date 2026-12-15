@@ -35,6 +35,7 @@ candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse searc
 related	Find products with shared buyers in Rust · TabRivet	Explore 128 products, compare shared buyers with text search and measure how a sparse co-purchase graph changes runtime and peak RAM on 2,877 products.
 graph-sweep	Trim product links in Rust · TabRivet	Try five limits on two product graphs. Compare recall and ranking quality under a storage budget, rerank with RankNet and measure time and peak RAM.
 repeats	Repeat purchases and discovery in Rust · TabRivet	Tune a purchase-history bonus on earlier months. See who loses first-time matches, reserve slots for unseen products and compare runtime and peak RAM.
+decay	Should recent purchases count more? · TabRivet	Follow a clock and a doormat through two rankings. Compare first-time hits, recall, response time and peak RAM on 2,877 products in Rust.
 diversity	Add variety to ranked recommendations in Rust · TabRivet	Move similar products apart with two kinds of cosine similarity. Compare overlap, ranking quality, discovery, runtime and peak RAM on Online Retail.
 hybrid	Hybrid recommendations in Rust · TabRivet	Combine product descriptions and shared buyers with reciprocal rank fusion. Compare recall at equal list lengths, rerank with RankNet and measure time and peak RAM.
 indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product descriptions and purchase histories on one or four threads. Explore all nine rounds of build time, repeat searches and peak RAM for two catalogs.

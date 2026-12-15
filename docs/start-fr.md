@@ -166,6 +166,12 @@ Sur 128 produits, lancez `cargo notebooks repeats` et [essayez la même
 règle avec RankNet](repeats.md#let-ranknet-fill-the-shelf). Le nombre de
 premiers achats prédits parmi les dix suggestions passe de 366 à 463.
 
+Lancez `cargo xtask decay --archive` et [donnez plus de poids aux achats récents](decay.md#compare-the-same-buyers).
+En octobre et novembre, sur 2 877 produits, les dix suggestions ont
+prédit au moins un premier achat pour 38 clients chez qui elles n’en
+prédisaient aucun. Sélectionnez **Over 30 days ago** : 36 d’entre eux
+n’avaient rien acheté depuis plus de 30 jours. Pourquoi le NDCG@10 ↑ a-t-il baissé ?
+
 Lancez `cargo notebooks diversity` et suivez l’horloge rouge dans la
 [leçon 18](diversity.md#move-the-red-clock). Avec une pénalité de 8 pour
 les textes similaires, elle passe de la 2ᵉ à la 5ᵉ place pour un client.

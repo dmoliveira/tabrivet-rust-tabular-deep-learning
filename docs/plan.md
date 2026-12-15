@@ -6,6 +6,7 @@ The public alpha covers six supervised objectives on one machine. Start
 with the [30 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
+[time-weighted purchases](decay.md),
 [variety within a list](diversity.md), [hidden visits](msweb.md)
 and [next-section prediction](clicks.md) with [smoothed histories](suffix.md)
 or [section weights](sections.md).

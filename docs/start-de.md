@@ -161,6 +161,12 @@ Starte `cargo notebooks repeats` für 128 Produkte und [teste dieselbe
 Regel mit RankNet](repeats.md#let-ranknet-fill-the-shelf). Die Zahl der
 Treffer bei Erstkäufen unter den ersten zehn Vorschlägen stieg von 366 auf 463.
 
+Starte `cargo xtask decay --archive` und [gewichte jüngere Käufe stärker](decay.md#compare-the-same-buyers).
+Bei 2.877 Produkten hatten im Oktober und November 38 Käufer in den ersten
+zehn Vorschlägen nun mindestens einen Treffer bei Erstkäufen statt zuvor
+keinen. Wähle **Over 30 days ago**: Bei 36 von ihnen lag der letzte Kauf
+mehr als 30 Tage zurück. Warum sank der NDCG@10 ↑?
+
 Starte `cargo notebooks diversity` und verfolge die rote Uhr in
 [Lektion 18](diversity.md#move-the-red-clock). Setze den Strafwert für
 ähnliche Texte auf 8. Bei einem Kunden rutscht die Uhr von Platz 2 auf 5.

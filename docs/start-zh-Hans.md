@@ -110,6 +110,10 @@
 运行 `cargo notebooks repeats`，在 128 件商品中[用 RankNet 试试同一规则](repeats.md#let-ranknet-fill-the-shelf)。
 前 10 个推荐位的首次购买命中数从 366 次增至 463 次。
 
+运行 `cargo xtask decay --archive`，[提高近期购买记录的权重](decay.md#compare-the-same-buyers)。
+用 2,877 件商品预测 10 月和 11 月的购买行为时，38 位买家在前 10 个推荐位中的首次购买命中数从 0 次增至至少 1 次。
+选择 **Over 30 days ago**：其中 36 位买家距离上次购买已超过 30 天。为什么 NDCG@10 ↑ 反而下降了？
+
 运行 `cargo notebooks diversity`，在[第 18 课](diversity.md#move-the-red-clock)中观察红色时钟的位置。
 将文本相似度惩罚设为 8 后，一位买家货架上的红色时钟从第 2 位移到第 5 位。
 在验证集的所有货架上，平均文本重叠度 ↓ 从 0.1195 降至 0.1012。

@@ -41,6 +41,7 @@ For a single component:
 | Inference-only CPU | `cargo test --locked --no-default-features` |
 | Comparison calculations | `cargo test --locked -p xtask compare::` |
 | [Detailed and grouped reports](groups.md#what-does-grouping-cost) | `cargo xtask group-costs --archive` |
+| [Purchase history and paired buyer scores](decay.md) | `cargo xtask decay --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |
 | Apple MPS | `cargo test --locked --features torch --test cli mps_restart -- --ignored` |
 | CUDA | `cargo test --locked --features torch --test cli cuda_restart -- --ignored` |

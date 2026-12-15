@@ -78,6 +78,15 @@ a familiar striped mug with a new teapot. Codex Image generated the
 Rust resized it with Lanczos3, reduced the palette and verified every
 pixel after decoding the 1200 × 400 WebP.
 
+## Purchase age
+
+The [shelf illustration](../docs/assets/decay.webp) shows the doormat,
+red clock and candle holder from one shopper’s history. The subscription
+image tool (`gpt-codex-images`) produced the original 2172 × 724 image.
+Rust resized it with Lanczos3, rounded RGB channels to multiples of four
+and verified all 480,000 pixels of the decoded 1200 × 400 WebP. The
+fading dots illustrate time. The measured values come from the Retail lists.
+
 ## Regression labels
 
 The [loss illustration](../docs/assets/robust.webp) pairs a car and an

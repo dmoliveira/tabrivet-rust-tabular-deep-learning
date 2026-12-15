@@ -92,7 +92,9 @@ These are validation comparisons, not a fresh test of the whole recipe.
 
 Should a purchase in April count as much as one in July?
 [Give recent purchase days more weight](features.md#give-recent-purchases-more-weight)
-and see which products move into the first five positions.
+and see which products move into the first five positions. Then
+[check October–November](decay.md): more buyers got a first-time hit,
+but ranking quality fell.
 
 ## Reserve every third slot
 

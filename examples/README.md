@@ -647,6 +647,8 @@ halves every 60 days. Try `--weight 0` to switch both bonuses off, or
 `--data data/shopping/retail-full` for the larger catalog. The list uses
 local shopper IDs. Both rules see the same purchases through July and
 score the same August–September labels. [Write a custom age rule](../docs/features.md#give-recent-purchases-more-weight).
+For the later comparison with independently selected weights, run
+`cargo xtask decay --archive` and [compare the same buyers](../docs/decay.md#compare-the-same-buyers).
 
 ### Share scores across candidate pools
 

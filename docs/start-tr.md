@@ -152,6 +152,12 @@ Her üçüncü sırayı müşterinin daha önce almadığı bir ürüne ayırın
 RankNet ile dene](repeats.md#let-ranknet-fill-the-shelf). İlk 10 öneride
 ilk kez alınan ürünlere yönelik isabet sayısı 366’dan 463’e çıktı.
 
+`cargo xtask decay --archive` komutunu çalıştır ve [yakın tarihli alışverişlere daha fazla ağırlık ver](decay.md#compare-the-same-buyers).
+2.877 ürünle yapılan ekim ve kasım testinde 38 müşterinin ilk 10 önerisinde
+ilk kez alınan ürünlere yönelik isabet sayısı sıfırdan en az bire çıktı.
+**Over 30 days ago** seçeneğini seç: Bu müşterilerin 36’sı en son 30 günden
+uzun süre önce alışveriş yapmıştı. NDCG@10 ↑ neden düştü?
+
 `cargo notebooks diversity` komutunu çalıştır ve [18. derste](diversity.md#move-the-red-clock)
 kırmızı saatin sırasına bak. Metin benzerliği cezasını 8 yapınca bir
 müşterinin rafında kırmızı saat 2. sıradan 5. sıraya geriliyor.

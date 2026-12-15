@@ -159,6 +159,12 @@ Untuk 128 produk, jalankan `cargo notebooks repeats` dan [coba aturan
 yang sama dengan RankNet](repeats.md#let-ranknet-fill-the-shelf). Jumlah
 pembelian pertama yang berhasil diprediksi dalam sepuluh saran naik dari 366 menjadi 463.
 
+Jalankan `cargo xtask decay --archive` dan [beri bobot lebih besar pada pembelian terbaru](decay.md#compare-the-same-buyers).
+Dalam pengujian Oktober–November dengan 2.877 produk, untuk 38 pelanggan
+jumlah prediksi pembelian pertama yang tepat di 10 saran teratas naik dari
+nol menjadi setidaknya satu. Pilih **Over 30 days ago**: 36 di antaranya
+terakhir berbelanja lebih dari 30 hari lalu. Mengapa NDCG@10 ↑ turun?
+
 Jalankan `cargo notebooks diversity` dan amati jam merah di
 [pelajaran 18](diversity.md#move-the-red-clock). Dengan penalti kemiripan
 teks sebesar 8, jam itu bergeser dari posisi 2 ke 5 untuk satu pelanggan.

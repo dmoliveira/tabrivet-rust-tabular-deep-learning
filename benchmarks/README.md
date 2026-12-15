@@ -3164,6 +3164,49 @@ not serving a single request.
 
 [Plan](decay-protocol.md) · [Frozen selection and rehearsal](results/native-decay-lock.json)
 · [Worker](native/decay.rs) · [Runnable example](../examples/decay.rs)
+· [Interactive comparison](../docs/decay.md) · [Raw trials](results/native-decay.json)
+· [Paired effects](results/native-decay-effects.json)
+
+```sh
+cargo xtask decay --archive
+```
+
+This offline replay checks both [128](results/native-decay-128.json.gz)
+and [2,877](results/native-decay-2877.json.gz) product traces. To
+reproduce the forecasts and time a local machine:
+
+```sh
+cargo xtask retail --all-items
+cargo xtask decay
+```
+
+Use the study directory printed by the second command in place of
+`runs/decay.ABC123` below. The directory holds the selection **before**
+the later comparison. Use the same executable build for both steps.
+
+```sh
+cargo xtask decay --check-lock runs/decay.ABC123
+cargo xtask decay --collect runs/decay.ABC123
+cargo xtask decay --replay runs/decay.ABC123
+```
+
+`--collect` checks the lock, creates the traces once, measures costs
+and analyzes them. `--replay` needs only saved results. Neither command
+selects weights. Local selection, lists, reports and digests must match
+the original experiment; time and RAM vary.
+
+Data: D. Chen, [Online Retail](https://doi.org/10.24432/C5BW33) (2015),
+UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [extraction](../examples/README.md#recommend-products-from-earlier-purchases)
+keeps 302,614 distinct shopper–product–day events for 4,277 shoppers
+in the full catalog and 79,150 for 3,977 in the smaller one. Traces use
+local IDs. Each gzip file holds a JSON array in ascending shopper order:
+`shopper`, days since last purchase (`gap`), historical product IDs,
+future label IDs and the [seven lists](native/decay/design.rs) in method
+order. Each list stores ordered IDs and `[NDCG@10, recall@50]` or `null`
+when there is no later purchase. Recompute with the [Rust reader](../xtask/src/compare/decay/trace.rs).
+
+### Choosing a bonus
 
 The earlier [repeat comparison](#repeat-purchases-and-discovery)
 selected on recall@50. This study asks which bonus puts purchases
@@ -3181,8 +3224,8 @@ keep the smaller weight. The same weights apply to the overlapping
 The [scale control](native/decay/quality.rs) gives each shopper the
 same total bonus mass as decay before the chosen multiplier, up to
 float32 rounding. It preserves their relative purchase frequencies.
-The two largest decay weights were close. We used the declared maximum
-without looking at later scores to break the near tie.
+The two largest decay weights were close. Weight 1 won on the unrounded
+early mean, so there was no tie to break.
 
 We checked 30 grid points and 14 August–September outcomes against an
 independent Rust reconstruction. It rebuilt the graph from purchase
@@ -3191,6 +3234,63 @@ the score and ranked ID digests. Reserved slots have only an ID digest.
 The [earlier controls](results/native-repeats.json) also matched.
 The lock records the plan, input and executable hashes, the full grid
 and the rehearsal before any October–November comparison.
+
+### October–November on the locked choices
+
+The [plan](decay-protocol.md) was committed at `a56dbb1` and the
+[selection](results/native-decay-lock.json) at `e7445f8`. These months
+were held back for this contrast; earlier experiments have used them.
+We tested decay minus tuned count, with the same up-to-50 list lengths
+for every shopper on both catalogs. Graph votes, count +1, history
+alone and [reserved slots](../docs/repeats.md#reserve-every-third-slot)
+are descriptive references. No choice changed after scoring.
+
+| Products | Shoppers / buyers | Distinct labels | NDCG@10 ↑ count → decay | Recall@50 ↑ count → decay | Buyers with first-time hit@10 ↑ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2,877 | 3,602 / 1,706 | 47,453 | 0.35468 → 0.34266 | 40.23% → 39.74% | 34 → 71 |
+| 128 | 3,351 / 1,521 | 11,327 | 0.44930 → 0.42476 | 77.35% → 76.81% | 178 → 249 |
+
+**Keep decay opt-in.** The primary paired NDCG@10 change was −0.01203
+(95% interval −0.01739 to −0.00670), below the required +0.003 with a
+positive lower bound. The recall lower bound was −0.00787, below −0.005.
+Decay lost 0.00316 NDCG against scale. It passed the discovery criterion:
+38 buyers gained a first-time hit@10 and one lost their last. Versus votes
+alone, 349 buyers lost every first-time hit@10 and none gained one.
+
+[Scores](../design/decay-scores.md) · [Coverage](../design/decay-exposure.md)
+· [Buyer transitions](../design/decay-changes.md) · [Inactivity slices and intervals](../design/decay-pairs.md).
+The [paired bootstrap](../xtask/src/compare/resample.rs) draws whole buyers,
+10,000 times per comparison from seed 42. Ties are within 10⁻¹².
+Intervals condition on one period and graph. Coverage includes every
+earlier shopper; ranking uses all labels for buyers only. The independent
+Rust reconstruction agreed on 6,953 shopper histories, gaps and label
+sets, 2,066,593 ranked IDs, 45,178 shopper scores, 672 report fields and
+400 paired fields including intervals. Counts and hashes matched exactly;
+absolute tolerance for quality metrics was 10⁻¹².
+
+### Cost of the bonus
+
+Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, `--release --no-default-features`,
+one CPU caller. Each method ran first in six of 12 pairs per catalog and
+workload. One extra warm-up pair per schedule was excluded. All 104
+fresh processes returned matching **within-method** history, graph and
+candidate score hashes. [All stage medians and ranges](../design/decay-times.md).
+
+| Products | Wall ms ↓ | Batch peak MiB ↓ | Warm p95 µs ↓ | Extra logical CSR bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 2,877 | 74.016 → 74.788 | 19.062 → 22.594 | 8.562 → 9.000 | 1,332,488 |
+| 128 | 11.702 → 12.022 | 7.609 → 7.992 | 1.834 → 1.854 | 323,296 |
+
+Wall includes launch, parsing, catalog preparation, prefix, graph,
+batch retrieval, checksums and exit. RAM is peak process RSS through exit.
+The median paired increase of **3.539 MiB** on 2,877 products exceeded
+the 3 MiB limit. Wall (+0.70%) and warm p95 (+5.90%) stayed within 10%.
+The [request study](native/decay/timing.rs) uses separate processes,
+prebuilt one-row inputs, one warm pass and ten timed passes. Verify every
+row’s IDs and scores against the batch outside the call timer. The
+1,668,720 calls in measured processes include top-50 output creation.
+Take nearest-rank p50/p95/p99 per process, then medians across processes.
+Paired differences and percentages are medians of within-round changes.
 
 ## Share scores across pools
 

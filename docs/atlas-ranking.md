@@ -77,6 +77,10 @@ for the network. Neither score covers the **1,830** shoppers with no
 recorded catalog purchase during test. [Change the cutoff](retail.md#move-the-cutoff) or
 [measure discovery separately](repeats.md).
 
+In a separate [2,877-product retrieval test](decay.md), 1,706 of
+3,602 earlier shoppers bought something. Compare the two catalogs
+separately: the products, local IDs and eligible buyers differ.
+
 What if the model also knows which products similar shoppers bought?
 In a [separate three-seed comparison](shoppers.md#test-on-later-purchases),
 that input raised mean test NDCG@10 ↑ from **0.45724 to 0.46429**.

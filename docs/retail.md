@@ -253,6 +253,7 @@ shoppers × products rows. To score a subset or stream scores, see
 [the two-stage example](candidates.md#send-only-retrieved-rows-to-ranknet).
 `PurchaseLog` accepts 2–4,096 products. To make an old purchase count
 less, try a [half-life in days](features.md#give-recent-purchases-more-weight).
+[Compare counts and decay](decay.md) on the same later purchases.
 
 ## Runtime and RAM
 

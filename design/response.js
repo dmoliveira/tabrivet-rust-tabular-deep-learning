@@ -2305,6 +2305,46 @@
     draw();
     root.hidden = false;
   }
+  // Changes pair the same buyer under both rules. The metric chooses the
+  // cutoff for discovery too, so a new hit at 14 never counts at 10.
+  function purchaseAge(root, studies) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", studies.map(s => [s.products, `${number(s.products)} products`]));
+    const gap = choose("Last purchase", [["all", "Any time"], ["recent", "1–30 days ago"], ["older", "Over 30 days ago"]]);
+    const metric = choose("Score", [["ndcg10", "NDCG@10"], ["recall50", "Recall@50"]]);
+    const header = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), population = element("span");
+    const scores = element("p", undefined, "tr-meaning"), interval = element("p");
+    header.append(title, population);
+    plot.append(header, scores);
+    const better = bar(plot, "network", "Higher with decay");
+    const same = bar(plot, "tie", "Same score");
+    const worse = bar(plot, "dense", "Lower with decay");
+    const discovery = element("p", undefined, "tr-size"), hits = element("p");
+    plot.append(interval, discovery, hits);
+    function draw() {
+      const row = studies[catalog.selectedIndex][gap.value], s = row[metric.value];
+      const j = metric.selectedIndex, k = [10, 50][j];
+      const signed = (v, digits) => (v > 0 ? "+" : "") + number(v, digits);
+      const format = v => j ? `${number(100 * v, 2)}%` : number(v, 5);
+      const difference = v => j ? signed(100 * v, 2) : signed(v, 5);
+      title.textContent = `${metric.selectedOptions[0].text} ↑ Higher is better`;
+      population.textContent = `${number(row.buyers)} buyers · full bar = 100%`;
+      scores.textContent = `Count ${format(s.means[1])} → Decay ${format(s.means[0])}.`;
+      for (const [set, n] of [[better, s.wins], [same, s.ties], [worse, s.losses]]) {
+        set(n / row.buyers, `${number(n)} · ${number(100 * n / row.buyers, 1)}%`);
+      }
+      interval.textContent = `Change${j ? " in percentage points" : ""}: ${difference(s.mean_delta)}. ` +
+        `Paired 95% interval: ${difference(s.ci95[0])} to ${difference(s.ci95[1])}.`;
+      discovery.textContent = `First-time hit in the top ${k}: ${number(row.gained_first_new[j])} gained one or more, ` +
+        `${number(row.lost_all_new[j])} lost their last one.`;
+      hits.textContent = `Change in purchases found: ${signed(row.new_hits_delta[j], 0)} first-time, ` +
+        `${signed(row.repeat_hits_delta[j], 0)} repeat. A buyer can have several hits.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The ten markers describe the source with first choice at each slot.
   // A bonus pool can also contain new products, so never label these hits.
   function shelves(root, rows) {
@@ -3489,6 +3529,7 @@
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
     if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
     if (root.hasAttribute("data-repeats")) return repeats(root, JSON.parse(source));
+    if (root.hasAttribute("data-purchase-age")) return purchaseAge(root, JSON.parse(source));
     if (root.hasAttribute("data-diversity")) return diversity(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));

@@ -259,6 +259,14 @@ RAM ↓ was **10.79 vs 10.77 MiB**. With no overlap, median wall times
 were within 0.02 ms. [Compare the three controls](candidates.md#rerank-several-pools-together)
 or [try the lists yourself](repeats.md#let-ranknet-fill-the-shelf).
 
+### When purchases get older
+
+On 2,877 products in October–November, a [60-day half-life](decay.md)
+raised the number of buyers with a first-time hit@10 from **34 to 71**.
+Mean NDCG@10 ↑ fell from **0.35468 to 0.34266**. The paired 95% interval
+for the difference was −0.01739 to −0.00670. Peak process RAM ↓ rose by
+a paired median of **3.54 MiB**. Try `cargo xtask decay --archive`.
+
 ### Variety within a list
 
 All 128 products appeared somewhere across the 2,920 validation lists.

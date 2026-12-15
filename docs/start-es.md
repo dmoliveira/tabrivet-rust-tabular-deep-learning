@@ -154,6 +154,12 @@ Con 128 productos, ejecuta `cargo notebooks repeats` y [prueba la misma
 regla con RankNet](repeats.md#let-ranknet-fill-the-shelf). Los aciertos
 en primeras compras entre las diez sugerencias subieron de 366 a 463.
 
+Ejecuta `cargo xtask decay --archive` y [da más peso a las compras recientes](decay.md#compare-the-same-buyers).
+En octubre y noviembre, con 2.877 productos, 38 compradores pasaron de cero
+aciertos en primeras compras a uno o más entre las diez sugerencias.
+Elige **Over 30 days ago**: 36 llevaban más de 30 días sin comprar.
+¿Por qué bajó el NDCG@10 ↑?
+
 Ejecuta `cargo notebooks diversity` y sigue el reloj rojo en la
 [lección 18](diversity.md#move-the-red-clock). Con una penalización de 8
 por similitud de textos, el reloj pasa del puesto 2 al 5 para un cliente.
