@@ -51,7 +51,11 @@ training. Keep related documents together when splitting: distinct files
 can still contain the same sentence. The prediction CSV needs only text.
 
 `text check` reports class counts, unmatched rows, matrix sizes and fit
-buffers. `min_df` counts training documents, so repeating a word inside a
+buffers. `lookup_bytes` counts the extra table for finding terms: 672 bytes
+for these 84 words or 3,464 bytes for 433 words and triples. The strings
+and the matrix have separate costs.
+
+`min_df` counts training documents, so repeating a word inside a
 document cannot raise its frequency. Training saves the earliest pass with
 the lowest validation log loss ↓. All commands report elapsed time and
 peak process RAM where supported.

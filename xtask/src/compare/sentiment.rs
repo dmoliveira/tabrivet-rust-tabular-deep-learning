@@ -77,7 +77,7 @@ pub(super) struct Encoded {
     pub tokens: usize,
     pub known_tokens: usize,
     pub without_words: usize,
-    csr_sha256: String,
+    pub csr_sha256: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -196,16 +196,19 @@ fn frozen(dir: &Path, s: &Study) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn verified(dir: &Path) -> Result<(Study, Value)> {
+pub(super) fn manifest(dir: &Path) -> Result<Study> {
     let file = dir.join(FILE);
-    let published = dir == Path::new("benchmarks/results");
-    if published {
+    if dir == Path::new("benchmarks/results") {
         ensure!(
             digest(&file)? == AUDITED,
             "published sentiment evidence changed"
         );
     }
-    let s: Study = serde_json::from_value(read_json(&file)?)?;
+    Ok(serde_json::from_value(read_json(&file)?)?)
+}
+
+pub(super) fn verified(dir: &Path) -> Result<(Study, Value)> {
+    let s = manifest(dir)?;
     let trees = s.workers.contains_key("trees");
     let n = s.inputs.len();
     ensure!(
@@ -262,7 +265,7 @@ pub(super) fn verified(dir: &Path) -> Result<(Study, Value)> {
             );
         }
     }
-    if published {
+    if dir == Path::new("benchmarks/results") {
         frozen(dir, &s)?;
     }
     Ok((s, explorer))

@@ -203,6 +203,8 @@ enum Action {
     Topics(compare::topics::Args),
     /// Compare words and character triples on product, film and restaurant reviews.
     Sentiment(compare::sentiment::Args),
+    /// Compare model loading, frozen text encoding and streaming prediction in two builds.
+    TextSpeed(compare::text_speed::Args),
     /// Compare raw and logged airfoil inputs on complete frequency sweeps.
     Noise(compare::paired::Args),
     /// Compare four airfoil input designs on validation only, three seeds each.
@@ -473,6 +475,7 @@ fn main() -> Result<()> {
                 | Action::Signals(_)
                 | Action::Topics(_)
                 | Action::Sentiment(_)
+                | Action::TextSpeed(_)
                 | Action::Noise(_)
                 | Action::NoiseGrid { .. }
                 | Action::Review(_)
@@ -554,6 +557,7 @@ fn main() -> Result<()> {
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Topics(args) => compare::topics::run(args),
         Action::Sentiment(args) => compare::sentiment::run(args),
+        Action::TextSpeed(args) => compare::text_speed::run(args),
         Action::Noise(args) => compare::paired::run(args, compare::paired::noise::PAIRED),
         Action::NoiseGrid { archive } => {
             compare::paired::grid::compare(archive, compare::paired::noise::GRID)

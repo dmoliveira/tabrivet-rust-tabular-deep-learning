@@ -175,6 +175,9 @@ matrix and writes four probabilities per row to CSV. The Rust workers
 stream output one row at a time. XGBoost returns a full prediction array.
 The Rust files include the word dictionary; XGBoost needs it separately.
 
+Starting with **raw text** instead? [Time encoding and CSV export](latency.md#how-much-does-word-lookup-cost)
+on the same 67,257 June titles before and after indexing the dictionary.
+
 <details>
 <summary>Preparation, encoding and training budgets</summary>
 

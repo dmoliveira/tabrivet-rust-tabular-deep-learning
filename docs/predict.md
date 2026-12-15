@@ -188,6 +188,7 @@ use tabrivet::text::Predictor;
 
 fn main() -> anyhow::Result<()> {
     let model = Predictor::load("reviews.safetensors".as_ref())?;
+    println!("Lookup table: {} bytes", model.vocabulary().lookup_bytes());
     let probabilities = model.predict_one("Delightful soup")?;
     for (label, p) in model.labels().iter().zip(probabilities) {
         println!("{label}: {:.2}%", p * 100.);
@@ -196,6 +197,7 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
+Keep the predictor alive to [reuse the word dictionary](features.md#reuse-a-word-dictionary).
 For a whole file, use `text::Predictor::export_csv` or
 `text::Predictor::evaluate_csv`. To score predictions you already have,
 pass each labeled row to

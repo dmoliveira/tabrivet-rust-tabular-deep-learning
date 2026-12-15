@@ -45,6 +45,7 @@ mod signals;
 mod sparse_inputs;
 mod suffix;
 mod sweep;
+mod text_speed;
 mod timings;
 mod topics;
 mod votes;
@@ -438,6 +439,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(airfoil::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);
+    figures.extend(text_speed::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);

@@ -1,0 +1,1433 @@
+{
+  "batch_size": 128,
+  "current": {
+    "cli_sha256": "c897509fd083f946161577db11f76ffa15611f80fee5c64dfc30c99ec1993b9b",
+    "encode_sha256": "48e8e9d98bf2652ea7144c6abbab8f43cbb4d18307403ad6ec26e6e115f48601"
+  },
+  "groups": [
+    {
+      "case": {
+        "active_entries": 6,
+        "content_sha256": "24a3ba655a574338c4e4256e5226b0ff3da38b5cb513ddcad36543b0bc010e8f",
+        "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+        "empty_rows": 2,
+        "features": 84,
+        "input_sha256": "4246f13e58e3ffb9a4fe00cd29e47260b56106e9e968320073193176b790abb1",
+        "name": "reviews-words",
+        "probabilities_sha256": "919b7e5df7ca55546afb198f9cbae4f0fc8a11ccb8ed9817f8787332a3ca255f",
+        "rows": 6
+      },
+      "encodings": [
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 0.000011083,
+          "load_seconds": 0.000149458,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2244608,
+          "round": 0,
+          "wall_seconds": 0.386797125
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 0.000010416,
+          "load_seconds": 0.000189542,
+          "mode": "current",
+          "peak_at_exit_bytes": 2228224,
+          "round": 0,
+          "wall_seconds": 0.324251584
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 3.417e-6,
+          "load_seconds": 0.000053958,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2244608,
+          "round": 1,
+          "wall_seconds": 0.001904916
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 2.875e-6,
+          "load_seconds": 0.000058292,
+          "mode": "current",
+          "peak_at_exit_bytes": 2228224,
+          "round": 1,
+          "wall_seconds": 0.001796833
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 2.792e-6,
+          "load_seconds": 0.000064,
+          "mode": "current",
+          "peak_at_exit_bytes": 2228224,
+          "round": 2,
+          "wall_seconds": 0.002215458
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 3.584e-6,
+          "load_seconds": 0.00005975,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2244608,
+          "round": 2,
+          "wall_seconds": 0.002422458
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 3.5e-6,
+          "load_seconds": 0.000053042,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2260992,
+          "round": 3,
+          "wall_seconds": 0.001784875
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 2.625e-6,
+          "load_seconds": 0.000067125,
+          "mode": "current",
+          "peak_at_exit_bytes": 2228224,
+          "round": 3,
+          "wall_seconds": 0.002110875
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 2.958e-6,
+          "load_seconds": 0.000126125,
+          "mode": "current",
+          "peak_at_exit_bytes": 2228224,
+          "round": 4,
+          "wall_seconds": 0.002128833
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 3.625e-6,
+          "load_seconds": 0.000057833,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2244608,
+          "round": 4,
+          "wall_seconds": 0.002038709
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 3.291e-6,
+          "load_seconds": 0.00005575,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2244608,
+          "round": 5,
+          "wall_seconds": 0.001759208
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 2.708e-6,
+          "load_seconds": 0.000054625,
+          "mode": "current",
+          "peak_at_exit_bytes": 2228224,
+          "round": 5,
+          "wall_seconds": 0.001670958
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 2.833e-6,
+          "load_seconds": 0.0000565,
+          "mode": "current",
+          "peak_at_exit_bytes": 2228224,
+          "round": 6,
+          "wall_seconds": 0.001854375
+        },
+        {
+          "csr_sha256": "1266877ed2b6809522e63cc09aac32853c10578207e79bea9d68fec3dbfa1e7a",
+          "encode_seconds": 3.541e-6,
+          "load_seconds": 0.000061209,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2244608,
+          "round": 6,
+          "wall_seconds": 0.002136959
+        }
+      ],
+      "exports": [
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.0105265,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4030464,
+          "round": 0,
+          "wall_seconds": 0.0143585
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.009710667,
+          "lookup_bytes": 672,
+          "mode": "current",
+          "peak_at_exit_bytes": 4030464,
+          "round": 0,
+          "wall_seconds": 0.349412208
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.007579083,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4030464,
+          "round": 1,
+          "wall_seconds": 0.009879709
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.006601334,
+          "lookup_bytes": 672,
+          "mode": "current",
+          "peak_at_exit_bytes": 4014080,
+          "round": 1,
+          "wall_seconds": 0.009099958
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.006948792,
+          "lookup_bytes": 672,
+          "mode": "current",
+          "peak_at_exit_bytes": 4046848,
+          "round": 2,
+          "wall_seconds": 0.00968225
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.007030333,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4030464,
+          "round": 2,
+          "wall_seconds": 0.010446667
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.006937166,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4030464,
+          "round": 3,
+          "wall_seconds": 0.009187667
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.006748709,
+          "lookup_bytes": 672,
+          "mode": "current",
+          "peak_at_exit_bytes": 4046848,
+          "round": 3,
+          "wall_seconds": 0.009011334
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.006119583,
+          "lookup_bytes": 672,
+          "mode": "current",
+          "peak_at_exit_bytes": 4046848,
+          "round": 4,
+          "wall_seconds": 0.0082855
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.006845667,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3997696,
+          "round": 4,
+          "wall_seconds": 0.009339125
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.0072095,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4046848,
+          "round": 5,
+          "wall_seconds": 0.009983792
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.007024209,
+          "lookup_bytes": 672,
+          "mode": "current",
+          "peak_at_exit_bytes": 4046848,
+          "round": 5,
+          "wall_seconds": 0.009911333
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.007804916,
+          "lookup_bytes": 672,
+          "mode": "current",
+          "peak_at_exit_bytes": 4046848,
+          "round": 6,
+          "wall_seconds": 0.010195542
+        },
+        {
+          "csv_bytes": 215,
+          "csv_sha256": "0c93a0fbe27ade296c89ba1bb83fd7595d98f751c7415ab31a8bc8ff14a6de5c",
+          "elapsed_seconds": 0.006155208,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4030464,
+          "round": 6,
+          "wall_seconds": 0.008513625
+        }
+      ],
+      "model_file_sha256": "493843184727699f8d1c8a5cf69268fcb642faf7455bdaad31d537ab2768cd16"
+    },
+    {
+      "case": {
+        "active_entries": 81,
+        "content_sha256": "f3b0156f76e3a56d613e8b4a7fbfdc944f5ce658e804c7e9c574aa0a82f45603",
+        "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+        "empty_rows": 0,
+        "features": 433,
+        "input_sha256": "4246f13e58e3ffb9a4fe00cd29e47260b56106e9e968320073193176b790abb1",
+        "name": "reviews-triples",
+        "probabilities_sha256": "aed7947e37f6619041d826f337fa2f1d4b74176a91e277a7efbcb7e45c1c7325",
+        "rows": 6
+      },
+      "encodings": [
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 0.000012292,
+          "load_seconds": 0.000089667,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2310144,
+          "round": 0,
+          "wall_seconds": 0.001961625
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 7.25e-6,
+          "load_seconds": 0.000095083,
+          "mode": "current",
+          "peak_at_exit_bytes": 2342912,
+          "round": 0,
+          "wall_seconds": 0.001888333
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 0.000012083,
+          "load_seconds": 0.00008825,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2310144,
+          "round": 1,
+          "wall_seconds": 0.001816458
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 7.791e-6,
+          "load_seconds": 0.000103333,
+          "mode": "current",
+          "peak_at_exit_bytes": 2359296,
+          "round": 1,
+          "wall_seconds": 0.002176542
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 7.292e-6,
+          "load_seconds": 0.000095208,
+          "mode": "current",
+          "peak_at_exit_bytes": 2326528,
+          "round": 2,
+          "wall_seconds": 0.001906833
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 0.0000125,
+          "load_seconds": 0.000089916,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2310144,
+          "round": 2,
+          "wall_seconds": 0.002077667
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 0.000012042,
+          "load_seconds": 0.000100125,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2310144,
+          "round": 3,
+          "wall_seconds": 0.00205625
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 7.333e-6,
+          "load_seconds": 0.000095958,
+          "mode": "current",
+          "peak_at_exit_bytes": 2342912,
+          "round": 3,
+          "wall_seconds": 0.001848042
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 6.875e-6,
+          "load_seconds": 0.00009325,
+          "mode": "current",
+          "peak_at_exit_bytes": 2359296,
+          "round": 4,
+          "wall_seconds": 0.001691875
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 0.00001225,
+          "load_seconds": 0.000087958,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2310144,
+          "round": 4,
+          "wall_seconds": 0.001833417
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 0.000012166,
+          "load_seconds": 0.000087333,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2310144,
+          "round": 5,
+          "wall_seconds": 0.001837541
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 7.25e-6,
+          "load_seconds": 0.000089292,
+          "mode": "current",
+          "peak_at_exit_bytes": 2326528,
+          "round": 5,
+          "wall_seconds": 0.0016925
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 7.375e-6,
+          "load_seconds": 0.0000895,
+          "mode": "current",
+          "peak_at_exit_bytes": 2326528,
+          "round": 6,
+          "wall_seconds": 0.001723708
+        },
+        {
+          "csr_sha256": "cf66cf764daf74b5fab314401ce3392b9f3a3de7741382d13e6af7bbe69f21cd",
+          "encode_seconds": 0.000011833,
+          "load_seconds": 0.000084708,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2310144,
+          "round": 6,
+          "wall_seconds": 0.00153275
+        }
+      ],
+      "exports": [
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.006390667,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4096000,
+          "round": 0,
+          "wall_seconds": 0.008247167
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.00671225,
+          "lookup_bytes": 3464,
+          "mode": "current",
+          "peak_at_exit_bytes": 4112384,
+          "round": 0,
+          "wall_seconds": 0.008841875
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.006833291,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4096000,
+          "round": 1,
+          "wall_seconds": 0.008884625
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.006741958,
+          "lookup_bytes": 3464,
+          "mode": "current",
+          "peak_at_exit_bytes": 4128768,
+          "round": 1,
+          "wall_seconds": 0.008849958
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.007871875,
+          "lookup_bytes": 3464,
+          "mode": "current",
+          "peak_at_exit_bytes": 4145152,
+          "round": 2,
+          "wall_seconds": 0.009966875
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.007929084,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4079616,
+          "round": 2,
+          "wall_seconds": 0.00982875
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.006703041,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4096000,
+          "round": 3,
+          "wall_seconds": 0.009381834
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.007919458,
+          "lookup_bytes": 3464,
+          "mode": "current",
+          "peak_at_exit_bytes": 4128768,
+          "round": 3,
+          "wall_seconds": 0.010462292
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.009445292,
+          "lookup_bytes": 3464,
+          "mode": "current",
+          "peak_at_exit_bytes": 4128768,
+          "round": 4,
+          "wall_seconds": 0.011963667
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.007127375,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4096000,
+          "round": 4,
+          "wall_seconds": 0.009427958
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.008090542,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4079616,
+          "round": 5,
+          "wall_seconds": 0.011210042
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.007516791,
+          "lookup_bytes": 3464,
+          "mode": "current",
+          "peak_at_exit_bytes": 4161536,
+          "round": 5,
+          "wall_seconds": 0.009751916
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.006420375,
+          "lookup_bytes": 3464,
+          "mode": "current",
+          "peak_at_exit_bytes": 4112384,
+          "round": 6,
+          "wall_seconds": 0.009188375
+        },
+        {
+          "csv_bytes": 220,
+          "csv_sha256": "1c30b7a489249eaa1a3c972bd7ec16adeab5007428d66b56767556a8396e5325",
+          "elapsed_seconds": 0.00659375,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4096000,
+          "round": 6,
+          "wall_seconds": 0.009486
+        }
+      ],
+      "model_file_sha256": "89015d08f765fdaa4b79b70c138580b23444cf5d422ba54ff123a3b13bcd7bbf"
+    },
+    {
+      "case": {
+        "active_entries": 3870,
+        "content_sha256": "5aac5c5a3922fa3a78c3ae5c386b49d01af0066e91758b3f558b93e77d9917c1",
+        "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+        "empty_rows": 0,
+        "features": 1168,
+        "input_sha256": "f78a6edfad96758e1cc46777310658a3ca149393649e2b980160a85c8aea2988",
+        "name": "words",
+        "probabilities_sha256": "89e586c6eaaf1fbdc0866f31a9e8438e60ea1bd2f4c1ee973db7e293ea5b3ec2",
+        "rows": 412
+      },
+      "encodings": [
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000462709,
+          "load_seconds": 0.000222167,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2965504,
+          "round": 0,
+          "wall_seconds": 0.002563584
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.0001805,
+          "load_seconds": 0.0002435,
+          "mode": "current",
+          "peak_at_exit_bytes": 2981888,
+          "round": 0,
+          "wall_seconds": 0.002401041
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000459292,
+          "load_seconds": 0.000256125,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3063808,
+          "round": 1,
+          "wall_seconds": 0.002673792
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000198542,
+          "load_seconds": 0.000239,
+          "mode": "current",
+          "peak_at_exit_bytes": 3145728,
+          "round": 1,
+          "wall_seconds": 0.002360709
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000186,
+          "load_seconds": 0.000222208,
+          "mode": "current",
+          "peak_at_exit_bytes": 3112960,
+          "round": 2,
+          "wall_seconds": 0.002317125
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000444958,
+          "load_seconds": 0.000207541,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3063808,
+          "round": 2,
+          "wall_seconds": 0.002451708
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000463291,
+          "load_seconds": 0.000215417,
+          "mode": "previous",
+          "peak_at_exit_bytes": 2965504,
+          "round": 3,
+          "wall_seconds": 0.002466
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000195875,
+          "load_seconds": 0.000226208,
+          "mode": "current",
+          "peak_at_exit_bytes": 3014656,
+          "round": 3,
+          "wall_seconds": 0.002489375
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.00021925,
+          "load_seconds": 0.000231541,
+          "mode": "current",
+          "peak_at_exit_bytes": 2998272,
+          "round": 4,
+          "wall_seconds": 0.00280225
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000464,
+          "load_seconds": 0.00020725,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3080192,
+          "round": 4,
+          "wall_seconds": 0.002330959
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000452625,
+          "load_seconds": 0.000208791,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3063808,
+          "round": 5,
+          "wall_seconds": 0.002304916
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000175958,
+          "load_seconds": 0.000222917,
+          "mode": "current",
+          "peak_at_exit_bytes": 2949120,
+          "round": 5,
+          "wall_seconds": 0.002398542
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000183875,
+          "load_seconds": 0.000214125,
+          "mode": "current",
+          "peak_at_exit_bytes": 2965504,
+          "round": 6,
+          "wall_seconds": 0.002035042
+        },
+        {
+          "csr_sha256": "89570499252f4ade634fe2bdcb05b96902e0f0bfa2b1eaf8ba248b9a897655e0",
+          "encode_seconds": 0.000470416,
+          "load_seconds": 0.000200792,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3080192,
+          "round": 6,
+          "wall_seconds": 0.0022715
+        }
+      ],
+      "exports": [
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.006882709,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4669440,
+          "round": 0,
+          "wall_seconds": 0.008749041
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.007378667,
+          "lookup_bytes": 9344,
+          "mode": "current",
+          "peak_at_exit_bytes": 4685824,
+          "round": 0,
+          "wall_seconds": 0.009324166
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.007037291,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4636672,
+          "round": 1,
+          "wall_seconds": 0.00904525
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.006753167,
+          "lookup_bytes": 9344,
+          "mode": "current",
+          "peak_at_exit_bytes": 4702208,
+          "round": 1,
+          "wall_seconds": 0.008729417
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.007139916,
+          "lookup_bytes": 9344,
+          "mode": "current",
+          "peak_at_exit_bytes": 4685824,
+          "round": 2,
+          "wall_seconds": 0.008976708
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.007452292,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4685824,
+          "round": 2,
+          "wall_seconds": 0.011397792
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.007192875,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4636672,
+          "round": 3,
+          "wall_seconds": 0.009822958
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.007339166,
+          "lookup_bytes": 9344,
+          "mode": "current",
+          "peak_at_exit_bytes": 4702208,
+          "round": 3,
+          "wall_seconds": 0.009992708
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.006945584,
+          "lookup_bytes": 9344,
+          "mode": "current",
+          "peak_at_exit_bytes": 4685824,
+          "round": 4,
+          "wall_seconds": 0.00956375
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.0075165,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4636672,
+          "round": 4,
+          "wall_seconds": 0.009750291
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.00725225,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4603904,
+          "round": 5,
+          "wall_seconds": 0.010109292
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.009116041,
+          "lookup_bytes": 9344,
+          "mode": "current",
+          "peak_at_exit_bytes": 4734976,
+          "round": 5,
+          "wall_seconds": 0.012170125
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.006988167,
+          "lookup_bytes": 9344,
+          "mode": "current",
+          "peak_at_exit_bytes": 4685824,
+          "round": 6,
+          "wall_seconds": 0.009402958
+        },
+        {
+          "csv_bytes": 12510,
+          "csv_sha256": "f602f158404a7499200b8be7f476656cd3212086893eda1cf6924cf51daf56fe",
+          "elapsed_seconds": 0.008441375,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4669440,
+          "round": 6,
+          "wall_seconds": 0.010488458
+        }
+      ],
+      "model_file_sha256": "89a070064f5f5c2ac3b8a105be41a64b2255f597a74c4ae1e5dcd7d85bb839ba"
+    },
+    {
+      "case": {
+        "active_entries": 23398,
+        "content_sha256": "ff3e48900d4045f7d29f9b1a1b5ae615d33478b40f56b739332fae833ce3fbdd",
+        "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+        "empty_rows": 0,
+        "features": 3477,
+        "input_sha256": "f78a6edfad96758e1cc46777310658a3ca149393649e2b980160a85c8aea2988",
+        "name": "triples",
+        "probabilities_sha256": "3e6ef44814f3b6807eab7f746e86de20666d120bb2e13e5b5518180eb37a8ad4",
+        "rows": 412
+      },
+      "encodings": [
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.00262475,
+          "load_seconds": 0.000458166,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3522560,
+          "round": 0,
+          "wall_seconds": 0.005520041
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.000573042,
+          "load_seconds": 0.00046075,
+          "mode": "current",
+          "peak_at_exit_bytes": 3407872,
+          "round": 0,
+          "wall_seconds": 0.003054125
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.002287958,
+          "load_seconds": 0.000414209,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3473408,
+          "round": 1,
+          "wall_seconds": 0.005118083
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.000574709,
+          "load_seconds": 0.000464458,
+          "mode": "current",
+          "peak_at_exit_bytes": 3391488,
+          "round": 1,
+          "wall_seconds": 0.003116292
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.000884417,
+          "load_seconds": 0.00066525,
+          "mode": "current",
+          "peak_at_exit_bytes": 3571712,
+          "round": 2,
+          "wall_seconds": 0.00507625
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.002067125,
+          "load_seconds": 0.000417834,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3506176,
+          "round": 2,
+          "wall_seconds": 0.004810166
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.002114833,
+          "load_seconds": 0.000482375,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3538944,
+          "round": 3,
+          "wall_seconds": 0.005004292
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.000617667,
+          "load_seconds": 0.0004485,
+          "mode": "current",
+          "peak_at_exit_bytes": 3391488,
+          "round": 3,
+          "wall_seconds": 0.003316167
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.000683625,
+          "load_seconds": 0.000446708,
+          "mode": "current",
+          "peak_at_exit_bytes": 3424256,
+          "round": 4,
+          "wall_seconds": 0.003276166
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.002262542,
+          "load_seconds": 0.000454541,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3375104,
+          "round": 4,
+          "wall_seconds": 0.004509
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.002339792,
+          "load_seconds": 0.000432166,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3489792,
+          "round": 5,
+          "wall_seconds": 0.004788792
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.000701833,
+          "load_seconds": 0.000656875,
+          "mode": "current",
+          "peak_at_exit_bytes": 3555328,
+          "round": 5,
+          "wall_seconds": 0.003749792
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.000599125,
+          "load_seconds": 0.000486167,
+          "mode": "current",
+          "peak_at_exit_bytes": 3506176,
+          "round": 6,
+          "wall_seconds": 0.003099333
+        },
+        {
+          "csr_sha256": "b5392fc0fcf7a5a501a911f46846ef254eb51376ebd513a659fe6ed88bb942de",
+          "encode_seconds": 0.002083916,
+          "load_seconds": 0.000502542,
+          "mode": "previous",
+          "peak_at_exit_bytes": 3506176,
+          "round": 6,
+          "wall_seconds": 0.004463167
+        }
+      ],
+      "exports": [
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.009834375,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4964352,
+          "round": 0,
+          "wall_seconds": 0.011945291
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.007645875,
+          "lookup_bytes": 27816,
+          "mode": "current",
+          "peak_at_exit_bytes": 5013504,
+          "round": 0,
+          "wall_seconds": 0.009712708
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.010744792,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4915200,
+          "round": 1,
+          "wall_seconds": 0.012799667
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.008064875,
+          "lookup_bytes": 27816,
+          "mode": "current",
+          "peak_at_exit_bytes": 5029888,
+          "round": 1,
+          "wall_seconds": 0.010488667
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.007881417,
+          "lookup_bytes": 27816,
+          "mode": "current",
+          "peak_at_exit_bytes": 4947968,
+          "round": 2,
+          "wall_seconds": 0.009841708
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.012767083,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4997120,
+          "round": 2,
+          "wall_seconds": 0.015325375
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.010453292,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4947968,
+          "round": 3,
+          "wall_seconds": 0.012777459
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.009800292,
+          "lookup_bytes": 27816,
+          "mode": "current",
+          "peak_at_exit_bytes": 5046272,
+          "round": 3,
+          "wall_seconds": 0.012171417
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.011321083,
+          "lookup_bytes": 27816,
+          "mode": "current",
+          "peak_at_exit_bytes": 4997120,
+          "round": 4,
+          "wall_seconds": 0.013541875
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.00916925,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4980736,
+          "round": 4,
+          "wall_seconds": 0.011252
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.009191958,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4882432,
+          "round": 5,
+          "wall_seconds": 0.011638125
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.007416625,
+          "lookup_bytes": 27816,
+          "mode": "current",
+          "peak_at_exit_bytes": 4980736,
+          "round": 5,
+          "wall_seconds": 0.009618583
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.007969875,
+          "lookup_bytes": 27816,
+          "mode": "current",
+          "peak_at_exit_bytes": 4997120,
+          "round": 6,
+          "wall_seconds": 0.010239
+        },
+        {
+          "csv_bytes": 12746,
+          "csv_sha256": "86deeccc95314006e663f0f0bdd15916cd8b72872c000221a81981a9371937ed",
+          "elapsed_seconds": 0.009417084,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 4947968,
+          "round": 6,
+          "wall_seconds": 0.01148975
+        }
+      ],
+      "model_file_sha256": "a72e03fc7bff69a5a4ccea3dd99d4969ed6077989b82db6860807bdff5f22723"
+    },
+    {
+      "case": {
+        "active_entries": 605893,
+        "content_sha256": "6442497bdc506843f903b0aa99b46d27cab53da551ae19010c345bea55a7c9fd",
+        "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+        "empty_rows": 2,
+        "features": 23104,
+        "input_sha256": "55f7b8eda17c8389856a5d016063323b6803cdbce763453f5e9309ee96ef49b8",
+        "name": "news",
+        "probabilities_sha256": "e060e24df117c13051fd588a5b833d4036cf904e2ea2f2f244c7b6753edc53e0",
+        "rows": 67257
+      },
+      "encodings": [
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.071012875,
+          "load_seconds": 0.003010417,
+          "mode": "previous",
+          "peak_at_exit_bytes": 19972096,
+          "round": 0,
+          "wall_seconds": 0.088184583
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.019635417,
+          "load_seconds": 0.003293458,
+          "mode": "current",
+          "peak_at_exit_bytes": 19922944,
+          "round": 0,
+          "wall_seconds": 0.037106125
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.073468917,
+          "load_seconds": 0.003217042,
+          "mode": "previous",
+          "peak_at_exit_bytes": 20021248,
+          "round": 1,
+          "wall_seconds": 0.092169792
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.019997667,
+          "load_seconds": 0.003335208,
+          "mode": "current",
+          "peak_at_exit_bytes": 19922944,
+          "round": 1,
+          "wall_seconds": 0.037824333
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.02059375,
+          "load_seconds": 0.003487542,
+          "mode": "current",
+          "peak_at_exit_bytes": 19939328,
+          "round": 2,
+          "wall_seconds": 0.038512708
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.072075,
+          "load_seconds": 0.003291917,
+          "mode": "previous",
+          "peak_at_exit_bytes": 20004864,
+          "round": 2,
+          "wall_seconds": 0.089412917
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.0705655,
+          "load_seconds": 0.003098125,
+          "mode": "previous",
+          "peak_at_exit_bytes": 20004864,
+          "round": 3,
+          "wall_seconds": 0.0878095
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.01926825,
+          "load_seconds": 0.003260375,
+          "mode": "current",
+          "peak_at_exit_bytes": 19955712,
+          "round": 3,
+          "wall_seconds": 0.036652583
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.020258292,
+          "load_seconds": 0.003251792,
+          "mode": "current",
+          "peak_at_exit_bytes": 19939328,
+          "round": 4,
+          "wall_seconds": 0.037867125
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.071256208,
+          "load_seconds": 0.003152417,
+          "mode": "previous",
+          "peak_at_exit_bytes": 19988480,
+          "round": 4,
+          "wall_seconds": 0.088854542
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.069597375,
+          "load_seconds": 0.002982292,
+          "mode": "previous",
+          "peak_at_exit_bytes": 19988480,
+          "round": 5,
+          "wall_seconds": 0.086318042
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.019329584,
+          "load_seconds": 0.003282458,
+          "mode": "current",
+          "peak_at_exit_bytes": 19939328,
+          "round": 5,
+          "wall_seconds": 0.036548541
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.0193075,
+          "load_seconds": 0.003284791,
+          "mode": "current",
+          "peak_at_exit_bytes": 20070400,
+          "round": 6,
+          "wall_seconds": 0.036623209
+        },
+        {
+          "csr_sha256": "c2ab93b7a69ba8bb65384facfed0a5527d209cdd26e34f37be78026795cc5964",
+          "encode_seconds": 0.070130541,
+          "load_seconds": 0.003032875,
+          "mode": "previous",
+          "peak_at_exit_bytes": 20021248,
+          "round": 6,
+          "wall_seconds": 0.086522416
+        }
+      ],
+      "exports": [
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.110363208,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 6946816,
+          "round": 0,
+          "wall_seconds": 0.112575333
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.058183625,
+          "lookup_bytes": 184832,
+          "mode": "current",
+          "peak_at_exit_bytes": 7012352,
+          "round": 0,
+          "wall_seconds": 0.060419084
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.107542041,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 6930432,
+          "round": 1,
+          "wall_seconds": 0.109864
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.059133875,
+          "lookup_bytes": 184832,
+          "mode": "current",
+          "peak_at_exit_bytes": 6979584,
+          "round": 1,
+          "wall_seconds": 0.061326166
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.059020125,
+          "lookup_bytes": 184832,
+          "mode": "current",
+          "peak_at_exit_bytes": 7012352,
+          "round": 2,
+          "wall_seconds": 0.061240209
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.115189292,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 6914048,
+          "round": 2,
+          "wall_seconds": 0.117695209
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.112691167,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 6963200,
+          "round": 3,
+          "wall_seconds": 0.114863875
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.060382334,
+          "lookup_bytes": 184832,
+          "mode": "current",
+          "peak_at_exit_bytes": 6979584,
+          "round": 3,
+          "wall_seconds": 0.062411709
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.057589625,
+          "lookup_bytes": 184832,
+          "mode": "current",
+          "peak_at_exit_bytes": 6979584,
+          "round": 4,
+          "wall_seconds": 0.059723833
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.110364167,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 6963200,
+          "round": 4,
+          "wall_seconds": 0.112481
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.111297084,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 6930432,
+          "round": 5,
+          "wall_seconds": 0.1137105
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.057866333,
+          "lookup_bytes": 184832,
+          "mode": "current",
+          "peak_at_exit_bytes": 6930432,
+          "round": 5,
+          "wall_seconds": 0.059937542
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.057688375,
+          "lookup_bytes": 184832,
+          "mode": "current",
+          "peak_at_exit_bytes": 6979584,
+          "round": 6,
+          "wall_seconds": 0.059843042
+        },
+        {
+          "csv_bytes": 3896724,
+          "csv_sha256": "34fc4f067920740c390f76275123e26c85650901d703855239666d418e10999e",
+          "elapsed_seconds": 0.110508375,
+          "lookup_bytes": 0,
+          "mode": "previous",
+          "peak_at_exit_bytes": 6995968,
+          "round": 6,
+          "wall_seconds": 0.112572125
+        }
+      ],
+      "model_file_sha256": "48be720af784680e51accfb83822c52e75767bbd3a8838b5a8a8d80557163c29"
+    }
+  ],
+  "previous": {
+    "cli_sha256": "77c7607f1bbd35f0dd2b8bc9276de691c08815ace44098b282552b2c9af34a94",
+    "encode_sha256": "7e3c4032f0aa202426b299ec2fb7ba214a0188db2a1a17faee42d38c387e3b9d"
+  }
+}

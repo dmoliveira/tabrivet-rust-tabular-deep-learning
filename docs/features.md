@@ -93,7 +93,7 @@ use tabrivet::matrix::classifier::Classifier;
 use std::path::Path;
 
 let file = Path::new("desks.safetensors"); // choose a new file
-let names = words.terms().map(str::to_owned).collect::<Vec<_>>();
+let names = words.into_terms(); // move the ordered names without copying
 fit.model.save(file, &names, &["food".into(), "furniture".into()])?;
 let saved = Classifier::load(file, budget)?;
 let restored = BinaryVocabulary::from_terms(saved.features, Default::default())?;
@@ -105,6 +105,35 @@ println!("{:?}: {:?}", saved.labels, p.row(0)?);
 The file carries the ordered mappings and weights. Keep the tokenizer
 rules and limits with your application. The load limit bounds file size;
 decoded strings and weights also use memory.
+
+### Reuse a word dictionary
+
+Fit once on the training split or load the saved model once. Reuse the
+encoder across batches. `column` looks up a single **already normalized**
+term; `transform` handles case, punctuation and repeated words for you.
+
+```rust
+use tabrivet::features::BinaryVocabulary;
+
+let vocab = BinaryVocabulary::fit(["red fox", "grey fox"], 1, Default::default())?;
+assert_eq!(vocab.column("fox"), Some(0));
+assert_eq!(vocab.column("Fox"), None);
+let rows = vocab.transform(["Fox!", "fox FOX", "owl"], 128)?;
+assert_eq!(rows.row(0)?, rows.row(1)?);
+assert!(rows.row(2)?.is_empty());
+println!("Lookup: {} bytes", vocab.lookup_bytes());
+```
+
+Small dictionaries like this one use binary search. Larger ones usually
+build a lookup table with **8 bytes per retained word or triple**. A hash
+narrows the search; the whole term must still match. Column order stays
+the same. If a dictionary cannot use the table, the encoder falls back to
+binary search and reports **0** extra lookup bytes.
+
+`lookup_bytes()` counts the table separately from the strings and the
+matrix. The `text` commands report it as `lookup_bytes`. The table is
+rebuilt in memory, so it adds no bytes to a saved model. [Compare loading,
+encoding and exporting a CSV](latency.md#how-much-does-word-lookup-cost).
 
 ### Recognize part of a new word
 

@@ -28,6 +28,7 @@ mod stats;
 pub(crate) mod suffix;
 pub(crate) mod sweep;
 mod text;
+pub(crate) mod text_speed;
 pub(crate) mod topics;
 mod trials;
 pub(crate) mod votes;

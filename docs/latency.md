@@ -9,6 +9,7 @@ For a wide classifier, [compare dense and sparse inputs](sparse-inputs.md#choose
 on the same rows with one or four scoring threads.
 When you also need embeddings, [time both outputs together](embedding-reuse.md#time-both-outputs).
 For the cost of reading and writing a whole file, [compare two CSV writers](suffix.md#export-the-same-predictions).
+For a file of short texts, [time word lookup and CSV export](#how-much-does-word-lookup-cost).
 
 ## Native Rust and XGBoost
 
@@ -85,6 +86,79 @@ For binary Iris at 512 rows per call, XGBoost had higher throughput
 (4.85 million vs. 4.47 million rows/s). Try different batch sizes on
 [your own data](predict.md#in-process-latency). Run `cargo xtask verify`
 to check the published records and charts.
+
+## How much does word lookup cost?
+
+**67,257 headlines, the same predictions.** Turning the titles into
+sparse rows took **69.96 → 19.56 ms**. Starting with a CSV, reloading
+the model, scoring and writing a new CSV took **112.45 → 60.94 ms**.
+The two output files matched byte for byte.
+
+**Before**, the encoder searched a sorted list for every word or
+three-character window. **After**, it builds a small [lookup table](features.md#reuse-a-word-dictionary)
+and checks every candidate against the full term. The loader also avoids
+building a second set of names when they are already in strict order.
+
+<div class="tr-figures">
+<img src="assets/benchmark-text-encode.svg" alt="Encode time per row ↓. Reviews: 1.12 to 0.45 µs for words and 4.95 to 1.43 µs with triples. Headlines: 1.04 to 0.29 µs.">
+<img src="assets/benchmark-text-ram.svg" alt="Peak RAM for CSV export ↓. Reviews: 4.42 to 4.38 MiB for words and 4.73 to 4.66 MiB with triples. Headlines: 6.64 to 6.53 MiB.">
+</div>
+
+### When you already have the text
+
+Load a `text::Predictor` **once**. Call `model.vocabulary().transform(...)`
+on text in memory. The chart divides the time for the whole file by its
+row count. The table gives totals in **microseconds** (1,000 µs = 1 ms).
+Peak RAM includes the input strings and the complete sparse matrix.
+
+{{#include ../design/text-speed-sdk.md}}
+
+The new table costs eight bytes per column. That is **184,832 bytes**
+for 23,104 words, while the process peak stayed at **19.06 MiB** to
+two decimals. The table is only one allocation in the process.
+
+### When you start from a CSV
+
+`text predict` reads up to 128 rows at a time here. **Export** includes
+model loading, reading, encoding, scoring and saving the file. **Wall**
+also includes process startup, argument parsing, reporting and exit.
+Lower times and lower peak RAM are better.
+
+{{#include ../design/text-speed-cli.md}}
+
+**Small files can take longer.** Encoding six words-only examples saved
+less than a microsecond, yet the export took longer in five of six pairs.
+Each run creates and syncs a file. For a single message, keep the model
+open and call [`predict_one`](predict.md#predict-one-document).
+
+<details>
+<summary>Paired differences, first build and measurement conditions</summary>
+
+For each pair, subtract **before** from **after**, then take the median
+of the six differences. Negative means less time or RAM. For the 412
+words-only reviews, four exports got faster even though the median
+export time rose from 7.99 to 8.39 ms.
+
+{{#include ../design/text-speed-pairs.md}}
+
+The first experiment changed lookup alone. Building the index increased
+median model load time on all five workloads. The second experiment
+above also simplified name validation. Both use the same baseline;
+compare within each experiment.
+
+{{#include ../design/text-speed-index.md}}
+
+We ran seed 42 logistic models on [six invented examples](reviews.md),
+[412 Amazon and IMDb validation reviews](sentiment.md) and
+[June’s news headlines](news.md). One CPU thread, Apple M5 Pro, macOS
+26.4.1, Rust 1.100.1. Each build ran once to warm up, then six times
+in alternating order, always in fresh processes. The SDK and CLI have
+separate runs. Small differences can vary with other work on the machine.
+
+</details>
+
+Replay the measurements offline with `cargo xtask text-speed --archive`.
+[See the inputs, commands and raw measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#frozen-text-lookup).
 
 ## Timing millions of calls
 

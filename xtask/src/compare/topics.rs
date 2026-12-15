@@ -175,7 +175,7 @@ fn frozen(dir: &Path, study: &Study) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn verified(dir: &Path) -> Result<Study> {
+pub(super) fn manifest(dir: &Path) -> Result<Study> {
     let file = dir.join(FILE);
     if dir == Path::new("benchmarks/results") {
         ensure!(
@@ -183,7 +183,11 @@ pub(super) fn verified(dir: &Path) -> Result<Study> {
             "published topic evidence changed"
         );
     }
-    let s: Study = serde_json::from_value(read_json(&file)?)?;
+    Ok(serde_json::from_value(read_json(&file)?)?)
+}
+
+pub(super) fn verified(dir: &Path) -> Result<Study> {
+    let s = manifest(dir)?;
     let trees = s.workers.contains_key("trees");
     let test = s.inputs.contains_key("test");
     let n = 2 + usize::from(test);

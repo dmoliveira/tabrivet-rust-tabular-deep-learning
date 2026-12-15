@@ -380,6 +380,88 @@ Using Deep Features* (KDD 2015). Changes: map 0/1 to negative/positive,
 split by bag, exclude source overlap from Yelp, encode text and assign
 anonymous bag numbers. Sentences and fitted models stay local.
 
+## Frozen text lookup
+
+[Timing and memory charts](../docs/latency.md#how-much-does-word-lookup-cost) · [Index only](results/native-text-speed-index.json) · [Index and loader](results/native-text-speed.json) · [Rust worker](native/encode.rs)
+
+`cargo xtask text-speed --archive` checks both published experiments
+offline. Each compares the same seed-42 logistic models on the same
+**raw** CSVs. The [News](#news-aggregator) and [sentiment](#sentiment-transfer)
+studies above time exports from already encoded rows on different splits.
+
+| Validation input | Rows | Columns | Active entries | Empty rows | Extra index bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Invented reviews](../examples/reviews/new.csv) · words | 6 | 84 | 6 | 2 | 672 |
+| Invented reviews · words + triples | 6 | 433 | 81 | 0 | 3,464 |
+| Amazon and IMDb · words | 412 | 1,168 | 3,870 | 0 | 9,344 |
+| Amazon and IMDb · words + triples | 412 | 3,477 | 23,398 | 0 | 27,816 |
+| June headlines · words | 67,257 | 23,104 | 605,893 | 2 | 184,832 |
+
+The six examples are unlabeled inputs for [lesson 30](../docs/reviews.md).
+All models use binary features. Each retained term gets two `u32` slots.
+The index checks full strings and preserves the sorted column IDs.
+It falls back to binary search if a term needs more than 64 probes.
+The **index-only** build (`0466a63`) sped up encoding but raised median load
+time on all five inputs. The **combined** build (`b19f8c1`) also skips a
+redundant set for strictly increasing names and avoids lowercase copies
+for ASCII. The table below compares the combined build against the original
+binary search (`f29a8cc`). Both experiments used the same baseline binaries;
+the two candidates were measured separately.
+
+| Input | Load µs ↓ | Encode ms ↓ | Export ms ↓ | CLI peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| 6 · words | 43.8 → 39.3 | 0.0031 → 0.0026 | 6.13 → 6.81 | 3.84 → 3.83 |
+| 6 · words + triples | 75.2 → 59.6 | 0.0113 → 0.0066 | 8.02 → 7.43 | 3.91 → 3.88 |
+| 412 · words | 205.3 → 162.7 | 0.463 → 0.186 | 7.99 → 8.39 | 4.42 → 4.38 |
+| 412 · words + triples | 416.8 → 298.8 | 2.039 → 0.589 | 8.98 → 7.44 | 4.73 → 4.66 |
+| 67,257 · words | 3,059.3 → 2,257.3 | 69.96 → 19.56 | 112.45 → 60.94 | 6.64 → 6.53 |
+
+**Lower is better.** The SDK worker times `Predictor::load` and one
+`transform` on resident strings separately. Its wall time also covers
+CSV reading and hashing the complete sparse matrix. A separate `text predict`
+process loads, reads batches of 128, encodes, predicts and commits a new
+CSV. Its wall time also includes startup, parsing flags, reporting and exit.
+Peak RSS covers a whole process. For 412 reviews with triples the SDK peak
+**rose** from 3.27 to 3.35 MiB even as the CLI peak fell.
+
+Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, inference-only release builds,
+one CPU thread. Per input and worker: a warm-up for each build, then six
+pairs in alternating order. The medians exclude the warm-ups. News export
+took less time in 6/6 pairs (median paired change −51.59 ms). For 412
+words-only reviews it was 4/6 (−0.10 ms) despite the higher standalone
+median. For six words-only examples it was 1/6 (+0.57 ms).
+
+An independent Rust check covered all **280 processes** (40 warm-ups),
+reconstructed the sparse rows from the source text and compared **140 CSVs**
+against the earlier study probabilities or the unedited lesson forecasts.
+All 1,906,604 output rows matched, including class order and winning labels.
+Published replay checks the two pinned archives, schedule, measurements,
+model and matrix identities and matching CSV digests. Local replay also
+reads every saved CSV and checks the predictions against those references.
+
+### Measure the two builds locally
+
+In a separate checkout at `f29a8cc`, build the reference pair together:
+
+```sh
+cargo build --locked --release --no-default-features --bin tabrivet --example encode
+```
+
+In the current checkout run these commands. Substitute the actual release
+and run directories. Reuse earlier runs if you have them. Collecting
+the two studies needs their datasets; the timing comparison uses only
+the validation inputs and saved models.
+
+```sh
+cargo notebooks reviews --output runs/lookup-reviews
+cargo xtask sentiment
+cargo xtask topics
+cargo xtask text-speed --previous /path/to/reference/target/release \
+  --reviews runs/lookup-reviews --sentiment runs/sentiment.YOUR_ID \
+  --topics runs/topics.YOUR_ID
+cargo xtask text-speed --archive runs/text-speed.YOUR_ID
+```
+
 ## Appliance forecasts and smartphone activities
 
 [Study the one-hour forecasts](../docs/energy.md) · [Explore activity mistakes](../docs/motion.md)

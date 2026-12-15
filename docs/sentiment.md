@@ -166,6 +166,10 @@ training encode took **123.69 ms**. A single launch includes startup
 and file costs, so the ordering here cannot tell us which encoder is
 faster on repeat calls.
 
+For a paired comparison, [time the same 412 validation reviews](latency.md#how-much-does-word-lookup-cost)
+with and without an index for the saved terms. Both Rust builds produced
+the same word and triple columns.
+
 {{#include ../design/sentiment-prep.md}}
 
 ## Replay the comparison

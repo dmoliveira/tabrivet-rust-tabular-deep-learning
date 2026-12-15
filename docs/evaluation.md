@@ -397,6 +397,11 @@ is the median of nine processes on one Apple M5 Pro thread. Timers
 exclude CSV parsing, startup and networking. [Change batch sizes and
 inspect the p99 ranges](latency.md#native-rust-and-xgboost).
 
+For text, [compare encoding with a complete CSV export](latency.md#how-much-does-word-lookup-cost).
+On 67,257 headlines, median encoding time fell from **69.96 to 19.56 ms**
+and CSV export from **112.45 to 60.94 ms**. On six invented examples
+the words-only file took longer to export.
+
 ## Peak RAM
 
 [RankNet training on five datasets](rank-pairs.md#training-time-and-peak-ram)

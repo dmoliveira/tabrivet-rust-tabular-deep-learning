@@ -96,17 +96,22 @@ pub(super) struct Comparison {
 
 impl Comparison {
     pub fn print(&self, operation: &str) {
+        let (scale, unit) = if self.previous.operation_ms.max(self.current.operation_ms) < 0.1 {
+            (1000., "µs")
+        } else {
+            (1., "ms")
+        };
         for (side, m) in SIDES.into_iter().zip([&self.previous, &self.current]) {
             println!(
-                "  {side}: {operation} {:.2} ms · wall {:.2} ms · peak {} MiB",
-                m.operation_ms,
+                "  {side}: {operation} {:.2} {unit} · wall {:.2} ms · peak {} MiB",
+                m.operation_ms * scale,
                 m.wall_ms,
                 format_mib(m.peak_mib)
             );
         }
         println!(
-            "  paired Δ {operation} {:+.2} ms ({}/6 faster) · wall {:+.2} ms ({}/6 faster) · peak {} MiB",
-            self.paired_ms,
+            "  paired Δ {operation} {:+.2} {unit} ({}/6 faster) · wall {:+.2} ms ({}/6 faster) · peak {} MiB",
+            self.paired_ms * scale,
             self.faster,
             self.paired_wall_ms,
             self.wall_faster,
