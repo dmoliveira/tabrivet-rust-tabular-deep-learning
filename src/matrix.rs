@@ -12,6 +12,7 @@
 //! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`] or
 //! [reuse both indexes](HybridIndex) for many batches. For one query
 //! at a time, keep a [`HybridSession`] per caller.
+//! To learn from sparse rows directly, use [`classifier`].
 //!
 //! ```
 //! use tabrivet::matrix::{CsrMatrix, DenseMatrix};
@@ -27,6 +28,7 @@
 use anyhow::{Context, Result, ensure};
 
 mod builder;
+pub mod classifier;
 mod presence;
 mod sparse_product;
 pub use builder::CsrBuilder;

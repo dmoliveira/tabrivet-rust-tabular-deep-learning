@@ -26,6 +26,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |
 | Learned product embeddings | `model.embed_batch(&rows)` returns a `DenseMatrix`. [Reuse it for predictions](embedding-reuse.md) before normalizing. Keep one model and a consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
+| Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows) with one entry per distinct known word. |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
 | Scores already in CSR | `scores.top_k(k, max_bytes)?` [keeps the largest positive entries](#keep-fewer-links) in each row. |
@@ -40,6 +41,70 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 rows) stores row offsets and sorted pairs of column IDs and values.
 Indices start at zero. An absent sparse value means **zero**. If missing
 and zero differ, model that distinction explicitly.
+
+### Train directly on sparse rows
+
+Does a message describe food or furniture? Give class `0` to food and
+`1` to furniture. First learn the words on the training rows. Then use
+that **same column order** for validation and new messages.
+
+```rust,ignore
+use tabrivet::features::BinaryVocabulary;
+use tabrivet::matrix::classifier::{Architecture, Config, Output};
+
+let train = ["green apple", "yellow pear", "pine chair", "oak table"];
+let words = BinaryVocabulary::fit(train, 1, Default::default())?;
+let budget = 1 << 20; // 1 MiB per call
+let x = words.transform(train, budget)?;
+let valid = words.transform(["apple pie", "oak chair"], budget)?;
+let config = Config::new(Architecture::Relu { hidden: 8 }, 2);
+let fit = config.fit((&x, &[0, 0, 1, 1]), (&valid, &[0, 1]), budget)?;
+
+let new_rows = words.transform(["pear", "pine", "unknown"], budget)?;
+fit.model.stream(&new_rows, Output::Probabilities, 1024, |i, p| {
+    println!("row {i}: food {:.1}% · furniture {:.1}%", p[0]*100., p[1]*100.);
+    Ok(())
+})?;
+```
+
+`1` in `fit(train, 1, …)` means keep a word seen in at least one training
+document. A word switches on at most once per row. The encoder lowercases
+the whole string, then splits on non-alphanumeric characters. With
+`try_fit` and `try_transform`, a stream of `anyhow::Result<String>` can
+stop at a CSV error. Reopen the training stream to encode it.
+
+**Try a simpler model.** Replace `Architecture::Relu { hidden: 8 }`
+with `Architecture::Logistic`. Both train on CPU, visit each row once
+per pass and restore the earliest pass with the lowest validation
+**log loss ↓**. All-zero rows still get a prediction from the biases.
+The four training rows here illustrate the API; use independent test
+data to judge accuracy.
+
+**Budget before fitting.** `config.fit_bytes(x.shape().0, x.shape().1)?`
+counts parameters, AdaGrad accumulators, a checkpoint, row order, history
+and scratch. Inputs and allocator overhead are extra. No dense document
+matrix is allocated. `predict_proba` collects every row, `stream` reuses
+a row buffer, and `embed` returns the hidden activations (raw logits for
+logistic regression). Training uses the default `train` feature. Loading
+and prediction work with `--no-default-features`.
+
+```rust,ignore
+use tabrivet::matrix::classifier::Classifier;
+use std::path::Path;
+
+let file = Path::new("desks.safetensors"); // choose a new file
+let names = words.terms().map(str::to_owned).collect::<Vec<_>>();
+fit.model.save(file, &names, &["food".into(), "furniture".into()])?;
+let saved = Classifier::load(file, budget)?;
+let restored = BinaryVocabulary::from_terms(saved.features, Default::default())?;
+let rows = restored.transform(["pine chair"], budget)?;
+let p = saved.model.predict_proba(&rows, budget)?;
+println!("{:?}: {:?}", saved.labels, p.row(0)?);
+```
+
+The file carries the ordered mappings and weights. Keep the tokenizer
+rules and limits with your application. The load limit bounds file size;
+decoded strings and weights also use memory.
 
 ### Summarize a signal window
 

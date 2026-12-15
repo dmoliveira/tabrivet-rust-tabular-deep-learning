@@ -32,6 +32,11 @@ name = "requests"
 path = "benchmarks/native/requests.rs"
 
 [[example]]
+name = "topics"
+path = "benchmarks/native/topics.rs"
+required-features = ["train"]
+
+[[example]]
 name = "verify"
 path = "benchmarks/native/verify.rs"
 

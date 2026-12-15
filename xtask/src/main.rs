@@ -74,6 +74,14 @@ enum Action {
         #[arg(default_value = "data/signals")]
         directory: PathBuf,
     },
+    /// Prepare UCI News headlines in time order, excluding earlier stories and near copies.
+    News {
+        #[arg(default_value = "data/text")]
+        directory: PathBuf,
+        /// Also decode the July–August 2014 test period.
+        #[arg(long)]
+        include_test: bool,
+    },
     /// Group equal UCI Spambase message features before splitting.
     Spam {
         #[arg(default_value = "data/review")]
@@ -289,7 +297,7 @@ fn artifact(name: &str, flags: &[&str]) -> Result<PathBuf> {
     ]);
     cmd.args(flags);
     cmd.args([
-        if name == "tabrivet" {
+        if matches!(name, "tabrivet" | "xtask") {
             "--bin"
         } else {
             "--example"
@@ -478,6 +486,13 @@ fn main() -> Result<()> {
         Action::Energy { directory } => datasets::energy(&directory),
         Action::Airfoil { directory } => datasets::airfoil(&directory),
         Action::Motion { directory } => datasets::motion(&directory),
+        Action::News {
+            directory,
+            include_test,
+        } => {
+            println!("{:#}", datasets::news::prepare(&directory, include_test)?);
+            Ok(())
+        }
         Action::Spam { directory } => datasets::spam(&directory),
         Action::Bank { directory } => datasets::bank(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),

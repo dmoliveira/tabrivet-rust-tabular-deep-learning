@@ -1,0 +1,225 @@
+//! Binary bag of words with a frozen training vocabulary.
+use crate::matrix::{CsrBuilder, CsrMatrix};
+use anyhow::{Context, Result, ensure};
+use std::collections::HashMap;
+
+/// Inclusive bounds for fitting, restoring and applying a [`BinaryVocabulary`].
+#[derive(Clone, Copy, Debug)]
+pub struct VocabularyLimits {
+    /// Distinct training terms **before** filtering, or restored columns.
+    pub max_terms: usize,
+    /// UTF-8 bytes per lowercase token, even for unseen words.
+    pub max_token_bytes: usize,
+    /// Raw UTF-8 bytes per document, checked before lowercase allocation.
+    pub max_document_bytes: usize,
+}
+
+impl Default for VocabularyLimits {
+    /// 100,000 terms before filtering, 256 bytes per word and 4 KiB per document.
+    fn default() -> Self {
+        Self {
+            max_terms: 100_000,
+            max_token_bytes: 256,
+            max_document_bytes: 4096,
+        }
+    }
+}
+
+impl VocabularyLimits {
+    fn validate(self) -> Result<()> {
+        ensure!(self.max_terms > 0, "max_terms must be positive");
+        ensure!(self.max_token_bytes > 0, "max_token_bytes must be positive");
+        ensure!(
+            self.max_document_bytes > 0,
+            "max_document_bytes must be positive"
+        );
+        Ok(())
+    }
+
+    fn check_token(self, word: &str) -> Result<()> {
+        ensure!(
+            word.len() <= self.max_token_bytes,
+            "token exceeds {} bytes",
+            self.max_token_bytes
+        );
+        Ok(())
+    }
+
+    fn visit(self, text: &str, mut accept: impl FnMut(&str) -> Result<()>) -> Result<()> {
+        ensure!(
+            text.len() <= self.max_document_bytes,
+            "document exceeds {} bytes",
+            self.max_document_bytes
+        );
+        // Lowercasing can introduce separators, e.g. İX becomes i + U+0307 + x.
+        let lower = text.to_lowercase();
+        for word in lower
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|s| !s.is_empty())
+        {
+            self.check_token(word)?;
+            accept(word)?;
+        }
+        Ok(())
+    }
+}
+
+/// One column per retained word, ordered by Rust string comparison.
+/// Lowercase the whole document with Unicode rules, then take maximal
+/// alphanumeric runs. No stemming, normalization or stop list.
+///
+/// ```
+/// use tabrivet::features::{BinaryVocabulary, VocabularyLimits};
+/// let train = ["Red red fox", "FOX red", "owl"];
+/// let vocab = BinaryVocabulary::fit(train, 2, VocabularyLimits::default())?;
+/// assert!(vocab.terms().eq(["fox", "red"]));
+/// let x = vocab.transform(["RED red owl", "", "new"], 1024)?;
+/// assert_eq!(x.row(0)?, [(1, 1.)]);
+/// assert!(x.row_lengths().eq([1, 0, 0]));
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+#[derive(Clone, Debug)]
+pub struct BinaryVocabulary {
+    terms: Vec<String>,
+    limits: VocabularyLimits,
+}
+
+impl BinaryVocabulary {
+    /// Stream training documents once. Count a word at most once per document,
+    /// retaining it when its count reaches `min_df` (at least one). Empty
+    /// documents are valid. Empty input or no retained columns is an error.
+    pub fn fit(
+        documents: impl IntoIterator<Item = impl AsRef<str>>,
+        min_df: usize,
+        limits: VocabularyLimits,
+    ) -> Result<Self> {
+        Self::try_fit(documents.into_iter().map(Ok), min_df, limits)
+    }
+
+    /// Like [`Self::fit`], stopping at the first input error, e.g. from CSV.
+    pub fn try_fit(
+        documents: impl IntoIterator<Item = Result<impl AsRef<str>>>,
+        min_df: usize,
+        limits: VocabularyLimits,
+    ) -> Result<Self> {
+        limits.validate()?;
+        ensure!(min_df > 0, "min_df must be positive");
+        let mut counts = HashMap::<String, (usize, usize)>::new();
+        let mut row = 0usize;
+        for doc in documents {
+            row = row
+                .checked_add(1)
+                .context("training document count overflow")?;
+            let doc = doc.with_context(|| format!("reading training document {row}"))?;
+            limits
+                .visit(doc.as_ref(), |word| {
+                    if let Some((last, df)) = counts.get_mut(word) {
+                        if *last != row {
+                            *last = row;
+                            *df += 1;
+                        }
+                    } else {
+                        ensure!(
+                            counts.len() < limits.max_terms,
+                            "training vocabulary exceeds {} distinct terms",
+                            limits.max_terms
+                        );
+                        counts.insert(word.to_owned(), (row, 1));
+                    }
+                    Ok(())
+                })
+                .with_context(|| format!("training document {row}"))?;
+        }
+        ensure!(row > 0, "expected at least one training document");
+        let mut terms: Vec<_> = counts
+            .into_iter()
+            .filter_map(|(word, (_, df))| (df >= min_df).then_some(word))
+            .collect();
+        ensure!(!terms.is_empty(), "no terms meet min_df={min_df}");
+        terms.sort_unstable();
+        Self::from_terms(terms, limits)
+    }
+
+    /// Restore a nonempty list in its original column order. Reject invalid,
+    /// duplicate or out-of-order terms rather than silently remapping columns.
+    pub fn from_terms(terms: Vec<String>, limits: VocabularyLimits) -> Result<Self> {
+        limits.validate()?;
+        ensure!(!terms.is_empty(), "expected at least one vocabulary term");
+        ensure!(
+            terms.len() <= limits.max_terms,
+            "vocabulary exceeds {} terms",
+            limits.max_terms
+        );
+        ensure!(
+            terms.len() <= i32::MAX as usize,
+            "vocabulary exceeds CSR width"
+        );
+        for (column, word) in terms.iter().enumerate() {
+            limits
+                .check_token(word)
+                .with_context(|| format!("column {column}"))?;
+            ensure!(
+                !word.is_empty()
+                    && word.chars().all(char::is_alphanumeric)
+                    && word.to_lowercase() == *word,
+                "expected one lowercase alphanumeric term at column {column}"
+            );
+            ensure!(
+                column == 0 || terms[column - 1] < *word,
+                "expected strictly increasing terms at column {column}"
+            );
+        }
+        Ok(Self { terms, limits })
+    }
+
+    /// Borrow the frozen column names in matrix order.
+    pub fn terms(&self) -> impl ExactSizeIterator<Item = &str> {
+        self.terms.iter().map(String::as_str)
+    }
+
+    /// Stream one or more documents into CSR. Each known word contributes
+    /// one `1.0` per row. Ignore unknown words; preserve even all-zero rows.
+    /// `max_csr_bytes` covers logical entries and offsets (see [`CsrBuilder`]),
+    /// excluding spare capacity, vocabulary, input and one-document scratch.
+    pub fn transform(
+        &self,
+        documents: impl IntoIterator<Item = impl AsRef<str>>,
+        max_csr_bytes: usize,
+    ) -> Result<CsrMatrix> {
+        self.try_transform(documents.into_iter().map(Ok), max_csr_bytes)
+    }
+
+    /// Like [`Self::transform`], stopping at the first input error.
+    pub fn try_transform(
+        &self,
+        documents: impl IntoIterator<Item = Result<impl AsRef<str>>>,
+        max_csr_bytes: usize,
+    ) -> Result<CsrMatrix> {
+        let mut builder = CsrBuilder::new(self.terms.len(), max_csr_bytes)?;
+        let mut columns = Vec::new();
+        for doc in documents {
+            let row = builder.rows() + 1;
+            let doc = doc.with_context(|| format!("reading document {row}"))?;
+            columns.clear();
+            self.limits
+                .visit(doc.as_ref(), |word| {
+                    if let Ok(column) = self.terms.binary_search_by(|s| s.as_str().cmp(word)) {
+                        columns.push(column);
+                    }
+                    Ok(())
+                })
+                .with_context(|| format!("encoding document {row}"))?;
+            columns.sort_unstable();
+            columns.dedup();
+            builder
+                .push_row(columns.iter().map(|&column| (column, 1.)))
+                .with_context(|| {
+                    format!("writing document {row} with {max_csr_bytes} CSR bytes")
+                })?;
+        }
+        builder.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests;

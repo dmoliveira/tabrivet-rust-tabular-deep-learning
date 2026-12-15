@@ -10,6 +10,7 @@ mod energy;
 mod motion;
 mod msnbc;
 mod msweb;
+pub(crate) mod news;
 mod retail;
 mod spam;
 pub use airfoil::airfoil;

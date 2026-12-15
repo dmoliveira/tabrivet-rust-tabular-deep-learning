@@ -1,7 +1,8 @@
 //! Count ordered events in a [`History`], predict the next event with a
 //! [`SuffixModel`], learn unordered [`Associations`], summarize a sensor
 //! window with [`SignalStats`] or fit text features on a reference collection
-//! and reuse them on new rows.
+//! and reuse them on new rows. Choose [`BinaryVocabulary`] for presence
+//! indicators or [`Tfidf`] for length-normalized weighted counts.
 //!
 //! ```
 //! use tabrivet::features::Tfidf;
@@ -18,6 +19,7 @@ mod history;
 mod signal;
 mod suffix;
 mod transitions;
+mod vocabulary;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 pub use associations::{Association, AssociationSummary, Associations};
@@ -27,6 +29,7 @@ use std::collections::BTreeMap;
 pub(crate) use suffix::MAX_ORDER;
 pub use suffix::{SuffixBuilder, SuffixMatch, SuffixModel, SuffixSource};
 pub use transitions::Transitions;
+pub use vocabulary::{BinaryVocabulary, VocabularyLimits};
 
 /// A bounded, deterministic term frequency × inverse document frequency encoder.
 /// Split on non-alphanumeric characters and lowercase each Unicode word.

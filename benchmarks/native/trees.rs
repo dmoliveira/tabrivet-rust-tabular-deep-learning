@@ -1,5 +1,7 @@
 //! Optional third-party reference worker. The XGBoost shared library is
 //! opened only in this process, never by the TabRivet CLI or library.
+mod news_data;
+mod news_trees;
 mod worker;
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
@@ -21,6 +23,16 @@ struct Args {
 #[derive(Subcommand)]
 enum Action {
     Version,
+    NewsFit {
+        data: PathBuf,
+        dir: PathBuf,
+        seed: u64,
+    },
+    NewsPredict {
+        data: PathBuf,
+        dir: PathBuf,
+        split: String,
+    },
     Fit {
         dir: PathBuf,
         features: usize,
@@ -144,6 +156,8 @@ fn main() -> Result<()> {
     let args = Args::parse();
     xgb::load_library(args.library).map_err(anyhow::Error::msg)?;
     match args.action {
+        Action::NewsFit { data, dir, seed } => news_trees::fit(&data, &dir, seed),
+        Action::NewsPredict { data, dir, split } => news_trees::predict(&data, &dir, &split),
         Action::Version => {
             // A newly serialized model records the loaded runtime version,
             // independently of the Rust binding and any frozen input files.

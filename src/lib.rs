@@ -67,6 +67,8 @@
 //!   from the closest labeled training examples in that same hidden layer.
 //! - [`ranking::CosineIndex::quantized`] trades precision for a smaller
 //!   catalog. Use [`IndexPrecision::Int8`] for CSV search or neighbor voting.
+//! - [`features::BinaryVocabulary`] encodes short texts as sparse rows.
+//!   [`matrix::classifier`] fits a logistic or ReLU model directly on them.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`
