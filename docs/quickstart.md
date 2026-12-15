@@ -326,3 +326,11 @@ Which gets the higher probability when you add character triples? Why?
 
 Check your guess: `Delightful soup` wins, **94.01%** to **3.14%**.
 `Delightful` shares `del`, `eli` and `lig` with `delights` from training.
+
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[Inspect the saved model](bundles.md). It uses **84 words** and
+**349 triples**. Under `labels`, `positive` comes second. Open
+`runs/soup.csv` and check the first two values in `p_positive`.

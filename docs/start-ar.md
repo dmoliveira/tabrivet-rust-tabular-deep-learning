@@ -229,6 +229,18 @@
 تحقّق من إجابتك: يتقدّم <span dir="ltr">`Delightful soup`</span> بنسبة **٩٤٫٠١٪** مقابل **٣٫١٤٪**.
 تشترك كلمة <span dir="ltr">`Delightful`</span> مع كلمة <span dir="ltr">`delights`</span> التي ظهرت في التدريب في المقاطع <span dir="ltr">`del`</span> و<span dir="ltr">`eli`</span> و<span dir="ltr">`lig`</span>.
 
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+</div>
+
+[افحص النموذج المحفوظ](bundles.md). يستخدم **٨٤ كلمة** و**٣٤٩ مقطعًا من ثلاثة أحرف**.
+تأتي <span dir="ltr">`positive`</span> في المرتبة الثانية في قائمة <span dir="ltr">`labels`</span>.
+افتح <span dir="ltr">`runs/soup.csv`</span> وتحقّق من أول قيمتين في عمود <span dir="ltr">`p_positive`</span>.
+
 [نطاقات التنبؤ ومجموعات الفئات](calibration.md) · [أمثلة أخرى](recipes.md) · [الإعدادات](config.md) · [اللغات](languages.md)
 
 </div>

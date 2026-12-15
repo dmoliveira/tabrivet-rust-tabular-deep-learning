@@ -5,7 +5,8 @@ recommend books, plot input changes and try robust regression.
 Forecast a meter reading, identify a phone activity, keep each person
 in one fold and read a ranking benchmark. Try a spam review budget and
 inspect the restaurant pairs that teach a ranker. Edit a headline and compare the same two
-restaurant reviews with whole words and character triples.
+restaurant reviews with whole words and character triples. Inspect
+the saved model to find the probability column for a positive review.
 Choose a quickstart below. The reference chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">

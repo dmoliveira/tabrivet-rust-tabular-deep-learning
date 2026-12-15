@@ -476,6 +476,18 @@ pub struct Inspection {
     pub content_sha256: String,
 }
 
+/// Verify a tabular prediction bundle or training checkpoint without
+/// constructing a predictor. This reads the complete file. For a sparse
+/// text classifier, use [`crate::text::inspect`] instead.
+///
+/// ```no_run
+/// let info = tabrivet::artifact::inspect("runs/flowers/latest.safetensors".as_ref())?;
+/// println!("Model ID: {}", info.content_sha256);
+/// if let Some(progress) = info.header.progress {
+///     println!("{} completed epochs", progress.completed_epochs);
+/// }
+/// # Ok::<(), anyhow::Error>(())
+/// ```
 pub fn inspect(path: &Path) -> Result<Inspection> {
     with_verified(path, |state| {
         Ok(Inspection {

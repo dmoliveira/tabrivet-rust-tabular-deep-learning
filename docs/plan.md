@@ -21,7 +21,7 @@ and [next-section prediction](clicks.md) with [smoothed histories](suffix.md).
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats, within-query comparisons and [exact sparse column deletions](reviews.md#what-tipped-the-balance) | Check explanation stability across seeds and extend per-row effects to mixed tables. |
 | Text | [Word and character features](reviews.md), direct sparse logistic and ReLU models, [exported probability reports](classification.md#score-another-classifier), [cross-site evaluation](sentiment.md), [lookup and RAM measurements](latency.md#how-much-does-word-lookup-cost) | Measure repeated single-message latency and reuse encoding scratch across requests. |
 | Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, [direct sparse classification](headlines.md), CPU threads and [checkpoint replay](scale.md) | Add Parquet projection and shard-aware resume. Verify CUDA on hardware. |
-| Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), checksummed bundles, unlabeled input comparisons and an inference-only build | Publish a compatibility policy, monitor changes over time and measure service-level tail latency. |
+| Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), [streamed sparse files and v1 checks](bundles.md), unlabeled input comparisons and an inference-only build | Test upgrades across releases, monitor changes over time and measure service-level tail latency. |
 
 For a first contribution, start with **sample weights** or **cross-fold
 reports**. Specify how weighted means and missing classes behave. For
@@ -77,15 +77,21 @@ and accelerator changes still need broader testing.
 
 ## What to borrow
 
-| Inspiration | User benefit to keep | How TabRivet would deliver it |
+Use these links to find a workflow you know. The last column marks where
+the Rust implementation differs or still needs work. A shared task does
+not imply the same algorithm, API or model format.
+
+| Familiar workflow | In TabRivet today | Boundary |
 | --- | --- | --- |
-| [XGBoost](https://xgboost.readthedocs.io/en/stable/tutorials/external_memory.html) | Fit data larger than RAM | Project only selected columns, process bounded batches and track the committed input position. |
-| [XGBoost model I/O](https://xgboost.readthedocs.io/en/stable/tutorials/saving_model.html) | Load old predictions and recover recent work | Version inference bundles independently from training checkpoints. |
-| [CatBoost](https://catboost.ai/docs/en/features/categorical-features) | Use mixed columns directly | Learn embeddings from training-only vocabularies. Distinguish null, rare and unseen categories. |
-| [CatBoost snapshots](https://catboost.ai/docs/en/features/snapshots) | Continue after an interruption | Keep the most recent complete state and the best validation model separately. |
-| [LightGBM](https://lightgbm.readthedocs.io/en/stable/Features.html) | Spend fewer bytes per row | Evaluate compact IDs, sparse inputs and optional numeric bins against full precision. Measure the quality cost. |
-| [PyTorch Tabular](https://pytorch-tabular.readthedocs.io/en/latest/gs_usage/) | Change an experiment in a file | Version the data, model, task and training settings. Save the resolved settings with each run. |
-| [scikit-learn](https://scikit-learn.org/stable/developers/develop.html) | Plug into familiar workflows | Expose cloneable classifiers and regressors, and give the ranker explicit query groups. |
+| [XGBoost external memory](https://xgboost.readthedocs.io/en/stable/tutorials/external_memory.html) | [Stream a CSV](scale.md) through bounded shuffle blocks and replay a saved position. | One local training CSV. No distributed shards. |
+| [XGBoost model I/O](https://xgboost.readthedocs.io/en/stable/tutorials/saving_model.html) | [Check a v1 file](bundles.md) before loading it. Compare model IDs across two builds. | The sparse storage study checks two revisions. It does not promise future compatibility. |
+| [CatBoost snapshots](https://catboost.ai/docs/en/features/snapshots) | [Resume a fit](training.md) with optimizer state and a saved row position. | A tuning search has no search-wide restart. |
+| [CatBoost row weights](https://catboost.ai/docs/en/concepts/python-reference_pool) | [Class weights](config.md#regularization-and-optimization) change the cost by label. | Two rows of the same class still get the same weight. |
+| [LightGBM early stopping](https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.early_stopping.html) | [Keep the best validation model](training.md#checkpoint-files-and-recovery) and stop after a run of epochs without improvement. | Strict improvement in one score. No minimum improvement setting. |
+| [PyTorch Tabular](https://pytorch-tabular.readthedocs.io/en/latest/gs_usage/) | [Configure mixed inputs](config.md), fit a residual network and score a CSV. | Numeric inputs and learned category embeddings. No interchangeable attention backbones. |
+| [scikit-learn GroupKFold](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html) | [Keep a customer or query together](folds.md) with `group-folds` or `data::GroupFolds`. | TabRivet balances by row count with its own tie rules. Run each fold separately. |
+| [skrub TableVectorizer](https://skrub-data.org/stable/reference/generated/skrub.TableVectorizer.html) | [Suggest input types](config.md#create-the-config) and pool rare categories. | The recipe chooses the encoding. The number of distinct values does not select an encoder. |
+| [TorchRec sharding](https://docs.pytorch.org/tutorials/advanced/sharding.html) | [Reuse a local recommendation index](indexing.md) across CPU workers. | No distribution of embedding tables across devices. |
 
 The library trains neural networks and [sparse logistic regression](features.md#train-directly-on-sparse-rows). Tree libraries
 belong in the comparison suite. Gradient boosting itself would be a different

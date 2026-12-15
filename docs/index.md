@@ -40,6 +40,7 @@ output folder for each fit. The results here are examples from the
 native CPU build. Run `cargo playbook` for the 24 [default recipes](recipes.md).
 Two more rankers use `cargo playbook --shopper-votes` on Online Retail
 and `cargo playbook --peer-votes` on Microsoft Web.
+Already trained a model? [Check the file and load it in Rust](bundles.md).
 
 <div class="tr-studies">
 <a class="tr-study" href="atlas.html">

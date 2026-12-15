@@ -301,4 +301,12 @@ Cek tebakanmu: `Delightful soup` unggul dengan **94,01%** berbanding **3,14%**.
 Rangkaian `del`, `eli`, dan `lig` pada `Delightful` juga ada pada `delights`
 di data latih.
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[Periksa model yang disimpan](bundles.md). Model ini memakai **84 kata** dan
+**349 kelompok tiga karakter**. Dalam `labels`, `positive` ada di urutan kedua.
+Buka `runs/soup.csv` dan periksa dua nilai pertama di kolom `p_positive`.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

@@ -68,3 +68,9 @@ cargo notebooks ranking
 cargo notebooks shoppers
 cargo xtask shoppers --archive
 # ANCHOR_END: shoppers
+
+# ANCHOR: bundle
+cargo tabrivet text train examples/reviews/triples.yaml -o runs/soup.safetensors
+cargo tabrivet text inspect runs/soup.safetensors
+cargo tabrivet text predict runs/soup.safetensors examples/reviews/new.csv -o runs/soup.csv
+# ANCHOR_END: bundle

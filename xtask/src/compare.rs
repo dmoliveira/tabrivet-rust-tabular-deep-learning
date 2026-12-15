@@ -1,6 +1,7 @@
 //! End-to-end comparison driver. Only the optional `trees` executable loads
 //! the external reference library; every timing process handles one trial.
 pub(crate) mod atlas;
+pub(crate) mod bundles;
 pub(crate) mod charts;
 pub(crate) mod confidence;
 pub(crate) mod dining;

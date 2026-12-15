@@ -8,6 +8,7 @@ next **8** choose a checkpoint. The **6** restaurant sentences in
 ```sh
 cargo tabrivet text check examples/reviews/triples.yaml
 cargo tabrivet text train examples/reviews/triples.yaml -o triples.safetensors
+cargo tabrivet text inspect triples.safetensors
 cargo tabrivet text evaluate triples.safetensors examples/reviews/validation.csv --reliability confidence.svg
 cargo tabrivet text predict triples.safetensors examples/reviews/new.csv -o dishes.csv
 cargo tabrivet text embed triples.safetensors examples/reviews/new.csv -o vectors.csv
@@ -16,7 +17,10 @@ cargo tabrivet text embed triples.safetensors examples/reviews/new.csv -o vector
 The first two rows are `Delightful soup` and `Disappointing soup`.
 Look at `p_positive`: **94.01%** vs **3.14%**. Both adjectives are new,
 but each shares three-character sequences with a familiar word.
-Class probabilities follow the label order in `triples.yaml`. `vectors.csv`
+Class probabilities follow the label order in `triples.yaml`.
+[Check the model](../../docs/bundles.md) for 84 words, 349 triples and
+868 parameters, then try `cargo run --locked --no-default-features --example load_text -- triples.safetensors "Delightful soup"`.
+`vectors.csv`
 contains the two raw class scores. Set `hidden: 32` to export 32
 post-ReLU activations instead.
 

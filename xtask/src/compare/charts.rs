@@ -8,6 +8,7 @@ use std::{fmt::Write, fs, path::Path};
 
 mod airfoil;
 mod atlas;
+mod bundles;
 mod candidates;
 mod clicks;
 mod compact;
@@ -67,7 +68,7 @@ fn number(v: &Value) -> Result<f64> {
     v.as_f64().context("missing benchmark measurement")
 }
 
-fn grouped(n: u64) -> String {
+pub(super) fn grouped(n: u64) -> String {
     if n < 1000 {
         n.to_string()
     } else {
@@ -441,6 +442,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);
     figures.extend(text_speed::figures(data, write)?);
+    figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     figures.extend(folds::figures(data, write)?);
     figures.extend(review::figures(data, write)?);

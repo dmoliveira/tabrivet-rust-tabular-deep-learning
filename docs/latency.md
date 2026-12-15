@@ -10,6 +10,7 @@ on the same rows with one or four scoring threads.
 When you also need embeddings, [time both outputs together](embedding-reuse.md#time-both-outputs).
 For the cost of reading and writing a whole file, [compare two CSV writers](suffix.md#export-the-same-predictions).
 For a file of short texts, [time word lookup and CSV export](#how-much-does-word-lookup-cost).
+For model startup, [compare loading with checking the file](bundles.md#measure-save-and-load).
 
 ## Native Rust and XGBoost
 

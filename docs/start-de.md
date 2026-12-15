@@ -304,4 +304,12 @@ Zum Vergleich: `Delightful soup` liegt vorn (**94,01 %** gegenüber **3,14 %**).
 Die Zeichenfolgen `del`, `eli` und `lig` aus `Delightful` stecken auch
 in `delights`, einem Wort aus den Trainingsdaten.
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[Prüfe das gespeicherte Modell](bundles.md). Es verwendet **84 Wörter** und
+**349 Dreiergruppen von Zeichen**. In `labels` steht `positive` an zweiter
+Stelle. Öffne `runs/soup.csv` und prüfe die ersten beiden Werte in `p_positive`.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

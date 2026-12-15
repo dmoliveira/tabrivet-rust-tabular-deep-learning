@@ -206,4 +206,11 @@
 对照一下答案：`Delightful soup` 以 **94.01%** 领先，另一条只有 **3.14%**。
 `Delightful` 里的 `del`、`eli` 和 `lig` 也出现在训练时见过的 `delights` 里。
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[查看保存的模型](bundles.md)。它用到了 **84 个单词**和 **349 个三字符片段**。
+`labels` 的第二项是 `positive`。打开 `runs/soup.csv`，核对 `p_positive` 列的前两个值。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

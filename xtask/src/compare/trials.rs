@@ -39,6 +39,10 @@ impl Trial {
         self.wall_seconds
     }
 
+    pub(super) fn peak_at_exit_bytes(&self) -> Option<u64> {
+        self.peak_at_exit_bytes
+    }
+
     pub(super) fn new(round: usize, mode: &str, job: &Value) -> Result<Self> {
         Ok(Self {
             round,
@@ -65,7 +69,7 @@ fn check_order(
     for t in trials {
         ensure!(
             timed.next() == Some((t.round, t.mode.as_str()))
-                && t.wall_seconds.is_finite()
+                && std::time::Duration::try_from_secs_f64(t.wall_seconds).is_ok()
                 && t.wall_seconds > 0.
                 && t.peak_at_exit_bytes != Some(0),
             "invalid trial for {} in round {}",
@@ -125,6 +129,20 @@ impl Comparison {
 pub(super) fn compare<'a>(
     observations: impl Iterator<Item = (&'a Trial, f64)>,
 ) -> Result<Comparison> {
+    compare_pair(observations, &SIDES, SIDES)
+}
+
+/// Validate the complete two- or three-way order, then compare two
+/// operations paired within each round, regardless of execution order.
+pub(super) fn compare_pair<'a>(
+    observations: impl Iterator<Item = (&'a Trial, f64)>,
+    modes: &'static [&'static str],
+    [a, b]: [&str; 2],
+) -> Result<Comparison> {
+    ensure!(
+        a != b && modes.contains(&a) && modes.contains(&b),
+        "invalid pair"
+    );
     let mut trials = vec![];
     let mut operations = [vec![], vec![]];
     for (trial, seconds) in observations {
@@ -133,12 +151,12 @@ pub(super) fn compare<'a>(
             "invalid operation time"
         );
         trials.push(trial.clone());
-        if trial.round != 0 {
-            operations[usize::from(trial.mode == SIDES[1])].push(seconds * 1e3);
+        if trial.round != 0 && (trial.mode == a || trial.mode == b) {
+            operations[usize::from(trial.mode == b)].push(seconds * 1e3);
         }
     }
-    check_order(&trials, schedule(&SIDES))?;
-    let timed = &trials[SIDES.len()..];
+    check_order(&trials, schedule(modes))?;
+    let timed = &trials[modes.len()..];
     let [mut before, mut after] = operations;
     let mut changes: Vec<_> = after.iter().zip(&before).map(|(b, a)| b - a).collect();
     let summary = |side: &str, times: &mut [f64]| -> Result<Medians> {
@@ -149,7 +167,6 @@ pub(super) fn compare<'a>(
             peak_mib,
         })
     };
-    let [a, b] = SIDES;
     let (paired_wall_ms, wall_faster) = paired_ms(timed, a, b)?;
     let peaks = peak_changes(timed, a, b)?;
     Ok(Comparison {

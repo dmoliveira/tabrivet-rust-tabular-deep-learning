@@ -209,4 +209,11 @@
 答え合わせ：`Delightful soup` が **94.01%** で、もう一方は **3.14%** です。
 `Delightful` の `del`、`eli`、`lig` は、学習時に出てきた `delights` にも含まれています。
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[保存したモデルを確認しましょう](bundles.md)。**84 個の単語**と**349 種類の連続する 3 文字の組**を使っています。
+`labels` の 2 番目は `positive` です。`runs/soup.csv` を開き、`p_positive` 列の最初の 2 件を確認してください。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

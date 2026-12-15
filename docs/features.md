@@ -103,8 +103,10 @@ println!("{:?}: {:?}", saved.labels, p.row(0)?);
 ```
 
 The file carries the ordered mappings and weights. Keep the tokenizer
-rules and limits with your application. The load limit bounds file size;
-decoded strings and weights also use memory.
+rules and limits with your application. `Classifier::inspect(file, budget)?`
+returns the shape, feature and label lists and verified identity without
+storing the weights. The load limit bounds file size; decoded strings and
+weights also use memory. [Compare loading with inspection](bundles.md#measure-save-and-load).
 
 ### Reuse a word dictionary
 

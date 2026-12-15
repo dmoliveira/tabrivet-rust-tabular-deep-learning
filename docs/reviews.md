@@ -95,6 +95,7 @@ Run from the checkout with new output paths:
 ```sh
 cargo tabrivet text check examples/reviews/triples.yaml
 cargo tabrivet text train examples/reviews/triples.yaml -o soup.safetensors
+cargo tabrivet text inspect soup.safetensors
 cargo tabrivet text predict soup.safetensors examples/reviews/new.csv -o soup.csv
 cargo tabrivet text explain soup.safetensors examples/reviews/new.csv \
   --class positive -o columns.csv

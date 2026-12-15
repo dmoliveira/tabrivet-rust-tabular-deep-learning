@@ -260,6 +260,47 @@
     draw();
     root.hidden = false;
   }
+  // Compare paired differences before sorting individual measurements.
+  function bundles(root, cases) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const model = choose("Model", cases.map((c, i) => [i, c.name]));
+    model.selectedIndex = cases.length - 1;
+    const metric = choose("Measure", [["peak", "Peak RAM"], ["operation", "Operation"], ["wall", "Wall time"]]);
+    const round = choose("Round", [[0, "Median"], ...Array.from({ length: 6 }, (_, i) => [i + 1, i + 1])]);
+    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
+    heading.append(title, element("span", "↓ Lower is better"));
+    const size = element("p", undefined, "tr-meaning");
+    plot.append(heading, size);
+    const bars = ["Save · before", "Save · after", "Load · before", "Load · after", "Inspect · CLI"]
+      .map((name, i) => bar(plot, ["text", "network", "text", "network", "inspect"][i], name));
+    const change = element("strong", undefined, "tr-size"), note = element("p");
+    plot.append(change, note);
+    function median(values) {
+      const sorted = [...values].sort((a, b) => a - b);
+      return (sorted[2] + sorted[3]) / 2;
+    }
+    function draw() {
+      const c = cases[model.selectedIndex], r = round.selectedIndex, key = metric.value;
+      const ram = key === "peak", unit = ram ? "MiB" : "ms";
+      const rows = c.series.map(samples => samples.map(s => ram ? s.peak / 1048576 : s[key] * 1000));
+      const max = Math.max(...rows.flat()), value = a => r ? a[r - 1] : median(a);
+      title.textContent = `${metric.selectedOptions[0].text} (${unit})`;
+      size.textContent = `${number(c.parameters)} parameters · ${number(c.bytes)} bytes on disk · ` +
+        (r ? `round ${r}` : "median of six runs");
+      bars.forEach((update, i) => update(value(rows[i]) / max, number(value(rows[i]), ram ? 2 : 3)));
+      function delta(i) {
+        const changes = rows[i + 1].map((v, j) => v - rows[i][j]);
+        const diff = value(changes);
+        return `${diff > 0 ? "+" : ""}${number(diff, ram ? 3 : 4)} ${unit}`;
+      }
+      change.textContent = `${r ? "After minus before" : "Median paired change"}: save ${delta(0)} · load ${delta(2)}.`;
+      note.textContent = `All rounds for this model use a scale from 0 to ${number(max, 3)} ${unit}. ` +
+        "Inspect checks the whole file and returns no predictor.";
+    }
+    draw();
+    root.hidden = false;
+  }
   // A window appears in one held-out fold under each policy. Keep the
   // loss scale fixed when switching people, models and training seeds.
   function folds(root, people) {
@@ -3226,6 +3267,7 @@
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));
     if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));
+    if (root.hasAttribute("data-bundles")) return bundles(root, JSON.parse(source));
     if (root.hasAttribute("data-folds")) return folds(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));

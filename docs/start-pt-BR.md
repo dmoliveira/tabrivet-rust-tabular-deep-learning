@@ -294,4 +294,12 @@ Confira seu palpite: `Delightful soup` ganha por **94,01%** a **3,14%**.
 As sequências `del`, `eli` e `lig` de `Delightful` também aparecem em
 `delights`, palavra que o modelo viu no treino.
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[Confira o modelo salvo](bundles.md). Ele usa **84 palavras** e **349 grupos
+de três caracteres**. Em `labels`, `positive` vem em segundo lugar. Abra
+`runs/soup.csv` e confira os dois primeiros valores de `p_positive`.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

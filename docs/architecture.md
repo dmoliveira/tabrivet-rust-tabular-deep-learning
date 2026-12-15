@@ -119,6 +119,15 @@ predictor. A checkpoint has extra optimizer and recovery state. Inference
 reads the current model weights and skips creating tensors for the other
 groups. Use `best.safetensors` for the validation-selected model.
 
+For [sparse classifier files](bundles.md), `matrix/classifier/storage.rs`
+checks the header and exact tensor length before allocating weights.
+`Classifier::load` decodes little-endian float32s into the final vector.
+`Classifier::inspect` validates the same stream and retains the mappings
+only. The text API then checks the vocabulary rules. Both paths use at
+most 64 KiB of parameter scratch. Saving reuses that buffer to hash and
+then write the immutable weights. The [RAM comparison](bundles.md#measure-save-and-load)
+includes the header, decoded strings and process overhead.
+
 With the optional `torch` feature, compact models on CPU also cache a
 transposed copy for single-row Rust calls. The cache is limited to 65,536
 float32 parameters (256 KiB), 256 encoded inputs, 128 hidden units and 128

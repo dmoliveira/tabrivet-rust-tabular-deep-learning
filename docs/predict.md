@@ -27,6 +27,8 @@ with `predict-history`. Use counts alone or add `--network` to
 
 For documents, use `text predict` with a model from `text train`.
 The saved file includes the word or character dictionary and label order.
+Run [`text inspect`](bundles.md#check-the-class-order) to see both counts
+and the order of the probability columns.
 With labels, [run `text evaluate`](classification.md#evaluate-labeled-text)
 to score the same probabilities without writing a prediction file.
 
@@ -198,6 +200,8 @@ fn main() -> anyhow::Result<()> {
 ```
 
 Keep the predictor alive to [reuse the word dictionary](features.md#reuse-a-word-dictionary).
+Use [`model.content_sha256()`](bundles.md#load-once-in-rust) to check its
+identity before the first call.
 For a whole file, use `text::Predictor::export_csv` or
 `text::Predictor::evaluate_csv`. To score predictions you already have,
 pass each labeled row to
@@ -385,6 +389,8 @@ serialization, concurrency and transport.
 
 ## Loading safely
 
+Choose the [loader for your model](bundles.md#which-files-work). A
+tabular checkpoint and a sparse classifier use different formats.
 Use files from trusted sources. TabRivet limits artifact and header sizes,
 validates expected names, shapes, types and finite values and checks a
 SHA-256 digest before constructing tensors. A digest detects accidental

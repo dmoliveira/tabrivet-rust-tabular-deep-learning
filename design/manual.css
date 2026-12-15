@@ -747,6 +747,19 @@ body, .menu-title, .sidebar, .content {
   .tr-response[data-dining] .tr-controls { grid-template-columns: 1fr; }
 }
 @media print { .tr-dining-track { print-color-adjust: exact; } }
+.tr-response[data-bundles] .tr-controls { grid-template-columns: 1.6fr 1fr .8fr; }
+.tr-response[data-bundles] .tr-plot { margin-bottom: 0; }
+@container (max-width: 600px) {
+  .tr-response[data-bundles] .tr-controls { grid-template-columns: 1.2fr 1fr; }
+}
+@container (max-width: 330px) {
+  .tr-response[data-bundles] .tr-controls { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-bundles] .tr-track span { transition: width .24s ease-out; }
+}
+@media print { .tr-response[data-bundles] { display: none; } }
+
 /* The two rows of counts always refer to the same participant. */
 .tr-response[data-folds] { font-variant-numeric: tabular-nums; }
 .tr-response[data-folds] .tr-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }

@@ -296,4 +296,12 @@ Tahminini kontrol et: `Delightful soup` **%94,01** ile önde, diğeri **%3,14**.
 `Delightful` içindeki `del`, `eli` ve `lig` dizileri, modelin eğitimde
 gördüğü `delights` sözcüğünde de var.
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[Kaydettiğin modeli incele](bundles.md). Model **84 sözcük** ve **349 üçlü
+karakter grubu** kullanıyor. `labels` listesinde `positive` ikinci sırada.
+`runs/soup.csv` dosyasını açıp `p_positive` sütunundaki ilk iki değeri kontrol et.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

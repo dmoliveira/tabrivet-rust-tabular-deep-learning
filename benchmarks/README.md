@@ -462,6 +462,77 @@ cargo xtask text-speed --previous /path/to/reference/target/release \
 cargo xtask text-speed --archive runs/text-speed.YOUR_ID
 ```
 
+## Sparse model files
+
+[Explore the six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bundles.html#measure-save-and-load) · [Protocol](bundles-protocol.md) · [Rust worker](native/bundle.rs) · [Measurements](results/native-bundles.json)
+
+How much memory does it take to publish, restore or check a model?
+`cargo xtask bundles --archive` replays this storage comparison offline.
+The four classifiers are synthetic. They share four labels and the
+same deterministic weight formula. There is no fitting, dataset split
+or accuracy measurement here.
+
+| Inputs · model | File bytes | Save ms ↓ | Load ms ↓ | Peak save MiB ↓ | Peak load MiB ↓ | Inspect MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 84 · Logistic | 2,600 | 7.492 → 7.558 | 0.048 → 0.046 | 2.17 → 2.20 | 2.14 → 2.20 | 3.52 |
+| 23,104 · Logistic | 624,144 | 8.168 → 8.741 | 1.547 → 1.607 | 4.98 → 4.09 | 4.59 → 3.97 | 5.19 |
+| 23,104 · ReLU 64 | 6,170,384 | 12.850 → 12.714 | 4.404 → 4.318 | 20.92 → 9.42 | 15.22 → 9.61 | 5.19 |
+| 100,000 · ReLU 256 | 103,505,464 | 125.517 → 109.228 | 63.895 → 56.950 | 302.20 → 105.86 | 205.83 → 107.45 | 11.01 |
+
+**Before → after** compares whole-file storage at `e31c990` with 64 KiB
+blocks at `e71b0c5`. Lower is better throughout. The largest model
+saved **196.34 MiB** on write and **98.38 MiB** on load in the median
+pair. Both logistic models show a tradeoff: the tiny one used more RAM
+and the larger one took longer to save and load. Inspection uses a new
+CLI command and returns a verified report, not a predictor.
+
+15 December 2026, Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. Both
+workers were built in release mode without training features. One fresh
+process per operation. After one warm-up per size and mode, the two
+writers alternate and the three readers take all six orders. The table
+shows separate medians of six observations. The manual also gives
+[wall times and paired differences](../docs/bundles.md#six-runs-per-operation).
+File caches were left intact. All reads for a size use the same file
+from the earlier writer.
+
+- **Operation** covers `Classifier::save` including atomic publication,
+  `text::Predictor::load` including dictionary setup or `text inspect`
+  including verification. Each checks the full payload.
+- **Process wall and peak RSS** also include startup, fixture creation
+  or post-load checks and exit. The reported peak is `peak_at_exit_bytes`
+  from the supervisor. The worker’s own peak is sampled earlier.
+  Unavailable counters stay `null`. One MiB is 1,048,576 bytes.
+- **Compatibility:** all 56 writes, including warm-ups, were read by
+  the opposite build outside the timer. The 56 scheduled loads and
+  28 inspections also include warm-ups. Every load checked all mappings
+  and float32 parameters. All 112 predictions on the first and last
+  words matched their expected probabilities.
+
+### Repeat the file comparison
+
+In a separate checkout of `e31c990`:
+
+```sh
+cargo build --locked --release --no-default-features --example bundle
+```
+
+From the current checkout, give the earlier executable and then the
+printed run directory:
+
+```sh
+cargo xtask bundles --previous /path/to/earlier/target/release/examples/bundle
+cargo xtask bundles --archive runs/bundles.YOUR_ID
+```
+
+Collection builds the current worker and CLI, records their hashes and
+retains four reference files. The **local** replay reads those files,
+compares headers and every weight byte against the synthetic formula
+and checks whole-file hashes. The **published** replay checks the pinned
+JSON and reconstructs the expected file sizes, v1 content digests,
+probabilities, inspection fields, run schedule and summaries without
+needing the 110 MB of models. It cannot reconstruct timing conditions
+or attribute performance to a different machine.
+
 ## Appliance forecasts and smartphone activities
 
 [Study the one-hour forecasts](../docs/energy.md) · [Explore activity mistakes](../docs/motion.md)

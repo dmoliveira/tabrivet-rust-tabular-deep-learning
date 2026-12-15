@@ -412,6 +412,11 @@ the words-only file took longer to export.
 
 ## Peak RAM
 
+[Saving and loading a sparse model](bundles.md#measure-save-and-load)
+used less peak RAM on three of four synthetic models. With 100,000
+words and 256 hidden units, loading fell from **205.83 to 107.45 MiB**.
+Checking the same file without keeping its weights needed **11.01 MiB**.
+
 [RankNet training on five datasets](rank-pairs.md#training-time-and-peak-ram)
 compares two changes to the same CPU trainer. Retail’s median paired
 fit time fell by **99.97 ms**. Peak RSS fell by **0.52 MiB** on lists of

@@ -19,6 +19,7 @@ pub fn guide() -> Result<()> {
     println!("Quickstart outputs: {}", dir.display());
     let mut steps = 0;
     let mut letters_baseline: Option<(f64, serde_json::Value)> = None;
+    let mut review_model = None;
     for line in guide_commands() {
         let mut args = line.split_ascii_whitespace().skip(2);
         let verb = args.next().context("missing quickstart subcommand")?;
@@ -42,6 +43,33 @@ pub fn guide() -> Result<()> {
             serde_json::from_slice(&out.stdout).with_context(|| line)?;
         fs::write(dir.join(format!("{steps:02}-{verb}.json")), &out.stdout)?;
         match verb {
+            "text" => {
+                let digest = report["content_sha256"]
+                    .as_str()
+                    .context("missing text model ID")?;
+                ensure!(
+                    report["labels"] == serde_json::json!(["negative", "positive"]),
+                    "changed review label order"
+                );
+                if line.contains("text train ") {
+                    review_model = Some(digest.to_owned());
+                } else {
+                    ensure!(
+                        review_model.as_deref() == Some(digest),
+                        "different review model"
+                    );
+                }
+                if line.contains("text inspect ") {
+                    ensure!(
+                        report["words"] == 84
+                            && report["trigrams"] == 349
+                            && report["terms"] == 433
+                            && report["parameter_bytes"] == 3472
+                            && report["artifact_bytes"] == 7792,
+                        "changed review vocabulary or file size"
+                    );
+                }
+            }
             "group-folds" => {
                 ensure!(
                     report["input"]["rows"] == 5962
@@ -273,15 +301,32 @@ pub fn guide() -> Result<()> {
         ("books/books.csv", 6, 4),
         ("books/vectors.csv", 9, 16),
         ("rings/regions.csv", 664, 3),
+        ("soup.csv", 6, 3),
     ] {
         let mut csv = csv::Reader::from_path(dir.join(file))?;
         ensure!(
             csv.headers()?.len() == columns,
             "wrong column count in {file}"
         );
-        let count = csv
-            .records()
-            .try_fold(0, |n, record| record.map(|_| n + 1))?;
+        if file == "soup.csv" {
+            ensure!(
+                csv.headers()?
+                    .iter()
+                    .eq(["prediction", "p_negative", "p_positive"]),
+                "wrong review columns"
+            );
+        }
+        let count = csv.records().try_fold(0, |n, record| -> Result<_> {
+            let row = record?;
+            if file == "soup.csv" && n < 2 {
+                let p = row[2].parse::<f64>()?;
+                ensure!(
+                    (p - [0.9401, 0.0314][n]).abs() < 0.00005,
+                    "changed soup prediction"
+                );
+            }
+            Ok(n + 1)
+        })?;
         ensure!(count == rows, "wrong row count in {file}");
         println!("{file}: {rows} rows × {columns} columns");
     }

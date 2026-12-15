@@ -28,6 +28,7 @@
 - [Classify phone motion](motion.md)
 - [Handle large regression errors](robust.md)
 - [Choose a target scale](scaling.md)
+- [Inspect a saved model](bundles.md)
 - [Predict in Rust or CLI](predict.md)
 - [Score sparse inputs](sparse-inputs.md)
 - [Reuse learned vectors](embedding-reuse.md)

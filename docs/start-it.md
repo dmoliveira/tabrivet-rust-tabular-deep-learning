@@ -301,4 +301,12 @@ Controlla la tua risposta: vince `Delightful soup`, **94,01%** contro **3,14%**.
 `Delightful` ha in comune `del`, `eli` e `lig` con `delights`, una parola
 incontrata durante l’addestramento.
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[Esamina il modello salvato](bundles.md). Usa **84 parole** e **349 terne
+di caratteri**. In `labels`, `positive` è al secondo posto. Apri
+`runs/soup.csv` e controlla i primi due valori di `p_positive`.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

@@ -122,6 +122,7 @@ The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
 Try [two YAML recipes](examples/reviews/) for word and character features.
 Train with `cargo tabrivet text train examples/reviews/triples.yaml -o reviews.safetensors`.
+Check the label order with `cargo tabrivet text inspect reviews.safetensors`.
 Then [evaluate a labeled CSV](docs/classification.md#evaluate-labeled-text) or
 [predict one sentence in Rust](docs/predict.md#predict-one-document).
 For real reviews, `cargo xtask sentiment --archive` replays the
@@ -133,6 +134,13 @@ offline. On 253,441 training titles, the word matrix used **19.79 MiB**
 as sparse rows versus **21.81 GiB** for dense floats.
 `cargo xtask text-speed --archive` compares [word lookup, CSV export and RAM](docs/latency.md#how-much-does-word-lookup-cost)
 using the same saved models in both builds.
+
+[Which file should my application load?](docs/bundles.md) See how to
+distinguish a predictor from a training checkpoint and [check a text model’s
+identity in Rust](examples/load_text.rs). In a paired storage test with
+100,000 words and 256 hidden units, streaming reduced median peak RAM for
+saving from **302.20 to 105.86 MiB**. The smallest model used slightly
+more RAM. Replay all four sizes with `cargo xtask bundles --archive`.
 
 Try the [meter](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/energy.html#follow-a-reading)
 and [phone](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/motion.html#follow-a-window)

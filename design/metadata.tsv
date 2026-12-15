@@ -50,6 +50,7 @@ peer-votes	Peer votes for recommendations in Rust · TabRivet	Share one vote amo
 embeddings	Embeddings and feature importance · TabRivet	Export vectors and find similar rows. Compare ten paired shuffles on cars, purchases and web visits. See how score reuse affects wall time and RAM.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.
 tuning	Tune across seeds in Rust · TabRivet	Compare width, dropout and learning rate with a YAML grid. Read the validation leaderboard, reproduce the selected fit and keep test data separate.
+bundles	Inspect a saved model in Rust · TabRivet	Check label order, model identity and checkpoint progress. Compare the time and peak RAM to save, load and inspect four sparse SafeTensors files.
 predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model for prediction in Rust or score a CSV in batches. Understand regression and classification metrics and measure inference latency.
 scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.
 evaluation	Benchmarks and results · TabRivet	Compare native Rust and XGBoost on held-out RMSE, log loss and accuracy, plus latency, throughput and peak RAM for training and inference.

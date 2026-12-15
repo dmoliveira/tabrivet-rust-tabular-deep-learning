@@ -211,4 +211,11 @@
 अपना जवाब मिलाएँ: `Delightful soup` आगे है (**94.01%** बनाम **3.14%**)।
 `Delightful` के `del`, `eli` और `lig` प्रशिक्षण के दौरान मिले शब्द `delights` में भी हैं।
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[सहेजे गए मॉडल की जाँच करें](bundles.md)। इसमें **84 शब्द** और **तीन-तीन अक्षरों के 349 समूह** हैं।
+`labels` में `positive` दूसरे स्थान पर है। `runs/soup.csv` खोलें और `p_positive` कॉलम के पहले दो मान जाँचें।
+
 [अनुमान की सीमाएँ और श्रेणियाँ](calibration.md) · [और उदाहरण](recipes.md) · [सेटिंग](config.md) · [भाषाएँ](languages.md)

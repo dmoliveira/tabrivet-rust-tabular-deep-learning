@@ -210,4 +210,11 @@
 답을 확인해 보세요. `Delightful soup`가 **94.01%**로 다른 리뷰의 **3.14%**보다 높아요.
 `Delightful`의 `del`, `eli`, `lig`는 학습 때 본 `delights`에도 들어 있어요.
 
+```sh
+{{#include ../design/start.txt:bundle}}
+```
+
+[저장한 모델을 확인해 보세요](bundles.md). **단어 84개**와 **세 글자 묶음 349개**를 사용해요.
+`labels`에서 `positive`는 두 번째예요. `runs/soup.csv`를 열고 `p_positive` 열의 처음 두 값을 확인하세요.
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)
