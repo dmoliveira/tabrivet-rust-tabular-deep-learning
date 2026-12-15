@@ -1507,6 +1507,57 @@
     draw();
     root.hidden = false;
   }
+  function adaptiveRequests(root, studies) {
+    const measures = {
+      p50_us: ["Typical · p50", "µs", 3],
+      p95_us: ["p95", "µs", 3],
+      p99_us: ["p99", "µs", 3],
+      p999_us: ["p99.9", "µs", 3],
+      late_percent: ["Over 100 µs", "%", 3],
+      rows_per_second: ["Throughput", "shoppers/s", 0],
+      wall_seconds: ["Process time", "s", 3],
+      peak_mib: ["Peak RAM", "MiB", 3],
+    };
+    const { choose, plot } = panel(root, draw);
+    const workload = choose("Call", studies.map(({ method, batch }, i) =>
+      [i, `${method[0].toUpperCase()}${method.slice(1)} · ${batch} shopper${batch === 1 ? "" : "s"}`]));
+    const measure = choose("Measure", Object.entries(measures).map(([id, [label]]) => [id, label]));
+    const round = choose("Round", [[0, "Median"], ...Array.from({ length: 6 }, (_, i) => [i + 1, i + 1])]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), direction = element("span");
+    heading.append(title, direction);
+    const note = element("p", undefined, "tr-meaning");
+    plot.append(heading, note);
+    const before = bar(plot, "text", "Before"), adaptive = bar(plot, "hybrid", "Adaptive");
+    const delta = element("strong", undefined, "tr-size"), explanation = element("p");
+    plot.append(delta, explanation);
+    function draw() {
+      const s = studies[workload.selectedIndex], id = measure.value, r = round.selectedIndex;
+      const [label, unit, digits] = measures[id], m = s[id];
+      const higher = id === "rows_per_second";
+      title.textContent = `${label} (${unit})`;
+      direction.textContent = higher ? "↑ Higher is better" : "↓ Lower is better";
+      note.textContent = `${workload.selectedOptions[0].text} · ${number(50208 / s.batch)} calls per process · ` +
+        (r ? `round ${r}, ${r % 2 ? "before" : "adaptive"} ran first` : "median of six processes per version");
+      for (const row of plot.querySelectorAll(".tr-bar")) row.hidden = !m;
+      if (!m) {
+        delta.textContent = "Too few calls for p99.9.";
+        explanation.textContent = "We require 10,000 calls per process. Try p99 or a smaller batch.";
+        return;
+      }
+      const [a, b] = r ? m.pairs[r - 1] : [m.previous, m.current];
+      const max = Math.max(...m.pairs.flat(), 1e-12);
+      before(a / max, number(a, digits));
+      adaptive(b / max, number(b, digits));
+      const diff = r ? b - a : m.paired_delta;
+      const change = `${diff > 0 ? "+" : ""}${number(diff, digits)} ${unit === "%" ? "percentage points" : unit}`;
+      delta.textContent = `${r ? "Change" : "Median paired change"}: ${change} · Adaptive did better in ${m.wins} of 6 rounds.`;
+      explanation.textContent = (r ? "Change = adaptive minus before." : "Subtract within each pair first, then take the median.") +
+        ` All rounds here use a scale from zero to ${number(max, digits)} ${unit}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Matched processes rotate the order of the methods in each round.
   function candidates(root, { studies, study }) {
     const ranking = root.hasAttribute("data-rerank");
@@ -3048,6 +3099,7 @@
     if (root.hasAttribute("data-hybrid")) return hybrid(root, JSON.parse(source));
     if (root.hasAttribute("data-indexing")) return indexing(root, JSON.parse(source));
     if (root.hasAttribute("data-deadlines")) return deadlines(root, JSON.parse(source));
+    if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

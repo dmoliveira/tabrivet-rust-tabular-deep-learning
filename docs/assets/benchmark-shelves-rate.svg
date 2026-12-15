@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="451" viewBox="0 0 420 451" role="img">
+<title>Throughput</title>
+<desc>Thousand shoppers/s · median of six rounds. ↑ Higher is better. Session · 1: Before 60.97. Adaptive 108.69. Serial · 4: Before 56.90. Adaptive 107.02. Parallel · 4: Before 80.17. Adaptive 113.08. Parallel · 16: Before 116.33. Adaptive 178.83.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="451" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Throughput</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Thousand shoppers/s · median of six rounds</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Session · 1</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="71.60" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">60.97</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Adaptive</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="127.64" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">108.69</text>
+</g>
+<path d="M20 164H400" stroke="var(--rail)"/>
+<text x="20" y="188" font-weight="650">Serial · 4</text>
+<g transform="translate(20 214)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="66.82" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">56.90</text>
+</g>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Adaptive</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="125.68" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">107.02</text>
+</g>
+<path d="M20 255H400" stroke="var(--rail)"/>
+<text x="20" y="279" font-weight="650">Parallel · 4</text>
+<g transform="translate(20 305)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="94.14" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">80.17</text>
+</g>
+<g transform="translate(20 331)">
+<text fill="var(--dim)">Adaptive</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="132.79" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">113.08</text>
+</g>
+<path d="M20 346H400" stroke="var(--rail)"/>
+<text x="20" y="370" font-weight="650">Parallel · 16</text>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="136.60" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">116.33</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">Adaptive</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">178.83</text>
+</g>
+</g>
+</svg>

@@ -429,6 +429,16 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-deadlines] .tr-plot { margin-bottom: 0; }
 .tr-deadline { padding: 14px 0; border-block-start: 1px solid var(--tr-rule); }
 .tr-response .tr-deadline .tr-bar { margin: 0; }
+.tr-response[data-adaptive] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr)); }
+.tr-response[data-adaptive] .tr-controls label { grid-column: auto; }
+.tr-response[data-adaptive] .tr-plot { margin-bottom: 0; }
+.tr-response[data-adaptive] .tr-bar[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tr-response[data-adaptive] .tr-track span { transition: width .24s ease-out; }
+}
+@media print {
+  .tr-response[data-adaptive] { display: none; }
+}
 .tr-response .tr-deadline p { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
 .tr-rounds { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(1px, .85cqw, 8px); }
 .tr-rounds > div {

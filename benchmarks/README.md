@@ -1209,6 +1209,56 @@ counts at the explorer’s 29 deadlines, including 50,177 exact ties.
 `cargo xtask charts` rechecks the archives, medians, charts,
 [deadline counts](../design/request-deadlines.json) and table offline.
 
+### Adaptive hybrid selection
+
+[Explore the six pairs](../docs/shelves.md) or run the offline check:
+
+```sh
+cargo xtask request-speed --archive
+```
+
+This compares the pre-change `requests` example (commit `305b1d9`)
+with adaptive selection on the **same** Retail-full inputs as above.
+The earlier eight-round study supplies identities, not timing controls.
+The 2,877 products and 1,569 odd-numbered queries produce 78,267 scores
+per pass. Timings use the same 32 passes, method boundaries and full
+matrix check. For session × 1, serial × 4, parallel × 4 and parallel × 16
+in turn, exclude one pair, then alternate which executable runs first
+for six pairs. The 56 processes contributed 941,400 measured requests
+plus 156,900 in excluded processes, separate from in-worker warm-up.
+Apple M5 Pro, macOS 26.4.1, Rust 1.100.1; release, inference-only.
+
+For a new comparison, build `cargo build --release --locked
+--no-default-features --example requests` in a separate checkout at
+`305b1d9`. Pass that worker’s path to the current checkout:
+
+```sh
+cargo xtask retail --all-items
+cargo xtask request-speed --previous ../before/target/release/examples/requests --directory data/shopping/retail-full
+cargo xtask request-speed --archive runs/request-speed.YOUR_RUN
+```
+
+The [driver](../xtask/src/compare/requests/speed.rs) checks input and
+executable hashes before and after timing. The [manifest](results/native-request-speed.json)
+stores process order, summaries and the [raw trace](results/native-request-speed.u64.gz)
+digest. Read gzip as little-endian u64 nanoseconds in sample order,
+`trial.calls` values per sample, including round zero. Replay checks
+every sample, including the process peak at exit. The median paired
+change is the median of six **within-pair differences**.
+
+Session p50 fell **14.83 → 7.83 µs** and p99 **49.73 → 26.00 µs**.
+All 24 pairs improved p50, 23 improved p99. Four-shopper batches
+used more peak RAM in all six pairs: median paired **+0.297 MiB**
+serial, **+0.203 MiB** parallel. [Time](../design/shelves-time.md),
+[throughput and RSS](../design/shelves-cost.md), [paired changes](../design/shelves-pairs.md).
+
+An independent Rust replay checked all durations, hashes, schedule,
+summaries and wins. A separate materialized-product comparison on
+128 and 2,877 products matched 121,160 lists (11,972,947 scores) with
+both session and parallel search, five list lengths, four weight
+pairs and both settings of the seen-item mask. See the
+[block exclusion proof](../proofs/Hybrid.lean).
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and

@@ -15,6 +15,10 @@ This reads the bundled timings offline. For a new measurement on
 your machine, run `cargo xtask requests --deadline-us 20` on the
 included 128 products.
 
+These eight rounds compare ways to **send** requests on the earlier
+index. A [separate six-round comparison](shelves.md) measures what
+changed **inside** the index with the same buyers and products.
+
 ## Try a deadline
 
 Start with **4 shoppers** and switch to **Late calls**. Then try **16**.

@@ -186,5 +186,107 @@ pub(super) fn figures(
     {
         figures.push((name, panel(title, unit, higher, 2, &groups)?));
     }
+    figures.extend(speed(data, write)?);
     Ok(figures)
+}
+
+fn speed(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+    use requests::speed::{Metric, Summary};
+    let rows = requests::speed::archived(data)?;
+    let labels = ["Session · 1", "Serial · 4", "Parallel · 4", "Parallel · 16"];
+    let mut time = String::from(
+        "| Call | p50 µs ↓ | p95 µs ↓ | p99 µs ↓ | p99.9 µs ↓ | Over 100 µs ↓ |\n| --- | ---: | ---: | ---: | ---: | ---: |\n",
+    );
+    let mut cost = String::from(
+        "| Call | Shoppers/s ↑ | Wall s ↓ | Peak MiB ↓ | Paired peak Δ ↓ | Lower peak |\n| --- | ---: | ---: | ---: | ---: | ---: |\n",
+    );
+    let mut paired = String::from(
+        "| Call | p50 Δ µs ↓ | p99 Δ µs ↓ | Shoppers/s Δ ↑ | Wall Δ s ↓ |\n| --- | ---: | ---: | ---: | ---: |\n",
+    );
+    let pair = |m: &Metric, n| format!("{:.n$} → {:.n$}", m.previous, m.current);
+    let change = |m: &Metric, n| format!("{:+.n$} ({}/6)", m.paired_delta, m.wins);
+    for (label, r) in labels.into_iter().zip(&rows) {
+        writeln!(
+            time,
+            "| {label} | {} | {} | {} | {} | {:.3}% → {:.3}% |",
+            pair(&r.p50_us, 2),
+            pair(&r.p95_us, 2),
+            pair(&r.p99_us, 2),
+            r.p999_us
+                .as_ref()
+                .map(|m| pair(m, 2))
+                .unwrap_or_else(|| "—".into()),
+            r.late_percent.previous,
+            r.late_percent.current
+        )?;
+        writeln!(
+            cost,
+            "| {label} | {} → {} | {} | {} | {:+.3} | {}/6 |",
+            super::grouped(r.rows_per_second.previous.round() as u64),
+            super::grouped(r.rows_per_second.current.round() as u64),
+            pair(&r.wall_seconds, 3),
+            pair(&r.peak_mib, 2),
+            r.peak_mib.paired_delta,
+            r.peak_mib.wins
+        )?;
+        writeln!(
+            paired,
+            "| {label} | {} | {} | {} | {} |",
+            change(&r.p50_us, 3),
+            change(&r.p99_us, 3),
+            change(&r.rows_per_second, 0),
+            change(&r.wall_seconds, 3)
+        )?;
+    }
+    generated("design/shelves-time.md", &time, write)?;
+    generated("design/shelves-cost.md", &cost, write)?;
+    generated("design/shelves-pairs.md", &paired, write)?;
+    generated("design/shelves.json", &format!("{}\n", json!(rows)), write)?;
+    let groups = |get: fn(&Summary) -> &Metric, scale: f64| {
+        labels
+            .into_iter()
+            .zip(&rows)
+            .map(|(title, r)| {
+                let m = get(r);
+                Group {
+                    title,
+                    bars: vec![
+                        ("Before", m.previous / scale),
+                        ("Adaptive", m.current / scale),
+                    ],
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    let note = "Online Retail · median of six rounds per version";
+    Ok(vec![
+        (
+            "shelves-p50",
+            panel("p50 (µs)", note, false, 2, &groups(|r| &r.p50_us, 1.))?,
+        ),
+        (
+            "shelves-p99",
+            panel("p99 (µs)", note, false, 2, &groups(|r| &r.p99_us, 1.))?,
+        ),
+        (
+            "shelves-rate",
+            panel(
+                "Throughput",
+                "Thousand shoppers/s · median of six rounds",
+                true,
+                2,
+                &groups(|r| &r.rows_per_second, 1000.),
+            )?,
+        ),
+        (
+            "shelves-ram",
+            panel(
+                "Peak RAM (MiB)",
+                note,
+                false,
+                2,
+                &groups(|r| &r.peak_mib, 1.),
+            )?,
+        ),
+    ])
 }

@@ -50,6 +50,7 @@
 - [Combine text and shared buyers](hybrid.md)
 - [Reuse a hybrid index](indexing.md)
 - [Time a shopping request](requests.md)
+- [Find the same products faster](shelves.md)
 - [Predict the next section](clicks.md)
 - [Learn from rare click paths](suffix.md)
 - [Recover a hidden web visit](msweb.md)

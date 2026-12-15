@@ -154,6 +154,10 @@ and `cargo playbook --peer-votes` on Microsoft Web.
 <img width="1200" height="400" src="assets/requests.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Response time</span><strong>Will the batch finish on time? →</strong>Set a deadline, change the number of shoppers and count late calls across eight rounds.</span>
 </a>
+<a class="tr-study" href="shelves.html">
+<img width="1200" height="400" src="assets/shelves.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Search / 941,400 calls</span><strong>Find the same 50 products faster →</strong>See how grouping scores saves work. Compare typical time, slow calls and peak RAM in six pairs of runs.</span>
+</a>
 <a class="tr-study" href="msweb.html">
 <img width="1200" height="400" src="assets/msweb.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Microsoft Web</span><strong>Which site area is missing? →</strong>Reveal a hidden visit, swap the direction of a rule and see how much behavioral features help RankNet.</span>

@@ -161,6 +161,8 @@ enum Action {
     },
     /// Time warm hybrid requests for 1, 4 and 16 shoppers unseen by the graph.
     Requests(compare::requests::Args),
+    /// Compare two release hybrid indexes on the same Retail-full validation requests.
+    RequestSpeed(compare::requests::speed::Args),
     /// Compare dense and CSR prediction and embedding with the lesson 10 classifier.
     SparseInputs(compare::sparse_inputs::Args),
     /// Compare two network passes with scoring the same learned vectors in lesson 10.
@@ -514,6 +516,7 @@ fn main() -> Result<()> {
         Action::Hybrid { directory } => candidates::run(&directory, candidates::Job::Hybrid),
         Action::Index { directory } => candidates::run(&directory, candidates::Job::Index),
         Action::Requests(args) => compare::requests::run(args),
+        Action::RequestSpeed(args) => compare::requests::speed::run(args),
         Action::SparseInputs(args) => compare::sparse_inputs::run(args),
         Action::EmbeddingReuse(args) => compare::sparse_inputs::reuse::run(args),
         Action::LetterNeighbors(args) => compare::letter_neighbors::run(args),

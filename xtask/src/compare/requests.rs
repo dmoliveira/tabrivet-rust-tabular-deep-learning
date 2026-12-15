@@ -1,5 +1,7 @@
 //! Each method × batch combination runs in its own fresh process.
 //! All timings cover complete requests; aggregate rates use search time.
+pub(crate) mod speed;
+
 use super::{digest, report::median, stats};
 use crate::{artifact, output_dir, replay::timed};
 use anyhow::{Context, Result, ensure};

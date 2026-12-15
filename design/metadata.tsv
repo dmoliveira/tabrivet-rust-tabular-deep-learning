@@ -34,6 +34,7 @@ diversity	Add variety to ranked recommendations in Rust · TabRivet	Move similar
 hybrid	Hybrid recommendations in Rust · TabRivet	Combine product descriptions and shared buyers with reciprocal rank fusion. Compare recall at equal list lengths, rerank with RankNet and measure time and peak RAM.
 indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product descriptions and purchase histories on one or four threads. Explore all nine rounds of build time, repeat searches and peak RAM for two catalogs.
 requests	Time a recommendation request in Rust · TabRivet	Set a deadline for batches of 1, 4 or 16 shoppers. Compare on-time rates, p50, p99, throughput and peak RAM for a reusable session and one or four threads.
+shelves	Speed up exact hybrid search in Rust · TabRivet	Find the same products with less sorting. Explore 941,400 Online Retail requests in six paired rounds, including slow calls, throughput and peak RAM.
 clicks	Predict the next news section in Rust · TabRivet	Use five recorded requests to predict the sixth. Explore MSNBC click sequences, compare three rules and see how often a network anticipates a switch.
 suffix	Learn from rare click paths in Rust · TabRivet	Try shorter histories when only one visitor matches. Mix next-section probabilities with a neural network and check accuracy, log loss, time and peak RAM.
 sparse-inputs	Sparse CPU inference in Rust · TabRivet	Follow five requests into nine stored values. Compare dense and sparse inputs for prediction and embeddings with measured times and peak RAM at three batch sizes.

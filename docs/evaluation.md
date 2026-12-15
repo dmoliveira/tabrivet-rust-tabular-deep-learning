@@ -285,6 +285,9 @@ catalogs with nearly identical peak RAM. Every product and score matched.
 For four shoppers, four threads beat the session on 2,877 products
 but lost on 128. [Count late requests across eight rounds](requests.md#try-a-deadline)
 or run `cargo xtask requests --archive 128 --deadline-us 20`.
+For the [paired index comparison](shelves.md#compare-a-pair), use
+`cargo xtask request-speed --archive`. Each round times both versions
+on identical histories; peak RAM covers the whole process.
 
 ### Rank without intermediate files
 

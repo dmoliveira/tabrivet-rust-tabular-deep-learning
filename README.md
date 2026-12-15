@@ -337,6 +337,13 @@ throughput rose but only **49.22%** finished on time.
 [Try another deadline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/requests.html#try-a-deadline)
 or [time your machine](benchmarks/README.md#warm-requests-from-new-shoppers).
 
+**Can we return the same products faster?** In a separate six-round
+comparison, adaptive selection cut single-shopper p50 from **14.83 to
+7.83 µs** and p99 from **49.73 to 26.00 µs**. At four shoppers, serial
+peak RAM rose by **0.30 MiB** per pair at the median. Run
+`cargo xtask request-speed --archive` or
+[explore the 941,400 timed calls](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shelves.html#compare-a-pair).
+
 ## Which news section comes next?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html"><img src="docs/assets/clicks.webp" width="100%" alt="Five requests at a desktop computer lead to three possible news sections"></a>

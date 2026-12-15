@@ -1,5 +1,7 @@
 //! Reuse a catalog, its inverted index and a behavioral graph. Fuse a
 //! query's two lists before moving on, instead of storing either matrix.
+mod source;
+
 use super::{
     Cell, CsrMatrix, Output, Positions, fusion, highest_first, keep_positive, length, output_limit,
     validate_k,
@@ -7,6 +9,7 @@ use super::{
 use crate::model;
 use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
+use source::{Source, rank_key};
 
 // See proofs/Workers.lean for per-lane row and pair bounds, including tails.
 fn block_size(workers: usize, k: usize) -> usize {
@@ -291,7 +294,13 @@ impl Scratch {
         k: usize,
         ranked: bool,
     ) -> Result<()> {
-        let excluded = if index.exclude_seen { input } else { &[] };
+        let mut source = Source {
+            positions: &mut self.products,
+            work: &mut self.votes,
+            excluded: if index.exclude_seen { input } else { &[] },
+            i,
+            k,
+        };
         if index.weights[0] > 0. {
             self.features
                 .product(input, &index.items, &[], &mut self.profile, i)?;
@@ -304,23 +313,15 @@ impl Scratch {
                 *v = (f64::from(*v) / norm) as f32;
                 *v != 0.
             });
-            self.products.product(
-                &self.profile,
-                &index.inverted,
-                excluded,
-                &mut self.scores[0],
-                i,
-            )?;
+            source.shortlist(&self.profile, &index.inverted, &mut self.scores[0])?;
         }
         if index.weights[1] > 0. {
-            self.products
-                .product(input, &index.graph, excluded, &mut self.scores[1], i)?;
+            source.shortlist(input, &index.graph, &mut self.scores[1])?;
         }
         self.votes.clear();
         for (row, weight) in self.scores.iter_mut().zip(index.weights) {
             if weight > 0. {
-                keep_positive(row, k);
-                row.sort_unstable_by(highest_first);
+                row.sort_unstable_by_key(rank_key);
                 fusion::votes(row, weight, index.constant, i)?;
                 self.products.accumulate(&mut self.votes, 1., row);
             }

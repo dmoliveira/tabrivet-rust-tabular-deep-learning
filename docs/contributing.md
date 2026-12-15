@@ -126,6 +126,13 @@ unique positive matches and the partition contract. Rust checks six
 comparisons in both directions and two arrival orders against a full
 Lean sort. The proof stops before the floating-point weights are summed.
 
+`proofs/Hybrid.lean` proves that a [discarded block](shelves.md#why-can-we-skip-a-shelf)
+cannot contribute a top-k item when k distinct blocks each supply a
+better item, including the smaller-ID tie rule. It also covers scores
+strictly below the cutoff. Four full-sort fixtures check Rust selection
+against Lean. The specification starts with ordered nonnegative score
+keys, after accumulation and masking.
+
 `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.
