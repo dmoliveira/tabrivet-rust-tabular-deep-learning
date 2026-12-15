@@ -1,6 +1,9 @@
 //! Paired quality runs. Only validation selects checkpoints; replay needs
 //! the example files and prediction trace, not either training executable.
-use super::{Worker, digest, fixtures, invoke, read_json, save, seeded_recipe, valid_hash};
+pub(super) mod binary;
+pub(crate) mod grid;
+
+use super::{Worker, digest, fixtures, invoke, read_json, save, seeded_text, valid_hash};
 use crate::replay::timed;
 use anyhow::{Context, Result, ensure};
 use flate2::{Compression, bufread::GzDecoder, write::GzEncoder};
@@ -13,14 +16,41 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const FILE: &str = "native-signals.json";
-const TRACE: &str = "signals.jsonl.gz";
-const AUDITED: &str = "54ed399720feb876b8386af32bc18c43e3204210afdeae904be77f7e6353419e";
 const SEEDS: [u64; 3] = [42, 7, 123];
-const CASES: [(&str, &str, usize); 2] = [
-    ("energy", "forecast.yaml", 0),
-    ("motion", "classifier.yaml", 6),
-];
+#[derive(Clone, Copy)]
+pub(crate) struct Suite {
+    name: &'static str,
+    audited: &'static str,
+    pub(super) cases: &'static [(&'static str, &'static str, usize)],
+}
+
+pub(crate) const SIGNALS: Suite = Suite {
+    name: "signals",
+    audited: "54ed399720feb876b8386af32bc18c43e3204210afdeae904be77f7e6353419e",
+    cases: &[
+        ("energy", "forecast.yaml", 0),
+        ("motion", "classifier.yaml", 6),
+    ],
+};
+
+pub(crate) const REVIEW: Suite = Suite {
+    name: "review",
+    audited: "e1270aa196f3814ab31c23528b280c1e0cd49923d33121b7fa6c9821f86f8b19",
+    cases: &[
+        ("spam", "classifier.yaml", 2),
+        ("bank", "classifier.yaml", 2),
+    ],
+};
+
+impl Suite {
+    fn manifest(self) -> String {
+        format!("native-{}.json", self.name)
+    }
+
+    fn trace(self) -> String {
+        format!("{}.jsonl.gz", self.name)
+    }
+}
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -30,7 +60,8 @@ pub struct Args {
     /// Score the held-out rows with the validation-selected models.
     #[arg(long)]
     include_test: bool,
-    #[arg(long, value_parser = ["energy", "motion"])]
+    /// Run one dataset in this comparison.
+    #[arg(long)]
     dataset: Option<String>,
     /// Replay saved predictions instead of fitting (default: benchmarks/results).
     #[arg(long, num_args = 0..=1, default_missing_value = "benchmarks/results", conflicts_with_all = ["dataset", "include_test", "xgboost"])]
@@ -40,17 +71,39 @@ pub struct Args {
 #[derive(Serialize, Deserialize)]
 pub(super) struct Trace {
     pub dataset: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
     pub seed: u64,
     pub method: String,
     pub predictions: BTreeMap<String, Vec<f64>>,
+    /// Derived from the same sorted scores as AP during replay.
+    #[serde(skip)]
+    pub review: BTreeMap<String, binary::Review>,
 }
 
 type Labels = BTreeMap<String, Vec<f32>>;
 
-fn files(recipe: &str, test: bool) -> impl Iterator<Item = &str> {
-    [recipe, "train.csv", "validation.csv"]
+fn files(test: bool) -> impl Iterator<Item = &'static str> {
+    ["train.csv", "validation.csv"]
         .into_iter()
         .chain(test.then_some("test.csv"))
+}
+
+fn variant(recipe: &str) -> Option<&str> {
+    (!matches!(recipe, "classifier.yaml" | "forecast.yaml")).then_some(recipe)
+}
+
+fn config(name: &str, recipe: &str) -> Result<String> {
+    let source = Path::new("examples").join(name);
+    if variant(recipe).is_some() {
+        grid::config(
+            name,
+            recipe,
+            &fs::read_to_string(source.join("classifier.yaml"))?,
+        )
+    } else {
+        Ok(fs::read_to_string(source.join(recipe))?)
+    }
 }
 
 fn matrix_path(dir: &Path, split: &str) -> PathBuf {
@@ -63,19 +116,23 @@ fn matrix_path(dir: &Path, split: &str) -> PathBuf {
 }
 
 impl Trace {
-    fn score(&self, labels: &Labels, classes: usize) -> Result<Value> {
+    fn score(&mut self, labels: &Labels, classes: usize) -> Result<Value> {
         ensure!(self.predictions.len() + 1 == labels.len());
         let mut scores = json!({});
         for (split, y) in labels {
             if split != "train" {
                 let p = self.predictions.get(split).context("missing predictions")?;
                 scores[split] = fixtures::score(y, p, classes)?;
+                if classes == 2 {
+                    let review = binary::diagnostics(y, p, &mut scores[split])?;
+                    self.review.insert(split.clone(), review);
+                }
             }
         }
         Ok(scores)
     }
 
-    fn save(&self, trace: &mut impl Write, labels: &Labels, classes: usize) -> Result<Value> {
+    fn save(&mut self, trace: &mut impl Write, labels: &Labels, classes: usize) -> Result<Value> {
         let scores = self.score(labels, classes)?;
         serde_json::to_writer(&mut *trace, self)?;
         trace.write_all(b"\n")?;
@@ -101,10 +158,10 @@ fn inputs(base: &Path, test: bool, target: &str) -> Result<(Value, Labels)> {
 }
 
 fn tree_config(classes: usize) -> Value {
-    let (objective, metric) = if classes == 0 {
-        ("reg:squarederror", "rmse")
-    } else {
-        ("multi:softprob", "mlogloss")
+    let (objective, metric) = match classes {
+        0 => ("reg:squarederror", "rmse"),
+        2 => ("binary:logistic", "logloss"),
+        _ => ("multi:softprob", "mlogloss"),
     };
     json!({"version":"3.4.1", "booster":"gbtree", "tree_method":"hist", "device":"cpu",
         "nthread":1, "boost_from_average":1, "eta":0.05, "objective":objective,
@@ -175,7 +232,9 @@ impl Run {
         let (name, recipe, classes) = case;
         let source = Path::new("examples").join(name);
         fs::create_dir(dir)?;
-        for file in files(recipe, self.test) {
+        let text = config(name, recipe)?;
+        fs::write(dir.join(recipe), &text)?;
+        for file in files(self.test) {
             fs::copy(source.join(file), dir.join(file))
                 .with_context(|| format!("{name}/{file}"))?;
         }
@@ -184,9 +243,9 @@ impl Run {
         let mut labels = Labels::new();
         let mut fits = vec![];
         for seed in SEEDS {
-            println!("{name} · seed {seed}");
+            println!("{name}/{recipe} · seed {seed}");
             let yaml = dir.join(format!("{seed}.yaml"));
-            fs::write(&yaml, seeded_recipe(&dir.join(recipe), seed)?)?;
+            fs::write(&yaml, seeded_text(&text, seed)?)?;
             let run = dir.join(seed.to_string());
             let mut cmd = self.cli.command();
             cmd.arg("train").arg(&yaml).arg("--run").arg(&run);
@@ -246,9 +305,11 @@ impl Run {
             }
             let mut record = Trace {
                 dataset: name.into(),
+                variant: variant(recipe).map(String::from),
                 seed,
                 method: "TabRivet".into(),
                 predictions: self.predict(dir, &run, &labels)?,
+                review: BTreeMap::new(),
             };
             let mut fit = json!({"seed":seed, "recipe_sha256":digest(&yaml)?,
                 "TabRivet":{"epoch":report["best"]["epoch"], "completed_epochs":report["completed_epochs"],
@@ -295,16 +356,21 @@ fn hash(v: &Value) -> bool {
 
 /// Rebuild every score from the original labels and archived predictions.
 /// The charts can consume the checked predictions as the trace streams by.
-pub(super) fn verify(dir: &Path, mut observe: impl FnMut(Trace) -> Result<()>) -> Result<Value> {
-    let manifest = dir.join(FILE);
+pub(super) fn verify(
+    dir: &Path,
+    suite: Suite,
+    mut observe: impl FnMut(Trace) -> Result<()>,
+) -> Result<Value> {
+    let manifest = dir.join(suite.manifest());
     if dir == Path::new("benchmarks/results") {
         ensure!(
-            digest(&manifest)? == AUDITED,
-            "published signal study changed"
+            digest(&manifest)? == suite.audited,
+            "published {} study changed",
+            suite.name
         );
     }
     let study = read_json(&manifest)?;
-    let file = dir.join(TRACE);
+    let file = dir.join(suite.trace());
     let workers = &study["workers_sha256"];
     let trees = !workers["trees"].is_null();
     let test = study["include_test"]
@@ -329,20 +395,25 @@ pub(super) fn verify(dir: &Path, mut observe: impl FnMut(Trace) -> Result<()>) -
     let mut records =
         serde_json::Deserializer::from_reader(BufReader::new(&mut stream)).into_iter::<Trace>();
     let datasets = study["datasets"].as_array().context("missing datasets")?;
-    let mut cases = CASES.into_iter();
+    let mut cases = suite.cases.iter().copied();
     ensure!(!datasets.is_empty());
+    if suite.name == grid::GRID.name {
+        ensure!(
+            !test && !trees && datasets.len() == suite.cases.len(),
+            "expected a validation-only grid"
+        );
+    }
     for data in datasets {
         let (name, recipe, classes) = cases
-            .find(|c| data["dataset"] == c.0)
+            .find(|c| data["dataset"] == c.0 && data["recipe"] == c.1)
             .context("unexpected dataset or order")?;
         let base = Path::new("examples").join(name);
-        let path = base.join(recipe);
+        let text = config(name, recipe)?;
         let schema = &data["profile"]["schema"];
         let target = schema["target"].as_str().context("missing target")?;
         let (ids, labels) = inputs(&base, test, target)?;
         ensure!(
-            data["recipe"] == recipe
-                && data["recipe_sha256"] == digest(&path)?
+            data["recipe_sha256"] == crate::install::sha256(text.as_bytes())?
                 && data["inputs"] == ids
                 && data["classes"] == classes
                 && data["training"]["threads"] == 1
@@ -351,6 +422,10 @@ pub(super) fn verify(dir: &Path, mut observe: impl FnMut(Trace) -> Result<()>) -
                     schema["task"] == "regression"
                         && schema["classes"].is_null()
                         && data["selection_metric"] == "rmse"
+                } else if classes == 2 {
+                    schema["task"] == "binary"
+                        && schema["classes"].is_null()
+                        && data["selection_metric"] == "log_loss"
                 } else {
                     schema["task"] == "multiclass"
                         && schema["classes"] == classes
@@ -378,7 +453,7 @@ pub(super) fn verify(dir: &Path, mut observe: impl FnMut(Trace) -> Result<()>) -
             ensure!(
                 fit["seed"] == seed
                     && fit["recipe_sha256"]
-                        == crate::install::sha256(seeded_recipe(&path, seed)?.as_bytes())?
+                        == crate::install::sha256(seeded_text(&text, seed)?.as_bytes())?
                     && fit["XGBoost"].is_object() == trees
             );
             let net = &fit["TabRivet"];
@@ -401,10 +476,11 @@ pub(super) fn verify(dir: &Path, mut observe: impl FnMut(Trace) -> Result<()>) -
                 .into_iter()
                 .chain(trees.then_some(("XGBoost", "fit_and_export_wall_seconds")))
             {
-                let r = records.next().context("short prediction trace")??;
+                let mut r = records.next().context("short prediction trace")??;
                 let m = &fit[method];
                 ensure!(
                     r.dataset == name
+                        && r.variant.as_deref() == variant(recipe)
                         && r.seed == seed
                         && r.method == method
                         && hash(
@@ -448,16 +524,25 @@ fn scores_match(recorded: &Value, computed: &Value) -> bool {
     }
 }
 
-pub fn run(args: Args) -> Result<()> {
+pub fn run(args: Args, suite: Suite) -> Result<()> {
     let dir = if let Some(dir) = args.archive {
         dir
     } else {
-        let cases: Vec<_> = CASES
-            .into_iter()
+        let cases: Vec<_> = suite
+            .cases
+            .iter()
+            .copied()
             .filter(|c| args.dataset.as_deref().is_none_or(|n| n == c.0))
             .collect();
+        ensure!(
+            !cases.is_empty(),
+            "choose --dataset {} or {}",
+            suite.cases[0].0,
+            suite.cases[1].0
+        );
         for &(name, recipe, _) in &cases {
-            for file in files(recipe, args.include_test) {
+            config(name, recipe)?;
+            for file in files(args.include_test) {
                 let path = Path::new("examples").join(name).join(file);
                 ensure!(path.is_file(), "missing {}", path.display());
             }
@@ -468,28 +553,45 @@ pub fn run(args: Args) -> Result<()> {
             test: args.include_test,
         };
         let workers = run.workers()?;
-        let dir = crate::output_dir("signals.")?;
+        let dir = crate::output_dir(&format!("{}.", suite.name))?;
         println!("Saving runs in {}", dir.display());
-        let file = dir.join(TRACE);
+        let file = dir.join(suite.trace());
         let mut trace = GzEncoder::new(
             BufWriter::new(fs::File::create_new(&file)?),
             Compression::fast(),
         );
         let mut datasets = vec![];
         for case in cases {
-            datasets.push(run.dataset(&dir.join(case.0), case, &mut trace)?);
+            let folder = if suite.name == grid::GRID.name {
+                dir.join(format!("{}-{}", case.0, case.1.trim_end_matches(".yaml")))
+            } else {
+                dir.join(case.0)
+            };
+            datasets.push(run.dataset(&folder, case, &mut trace)?);
         }
         trace.finish()?.flush()?;
         ensure!(workers == run.workers()?, "worker changed during run");
         save(
-            &dir.join(FILE),
+            &dir.join(suite.manifest()),
             &json!({"version":1, "workers_sha256":workers, "threads":1,
             "include_test":run.test, "selection_split":"validation", "trace_sha256":digest(&file)?,
             "datasets":datasets}),
         )?;
         dir
     };
-    let study = verify(&dir, |_| Ok(()))?;
+    let mut queues = Vec::new();
+    let study = verify(&dir, suite, |trace| {
+        if suite.name == REVIEW.name {
+            queues.push(trace.review);
+        }
+        Ok(())
+    })?;
+    if suite.name == grid::GRID.name {
+        grid::print(&study)?;
+        println!("Verified {}", dir.join(suite.manifest()).display());
+        return Ok(());
+    }
+    let mut queues = queues.into_iter();
     for d in study["datasets"].as_array().context("missing datasets")? {
         println!(
             "\n{} · {} fitted channels · {}",
@@ -501,6 +603,11 @@ pub fn run(args: Args) -> Result<()> {
                 "Log loss ↓"
             }
         );
+        for split in ["train", "validation", "test"] {
+            if let Some(n) = d["inputs"][split]["rows"].as_u64() {
+                println!("  {split} · {n} rows");
+            }
+        }
         for fit in d["fits"].as_array().context("missing fits")? {
             for method in ["TabRivet", "XGBoost"] {
                 if fit[method].is_null() {
@@ -518,6 +625,11 @@ pub fn run(args: Args) -> Result<()> {
                 if let Some(score) = scores["test"][field].as_f64() {
                     print!(" · test {score:.6}");
                 }
+                for split in ["validation", "test"] {
+                    if let Some(ap) = scores[split]["average_precision"].as_f64() {
+                        print!(" · {split} AP ↑ {ap:.5}");
+                    }
+                }
                 let (key, scope) = if method == "TabRivet" {
                     ("train_wall_seconds", "train")
                 } else {
@@ -528,9 +640,20 @@ pub fn run(args: Args) -> Result<()> {
                     fit[method][key].as_f64().context("missing wall time")?,
                     crate::ram_mib(&fit[method]["fit_peak_rss_bytes"])
                 );
+                if let Some(split_queues) = queues.next() {
+                    for split in ["validation", "test"] {
+                        if let Some(review) = split_queues.get(split) {
+                            let b = &review.budgets[9];
+                            println!(
+                                "    {split} · {} positives in {} rows · review top 10% ({} rows) · expected hits ↑ {:.2} ({}–{})",
+                                review.positives, review.rows, b.reviewed, b.mean, b.min, b.max
+                            );
+                        }
+                    }
+                }
             }
         }
     }
-    println!("Verified {}", dir.join(FILE).display());
+    println!("Verified {}", dir.join(suite.manifest()).display());
     Ok(())
 }

@@ -90,6 +90,32 @@ inputs for each pair. Replay the frozen predictions offline or inspect
 [forecast costs](energy.md#time-and-peak-ram) and
 [classifier costs](motion.md#time-and-peak-ram) separately.
 
+### Messages and later calls
+
+Compare probabilities with **log loss ↓** and the ordering of positives
+with **average precision (AP) ↑**. These are medians across seeds
+42, 7 and 123 on the held-out rows.
+
+| Dataset | Test rows | TabRivet loss ↓ | XGBoost loss ↓ | TabRivet AP ↑ | XGBoost AP ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Spambase](atlas-classes.md#spambase) | 855 | 0.22208 | 0.15514 | 0.96864 | 0.98024 |
+| [Bank Marketing](atlas-classes.md#bank-marketing) | 8,238 | 0.96205 | 0.94191 | 0.30538 | 0.29298 |
+
+On mail, trees scored better on both measures. Both models still found
+**85 spam messages in 85 places** at a [10% review budget](classification.md#how-many-rows-can-you-review)
+in every fit. On calls, the ordering varied: the network’s test AP ranged
+from **0.299 to 0.427**. Compare with the test subscription share
+(**0.308**), the AP obtained by giving everyone one score.
+
+```sh
+cargo xtask review-grid --archive
+cargo xtask review --archive
+```
+
+The first command replays the validation search. The second checks every
+prediction against the labels and prints the paired scores, review counts,
+time and RAM. [Inputs, seeds and measurement scopes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#messages-and-later-calls).
+
 ### Calibrating a frozen classifier
 
 On 3,010 held-out letters, [temperature scaling](confidence.md) lowered

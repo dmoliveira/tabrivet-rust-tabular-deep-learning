@@ -34,12 +34,12 @@ cargo xtask atlas
 
 The first command verifies the [published run](results/native-atlas.json)
 offline and prints one dataset. The other two fit just Energy or **all
-17 bundled datasets** and score validation. Each fit uses its recipe's
+19 bundled datasets** and score validation. Each fit uses its recipe's
 seed and CPU settings. No search, calibration, voting at prediction time
 or class threshold selection is part of the atlas. On Microsoft Web,
 `votes.yaml` is a separate training recipe with a peer-vote input.
 
-To reproduce all **24 fits** including the hourly Bike Sharing table and
+To reproduce all **26 fits** including the hourly Bike Sharing table and
 final test scores, run:
 
 ```sh
@@ -59,6 +59,10 @@ scores only the comparison CSV. `fit_seconds` is the inner training
 timer. Build, candidate generation and checkpoint inspection are outside
 the timings. The archived run used Rust 1.100.1 on an Apple M5 Pro with
 macOS 26.4.1. Other processes were active. These are single-run costs.
+All 24 recipes repeated from the [first atlas](results/native-atlas-signals.json)
+matched their original model content hashes, split profiles, references
+and scores exactly. Times and memory come from the new run. The two new
+fits match the seed-42 models in [the paired study](#messages-and-later-calls).
 
 To inspect generated candidates without fitting, choose new directories:
 
@@ -174,6 +178,64 @@ phone study matches [11 epoch records](results/motion-epochs.jsonl)
 to the training and validation inputs, then recomputes the confusion
 counts, per-person results and paired losses from the trace. Browser
 examples use zero-based validation CSV row indices.
+
+## Messages and later calls
+
+[Spambase](../examples/README.md#spambase) · [Bank Marketing](../examples/README.md#bank-marketing) · [Test scores](../docs/evaluation.md#messages-and-later-calls)
+
+```sh
+cargo xtask review-grid --archive
+cargo xtask review --archive
+```
+
+The [validation grid](results/native-review-grid.json) covers six designs
+per task at seeds 42, 7 and 123. It opens only training and validation
+files. Each fit keeps the lowest validation log loss. Choose the recipe
+with the lowest **mean validation log loss ↓** across the three seeds,
+breaking exact ties in [declaration order](../xtask/src/compare/paired/grid.rs).
+Keep seed 42 as the example model. The recipes were fixed before
+scoring test. This [36-fit replay](results/review-grid.jsonl.gz)
+reproduces those validation searches.
+
+The [paired run](results/native-review.json) fits the chosen networks
+and XGBoost 3.4.1, one CPU thread, the same three seeds. Both use the
+same training-fitted float32 matrices: **114 channels** on mail and
+**60** on calls. The trees use `binary:logistic`, `logloss`, `gbtree`,
+`hist`, `eta=0.05`, at most 2,000 rounds and patience 50. As with
+[signals](#appliance-forecasts-and-smartphone-activities), peak RAM
+is the worker’s process high-water mark through saving its model.
+Neural wall time covers training from CSV; tree time starts from
+prepared matrices and includes prediction export. Compare these costs
+within a method, not as a training speed race.
+
+Each [trace](results/review.jsonl.gz) stores the winning ID and both
+probabilities in CSV order. Replay checks each winner and probability
+sum and requires finite, **unclipped** true-class log loss. It recomputes
+accuracy, macro F1, Brier score, mean positive probability, confusion
+counts, ROC AUC, AP and 100 review budgets. Order by the exported
+class-1 probability, credit ROC ties by half and advance AP by the
+whole group. Round capacity down and average over equally likely
+orders within a boundary tie. The console shows the 10% queue with
+attainable limits. The library ranks raw logits, so saturation can
+introduce extra ties in an exported probability ranking.
+
+An independent Rust check rebuilt all **2,995,794** transformed values
+and **45,789** labels byte for byte. Replaying the saved models matched
+all **109,236** validation and test predictions and **288** score values.
+All **1,200** neural review budgets agreed with the logit-based CLI,
+including **115** that split a tie. In 25 of those queues the order
+inside the tie changed the attainable number of hits. The three tree
+models per dataset were byte-identical.
+
+```sh
+cargo xtask review-grid
+cargo xtask review --dataset spam
+cargo xtask review --include-test --xgboost PATH
+```
+
+Use a [3.4.1 shared library](#live-xgboost) for `PATH`. Without
+`--include-test`, only validation is scored. Replay your own comparison
+with `cargo xtask review --archive runs/review.EXAMPLE`.
 
 ## Read the evidence
 
@@ -558,6 +620,7 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [MSNBC results](results/native-msnbc-be2e577.json),
 [click histories](#click-history), [prediction exports](#prediction-exports),
 [dataset atlas](#dataset-atlas), [paired signals](#appliance-forecasts-and-smartphone-activities),
+[messages and calls](#messages-and-later-calls),
 [Microsoft Web](results/native-msweb-c91c05c.json),
 [peer votes](results/native-peer-votes.json),
 [classifier confidence](#classifier-confidence),

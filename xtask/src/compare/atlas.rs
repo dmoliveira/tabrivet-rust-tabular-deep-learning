@@ -28,7 +28,7 @@ pub struct Args {
 }
 
 const FILE: &str = "native-atlas.json";
-const AUDITED: &str = "5664aad3397f41c6f20143bf5424c2be06baf917c0b63c542495be85d1cd4b8c";
+const AUDITED: &str = "2cd981edca330ebad3b0b96c4924269922781750ff8ecdaf87a9fefabade7b77";
 
 // Alternate objectives share a dataset section, never a metric scale.
 const DATASETS: &[(&str, &[&str])] = &[
@@ -37,6 +37,8 @@ const DATASETS: &[(&str, &[&str])] = &[
     ("digits", &["classifier.yaml"]),
     ("letters", &["classifier.yaml"]),
     ("motion", &["classifier.yaml"]),
+    ("spam", &["classifier.yaml"]),
+    ("bank", &["classifier.yaml"]),
     ("banknote", &["classifier.yaml"]),
     ("maintenance", &["classifier.yaml"]),
     ("msnbc", &["next.yaml"]),

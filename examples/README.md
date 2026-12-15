@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The sixteen adapted UCI datasets (including [Iris](iris/README.md)) are available under
+on `test.csv`. The eighteen adapted UCI datasets (including [Iris](iris/README.md)) are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -137,6 +137,84 @@ checks the UCI ZIP hash, rebuilds the features with
 [`SignalStats`](../src/features/signal.rs) and compares the CSVs byte
 for byte. Omit `examples` to rebuild under `data/signals/motion`, or
 set `MOTION_ARCHIVE` to the original outer ZIP for an offline check.
+
+## Spambase
+
+Mark Hopkins, Erik Reeber, George Forman and Jaap Suermondt,
+[Spambase](https://doi.org/10.24432/C53G6X) (1999), UCI,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [original archive](https://archive.ics.uci.edu/static/public/94/spambase.zip)
+contains message statistics, not email text. The [spam recipe](spam/classifier.yaml)
+uses all 57 measurements. The target `spam` is 1 for spam, 0 otherwise.
+
+| Split | Messages | Spam | Distinct input vectors |
+| --- | ---: | ---: | ---: |
+| Train | 2,871 | 1,126 | 2,560 |
+| Validation | 875 | 333 | 829 |
+| Test | 855 | 354 | 818 |
+
+We added a header, gave the six punctuation columns descriptive names
+and normalized line endings. The first 48 fields are percentages of
+words and the next six percentages of characters (`; ( [ ! $ #`).
+`0.5` means half a percent. The last three are mean and maximum capital
+run length and total capital letters. Zeros count as observations.
+
+The [Rust preparer](../xtask/src/datasets/spam.rs) hashes just the 57
+inputs in source order as little-endian float32 bytes (both zeros become
+`+0`). Sort by SHA-256, preserving source order within ties. The first
+eight bytes as a big-endian integer modulo 100 assign 0–59 to training,
+60–79 to validation and 80–99 to test. We retain all 4,601 rows, even
+the three pairs with identical measurements and opposite labels. No
+vector crosses splits. Senders, topics and near copies may still overlap.
+Names, area codes and workplace terms may identify this mail collection.
+
+```sh
+cargo xtask spam examples
+```
+
+Set `SPAM_ARCHIVE` to the downloaded ZIP for offline verification.
+Omit `examples` to rebuild under `data/review/spam`.
+
+## Bank Marketing
+
+S. Moro, P. Rita and P. Cortez, [Bank Marketing](https://doi.org/10.24432/C5K306)
+(2014), UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+See also Moro, Cortez and Rita,
+[A Data-Driven Approach to Predict the Success of Bank Telemarketing](https://doi.org/10.1016/j.dss.2014.03.001).
+Use `bank-additional-full.csv` inside `bank-additional.zip` from the
+[outer archive](https://archive.ics.uci.edu/static/public/222/bank+marketing.zip).
+
+| Split | Source rows (1-based) | Contacts | Subscriptions |
+| --- | --- | ---: | ---: |
+| Train | 1–24,712 | 24,712 | 1,188 |
+| Validation | 24,713–32,950 | 8,238 | 912 |
+| Test | 32,951–41,188 | 8,238 | 2,540 |
+
+The [preparer](../xtask/src/datasets/bank.rs) preserves UCI’s date order
+(May 2008–November 2010). Cut after 60% and 80% of rows, rounded down.
+Boundaries can split a day. The table has no client ID or exact timestamp,
+so these are later **contacts**, not necessarily new people.
+
+Predict a recorded subscription just before a scheduled call. We rename
+`y` to `subscribed` (`yes` → 1, `no` → 0), convert the delimiter, subtract
+the current call from `campaign` to get `prior_calls`, and keep `unknown`
+as a category. We remove duration, known only after the call, and five
+economic series without as-of publication times. We replace `pdays=999`
+with `(pdays_known, pdays_or_zero) = (0, 0)` and other values with
+`(1, days)`. The flag means **days available**: 4,110 rows with `999`
+still report earlier contacts in `previous`. All 15 genuine zero-day
+intervals retain the flag. Only six training contacts have known recency. The selected
+[recipe](bank/classifier.yaml) leaves those two columns, month and weekday
+out of the model. They remain available for analysis. The label cannot
+tell us whether calling caused a subscription.
+
+```sh
+cargo xtask bank examples
+```
+
+Set `BANK_ARCHIVE` to the outer ZIP for offline verification. Omit
+`examples` to rebuild under `data/review/bank`. Both commands above
+check the archive SHA-256 and compare existing splits byte for byte.
 
 ## Daily rental counts
 

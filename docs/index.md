@@ -14,8 +14,8 @@
 
 <nav class="tr-facts" aria-label="Explore the playbook">
 <a href="notebooks.html"><b>24</b> Rust notebooks</a>
-<a href="atlas.html"><b>17</b> Bundled datasets</a>
-<a href="recipes.html#try-every-task"><b>22</b> Offline recipes</a>
+<a href="atlas.html"><b>19</b> Bundled datasets</a>
+<a href="recipes.html#try-every-task"><b>24</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
 
@@ -37,13 +37,13 @@ cargo tabrivet evaluate runs/iris/best.safetensors examples/iris/validation.csv
 
 Run from the [checkout](install.md) with Rust 1.90 or newer. Use a new
 output folder for each fit. The results here are examples from the
-native CPU build. Run `cargo playbook` for the 21 [default recipes](recipes.md)
+native CPU build. Run `cargo playbook` for the 23 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
 <a class="tr-study" href="atlas.html">
 <img width="1200" height="400" src="assets/atlas.webp" alt="">
-<span><span class="tr-eyebrow">Benchmark atlas / 24 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count flowers, phone windows or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+<span><span class="tr-eyebrow">Benchmark atlas / 26 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count messages, phone calls or whole shopping lists, then compare scores, runtime and peak RAM.</span>
 </a>
 <a class="tr-study" href="energy.html">
 <img width="1200" height="400" src="assets/energy.webp" alt="">

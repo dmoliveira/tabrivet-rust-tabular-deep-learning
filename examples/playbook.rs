@@ -11,7 +11,7 @@ use std::{
 };
 use tabrivet::{
     Backend, ClassificationReport, Config, ErrorCosts, Metrics, PermutationOptions, Predictor,
-    RankingReport, Task, fit,
+    RankingReport, ReviewReport, Task, fit,
 };
 
 #[derive(Parser)]
@@ -21,7 +21,7 @@ struct Args {
     test: bool,
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
     #[arg(default_value_if("peer_votes", "true", "msweb"))]
-    #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "motion", "mpg", "bikes", "energy", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
+    #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "motion", "spam", "bank", "mpg", "bikes", "energy", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
     only: Option<String>,
     /// Microsoft Web: replace mean confidence with a vote split among other areas.
     #[arg(long)]
@@ -89,7 +89,16 @@ fn classification(
     let temperature = calibration
         .map(|path| model.fit_temperature(path, 256))
         .transpose()?;
-    let report = model.classification_report(input, 256)?;
+    let percentages = if model.profile().schema.task == Task::Binary {
+        ReviewReport::DEFAULT_PERCENTAGES
+    } else {
+        &[]
+    };
+    let report = model.classification_report_with_review(input, 256, percentages)?;
+    if let Some(review) = &report.review {
+        review.save_svg(&run.join("review.svg"))?;
+        println!("{}", review.table()?);
+    }
     report.save_reliability(&run.join("reliability.svg"))?;
     fs::write(
         run.join("classification.json"),
@@ -98,10 +107,11 @@ fn classification(
     if let Some((t, _)) = temperature {
         t.save(&run.join("temperature.json"))?;
         let view = model.temperature_scaled(&t)?;
-        let scaled = view.classification_report(input, 256)?;
+        let scaled = view.classification_report_with_review(input, 256, percentages)?;
         ensure!(
             scaled.top_k_accuracy == report.top_k_accuracy
-                && scaled.confusion_matrix == report.confusion_matrix,
+                && scaled.confusion_matrix == report.confusion_matrix
+                && scaled.review == report.review,
             "temperature changed class predictions"
         );
         view.predict_csv(input, &run.join("scaled-predictions.csv"), 256)?;
@@ -216,6 +226,8 @@ fn main() -> Result<()> {
         "letters/classifier.yaml",
         "digits/classifier.yaml",
         "motion/classifier.yaml",
+        "spam/classifier.yaml",
+        "bank/classifier.yaml",
         "mpg/regression.yaml",
         "mpg/quantile.yaml",
         "bikes/poisson.yaml",

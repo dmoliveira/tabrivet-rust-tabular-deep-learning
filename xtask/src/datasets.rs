@@ -3,18 +3,22 @@ use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
 
+mod bank;
 mod digits;
 mod energy;
 mod motion;
 mod msnbc;
 mod msweb;
 mod retail;
+mod spam;
+pub use bank::bank;
 pub use digits::digits;
 pub use energy::energy;
 pub use motion::motion;
 pub use msnbc::msnbc;
 pub use msweb::msweb;
 pub use retail::retail;
+pub use spam::spam;
 
 struct Source {
     name: &'static str,

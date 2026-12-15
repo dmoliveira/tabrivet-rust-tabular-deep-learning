@@ -74,6 +74,39 @@ scored 81.44% accuracy on validation and 77.71% on test. Windows overlap by
 half, so 2,947 test rows still represent just nine new people.
 [Explore the mistakes by person](motion.md#follow-a-window).
 
+## Spambase
+
+One message, **57 measurements**: percentages of 48 words and six
+characters, plus three summaries of capital letters. The **4,601**
+messages have **4,207 distinct input vectors**. Hash the whole vector
+before splitting so that identical measurements always stay together.
+Keep repeated messages and all three pairs with conflicting labels.
+Class 1 means spam.
+
+{{#include ../design/atlas-records.md:spam}}
+
+The classifier missed **28 of 354** test spam messages and flagged
+**34 of 501** other messages. A different question: if you can read only
+85 messages, which come first? All **85** highest scores belonged to spam.
+That still leaves **269** spam messages outside the queue.
+[Try a review budget](recipes.md#review-one-message-in-ten).
+
+## Bank Marketing
+
+One scheduled contact. Predict a term deposit subscription (class 1)
+**before** the call. Preserve the order of all **41,188 contacts**.
+Remove call duration, count only earlier calls and use three numbers
+and eight categorical inputs. A customer may appear more than once.
+The source uses `unknown` as an explicit category.
+
+{{#include ../design/atlas-records.md:bank}}
+
+The subscription rate rose from **4.81%** in training to **11.07%**
+on validation and **30.83%** on test. The model guessed “no” on every
+row of both later periods. It beat the training prior on log loss in
+both, but missed **all 2,540 test subscriptions** at the default cutoff.
+[Compare the guesses and the ranking](recipes.md#score-later-calls).
+
 ## Banknotes
 
 One banknote with four image-derived measurements and a binary class.

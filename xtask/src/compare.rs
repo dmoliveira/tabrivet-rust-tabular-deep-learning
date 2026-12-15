@@ -9,6 +9,7 @@ pub(crate) mod letter_neighbors;
 pub(crate) mod links;
 pub(crate) mod neighbor_votes;
 pub(crate) mod packed_training;
+pub(crate) mod paired;
 pub(crate) mod pools;
 pub(crate) mod quartiles;
 pub(crate) mod repeats;
@@ -16,7 +17,6 @@ mod report;
 pub(crate) mod requests;
 pub(crate) mod robust;
 pub(crate) mod shuffles;
-pub(crate) mod signals;
 pub(crate) mod sparse_inputs;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
@@ -108,7 +108,10 @@ fn classifier_recipe(data: &Path, seed: u64) -> Result<String> {
 }
 
 fn seeded_recipe(path: &Path, seed: u64) -> Result<String> {
-    let text = fs::read_to_string(path)?;
+    seeded_text(&fs::read_to_string(path)?, seed)
+}
+
+fn seeded_text(text: &str, seed: u64) -> Result<String> {
     ensure!(text.matches("seed: 42").count() == 1, "unexpected recipe");
     Ok(text.replace("seed: 42", &format!("seed: {seed}")))
 }

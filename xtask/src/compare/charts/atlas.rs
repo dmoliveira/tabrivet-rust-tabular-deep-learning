@@ -22,6 +22,8 @@ const CHAPTERS: [Chapter; 3] = [
             ("digits", "Digits", &["Digits"]),
             ("letters", "Letters", &["Letters"]),
             ("motion", "Phone activities", &["Phone"]),
+            ("spam", "Spambase", &["Spam"]),
+            ("bank", "Bank Marketing", &["Calls"]),
             ("banknote", "Banknotes", &["Banknotes"]),
             ("maintenance", "Machine failures", &["Failures"]),
             ("msnbc", "MSNBC clicks", &["MSNBC"]),
@@ -290,9 +292,12 @@ fn details(md: &mut String, fits: &[Fit]) -> Result<()> {
     )?;
     for f in fits {
         let s = &f.settings;
+        let dropout = s["dropout"]
+            .as_f64()
+            .map_or_else(String::new, |p| format!(" · dropout {p}"));
         writeln!(
             md,
-            "**{}** · seed {} · width {} · blocks {} · batch {} · shuffle batches {} · learning rate {} · epoch limit {} · patience {} · CPU threads {}.\n",
+            "**{}** · seed {} · width {} · blocks {} · batch {} · shuffle batches {} · learning rate {}{dropout} · epoch limit {} · patience {} · CPU threads {}.\n",
             f.recipe,
             s["seed"],
             f.model["width"],

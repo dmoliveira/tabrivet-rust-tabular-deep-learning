@@ -7,6 +7,8 @@
 | [Digits](atlas-classes.html#digits) | 3,054 | 769 | 1,797 | 1 |
 | [Letters](atlas-classes.html#letters) | 12,136 | 1,891 | 3,010 | 1 |
 | [Phone activities](atlas-classes.html#phone-activities) | 5,962 | 1,390 | 2,947 | 1 |
+| [Spambase](atlas-classes.html#spambase) | 2,871 | 875 | 855 | 1 |
+| [Bank Marketing](atlas-classes.html#bank-marketing) | 24,712 | 8,238 | 8,238 | 1 |
 | [Banknotes](atlas-classes.html#banknotes) | 829 | 151 | 203 | 1 |
 | [Machine failures](atlas-classes.html#machine-failures) | 6,000 | 1,500 | 1,250 | 1 |
 | [MSNBC clicks](atlas-classes.html#msnbc-clicks) | 172,530 | 37,053 | 37,276 | 1 |

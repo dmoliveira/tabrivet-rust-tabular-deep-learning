@@ -120,20 +120,22 @@ in the browser. Run `cargo xtask signals --archive` to replay the
 [three-seed network and XGBoost comparisons](benchmarks/README.md#appliance-forecasts-and-smartphone-activities) offline.
 
 <details>
-<summary><strong>Run 22 recipes on 17 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run 24 recipes on 19 datasets</strong> · model files, CSVs and reports</summary>
 
 Open the [benchmark atlas](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/atlas.html)
 or run `cargo xtask atlas --archive --only energy` for [recorded scores,
 row counts, runtime and peak RAM](benchmarks/README.md#dataset-atlas).
-Use `--only motion` for phone sensors, or omit the filter for all 24 fits.
+Use `--only bank` for later calls, or omit the filter for all 26 fits.
 
-`cargo playbook` fits 22 models for the 21 default recipes. Run
+`cargo playbook` fits 24 models for the 23 default recipes. Run
 `cargo playbook --peer-votes` for the alternative Web ranker.
 Both report validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
 | --- | --- |
+| `spam/classifier/review.svg` | [Find 86 spam messages](docs/recipes.md#review-one-message-in-ten) in 87 places with `cargo playbook --only spam` |
+| `bank/classifier/classification.json` | [Why 88.93% accuracy misses every subscription](docs/recipes.md#score-later-calls) with `cargo playbook --only bank` |
 | `energy/forecast/scores.json` | [Forecast one home’s next-hour reading](docs/recipes.md#forecast-a-meter-reading) with `cargo playbook --only energy` |
 | `motion/classifier/classification.json` | [Recognize six activities](docs/recipes.md#read-a-phone-sensor) on new people with `cargo playbook --only motion` |
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |

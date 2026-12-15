@@ -1,9 +1,9 @@
 # Dataset benchmark atlas
 
 Choose a question, then compare a network with a simple rule on the
-same rows. The atlas covers **17 bundled datasets**, plus the hourly
+same rows. The atlas covers **19 bundled datasets**, plus the hourly
 table from Bike Sharing. Several tables support more than one question.
-That gives **18 tables and 24 fits**.
+That gives **20 tables and 26 fits**.
 
 <img class="tr-cover" src="assets/atlas.webp" width="1200" height="400" alt="A folded map connects an iris, a bicycle and a village along a single route.">
 
@@ -24,7 +24,7 @@ Switch to [Microsoft Web](atlas-ranking.md#microsoft-web). Why do all
 cargo xtask atlas --archive --only retail
 ```
 
-This verifies the saved run offline. Change `retail` to `msweb` or `motion`.
+This verifies the saved run offline. Change `retail` to `msweb`, `spam` or `bank`.
 Omit `--archive` for a fresh fit and validation scores. Add `--include-test`
 only after choosing the settings.
 
@@ -58,8 +58,8 @@ reference rows appear in the relevant sections.
 ## How long did training take?
 
 <div class="tr-figures">
-<img src="assets/benchmark-atlas-time.svg" alt="Training wall time in seconds, lower is better. Restaurants took 0.117 s and the Microsoft Web base model took 3.042 s. All values are in the linked dataset sections.">
-<img src="assets/benchmark-atlas-ram.svg" alt="Training peak RAM, lower is better. The two-class Iris run used 9.25 MiB and Digits used 14.33 MiB. All values are in the linked dataset sections.">
+<img src="assets/benchmark-atlas-time.svg" alt="Training wall time in seconds, lower is better. Restaurants took 0.115 s and Spambase took 4.882 s. All values are in the linked dataset sections.">
+<img src="assets/benchmark-atlas-ram.svg" alt="Training peak RAM, lower is better. Both Microsoft Web fits used 10.00 MiB and Digits used 17.00 MiB. All values are in the linked dataset sections.">
 </div>
 
 One release process per training run, reference scan and evaluation.

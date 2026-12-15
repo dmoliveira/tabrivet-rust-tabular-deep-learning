@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Seventeen datasets ship with the source. Run these commands from the repository
+Nineteen datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -14,10 +14,11 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
-The default run covers 21 recipes, including one interval with two fits. For the twenty-second, run
+The default run covers 23 recipes, including one interval with two fits. For the twenty-fourth, run
 `cargo playbook --peer-votes` to try the [alternative Web ranker](peer-votes.md).
 For classifiers, open `classification.json` for the [confusion matrix](classification.md)
 and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
+Binary classifiers also write `review.svg` for six [review budgets](classification.md#how-many-rows-can-you-review).
 For rankers, `ranking.json` compares [four shortlist lengths](ranking.md#compare-shortlist-lengths).
 On validation, the MPG regression and the Cars, Retail and Microsoft Web rankers also
 save `shuffles.json` with [paired changes by input group](embeddings.md#shuffle-related-inputs-together).
@@ -27,7 +28,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 For one dataset’s [split sizes, baseline, model scores, time and peak
 RAM](atlas.md), try `cargo xtask atlas --archive --only motion`. Replace `motion`
 with any folder below. Omit `--archive` for a fresh validation run. See
-[how the 24 fits were measured](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#dataset-atlas).
+[how the 26 fits were measured](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#dataset-atlas).
 
 | Config under `examples/` | Practice | Train / validation / test |
 | --- | --- | --- |
@@ -36,6 +37,8 @@ with any folder below. Omit `--archive` for a fresh validation run. See
 | `wine/classifier.yaml` | [Extract vectors from 13 measurements](embeddings.md) | 109 / 35 / 34 |
 | `digits/classifier.yaml` | [Read handwritten digits with three neighbors](#read-handwritten-digits) | 3,054 / 769 / 1,797 |
 | `motion/classifier.yaml` | [Recognize six activities on new people](#read-a-phone-sensor) | 5,962 / 1,390 / 2,947 windows |
+| `spam/classifier.yaml` | [Review the highest-scoring mail](#review-one-message-in-ten) | 2,871 / 875 / 855 messages |
+| `bank/classifier.yaml` | [Score later calls](#score-later-calls) | 24,712 / 8,238 / 8,238 contacts |
 | `energy/forecast.yaml` | [Forecast electricity one hour ahead](#forecast-a-meter-reading) | 12,669 / 3,024 / 3,024 readings |
 | `mpg/regression.yaml` | Predict city fuel economy | 280 / 58 / 60 |
 | `mpg/quantile.yaml` | Estimate an upper percentile | 280 / 58 / 60 |
@@ -141,6 +144,37 @@ are all different. Compare **log loss ↓** with the training class
 proportions (**1.7854** on validation). Open `motion/classifier/classification.json`
 to see which activities the model confuses. [Choose a cell](motion.md#follow-a-window)
 to see the six probabilities for each of its windows.
+
+## Review one message in ten
+
+```sh
+cargo playbook --only spam
+```
+
+[Spambase](atlas-classes.md#spambase) gives word, punctuation and capital
+letter statistics for each message. Open `spam/classifier/review.svg`.
+At a 10% budget you can read **87 of 875** validation messages. Of
+those, **86** are spam. That’s **98.85% precision ↑** but only **25.83%
+recall ↑**: the file contains 333 spam messages. Try 20%. How much
+more spam do you find for one extra false alarm?
+
+## Score later calls
+
+```sh
+cargo tabrivet baseline examples/bank/classifier.yaml
+cargo playbook --only bank
+```
+
+The [Bank Marketing](atlas-classes.md#bank-marketing) network and a rule
+that always predicts “no” both get **88.93%** of later validation calls
+right. Open `bank/classifier/classification.json`: both miss all
+**912** subscriptions. Now check `review.svg`. The **823** highest
+scores include **107** subscriptions, versus about **91** expected at
+random. The queue measures who subscribed among these recorded calls;
+it cannot tell us what would happen without a call.
+
+Run `cargo xtask review-grid --archive` for both validation searches,
+or `cargo xtask review --archive` for the [paired tree comparison](evaluation.md#messages-and-later-calls).
 
 ## Read handwritten digits
 

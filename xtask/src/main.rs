@@ -69,6 +69,16 @@ enum Action {
         #[arg(default_value = "data/signals")]
         directory: PathBuf,
     },
+    /// Group equal UCI Spambase message features before splitting.
+    Spam {
+        #[arg(default_value = "data/review")]
+        directory: PathBuf,
+    },
+    /// Preserve call order and remove post-call fields from UCI Bank Marketing.
+    Bank {
+        #[arg(default_value = "data/review")]
+        directory: PathBuf,
+    },
     /// Prepare or verify chronological daily rental counts for Poisson regression.
     DailyBikes {
         #[arg(default_value = "data/daily")]
@@ -157,7 +167,15 @@ enum Action {
     /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
-    Signals(compare::signals::Args),
+    Signals(compare::paired::Args),
+    /// Compare three paired seeds on Spambase and chronological Bank Marketing.
+    Review(compare::paired::Args),
+    /// Replay six validation designs per binary dataset, three seeds each.
+    ReviewGrid {
+        /// Verify saved validation predictions instead of fitting.
+        #[arg(long, num_args = 0..=1, default_missing_value = "benchmarks/results")]
+        archive: Option<PathBuf>,
+    },
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
     /// Compare squared error and Huber loss on clean and altered training labels.
@@ -406,6 +424,8 @@ fn main() -> Result<()> {
                 | Action::PackedTraining(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
+                | Action::Review(_)
+                | Action::ReviewGrid { .. }
                 | Action::Robust(_)
                 | Action::Quartiles(_)
                 | Action::Shuffles(_)
@@ -430,6 +450,8 @@ fn main() -> Result<()> {
         Action::Digits { directory } => datasets::digits(&directory),
         Action::Energy { directory } => datasets::energy(&directory),
         Action::Motion { directory } => datasets::motion(&directory),
+        Action::Spam { directory } => datasets::spam(&directory),
+        Action::Bank { directory } => datasets::bank(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Restaurants { directory } => datasets::restaurants(&directory),
         Action::Retail {
@@ -455,7 +477,9 @@ fn main() -> Result<()> {
         Action::Exports(args) => compare::suffix::exports::run(args),
         Action::PackedTraining(args) => compare::packed_training::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
-        Action::Signals(args) => compare::signals::run(args),
+        Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
+        Action::Review(args) => compare::paired::run(args, compare::paired::REVIEW),
+        Action::ReviewGrid { archive } => compare::paired::grid::compare(archive),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
         Action::Quartiles(args) => compare::quartiles::run(args),

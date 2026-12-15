@@ -1,6 +1,6 @@
 //! The same prediction records feed the paired scores, examples and error slices.
 use super::{Group, energy, generated, motion, number, scaled_panel};
-use crate::compare::signals::{Trace, verify};
+use crate::compare::paired::{SIGNALS, Trace, verify};
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 use std::{fmt::Write, path::Path};
@@ -108,7 +108,7 @@ fn paired(data: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
 
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let mut records = Vec::new();
-    let study = verify(dir, |trace| {
+    let study = verify(dir, SIGNALS, |trace| {
         records.push(trace);
         Ok(())
     })?;

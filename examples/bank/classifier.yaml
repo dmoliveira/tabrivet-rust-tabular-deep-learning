@@ -1,0 +1,8 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: binary
+  target: subscribed
+  features: [age, prior_calls, previous]
+  categorical: [job, marital, education, default, housing, loan, contact, poutcome]
+training: {epochs: 40, batch_size: 128, patience: 6, threads: 1, seed: 42}
