@@ -375,7 +375,7 @@ enum Command {
         #[command(flatten)]
         options: RunArgs,
     },
-    /// Score a labeled CSV in bounded batches. Classifier charts imply --detailed.
+    /// Score a labeled CSV in bounded batches. Classifier charts and --group-by imply --detailed.
     #[command(group(clap::ArgGroup::new("other_metrics")
         .args(["calibration", "threshold", "top_k"])
         .conflicts_with("Diagnostics")))]
@@ -560,7 +560,13 @@ fn interrupt_flag() -> Result<Arc<AtomicBool>> {
 }
 
 fn print_json(value: &impl serde::Serialize) -> Result<()> {
-    println!("{}", serde_json::to_string_pretty(value)?);
+    use std::io::Write;
+    // Large grouped reports can contain a million confusion cells. Stream
+    // completed reports instead of keeping a second, formatted copy in RAM.
+    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+    serde_json::to_writer_pretty(&mut out, value)?;
+    writeln!(out)?;
+    out.flush()?;
     Ok(())
 }
 
@@ -772,6 +778,28 @@ fn main() -> Result<()> {
                 review_percent.is_empty() || task == tabrivet::Task::Binary,
                 "review budgets require a binary classifier"
             );
+            if let Some(column) = diagnostics.group_by.as_deref() {
+                let report = if let Some(path) = temperature {
+                    let fitted = Temperature::load(&path)?;
+                    predictor
+                        .temperature_scaled(&fitted)?
+                        .grouped_classification_report(
+                            &s.input,
+                            column,
+                            s.batch_size,
+                            review_percent,
+                        )?
+                } else {
+                    predictor.grouped_classification_report(
+                        &s.input,
+                        column,
+                        s.batch_size,
+                        review_percent,
+                    )?
+                };
+                diagnostics.save_grouped(&report)?;
+                return print_json(&report);
+            }
             ensure!(
                 !diagnostics.requested() || task.is_classification(),
                 "reliability chart requires a binary or multiclass classifier"

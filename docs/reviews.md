@@ -117,3 +117,5 @@ to require matches in more training documents. The same setting applies
 to [each word and each triple](features.md#recognize-part-of-a-new-word).
 Use `text evaluate` for a [labeled file](classification.md#evaluate-labeled-text)
 or [predict one document in Rust](predict.md#predict-one-document).
+Add `--group-by focus` to [compare the four dish reviews with the two
+that mention service](groups.md#six-reviews) in `grouped.csv`.

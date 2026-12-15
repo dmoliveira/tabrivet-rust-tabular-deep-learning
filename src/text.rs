@@ -20,7 +20,8 @@ mod train;
 pub use train::{Config, Epoch, Report, Split};
 
 use crate::{
-    ClassificationReport, ClassificationScores,
+    ClassificationReport, ClassificationScores, GroupedClassificationReport,
+    GroupedClassificationScores,
     data::Dataset,
     features::{BinaryVocabulary, TextFeatures, VocabularyLimits},
     matrix::{
@@ -151,7 +152,7 @@ pub struct ExportReport {
 
 /// Metrics for the exact probabilities written by [`Export::Probabilities`].
 #[derive(Debug, Serialize)]
-pub struct Evaluation {
+pub struct Evaluation<S = ClassificationReport> {
     pub input: Dataset,
     pub content_sha256: String,
     /// Class IDs in the report correspond to indices in this list.
@@ -161,7 +162,7 @@ pub struct Evaluation {
     pub active_entries: u64,
     /// Bias-only predictions also count towards all metrics.
     pub empty_rows: u64,
-    pub scores: ClassificationReport,
+    pub scores: S,
 }
 
 impl Predictor {
@@ -203,13 +204,13 @@ impl Predictor {
         Ok(self.model.predict_proba(&x, OUTPUT_BYTES)?.into_flat())
     }
 
-    // Keep text streaming directly into the CSR builder. Only class IDs,
-    // when requested, need to survive until the batch has been encoded.
+    // Stream text directly into the CSR builder. Only requested class and
+    // group IDs need to survive until the batch has been encoded.
     fn batches(
         &self,
-        mut docs: rows::Documents,
+        mut docs: rows::Documents<'_>,
         batch_size: usize,
-        mut emit: impl FnMut(u64, &CsrMatrix, &[usize]) -> Result<()>,
+        mut emit: impl FnMut(u64, &CsrMatrix, &[usize], Option<&[u16]>) -> Result<()>,
     ) -> Result<(Dataset, u64, u64)> {
         ensure!(
             (1..=1024).contains(&batch_size),
@@ -237,7 +238,15 @@ impl Predictor {
                 .checked_add(summary.nonzero as u64)
                 .context("entry count overflow")?;
             empty += x.row_lengths().filter(|&n| n == 0).count() as u64;
-            emit(seen, &x, &labels)?;
+            emit(
+                seen,
+                &x,
+                &labels,
+                docs.groups.as_ref().map(|g| g.ids.as_slice()),
+            )?;
+            if let Some(groups) = &mut docs.groups {
+                groups.ids.clear();
+            }
             seen += summary.rows as u64;
         }
         let input = docs.finish()?;
@@ -277,21 +286,66 @@ impl Predictor {
             ClassificationScores::new(self.labels.len())?.with_review(review_percent)?;
         let docs = rows::open(input, text, Some((target, &self.labels)))?;
         let (input, active_entries, empty_rows) =
-            self.batches(docs, batch_size, |_, x, labels| {
-                self.model
-                    .stream(x, Output::Probabilities, OUTPUT_BYTES, |i, p| {
-                        scores.push_probabilities(labels[i], p)
-                    })
-            })?;
-        Ok(Evaluation {
+            self.score_documents(docs, batch_size, &mut scores)?;
+        Ok(self.evaluation(input, active_entries, empty_rows, scores.finish()?))
+    }
+
+    /// Evaluate exact exported probabilities both overall and by an extra
+    /// CSV column. Group IDs need not be sorted and never enter the vocabulary.
+    /// Each binary review percentage is applied separately to every group.
+    /// See [`GroupedClassificationScores`] for ID and memory limits.
+    pub fn evaluate_grouped_csv(
+        &self,
+        input: &Path,
+        text: &str,
+        target: &str,
+        group_by: &str,
+        batch_size: usize,
+        review_percent: &[u8],
+    ) -> Result<Evaluation<GroupedClassificationReport>> {
+        let mut grouped =
+            GroupedClassificationScores::new(self.labels.len())?.with_review(review_percent)?;
+        let docs = rows::open_with_groups(
+            input,
+            text,
+            Some((target, &self.labels)),
+            Some((group_by, &mut grouped.index)),
+        )?;
+        let (input, active_entries, empty_rows) =
+            self.score_documents(docs, batch_size, &mut grouped.scores)?;
+        Ok(self.evaluation(input, active_entries, empty_rows, grouped.finish()?))
+    }
+
+    fn score_documents(
+        &self,
+        docs: rows::Documents<'_>,
+        batch_size: usize,
+        scores: &mut ClassificationScores,
+    ) -> Result<(Dataset, u64, u64)> {
+        self.batches(docs, batch_size, |_, x, labels, groups| {
+            self.model
+                .stream(x, Output::Probabilities, OUTPUT_BYTES, |i, p| {
+                    scores.probabilities_at(groups.map_or(0, |ids| ids[i]), labels[i], p)
+                })
+        })
+    }
+
+    fn evaluation<S>(
+        &self,
+        input: Dataset,
+        active_entries: u64,
+        empty_rows: u64,
+        scores: S,
+    ) -> Evaluation<S> {
+        Evaluation {
             input,
             content_sha256: self.digest.clone(),
             labels: self.labels.clone(),
             lookup_bytes: self.vocabulary.lookup_bytes(),
             active_entries,
             empty_rows,
-            scores: scores.finish()?,
-        })
+            scores,
+        }
     }
 
     /// Stream an input CSV into a new file; commit only after clean EOF.
@@ -340,7 +394,7 @@ impl Predictor {
                     ])?;
                 }
             }
-            let (input, active, empty) = self.batches(docs, batch_size, |seen, x, _| {
+            let (input, active, empty) = self.batches(docs, batch_size, |seen, x, _, _| {
                 match mode {
                     Export::Probabilities => {
                         self.model

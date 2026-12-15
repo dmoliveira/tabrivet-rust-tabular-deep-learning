@@ -41,6 +41,11 @@ Precision or recall is `null` when its denominator is zero.
 `balanced_accuracy` averages recall over classes present in the CSV.
 It gives a rare class the same weight as a common one.
 
+To see where a classifier struggles, [compare scores by group](groups.md).
+For example, `evaluate --group-by day_of_week` returns a full report
+for each weekday as well as the overall report. The model scores each
+contact once.
+
 ## Shortlist three letters
 
 Suppose a reader can choose between three suggestions. How often is the
@@ -133,6 +138,10 @@ Choose one method per report. A probability row must sum to 1 within
 class at `1e-15` for **log loss ↓**. Passing probabilities as logits
 would apply softmax twice. Raw logits can retain differences lost when
 probabilities round to 0 or 1.
+
+Have a site or customer ID for each prediction?
+[`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
+adds a group ID to each call and reports both overall and by ID.
 
 ## Evaluate labeled text
 

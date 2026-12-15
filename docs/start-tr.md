@@ -232,6 +232,10 @@ sonraki 8.238 görüşmenin 912’sinde müşteri vadeli hesap açmış.
 `parts = 3` yerine `parts = 2` yaz ve tahmin edilen hesap sayısıyla
 gerçek sayıyı karşılaştır.
 
+[Tek listeyle beş listeyi karşılaştır](groups.md#one-queue-or-five).
+İlk %10’u incelediğinde günlük listelerde vadeli hesap açan 109 kişiyi,
+tek listede ise 107 kişiyi bulursun. %50’de hangisi daha fazlasını bulur?
+
 ## 8. RankNet hangi restoranları karşılaştırıyor?
 
 ```sh
@@ -303,6 +307,15 @@ gördüğü `delights` sözcüğünde de var.
 [Kaydettiğin modeli incele](bundles.md). Model **84 sözcük** ve **349 üçlü
 karakter grubu** kullanıyor. `labels` listesinde `positive` ikinci sırada.
 `runs/soup.csv` dosyasını açıp `p_positive` sütunundaki ilk iki değeri kontrol et.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+`runs/focus.svg` dosyasını açıp [altı yorumu konularına göre karşılaştırın](groups.md#six-reviews).
+Model `dish` grubundaki dört yorumun tümünü, `mixed` grubundaki iki
+yorumdan ise yalnızca birini doğru sınıflandırdı. Hangi grubun
+**logaritmik kaybı ↓** daha yüksek?
 
 ## 13. Çan kaç saniye çalar?
 

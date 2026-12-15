@@ -314,6 +314,10 @@ accuracy ↑ without predicting `yes` once. Yet the 8,238 later calls
 include 912 subscriptions. Change `parts = 3` to `parts = 2` and compare
 the expected and observed subscriptions in each half.
 
+Then [compare one queue with five](groups.md#one-queue-or-five).
+At 10%, separate weekday lists find 109 subscribers versus 107 on one
+list. Which approach finds more at 50%?
+
 ## Which purchases made the top ten?
 
 ```sh
@@ -360,3 +364,11 @@ Check your guess: `Delightful soup` wins, **94.01%** to **3.14%**.
 [Inspect the saved model](bundles.md). It uses **84 words** and
 **349 triples**. Under `labels`, `positive` comes second. Open
 `runs/soup.csv` and check the first two values in `p_positive`.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+Open `runs/focus.svg`. [Compare the same six reviews by topic](groups.md#six-reviews).
+The model got all four `dish` labels right but only one of the two
+`mixed` labels. Which group has higher **log loss ↓**?

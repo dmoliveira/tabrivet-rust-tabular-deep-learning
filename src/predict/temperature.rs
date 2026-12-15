@@ -312,4 +312,23 @@ impl TemperatureScaled<'_> {
         })?;
         report.finish()
     }
+
+    /// As in [`Predictor::grouped_classification_report`], using scaled
+    /// probabilities on a fresh split. Binary ranking still uses raw logits.
+    pub fn grouped_classification_report(
+        &self,
+        path: &Path,
+        group_by: &str,
+        batch_size: usize,
+        percentages: &[u8],
+    ) -> Result<metrics::GroupedClassificationReport> {
+        self.model.grouped_report_at(
+            path,
+            group_by,
+            batch_size,
+            percentages,
+            self.scale,
+            Some(self.calibration_sha256),
+        )
+    }
 }

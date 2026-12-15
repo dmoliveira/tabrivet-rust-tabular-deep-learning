@@ -9,6 +9,28 @@ pub(crate) fn escape(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
+/// Escape a short axis label. Reserve more room for wide characters and
+/// distinguish abbreviated names with a one-based position.
+pub(crate) fn label(name: &str, i: usize) -> String {
+    let mut width = 0;
+    let short: String = name
+        .chars()
+        .take_while(|c| {
+            width += if c.is_ascii() { 1 } else { 2 };
+            width <= 12
+        })
+        .collect();
+    if short.len() == name.len() {
+        escape(name)
+    } else {
+        let prefix: String = short
+            .chars()
+            .take(if short.is_ascii() { 7 } else { 3 })
+            .collect();
+        format!("{}… #{}", escape(&prefix), i + 1)
+    }
+}
+
 /// Don't round a small tail away at either end of a probability scale.
 pub(crate) fn percent_text(x: f64) -> String {
     if x > 0. && x < 0.0001 {

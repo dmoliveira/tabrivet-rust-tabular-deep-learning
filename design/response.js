@@ -565,6 +565,54 @@
     draw();
     root.hidden = false;
   }
+  // Each weekday ranks its own rows. A global budget instead ranks all
+  // contacts together. Sum the counts before dividing for the five queues.
+  function weekdayQueues(root, data) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const days = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday" };
+    const metric = choose("Measure", [["recall", "Recall ↑"], ["precision", "Precision ↑"]]);
+    const share = choose("Review share", data.all.budgets.map((b, i) => [i, `${b.percent}%`]));
+    const day = choose("Inspect one day", Object.entries(days));
+    day.value = "thu";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    heading.append(title, element("span", `${number(data.all.rows)} validation contacts`));
+    const scope = element("p", undefined, "tr-meaning");
+    plot.append(heading, scope);
+    const all = bar(plot, "network", "One queue");
+    const byDay = bar(plot, "dense", "Five queues");
+    const counts = element("p", undefined, "tr-meaning");
+    plot.append(counts);
+    const detail = bar(plot, "reference", "");
+    const label = plot.lastChild.firstChild;
+    const note = element("p", undefined, "tr-meaning");
+    plot.append(note);
+    function draw() {
+      const i = +share.value, global = data.all.budgets[i], local = data[day.value];
+      const week = Object.keys(days).map(key => data[key].budgets[i]);
+      const total = key => week.reduce((n, b) => n + b[key], 0);
+      const separate = { expected: total("expected"), reviewed: total("reviewed") };
+      const recall = metric.value === "recall";
+      title.textContent = recall ? "Recall ↑ · 0 to 100%" : "Precision ↑ · 0 to 100%";
+      scope.textContent = recall ? "What share of subscribers did the queue find?" : "What share of the contacts in the queue subscribed?";
+      function show(update, b, positives) {
+        const fraction = b.expected / (recall ? positives : b.reviewed);
+        update(fraction, `${number(100 * fraction, 2)}%`);
+      }
+      show(all, global, data.all.positives);
+      show(byDay, separate, data.all.positives);
+      const summary = b => `${number(b.expected, Number.isInteger(b.expected) ? 0 : 1)} subscriptions in ${number(b.reviewed)} places`;
+      counts.textContent = `One queue: ${summary(global)}. Five queues combined: ${summary(separate)}.`;
+      const b = local.budgets[i];
+      label.textContent = `${days[day.value]} only`;
+      show(detail, b, local.positives);
+      const tie = b.min === b.max ? "" : ` A tie allows ${b.min} or ${b.max} hits.`;
+      note.textContent = `${days[day.value]} had ${number(local.positives)} subscribers among ${number(local.rows)} contacts. Expect ${summary(b)}.${tie}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Each budget has exact bounds and a mean computed in Rust. Never use the
   // CSV row order to choose which members of a tied group get the last places.
   function reviewView(root, { dataset, models, series }) {
@@ -3370,6 +3418,7 @@
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
+    if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));
     if (root.hasAttribute("data-calls-view")) return callsView(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));

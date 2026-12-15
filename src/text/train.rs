@@ -232,7 +232,7 @@ impl Config {
         Ok(config)
     }
 
-    fn documents(&self, path: &Path) -> Result<rows::Documents> {
+    fn documents(&self, path: &Path) -> Result<rows::Documents<'static>> {
         rows::open(path, &self.text, Some((&self.target, &self.labels)))
     }
 

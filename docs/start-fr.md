@@ -248,6 +248,10 @@ compte 912 souscriptions parmi les 8 238 appels suivants. Remplacez
 `parts = 3` par `parts = 2` et comparez le nombre de souscriptions
 prédit au nombre observé.
 
+[Comparez une liste à cinq listes](groups.md#one-queue-or-five).
+À 10 %, les listes par jour repèrent 109 souscriptions contre 107 pour
+la liste unique. Quelle méthode en repère le plus à 50 % ?
+
 ## 8. Quels restaurants RankNet compare-t-il ?
 
 ```sh
@@ -317,6 +321,14 @@ et dans `delights`, un mot vu à l’entraînement.
 **349 groupes de trois caractères**. Dans `labels`, `positive` vient en
 deuxième position. Ouvrez `runs/soup.csv` et vérifiez les deux premières
 valeurs de `p_positive`.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+Ouvrez `runs/focus.svg` et [comparez les six avis par thème](groups.md#six-reviews).
+Le modèle a bien classé les quatre avis de `dish`, mais un seul des deux
+avis de `mixed`. Quel groupe a la **perte logarithmique ↓** la plus élevée ?
 
 ## 13. Combien de temps la cloche sonne-t-elle ?
 

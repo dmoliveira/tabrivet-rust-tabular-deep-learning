@@ -11,6 +11,50 @@ fn guide_commands() -> impl Iterator<Item = &'static str> {
         .filter(|line| line.starts_with("cargo tabrivet "))
 }
 
+// Keep the interactive example small. The CLI report also includes six
+// confusion matrices, calibration bands, per-class scores and top-k hits.
+fn weekday_queues(report: &serde_json::Value, dir: &Path) -> Result<()> {
+    use serde_json::json;
+    let groups = report["groups"].as_array().context("missing weekdays")?;
+    let mut queues = BTreeMap::new();
+    for (key, scores) in std::iter::once(("all", &report["overall"])).chain(
+        groups
+            .iter()
+            .map(|g| (g["group"].as_str().unwrap_or_default(), &g["scores"])),
+    ) {
+        let r = &scores["review"];
+        let mut budgets = Vec::new();
+        for b in r["budgets"].as_array().context("missing budgets")? {
+            budgets.push(json!({
+                "percent": b["percent"], "reviewed": b["reviewed"], "expected": b["expected_positives"],
+                "min": b["min_positives"], "max": b["max_positives"]
+            }));
+        }
+        queues.insert(
+            key,
+            json!({"rows": r["rows"], "positives": r["positives"], "budgets": budgets}),
+        );
+    }
+    ensure!(
+        queues
+            .keys()
+            .copied()
+            .eq(["all", "fri", "mon", "thu", "tue", "wed"])
+            && queues["all"]["rows"] == 8238
+            && queues["thu"]["budgets"][2]["expected"] == 144.5,
+        "unexpected Bank validation queues"
+    );
+    let data = serde_json::to_string(&queues)? + "\n";
+    fs::write(dir.join("group-queues.json"), &data)?;
+    ensure!(
+        data == fs::read_to_string("design/group-queues.json")?
+            && fs::read(dir.join("weekdays/loss.svg"))? == fs::read("docs/assets/groups-bank.svg")?,
+        "Bank weekday queues or chart differ from the guide output"
+    );
+    println!("Bank: checked all 18 review budgets and the weekday chart");
+    Ok(())
+}
+
 /// Exercise the shared snippets as CLI arguments. Use the current checkout,
 /// a single Cargo build and a fresh output directory, without a shell.
 pub fn guide() -> Result<()> {
@@ -67,6 +111,56 @@ pub fn guide() -> Result<()> {
                             && report["parameter_bytes"] == 3472
                             && report["artifact_bytes"] == 7792,
                         "changed review vocabulary or file size"
+                    );
+                }
+                if line.contains("--group-by focus") {
+                    let report = &report["scores"];
+                    let overall = &report["overall"];
+                    let groups = report["groups"]
+                        .as_array()
+                        .context("missing review groups")?;
+                    ensure!(
+                        groups.len() == 2
+                            && groups[0]["group"] == "dish"
+                            && groups[1]["group"] == "mixed"
+                    );
+                    let dish = &groups[0]["scores"];
+                    let mixed = &groups[1]["scores"];
+                    ensure!(
+                        overall["rows"] == 6
+                            && dish["rows"] == 4
+                            && mixed["rows"] == 2
+                            && dish["top_k_accuracy"][0]["hits"] == 4
+                            && mixed["top_k_accuracy"][0]["hits"] == 1
+                            && mixed["review"]["budgets"][0]["reviewed"] == 0
+                            && mixed["review"]["budgets"][0]["precision"].is_null(),
+                        "unexpected review group counts"
+                    );
+                    let chart = fs::read_to_string(dir.join("focus.svg"))?;
+                    ensure!(
+                        chart == fs::read_to_string("docs/assets/groups-focus.svg")?,
+                        "the review group chart differs from the guide output"
+                    );
+                    for (key, value, expected) in [
+                        ("dish", &dish["log_loss"], 0.03442),
+                        ("mixed", &mixed["log_loss"], 0.60471),
+                        ("All rows", &overall["log_loss"], 0.22452),
+                        (
+                            "One vote per group",
+                            &report["mean_group_log_loss"],
+                            0.31957,
+                        ),
+                    ] {
+                        let loss = value.as_f64().context("missing group loss")?;
+                        ensure!(
+                            (loss - expected).abs() < 0.00005
+                                && chart.contains(key)
+                                && chart.contains(&format!("{loss:.5}")),
+                            "unexpected loss or chart for {key}: {loss}"
+                        );
+                    }
+                    println!(
+                        "Reviews: checked grouped log loss, shortlist hits, empty queue and focus.svg"
                     );
                 }
             }
@@ -303,6 +397,7 @@ pub fn guide() -> Result<()> {
                     && report["best_model"].is_string(),
                 "missing resumed model"
             ),
+            "evaluate" if line.contains("--group-by day_of_week") => weekday_queues(&report, &dir)?,
             "evaluate" if line.contains("--detailed") => {
                 ensure!(
                     report["top_k_accuracy"][1]["k"] == 2,

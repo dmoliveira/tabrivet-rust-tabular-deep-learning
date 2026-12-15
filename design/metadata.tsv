@@ -23,6 +23,7 @@ recipes	Offline dataset recipes · TabRivet	Train on 20 datasets including Airfo
 features	Dense and sparse feature engineering in Rust · TabRivet	Build compressed sparse rows, fit TF-IDF on product text and multiply purchase histories by dense or sparse vectors with explicit memory budgets.
 calibration	Prediction intervals and class sets · TabRivet	Use split conformal prediction in Rust. Compare fixed and adaptive quantile intervals on Abalone, build class sets and check coverage.
 classification	Read a classifier report · TabRivet	Read a confusion matrix, shortlist three letters out of 26 and plot confidence against accuracy. Check top-k hits, Brier score, ROC AUC and precision.
+groups	Compare classifier scores by group · TabRivet	Score tabular or text predictions by topic, weekday or news section in Rust. Compare a single review queue with five and plot log loss by group.
 confidence	Calibrate classifier probabilities in Rust · TabRivet	Adjust a temperature on a real test letter. Explore confidence bands, compare log loss and Brier score across three seeds and measure time and peak RAM.
 decisions	Choose a binary alert threshold in Rust · TabRivet	Compare class weights on rare AI4I failures. Set costs for false alarms and missed events, save the decision rule and test it on new rows.
 ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compare hit rate, precision, recall, NDCG and reciprocal rank for several shortlist lengths in one pass.

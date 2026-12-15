@@ -1,0 +1,7 @@
+label,text,focus
+positive,Delightful soup,dish
+negative,Disappointing soup,dish
+positive,Excellent noodles,dish
+negative,Terrible noodles,dish
+positive,Slow service but excellent dumplings,mixed
+negative,Fast service but awful dumplings,mixed

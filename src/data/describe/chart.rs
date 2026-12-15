@@ -1,6 +1,6 @@
 //! Standalone charts for the streaming input comparison.
 use super::Description;
-use crate::svg::{escape, percent};
+use crate::svg::{escape, label, percent};
 use anyhow::{Result, ensure};
 use std::{fmt::Write, path::Path};
 
@@ -9,26 +9,6 @@ pub(super) fn valid_label(name: &str) -> bool {
     (1..=256).contains(&name.len())
         && !name.contains(['\u{fffe}', '\u{ffff}'])
         && !name.contains(char::is_control)
-}
-
-pub(super) fn label(name: &str, i: usize) -> String {
-    let mut width = 0;
-    let short: String = name
-        .chars()
-        .take_while(|c| {
-            width += if c.is_ascii() { 1 } else { 2 };
-            width <= 12
-        })
-        .collect();
-    if short.len() == name.len() {
-        escape(name)
-    } else {
-        let prefix: String = short
-            .chars()
-            .take(if short.is_ascii() { 7 } else { 3 })
-            .collect();
-        format!("{}… #{}", escape(&prefix), i + 1)
-    }
 }
 
 impl Description {

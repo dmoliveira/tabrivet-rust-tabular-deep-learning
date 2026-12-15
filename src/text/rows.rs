@@ -1,14 +1,15 @@
 //! Streaming text CSV input. Only a clean EOF commits the dataset fingerprint.
-use crate::data::{Dataset, Decoder};
+use crate::data::{Dataset, Decoder, GroupBatch, GroupIndex};
 use crate::features::VocabularyLimits;
 use anyhow::{Context, Result, ensure};
 use std::path::Path;
 
-pub(super) struct Documents {
+pub(super) struct Documents<'a> {
     decoder: Decoder,
     width: usize,
     text: usize,
     target: Option<(usize, Vec<String>)>,
+    pub groups: Option<GroupBatch<'a>>,
     rows: u64,
     state: State,
 }
@@ -23,8 +24,26 @@ pub(super) fn open(
     path: &Path,
     text: &str,
     target: Option<(&str, &[String])>,
-) -> Result<Documents> {
-    let (decoder, columns) = Decoder::open_strict(path)?;
+) -> Result<Documents<'static>> {
+    open_with_groups(path, text, target, None)
+}
+
+pub(super) fn open_with_groups<'a>(
+    path: &Path,
+    text: &str,
+    target: Option<(&str, &[String])>,
+    group: Option<(&str, &'a mut GroupIndex)>,
+) -> Result<Documents<'a>> {
+    let (decoder, columns) = Decoder::open_strict(path, true)?;
+    let groups = if let Some((name, index)) = group {
+        ensure!(
+            name != text && target.is_none_or(|(label, _)| label != name),
+            "group, text and target must be different columns"
+        );
+        Some(GroupBatch::new(&columns, name, index)?)
+    } else {
+        None
+    };
     let target = if let Some((name, labels)) = target {
         ensure!(name != text, "text and target must be different columns");
         let index = *columns.get(name).context("missing CSV target column")?;
@@ -37,12 +56,13 @@ pub(super) fn open(
         width: columns.len(),
         text: *columns.get(text).context("missing CSV text column")?,
         target,
+        groups,
         rows: 0,
         state: State::Reading,
     })
 }
 
-impl Documents {
+impl Documents<'_> {
     fn read(&mut self) -> Result<Option<(String, Option<usize>)>> {
         let Some(width) = self.decoder.read()? else {
             ensure!(self.rows > 0, "CSV has no data rows");
@@ -67,6 +87,9 @@ impl Documents {
         } else {
             None
         };
+        if let Some(groups) = &mut self.groups {
+            groups.push(&self.decoder)?;
+        }
         Ok(Some((text.to_owned(), label)))
     }
 
@@ -83,7 +106,7 @@ impl Documents {
     }
 }
 
-impl Iterator for Documents {
+impl Iterator for Documents<'_> {
     type Item = Result<(String, Option<usize>)>;
 
     fn next(&mut self) -> Option<Self::Item> {

@@ -111,6 +111,18 @@ impl Action {
             } => {
                 let diagnostics = diagnostics.prepare()?;
                 let model = Predictor::load(&data.model)?;
+                if let Some(column) = diagnostics.group_by.as_deref() {
+                    let report = model.evaluate_grouped_csv(
+                        &data.input,
+                        &data.text,
+                        &target,
+                        column,
+                        data.batch_size,
+                        diagnostics.percentages(),
+                    )?;
+                    diagnostics.save_grouped(&report.scores)?;
+                    return print_measured(report, start);
+                }
                 let report = model.evaluate_csv(
                     &data.input,
                     &data.text,

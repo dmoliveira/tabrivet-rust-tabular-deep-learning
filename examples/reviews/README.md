@@ -10,6 +10,7 @@ cargo tabrivet text check examples/reviews/triples.yaml
 cargo tabrivet text train examples/reviews/triples.yaml -o triples.safetensors
 cargo tabrivet text inspect triples.safetensors
 cargo tabrivet text evaluate triples.safetensors examples/reviews/validation.csv --reliability confidence.svg
+cargo tabrivet text evaluate triples.safetensors examples/reviews/grouped.csv --group-by focus --group-chart focus.svg
 cargo tabrivet text predict triples.safetensors examples/reviews/new.csv -o dishes.csv
 cargo tabrivet text embed triples.safetensors examples/reviews/new.csv -o vectors.csv
 ```
@@ -28,6 +29,11 @@ post-ReLU activations instead.
 `confidence.svg` to see how often the most confident predictions were
 right. Eight rows make a small demonstration; use a fresh labeled sample
 to check a model you plan to deploy.
+
+`grouped.csv` is the same six rows as `new.csv` with a `focus` column.
+Open `focus.svg` to [compare the two topics](../../docs/groups.md#six-reviews).
+The model got all four dish reviews right but missed one of the two that
+also mention service.
 
 ## Which word changed the prediction?
 

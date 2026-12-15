@@ -3,11 +3,17 @@ use super::chart_output;
 use anyhow::{Context, Result};
 use clap::Args;
 use std::path::PathBuf;
-use tabrivet::{ClassificationReport, ReviewReport};
+use tabrivet::{ClassificationReport, GroupedClassificationReport, ReviewReport};
 
 #[derive(Args)]
 #[group(multiple = true)]
 pub(super) struct Diagnostics {
+    /// Report overall and by a CSV column. Review and reliability charts use the overall scores.
+    #[arg(long, value_name = "COLUMN")]
+    pub group_by: Option<String>,
+    /// Plot log loss and accuracy by group in a new SVG.
+    #[arg(long, value_name = "FILE.svg", requires = "group_by", conflicts_with_all = ["reliability", "review_chart"])]
+    group_chart: Option<PathBuf>,
     /// Plot classifier confidence vs accuracy in a new SVG.
     #[arg(long, value_name = "FILE.svg", conflicts_with = "review_chart")]
     reliability: Option<PathBuf>,
@@ -22,6 +28,7 @@ pub(super) struct Diagnostics {
 impl Diagnostics {
     /// Check the output destination before a potentially large CSV scan.
     pub fn prepare(mut self) -> Result<Self> {
+        self.group_chart = self.group_chart.as_deref().map(chart_output).transpose()?;
         self.reliability = self.reliability.as_deref().map(chart_output).transpose()?;
         self.review_chart = self.review_chart.as_deref().map(chart_output).transpose()?;
         if self.review_chart.is_some() && self.review_percent.is_empty() {
@@ -32,11 +39,19 @@ impl Diagnostics {
     }
 
     pub fn requested(&self) -> bool {
-        self.reliability.is_some() || !self.review_percent.is_empty()
+        self.group_by.is_some() || self.reliability.is_some() || !self.review_percent.is_empty()
     }
 
     pub fn percentages(&self) -> &[u8] {
         &self.review_percent
+    }
+
+    pub fn save_grouped(&self, report: &GroupedClassificationReport) -> Result<()> {
+        if let Some(path) = &self.group_chart {
+            report.save_loss(path)
+        } else {
+            self.save(&report.overall)
+        }
     }
 
     pub fn save(&self, report: &ClassificationReport) -> Result<()> {

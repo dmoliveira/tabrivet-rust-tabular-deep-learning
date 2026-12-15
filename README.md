@@ -643,6 +643,9 @@ cargo tabrivet check examples/bells/weighted.yaml
 `evaluate --detailed` adds a [classifier report](docs/classification.md)
 with a confusion matrix, per-class scores, top-k accuracy, Brier score and confidence bands.
 Binary reports also include exact ROC AUC and average precision.
+With `evaluate --group-by day_of_week`, [compare each weekday with all contacts](docs/groups.md#one-queue-or-five)
+in one scan. `text evaluate` accepts the same option. Add `--group-chart loss.svg`
+to see row counts, log loss ↓ and accuracy ↑.
 `evaluate --reliability bands.svg` prints the same report and saves a
 [confidence vs accuracy chart](docs/classification.md#plot-reliability) in one pass.
 Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification.md#shortlist-three-letters).

@@ -19,7 +19,8 @@ pub use permutation::{
 pub(crate) use permutation::{grouped_permutation_importance, permutation_importance};
 pub(crate) use report::classification_report;
 pub use report::{
-    ClassMetrics, ClassificationReport, ClassificationScores, ConfidenceBin, TopKAccuracy,
+    ClassMetrics, ClassificationGroup, ClassificationReport, ClassificationScores, ConfidenceBin,
+    GroupedClassificationReport, GroupedClassificationScores, TopKAccuracy,
 };
 pub use review::{ReviewAtPercent, ReviewReport, ReviewTie};
 use serde::{Deserialize, Serialize};
@@ -161,10 +162,12 @@ pub(crate) fn class_rank(logits: &[f32], best: usize, actual: usize) -> usize {
     if actual == best {
         return 0;
     }
-    let mut binary = [0.; 2];
-    let scores = class_logits(logits, &mut binary);
-    (0..scores.len())
-        .filter(|&i| class_order(scores, i, actual).is_lt())
+    if logits.len() <= 2 {
+        // Whether supplied as [logit] or [p0, p1], a miss ranks second.
+        return 1;
+    }
+    (0..logits.len())
+        .filter(|&i| class_order(logits, i, actual).is_lt())
         .count()
 }
 
@@ -186,17 +189,40 @@ pub(crate) fn class_stats(
     inverse_temperature: f64,
     mut weight: impl FnMut(f64),
 ) -> (usize, f64, f64) {
-    let mut binary = [0.; 2];
-    let scores = class_logits(logits, &mut binary);
-    let best = best_class(scores);
-    let max = f64::from(scores[best]);
+    if let &[z] = logits {
+        // The winning exponential is exactly one. Compute only the other
+        // term and emit both in the same [0, z] order as a full softmax.
+        let z = f64::from(z);
+        let other = (-z.abs() * inverse_temperature).exp();
+        if z > 0. {
+            weight(other);
+            weight(1.);
+            return (1, z, other + 1.);
+        }
+        weight(1.);
+        weight(other);
+        return (0, 0., 1. + other);
+    }
+    let best = best_class(logits);
+    let max = f64::from(logits[best]);
     let mut sum = 0.;
-    for &x in scores {
+    for &x in logits {
         let w = ((f64::from(x) - max) * inverse_temperature).exp();
         weight(w);
         sum += w;
     }
     (best, max, sum)
+}
+
+fn class_loss(
+    actual: usize,
+    logits: &[f32],
+    inverse_temperature: f64,
+    weight: impl FnMut(f64),
+) -> (usize, f64, f64) {
+    let (best, max, sum) = class_stats(logits, inverse_temperature, weight);
+    let score = f64::from(class_logits(logits, &mut [0.; 2])[actual]);
+    (best, sum, (max - score) * inverse_temperature + sum.ln())
 }
 
 fn softmax(logits: &[f32], inverse_temperature: f64) -> (Vec<f64>, usize) {
@@ -281,9 +307,8 @@ impl Reducer {
         inverse_temperature: f64,
         weight: impl FnMut(f64),
     ) -> (usize, f64) {
-        let (best, max, sum) = class_stats(logits, inverse_temperature, weight);
-        let score = f64::from(class_logits(logits, &mut [0.; 2])[actual]);
-        self.record_class(actual, best, (max - score) * inverse_temperature + sum.ln());
+        let (best, sum, loss) = class_loss(actual, logits, inverse_temperature, weight);
+        self.record_class(actual, best, loss);
         (best, sum)
     }
 

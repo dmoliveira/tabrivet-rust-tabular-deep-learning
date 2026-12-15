@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" class="tr-groups" width="766" height="316" viewBox="0 0 766 316" aria-labelledby="group-title" aria-describedby="group-desc">
+<title id="group-title">Log loss by group · lower is better</title>
+<desc id="group-desc">One vote per row: 0.36827 · One vote per group: 0.36533. Lower log loss and higher accuracy are better. Bars start at zero.
+All rows: 8238 rows, log loss 0.36827, accuracy 88.93%.
+fri: 1808 rows, log loss 0.27274, accuracy 92.37%.
+mon: 1367 rows, log loss 0.39354, accuracy 87.93%.
+thu: 2125 rows, log loss 0.45043, accuracy 85.98%.
+tue: 1376 rows, log loss 0.34073, accuracy 89.97%.
+wed: 1562 rows, log loss 0.36920, accuracy 88.92%.
+</desc>
+<style>
+.tr-groups { --paper:#f5f9f8; --ink:#153437; --muted:#486462; --rail:#dce7e5; --group:#007369; --overall:#5948aa; }
+@media (prefers-color-scheme:dark) {
+  .tr-groups { --paper:#11292d; --ink:#effaf6; --muted:#bad2ce; --rail:#345154; --group:#6ce1c8; --overall:#c4baff; }
+}
+</style>
+<rect width="766" height="316" rx="16" fill="var(--paper)"/>
+<g font-family="system-ui,sans-serif" font-size="15" style="font-variant-numeric:tabular-nums" fill="var(--ink)">
+<text x="24" y="33" font-size="21" font-weight="700">Log loss by group ↓</text>
+<text x="24" y="60">One vote per row: 0.36827 · One vote per group: 0.36533</text>
+<g fill="var(--muted)" font-size="14" font-weight="600">
+<text x="24" y="92">Group</text>
+<text x="288" y="92" text-anchor="end">Rows</text>
+<text x="312" y="92">0 → 0.45043</text>
+<text x="634" y="92" text-anchor="end">Log loss ↓</text>
+<text x="742" y="92" text-anchor="end">Accuracy ↑</text>
+</g>
+<path d="M24 101H742" stroke="var(--rail)" stroke-width="2"/>
+<g transform="translate(0 126)">
+<title>All rows: 8238 rows, log loss 0.36827, accuracy 88.93%.</title>
+<text x="24" font-weight="600" style="unicode-bidi:plaintext">All rows</text>
+<text x="288" text-anchor="end">8238</text>
+<rect x="312" y="-12" width="214" height="13" rx="3" fill="var(--rail)"/>
+<rect x="312" y="-12" width="174.964" height="13" rx="3" fill="var(--overall)"/>
+<text x="634" text-anchor="end" font-weight="650">0.36827</text>
+<text x="742" text-anchor="end">88.93%</text></g>
+<g transform="translate(0 156)">
+<title>fri: 1808 rows, log loss 0.27274, accuracy 92.37%.</title>
+<text x="24" font-weight="600" style="unicode-bidi:plaintext">fri</text>
+<text x="288" text-anchor="end">1808</text>
+<rect x="312" y="-12" width="214" height="13" rx="3" fill="var(--rail)"/>
+<rect x="312" y="-12" width="129.579" height="13" rx="3" fill="var(--group)"/>
+<text x="634" text-anchor="end" font-weight="650">0.27274</text>
+<text x="742" text-anchor="end">92.37%</text></g>
+<g transform="translate(0 186)">
+<title>mon: 1367 rows, log loss 0.39354, accuracy 87.93%.</title>
+<text x="24" font-weight="600" style="unicode-bidi:plaintext">mon</text>
+<text x="288" text-anchor="end">1367</text>
+<rect x="312" y="-12" width="214" height="13" rx="3" fill="var(--rail)"/>
+<rect x="312" y="-12" width="186.972" height="13" rx="3" fill="var(--group)"/>
+<text x="634" text-anchor="end" font-weight="650">0.39354</text>
+<text x="742" text-anchor="end">87.93%</text></g>
+<g transform="translate(0 216)">
+<title>thu: 2125 rows, log loss 0.45043, accuracy 85.98%.</title>
+<text x="24" font-weight="600" style="unicode-bidi:plaintext">thu</text>
+<text x="288" text-anchor="end">2125</text>
+<rect x="312" y="-12" width="214" height="13" rx="3" fill="var(--rail)"/>
+<rect x="312" y="-12" width="214.000" height="13" rx="3" fill="var(--group)"/>
+<text x="634" text-anchor="end" font-weight="650">0.45043</text>
+<text x="742" text-anchor="end">85.98%</text></g>
+<g transform="translate(0 246)">
+<title>tue: 1376 rows, log loss 0.34073, accuracy 89.97%.</title>
+<text x="24" font-weight="600" style="unicode-bidi:plaintext">tue</text>
+<text x="288" text-anchor="end">1376</text>
+<rect x="312" y="-12" width="214" height="13" rx="3" fill="var(--rail)"/>
+<rect x="312" y="-12" width="161.882" height="13" rx="3" fill="var(--group)"/>
+<text x="634" text-anchor="end" font-weight="650">0.34073</text>
+<text x="742" text-anchor="end">89.97%</text></g>
+<g transform="translate(0 276)">
+<title>wed: 1562 rows, log loss 0.36920, accuracy 88.92%.</title>
+<text x="24" font-weight="600" style="unicode-bidi:plaintext">wed</text>
+<text x="288" text-anchor="end">1562</text>
+<rect x="312" y="-12" width="214" height="13" rx="3" fill="var(--rail)"/>
+<rect x="312" y="-12" width="175.408" height="13" rx="3" fill="var(--group)"/>
+<text x="634" text-anchor="end" font-weight="650">0.36920</text>
+<text x="742" text-anchor="end">88.92%</text></g>
+</g></svg>

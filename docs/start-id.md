@@ -240,6 +240,11 @@ tercatat 912 pembukaan deposito dalam 8.238 panggilan berikutnya. Ubah
 `parts = 3` menjadi `parts = 2`, lalu bandingkan jumlah pembukaan deposito
 yang diprediksi dengan jumlah sebenarnya.
 
+[Bandingkan satu daftar dengan lima daftar](groups.md#one-queue-or-five).
+Saat memeriksa 10% kontak teratas, daftar per hari menemukan 109 nasabah
+yang membuka deposito, sedangkan daftar gabungan menemukan 107. Mana yang
+menemukan lebih banyak jika batasnya 50%?
+
 ## 8. Restoran mana yang dibandingkan RankNet?
 
 ```sh
@@ -308,6 +313,15 @@ di data latih.
 [Periksa model yang disimpan](bundles.md). Model ini memakai **84 kata** dan
 **349 kelompok tiga karakter**. Dalam `labels`, `positive` ada di urutan kedua.
 Buka `runs/soup.csv` dan periksa dua nilai pertama di kolom `p_positive`.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+Buka `runs/focus.svg` lalu [bandingkan enam ulasan berdasarkan topik](groups.md#six-reviews).
+Model berhasil mengelompokkan keempat ulasan `dish` dengan benar,
+tetapi hanya satu dari dua ulasan `mixed`. Kelompok mana yang memiliki
+**log loss ↓** lebih tinggi?
 
 ## 13. Berapa lama lonceng berbunyi?
 

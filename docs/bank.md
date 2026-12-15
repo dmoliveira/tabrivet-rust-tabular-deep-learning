@@ -120,6 +120,10 @@ by the score for “yes”. Among the **823** highest validation scores,
 **13.00% precision ↑** among the reviewed contacts and **11.73% recall ↑**
 among all 912 subscribers.
 
+What if each weekday had its own 10% budget?
+[Compare one list with five weekday lists](groups.md#one-queue-or-five)
+on the same 8,238 validation contacts.
+
 <div class="tr-response" data-review-view role="group" aria-label="Compare subscriptions found at different review budgets" hidden>
 <template><!--
 {{#include ../design/bank-review.json}}

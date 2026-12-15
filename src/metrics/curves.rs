@@ -9,7 +9,7 @@ use std::{
 
 /// Counts and areas above the current threshold.
 #[derive(Default)]
-struct Curve {
+pub(super) struct Curve {
     above: [u64; 2],
     twice_wins: u128,
     weighted_precision: f64,
@@ -28,7 +28,7 @@ impl Curve {
         }
     }
 
-    fn finish(self) -> (Option<f64>, Option<f64>) {
+    pub(super) fn finish(self) -> (Option<f64>, Option<f64>) {
         let [neg, pos] = self.above;
         let pairs = u128::from(neg) * u128::from(pos);
         (
@@ -48,13 +48,20 @@ pub(crate) struct Scores<const CHUNK: usize = 1_048_576> {
 
 impl<const CHUNK: usize> Scores<CHUNK> {
     pub fn push(&mut self, score: f32, actual: usize) -> Result<()> {
+        self.push_group(score, actual, 0)
+    }
+
+    // Score first, population second, label last. A grouped row costs the
+    // same eight bytes as an ungrouped row. Zero denotes the pooled report.
+    pub(super) fn push_group(&mut self, score: f32, actual: usize, group: u16) -> Result<()> {
         if self.buffer.len() == CHUNK {
             self.spill()?;
         }
         // IEEE-754 negative bits run backwards. Canonicalize both zeros.
         let bits = if score == 0. { 0 } else { score.to_bits() };
         let key = if score < 0. { !bits } else { bits ^ (1 << 31) };
-        self.buffer.push((u64::from(key) << 1) | actual as u64);
+        self.buffer
+            .push((u64::from(key) << 17) | (u64::from(group) << 1) | actual as u64);
         Ok(())
     }
 
@@ -81,53 +88,96 @@ impl<const CHUNK: usize> Scores<CHUNK> {
         })
     }
 
+    #[cfg(test)]
     pub(super) fn finish(
         self,
         mut observe: impl FnMut([u64; 2], [u64; 2]),
     ) -> Result<(Option<f64>, Option<f64>)> {
-        let mut curve = Curve::default();
-        self.groups(|_, counts| {
-            observe(curve.above, counts);
-            curve.advance(counts);
-        })?;
-        Ok(curve.finish())
+        let mut curves = self.curves(1, |_, above, counts| observe(above, counts))?;
+        Ok(curves.pop().unwrap().finish())
     }
 
     /// Descending distinct scores with [negative, positive] counts. Keep a
     /// tie group intact even when it crosses several sorted files.
-    pub fn groups(mut self, mut visit: impl FnMut(f32, [u64; 2])) -> Result<()> {
-        let decode = |key: u32| {
+    pub fn groups(self, mut visit: impl FnMut(f32, [u64; 2])) -> Result<()> {
+        self.ties(|key, counts| {
+            let key = (key >> 16) as u32;
             let sign = 1 << 31;
-            f32::from_bits(if key & sign == 0 { !key } else { key ^ sign })
+            visit(
+                f32::from_bits(if key & sign == 0 { !key } else { key ^ sign }),
+                counts,
+            );
+        })
+    }
+
+    /// A tie in the pooled curve includes every population at that score.
+    /// Advancing once per population would give their IDs a spurious order.
+    pub(super) fn curves(
+        self,
+        populations: usize,
+        mut observe: impl FnMut(usize, [u64; 2], [u64; 2]),
+    ) -> Result<Vec<Curve>> {
+        let mut curves = (0..populations)
+            .map(|_| Curve::default())
+            .collect::<Vec<_>>();
+        let mut advance = |index: usize, counts| {
+            let curve = &mut curves[index];
+            observe(index, curve.above, counts);
+            curve.advance(counts);
         };
+        if populations == 1 {
+            self.ties(|_, counts| advance(0, counts))?;
+        } else {
+            let mut score = None;
+            let mut pooled = [0; 2];
+            self.ties(|key, counts| {
+                let next = key >> 16;
+                if score.replace(next).is_some_and(|old| old != next) {
+                    advance(0, pooled);
+                    pooled = [0; 2];
+                }
+                advance(usize::from(key as u16), counts);
+                pooled[0] += counts[0];
+                pooled[1] += counts[1];
+            })?;
+            if score.is_some() {
+                advance(0, pooled);
+            }
+        }
+        Ok(curves)
+    }
+
+    // The key passed to visit is the ordered score plus its 16-bit group.
+    fn ties(mut self, mut visit: impl FnMut(u64, [u64; 2])) -> Result<()> {
         let mut previous = None;
         let mut counts = [0; 2];
         let mut push = |value: u64| {
-            let key = (value >> 1) as u32;
+            let key = value >> 1;
             if let Some(old) = previous.replace(key)
                 && key != old
             {
-                visit(decode(old), counts);
+                visit(old, counts);
                 counts = [0; 2];
             }
             counts[(value & 1) as usize] += 1;
         };
-        if self.levels.is_empty() {
-            self.buffer.sort_unstable();
-            for key in self.buffer.into_iter().rev() {
-                push(key);
-            }
-        } else {
-            // Merge the last partial run directly, avoiding a cascade of
-            // rewrites if the input is just short of a power of two chunks.
-            let tail = self.sorted_run()?;
-            merge(self.levels.into_iter().flatten().chain([tail]), |key| {
+        self.buffer.sort_unstable();
+        if !self.levels.is_empty() {
+            // The tail already fits the score buffer. Merge it in place,
+            // avoiding one temporary file, its write and its read.
+            merge(self.levels.into_iter().flatten(), |key| {
+                while self.buffer.last().is_some_and(|&last| last >= key) {
+                    push(self.buffer.pop().unwrap());
+                }
                 push(key);
                 Ok(())
             })?;
         }
+        for key in self.buffer.into_iter().rev() {
+            push(key);
+        }
         if let Some(key) = previous {
-            visit(decode(key), counts);
+            visit(key, counts);
         }
         Ok(())
     }
@@ -162,12 +212,15 @@ fn merge(
         heap.push((next(&mut reader)?, readers.len()));
         readers.push((reader, bytes / 8 - 1));
     }
-    while let Some((key, i)) = heap.pop() {
+    while let Some(mut head) = heap.peek_mut() {
+        let (key, i) = *head;
         emit(key)?;
         let (reader, remaining) = &mut readers[i];
         if *remaining != 0 {
-            heap.push((next(reader)?, i));
+            head.0 = next(reader)?;
             *remaining -= 1;
+        } else {
+            std::collections::binary_heap::PeekMut::pop(head);
         }
     }
     Ok(())
@@ -246,6 +299,80 @@ mod tests {
             Some(wins / (positives * (rows.len() - positives)) as f64)
         );
         assert!((ap.unwrap() - precision / positives as f64).abs() < 1e-14);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_grouped_score_keys_match_packed_rows() -> Result<()> {
+        let out = std::process::Command::new("lean")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "GroupedCurve.lean"])
+            .output()?;
+        anyhow::ensure!(
+            out.status.success(),
+            "Lean failed\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = std::str::from_utf8(&out.stdout)?;
+        anyhow::ensure!(
+            text.lines().count() == 96,
+            "incomplete packed score fixture"
+        );
+        let mut rows = Scores::<128>::default();
+        for line in text.lines() {
+            let v = line
+                .split_ascii_whitespace()
+                .map(str::parse::<u64>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let score = f32::from_bits(v[0].try_into()?);
+            rows.push_group(score, v[2].try_into()?, v[1].try_into()?)?;
+            assert_eq!(rows.buffer.last(), Some(&v[3]));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn pooled_and_local_ties_survive_spills_and_key_order() -> Result<()> {
+        use crate::metrics::ReviewReport;
+        let rows = [
+            (1, 1., 1),
+            (2, -0., 0),
+            (3, 0., 1),
+            (2, 0., 1),
+            (1, -0., 0),
+            (2, -0., 0),
+            (1, 0., 1),
+            (3, -1., 0),
+        ];
+        for reverse in [false, true] {
+            let mut keys = Scores::<1>::default();
+            for i in 0..rows.len() {
+                let (group, score, label) = rows[if reverse { rows.len() - 1 - i } else { i }];
+                keys.push_group(score, label, group)?;
+            }
+            let mut review = ReviewReport::new(8, 4, 1);
+            let curves = keys.curves(4, |id, above, counts| {
+                if id == 0 {
+                    review.advance(&[50], above, counts);
+                }
+            })?;
+            let areas = curves.into_iter().map(Curve::finish).collect::<Vec<_>>();
+            // The first positive beats four negatives. Each of the other
+            // three beats one and ties three. AP observes the entire tie.
+            assert_eq!(
+                areas[0],
+                (Some(11.5 / 16.), Some((1. + 3. * (4. / 7.)) / 4.))
+            );
+            assert_eq!(areas[1], (Some(0.75), Some((1. + 2. / 3.) / 2.)));
+            assert_eq!(areas[2], (Some(0.5), Some(1. / 3.)));
+            assert_eq!(areas[3], (Some(1.), Some(1.)));
+            let b = &review.budgets[0];
+            assert_eq!((b.min_positives, b.max_positives), (1, 4));
+            assert_eq!(b.expected_positives, 2.5);
+            assert_eq!(b.tie.unwrap().rows, 6);
+        }
         Ok(())
     }
 

@@ -72,7 +72,7 @@ struct Rows {
 
 impl Rows {
     fn open(path: &Path, group: &str) -> Result<Self> {
-        let (decoder, columns) = Decoder::open_strict(path)?;
+        let (decoder, columns) = Decoder::open_strict(path, true)?;
         Ok(Self {
             decoder,
             width: columns.len(),

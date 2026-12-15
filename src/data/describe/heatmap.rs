@@ -1,9 +1,6 @@
 //! Standalone SVG with signed values and the number of complete pairs.
-use super::{
-    Correlation, Description,
-    chart::{label, valid_label},
-};
-use crate::svg::escape;
+use super::{Correlation, Description, chart::valid_label};
+use crate::svg::{escape, label};
 use anyhow::{Result, ensure};
 use std::{fmt::Write, path::Path};
 

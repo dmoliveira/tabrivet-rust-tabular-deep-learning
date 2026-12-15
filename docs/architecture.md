@@ -47,6 +47,7 @@ CLI or Rust caller
 | `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
+| `data/groups.rs`, `metrics/report/grouped.rs`, `metrics/curves.rs` | Intern exact IDs, accumulate [overall and group reports](groups.md) and merge binary scores with a single shared sort buffer |
 | `predict/transform.rs` | Export fitted features and score dense or compressed sparse inputs |
 | `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
 | `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
@@ -62,6 +63,8 @@ Start at the narrowest interface you need:
   [`ClassificationScores`](classification.md#score-another-classifier).
   This reuses the confusion matrix, calibration bins, exact binary ranking
   and review budgets without requiring a training recipe.
+  Use [`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
+  when each row also has a group ID.
 - **Already have sparse features?** Supply your own sorted columns to
   [`CsrBuilder`](features.md#read-one-row-at-a-time). Fit
   `matrix::classifier::Config` and use `Classifier::stream` to consume

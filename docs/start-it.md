@@ -241,6 +241,10 @@ un’accuratezza ↑ dell’88,93% senza mai prevedere `yes`. Eppure nelle
 `parts = 3` con `parts = 2` e confronta il numero di sottoscrizioni
 previste con quello effettivo.
 
+[Confronta una lista con cinque](groups.md#one-queue-or-five).
+Controllando il 10% dei contatti, le liste per giorno trovano 109 adesioni,
+la lista unica 107. Quale metodo ne trova di più al 50%?
+
 ## 8. Quali ristoranti confronta RankNet?
 
 ```sh
@@ -308,6 +312,15 @@ incontrata durante l’addestramento.
 [Esamina il modello salvato](bundles.md). Usa **84 parole** e **349 terne
 di caratteri**. In `labels`, `positive` è al secondo posto. Apri
 `runs/soup.csv` e controlla i primi due valori di `p_positive`.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+Apri `runs/focus.svg` e [confronta le sei recensioni per tema](groups.md#six-reviews).
+Il modello ha classificato correttamente tutte e quattro le recensioni
+di `dish`, ma solo una delle due di `mixed`. Quale gruppo ha la
+**perdita logaritmica ↓** più alta?
 
 ## 13. Quanto dura il suono della campana?
 

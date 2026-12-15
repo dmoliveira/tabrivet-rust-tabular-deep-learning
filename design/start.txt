@@ -57,6 +57,8 @@ cargo xtask atlas --archive --only retail
 cargo notebooks spam
 cargo notebooks bank
 cargo xtask review --archive
+cargo tabrivet train examples/bank/classifier.yaml --run runs/weekdays
+cargo tabrivet evaluate runs/weekdays/best.safetensors examples/bank/validation.csv --group-by day_of_week --review-percent 10,25,50 --group-chart runs/weekdays/loss.svg
 # ANCHOR_END: review
 
 # ANCHOR: preferences
@@ -74,6 +76,10 @@ cargo tabrivet text train examples/reviews/triples.yaml -o runs/soup.safetensors
 cargo tabrivet text inspect runs/soup.safetensors
 cargo tabrivet text predict runs/soup.safetensors examples/reviews/new.csv -o runs/soup.csv
 # ANCHOR_END: bundle
+
+# ANCHOR: groups
+cargo tabrivet text evaluate runs/soup.safetensors examples/reviews/grouped.csv --group-by focus --review-percent 25,50 --group-chart runs/focus.svg
+# ANCHOR_END: groups
 
 # ANCHOR: bells
 cargo tabrivet check examples/bells/weighted.yaml

@@ -1,5 +1,8 @@
 //! Optional classifier diagnostics. The training loop only uses the summary
 //! reducer, so it never sorts validation scores or opens temporary files.
+mod grouped;
+pub use grouped::{ClassificationGroup, GroupedClassificationReport, GroupedClassificationScores};
+
 use super::{Metrics, Network, Profile, Reducer, ReviewReport, curves, data};
 use anyhow::{Result, ensure};
 use serde::Serialize;
@@ -100,14 +103,21 @@ enum Input {
 /// ```
 pub struct ClassificationScores {
     input: Option<Input>,
+    // A grouped evaluation also updates one group per row without
+    // allocating any additional sort buffers.
+    overall: Totals,
+    groups: Vec<Totals>,
+    weights: Vec<f64>,
+    scores: Option<curves::Scores>,
+    review_percent: Vec<u8>,
+}
+
+struct Totals {
     summary: Reducer,
     confusion: Vec<Vec<u64>>,
     ranks: Vec<u64>,
     bands: [Band; 10],
     brier: f64,
-    weights: Vec<f64>,
-    scores: Option<curves::Scores>,
-    review_percent: Vec<u8>,
 }
 
 impl ClassificationScores {
@@ -116,11 +126,8 @@ impl ClassificationScores {
         ensure!((2..=256).contains(&classes), "expected 2..256 classes");
         Ok(Self {
             input: None,
-            summary: Reducer::classifier(classes),
-            confusion: vec![vec![0; classes]; classes],
-            ranks: vec![0; classes],
-            bands: Default::default(),
-            brier: 0.,
+            overall: Totals::new(classes),
+            groups: Vec::new(),
             weights: Vec::with_capacity(classes),
             scores: (classes == 2).then(curves::Scores::default),
             review_percent: vec![],
@@ -163,13 +170,8 @@ impl ClassificationScores {
     /// class IDs. A validation error does not consume the row. Discard the
     /// accumulator if a temporary-file operation fails.
     pub fn push_logits(&mut self, actual: usize, logits: &[f32]) -> Result<()> {
-        let n = self.ranks.len();
-        ensure!(actual < n, "class ID out of bounds");
-        ensure!(
-            logits.len() == if n == 2 { 1 } else { n } && logits.iter().all(|v| v.is_finite()),
-            "expected finite logits matching the classifier width"
-        );
-        self.add(actual, logits, 1.)
+        self.validate(actual, logits, Input::Logits)?;
+        self.record(0, actual, logits, Input::Logits, 1.)
     }
 
     /// Supply one exported probability per class in class-ID order, including
@@ -190,32 +192,49 @@ impl ClassificationScores {
     /// # Ok::<(), anyhow::Error>(())
     /// ```
     pub fn push_probabilities(&mut self, actual: usize, probabilities: &[f32]) -> Result<()> {
-        let n = self.ranks.len();
-        ensure!(actual < n, "class ID out of bounds");
-        ensure!(probabilities.len() == n, "expected {n} probabilities");
-        let mut sum = 0_f64;
-        for &p in probabilities {
-            ensure!((0.0..=1.0).contains(&p), "expected a probability in [0, 1]");
-            sum += f64::from(p);
-        }
-        ensure!((sum - 1.).abs() <= 1e-6, "probabilities must sum to one");
-        self.begin_row(Input::Probabilities)?;
-        let best = super::best_class(probabilities);
-        self.weights.clear();
-        self.weights
-            .extend(probabilities.iter().copied().map(f64::from));
-        let loss = -self.weights[actual].max(1e-15).ln();
-        self.summary.record_class(actual, best, loss);
-        self.record(actual, probabilities, best, 1., self.weights[best])
+        self.probabilities_at(0, actual, probabilities)
     }
 
-    fn begin_row(&mut self, input: Input) -> Result<()> {
-        ensure!(self.summary.rows < u64::MAX, "too many observations");
+    pub(crate) fn probabilities_at(
+        &mut self,
+        id: u16,
+        actual: usize,
+        probabilities: &[f32],
+    ) -> Result<()> {
+        self.validate(actual, probabilities, Input::Probabilities)?;
+        self.record(id, actual, probabilities, Input::Probabilities, 1.)
+    }
+
+    fn validate(&self, actual: usize, values: &[f32], input: Input) -> Result<()> {
+        let n = self.overall.ranks.len();
+        ensure!(actual < n, "class ID out of bounds");
+        match input {
+            Input::Logits => ensure!(
+                values.len() == if n == 2 { 1 } else { n } && values.iter().all(|v| v.is_finite()),
+                "expected finite logits matching the classifier width"
+            ),
+            Input::Probabilities => {
+                ensure!(values.len() == n, "expected {n} probabilities");
+                let mut sum = 0_f64;
+                for &p in values {
+                    ensure!((0.0..=1.0).contains(&p), "expected a probability in [0, 1]");
+                    sum += f64::from(p);
+                }
+                ensure!((sum - 1.).abs() <= 1e-6, "probabilities must sum to one");
+            }
+        }
+        self.check_input(input)
+    }
+
+    fn check_input(&self, input: Input) -> Result<()> {
+        ensure!(
+            self.overall.summary.rows < u64::MAX,
+            "too many observations"
+        );
         ensure!(
             self.input.is_none_or(|previous| previous == input),
             "cannot mix logits and probabilities"
         );
-        self.input = Some(input);
         Ok(())
     }
 
@@ -225,39 +244,67 @@ impl ClassificationScores {
         logits: &[f32],
         inverse_temperature: f64,
     ) -> Result<()> {
-        self.begin_row(Input::Logits)?;
-        self.weights.clear();
-        let (best, sum) = self
-            .summary
-            .add_class(actual, logits, inverse_temperature, |w| {
-                self.weights.push(w)
-            });
-        self.record(actual, logits, best, sum, 1. / sum)
+        self.add_at(0, actual, logits, inverse_temperature)
+    }
+
+    // Labels and finite logits have already been checked by the CSV decoder
+    // and network. External callers go through validate instead.
+    pub(crate) fn add_at(
+        &mut self,
+        id: u16,
+        actual: usize,
+        logits: &[f32],
+        inverse_temperature: f64,
+    ) -> Result<()> {
+        self.check_input(Input::Logits)?;
+        self.record(id, actual, logits, Input::Logits, inverse_temperature)
     }
 
     fn record(
         &mut self,
+        id: u16,
         actual: usize,
         values: &[f32],
-        best: usize,
-        divisor: f64,
-        confidence: f64,
+        input: Input,
+        scale: f64,
     ) -> Result<()> {
-        self.confusion[actual][best] += 1;
-        // One histogram gives cumulative hits for every k without sorting.
-        self.ranks[super::class_rank(values, best, actual)] += 1;
-        let index = ((confidence * 10.) as usize).min(9);
-        let bin = &mut self.bands[index];
-        bin.rows += 1;
-        bin.correct += u64::from(best == actual);
-        bin.confidence += confidence;
+        self.weights.clear();
+        let (best, divisor, loss) = match input {
+            Input::Logits => super::class_loss(actual, values, scale, |w| self.weights.push(w)),
+            Input::Probabilities => {
+                self.weights.extend(values.iter().copied().map(f64::from));
+                (
+                    super::best_class(values),
+                    1.,
+                    -self.weights[actual].max(1e-15).ln(),
+                )
+            }
+        };
+        let confidence = self.weights[best] / divisor;
+        let rank = super::class_rank(values, best, actual);
         if let Some(scores) = &mut self.scores {
             // Binary inputs are [logit] or [p0, p1].
-            scores.push(values[values.len() - 1], actual)?;
-            self.brier += (self.weights[1] / divisor - actual as f64).powi(2);
-        } else {
-            for (class, &w) in self.weights.iter().enumerate() {
-                self.brier += (w / divisor - f64::from(class == actual)).powi(2);
+            scores.push_group(values[values.len() - 1], actual, id)?;
+        }
+        self.input = Some(input);
+        self.overall.record(actual, best, rank, loss, confidence);
+        // Nonzero IDs are assigned in order of first appearance.
+        let mut group = id.checked_sub(1).map(|i| {
+            let i = usize::from(i);
+            if i == self.groups.len() {
+                self.groups.push(Totals::new(self.weights.len()));
+            }
+            let group = &mut self.groups[i];
+            group.record(actual, best, rank, loss, confidence);
+            group
+        });
+        // Keep the same class-by-class addition order as independent scans.
+        let start = usize::from(self.weights.len() == 2);
+        for (class, &w) in self.weights.iter().enumerate().skip(start) {
+            let squared = (w / divisor - f64::from(class == actual)).powi(2);
+            self.overall.brier += squared;
+            if let Some(g) = &mut group {
+                g.brier += squared;
             }
         }
         Ok(())
@@ -265,6 +312,52 @@ impl ClassificationScores {
 
     /// Finalize the report. At least one labeled example is required.
     pub fn finish(self) -> Result<ClassificationReport> {
+        Ok(self.finish_reports()?.remove(0))
+    }
+
+    fn finish_reports(self) -> Result<Vec<ClassificationReport>> {
+        let mut reports = std::iter::once(self.overall)
+            .chain(self.groups)
+            .map(|totals| totals.finish(self.review_percent.len()))
+            .collect::<Result<Vec<_>>>()?;
+        if let Some(scores) = self.scores {
+            let curves = scores.curves(reports.len(), |index, above, counts| {
+                if let Some(r) = &mut reports[index].review {
+                    r.advance(&self.review_percent, above, counts);
+                }
+            })?;
+            for (report, curve) in reports.iter_mut().zip(curves) {
+                (report.roc_auc, report.average_precision) = curve.finish();
+            }
+        }
+        Ok(reports)
+    }
+}
+
+impl Totals {
+    fn new(classes: usize) -> Self {
+        Self {
+            summary: Reducer::classifier(classes),
+            confusion: vec![vec![0; classes]; classes],
+            ranks: vec![0; classes],
+            bands: Default::default(),
+            brier: 0.,
+        }
+    }
+
+    fn record(&mut self, actual: usize, best: usize, rank: usize, loss: f64, confidence: f64) {
+        self.summary.record_class(actual, best, loss);
+        self.confusion[actual][best] += 1;
+        // One histogram gives cumulative hits for every k without sorting.
+        self.ranks[rank] += 1;
+        let index = ((confidence * 10.) as usize).min(9);
+        let bin = &mut self.bands[index];
+        bin.rows += 1;
+        bin.correct += u64::from(best == actual);
+        bin.confidence += confidence;
+    }
+
+    fn finish(self, budgets: usize) -> Result<ClassificationReport> {
         let metrics = self.summary.finish()?;
         let n = metrics.rows() as f64;
         let mut recall_sum = 0.;
@@ -309,21 +402,8 @@ impl ClassificationScores {
                 accuracy: b.correct as f64 / rows,
             });
         }
-        let mut review = (!self.review_percent.is_empty()).then(|| {
-            ReviewReport::new(
-                metrics.rows(),
-                per_class[1].support,
-                self.review_percent.len(),
-            )
-        });
-        let (roc_auc, average_precision) = match self.scores {
-            Some(scores) => scores.finish(|above, group| {
-                if let Some(r) = &mut review {
-                    r.advance(&self.review_percent, above, group);
-                }
-            })?,
-            None => (None, None),
-        };
+        let review =
+            (budgets > 0).then(|| ReviewReport::new(metrics.rows(), per_class[1].support, budgets));
         let mut hits = 0;
         let top_k_accuracy = self
             .ranks
@@ -347,8 +427,8 @@ impl ClassificationScores {
             confidence_bins,
             per_class,
             confusion_matrix: self.confusion,
-            roc_auc,
-            average_precision,
+            roc_auc: None,
+            average_precision: None,
             review,
         })
     }

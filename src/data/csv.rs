@@ -135,7 +135,7 @@ pub(super) struct Record<'a> {
     pub group: &'a str,
     pub item: &'a str,
     pub new_group: bool,
-    decoder: &'a Decoder,
+    pub(super) decoder: &'a Decoder,
     categorical: &'a [usize],
 }
 
@@ -146,8 +146,8 @@ impl Record<'_> {
 }
 
 impl Decoder {
-    pub(crate) fn open_strict(path: &Path) -> Result<(Self, HashMap<String, usize>)> {
-        Self::create(path, true, true)
+    pub(crate) fn open_strict(path: &Path, hash: bool) -> Result<(Self, HashMap<String, usize>)> {
+        Self::create(path, hash, true)
     }
 
     fn open(path: &Path, hash: bool) -> Result<(Self, HashMap<String, usize>)> {
@@ -265,7 +265,7 @@ impl<'a> Rows<'a> {
         weight: Option<&'a str>,
         hash: bool,
     ) -> Result<Self> {
-        Self::with_weight(path, schema, true, hash, None, weight)
+        Self::from_csv(Decoder::open(path, hash)?, schema, true, None, weight)
     }
 
     pub(super) fn scan(path: &Path, schema: &'a Schema) -> Result<Self> {
@@ -296,18 +296,16 @@ impl<'a> Rows<'a> {
         hash: bool,
         keys: Option<Keys<'_>>,
     ) -> Result<Self> {
-        Self::with_weight(path, schema, labeled, hash, keys, None)
+        Self::from_csv(Decoder::open(path, hash)?, schema, labeled, keys, None)
     }
 
-    fn with_weight(
-        path: &Path,
+    pub(super) fn from_csv(
+        (decoder, indices): (Decoder, HashMap<String, usize>),
         schema: &'a Schema,
         labeled: bool,
-        hash: bool,
         keys: Option<Keys<'_>>,
         weight: Option<&'a str>,
     ) -> Result<Self> {
-        let (decoder, indices) = Decoder::open(path, hash)?;
         let width = indices.len();
         let lookup = |s: &str| {
             indices

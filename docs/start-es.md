@@ -235,6 +235,10 @@ Sin embargo, hubo 912 suscripciones en las 8238 llamadas posteriores.
 Cambia `parts = 3` por `parts = 2` y compara el número de suscripciones
 previstas con el real.
 
+[Compara una lista con cinco](groups.md#one-queue-or-five).
+Al revisar el 10 %, las listas por día detectan 109 suscripciones y la
+lista única, 107. ¿Qué opción detecta más al revisar el 50 %?
+
 ## 8. ¿Qué restaurantes compara RankNet?
 
 ```sh
@@ -302,6 +306,14 @@ una palabra que el modelo vio durante el entrenamiento.
 [Examina el modelo guardado](bundles.md). Usa **84 palabras** y **349 grupos
 de tres caracteres**. En `labels`, `positive` ocupa el segundo lugar. Abre
 `runs/soup.csv` y comprueba los dos primeros valores de `p_positive`.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+Abre `runs/focus.svg` y [compara las seis reseñas por tema](groups.md#six-reviews).
+El modelo acertó las cuatro de `dish`, pero solo una de las dos de `mixed`.
+¿En qué grupo es mayor la **pérdida logarítmica ↓**?
 
 ## 13. ¿Cuánto dura el sonido de la campana?
 

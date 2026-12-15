@@ -48,6 +48,7 @@
 //! - [`features::Associations`] measures support, confidence and lift for item pairs.
 //! - [`ClassificationScores`] accepts [logits](ClassificationScores::push_logits)
 //!   or [exported probabilities](ClassificationScores::push_probabilities).
+//!   [`GroupedClassificationScores`] reports by group and across all rows.
 //! - [`Predictor::fit_temperature`] adjusts classifier confidence on a separate split.
 //! - [`artifact::inspect`] verifies a tabular bundle and returns its identity.
 //!   [`text::inspect`] checks a text model without retaining its weights.
@@ -108,10 +109,10 @@ pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;
 pub use metrics::{
-    ClassMetrics, ClassificationReport, ClassificationScores, ConfidenceBin,
-    GroupedPermutationImportance, Metrics, PermutationEffect, PermutationGroupEffect,
-    PermutationImportance, PermutationOptions, Prediction, ReviewAtPercent, ReviewReport,
-    ReviewTie, TopKAccuracy,
+    ClassMetrics, ClassificationGroup, ClassificationReport, ClassificationScores, ConfidenceBin,
+    GroupedClassificationReport, GroupedClassificationScores, GroupedPermutationImportance,
+    Metrics, PermutationEffect, PermutationGroupEffect, PermutationImportance, PermutationOptions,
+    Prediction, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,

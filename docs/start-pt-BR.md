@@ -234,6 +234,10 @@ houve 912 adesões nas 8.238 ligações posteriores. Troque `parts = 3`
 por `parts = 2` e compare o número de adesões previstas com o de adesões
 registradas.
 
+[Compare uma lista com cinco](groups.md#one-queue-or-five).
+Ao revisar 10% dos contatos, as listas por dia encontram 109 adesões
+e a lista única, 107. Qual opção encontra mais ao revisar 50%?
+
 ## 8. Quais restaurantes o RankNet compara?
 
 ```sh
@@ -301,6 +305,14 @@ As sequências `del`, `eli` e `lig` de `Delightful` também aparecem em
 [Confira o modelo salvo](bundles.md). Ele usa **84 palavras** e **349 grupos
 de três caracteres**. Em `labels`, `positive` vem em segundo lugar. Abra
 `runs/soup.csv` e confira os dois primeiros valores de `p_positive`.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+Abra `runs/focus.svg` e [compare as seis avaliações por tema](groups.md#six-reviews).
+O modelo acertou as quatro de `dish`, mas só uma das duas de `mixed`.
+Qual grupo tem a maior **perda logarítmica ↓**?
 
 ## 13. Quanto tempo dura o som do sino?
 

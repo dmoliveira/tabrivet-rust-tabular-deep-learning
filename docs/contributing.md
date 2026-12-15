@@ -18,9 +18,11 @@ cargo xtask docs
 
 Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
 checks, Clippy, unit tests, properties and process-level CLI tests.
-`cargo xtask guide` runs the commands shared by the translated quickstarts
-and checks five CSV outputs, the Auto MPG heatmap and paired shuffles, the Bike Sharing
-category chart, the first restaurant preference and all 26 top-k results before and after scaling on Letters.
+`cargo xtask guide` runs the CLI commands shared by the translated quickstarts.
+It checks eight CSV outputs, the Auto MPG heatmap and paired shuffles,
+the Bike Sharing category chart, the first restaurant preference and all
+26 top-k results before and after scaling on Letters. It also checks both
+[group charts](groups.md) and the 18 Bank review budgets behind the viewer.
 `cargo notebooks --check` compares
 the `.ipynb` files with the Rust lessons in `notebooks/src/` and runs
 each lesson. It also compares the Bookshelf lesson’s `formats.csv` with
@@ -153,6 +155,10 @@ exactly when its score is at most the cutoff. Rust checks 729 fixed-point
 cases. `proofs/Curve.lean` proves the binary ROC tie credit
 and that the accumulated numerator fits in `u128` for up to `u64::MAX`
 rows. Rust compares 512 groups, including counts above 2³².
+`proofs/GroupedCurve.lean` proves the score, group and label fit in one
+64-bit key, decode correctly and sort by score before group. It shows
+how splitting a tied score by group can change ROC credit. Rust checks
+96 packed keys including both zeros and the largest finite `f32` values.
 
 `proofs/Review.lean` checks rounding a [review budget](classification.md#how-many-rows-can-you-review)
 down, which hit counts a tied score permits and why both extremes are

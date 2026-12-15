@@ -10,6 +10,9 @@ use std::{
 };
 use tabrivet::{Predictor, artifact, device::Backend, metrics::Prediction};
 
+#[path = "cli/grouped.rs"]
+mod grouped;
+
 fn exec(path: &Path, args: &[&str]) -> Result<Output> {
     Ok(Command::new(env!("CARGO_BIN_EXE_tabrivet"))
         .args(args)
@@ -211,6 +214,7 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
     assert_eq!(scores["review"]["budgets"][0]["min_positives"], 1);
     assert_eq!(scores["review"]["budgets"][1]["reviewed"], 3);
     assert!(fs::read_to_string(root.join("review.svg"))?.contains("<desc"));
+    grouped::text(root, model, &reader, scores)?;
     let logits = csv::Reader::from_path(root.join("embed.csv"))?
         .deserialize::<[f32; 2]>()
         .collect::<csv::Result<Vec<_>>>()?;
@@ -1854,6 +1858,7 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         let stats = run(p, &["evaluate", m, val.to_str().unwrap()])?;
         assert!(stats["accuracy"].as_f64().unwrap() > 0.8);
         let report = run(p, &["evaluate", m, val.to_str().unwrap(), "--detailed"])?;
+        grouped::tabular(p, m, task == "binary")?;
         let review = [
             "evaluate",
             m,
@@ -2306,6 +2311,29 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
         report["log_loss"],
         scaled.evaluate(&p.join("fresh.csv"), 1)?.score()
     );
+    let mut group = [
+        "evaluate",
+        model,
+        "fresh.csv",
+        "--temperature",
+        "scale.json",
+        "--group-by",
+        "petal_width",
+        "--reliability",
+        "grouped.svg",
+    ];
+    let by_width = run(p, &group)?;
+    assert_eq!(by_width["overall"], report);
+    assert_eq!(by_width["groups"][0]["group"], "0.3");
+    assert_eq!(by_width["groups"][0]["scores"], report);
+    assert_eq!(
+        fs::read(p.join("scaled.svg"))?,
+        fs::read(p.join("grouped.svg"))?
+    );
+    group[2] = "cal.csv";
+    group[8] = "calibration.svg";
+    reject(p, &group, "different rows from temperature calibration")?;
+    assert!(!p.join("calibration.svg").exists());
     let timed = run(
         p,
         &[
@@ -2797,12 +2825,17 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
         "visits.svg",
     ];
     reject(p, &plot, "requires a binary or multiclass classifier")?;
+    let by_visit = ["evaluate", model, "more-visits.csv", "--group-by", "visit"];
+    reject(p, &by_visit, "requires a binary or multiclass classifier")?;
     for (flag, value) in [
         ("--top-k", "3"),
         ("--threshold", "rule.json"),
         ("--calibration", "region.json"),
     ] {
         let mut args = plot.to_vec();
+        args.extend([flag, value]);
+        reject(p, &args, "cannot be used with")?;
+        let mut args = by_visit.to_vec();
         args.extend([flag, value]);
         reject(p, &args, "cannot be used with")?;
     }

@@ -32,7 +32,7 @@ use crate::{
     ranking::{self, Neighbor, TopK},
     storage,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use std::path::Path;
 
 /// A borrowed row for batch inference. Each slice follows its own schema order.
@@ -351,6 +351,78 @@ impl Predictor {
         percentages: &[u8],
     ) -> Result<metrics::ClassificationReport> {
         metrics::classification_report(&self.net, &self.profile, path, batch_size, percentages)
+    }
+
+    /// Evaluate a classifier once, both overall and by an unsorted CSV column.
+    /// Use an extra metadata column or the raw spelling of a model feature
+    /// (e.g. the last page visited). The target cannot be the grouping key.
+    /// Set `percentages` to `&[]` to omit binary review budgets.
+    ///
+    /// See [`crate::GroupedClassificationScores`] for ID and memory limits.
+    /// If the grouping column is already a feature, the model still uses it.
+    ///
+    /// ```no_run
+    /// use tabrivet::{Backend, Predictor};
+    /// let model = Predictor::load("best.safetensors".as_ref(), Backend::Cpu)?;
+    /// let report = model.grouped_classification_report(
+    ///     "examples/msnbc/validation.csv".as_ref(), "lag1", 512, &[],
+    /// )?;
+    /// println!("Per visitor ↓ {:.5}", report.overall.metrics.score());
+    /// println!("Per section ↓ {:.5}", report.mean_group_log_loss);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn grouped_classification_report(
+        &self,
+        path: &Path,
+        group_by: &str,
+        batch_size: usize,
+        percentages: &[u8],
+    ) -> Result<metrics::GroupedClassificationReport> {
+        self.grouped_report_at(path, group_by, batch_size, percentages, 1., None)
+    }
+
+    fn grouped_report_at(
+        &self,
+        path: &Path,
+        group_by: &str,
+        batch_size: usize,
+        percentages: &[u8],
+        scale: f64,
+        calibration_sha256: Option<&str>,
+    ) -> Result<metrics::GroupedClassificationReport> {
+        let schema = &self.profile.schema;
+        ensure!(
+            schema.task.is_classification(),
+            "grouped evaluation requires a binary or multiclass classifier"
+        );
+        let mut report = metrics::GroupedClassificationScores::new(schema.classes.unwrap_or(2))?
+            .with_review(percentages)?;
+        let split = data::grouped_batches(
+            path,
+            &self.profile,
+            batch_size,
+            group_by,
+            &mut report.index,
+            calibration_sha256.is_some(),
+            |batch, ids| {
+                let raw = self.net.logits(batch)?;
+                for ((&id, &label), logits) in ids
+                    .iter()
+                    .zip(&batch.y)
+                    .zip(raw.chunks_exact(schema.outputs()))
+                {
+                    report.scores.add_at(id, label as usize, logits, scale)?;
+                }
+                Ok(())
+            },
+        )?;
+        if let Some(excluded) = calibration_sha256 {
+            ensure!(
+                split.context("missing evaluation fingerprint")?.sha256 != excluded,
+                "evaluate on different rows from temperature calibration"
+            );
+        }
+        report.finish()
     }
 
     /// Compare hit rate, precision, recall, MRR and NDCG for several

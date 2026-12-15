@@ -243,6 +243,10 @@ Dabei gab es bei den 8.238 späteren Anrufen 912 Abschlüsse. Ändere
 `parts = 3` in `parts = 2` und vergleiche die Zahl der vorhergesagten
 Abschlüsse mit der tatsächlichen Zahl.
 
+[Vergleiche eine Liste mit fünf](groups.md#one-queue-or-five).
+Bei 10 % findest du mit getrennten Listen für die Wochentage 109 Abschlüsse,
+mit einer gemeinsamen Liste 107. Welche Variante findet bei 50 % mehr?
+
 ## 8. Welche Restaurants vergleicht RankNet?
 
 ```sh
@@ -311,6 +315,14 @@ in `delights`, einem Wort aus den Trainingsdaten.
 [Prüfe das gespeicherte Modell](bundles.md). Es verwendet **84 Wörter** und
 **349 Dreiergruppen von Zeichen**. In `labels` steht `positive` an zweiter
 Stelle. Öffne `runs/soup.csv` und prüfe die ersten beiden Werte in `p_positive`.
+
+```sh
+{{#include ../design/start.txt:groups}}
+```
+
+Öffne `runs/focus.svg` und [vergleiche die sechs Rezensionen nach Thema](groups.md#six-reviews).
+Bei `dish` ordnet das Modell alle vier Rezensionen richtig ein, bei
+`mixed` nur eine von zwei. Welche Gruppe hat den höheren **Log Loss ↓**?
 
 ## 13. Wie lange klingt die Glocke?
 

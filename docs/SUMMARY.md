@@ -37,6 +37,7 @@
 - [Ask three neighbors](digit-votes.md)
 - [Shrink a search index](compact-index.md)
 - [Read a classifier report](classification.md)
+- [Compare scores by group](groups.md)
 - [Set a spam review budget](spam.md)
 - [Follow later bank calls](bank.md)
 - [Calibrate class probabilities](confidence.md)

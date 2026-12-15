@@ -65,6 +65,8 @@ losses and divide by **37,276**. Busy sections now count more. Top-three
 accuracy also gives every visitor one vote.
 For `bbs`, the difference is **5.88%** of the first score’s weight
 versus **0.27%** of the second.
+You can [calculate both losses in one pass](groups.md#follow-one-visitor)
+with `evaluate --group-by lag1`.
 
 <div class="tr-figures">
 <img src="assets/benchmark-sections-macro.svg" alt="Equal-section test loss rose with section weights: TabRivet 1.17117 to 1.17973, XGBoost 1.15388 to 1.17578.">
