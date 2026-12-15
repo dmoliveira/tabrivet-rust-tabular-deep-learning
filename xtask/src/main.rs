@@ -8,6 +8,7 @@ mod install;
 mod manual;
 mod replay;
 mod scan;
+mod studies;
 
 use anyhow::{Context, Result, ensure};
 use clap::{CommandFactory, Parser, Subcommand};
@@ -39,6 +40,20 @@ enum Action {
     Demo,
     /// Run the translated quickstart commands and check their results offline.
     Guide,
+    #[command(flatten)]
+    Prepare(Prepare),
+    #[command(flatten)]
+    Experiment(Experiment),
+    #[command(flatten)]
+    Study(studies::Study),
+    #[command(flatten)]
+    Reports(Reports),
+}
+
+// Sibling groups have independent stack frames. A nested Study inside
+// Experiment would still keep both clap builders live while parsing.
+#[derive(Subcommand)]
+enum Prepare {
     /// Prepare the verified UCI Bike Sharing splits and training recipes.
     Bike {
         #[arg(default_value = "data/bike")]
@@ -133,6 +148,10 @@ enum Action {
         #[arg(default_value = "data/industry")]
         directory: PathBuf,
     },
+}
+
+#[derive(Subcommand)]
+enum Experiment {
     /// Compare interrupted and continuous training on generated data.
     Replay(replay::Args),
     /// Measure CSV analysis with and without training correlations in fresh processes.
@@ -175,92 +194,10 @@ enum Action {
     SparseInputs(compare::sparse_inputs::Args),
     /// Compare two network passes with scoring the same learned vectors in lesson 10.
     EmbeddingReuse(compare::sparse_inputs::Args),
-    /// Compare exact neighbors in standardized and learned Letter Recognition features.
-    LetterNeighbors(compare::letter_neighbors::Args),
-    /// Compare network, full and selective voting on letters and writer-held-out digits.
-    NeighborVotes(compare::neighbor_votes::Args),
-    /// Compare float32 and int8 search and voting on validation letters and digits.
-    CompactIndex(compare::neighbor_votes::compact::Args),
-    /// Compare smoothed histories, a network and their blend on MSNBC validation visitors.
-    Suffix(compare::suffix::Args),
-    /// Compare two release CLIs exporting the same predictions, including all CSV bytes.
-    Exports(compare::suffix::exports::Args),
-    /// Check identical training outputs and compare packed shuffle memory with an older CLI.
-    PackedTraining(compare::packed_training::Args),
-    /// Compare RankNet traversal, including cross-version checkpoint recovery.
-    RankPairs(compare::rank_pairs::Args),
-    /// Compare uniform and NDCG-weighted RankNet with optional grouped XGBoost.
-    RankWeighting(compare::paired::ranking::Args),
-    /// Compare one CPU ranking session with batch scoring and stable top-k.
-    RankSession(compare::rank_session::Args),
-    /// Compare two CPU projection kernels on matched batch and session queries.
-    RankProjection(compare::rank_session::projection::Args),
-    /// Compare CPU builds on the same 32-wide regression and classification models.
-    RowProjection(compare::paired::piecewise::inference::Args),
-    /// Compare raw, precomputed and single-fit ensemble requests across CPU builds.
-    EnsembleInputs(compare::paired::piecewise::inference::Args),
-    /// Compare distance and cuisine on held-out restaurant validation diners.
-    Dining(compare::dining::Args),
-    /// Compare similar-shopper RankNet features across paired seeds and serving pools.
-    Shoppers(compare::shoppers::Args),
-    /// Time two release rerankers with the same similar-shopper model.
-    ShopperSpeed(compare::shoppers::speed::Args),
-    /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
-    Atlas(compare::atlas::Args),
-    /// Compare three paired seeds on appliance forecasts and phone activities.
-    Signals(compare::paired::Args),
-    /// Audit whole-group folds and compare phone activity predictions by row and person.
-    Folds(compare::paired::folds::Args),
-    /// Balance current MSNBC sections, then compare section and visitor log loss.
-    Sections(compare::paired::sections::Args),
-    /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
-    HashBuckets(compare::paired::buckets::Args),
-    /// Test training-quantile ramps against scalars and equal-width controls on three UCI splits.
-    Piecewise(compare::paired::piecewise::Args),
-    /// Compare a single fit and a three-seed prediction mean, including RAM and CSV times.
-    Ensemble(compare::paired::ensemble::Args),
-    /// Compare detailed and grouped evaluation, including a binary external sort.
-    GroupCosts(compare::group_costs::Args),
-    /// Compare two evaluation CLIs just below and above the binary sort limit.
-    ReportSpeed(compare::group_costs::speed::Args),
-    /// Compare CSV scans and detailed reports on identical inputs in two builds.
-    CsvSpeed(compare::group_costs::speed::Args),
-    /// Compare sparse headline classifiers on chronological UCI News windows.
-    Topics(compare::topics::Args),
-    /// Compare words and character triples on product, film and restaurant reviews.
-    Sentiment(compare::sentiment::Args),
-    /// Compare model loading, frozen text encoding and streaming prediction in two builds.
-    TextSpeed(compare::text_speed::Args),
-    /// Time individual messages, check prediction bits and count warmed allocations.
-    TextCalls(compare::text_speed::calls::Args),
-    /// Compare sparse model saves and loads across two builds, then verify streaming inspection.
-    Bundles(compare::bundles::Args),
-    /// Compare raw and logged airfoil inputs on complete frequency sweeps.
-    Noise(compare::paired::Args),
-    /// Compare four airfoil input designs on validation only, three seeds each.
-    NoiseGrid {
-        /// Verify saved validation predictions instead of fitting.
-        #[arg(long, num_args = 0..=1, default_missing_value = "benchmarks/results")]
-        archive: Option<PathBuf>,
-    },
-    /// Compare three paired seeds on Spambase and chronological Bank Marketing.
-    Review(compare::paired::Args),
-    /// Replay six validation designs per binary dataset, three seeds each.
-    ReviewGrid {
-        /// Verify saved validation predictions instead of fitting.
-        #[arg(long, num_args = 0..=1, default_missing_value = "benchmarks/results")]
-        archive: Option<PathBuf>,
-    },
-    /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
-    Confidence(compare::confidence::Args),
-    /// Compare squared error and Huber loss on clean and altered training labels.
-    Robust(compare::robust::Args),
-    /// Measure standard and robust target fitting near the temporary-file boundary.
-    Quartiles(compare::quartiles::Args),
-    /// Check validation shuffles against the playbook and measure time and peak RAM.
-    Shuffles(compare::shuffles::Args),
-    /// Compare peer votes with the original Web ranker and retail cosine retrieval.
-    Votes(compare::votes::Args),
+}
+
+#[derive(Subcommand)]
+enum Reports {
     /// Compare seven peer-graph sizes on the same Web validation visitors.
     PeerLinks(compare::links::Args),
     /// Compare five retail link limits by rebuilding or trimming the previous graph.
@@ -494,47 +431,7 @@ fn main() -> Result<()> {
     ) || cfg!(windows)
         && matches!(
             action,
-            Action::Replay(_)
-                | Action::Scan { .. }
-                | Action::Confidence(_)
-                | Action::LetterNeighbors(_)
-                | Action::NeighborVotes(_)
-                | Action::CompactIndex(_)
-                | Action::Suffix(_)
-                | Action::Exports(_)
-                | Action::PackedTraining(_)
-                | Action::RankPairs(_)
-                | Action::RankWeighting(_)
-                | Action::RankSession(_)
-                | Action::RankProjection(_)
-                | Action::RowProjection(_)
-                | Action::EnsembleInputs(_)
-                | Action::Dining(_)
-                | Action::Shoppers(_)
-                | Action::ShopperSpeed(_)
-                | Action::Atlas(_)
-                | Action::Signals(_)
-                | Action::Folds(_)
-                | Action::Sections(_)
-                | Action::HashBuckets(_)
-                | Action::Piecewise(_)
-                | Action::Ensemble(_)
-                | Action::GroupCosts(_)
-                | Action::ReportSpeed(_)
-                | Action::CsvSpeed(_)
-                | Action::Topics(_)
-                | Action::Sentiment(_)
-                | Action::TextSpeed(_)
-                | Action::TextCalls(_)
-                | Action::Bundles(_)
-                | Action::Noise(_)
-                | Action::NoiseGrid { .. }
-                | Action::Review(_)
-                | Action::ReviewGrid { .. }
-                | Action::Robust(_)
-                | Action::Quartiles(_)
-                | Action::Shuffles(_)
-                | Action::Votes(_)
+            Action::Experiment(Experiment::Replay(_) | Experiment::Scan { .. }) | Action::Study(_)
         );
     let _guard = shares_cli.then(cli_lock).transpose()?;
     match action {
@@ -549,21 +446,30 @@ fn main() -> Result<()> {
         }
         Action::Demo => demo(),
         Action::Guide => manual::guide(),
-        Action::Bike { directory } => install::bike(&directory),
-        Action::CalibrationData { directory } => datasets::prepare(&directory),
-        Action::Letters { directory } => datasets::letters(&directory),
-        Action::Digits { directory } => datasets::digits(&directory),
-        Action::Energy { directory } => datasets::energy(&directory),
-        Action::Airfoil { directory } => datasets::airfoil(&directory),
-        Action::Motion { directory } => datasets::motion(&directory),
-        Action::News {
+        Action::Prepare(command) => prepare(command),
+        Action::Experiment(command) => experiment(command),
+        Action::Study(study) => study.run(),
+        Action::Reports(command) => report(command),
+    }
+}
+
+fn prepare(command: Prepare) -> Result<()> {
+    match command {
+        Prepare::Bike { directory } => install::bike(&directory),
+        Prepare::CalibrationData { directory } => datasets::prepare(&directory),
+        Prepare::Letters { directory } => datasets::letters(&directory),
+        Prepare::Digits { directory } => datasets::digits(&directory),
+        Prepare::Energy { directory } => datasets::energy(&directory),
+        Prepare::Airfoil { directory } => datasets::airfoil(&directory),
+        Prepare::Motion { directory } => datasets::motion(&directory),
+        Prepare::News {
             directory,
             include_test,
         } => {
             println!("{:#}", datasets::news::prepare(&directory, include_test)?);
             Ok(())
         }
-        Action::Sentences {
+        Prepare::Sentences {
             directory,
             include_test,
         } => {
@@ -573,97 +479,66 @@ fn main() -> Result<()> {
             );
             Ok(())
         }
-        Action::Spam { directory } => datasets::spam(&directory),
-        Action::Bank { directory } => datasets::bank(&directory),
-        Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
-        Action::Restaurants { directory } => datasets::restaurants(&directory),
-        Action::Retail {
+        Prepare::Spam { directory } => datasets::spam(&directory),
+        Prepare::Bank { directory } => datasets::bank(&directory),
+        Prepare::DailyBikes { directory } => datasets::daily_bikes(&directory),
+        Prepare::Restaurants { directory } => datasets::restaurants(&directory),
+        Prepare::Retail {
             directory,
             all_items,
         } => datasets::retail(&directory, all_items),
-        Action::Msnbc { directory } => datasets::msnbc(&directory),
-        Action::Msweb { directory } => datasets::msweb(&directory),
-        Action::Maintenance { directory } => datasets::maintenance(&directory),
-        Action::Replay(args) => replay::run(args),
-        Action::Scan { config, correlate } => scan::run(&config, &correlate),
-        Action::Candidates { directory } => candidates::run(&directory, candidates::Job::Search),
-        Action::Related { directory } => candidates::run(&directory, candidates::Job::Graph),
-        Action::Hybrid { directory } => candidates::run(&directory, candidates::Job::Hybrid),
-        Action::Index { directory } => candidates::run(&directory, candidates::Job::Index),
-        Action::Requests(args) => compare::requests::run(args),
-        Action::RequestSpeed(args) => compare::requests::speed::run(args),
-        Action::SparseInputs(args) => compare::sparse_inputs::run(args),
-        Action::EmbeddingReuse(args) => compare::sparse_inputs::reuse::run(args),
-        Action::LetterNeighbors(args) => compare::letter_neighbors::run(args),
-        Action::NeighborVotes(args) => compare::neighbor_votes::run(args),
-        Action::CompactIndex(args) => compare::neighbor_votes::compact::run(args),
-        Action::Suffix(args) => compare::suffix::run(args),
-        Action::Exports(args) => compare::suffix::exports::run(args),
-        Action::PackedTraining(args) => compare::packed_training::run(args),
-        Action::RankPairs(args) => compare::rank_pairs::run(args),
-        Action::RankWeighting(args) => compare::paired::ranking::run(args),
-        Action::RankSession(args) => compare::rank_session::run(args),
-        Action::RankProjection(args) => compare::rank_session::projection::run(args),
-        Action::RowProjection(args) => compare::paired::piecewise::inference::PROJECTION.run(args),
-        Action::EnsembleInputs(args) => compare::paired::piecewise::inference::ENSEMBLE.run(args),
-        Action::Dining(args) => compare::dining::run(args),
-        Action::Shoppers(args) => compare::shoppers::run(args),
-        Action::ShopperSpeed(args) => compare::shoppers::speed::run(args),
-        Action::Atlas(args) => compare::atlas::run(args),
-        Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
-        Action::Folds(args) => compare::paired::folds::run(args),
-        Action::Sections(args) => compare::paired::sections::run(args),
-        Action::HashBuckets(args) => compare::paired::buckets::run(args),
-        Action::Piecewise(args) => compare::paired::piecewise::run(args),
-        Action::Ensemble(args) => compare::paired::ensemble::run(args),
-        Action::GroupCosts(args) => compare::group_costs::run(args),
-        Action::ReportSpeed(args) => compare::group_costs::speed::run(args),
-        Action::CsvSpeed(args) => compare::group_costs::speed::csv::run(args),
-        Action::Topics(args) => compare::topics::run(args),
-        Action::Sentiment(args) => compare::sentiment::run(args),
-        Action::TextSpeed(args) => compare::text_speed::run(args),
-        Action::TextCalls(args) => compare::text_speed::calls::run(args),
-        Action::Bundles(args) => compare::bundles::run(args),
-        Action::Noise(args) => compare::paired::run(args, compare::paired::noise::PAIRED),
-        Action::NoiseGrid { archive } => {
-            compare::paired::grid::compare(archive, compare::paired::noise::GRID)
+        Prepare::Msnbc { directory } => datasets::msnbc(&directory),
+        Prepare::Msweb { directory } => datasets::msweb(&directory),
+        Prepare::Maintenance { directory } => datasets::maintenance(&directory),
+    }
+}
+
+fn experiment(command: Experiment) -> Result<()> {
+    match command {
+        Experiment::Replay(args) => replay::run(args),
+        Experiment::Scan { config, correlate } => scan::run(&config, &correlate),
+        Experiment::Candidates { directory } => {
+            candidates::run(&directory, candidates::Job::Search)
         }
-        Action::Review(args) => compare::paired::run(args, compare::paired::REVIEW),
-        Action::ReviewGrid { archive } => {
-            compare::paired::grid::compare(archive, compare::paired::grid::GRID)
-        }
-        Action::Confidence(args) => compare::confidence::run(args),
-        Action::Robust(args) => compare::robust::run(args),
-        Action::Quartiles(args) => compare::quartiles::run(args),
-        Action::Shuffles(args) => compare::shuffles::run(args),
-        Action::Votes(args) => compare::votes::run(args),
-        Action::PeerLinks(args) => compare::links::run(args),
-        Action::GraphSweep(args) => compare::sweep::run(args),
-        Action::Repeats(args) => compare::repeats::run(args),
-        Action::Decay(args) => compare::decay::run(args),
-        Action::HybridAge(args) => compare::hybrid_age::run(args),
-        Action::HistorySpeed(args) => compare::history_speed::run(args),
-        Action::PoolReuse(args) => compare::pools::run(args),
-        Action::Diversity(args) => compare::diversity::run(args),
-        Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
-        Action::Compare(args) => compare::run(args),
-        Action::Verify { directory } => {
+        Experiment::Related { directory } => candidates::run(&directory, candidates::Job::Graph),
+        Experiment::Hybrid { directory } => candidates::run(&directory, candidates::Job::Hybrid),
+        Experiment::Index { directory } => candidates::run(&directory, candidates::Job::Index),
+        Experiment::Requests(args) => compare::requests::run(args),
+        Experiment::RequestSpeed(args) => compare::requests::speed::run(args),
+        Experiment::SparseInputs(args) => compare::sparse_inputs::run(args),
+        Experiment::EmbeddingReuse(args) => compare::sparse_inputs::reuse::run(args),
+    }
+}
+
+fn report(command: Reports) -> Result<()> {
+    match command {
+        Reports::PeerLinks(args) => compare::links::run(args),
+        Reports::GraphSweep(args) => compare::sweep::run(args),
+        Reports::Repeats(args) => compare::repeats::run(args),
+        Reports::Decay(args) => compare::decay::run(args),
+        Reports::HybridAge(args) => compare::hybrid_age::run(args),
+        Reports::HistorySpeed(args) => compare::history_speed::run(args),
+        Reports::PoolReuse(args) => compare::pools::run(args),
+        Reports::Diversity(args) => compare::diversity::run(args),
+        Reports::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
+        Reports::Compare(args) => compare::run(args),
+        Reports::Verify { directory } => {
             if directory.is_none() {
                 compare::charts::published(false)?;
             }
             run(Command::new(artifact("verify", &["--no-default-features"])?).args(directory))
         }
-        Action::Charts { write } => compare::charts::published(write),
-        Action::Measure { command, cgroup } => {
+        Reports::Charts { write } => compare::charts::published(write),
+        Reports::Measure { command, cgroup } => {
             if let Some(dir) = cgroup {
                 cgroup::join(&dir)?;
             }
             replay::measure(&command)
         }
-        Action::Docs { verify_published } => manual::build(verify_published),
-        Action::InstallLean => install::lean(),
-        Action::InstallTorch => install::torch(),
-        Action::Proof => run(with_path(Path::new(".deps/lean/bin"))?.args([
+        Reports::Docs { verify_published } => manual::build(verify_published),
+        Reports::InstallLean => install::lean(),
+        Reports::InstallTorch => install::torch(),
+        Reports::Proof => run(with_path(Path::new(".deps/lean/bin"))?.args([
             "test",
             "--locked",
             "--lib",
@@ -672,4 +547,16 @@ fn main() -> Result<()> {
             "--ignored",
         ])),
     }
+}
+
+#[test]
+fn parse_studies_on_a_bounded_stack() {
+    std::thread::Builder::new()
+        .stack_size(768 * 1024)
+        .spawn(|| {
+            Args::try_parse_from(["xtask", "ensemble-inputs", "--archive"]).unwrap();
+        })
+        .unwrap()
+        .join()
+        .unwrap();
 }
