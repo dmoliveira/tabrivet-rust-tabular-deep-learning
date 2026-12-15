@@ -1,5 +1,5 @@
 //! Isolate the single-shopper histogram from batch wall time and peak RSS.
-use super::{Policy, checksum, design::*};
+use super::{Policy, checksum, design::*, purchase_trace::*};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use std::time::Instant;

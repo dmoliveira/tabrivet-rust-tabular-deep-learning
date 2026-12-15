@@ -5,9 +5,6 @@ use super::{
 };
 use crate::compare::resample::paired;
 
-pub(super) const DRAWS: usize = 10_000;
-pub(super) const SEED: u64 = 42;
-
 fn compare(pairs: impl Iterator<Item = [Outcome; 2]>) -> Result<Value> {
     let mut sums = [[0.; 2]; 2];
     let mut changes = vec![];
@@ -45,7 +42,7 @@ fn compare(pairs: impl Iterator<Item = [Outcome; 2]>) -> Result<Value> {
     }))
 }
 
-fn matched(buyer: &Buyer, indices: [usize; 2]) -> [Outcome; 2] {
+fn matched<const N: usize>(buyer: &Buyer<N>, indices: [usize; 2]) -> [Outcome; 2] {
     let ids = indices.map(|i| &buyer.query.lists[i].ids);
     let len = ids[0].len().min(ids[1].len());
     indices.map(|i| {
@@ -58,12 +55,15 @@ fn matched(buyer: &Buyer, indices: [usize; 2]) -> [Outcome; 2] {
     })
 }
 
-pub(super) fn analyze(buyers: &[Buyer]) -> Result<Value> {
+pub(super) fn analyze<const N: usize>(
+    buyers: &[Buyer<N>],
+    methods: [&str; N],
+    contrasts: &[[usize; 2]],
+) -> Result<Value> {
     let mut comparisons = json!({});
-    // Count, decay, scale and votes are the first four methods in the trace.
-    for [a, b] in [[1, 0], [1, 2], [1, 3], [0, 3], [2, 3]] {
-        let key = format!("{}_minus_{}", METHODS[a], METHODS[b]);
-        let pair = |bq: &Buyer| [bq.scores[a], bq.scores[b]];
+    for &[a, b] in contrasts {
+        let key = format!("{}_minus_{}", methods[a], methods[b]);
+        let pair = |bq: &Buyer<N>| [bq.scores[a], bq.scores[b]];
         let all = compare(buyers.iter().map(pair))?;
         let mut study = json!({"all":all});
         if [a, b] == [1, 0] {
@@ -88,19 +88,4 @@ pub(super) fn analyze(buyers: &[Buyer]) -> Result<Value> {
         comparisons[key] = study;
     }
     Ok(comparisons)
-}
-
-pub(super) fn quality(pairs: &Value) -> Result<Value> {
-    let contrast = &pairs["decay_minus_count"]["all"];
-    let ndcg = &contrast["ndcg10"];
-    let conditions = json!({
-        "gain_at_least_0_003": ndcg["mean_delta"].as_f64().context("gain")? >= 0.003,
-        "positive_lower_bound": ndcg["ci95"][0].as_f64().context("NDCG lower bound")? > 0.,
-        "recall_margin": contrast["recall50"]["ci95"][0].as_f64().context("recall lower bound")? >= -0.005,
-        "new_hit_buyers": contrast["gained_first_new"][0].as_u64().context("gains")?
-            >= contrast["lost_all_new"][0].as_u64().context("losses")?,
-        "better_than_scale": pairs["decay_minus_scale"]["all"]["ndcg10"]["mean_delta"]
-            .as_f64().context("scale contrast")? > 0.,
-    });
-    Ok(conditions)
 }

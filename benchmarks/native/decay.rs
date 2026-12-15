@@ -3,6 +3,8 @@
 mod checksum;
 #[path = "decay/design.rs"]
 mod design;
+mod purchase_quality;
+mod purchase_trace;
 #[path = "decay/quality.rs"]
 mod quality;
 #[path = "../../examples/retail/mod.rs"]

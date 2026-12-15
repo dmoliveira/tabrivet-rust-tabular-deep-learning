@@ -3,13 +3,14 @@
 mod costs;
 #[path = "../../../benchmarks/native/decay/design.rs"]
 mod design;
-mod pairs;
 mod replay;
-mod scores;
 mod selection;
-mod trace;
 
-use super::{digest, invoke, read_json, save, valid_hash};
+use super::{
+    digest, invoke,
+    purchases::{self, BUDGET, DRAWS, HALF_LIFE, INPUTS, POOL, Query, SEED, WIDTHS, hash, passes},
+    read_json, save, valid_hash,
+};
 use crate::{artifact, output_dir};
 use anyhow::{Context, Result, ensure};
 use design::*;
@@ -27,8 +28,6 @@ const LOCK: &str = "native-decay-lock.json";
 const AUDITED_LOCK: &str = "4b4e57964d96a33de25de7270af998d63ffc5f654195b9b8bf8ae1f317e550e1";
 const RAW: &str = "native-decay.json";
 const EFFECTS: &str = "native-decay-effects.json";
-const INPUTS: [&str; 2] = ["examples/retail", "data/shopping/retail-full"];
-const WIDTHS: [usize; 2] = [128, 2877];
 
 #[derive(clap::Args)]
 #[group(multiple = false)]
@@ -79,6 +78,23 @@ struct Case {
     calls: Vec<costs::Sample>,
 }
 
+fn trace_path(dir: &Path, width: usize) -> PathBuf {
+    dir.join(format!("native-decay-{width}.json.gz"))
+}
+
+fn read_trace(
+    path: &Path,
+    width: usize,
+    w: &Value,
+    weights: [f32; 3],
+) -> Result<Vec<Query<{ METHODS.len() }>>> {
+    ensure!(
+        w["weights"] == json!(weights) && hash(&w["scale_sha256"]),
+        "invalid bonus or scale"
+    );
+    purchases::read(path, width, w, METHODS)
+}
+
 fn collect(dir: &Path) -> Result<()> {
     let lock = Lock::read(dir)?;
     let lock_sha256 = digest(&dir.join(LOCK))?;
@@ -86,7 +102,7 @@ fn collect(dir: &Path) -> Result<()> {
     ensure!(!output.try_exists()?, "already collected this study");
     for width in WIDTHS {
         ensure!(
-            !trace::path(dir, width).try_exists()?,
+            !trace_path(dir, width).try_exists()?,
             "existing {width}-item trace"
         );
     }
@@ -101,14 +117,14 @@ fn collect(dir: &Path) -> Result<()> {
     check()?;
     let case = |i: usize| -> Result<Case> {
         let width = WIDTHS[i];
-        let path = trace::path(dir, width);
+        let path = trace_path(dir, width);
         let report = invoke(
             command(&bin, i, "holdout")
                 .arg(weight_arg(lock.weights))
                 .arg(&path),
         )?;
         let queries_sha256 = digest(&path)?;
-        let rows = trace::read(&path, width, &report, lock.weights)?;
+        let rows = read_trace(&path, width, &report, lock.weights)?;
         println!(
             "{width} products · {} shoppers · {} buyers · timing both policies",
             rows.len(),
@@ -159,10 +175,6 @@ fn number(v: &Value) -> Result<f64> {
     v.as_f64()
         .filter(|x| (0.0..=1.0).contains(x))
         .context("invalid quality score")
-}
-
-fn hash(v: &Value) -> bool {
-    v.as_str().is_some_and(valid_hash)
 }
 
 pub(super) fn reports(dir: &Path) -> Result<([Value; 2], Value)> {

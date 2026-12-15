@@ -27,7 +27,7 @@ impl Prefix {
 }
 
 // A product missing from the list is still part of the ideal ranking.
-fn prefixes(q: &Query, ids: &[u32]) -> [Prefix; 2] {
+fn prefixes<const N: usize>(q: &Query<N>, ids: &[u32]) -> [Prefix; 2] {
     let discount = |i: usize| 1. / ((i + 2) as f64).log2();
     let mut out = Prefix::default();
     let mut dcg = 0.;
@@ -62,7 +62,7 @@ fn outcome(scores: [Prefix; 2], positives: usize) -> Outcome {
     }
 }
 
-pub(super) fn shortened(q: &Query, ids: &[u32]) -> Outcome {
+pub(super) fn shortened<const N: usize>(q: &Query<N>, ids: &[u32]) -> Outcome {
     outcome(prefixes(q, ids), q.labels.len())
 }
 
@@ -140,13 +140,18 @@ impl Totals {
     }
 }
 
-pub(super) struct Buyer<'a> {
-    pub query: &'a Query,
-    pub scores: [Outcome; METHODS.len()],
+pub(super) struct Buyer<'a, const N: usize> {
+    pub query: &'a Query<N>,
+    pub scores: [Outcome; N],
 }
 
-pub(super) fn verify<'a>(rows: &'a [Query], width: usize, w: &Value) -> Result<Vec<Buyer<'a>>> {
-    let mut totals: [[Totals; 2]; METHODS.len()] = std::array::from_fn(|_| {
+pub(super) fn verify<'a, const N: usize>(
+    rows: &'a [Query<N>],
+    width: usize,
+    w: &Value,
+    methods: [&'static str; N],
+) -> Result<Vec<Buyer<'a, N>>> {
+    let mut totals: [[Totals; 2]; N] = std::array::from_fn(|_| {
         LIMITS.map(|_| Totals {
             seen: vec![false; width],
             ..Default::default()
@@ -163,7 +168,7 @@ pub(super) fn verify<'a>(rows: &'a [Query], width: usize, w: &Value) -> Result<V
             .iter()
             .filter(|id| q.history.binary_search(id).is_ok())
             .count();
-        let mut scores = [Outcome::default(); METHODS.len()];
+        let mut scores = [Outcome::default(); N];
         for (
             i,
             List {
@@ -189,7 +194,7 @@ pub(super) fn verify<'a>(rows: &'a [Query], width: usize, w: &Value) -> Result<V
                         .zip(metrics)
                         .all(|(x, y)| (x - y).abs() <= 1e-12),
                     "different {} scores for shopper {}",
-                    METHODS[i],
+                    methods[i],
                     q.shopper
                 );
                 // Use the verified worker values for bit-stable resampling
@@ -205,7 +210,7 @@ pub(super) fn verify<'a>(rows: &'a [Query], width: usize, w: &Value) -> Result<V
             buyers.push(Buyer { query: q, scores });
         }
     }
-    for (name, both) in METHODS.into_iter().zip(totals) {
+    for (name, both) in methods.into_iter().zip(totals) {
         let report = &w["methods"][name]["report"];
         let ranking = &report["recommendations"]["ranking"];
         ensure!(
@@ -234,7 +239,7 @@ mod tests {
 
     #[test]
     fn matching_lengths_keeps_the_full_ideal_and_a_missed_product() {
-        let q = Query {
+        let q = Query::<2> {
             shopper: 17,
             gap: 2,
             history: vec![1],

@@ -5,13 +5,18 @@ use sha2::{Digest, Sha256};
 use std::{
     fs::File,
     io::{BufRead, BufReader, Read},
+    path::Path,
 };
 
-pub(super) fn path(dir: &Path, width: usize) -> PathBuf {
-    dir.join(format!("native-decay-{width}.json.gz"))
-}
-
-pub(super) fn read(path: &Path, width: usize, w: &Value, weights: [f32; 3]) -> Result<Vec<Query>> {
+pub(in crate::compare) fn read<const N: usize>(
+    path: &Path,
+    width: usize,
+    w: &Value,
+    methods: [&str; N],
+) -> Result<Vec<Query<N>>>
+where
+    [List; N]: serde::de::DeserializeOwned,
+{
     let mut gz = GzDecoder::new(BufReader::new(File::open(path)?));
     let mut buf = Vec::new();
     gz.by_ref().take(16 << 20).read_to_end(&mut buf)?;
@@ -19,12 +24,11 @@ pub(super) fn read(path: &Path, width: usize, w: &Value, weights: [f32; 3]) -> R
         buf.len() < 16 << 20 && gz.into_inner().fill_buf()?.is_empty(),
         "oversized or trailing shopper trace"
     );
-    let rows: Vec<Query> = serde_json::from_slice(&buf)?;
+    let rows: Vec<Query<N>> = serde_json::from_slice(&buf)?;
     ensure!(
         !rows.is_empty()
             && rows.windows(2).all(|q| q[0].shopper < q[1].shopper)
             && w["days"] == json!([304, 365])
-            && w["weights"] == json!(weights)
             && w["history"] == w["affinity"]
             && w["history"]["rows"] == rows.len()
             && w["history"]["columns"] == width
@@ -39,14 +43,13 @@ pub(super) fn read(path: &Path, width: usize, w: &Value, weights: [f32; 3]) -> R
         "window_sha256",
         "graph_sha256",
         "decay_sha256",
-        "scale_sha256",
     ] {
         ensure!(hash(&w[field]), "missing {field}");
     }
     let sorted = |ids: &[u32]| {
         ids.windows(2).all(|a| a[0] < a[1]) && ids.last().is_none_or(|&id| (id as usize) < width)
     };
-    let mut hashes: [_; METHODS.len()] = std::array::from_fn(|_| Sha256::new());
+    let mut hashes: [_; N] = std::array::from_fn(|_| Sha256::new());
     let mut visited = vec![0; width];
     let mut counts = [0usize; 2];
     for (i, q) in rows.iter().enumerate() {
@@ -65,7 +68,7 @@ pub(super) fn read(path: &Path, width: usize, w: &Value, weights: [f32; 3]) -> R
                 list.ids.len() <= POOL && list.scores.is_none() == q.labels.is_empty(),
                 "invalid shortlist or score support"
             );
-            let stamp = i * METHODS.len() + j + 1;
+            let stamp = i * N + j + 1;
             hashes[j].update((list.ids.len() as u32).to_le_bytes());
             for &id in &list.ids {
                 let slot = visited.get_mut(id as usize).context("unknown product")?;
@@ -80,7 +83,7 @@ pub(super) fn read(path: &Path, width: usize, w: &Value, weights: [f32; 3]) -> R
             && w["labels"]["nonzero"] == counts[1]
             && counts[1] > 0
     );
-    for (name, digest) in METHODS.into_iter().zip(hashes) {
+    for (name, digest) in methods.into_iter().zip(hashes) {
         let m = &w["methods"][name];
         ensure!(
             m["ranked_sha256"] == hex::encode(digest.finalize())

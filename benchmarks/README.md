@@ -3297,8 +3297,9 @@ in the full catalog and 79,150 for 3,977 in the smaller one. Traces use
 local IDs. Each gzip file holds a JSON array in ascending shopper order:
 `shopper`, days since last purchase (`gap`), historical product IDs,
 future label IDs and the [seven lists](native/decay/design.rs) in method
-order. Each list stores ordered IDs and `[NDCG@10, recall@50]` or `null`
-when there is no later purchase. Recompute with the [Rust reader](../xtask/src/compare/decay/trace.rs).
+order. Each [list](native/purchase_trace.rs) stores ordered IDs and
+`[NDCG@10, recall@50]` or `null` when there is no later purchase.
+Recompute with the [Rust reader](../xtask/src/compare/purchases/trace.rs).
 
 ### Choosing a bonus
 

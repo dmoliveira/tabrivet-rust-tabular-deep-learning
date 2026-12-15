@@ -7,7 +7,7 @@ fn settings() -> Value {
         "links":LINKS, "top_k":POOL, "half_life_days":HALF_LIFE,
         "max_bytes":BUDGET, "rules":RULES, "grid":GRID, "methods":METHODS,
         "criterion":"mean_buyer_ndcg_at_10", "windows":[121,182], "horizon":61,
-        "catalog_size":2877, "bootstrap_draws":pairs::DRAWS, "seed":pairs::SEED,
+        "catalog_size":2877, "bootstrap_draws":DRAWS, "seed":SEED,
     })
 }
 

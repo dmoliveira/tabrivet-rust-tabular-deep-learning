@@ -23,7 +23,7 @@ fn read(dir: &Path, lock: &Lock) -> Result<Study> {
         ensure!(
             case.report == expected.report
                 && case.queries_sha256 == expected.queries_sha256
-                && case.queries_sha256 == digest(&trace::path(dir, WIDTHS[i]))?,
+                && case.queries_sha256 == digest(&trace_path(dir, WIDTHS[i]))?,
             "different scores, lists or trace on {} products",
             WIDTHS[i]
         );
@@ -31,35 +31,34 @@ fn read(dir: &Path, lock: &Lock) -> Result<Study> {
     Ok(study)
 }
 
-fn passes(checks: &Value) -> bool {
-    checks
-        .as_object()
-        .is_some_and(|m| !m.is_empty() && m.values().all(|v| v == true))
-}
-
 fn analyze(dir: &Path, lock: &Lock, study: &Study) -> Result<Value> {
     let mut cases = vec![];
     for (i, case) in study.cases.iter().enumerate() {
         let width = WIDTHS[i];
-        let rows = trace::read(&trace::path(dir, width), width, &case.report, lock.weights)?;
-        let buyers = scores::verify(&rows, width, &case.report)?;
-        let pairs = pairs::analyze(&buyers)?;
-        let costs = costs::summarize(case)?;
-        let different_lengths = rows
-            .iter()
-            .filter(|q| q.lists[0].ids.len() != q.lists[1].ids.len())
-            .count();
-        cases.push(json!({
-            "products":width, "shoppers":rows.len(), "buyers":buyers.len(),
-            "different_lengths":different_lengths, "pairs":pairs, "costs":costs,
-        }));
+        let rows = read_trace(&trace_path(dir, width), width, &case.report, lock.weights)?;
+        let mut result = purchases::analyze(
+            &rows,
+            width,
+            &case.report,
+            METHODS,
+            &[[1, 0], [1, 2], [1, 3], [0, 3], [2, 3]],
+        )?;
+        result["costs"] = costs::summarize(case)?;
+        cases.push(result);
     }
-    let checks = pairs::quality(&cases[1]["pairs"])?;
+    let pairs = &cases[1]["pairs"];
+    let mut checks = purchases::quality(&pairs["decay_minus_count"]["all"])?;
+    checks["better_than_scale"] = json!(
+        pairs["decay_minus_scale"]["all"]["ndcg10"]["mean_delta"]
+            .as_f64()
+            .context("scale contrast")?
+            > 0.
+    );
     let quality = passes(&checks);
     let costs = cases.iter().all(|c| passes(&c["costs"]["checks"]));
     Ok(json!({
         "study_sha256":digest(&dir.join(RAW))?,
-        "bootstrap":{"buyers":true,"draws":pairs::DRAWS,"splitmix64_state":pairs::SEED},
+        "bootstrap":{"buyers":true,"draws":DRAWS,"splitmix64_state":SEED},
         "primary":WIDTHS[1],"checks":checks,"quality_passed":quality,"costs_passed":costs,
         "recommend_decay":quality && costs, "cases":cases,
     }))
