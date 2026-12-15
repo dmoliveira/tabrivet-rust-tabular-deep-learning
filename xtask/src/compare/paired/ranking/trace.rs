@@ -381,7 +381,7 @@ impl Reader {
             fs::File::open(path)?,
         )))))
     }
-    pub(super) fn next<T: DeserializeOwned>(&mut self, hash: Option<&str>) -> Result<T> {
+    fn record(&mut self, hash: Option<&str>) -> Result<Vec<u8>> {
         let mut bytes = Vec::new();
         (&mut self.0).take(12 << 20).read_until(b'\n', &mut bytes)?;
         ensure!(
@@ -391,7 +391,10 @@ impl Reader {
         if let Some(hash) = hash {
             ensure!(sha256(&bytes[..])? == hash, "changed ordered lists");
         }
-        Ok(serde_json::from_slice(&bytes)?)
+        Ok(bytes)
+    }
+    pub(super) fn next<T: DeserializeOwned>(&mut self, hash: Option<&str>) -> Result<T> {
+        Ok(serde_json::from_slice(&self.record(hash)?)?)
     }
     pub(super) fn finish(mut self) -> Result<()> {
         ensure!(
@@ -401,6 +404,60 @@ impl Reader {
         );
         Ok(())
     }
+}
+
+/// A smaller serving experiment can reuse the original query boundaries
+/// and all candidate scores without fitting or decoding the test split.
+pub(in crate::compare) struct UniformPrefix {
+    pub dataset: Dataset,
+    pub content_sha256: String,
+    pub validation_sha256: String,
+    pub prefix_sha256: String,
+    pub queries: Vec<Vec<f32>>,
+}
+
+pub(in crate::compare) fn uniform_prefixes() -> Result<Vec<UniformPrefix>> {
+    let root = Path::new(super::RESULTS);
+    let manifest = root.join(super::FILE);
+    ensure!(
+        digest(&manifest)? == super::AUDITED,
+        "changed ranking archive"
+    );
+    let study: Study = super::document(&manifest)?;
+    // Reader::open checks the entire compressed file against that manifest.
+    let mut stream = Reader::open(&root.join(TRACE), &study.trace_sha256)?;
+    let mut result = Vec::new();
+    for ex in study.experiments {
+        let labels: Labels = stream.next(None)?;
+        ensure!(labels.dataset == ex.dataset && labels.split == "validation");
+        for f in &ex.fits {
+            let hash = Some(f.exports["validation"].record_sha256.as_str());
+            if f.case.method != Method::Uniform || f.case.seed != 42 {
+                stream.record(hash)?;
+                continue;
+            }
+            let lists: Lists = stream.next(hash)?;
+            ensure!(lists.case == f.case && lists.split == "validation");
+            let mut scores = lists.prefix.as_slice();
+            let mut queries = Vec::new();
+            for y in labels.grades.iter().take(128) {
+                let (x, rest) = scores.split_at_checked(y.len()).context("short prefix")?;
+                ensure!(!x.is_empty() && x.iter().all(|s| s.is_finite()));
+                queries.push(x.to_vec());
+                scores = rest;
+            }
+            ensure!(scores.is_empty(), "unexpected prefix scores");
+            result.push(UniformPrefix {
+                dataset: ex.dataset,
+                content_sha256: f.content_sha256.clone().context("missing native model")?,
+                validation_sha256: ex.inputs["validation"].csv_sha256.clone(),
+                prefix_sha256: ex.prefix_sha256.clone(),
+                queries,
+            });
+        }
+    }
+    ensure!(result.iter().map(|p| p.dataset).eq(super::DATASETS));
+    Ok(result)
 }
 
 #[derive(Default)]

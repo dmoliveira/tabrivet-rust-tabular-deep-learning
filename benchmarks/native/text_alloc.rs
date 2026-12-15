@@ -1,38 +1,20 @@
 //! Count Rust allocator events in a separate process, never in a timer.
+mod allocations;
 mod messages;
 
+use allocations::{ALLOCATOR, controls, events};
 use anyhow::{Result, ensure};
 use clap::Parser;
 use messages::{Input, Reader};
-use serde_json::{Value, json};
-use stats_alloc::{INSTRUMENTED_SYSTEM, Stats, StatsAlloc};
-use std::{alloc::System, hint::black_box};
+use serde_json::json;
+use stats_alloc::Stats;
+use std::hint::black_box;
 use tabrivet::text::Predictor;
-
-#[global_allocator]
-static ALLOCATOR: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
 #[derive(Parser)]
 struct Args {
     #[command(flatten)]
     input: Input,
-}
-
-fn controls(docs: &[String]) -> Result<()> {
-    let before = ALLOCATOR.stats();
-    for doc in docs {
-        black_box(doc.as_str());
-    }
-    ensure!(ALLOCATOR.stats() == before, "non-quiet traversal");
-    let mut probe = vec![0u8; black_box(64)];
-    probe.reserve(black_box(probe.capacity()));
-    drop(black_box(probe));
-    let diff = ALLOCATOR.stats() - before;
-    ensure!(
-        diff.allocations > 0 && diff.reallocations > 0 && diff.deallocations > 0,
-        "allocator control failed"
-    );
-    Ok(())
 }
 
 fn count(reader: &mut impl Reader, docs: &[&str]) -> Result<(Stats, u64)> {
@@ -46,13 +28,6 @@ fn count(reader: &mut impl Reader, docs: &[&str]) -> Result<(Stats, u64)> {
         })?;
     }
     Ok((ALLOCATOR.stats() - before, check))
-}
-
-fn events(s: Stats) -> Value {
-    json!({
-        "allocations": s.allocations, "reallocations": s.reallocations, "frees": s.deallocations,
-        "allocated_bytes": s.bytes_allocated, "freed_bytes": s.bytes_deallocated
-    })
 }
 
 fn main() -> Result<()> {

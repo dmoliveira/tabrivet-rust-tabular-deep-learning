@@ -1,11 +1,8 @@
-use super::{
-    Args, Case, FILE, MODES, PLAN, PROTOCOL, Sample, Study, Trial, Workload, passes, workloads,
-};
+use super::{Args, Case, FILE, MODES, PLAN, PROTOCOL, Study, Workload, passes, workloads};
 use crate::{
     artifact,
-    compare::{digest, invoke, trials, valid_hash},
+    compare::{calls, digest, invoke, valid_hash},
     output_dir,
-    replay::timed,
 };
 use anyhow::{Context, Result, ensure};
 use flate2::{Compression, write::GzEncoder};
@@ -55,28 +52,7 @@ fn measure_case(
     ensure!(valid_hash(&bits_sha256));
     let allocations = serde_json::from_value(invoke(&mut command(counter))?)?;
     let passes = passes(&case);
-    let measure = |histogram: bool| -> Result<Vec<Sample>> {
-        let mut samples = vec![];
-        for (round, mode) in trials::schedule(&MODES) {
-            let mut cmd = command(worker);
-            cmd.arg(mode).arg(passes.to_string());
-            if histogram {
-                cmd.arg("--histogram");
-            }
-            let mut job = timed(&cmd, None, 0)?;
-            ensure!(
-                &job["result"]["output"] == output,
-                "different probabilities or labels: {mode}, round {round}"
-            );
-            samples.push(Sample {
-                trial: Trial::new(round, mode, &job)?,
-                timing: serde_json::from_value(job["result"].take())?,
-            });
-        }
-        Ok(samples)
-    };
-    let throughput = measure(false)?;
-    let latency = measure(true)?;
+    let [throughput, latency] = calls::measure(|| command(worker), &MODES, passes, output)?;
     ensure!(
         digest(&input)? == case.input_sha256 && digest(&model)? == model_file_sha256,
         "model or input changed during timing"

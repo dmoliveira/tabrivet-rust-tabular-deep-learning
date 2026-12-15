@@ -118,6 +118,11 @@ Use one session per caller. Each runs on one CPU thread. With `torch`,
 load on CPU; an uncached model needs an additional packed copy per
 session. Close scores can round differently in LibTorch batch calls.
 
+[Compare the two APIs on 284 lists](rank-session.md#compare-one-round).
+The warmed session avoided allocations on all twelve inputs. It was
+faster in every round with cached vectors and slower in every round
+with raw Retail rows.
+
 ## Rank car options
 
 The car recipe treats each combination of price, door count and boot size

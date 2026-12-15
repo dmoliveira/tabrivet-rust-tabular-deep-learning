@@ -191,6 +191,8 @@ enum Action {
     RankPairs(compare::rank_pairs::Args),
     /// Compare uniform and NDCG-weighted RankNet with optional grouped XGBoost.
     RankWeighting(compare::paired::ranking::Args),
+    /// Compare one CPU ranking session with batch scoring and stable top-k.
+    RankSession(compare::rank_session::Args),
     /// Compare distance and cuisine on held-out restaurant validation diners.
     Dining(compare::dining::Args),
     /// Compare similar-shopper RankNet features across paired seeds and serving pools.
@@ -493,6 +495,7 @@ fn main() -> Result<()> {
                 | Action::PackedTraining(_)
                 | Action::RankPairs(_)
                 | Action::RankWeighting(_)
+                | Action::RankSession(_)
                 | Action::Dining(_)
                 | Action::Shoppers(_)
                 | Action::ShopperSpeed(_)
@@ -584,6 +587,7 @@ fn main() -> Result<()> {
         Action::PackedTraining(args) => compare::packed_training::run(args),
         Action::RankPairs(args) => compare::rank_pairs::run(args),
         Action::RankWeighting(args) => compare::paired::ranking::run(args),
+        Action::RankSession(args) => compare::rank_session::run(args),
         Action::Dining(args) => compare::dining::run(args),
         Action::Shoppers(args) => compare::shoppers::run(args),
         Action::ShopperSpeed(args) => compare::shoppers::speed::run(args),

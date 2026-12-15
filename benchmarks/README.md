@@ -2792,6 +2792,84 @@ exit, including verification. A missing counter is unavailable.
 metrics and ordered validation CSVs. The generated long lists exercise
 sampling and recovery only. Their features encode the answer.
 
+## CPU ranking sessions
+
+[Compare all 12 inputs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-session.html#compare-one-round) ·
+[Frozen protocol](rank-session-protocol.md) ·
+[Timings and counts](results/native-rank-session.json.gz) ·
+[Worker](native/rank_calls.rs) · [Allocator probe](native/rank_alloc.rs)
+
+The session returned the same scores and indices as batch prediction
+followed by `ranking::top_k`. It avoided heap activity on every warmed
+pass, but met the speed criteria on **8 of 12** inputs. The primary
+comparison, **Retail dense**, missed on time, faster rounds and p99.
+
+| Median paired time change ↓ | Dense | Parsed rows | CSR | Cached vectors | Retained bytes at k = 10 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Retail | +0.28% | +3.81% | −0.53% | **−36.03%** | 496 |
+| Microsoft Web | **−3.10%** | +0.83% | **−3.45%** | **−55.45%** | 512 |
+| Restaurants | **−5.50%** | **−6.21%** | **−4.60%** | **−66.55%** | 600 |
+
+Bold meets every speed criterion. Subtract batch from session in each
+round, take the median, then divide by the batch median. Require at
+least five faster rounds out of six, a time drop of at least 2%, a p99
+rise of at most 5% and at most 1 MiB extra peak RSS. Compare exact
+integer median sums before rounding. With missing peaks the speed
+decision is withheld. Peak RSS fell in **72 of 72** measured pairs.
+On Retail dense the paired change was −90,112 bytes (−0.086 MiB);
+p99 rose 4,521 ns. See [every warm time](../design/rank-session-time.md),
+[range and rate](../design/rank-session-rates.md), [latency](../design/rank-session-latency.md),
+[startup](../design/rank-session-startup.md), [wall time and RSS](../design/rank-session-process.md)
+and [one-pass allocator counts](../design/rank-session-allocations.md).
+
+```sh
+# Offline: recompute from the checked-in results.
+cargo xtask rank-session --archive
+
+# Fresh: keep the complete three-dataset run, including prefix files.
+cargo xtask rank-weighting
+cargo xtask rank-session --ranking runs/rank-weighting.EXAMPLE
+cargo xtask rank-session --archive runs/rank-session.EXAMPLE
+```
+
+Substitute the directories printed by each command. The first live
+command prepares the larger datasets and trains the native models.
+An existing [three-dataset comparison](#ndcg-weighted-ranknet) works
+too. No XGBoost or test split is needed. The serving run requires
+the original seed-42 Uniform model contents and validation inputs.
+The driver verifies the CSV, group counts and encoded prefix bytes.
+It checks the model file before and after collection and checks model
+content and top-ten results in each timing worker.
+
+One pass covers the first 128 Retail shoppers (16,384 candidates),
+128 Web visitors (37,259) and all 28 diners (238), including zero-gain
+queries. An independent stable sort of the original float32 validation
+scores gives **53,881 candidates** and **2,773 returned positions**.
+Check SHA-256 over all lists at both `k=10` and `k=65,536`, covering
+every candidate. Exact ties retain input order, including three
+restaurant ties spanning ranks ten and eleven. The [input adapter](native/rank_inputs.rs)
+also compares freshly transformed rows with the fitted float32 values
+bit for bit. The cached-vector comparison times only the output layer
+and selection, excluding the cost of computing hidden vectors.
+
+**Apple M5 Pro, macOS 26.4.1, Rust 1.100.1.** One caller, release
+`--no-default-features`. For each input, use two independent clocks
+with one excluded process per side and six alternating pairs each.
+The outer loop measures elapsed time and throughput on loaded queries.
+Use these processes for wall time and peak through exit. The second
+clock records individual calls in exact nanosecond bins. Nearest-rank
+p50/p95/p99 are per process, then summarized by their medians.
+Keep all sub-tick samples: 2,853 of 86,016 measured session calls for
+restaurant vectors had a zero reading. Across both clocks: **336
+processes**, 48 excluded, 2,162,688 measured calls.
+
+Each of **12 separate probes** checked silent traversal and visible
+allocation, growth and release controls, then compared one warmed
+pass per API. Session allocations, resizes and frees were all zero.
+Retained capacity covers one encoded row, two hidden vectors, the
+selection heap and the output slice. It excludes model weights and
+caller-owned inputs. Use the batch API to collect scores in input order.
+
 ## Restaurant features
 
 [Inspect a validation pair](../docs/dining.md#try-a-pair) ·

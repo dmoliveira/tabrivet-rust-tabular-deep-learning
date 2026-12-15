@@ -6,6 +6,7 @@ mod serve;
 mod trace;
 
 pub(in crate::compare) use report::Summary;
+pub(in crate::compare) use trace::{UniformPrefix, uniform_prefixes};
 
 use super::{
     SEEDS, digest,
@@ -56,7 +57,7 @@ pub(in crate::compare) enum Dataset {
 }
 
 impl Dataset {
-    fn key(self) -> &'static str {
+    pub(in crate::compare) fn key(self) -> &'static str {
         match self {
             Self::Retail => "retail",
             Self::Msweb => "msweb",
@@ -72,7 +73,7 @@ impl Dataset {
         }
     }
 
-    fn width(self) -> usize {
+    pub(in crate::compare) fn width(self) -> usize {
         match self {
             Self::Retail => 12,
             Self::Msweb => 16,

@@ -2042,7 +2042,7 @@
         p99_us: ["p99", "µs", 3],
         p999_us: ["p99.9", "µs", 3],
         late_percent: ["Over 100 µs", "%", 3],
-        rows_per_second: ["Throughput", "shoppers/s", 0],
+        rows_per_second: ["Throughput", "shoppers/s", 0, true],
         wall_seconds: ["Process time", "s", 3],
         peak_mib: ["Peak RAM", "MiB", 3],
       },
@@ -2069,9 +2069,27 @@
       },
     });
   }
+  function rankSession(root, studies) {
+    pairedProcesses(root, studies, {
+      task: "Dataset and input", control: "Batch", after: "Session",
+      name: s => s.name, size: s => `${number(s.calls)} queries per process`,
+      measures: {
+        warm_ns: ["Warm query", "ns", 1],
+        queries_per_second: ["Throughput", "queries/s", 0, true],
+        p50_ns: ["Typical · p50", "ns", 1],
+        p95_ns: ["p95", "ns", 1],
+        p99_ns: ["p99", "ns", 1],
+        wall_ms: ["Wall time", "ms", 3],
+        peak_mib: ["Peak RAM", "MiB", 3],
+        load_us: ["Model load", "µs", 3],
+        first_ns: ["First query", "ns", 1],
+      },
+    });
+  }
   // The Rust replay pairs each round before sorting the differences.
-  function pairedProcesses(root, studies, { task, after, name, size, measures }) {
+  function pairedProcesses(root, studies, { task, control = "Before", after, name, size, measures }) {
     if (location.pathname.endsWith("/print.html")) return;
+    root.classList.add("tr-paired");
     const { choose, plot } = panel(root, draw);
     const workload = choose(task, studies.map((s, i) => [i, name(s)]));
     workload.selectedIndex = Math.max(0, studies.findIndex(s => s.primary));
@@ -2082,17 +2100,16 @@
     heading.append(title, direction);
     const note = element("p", undefined, "tr-meaning");
     plot.append(heading, note);
-    const before = bar(plot, "text", "Before"), candidate = bar(plot, "hybrid", after);
+    const before = bar(plot, "text", control), candidate = bar(plot, "hybrid", after);
     const delta = element("strong", undefined, "tr-size"), explanation = element("p");
     plot.append(delta, explanation);
     function draw() {
       const s = studies[workload.selectedIndex], id = measure.value, r = round.selectedIndex;
-      const [label, unit, digits] = measures[id], m = s[id];
-      const higher = id === "rows_per_second";
+      const [label, unit, digits, higher] = measures[id], m = s[id];
       title.textContent = `${label} (${unit})`;
       direction.textContent = higher ? "↑ Higher is better" : "↓ Lower is better";
       note.textContent = `${name(s)} · ${size(s)} · ` +
-        (r ? `round ${r}, ${r % 2 ? "Before" : after} ran first` : "median of six processes per version");
+        (r ? `round ${r}, ${r % 2 ? control : after} ran first` : "median of six processes per version");
       for (const row of plot.querySelectorAll(".tr-bar")) row.hidden = !m;
       if (!m) {
         if (id === "label_ms") {
@@ -2111,7 +2128,7 @@
       const diff = r ? b - a : m.paired_delta;
       const change = `${diff > 0 ? "+" : ""}${number(diff, digits)} ${unit === "%" ? "percentage points" : unit}`;
       delta.textContent = `${r ? "Change" : "Median paired change"}: ${change} · ${after} did better in ${m.wins} of 6 rounds.`;
-      explanation.textContent = (r ? `Change = ${after} minus Before.` : "Subtract within each pair first, then take the median.") +
+      explanation.textContent = (r ? `Change = ${after} minus ${control}.` : "Subtract within each pair first, then take the median.") +
         ` All rounds here use a scale from zero to ${number(max, digits)} ${unit}.`;
       if (unit === "MiB") explanation.textContent += ` Peak in bytes: ${number(a * 1048576)} → ${number(b * 1048576)}.`;
     }
@@ -3771,6 +3788,7 @@
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
+    if (root.hasAttribute("data-rank-session")) return rankSession(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

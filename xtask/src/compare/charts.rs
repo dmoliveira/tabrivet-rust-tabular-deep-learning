@@ -11,6 +11,7 @@ mod airfoil;
 mod atlas;
 mod buckets;
 mod bundles;
+mod call_tables;
 mod candidates;
 mod clicks;
 mod compact;
@@ -40,6 +41,7 @@ mod pools;
 mod purchase_tables;
 mod quartiles;
 mod rank_pairs;
+mod rank_session;
 mod rank_weighting;
 mod reads;
 mod related;
@@ -184,7 +186,9 @@ fn labeled_panel(
                     "dim"
                 }
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
-                "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" => "trees",
+                "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" | "Batch" => {
+                    "trees"
+                }
                 "Batch · 1" | "Network" | "Prior CLI" => "dim",
                 "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
                 "History" if group.bars[0].0 == "Network" && group.title == "37,053 visitors" => {
@@ -478,6 +482,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(packing::figures(data, write)?);
     figures.extend(rank_pairs::figures(data, write)?);
     figures.extend(rank_weighting::figures(data, write)?);
+    figures.extend(rank_session::figures(data, write)?);
     figures.extend(dining::figures(data, write)?);
     figures.extend(shoppers::figures(data, write)?);
     figures.extend(sparse_inputs::figures(data, write)?);

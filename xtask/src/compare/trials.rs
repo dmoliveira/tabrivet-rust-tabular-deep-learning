@@ -13,6 +13,9 @@ pub(super) struct Trial {
     round: usize,
     mode: String,
     wall_seconds: f64,
+    // An unavailable counter is explicit null. A misspelled or omitted
+    // field should not silently turn an observation into missing data.
+    #[serde(deserialize_with = "Option::deserialize")]
     peak_at_exit_bytes: Option<u64>,
 }
 

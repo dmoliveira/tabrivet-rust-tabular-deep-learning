@@ -476,23 +476,23 @@ body, .menu-title, .sidebar, .content {
 @media print {
   .tr-response:is([data-buckets],[data-collision],[data-rank-weighting],[data-ranked-lists]) { display: none; }
 }
-.tr-response:is([data-adaptive],[data-csv-costs],[data-history-costs]) .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr)); }
-.tr-response:is([data-adaptive],[data-csv-costs],[data-history-costs]) .tr-controls label { grid-column: auto; }
-.tr-response:is([data-adaptive],[data-csv-costs],[data-history-costs]) .tr-plot { margin-bottom: 0; }
-.tr-response:is([data-adaptive],[data-csv-costs],[data-history-costs]) .tr-bar[hidden] { display: none; }
-.tr-response:is([data-csv-costs],[data-history-costs]) .tr-controls { grid-template-columns: minmax(218px, 1.6fr) 1fr .9fr; }
+.tr-response.tr-paired .tr-controls { grid-template-columns: minmax(218px, 1.6fr) 1fr .9fr; }
+.tr-response.tr-paired .tr-controls label { grid-column: auto; }
+.tr-response.tr-paired .tr-plot { margin-bottom: 0; }
+.tr-response.tr-paired .tr-bar[hidden] { display: none; }
 @container (max-width: 550px) {
-  .tr-response:is([data-csv-costs],[data-history-costs]) .tr-controls { grid-template-columns: 1fr 1fr; }
-  .tr-response:is([data-csv-costs],[data-history-costs]) .tr-controls label:first-child { grid-column: 1 / -1; }
+  .tr-response.tr-paired .tr-controls { grid-template-columns: 1fr 1fr; }
+  .tr-response.tr-paired:not([data-adaptive]) .tr-controls label:first-child { grid-column: 1 / -1; }
 }
 @container (max-width: 308px) {
-  .tr-response:is([data-csv-costs],[data-history-costs]) .tr-controls { grid-template-columns: 1fr; }
+  .tr-response.tr-paired .tr-controls { grid-template-columns: 1fr; }
 }
+.tr-response[data-adaptive] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr)); }
 @media (prefers-reduced-motion: no-preference) {
-  .tr-response:is([data-adaptive],[data-csv-costs],[data-history-costs]) .tr-track span { transition: width .24s ease-out; }
+  .tr-response.tr-paired .tr-track span { transition: width .24s ease-out; }
 }
 @media print {
-  .tr-response:is([data-adaptive],[data-csv-costs],[data-history-costs]) { display: none; }
+  .tr-response.tr-paired { display: none; }
 }
 .tr-response .tr-deadline p { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
 .tr-rounds { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(1px, .85cqw, 8px); }

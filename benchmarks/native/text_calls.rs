@@ -1,7 +1,9 @@
 //! Outer-clock throughput and per-call histograms run in separate processes.
+mod call_clock;
 mod messages;
 
 use anyhow::{Result, ensure};
+use call_clock::ns;
 use clap::{Parser, ValueEnum};
 use messages::{Input, Reader};
 use serde_json::{Value, json};
@@ -76,10 +78,6 @@ impl Fingerprint {
     }
 }
 
-fn ns(start: Instant) -> u64 {
-    start.elapsed().as_nanos() as u64
-}
-
 fn consume(p: &[f32]) {
     black_box(p);
 }
@@ -98,34 +96,12 @@ fn measure(
         reader.read(doc, |p| fingerprint.add(p))??;
     }
     let output = fingerprint.finish(model)?;
-    let calls = docs.len() * args.passes;
-    let mut samples = Vec::with_capacity(if args.histogram { calls } else { 0 });
-    let start = Instant::now();
-    if args.histogram {
-        for _ in 0..args.passes {
-            for doc in docs {
-                let before = Instant::now();
-                reader.read(doc, consume)?;
-                samples.push(ns(before));
-            }
-        }
-    } else {
-        for _ in 0..args.passes {
-            for doc in docs {
-                reader.read(doc, consume)?;
-            }
-        }
-    }
-    let elapsed_ns = ns(start);
-    samples.sort_unstable();
-    let mut bins = vec![];
-    for same in samples.chunk_by(|a, b| a == b) {
-        bins.push([same[0], same.len() as u64]);
-    }
-    Ok(json!({
-        "output": output, "first_ns": first_ns, "calls": calls,
-        "elapsed_ns": elapsed_ns, "bins": bins,
-    }))
+    let mut result = call_clock::measure(docs, args.passes, args.histogram, |doc| {
+        reader.read(doc, consume)
+    })?;
+    result["output"] = output;
+    result["first_ns"] = first_ns.into();
+    Ok(result)
 }
 
 fn main() -> Result<()> {

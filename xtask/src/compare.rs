@@ -4,6 +4,7 @@
 mod archive;
 pub(crate) mod atlas;
 pub(crate) mod bundles;
+mod calls;
 pub(crate) mod charts;
 pub(crate) mod confidence;
 pub(crate) mod decay;
@@ -23,6 +24,7 @@ pub(crate) mod pools;
 mod purchases;
 pub(crate) mod quartiles;
 pub(crate) mod rank_pairs;
+pub(crate) mod rank_session;
 pub(crate) mod repeats;
 mod report;
 pub(crate) mod requests;

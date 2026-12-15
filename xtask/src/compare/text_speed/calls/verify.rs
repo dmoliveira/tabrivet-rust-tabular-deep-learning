@@ -1,8 +1,11 @@
 use super::{
-    AUDITED, Allocation, DEADLINES_NS, Events, FILE, MODES, PLAN, PROTOCOL, RESULTS, Sample, Study,
-    Summary, Timing, Workload, passes, workloads,
+    AUDITED, Allocation, DEADLINES_NS, Events, FILE, MODES, PLAN, PROTOCOL, RESULTS, Study,
+    Summary, Workload, passes, workloads,
 };
-use crate::compare::{digest, report::median, trials, valid_hash};
+use crate::compare::{
+    calls::{Timing, analyze},
+    digest, valid_hash,
+};
 use anyhow::{Context, Result, ensure};
 use flate2::read::MultiGzDecoder;
 use std::{fs::File, io::Read, path::Path};
@@ -58,7 +61,7 @@ impl Allocation {
                     } else {
                         1
                     }
-                && a.calls == all.calls - b.calls
+                && a.calls.checked_add(b.calls) == Some(all.calls)
                 && a.session == Events::default()
                 && a.owned.allocations >= a.calls as u64
                 && b.owned.allocations >= b.calls as u64,
@@ -80,36 +83,6 @@ impl Timing {
             count
         })
     }
-
-    /// Nearest rank on every sample, not an average of pass percentiles.
-    fn quantiles(&self) -> Result<[u64; 3]> {
-        let ranks = [50, 95, 99].map(|p| (self.calls * p).div_ceil(100));
-        let mut q = [0; 3];
-        let mut total = 0;
-        let mut ns = 0u128;
-        let mut previous = None;
-        for &[value, frequency] in &self.bins {
-            ensure!(
-                previous.replace(value).is_none_or(|v| v < value)
-                    && frequency > 0
-                    && frequency <= (self.calls - total) as u64,
-                "invalid latency bin"
-            );
-            let end = total + frequency as usize;
-            ns += u128::from(value) * u128::from(frequency);
-            for (i, k) in ranks.iter().enumerate() {
-                if total < *k && *k <= end {
-                    q[i] = value;
-                }
-            }
-            total = end;
-        }
-        ensure!(
-            total == self.calls && ns > 0 && ns <= u128::from(self.elapsed_ns),
-            "missing samples or durations exceed measurement window"
-        );
-        Ok(q)
-    }
 }
 
 fn title(w: &Workload) -> &'static str {
@@ -125,94 +98,27 @@ fn title(w: &Workload) -> &'static str {
 
 impl Workload {
     fn summary(&self) -> Result<Summary> {
-        let calls = self.passes * self.case.rows;
+        let calls = self
+            .passes
+            .checked_mul(self.case.rows)
+            .context("call count overflow")?;
         let counters = &self.allocations;
         counters.check(self)?;
-        let pair = |samples: &[Sample]| {
-            trials::compare_pair(
-                samples
-                    .iter()
-                    .map(|s| (&s.trial, s.timing.elapsed_ns as f64 * 1e-9)),
-                &MODES,
-                MODES,
-            )
-        };
-        // Validate warm-ups and the pairing order for both sets of workers
-        // before skipping the first pair from every statistic.
-        let time = pair(&self.throughput)?;
-        pair(&self.latency)?;
-        let mut latencies = [vec![], vec![]];
-        let mut on_time = [vec![], vec![]];
-        for (histogram, samples) in [(false, &self.throughput), (true, &self.latency)] {
-            for (i, s) in samples.iter().enumerate() {
-                let t = &s.timing;
-                let session = s.trial.mode() == "session";
-                let total = [t.load_ns, t.first_ns, t.setup_ns.unwrap_or(0), t.elapsed_ns]
-                    .into_iter()
-                    .map(u128::from)
-                    .sum::<u128>();
-                ensure!(
-                    t.calls == calls
-                        && t.setup_ns.is_some() == session
-                        && t.buffer_bytes == session.then_some(counters.buffer_bytes)
-                        && total as f64 <= s.trial.wall_seconds() * 1e9 + 1.
-                        && t.bins.is_empty() != histogram,
-                    "changed setup, message count, window or buffer capacity"
-                );
-                if histogram {
-                    let q = t.quantiles()?;
-                    if i >= MODES.len() {
-                        latencies[usize::from(session)].push(q);
-                        on_time[usize::from(session)].push(t.on_time());
-                    }
-                }
-            }
-        }
-        let mut p99_changes = latencies[1]
-            .iter()
-            .zip(&latencies[0])
-            .map(|(b, a)| b[2] as f64 - a[2] as f64)
-            .collect::<Vec<_>>();
-        let latency_ns = latencies.map(|values| {
-            [0, 1, 2].map(|i| median(&mut values.iter().map(|v| v[i] as f64).collect::<Vec<_>>()))
-        });
-        let samples = &self.throughput[MODES.len()..];
-        let by_mode = |mode| {
-            samples
+        let buffers = counters.buffer_bytes;
+        let stats = analyze(&self.throughput, &self.latency, &MODES, calls, buffers)?;
+        let on_time = MODES.map(|mode| {
+            self.latency
                 .iter()
-                .filter(move |s| s.trial.mode() == mode)
-                .map(|s| &s.timing)
-        };
-        let cold = |mode, select: fn(&Timing) -> u64| {
-            median(&mut by_mode(mode).map(|t| select(t) as f64).collect::<Vec<_>>())
-        };
-        let calls_per_second = MODES.map(|mode| {
-            median(
-                &mut by_mode(mode)
-                    .map(|t| calls as f64 * 1e9 / t.elapsed_ns as f64)
-                    .collect::<Vec<_>>(),
-            )
+                .skip(MODES.len())
+                .filter(|s| s.trial.mode() == mode)
+                .map(|s| s.timing.on_time())
+                .collect()
         });
-        let mut changes: Vec<_> = by_mode("owned")
-            .zip(by_mode("session"))
-            .map(|(a, b)| (b.elapsed_ns as f64 - a.elapsed_ns as f64) / calls as f64)
-            .collect();
-        changes.sort_unstable_by(f64::total_cmp);
         Ok(Summary {
             title: title(self),
             rows: self.case.rows,
-            calls,
-            time,
-            calls_per_second,
-            range_ns: [changes[0], changes[5]],
-            latency_ns,
-            p99_delta_ns: median(&mut p99_changes),
-            p99_faster: p99_changes.iter().filter(|&&n| n < 0.).count(),
+            stats,
             on_time,
-            load_us: MODES.map(|m| cold(m, |t| t.load_ns) / 1e3),
-            first_ns: MODES.map(|m| cold(m, |t| t.first_ns)),
-            setup_ns: cold("session", |t| t.setup_ns.unwrap()),
-            buffers: counters.buffer_bytes,
             non_ascii: counters.non_ascii.calls,
             allocations: [
                 counters.all.owned.allocations,
@@ -273,8 +179,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exact_ranks_span_ties_and_preserve_the_slow_tail() -> Result<()> {
-        let mut t = Timing {
+    fn deadlines_include_equal_times() {
+        let t = Timing {
             load_ns: 0,
             setup_ns: None,
             first_ns: 0,
@@ -283,15 +189,6 @@ mod tests {
             elapsed_ns: 5000,
             bins: vec![[1, 50], [8, 45], [42, 4], [73, 1], [2000, 1]],
         };
-        assert_eq!(t.quantiles()?, [8, 42, 73]);
         assert_eq!(t.on_time(), [100, 100, 100, 100, 100, 101, 101, 101, 101]);
-        t.elapsed_ns = 2400;
-        assert!(t.quantiles().is_err());
-        t.elapsed_ns = 5000;
-        t.bins.pop();
-        assert!(t.quantiles().is_err());
-        t.bins.push([73, 1]);
-        assert!(t.quantiles().is_err());
-        Ok(())
     }
 }

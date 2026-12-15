@@ -7,7 +7,10 @@ use super::{
     RESULTS,
     sources::{Case, studies},
 };
-use crate::compare::trials::{Comparison, Trial, format_mib};
+use crate::compare::{
+    calls::{Events, Sample, Summary as CallSummary},
+    trials::format_mib,
+};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -47,15 +50,6 @@ fn passes(case: &Case) -> usize {
     if case.name == "news" { 2 } else { 256 }
 }
 
-#[derive(Serialize, Deserialize, Default, PartialEq)]
-struct Events {
-    allocations: u64,
-    reallocations: u64,
-    frees: u64,
-    allocated_bytes: u64,
-    freed_bytes: u64,
-}
-
 #[derive(Serialize, Deserialize)]
 struct Counts {
     calls: usize,
@@ -70,24 +64,6 @@ struct Allocation {
     ascii: Counts,
     non_ascii: Counts,
     all: Counts,
-}
-
-#[derive(Serialize, Deserialize)]
-struct Timing {
-    load_ns: u64,
-    setup_ns: Option<u64>,
-    first_ns: u64,
-    buffer_bytes: Option<usize>,
-    calls: usize,
-    elapsed_ns: u64,
-    /// Empty for throughput. Otherwise exact [nanoseconds, frequency] pairs.
-    bins: Vec<[u64; 2]>,
-}
-
-#[derive(Serialize, Deserialize)]
-struct Sample {
-    trial: Trial,
-    timing: Timing,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -113,35 +89,20 @@ struct Study {
 pub(in crate::compare) struct Summary {
     pub title: &'static str,
     pub rows: usize,
-    pub calls: usize,
-    pub time: Comparison,
-    pub calls_per_second: [f64; 2],
-    pub range_ns: [f64; 2],
-    pub latency_ns: [[f64; 3]; 2],
-    pub p99_delta_ns: f64,
-    pub p99_faster: usize,
+    stats: CallSummary,
     /// For each mode and measured round, completions by each deadline.
     pub on_time: [Vec<[u64; DEADLINES_NS.len()]>; 2],
-    pub load_us: [f64; 2],
-    pub first_ns: [f64; 2],
-    pub setup_ns: f64,
-    pub buffers: usize,
     pub non_ascii: usize,
     pub allocations: [u64; 2],
     pub resizes: [u64; 2],
     pub allocated_bytes: [u64; 2],
 }
 
-impl Summary {
-    pub fn mean_ns(&self) -> [f64; 2] {
-        [
-            self.time.previous.operation_ms,
-            self.time.current.operation_ms,
-        ]
-        .map(|ms| ms * 1e6 / self.calls as f64)
-    }
-    pub fn delta_ns(&self) -> f64 {
-        self.time.paired_ms * 1e6 / self.calls as f64
+impl std::ops::Deref for Summary {
+    type Target = CallSummary;
+
+    fn deref(&self) -> &Self::Target {
+        &self.stats
     }
 }
 

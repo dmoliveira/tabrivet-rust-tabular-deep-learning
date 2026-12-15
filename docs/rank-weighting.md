@@ -194,6 +194,8 @@ latency. The table gives the median of each process statistic. These
 single-thread measurements exclude network traffic and feature extraction.
 To keep only the first ten in a Rust application, [reuse a CPU session](ranking.md#serve-one-list-at-a-time).
 The table above measures the original worker that returns all scores too.
+[Compare both public Rust APIs](rank-session.md#where-did-reuse-help)
+on the same validation lists and Uniform models.
 
 ## Train and export
 

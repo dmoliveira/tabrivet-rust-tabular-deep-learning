@@ -19,6 +19,11 @@ On Microsoft Web, XGBoost led at **0.57141**. Its median serving peak
 was **14.66 MiB** versus **7.88 MiB** for Uniform.
 [Compare whole-query timings](rank-weighting.md#time-one-query).
 
+**Serving · [Reuse a ranking session](rank-session.md#compare-one-round).**
+On dense Retail queries, session time rose **0.28%** and peak RAM
+fell **0.086 MiB** by the paired measures. With hidden vectors already
+cached, time fell **36.03%**. All candidate scores matched.
+
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
 words-only logistic regression averaged **0.51425 log loss ↓**. Adding

@@ -173,7 +173,10 @@ Distance separated all 69 validation pairs with identical inputs, yet
 only one of three training seeds improved the ranking.
 To serve a shortlist, [reuse one CPU ranking session](docs/ranking.md#serve-one-list-at-a-time)
 across diners. The [Rust example](examples/rank_session.rs) works with
-`--no-default-features`.
+`--no-default-features`. The warmed session made zero allocations on
+all twelve inputs and met the speed criteria on eight.
+[Compare six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-session.html#compare-one-round)
+or run `cargo xtask rank-session --archive`.
 
 <details>
 <summary><strong>Run 26 recipes on 20 datasets</strong> · model files, CSVs and reports</summary>

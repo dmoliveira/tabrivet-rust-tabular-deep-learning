@@ -65,6 +65,14 @@ name = "text_alloc"
 path = "benchmarks/native/text_alloc.rs"
 
 [[example]]
+name = "rank_calls"
+path = "benchmarks/native/rank_calls.rs"
+
+[[example]]
+name = "rank_alloc"
+path = "benchmarks/native/rank_alloc.rs"
+
+[[example]]
 name = "bundle"
 path = "benchmarks/native/bundle.rs"
 
