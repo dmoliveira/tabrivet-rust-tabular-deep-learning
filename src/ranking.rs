@@ -12,6 +12,7 @@ mod interleave;
 mod quantized;
 mod report;
 mod sampling;
+mod scores;
 mod swap;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};
 pub use diversity::{Diversifier, Overlap};
@@ -23,6 +24,7 @@ pub use report::{
     RankingAtK, RankingReport, report_scores, report_shortlists, report_shortlists_by_query,
 };
 pub use sampling::sample_unseen;
+pub use scores::{RankingCsv, RankingCsvReport, RankingScores};
 #[cfg(feature = "train")]
 pub(crate) use swap::swap_gradient;
 pub use swap::{RankNetPair, RankNetQuery, ranknet_pairs};
@@ -581,7 +583,7 @@ pub struct Neighbor {
 /// Evaluate external scores with the same NDCG@10, MRR@10 and stable tie
 /// handling as [`crate::Predictor::evaluate`]. Supply `(group, relevance,
 /// score)` in ascending group order. Larger scores rank first. For precision,
-/// recall and hit rate at other list lengths, use [`report_scores`].
+/// recall, MAP and hit rate at other list lengths, use [`report_scores`].
 ///
 /// ```
 /// use tabrivet::ranking::evaluate_scores;

@@ -62,6 +62,50 @@ theorem retrievalCeiling (k : Nat) (pool omitted : List Nat) :
   have h := Nat.add_le_add_right (recallBound k pool) (positives omitted)
   simpa [positives] using h
 
+-- Add the precision at each match, as an exact fraction. `seen` and
+-- `hits` count earlier rows; the next position is one-based.
+def credit : Nat → List Nat → Nat → Nat → Rat
+  | 0, _, _, _ => 0
+  | _ + 1, [], _, _ => 0
+  | k + 1, g :: gs, seen, hits =>
+    if g = 0 then credit k gs (seen + 1) hits
+    else ((hits + 1 : Nat) : Rat) / (seen + 1 : Nat) + credit k gs (seen + 1) (hits + 1)
+
+theorem fractionBound (x : Rat) (d : Nat) (hd : d > 0) (h : x ≤ d) :
+    x / d ≤ 1 := by
+  have hp : 0 < (d : Rat) := Rat.natCast_pos.mpr hd
+  rw [Rat.div_def]
+  have le := Rat.mul_le_mul_of_nonneg_right h (Rat.le_of_lt (Rat.inv_pos.mpr hp))
+  rwa [Rat.mul_inv_cancel _ (Rat.ne_of_gt hp)] at le
+
+theorem creditBound (k : Nat) (gs : List Nat) (seen hits : Nat) (h : hits ≤ seen) :
+    credit k gs seen hits ≤ (matchesAt k gs : Rat) := by
+  induction k generalizing gs seen hits with
+  | zero => simp [credit, matchesAt]
+  | succ k ih =>
+    cases gs with
+    | nil => simp [credit, matchesAt]
+    | cons g gs =>
+      simp only [credit, matchesAt]
+      split
+      · simpa using ih gs (seen+1) hits (by omega)
+      · rw [Rat.natCast_add 1]
+        have first := fractionBound ((hits+1 : Nat) : Rat) (seen+1) (by omega)
+          (Rat.natCast_le_natCast.mpr (by omega))
+        exact Rat.le_trans (Rat.add_le_add_right.mpr first)
+          (Rat.add_le_add_left.mpr (ih gs (seen+1) (hits+1) (by omega)))
+
+def averagePrecision (k : Nat) (pool : List Nat) (total : Nat) :=
+  credit k pool 0 0 / (min k total : Nat)
+
+theorem apBound (k : Nat) (pool omitted : List Nat) (hk : k > 0)
+    (hp : positives (pool ++ omitted) > 0) :
+    averagePrecision k pool (positives (pool ++ omitted)) ≤ 1 := by
+  have short := bounded k pool
+  have full := retrievalCeiling k pool omitted
+  exact fractionBound _ _ (by omega) (Rat.le_trans (creditBound k pool 0 0 (by omega))
+    (Rat.natCast_le_natCast.mpr (by omega)))
+
 end TabRivet
 
 open TabRivet
@@ -75,4 +119,6 @@ def main : IO Unit := do
           if positives gs > 0 then
             for k in [1, 2, 3, 4, 5, 10] do
               let pool := gs.take (a % 3)
-              IO.println s!"{a} {b} {c} {d} {k} {min k gs.length} {matchesAt k gs} {positives gs} {pool.length} {matchesAt k pool}"
+              let ap := averagePrecision k gs (positives gs)
+              let short := averagePrecision k pool (positives gs)
+              IO.println s!"{a} {b} {c} {d} {k} {min k gs.length} {matchesAt k gs} {positives gs} {pool.length} {matchesAt k pool} {ap.num} {ap.den} {short.num} {short.den}"

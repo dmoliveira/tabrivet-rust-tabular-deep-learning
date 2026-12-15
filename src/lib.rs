@@ -71,6 +71,8 @@
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`Predictor::rank_session`] scores one complete query at a time and
 //!   returns the best rows without storing every candidate's prediction.
+//! - [`RankingScores`] and [`RankingCsv`] score another ranker's predictions
+//!   at multiple cutoffs, including MAP and graded NDCG.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
 //! - [`ranking::report_shortlists_by_query`] returns the scores of individual buyers.
 //! - [`ranking::Diversifier`] spreads similar items apart using features or embeddings.
@@ -133,7 +135,10 @@ pub use predict::{
     NeighborMetrics, NeighborOptions, Predictor, RankSession, RankedRow, Region, RetrievalOptions,
     RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled, Thresholded,
 };
-pub use ranking::{ExposureAtK, IndexPrecision, RankingAtK, RankingReport, RecommendationReport};
+pub use ranking::{
+    ExposureAtK, IndexPrecision, RankingAtK, RankingCsv, RankingCsvReport, RankingReport,
+    RankingScores, RecommendationReport,
+};
 #[cfg(feature = "train")]
 pub use train::fit;
 #[cfg(feature = "train")]

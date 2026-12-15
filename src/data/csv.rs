@@ -496,13 +496,9 @@ impl<'a> Rows<'a> {
                     value as f32
                 }
                 Task::Ranking => {
-                    let value = text.parse::<f64>().unwrap_or(f64::NAN);
-                    ensure!(
-                        (0.0..=31.).contains(&value) && value.fract() == 0.,
-                        "data row {row}: expected integer relevance 0..31"
-                    );
-                    self.has_positive |= value > 0.;
-                    value as f32
+                    let grade = relevance(text, row)?;
+                    self.has_positive |= grade > 0;
+                    grade.into()
                 }
                 Task::Binary | Task::Multiclass => {
                     let classes = self.schema.classes.unwrap_or(2);
@@ -534,6 +530,15 @@ impl<'a> Rows<'a> {
             categorical: &self.categorical,
         }))
     }
+}
+
+pub(crate) fn relevance(text: &str, row: u64) -> Result<u8> {
+    let value = text.parse::<f64>().unwrap_or(f64::NAN);
+    ensure!(
+        (0.0..=31.).contains(&value) && value.fract() == 0.,
+        "data row {row}: expected integer relevance 0..31"
+    );
+    Ok(value as u8)
 }
 
 pub(super) fn key(value: &str, row: u64) -> Result<&str> {

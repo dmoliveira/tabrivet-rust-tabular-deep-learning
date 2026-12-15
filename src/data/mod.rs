@@ -36,8 +36,8 @@ pub use baseline::{
 };
 pub(crate) use categories::validate_value as validate_category;
 pub use categories::{Vocabulary, category_bucket};
-pub(crate) use csv::Decoder;
 pub use csv::infer_features;
+pub(crate) use csv::{Decoder, relevance};
 use csv::{Record, Rows};
 pub use describe::{
     CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,

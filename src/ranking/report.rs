@@ -42,6 +42,10 @@ pub struct RankingAtK {
     pub recall: f64,
     /// Mean reciprocal rank of the first positive, zero for a miss.
     pub mrr: f64,
+    /// Mean average precision. Sum precision at each hit in the first `k`
+    /// positions, then divide by `min(k, all positives)` per query. Missing
+    /// positives count even when the returned list is short or empty.
+    pub map: f64,
     /// Mean discounted gain relative to the ideal ordering at this cutoff.
     pub ndcg: f64,
 }
@@ -50,6 +54,7 @@ pub struct RankingAtK {
 /// score)` in ascending trimmed group order with grades in 0..=31. Each
 /// cutoff must be distinct and in 1..=65,536; supply 1–64 cutoffs. Memory
 /// depends on the largest cutoff (at least ten), not the number of rows.
+/// For incremental input or `f64` scores use [`super::RankingScores`].
 ///
 /// ```
 /// use tabrivet::ranking::report_scores;
@@ -57,29 +62,18 @@ pub struct RankingAtK {
 /// let report = report_scores(rows, &[1, 3])?;
 /// assert_eq!(report.at_k[0].recall, 0.5); // found one of two
 /// assert_eq!(report.at_k[1].precision, 2. / 3.);
+/// assert_eq!(report.at_k[1].map, (1. + 2. / 3.) / 2.);
 /// # Ok::<(), anyhow::Error>(())
 /// ```
 pub fn report_scores<G: AsRef<str>>(
     rows: impl IntoIterator<Item = (G, u8, f32)>,
     cutoffs: &[usize],
 ) -> Result<RankingReport> {
-    let mut metrics = RankMetrics::with_cutoffs(cutoffs)?;
-    let mut previous = String::new();
+    let mut metrics = super::RankingScores::new(cutoffs)?;
     for (group, grade, score) in rows {
-        let key = group.as_ref().trim();
-        ensure!(
-            (1..=256).contains(&key.len()) && !key.contains(char::is_control),
-            "expected a group of 1..256 bytes without control characters"
-        );
-        ensure!(key >= previous.as_str(), "groups must be sorted");
-        ensure!(grade <= 31, "expected relevance in 0..31");
-        let changed = key != previous;
-        metrics.add(changed, grade.into(), score)?;
-        if changed {
-            key.clone_into(&mut previous);
-        }
+        metrics.push(group.as_ref(), grade, score.into())?;
     }
-    metrics.report()
+    metrics.finish()
 }
 
 /// Evaluate best-first item IDs against **all** labels, including items that
@@ -90,8 +84,8 @@ pub fn report_scores<G: AsRef<str>>(
 /// To also count how much of the catalog was shown across **all** queries,
 /// use [`super::report_recommendations`].
 ///
-/// `metrics.rows()` counts supplied IDs. Recall and the ideal NDCG ordering
-/// use every positive label. Precision uses the actual length up to `k`;
+/// `metrics.rows()` counts supplied IDs. Recall, MAP and the ideal NDCG
+/// ordering use every positive label. Precision uses the actual length up to `k`;
 /// an empty list scores zero on every metric. Scratch grows with the longest
 /// list, independently of the catalog width.
 ///
@@ -260,12 +254,15 @@ impl RankMetrics {
         })
     }
 
-    // The CSV reader and report_scores both validate integral grades 0..31.
-    pub fn add(&mut self, new_group: bool, label: f32, score: f32) -> Result<()> {
+    // The CSV reader and RankingScores both validate integral grades 0..31.
+    pub fn add(&mut self, new_group: bool, label: f32, score: impl Into<f64>) -> Result<()> {
+        let score = score.into();
         if new_group {
+            // A rejected row must not close the last valid query.
+            ensure!(score.is_finite(), "non-finite ranking score");
             self.finish_query();
         }
-        self.predicted.add(score.into(), label as u8)?;
+        self.predicted.add(score, label as u8)?;
         self.grades[label as usize] += 1;
         self.rows += 1;
         Ok(())
@@ -317,6 +314,7 @@ impl RankMetrics {
             row.precision /= evaluated;
             row.recall /= evaluated;
             row.mrr /= evaluated;
+            row.map /= evaluated;
             row.ndcg /= evaluated;
         }
         let ten = self.at_k.iter().find(|r| r.k == 10).unwrap();
@@ -350,6 +348,7 @@ fn accumulate(
     let mut seen = 0;
     let mut hits = 0;
     let mut reciprocal = 0.;
+    let mut precision_sum = 0.;
     let mut dcg = 0.;
     let mut ideal = 0.;
     // with_cutoffs always includes 10, even for a single shorter list.
@@ -360,8 +359,10 @@ fn accumulate(
             if grade > 0 {
                 dcg += f64::from((1u32 << grade) - 1) / ((seen + 1) as f64).log2();
                 hits += 1;
+                let precision = hits as f64 / seen as f64;
+                precision_sum += precision;
                 if hits == 1 {
-                    reciprocal = 1. / seen as f64;
+                    reciprocal = precision;
                 }
             }
         }
@@ -384,6 +385,8 @@ fn accumulate(
             precision: hits as f64 / seen.max(1) as f64,
             recall: hits as f64 / positives as f64,
             mrr: reciprocal,
+            // The ideal prefix contains min(k, all positives) hits.
+            map: precision_sum / ideal_seen as f64,
             ndcg: (dcg / ideal).min(1.),
         };
         visit(scores);
@@ -393,6 +396,7 @@ fn accumulate(
         row.precision += scores.precision;
         row.recall += scores.recall;
         row.mrr += scores.mrr;
+        row.map += scores.map;
         row.ndcg += scores.ndcg;
         if row.k == 10 {
             ndcg_at_10 = scores.ndcg;
@@ -445,6 +449,9 @@ mod tests {
             (4, 4, 3, 1.)
         );
         assert_eq!(four.precision, (2. / 3. + 1.) / 2.);
+        assert_eq!(one.map, one.hit_rate);
+        assert_eq!(two.map, (0.5 / 2. + 1.) / 2.);
+        assert_eq!(four.map, ((0.5 + 2. / 3.) / 2. + 1.) / 2.);
         assert_eq!(four.ndcg, 1. - report.metrics.score());
         for bad in [&[][..], &[0], &[1, 1], &[65_537], &[10; 65]] {
             assert!(report_scores(rows, bad).is_err());
@@ -477,6 +484,7 @@ mod tests {
             assert_eq!(k.recall, 1. / 6.);
         }
         let second = 1. / 3_f64.log2();
+        assert_eq!((one.map, two.map, five.map), (0.5, 0.25, 1. / 6.));
         assert_eq!(one.ndcg, 0.5 / 3.);
         assert_eq!(two.ndcg, 0.5 / (3. + second));
         assert_eq!(five.ndcg, 0.5 / (3.5 + second));
@@ -547,7 +555,23 @@ mod tests {
                 .split_ascii_whitespace()
                 .map(str::parse::<u64>)
                 .collect::<Result<Vec<_>, _>>()?;
-            let [a, b, c, d, k, returned, hits, positives, pool, retrieved] = values[..] else {
+            let [
+                a,
+                b,
+                c,
+                d,
+                k,
+                returned,
+                hits,
+                positives,
+                pool,
+                retrieved,
+                num,
+                den,
+                short_num,
+                short_den,
+            ] = values[..]
+            else {
                 anyhow::bail!("malformed recall fixture")
             };
             let rows = [a, b, c, d].map(|g| ("one", g as u8, 1.));
@@ -559,6 +583,7 @@ mod tests {
             );
             assert_eq!(list.precision, hits as f64 / returned as f64);
             assert_eq!(list.recall, hits as f64 / positives as f64);
+            assert!((list.map - num as f64 / den as f64).abs() <= f64::EPSILON);
             let truth = CsrMatrix::from_sorted_rows(
                 4,
                 [[a, b, c, d].into_iter().map(|g| g as f32).enumerate()],
@@ -570,6 +595,7 @@ mod tests {
             assert_eq!((list.returned, list.hits), (k.min(pool), retrieved));
             assert_eq!(list.recall, retrieved as f64 / positives as f64);
             assert_eq!(list.precision, retrieved as f64 / k.min(pool).max(1) as f64);
+            assert!((list.map - short_num as f64 / short_den as f64).abs() <= f64::EPSILON);
         }
         Ok(())
     }
@@ -596,6 +622,10 @@ mod tests {
                 prop_assert!((row.ndcg - gain(&shown) / gain(&sorted)).abs() < 1e-12);
                 prop_assert_eq!(row.recall, hits as f64 / positives as f64);
                 prop_assert_eq!(row.precision, hits as f64 / shown.len().max(1) as f64);
+                let credit = shown.iter().enumerate().filter(|&(_, &g)| g > 0)
+                    .enumerate().map(|(hit, (rank, _))| (hit + 1) as f64 / (rank + 1) as f64)
+                    .sum::<f64>();
+                prop_assert_eq!(row.map, credit / row.k.min(positives) as f64);
             }
             if keep >= n {
                 let scored = grades.iter().enumerate().map(|(i,&g)| ("q", g, i as f32));

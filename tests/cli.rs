@@ -3087,6 +3087,36 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(detail["at_k"][1]["hits"], 6);
     assert_eq!(detail["at_k"][3]["returned"], 9);
     assert_eq!(detail["at_k"][3]["recall"], 1.);
+    run(
+        p,
+        &[
+            "predict",
+            model,
+            "more-visits.csv",
+            "-o",
+            "scores.csv",
+            "--batch-size",
+            "1",
+        ],
+    )?;
+    let external = run(
+        p,
+        &[
+            "score-ranking",
+            "more-visits.csv",
+            "--group",
+            "visit",
+            "--target",
+            "relevance",
+            "--scores",
+            "scores.csv",
+        ],
+    )?;
+    for (key, value) in detail.as_object().unwrap() {
+        assert_eq!(&external[key], value);
+    }
+    assert_eq!(external["at_k"][0]["map"], external["at_k"][0]["hit_rate"]);
+    assert!(external["elapsed_seconds"].as_f64().unwrap() > 0.);
     reject(
         p,
         &["evaluate", model, "more-visits.csv", "--top-k", "3,0"],

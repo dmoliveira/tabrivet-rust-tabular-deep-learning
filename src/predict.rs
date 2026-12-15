@@ -478,7 +478,7 @@ impl Predictor {
         report.finish()
     }
 
-    /// Compare hit rate, precision, recall, MRR and NDCG for several
+    /// Compare hit rate, precision, recall, MRR, MAP and NDCG for several
     /// shortlist sizes in one labeled CSV pass. Queries can cross batch
     /// boundaries. See [`crate::ranking::report_scores`] for cutoff limits.
     pub fn ranking_report(

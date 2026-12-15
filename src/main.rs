@@ -397,6 +397,8 @@ enum Training {
 
 #[derive(Subcommand)]
 enum Assessment {
+    /// Score exported ranking predictions at several cutoffs, including MAP and NDCG.
+    ScoreRanking(report_cli::ScoreRanking),
     /// Score a labeled CSV in bounded batches. Classifier charts and --group-by imply --detailed.
     #[command(group(clap::ArgGroup::new("other_metrics")
         .args(["calibration", "threshold", "top_k"])
@@ -838,6 +840,7 @@ fn fit(command: Training) -> Result<()> {
 
 fn assess(command: Assessment) -> Result<()> {
     let result = match command {
+        Assessment::ScoreRanking(options) => return options.run(),
         Assessment::ClassifyNeighbors(options) => return options.run(),
         Assessment::Text(options) => return options.run(),
         Assessment::FitHistory(options) => return options.run(),

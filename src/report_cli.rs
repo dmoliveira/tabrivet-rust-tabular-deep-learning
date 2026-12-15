@@ -1,9 +1,54 @@
-//! Shared classifier diagnostics for tabular and text evaluation.
-use super::chart_output;
+//! Classifier diagnostics and model-free ranking evaluation.
+use super::{chart_output, print_measured};
 use anyhow::{Context, Result};
 use clap::Args;
 use std::path::PathBuf;
-use tabrivet::{ClassificationReport, GroupedClassificationReport, ReviewReport};
+use tabrivet::{
+    ClassificationReport, GroupedClassificationReport, RankingCsv, RankingReport, ReviewReport,
+};
+
+#[derive(Args)]
+pub(super) struct ScoreRanking {
+    /// Labeled candidates in ascending UTF-8 query ID order.
+    input: PathBuf,
+    /// Query ID column.
+    #[arg(long, value_name = "COLUMN")]
+    group: String,
+    /// Integer relevance column (0..31). Any positive grade is a match.
+    #[arg(long, value_name = "COLUMN")]
+    target: String,
+    /// Higher-is-better score column. Equal scores preserve input order.
+    #[arg(long, value_name = "COLUMN", default_value = "score")]
+    score: String,
+    /// Read scores from this CSV in the same row order instead of INPUT.
+    #[arg(long, value_name = "FILE")]
+    scores: Option<PathBuf>,
+    /// Check exact candidate IDs in both files. Otherwise rows pair by position alone.
+    #[arg(long, requires = "scores", value_name = "COLUMN")]
+    row_id: Option<String>,
+    /// Up to 64 distinct list lengths, e.g. 1,5,20 (default: 1,3,5,10).
+    #[arg(long, value_delimiter = ',')]
+    top_k: Vec<usize>,
+}
+
+impl ScoreRanking {
+    pub(super) fn run(self) -> Result<()> {
+        let csv = RankingCsv {
+            group: &self.group,
+            target: &self.target,
+            score: &self.score,
+            scores: self.scores.as_deref(),
+            row_id: self.row_id.as_deref(),
+        };
+        let cutoffs = if self.top_k.is_empty() {
+            RankingReport::DEFAULT_CUTOFFS
+        } else {
+            &self.top_k
+        };
+        let start = std::time::Instant::now();
+        print_measured(csv.report(&self.input, cutoffs)?, start)
+    }
+}
 
 #[derive(Args)]
 #[group(multiple = true)]
