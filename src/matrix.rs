@@ -10,8 +10,9 @@
 //! Try smaller link limits on the same graph with [`CsrMatrix::top_k`].
 //! Adjust scores before retrieval with [`CsrMatrix::mul_sparse_add_top_k`].
 //! Combine text and behavioral lists with [`CsrMatrix::fuse_ranks`] or
-//! [reuse both indexes](HybridIndex) for many batches. For one query
-//! at a time, keep a [`HybridSession`] per caller.
+//! [reuse both indexes](HybridIndex) for many batches. [`HybridQuery`]
+//! lets each source use different item weights. For one query at a time,
+//! keep a [`HybridSession`] per caller.
 //! To learn from sparse rows directly, use [`classifier`].
 //!
 //! ```
@@ -32,7 +33,7 @@ pub mod classifier;
 mod presence;
 mod sparse_product;
 pub use builder::CsrBuilder;
-pub use sparse_product::{HybridIndex, HybridSession};
+pub use sparse_product::{HybridIndex, HybridQuery, HybridSession};
 
 /// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].
 #[derive(Debug, Clone, PartialEq)]

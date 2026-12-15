@@ -8,7 +8,7 @@ use std::collections::HashMap;
 mod fusion;
 mod hybrid;
 mod prefix;
-pub use hybrid::{HybridIndex, HybridSession};
+pub use hybrid::{HybridIndex, HybridQuery, HybridSession};
 
 type Cell = (u32, f32);
 

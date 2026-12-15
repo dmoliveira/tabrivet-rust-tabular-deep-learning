@@ -1,5 +1,6 @@
 //! Reuse a catalog, its inverted index and a behavioral graph. Fuse a
 //! query's two lists before moving on, instead of storing either matrix.
+mod query;
 mod source;
 
 use super::{
@@ -8,6 +9,7 @@ use super::{
 };
 use crate::model;
 use anyhow::{Context, Result, ensure};
+pub use query::HybridQuery;
 use rayon::prelude::*;
 use source::{Source, rank_key};
 
@@ -18,6 +20,7 @@ fn block_size(workers: usize, k: usize) -> usize {
 
 /// Search item features and a neighborhood graph together. Each query is
 /// a sparse row of item weights, for example the number of days purchased.
+/// Use [`HybridQuery`] to give the two searches different signals.
 /// The graph can come from a different, earlier set of shoppers. Only the
 /// **item order** must match. Rebuild it when the reference history changes.
 ///
@@ -89,9 +92,10 @@ impl HybridIndex {
         Ok(self)
     }
 
-    /// Recommend only items absent from each query. Every nonzero input
-    /// still contributes to the profile and graph search, but is removed
-    /// from **both** source lists before truncation and rank voting.
+    /// Recommend only items absent from the query's original history.
+    /// Remove those IDs from **both** source lists before truncation and
+    /// rank voting. [`HybridQuery`] can replace the scoring inputs without
+    /// changing this mask. History weights and signs do not affect the mask.
     /// Applies to batch and session searches. By default, repeat
     /// recommendations are allowed (e.g. for recurring purchases).
     #[must_use]
@@ -128,8 +132,22 @@ impl HybridIndex {
     /// as in [`CsrMatrix::mul_sparse`]. Parallel search also stages at most
     /// 64 shortlists (at most `max(k, 8192)` pairs) per worker.
     pub fn search(&self, queries: &CsrMatrix, k: usize, max_bytes: usize) -> Result<CsrMatrix> {
+        self.search_with(HybridQuery::new(queries), k, max_bytes)
+    }
+
+    /// Like [`Self::search`], with separate sparse inputs for content and
+    /// behavior. Given content weights **X** and behavior weights **Z**, the
+    /// sources are **normalize(X T) Tᵀ** and **Z G**. Each defaults to the
+    /// history in [`HybridQuery::new`]. The index and output budget are shared
+    /// exactly as in a single-input search.
+    pub fn search_with(
+        &self,
+        queries: HybridQuery<&CsrMatrix>,
+        k: usize,
+        max_bytes: usize,
+    ) -> Result<CsrMatrix> {
         self.validate(queries, k)?;
-        let mut output = Output::new(queries.shape(), Some(k), max_bytes)?;
+        let mut output = Output::new(queries.history.shape(), Some(k), max_bytes)?;
         self.visit(queries, k, false, |_, row| output.push(row))?;
         Ok(output.matrix)
     }
@@ -144,28 +162,42 @@ impl HybridIndex {
         k: usize,
         emit: impl FnMut(usize, &[(u32, f32)]) -> Result<()>,
     ) -> Result<()> {
+        self.search_each_with(HybridQuery::new(queries), k, emit)
+    }
+
+    /// Stream the results of [`Self::search_with`] in best-first order
+    /// without materializing either source or the final CSR. All input
+    /// shapes are checked before the first call to `emit`. Row order and
+    /// error handling are the same as in [`Self::search_each`].
+    pub fn search_each_with(
+        &self,
+        queries: HybridQuery<&CsrMatrix>,
+        k: usize,
+        emit: impl FnMut(usize, &[(u32, f32)]) -> Result<()>,
+    ) -> Result<()> {
         self.validate(queries, k)?;
         self.visit(queries, k, true, emit)
     }
 
-    fn validate(&self, queries: &CsrMatrix, k: usize) -> Result<()> {
+    fn validate(&self, queries: HybridQuery<&CsrMatrix>, k: usize) -> Result<()> {
         ensure!(
-            queries.width == self.graph.width,
+            queries.history.width == self.graph.width,
             "query item count mismatch"
         );
+        queries.check_shapes()?;
         validate_k(k)
     }
 
     fn visit(
         &self,
-        queries: &CsrMatrix,
+        queries: HybridQuery<&CsrMatrix>,
         k: usize,
         ranked: bool,
         mut emit: impl FnMut(usize, &[Cell]) -> Result<()>,
     ) -> Result<()> {
-        let rows = queries.shape().0;
+        let rows = queries.history.shape().0;
         let query = |scratch: &mut Scratch, i| -> Result<()> {
-            scratch.score(self, queries.row(i)?, i, k, ranked)
+            scratch.score(self, queries.aligned_row(i)?, i, k, ranked)
         };
         let Some(pool) = self.pool.as_ref().filter(|_| rows > 1) else {
             let mut scratch = Scratch::new(self);
@@ -240,20 +272,22 @@ impl HybridSession<'_> {
     /// The slice borrows session storage; use `.to_vec()` to keep it across
     /// searches. After an error the session can handle the next request.
     pub fn search(&mut self, history: &[(u32, f32)], k: usize) -> Result<&[(u32, f32)]> {
+        self.search_with(HybridQuery::new(history), k)
+    }
+
+    /// Like [`Self::search`], with separate content and behavior inputs.
+    /// Pass [`HybridQuery::row`] from a batch or construct a query from
+    /// borrowed slices. Every supplied row must have strictly increasing
+    /// in-range item IDs and finite, nonzero weights, even for a disabled
+    /// source. An explicitly empty row turns off that source for this call.
+    pub fn search_with(
+        &mut self,
+        query: HybridQuery<&[(u32, f32)]>,
+        k: usize,
+    ) -> Result<&[(u32, f32)]> {
         validate_k(k)?;
-        let mut previous = None;
-        for &(item, weight) in history {
-            ensure!(
-                (item as usize) < self.index.graph.width && previous.is_none_or(|p| p < item),
-                "expected unique, sorted item IDs in bounds"
-            );
-            ensure!(
-                weight.is_finite() && weight != 0.,
-                "expected a finite nonzero item weight"
-            );
-            previous = Some(item);
-        }
-        if let Err(error) = self.scratch.score(self.index, history, 0, k, true) {
+        query.check_rows(self.index.graph.width)?;
+        if let Err(error) = self.scratch.score(self.index, query, 0, k, true) {
             // A failed product or vote can leave partially filled lookup
             // tables. Never let a subsequent request see those positions.
             self.scratch = Scratch::new(self.index);
@@ -289,7 +323,7 @@ impl Scratch {
     fn score(
         &mut self,
         index: &HybridIndex,
-        input: &[Cell],
+        query: HybridQuery<&[Cell]>,
         i: usize,
         k: usize,
         ranked: bool,
@@ -297,13 +331,17 @@ impl Scratch {
         let mut source = Source {
             positions: &mut self.products,
             work: &mut self.votes,
-            excluded: if index.exclude_seen { input } else { &[] },
+            excluded: if index.exclude_seen {
+                query.history
+            } else {
+                &[]
+            },
             i,
             k,
         };
         if index.weights[0] > 0. {
             self.features
-                .product(input, &index.items, &[], &mut self.profile, i)?;
+                .product(query.content(), &index.items, &[], &mut self.profile, i)?;
             // The materialized CSR path normalizes in feature ID order and
             // drops both exact cancellations and weights rounded to zero.
             self.profile.retain(|e| e.1 != 0.);
@@ -316,7 +354,7 @@ impl Scratch {
             source.shortlist(&self.profile, &index.inverted, &mut self.scores[0])?;
         }
         if index.weights[1] > 0. {
-            source.shortlist(input, &index.graph, &mut self.scores[1])?;
+            source.shortlist(query.behavior(), &index.graph, &mut self.scores[1])?;
         }
         self.votes.clear();
         for (row, weight) in self.scores.iter_mut().zip(index.weights) {
@@ -380,7 +418,8 @@ mod tests {
     proptest! {
         #[test]
         fn matches_separate_searches_with_signed_features_and_ties(
-            cells in prop::collection::vec(-2i8..=2, 9 * 7 + 7 * 5 + 7 * 7),
+            cells in prop::collection::vec(-2i8..=2, 3 * 9 * 7 + 7 * 5 + 7 * 7),
+            overrides in any::<[bool; 2]>(),
             weights in prop_oneof![[0u8..=5, 1u8..=5], [1u8..=5, 0u8..=5]],
             k in 1..=10usize,
             constant in 0..=u16::MAX,
@@ -389,9 +428,20 @@ mod tests {
             let matrix = |data: &[i8], width| CsrMatrix::from_sorted_rows(
                 width, data.chunks_exact(width).map(|r| r.iter().copied().map(f32::from).enumerate())
             ).unwrap();
-            let x = matrix(&cells[..63], 7);
-            let t = matrix(&cells[63..98], 5);
-            let g = matrix(&cells[98..], 7);
+            let (history, rest) = cells.split_at(9 * 7);
+            let (content, rest) = rest.split_at(9 * 7);
+            let (behavior, rest) = rest.split_at(9 * 7);
+            let (items, graph) = rest.split_at(7 * 5);
+            let h = matrix(history, 7);
+            let text = matrix(content, 7);
+            let buyers = matrix(behavior, 7);
+            let t = matrix(items, 5);
+            let g = matrix(graph, 7);
+            let mut query = HybridQuery::new(&h);
+            if overrides[0] { query = query.with_content(&text); }
+            if overrides[1] { query = query.with_behavior(&buyers); }
+            let x = if overrides[0] { &text } else { &h };
+            let z = if overrides[1] { &buyers } else { &h };
             let weights = weights.map(f32::from);
             // Reference: materialize every intermediate, use dense dot
             // products and only then convert to positive CSR shortlists.
@@ -405,14 +455,14 @@ mod tests {
             }
             let select = |mut scores: Vec<f32>| {
                 if exclude_seen {
-                    for (score, &input) in scores.iter_mut().zip(&cells[..63]) {
+                    for (score, &input) in scores.iter_mut().zip(history) {
                         if input != 0 { *score = 0.; }
                     }
                 }
                 DenseMatrix::from_flat(7, scores).unwrap().to_sparse_top_k(k, 1024).unwrap()
             };
             let a = select(scores);
-            let b = select(x.mul_dense(&g.to_dense(1024).unwrap(), 1024).unwrap().into_flat());
+            let b = select(z.mul_dense(&g.to_dense(1024).unwrap(), 1024).unwrap().into_flat());
             let expected = CsrMatrix::fuse_ranks(
                 &[(&a, weights[0]), (&b, weights[1])], k, constant, 1024
             ).unwrap();
@@ -423,10 +473,13 @@ mod tests {
             for i in 0..x.shape().0 {
                 let mut row = expected.row(i).unwrap().to_vec();
                 row.sort_unstable_by(highest_first);
-                prop_assert_eq!(session.search(x.row(i).unwrap(), k).unwrap(), &row);
+                prop_assert_eq!(session.search_with(query.row(i).unwrap(), k).unwrap(), &row);
+                if !overrides.contains(&true) {
+                    prop_assert_eq!(session.search(h.row(i).unwrap(), k).unwrap(), &row);
+                }
             }
-            prop_assert_eq!(index.search(&x, k, size).unwrap(), expected);
-            prop_assert!(index.search(&x, k, size - 1).is_err());
+            prop_assert_eq!(index.search_with(query, k, size).unwrap(), expected);
+            prop_assert!(index.search_with(query, k, size - 1).is_err());
         }
     }
 

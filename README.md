@@ -359,6 +359,14 @@ Including the initial build, the first batch was nearly tied between
 matrices and four threads. [Explore the nine rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/indexing.html#compare-nine-rounds).
 The command uses the bundled 128 products; [run both sizes](benchmarks/README.md#reusing-a-hybrid-index).
 
+Want recent purchases to guide the text search while the shared-buyer
+graph uses every purchase day? [Give each search its own input](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/features.html#different-signals-for-text-and-buyers)
+with `HybridQuery`. Compare all four combinations on one index:
+
+```sh
+cargo run --locked --release --no-default-features --example hybrid_query -- --shopper 0
+```
+
 ### How long does one shopper wait?
 
 ```sh

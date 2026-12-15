@@ -32,6 +32,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Scores already in CSR | `scores.top_k(k, max_bytes)?` [keeps the largest positive entries](#keep-fewer-links) in each row. |
 | Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |
 | Repeated hybrid searches | `HybridIndex::new(text, graph, budget)?` [reuses both indexes](#7-reuse-the-catalog-across-batches) across batches. |
+| Different interests per search | `HybridQuery::new(history).with_content(recent)` [changes only the text profile](#different-signals-for-text-and-buyers). |
 | A single shopper | `index.session()` [reuses one caller’s buffers](indexing.md#one-shopper-at-a-time). |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 | Recent history | `SuffixBuilder` [counts next events](#use-more-than-one-click) after paths of different lengths, storing only observed combinations. |
@@ -634,9 +635,9 @@ rows should have unit length for cosine similarity, as `Tfidf` produces.
 Rebuild the graph when changing the reference period. Future purchases
 belong in the labels, never in that graph.
 
-For discovery, call `let index = index.exclude_seen();`. A query’s
-nonzero items still shape the scores. They cannot occupy a slot or
-take a vote in either source. Leave this off for recurring purchases
+For discovery, call `let index = index.exclude_seen();`. Items in the
+original history cannot occupy a slot or take a vote in either source,
+even if you change the scoring inputs. Leave this off for recurring purchases
 such as [Online Retail](hybrid.md).
 
 Use `search` for a CSR pool in product-ID order. To **stream** suggestions
@@ -667,6 +668,55 @@ once and call `session.search(history.row(i)?, 50)?` for each arrival.
 The best-first slice borrows the session until its next use.
 [Compare p50, p99 and peak RAM](requests.md#one-shopper-at-a-time)
 with starting a separate search for each row.
+
+### Different signals for text and buyers
+
+Imagine a shopper who buys coffee every month and started buying tea
+last week. You can give tea more weight when matching descriptions
+while keeping the full purchase counts for links between products.
+Try all four combinations with the bundled 128 products:
+
+```sh
+cargo run --locked --release --no-default-features --example hybrid_query -- --shopper 0
+```
+
+`Count` uses the number of distinct purchase days in both searches.
+`Both`, `Text` and `Buyers` say where to give recent days more weight.
+Pass `--half-life-days 30` to halve the weight every 30 days.
+
+```rust,ignore
+use tabrivet::matrix::{HybridIndex, HybridQuery};
+
+{{#include ../examples/hybrid_query.rs:queries}}
+```
+
+The query borrows the matrices. An override **replaces** the input to
+one search. It can have different nonzero items, but the rows and columns
+must describe the same shoppers and products in the same order. An empty
+override row gives that search no votes. `with_fusion` instead changes
+how much a rank counts **after** retrieval.
+
+```rust,ignore
+let labels = log.labels_until(&past, 304)?;
+for (name, query) in queries {
+{{#include ../examples/hybrid_query.rs:batch}}
+    println!("{name}: {} new hits", report.at_k[0].new_hits);
+}
+```
+
+Use `index.search_each_with(query, 50, emit)?` to stream, or
+`session.search_with(query.row(i)?, 50)?` for a single request.
+For live data, use sorted `(u32, f32)` slices directly:
+
+```rust,ignore
+let past: &[(u32, f32)] = &[(0, 6.), (2, 1.)];
+let tea: &[(u32, f32)] = &[(2, 1.)];
+let hits = session.search_with(HybridQuery::new(past).with_content(tea), 50)?;
+```
+
+Use unique IDs and finite, nonzero weights. Keep the complete history
+for `exclude_seen()` and `report_discovery`, including purchases whose
+decayed weight rounded to zero.
 
 ## From clicks to transitions
 
