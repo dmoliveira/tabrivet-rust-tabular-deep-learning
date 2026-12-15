@@ -1,29 +1,8 @@
 //! Latency, startup and process costs share clocks across inference studies.
 use super::generated;
-use crate::compare::{
-    calls::{Reading, Summary},
-    trials::metric,
-};
+use crate::compare::calls::Summary;
 use anyhow::{Context, Result};
-use serde_json::{Value, json};
 use std::fmt::Write;
-
-/// Preserve paired observations in launch-independent, previous/current order.
-pub(super) fn measurements(s: &Summary, rate: &str) -> Value {
-    let column = |f: fn(Reading) -> f64| metric(s.rounds.map(|pair| pair.map(f)), false);
-    json!({
-        "calls": s.calls,
-        "warm_ns": metric(s.rounds.map(|pair| pair.map(|r| r.elapsed_ns as f64 / s.calls as f64)), false),
-        (rate): metric(s.rounds.map(|pair| pair.map(|r| s.calls as f64 * 1e9 / r.elapsed_ns as f64)), true),
-        "p50_ns": column(|r| r.latency_ns[0] as f64),
-        "p95_ns": column(|r| r.latency_ns[1] as f64),
-        "p99_ns": column(|r| r.latency_ns[2] as f64),
-        "wall_ms": column(|r| r.wall_ms),
-        "peak_mib": column(|r| r.peak_bytes.expect("all peaks checked by Tables") as f64 / 1_048_576.),
-        "load_us": column(|r| r.load_ns as f64 / 1e3),
-        "first_ns": column(|r| r.first_ns as f64),
-    })
-}
 
 pub(super) struct Tables {
     tail: String,

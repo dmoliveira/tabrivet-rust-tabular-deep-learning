@@ -10,6 +10,7 @@ use super::{
 };
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
@@ -29,6 +30,9 @@ pub struct Args {
     /// Replay the published measurements or a local rank-session run.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with="ranking")]
     archive: Option<PathBuf>,
+    /// Print paired measurements, heap counters and recommendations as JSON.
+    #[arg(long, requires = "archive")]
+    json: bool,
 }
 
 #[derive(Serialize, Deserialize, PartialEq)]
@@ -165,6 +169,7 @@ pub(super) struct Summary {
     pub candidates: usize,
     pub hits: usize,
     pub batch: Events,
+    session: Events,
     pub stats: calls::Summary,
 }
 
@@ -248,6 +253,7 @@ pub(super) fn summaries(dir: &Path) -> Result<Vec<Summary>> {
                 candidates: p.candidates,
                 hits: p.hits,
                 batch: w.allocations.batch,
+                session: w.allocations.session,
                 stats,
             });
         }
@@ -261,6 +267,23 @@ pub fn run(args: Args) -> Result<()> {
         None => collect::measure(&args.ranking.context("missing --ranking")?)?,
     };
     let studies = summaries(&dir)?;
+    if args.json {
+        return calls::print_json(
+            "rank-session",
+            PLAN,
+            MODES,
+            None,
+            studies.iter().map(|s| {
+                json!({
+                    "dataset": s.dataset, "format": s.format, "calls_per_probe": s.queries,
+                    "primary": s.dataset == Dataset::Retail && s.format == "dense",
+                    "candidates_per_pass": s.candidates, "hits_per_pass": s.hits,
+                    "heap": [s.batch, s.session], "recommend_session": s.recommended(),
+                    "metrics": s.stats.report("queries_per_second", 2),
+                })
+            }),
+        );
+    }
     println!("Batch → session · six pairs · time and RAM ↓ · queries/s ↑");
     for s in studies {
         s.print();

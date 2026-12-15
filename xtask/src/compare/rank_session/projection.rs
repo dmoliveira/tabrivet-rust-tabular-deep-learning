@@ -32,6 +32,9 @@ pub struct Args {
     /// Read the published results or a local measurement directory.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with_all=["previous","ranking"])]
     archive: Option<PathBuf>,
+    /// Print paired measurements, heap counters and the adoption decision as JSON.
+    #[arg(long, requires = "archive")]
+    json: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -150,6 +153,8 @@ pub(in crate::compare) struct Row {
     pub dataset: Dataset,
     pub format: &'static str,
     pub api: &'static str,
+    queries: usize,
+    heap: [calls::Events; 2],
     pub stats: calls::Summary,
 }
 
@@ -210,6 +215,8 @@ pub(in crate::compare) fn summaries(dir: &Path) -> Result<Vec<Row>> {
                     dataset: plan.dataset,
                     format,
                     api,
+                    queries: plan.queries,
+                    heap: [&a, &b].map(|x| if api == "batch" { x.batch } else { x.session }),
                     stats,
                 });
             }
@@ -236,6 +243,22 @@ pub fn run(args: Args) -> Result<()> {
         )?,
     };
     let rows = summaries(&dir)?;
+    if args.json {
+        return calls::print_json(
+            "rank-projection",
+            PLAN,
+            SIDES,
+            Some(decision(&rows)),
+            rows.iter().map(|r| {
+                json!({
+                    "dataset": r.dataset, "format": r.format, "api": r.api,
+                    "primary": r.primary(), "control": r.control(),
+                    "calls_per_probe": r.queries, "heap": r.heap,
+                    "metrics": r.stats.report("queries_per_second", 5),
+                })
+            }),
+        );
+    }
     println!("Previous → current · six pairs · time and RAM ↓ · queries/s ↑");
     for r in &rows {
         println!(

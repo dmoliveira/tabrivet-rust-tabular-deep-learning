@@ -10,7 +10,7 @@ use crate::{
             builds::{self, Decision, Workers},
         },
         invoke,
-        trials::{SIDES, Trial},
+        trials::{Metric, SIDES, Trial, metric},
         valid_hash,
     },
     output_dir,
@@ -75,6 +75,9 @@ pub struct Args {
     /// Replay the published results or a local measurement directory.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with_all=["previous","piecewise"])]
     archive: Option<PathBuf>,
+    /// Print paired measurements, heap counters and the adoption decision as JSON.
+    #[arg(long, requires = "archive")]
+    json: bool,
 }
 
 #[derive(Serialize, Deserialize, PartialEq)]
@@ -388,6 +391,27 @@ impl Row {
         self.control
     }
 
+    pub fn rows_per_second(&self) -> Metric {
+        metric(
+            self.stats
+                .rounds
+                .map(|pair| pair.map(|r| self.rows_per_process as f64 * 1e9 / r.elapsed_ns as f64)),
+            true,
+        )
+    }
+
+    fn report(&self) -> Value {
+        let mut metrics = self.stats.report("requests_per_second", 5);
+        metrics["rows_per_second"] = json!(self.rows_per_second());
+        json!({
+            "dataset": self.case.dataset, "encoding": self.case.encoding,
+            "format": self.format, "batch": self.batch,
+            "primary": self.primary, "control": self.control,
+            "rows_per_process": self.rows_per_process, "metrics": metrics,
+            "calls_per_probe": self.requests, "heap": self.events, "heap_ok": self.heap_ok(),
+        })
+    }
+
     fn heap_ok(&self) -> bool {
         let [a, b] = &self.events;
         let saved = if self.format == "raw" && self.batch > 1 {
@@ -480,6 +504,15 @@ impl Suite {
             )?,
         };
         let rows = self.summaries(&dir)?;
+        if args.json {
+            return calls::print_json(
+                self.name,
+                self.protocol,
+                SIDES,
+                Some(self.decision(&rows)),
+                rows.iter().map(Row::report),
+            );
+        }
         println!("Previous → current · six pairs · time and RAM ↓ · requests/s and rows/s ↑");
         for r in &rows {
             println!(
@@ -490,10 +523,8 @@ impl Suite {
                 builds::role(&r.stats, r.primary(), r.control())
             );
             r.stats.print(SIDES, "request", "requests");
-            let [x, y] = r
-                .stats
-                .calls_per_second
-                .map(|rate| rate * r.rows_per_process as f64 / r.stats.calls as f64);
+            let rate = r.rows_per_second();
+            let (x, y) = (rate.previous, rate.current);
             let [a, b] = r.events.each_ref().map(|e| {
                 format!(
                     "{}/{}/{} · {} bytes",

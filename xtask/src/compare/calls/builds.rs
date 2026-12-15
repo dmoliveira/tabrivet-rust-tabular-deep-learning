@@ -94,14 +94,18 @@ pub(in crate::compare) fn read<T: DeserializeOwned>(
     Ok(study)
 }
 
+#[derive(Serialize)]
 pub(in crate::compare) struct Decision {
+    #[serde(rename = "primary_passed")]
     pub primary: bool,
     pub improved: usize,
     pub regressions: usize,
     pub peak_misses: usize,
     pub tail_misses: usize,
     pub heap_misses: usize,
+    #[serde(rename = "affected")]
     projected: usize,
+    #[serde(rename = "required_improvements")]
     required: usize,
 }
 

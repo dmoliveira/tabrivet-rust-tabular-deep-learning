@@ -24,6 +24,40 @@ from `native-response-2026-12-13`. Only locally timed workers appear on
 the latency chart. Only fresh fits appear in the training RAM chart.
 Validation inputs must match the archived SHA-256.
 
+### Export paired timings as JSON
+
+Use these commands to read the same measurements as the interactive
+charts. They check the archives offline and print one JSON document each.
+To read your own measurement, put its directory after `--archive`.
+
+```sh
+cargo xtask ensemble-inputs --archive --json > inputs.json
+cargo xtask row-projection --archive --json > rows.json
+cargo xtask rank-projection --archive --json > queries.json
+cargo xtask rank-session --archive --json > sessions.json
+```
+
+In `inputs.json`, find the entry in `workloads` with `primary: true`.
+It describes Bank Ramp 9, `raw`, up to 64 rows. Read `metrics.warm_ns`
+for the time per request ↓: **66,303.3 → 52,235.8 ns**. Read
+`metrics.rows_per_second` for the rate ↑: **963,176 → 1,222,543**.
+The final short batch counts as one request with 46 rows.
+
+| Field | How to read it |
+| --- | --- |
+| `sides` | Order of every pair: previous/current builds, or batch/session in `sessions.json`. |
+| `metrics.*.pairs` | Six measured rounds, excluding warm-ups. `previous` and `current` are the two medians. |
+| `paired_delta`, `wins` inside a measure | Median of second minus first within rounds, and how often the second side did strictly better. Lower time and RAM or higher throughput wins. |
+| `metrics.peak_bytes`, `metrics.peak_mib` | Exact process peaks in pairs, then a paired MiB summary. Missing readings stay `null` and suppress the summary and speed recommendation. |
+| `heap`, `calls_per_probe` | Allocations, resizes, frees and bytes for one full warmed pass on each side, plus the number of calls in that pass. |
+| `metrics.criteria`, `decision.adopt` | Per-workload checks and whole-build decision. `rank-session` instead reports `recommend_session` on each workload. |
+
+For request sizes and timing boundaries see [shared inputs](#shared-ensemble-inputs),
+[single-model scoring](#cpu-projection-at-width-32) and
+[ranking](#cpu-projection-at-width-16). The JSON retains the separate
+histogram clock's p50, p95 and p99 per round. The compressed archives
+also include the full histograms and excluded warm-ups.
+
 ## Dataset atlas
 
 ```sh

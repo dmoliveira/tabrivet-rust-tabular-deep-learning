@@ -1,5 +1,7 @@
 //! Fresh-process call measurements, in control then candidate order.
 pub(super) mod builds;
+mod report;
+pub(super) use report::print_json;
 
 use super::{
     report::median,
@@ -10,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::process::Command;
 
-#[derive(Serialize, Deserialize, Default, PartialEq)]
+#[derive(Clone, Copy, Serialize, Deserialize, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(in crate::compare) struct Events {
     pub(in crate::compare) allocations: u64,
@@ -117,6 +119,7 @@ pub(in crate::compare) fn middle_sum(mut values: [i128; 6]) -> i128 {
     values[2] + values[3]
 }
 
+#[derive(Serialize)]
 pub(super) struct Criteria {
     pub faster: bool,
     pub regression: bool,
@@ -414,6 +417,31 @@ mod tests {
         assert_eq!(check(&outer, &latency)?.zero_ticks, [1, 0]);
         latency[1].timing.bins = vec![[0, 2]];
         assert!(check(&outer, &latency).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn report_preserves_partial_peak_readings_without_a_paired_estimate() -> Result<()> {
+        let mut outer = samples(false)?;
+        let latency = samples(true)?;
+        for (i, (s, (round, mode))) in outer.iter_mut().zip(trials::schedule(&MODES)).enumerate() {
+            // In round two the session runs first. Only its reading is missing.
+            if i != 4 {
+                s.trial = Trial::new(
+                    round,
+                    mode,
+                    &json!({
+                        "wall_seconds": 1., "peak_rss_bytes": 1_048_576 + i
+                    }),
+                )?;
+            }
+        }
+        let report =
+            analyze(&outer, &latency, &MODES, 2, [None, Some(64)])?.report("queries_per_second", 2);
+        assert_eq!(report["peak_bytes"][1], json!([1_048_581, null]));
+        assert_eq!(report.get("peak_mib"), Some(&Value::Null));
+        assert_eq!(report["criteria"]["peak_ok"], false);
+        assert_eq!(report["median_setup_ns"], json!([null, 10.]));
         Ok(())
     }
 

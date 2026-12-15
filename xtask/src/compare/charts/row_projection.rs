@@ -1,13 +1,8 @@
 //! Count actual rows on each pass, including the final short request.
-use super::{
-    Group,
-    call_tables::{Tables, measurements},
-    generated, grouped, panel,
-};
+use super::{Group, call_tables::Tables, generated, grouped, panel};
 use crate::compare::{
     calls::criteria,
     paired::piecewise::inference::{ENSEMBLE, PROJECTION, Row},
-    trials::metric,
 };
 use anyhow::{Result, ensure};
 use serde_json::json;
@@ -171,11 +166,7 @@ fn tables(rows: &[Row], prefix: &str, after: &str, write: bool) -> Result<()> {
                 100. * s.p99_delta_ns / x
             )?;
         }
-        let per_second = metric(
-            s.rounds
-                .map(|pair| pair.map(|r| row.rows_per_process as f64 * 1e9 / r.elapsed_ns as f64)),
-            true,
-        );
+        let per_second = row.rows_per_second();
         let rate = |v: f64| grouped(v.round_ties_even() as u64);
         let [lo, hi] = s.range_ns;
         let [x, y] = s.calls_per_second.map(rate);
@@ -205,7 +196,7 @@ fn tables(rows: &[Row], prefix: &str, after: &str, write: bool) -> Result<()> {
             counts(before.allocations, current.allocations),
             counts(before.allocated_bytes, current.allocated_bytes)
         )?;
-        let mut record = measurements(s, "requests_per_second");
+        let mut record = s.measurements("requests_per_second");
         record["name"] = title.into();
         record["input"] = input.into();
         record["batch"] = batch.into();

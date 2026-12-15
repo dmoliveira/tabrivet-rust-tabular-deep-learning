@@ -1,9 +1,5 @@
 //! Paired query clocks shared by the SDK and projection comparisons.
-use super::{
-    Group,
-    call_tables::{Tables, measurements},
-    generated, grouped, panel,
-};
+use super::{Group, call_tables::Tables, generated, grouped, panel};
 use crate::compare::{calls::Summary, paired::ranking::Dataset, rank_session};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
@@ -55,7 +51,7 @@ impl Queries {
             "| {label} | {x} → {y} | {lo:+.1} to {hi:+.1} | {} |",
             grouped(s.calls as u64)
         )?;
-        let mut record = measurements(s, "queries_per_second");
+        let mut record = s.measurements("queries_per_second");
         record["name"] = name.into();
         record["primary"] = primary.into();
         if let Some(api) = api {
@@ -100,7 +96,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             s.time.faster,
             if row.recommended() { "Yes" } else { "No" }
         )?;
-        let e = row.batch;
+        let e = &row.batch;
         writeln!(
             memory,
             "| {name} | {} | {} → 0 | {} → 0 | {} → 0 | {} → 0 | {} |",
