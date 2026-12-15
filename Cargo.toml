@@ -37,6 +37,10 @@ path = "benchmarks/native/topics.rs"
 required-features = ["train"]
 
 [[example]]
+name = "encode"
+path = "benchmarks/native/encode.rs"
+
+[[example]]
 name = "verify"
 path = "benchmarks/native/verify.rs"
 
