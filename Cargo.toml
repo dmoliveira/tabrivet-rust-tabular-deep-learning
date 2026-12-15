@@ -36,6 +36,10 @@ name = "decay_study"
 path = "benchmarks/native/decay.rs"
 
 [[example]]
+name = "hybrid_age"
+path = "benchmarks/native/hybrid_age.rs"
+
+[[example]]
 name = "topics"
 path = "benchmarks/native/topics.rs"
 required-features = ["train"]

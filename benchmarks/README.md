@@ -2041,6 +2041,30 @@ streaming and reused-session calls, including disjoint masks, signed
 scores and ties. The [property test](../src/matrix/sparse_product/hybrid.rs)
 also checks the exact output limit against dense products.
 
+### Which hybrid query should use purchase age?
+
+The [protocol](hybrid-age-protocol.md) changes one input at a time:
+Count uses distinct purchase days in both searches; Both gives recent
+days more weight in both; Text and Buyers change only the named search.
+The [example](../examples/hybrid_query.rs) uses the bundled data. The
+[study worker](native/hybrid_age.rs) also tests the 2,877-product catalog
+and incoming shoppers. Incoming means an odd shopper ID and a graph
+built solely from even IDs. A shopper can have a history without having
+contributed any links.
+
+```sh
+cargo xtask hybrid-age --check-lock benchmarks/results
+```
+
+The [lock](results/native-hybrid-age-lock.json) captures all three
+April–September rehearsal windows, two catalogs and both cohorts before
+testing on October–November. No parameter selection. The 48 pools contain
+4,371,204 product scores. All match separately materialized sources.
+Count matches the earlier August window, graph and candidate hashes,
+including all 156,550 full-catalog scores and the 78,267 incoming scores.
+This check works offline. Regenerate the lock with `cargo xtask retail
+--all-items` followed by `cargo xtask hybrid-age`.
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and

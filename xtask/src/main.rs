@@ -253,6 +253,8 @@ enum Action {
     Repeats(compare::repeats::Args),
     /// Compare purchase-day decay with counts and a shopper-level scale control.
     Decay(compare::decay::Args),
+    /// Compare recent purchases in the text and shared-buyer queries of a fixed index.
+    HybridAge(compare::hybrid_age::Args),
     /// Compare separate and shared RankNet scoring of three overlapping pools.
     PoolReuse(compare::pools::Args),
     /// Compare variety and relevance with direct, cached and parallel reranking.
@@ -605,6 +607,7 @@ fn main() -> Result<()> {
         Action::GraphSweep(args) => compare::sweep::run(args),
         Action::Repeats(args) => compare::repeats::run(args),
         Action::Decay(args) => compare::decay::run(args),
+        Action::HybridAge(args) => compare::hybrid_age::run(args),
         Action::PoolReuse(args) => compare::pools::run(args),
         Action::Diversity(args) => compare::diversity::run(args),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
