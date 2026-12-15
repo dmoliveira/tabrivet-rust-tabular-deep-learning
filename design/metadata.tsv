@@ -7,7 +7,7 @@ scaling	Robust regression target scaling in Rust · TabRivet	Compare mean and st
 config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features, missing values, labels, quantiles, ranking groups and CPU threads.
 analysis	Compare two CSV files in Rust · TabRivet	Plot training correlations and changes in category shares in one streaming scan. Check missing values, unfamiliar levels and the effect of pooling rare inputs.
 concepts	Key concepts · TabRivet	Choose a task and split, understand training logs, and decide whether to serve scores, ranked lists or embeddings.
-recipes	Offline dataset recipes · TabRivet	Train on 14 datasets including Iris, Auto MPG, bike rentals, restaurant ratings, Microsoft Web, MSNBC and Online Retail. Compare validation and test scores.
+recipes	Offline dataset recipes · TabRivet	Train on 15 datasets including Iris, handwritten digits, Auto MPG, bike rentals, Microsoft Web, MSNBC and Online Retail. Compare validation and test scores.
 features	Dense and sparse feature engineering in Rust · TabRivet	Build compressed sparse rows, fit TF-IDF on product text and multiply purchase histories by dense or sparse vectors with explicit memory budgets.
 calibration	Prediction intervals and class sets · TabRivet	Use split conformal prediction in Rust. Compare fixed and adaptive quantile intervals on Abalone, build class sets and check coverage.
 classification	Read a classifier report · TabRivet	Read a confusion matrix, shortlist three letters out of 26 and plot confidence against accuracy. Check top-k hits, Brier score, ROC AUC and precision.

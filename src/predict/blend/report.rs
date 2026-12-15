@@ -26,6 +26,8 @@ pub struct NeighborComparison {
     pub input_sha256: String,
     pub network: NeighborMetrics,
     pub blended: NeighborMetrics,
+    /// Query rows that actually searched the training index.
+    pub searched: u64,
     /// Different top classes, including switches between two wrong answers.
     pub changed: u64,
     /// Network wrong, blend correct.
@@ -95,7 +97,7 @@ impl NeighborClassifier<'_> {
         let mut network = Totals::default();
         let mut blended = Totals::default();
         let (mut changed, mut helped, mut hurt) = (0, 0, 0);
-        let k = self.options.k.min(self.reference_rows());
+        let mut searched = 0;
         let split = data::scan_batches(
             input,
             &self.model.profile,
@@ -108,7 +110,17 @@ impl NeighborClassifier<'_> {
                     let best = scores.network_class;
                     let gap = f64::from(raw[best]) - f64::from(raw[actual]);
                     let direct = gap + scores.sum.ln();
-                    let mixed = loss(direct, self.options.weight, scores.counts[actual], k);
+                    let mixed = if scores.neighbors == 0 {
+                        Some(direct)
+                    } else {
+                        searched += 1;
+                        loss(
+                            direct,
+                            self.options.weight,
+                            scores.counts[actual],
+                            scores.neighbors,
+                        )
+                    };
                     network.add(actual, best, &scores.network, Some(direct));
                     blended.add(actual, scores.prediction, &scores.blended, mixed);
                     if best != scores.prediction {
@@ -129,6 +141,7 @@ impl NeighborClassifier<'_> {
             input_sha256: split.sha256,
             network: network.finish(split.rows),
             blended: blended.finish(split.rows),
+            searched,
             changed,
             helped,
             hurt,

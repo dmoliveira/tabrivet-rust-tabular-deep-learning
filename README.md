@@ -105,9 +105,9 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
 <details>
-<summary><strong>Run 19 recipes on 14 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run 20 recipes on 15 datasets</strong> · model files, CSVs and reports</summary>
 
-`cargo playbook` fits 19 models for the 18 default recipes. Run
+`cargo playbook` fits 20 models for the 19 default recipes. Run
 `cargo playbook --peer-votes` for the alternative Web ranker.
 Both report validation scores. Open the new
 `runs/playbook.*/` folder:
@@ -115,6 +115,7 @@ Both report validation scores. Open the new
 | File | Look for |
 | --- | --- |
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
+| `digits/classifier/neighbors.json` | [Ask for votes only below 95% confidence](docs/recipes.md#read-handwritten-digits) with `cargo playbook --only digits` |
 | `letters/classifier/reliability.svg` | [Confidence vs accuracy](docs/classification.md#plot-reliability) in each band. Add `--only letters --test` for a second chart after scaling. |
 | `restaurants/ranking/ranked.csv` | Up to three venues per diner, in rank order |
 | `mpg/regression/shuffles.json` | [Paired effects](docs/embeddings.md#shuffle-related-inputs-together) for weight, horsepower and both together |

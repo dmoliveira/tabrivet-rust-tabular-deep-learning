@@ -201,6 +201,52 @@ fn neighbor_votes_blend_and_obey_compact_index_budget() -> Result<()> {
 }
 
 #[test]
+fn selective_search_preserves_interleaved_direct_predictions_and_cutoff_ties() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("binary.safetensors");
+    binary_fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let catalog = DenseMatrix::from_flat(2, vec![0., 2.])?;
+    let options = NeighborOptions {
+        weight: 1.,
+        search_threads: Some(4),
+        ..Default::default()
+    };
+    let classifier = model.neighbor_classifier_from_embeddings(catalog, vec![1], options)?;
+    // Binary logit = 1 + x/4 − y/2. Only [0,2] has exactly tied classes.
+    let mut values = [20., 0., 0., 2., 0., 0., 0., 2.].repeat(18);
+    values.extend([0., 20.]);
+    let query = DenseMatrix::from_flat(2, values)?;
+    let base = model.predict_embeddings(&query)?;
+    let classifier = classifier.with_search_below(0.5)?;
+    assert_eq!(classifier.predict_embeddings(&query)?, base);
+    let classifier = classifier.with_search_below(0.51)?;
+    let mixed = classifier.predict_embeddings(&query)?;
+    assert_eq!(mixed.len(), base.len());
+    for (i, result) in mixed.iter().enumerate() {
+        if i % 2 == 1 {
+            assert_eq!(
+                result,
+                &Prediction::Classification {
+                    prediction: 1,
+                    probabilities: vec![0., 1.]
+                }
+            );
+        } else {
+            assert_eq!(result, &base[i]);
+        }
+    }
+    // The zero vector is valid for the network alone, never for cosine.
+    assert!(
+        classifier
+            .with_search_below(0.9)?
+            .predict_embeddings(&query)
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
 fn neighbor_csv_compares_fresh_rows_and_detects_reused_bytes() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("binary.safetensors");
@@ -247,6 +293,7 @@ fn neighbor_csv_compares_fresh_rows_and_detects_reused_bytes() -> Result<()> {
     let input = dir.path().join("fresh.csv");
     fs::write(&input, format!("x,y\n3,{vote}\n3,{network_class}\n"))?;
     let report = classifier.compare_csv(&input)?;
+    assert_eq!(report.searched, 2);
     assert_eq!(
         (report.rows, report.helped, report.hurt, report.changed),
         (2, 1, 1, 2)
@@ -277,6 +324,7 @@ fn neighbor_csv_compares_fresh_rows_and_detects_reused_bytes() -> Result<()> {
         model.predict_mixed_batch(&[row])?
     );
     let report = zero.compare_csv(&input)?;
+    assert_eq!(report.searched, 0);
     assert_eq!((report.changed, report.helped, report.hurt), (0, 0, 0));
     assert_eq!(report.network.correct, report.blended.correct);
     assert!((report.network.brier_score - report.blended.brier_score).abs() < 1e-12);

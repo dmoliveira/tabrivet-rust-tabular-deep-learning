@@ -183,6 +183,12 @@ books.search_each(&readers, 2, |reader, hits| {
 })?;
 ```
 
+Need just a few lists? `books.search_selected_each(&readers, &[1, 0], 2,
+|reader, hits| { ... })` visits reader 1, then reader 0. It reads the
+original vectors in place and keeps repeated IDs. Only selected rows
+need nonzero lengths. This is how the [selective classifier](classification.md#search-only-when-confidence-is-low)
+looks up uncertain examples without copying their vectors.
+
 For **similar books on every product page**, call `books.related_each(2,
 |book, hits| { ... })`. This skips the book itself by row ID *before*
 choosing the top two. An identical vector from another row is still a
@@ -192,7 +198,7 @@ Workers can compare eight queries with each book in one pass, keeping
 the same addition order and ties as individual searches. Large widths
 or long lists use single-query scans. Each worker packs at most 64 KiB
 of coordinates and holds at most `max(k, 8192)` heap entries. All
-three methods are exact. Searching every book against every other book
+four methods are exact. Searching every book against every other book
 takes quadratic time but needs no square table of similarities.
 
 ## Which inputs matter?

@@ -62,6 +62,7 @@ pub struct NeighborClassifier<'a> {
     labels: Vec<u8>,
     source: Option<String>,
     options: NeighborOptions,
+    search_below: Option<f64>,
 }
 
 impl Predictor {
@@ -110,6 +111,7 @@ impl Predictor {
             labels,
             source: Some(source.sha256),
             options,
+            search_below: None,
         })
     }
 
@@ -145,6 +147,7 @@ impl Predictor {
             labels,
             source: None,
             options,
+            search_below: None,
         })
     }
 }
@@ -158,6 +161,7 @@ struct Scores {
     network_class: usize,
     prediction: usize,
     sum: f64,
+    neighbors: usize,
 }
 
 fn blend(probability: f64, votes: u32, k: usize, weight: f64) -> f64 {
@@ -173,6 +177,7 @@ impl Scores {
             network_class: 0,
             prediction: 0,
             sum: 0.,
+            neighbors: 0,
         }
     }
 
@@ -183,7 +188,8 @@ impl Scores {
         for p in &mut self.network {
             *p /= self.sum;
         }
-        if weight == 0. {
+        self.neighbors = hits.len();
+        if hits.is_empty() {
             self.blended.copy_from_slice(&self.network);
             self.prediction = self.network_class;
             return;
@@ -229,6 +235,20 @@ impl NeighborClassifier<'_> {
         Ok(self)
     }
 
+    /// Search only when the network's highest probability is **strictly
+    /// below** `confidence` (0–1). Other rows keep the network's class and
+    /// probabilities unchanged. This can change accuracy and calibration:
+    /// measure both rules on a validation split. The index still occupies
+    /// the same space. [`Self::with_rule`] preserves the confidence cutoff.
+    pub fn with_search_below(mut self, confidence: f64) -> Result<Self> {
+        ensure!(
+            (0.0..=1.0).contains(&confidence),
+            "search confidence must be in [0, 1]"
+        );
+        self.search_below = Some(confidence);
+        Ok(self)
+    }
+
     /// Classify rows in schema order, computing each embedding only once.
     pub fn predict_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
         self.predict_embeddings(&self.model.embed_batch(rows)?)
@@ -264,7 +284,29 @@ impl NeighborClassifier<'_> {
         if self.options.weight == 0. {
             return (0..vectors.shape().0).try_for_each(|i| score(i, &[]));
         }
-        self.index.search_each(vectors, self.options.k, score)
+        let Some(cutoff) = self.search_below else {
+            return self.index.search_each(vectors, self.options.k, score);
+        };
+        // Keep just the IDs, not a copy of the selected rows or a full
+        // probability matrix. The maximum shifted softmax weight is one.
+        let selected: Vec<_> = raw
+            .chunks_exact(width)
+            .enumerate()
+            .filter_map(|(i, logits)| {
+                let (_, _, sum) = metrics::class_stats(logits, 1., |_| {});
+                (1. / sum < cutoff).then_some(i)
+            })
+            .collect();
+        let mut next = 0;
+        self.index
+            .search_selected_each(vectors, &selected, self.options.k, |i, hits| {
+                for skipped in next..i {
+                    score(skipped, &[])?;
+                }
+                next = i + 1;
+                score(i, hits)
+            })?;
+        (next..vectors.shape().0).try_for_each(|i| score(i, &[]))
     }
 
     fn embed(&self, batch: &data::Batch) -> Result<Embeddings> {

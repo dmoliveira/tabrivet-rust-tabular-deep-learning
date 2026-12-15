@@ -166,6 +166,9 @@ struct ClassifyNeighbors {
     /// Fraction of probability mass from neighbors (0 = network, 1 = votes).
     #[arg(long, default_value_t = 0.5)]
     weight: f64,
+    /// Search only when the network's top probability is below this value (0–1).
+    #[arg(long)]
+    search_below: Option<f64>,
     /// Logical limit for reference embeddings, norms and labels, in MiB.
     #[arg(long, default_value_t = 256)]
     max_index_mib: usize,
@@ -189,7 +192,10 @@ impl ClassifyNeighbors {
         };
         let start = std::time::Instant::now();
         let predictor = s.predictor()?;
-        let classifier = predictor.neighbor_classifier(&self.reference, options)?;
+        let mut classifier = predictor.neighbor_classifier(&self.reference, options)?;
+        if let Some(cutoff) = self.search_below {
+            classifier = classifier.with_search_below(cutoff)?;
+        }
         let mut result = if let Some(output) = self.output {
             let rows = classifier.predict_csv(&s.input, &output)?;
             json!({ "rows": rows, "output": output })
@@ -203,6 +209,7 @@ impl ClassifyNeighbors {
         result["neighbors"] = json!(options.k);
         result["effective_neighbors"] = json!(options.k.min(classifier.reference_rows()));
         result["weight"] = json!(options.weight);
+        result["search_below"] = json!(self.search_below);
         print_measured(result, start)
     }
 }

@@ -14,8 +14,8 @@
 
 <nav class="tr-facts" aria-label="Explore the playbook">
 <a href="notebooks.html"><b>19</b> Rust notebooks</a>
-<a href="recipes.html"><b>14</b> Datasets</a>
-<a href="recipes.html#try-every-task"><b>19</b> Offline recipes</a>
+<a href="recipes.html"><b>15</b> Datasets</a>
+<a href="recipes.html#try-every-task"><b>20</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
 
@@ -37,7 +37,7 @@ cargo tabrivet evaluate runs/iris/best.safetensors examples/iris/validation.csv
 
 Run from the [checkout](install.md) with Rust 1.90 or newer. Use a new
 output folder for each fit. The results here are examples from the
-native CPU build. Run `cargo playbook` for the 18 [default recipes](recipes.md)
+native CPU build. Run `cargo playbook` for the 19 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">

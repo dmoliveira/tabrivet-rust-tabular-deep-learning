@@ -1198,6 +1198,7 @@ fn neighbor_classifier_reports_the_same_multiclass_scores_it_exports() -> Result
     let report = run(p, &args)?;
     check_peak_ram(&report);
     assert_eq!(report["index_bytes"], 90 * (32 * 4 + 9));
+    assert_eq!(report["searched"], 30);
     assert_eq!(
         report["reference_sha256"],
         hex::encode(Sha256::digest(fs::read(&reference)?))
@@ -1223,6 +1224,17 @@ fn neighbor_classifier_reports_the_same_multiclass_scores_it_exports() -> Result
             (report["network"][key].as_f64().unwrap() - base[key].as_f64().unwrap()).abs() < 1e-6
         );
     }
+    let mut routed = args.clone();
+    routed.extend(["--search-below", "0.5"]);
+    let skipped = run(p, &routed)?;
+    assert_eq!(skipped["search_below"], 0.5);
+    assert!(skipped["searched"].as_u64().unwrap() < 30);
+    *routed.last_mut().unwrap() = "0";
+    let direct = run(p, &routed)?;
+    assert_eq!(direct["searched"], 0);
+    assert_eq!(direct["network"], direct["blended"]);
+    *routed.last_mut().unwrap() = "1.01";
+    reject(p, &routed, "search confidence")?;
     args.pop();
     args.extend(["-o", "flowers.csv"]);
     let saved = run(p, &args)?;

@@ -35,17 +35,22 @@ impl Tile {
     }
 
     // `first` is the first query's catalog ID for an item-to-item search.
-    fn search(&mut self, index: &CosineIndex, flat: &[f32], first: Option<usize>) -> Result<()> {
-        let rows = flat.chunks_exact(index.width);
+    fn search<'a>(
+        &mut self,
+        index: &CosineIndex,
+        mut rows: impl ExactSizeIterator<Item = &'a [f32]>,
+        first: Option<usize>,
+    ) -> Result<()> {
         let count = rows.len();
         if count == 1 {
+            let row = rows.next().expect("one query");
             let top = &mut self.lists[0];
             let end = index.norms.len();
             if let Some(i) = first {
-                index.scan(flat, index.norms[i], 0..i, top)?;
-                return index.scan(flat, index.norms[i], i + 1..end, top);
+                index.scan(row, index.norms[i], 0..i, top)?;
+                return index.scan(row, index.norms[i], i + 1..end, top);
             }
-            return index.scan(flat, norm(flat)?, 0..end, top);
+            return index.scan(row, norm(row)?, 0..end, top);
         }
 
         self.columns.resize(index.width, [0.; LANES]);
@@ -106,7 +111,7 @@ impl CosineIndex {
         );
         let mut output = Vec::new();
         output.try_reserve_exact(rows)?;
-        self.visit(Some(queries), k, |_, hits| {
+        self.visit(Some(queries), None, k, |_, hits| {
             output.push(hits.to_vec());
             Ok(())
         })?;
@@ -129,7 +134,45 @@ impl CosineIndex {
         emit: impl FnMut(usize, &[Hit]) -> Result<()>,
     ) -> Result<()> {
         self.check_queries(queries, k)?;
-        self.visit(Some(queries), k, emit)
+        self.visit(Some(queries), None, k, emit)
+    }
+
+    /// Search only the requested zero-based query IDs, without copying their
+    /// matrix. The callback receives the original ID, in selection order,
+    /// including repeats. An empty selection produces no callbacks. All
+    /// selected rows must exist and be nonzero; other rows are ignored.
+    ///
+    /// ```
+    /// use tabrivet::{Embeddings, ranking::CosineIndex};
+    /// let index = CosineIndex::new([[1., 0.], [0., 1.]])?;
+    /// let rows = Embeddings::from_flat(2, vec![2., 0., 0., 0., 0., 3.])?;
+    /// let mut matches = Vec::new();
+    /// index.search_selected_each(&rows, &[2, 0], 1, |id, hits| {
+    ///     matches.push((id, hits[0].0));
+    ///     Ok(())
+    /// })?;
+    /// assert_eq!(matches, [(2, 1), (0, 0)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn search_selected_each(
+        &self,
+        queries: &Embeddings,
+        ids: &[usize],
+        k: usize,
+        emit: impl FnMut(usize, &[Hit]) -> Result<()>,
+    ) -> Result<()> {
+        check_k(k)?;
+        ensure!(queries.width() == self.width, "embedding width mismatch");
+        for &id in ids {
+            ensure!(
+                queries.row(id)?.iter().any(|&x| x != 0.),
+                "expected a finite, nonzero embedding in query {id}"
+            );
+        }
+        if ids.is_empty() {
+            return Ok(());
+        }
+        self.visit(Some(queries), Some(ids), k, emit)
     }
 
     fn check_queries(&self, queries: &Embeddings, k: usize) -> Result<()> {
@@ -167,17 +210,19 @@ impl CosineIndex {
         emit: impl FnMut(usize, &[Hit]) -> Result<()>,
     ) -> Result<()> {
         check_k(k)?;
-        self.visit(None, k, emit)
+        self.visit(None, None, k, emit)
     }
 
     fn visit(
         &self,
         queries: Option<&Embeddings>,
+        ids: Option<&[usize]>,
         k: usize,
         mut emit: impl FnMut(usize, &[Hit]) -> Result<()>,
     ) -> Result<()> {
         let flat = queries.map_or(&self.vectors[..], Embeddings::as_flat);
-        let rows = flat.len() / self.width;
+        let rows = ids.map_or(flat.len() / self.width, <[usize]>::len);
+        let id = |i: usize| ids.map_or(i, |selected| selected[i]);
         let k = k.min(self.norms.len());
         let lanes = if self.width <= 1024 && k <= 1024 {
             LANES.min(rows)
@@ -201,8 +246,11 @@ impl CosineIndex {
             let search = |(i, tile): (usize, &mut Tile)| {
                 let start = base + i * lanes;
                 let end = (start + lanes).min(rows);
-                let slice = &flat[start * self.width..end * self.width];
-                tile.search(self, slice, queries.is_none().then_some(start))
+                let inputs = (start..end).map(|j| {
+                    let offset = id(j) * self.width;
+                    &flat[offset..offset + self.width]
+                });
+                tile.search(self, inputs, queries.is_none().then_some(start))
             };
             if let Some(pool) = &self.pool
                 && active.len() > 1
@@ -216,7 +264,7 @@ impl CosineIndex {
                 list.with_sorted(|entries| {
                     hits.clear();
                     hits.extend(entries.iter().map(|e| (e.value, e.score)));
-                    emit(base + offset, &hits)
+                    emit(id(base + offset), &hits)
                 })?;
             }
         }
@@ -289,6 +337,32 @@ mod tests {
                 })?;
                 assert_eq!(seen, rows);
             }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn selected_rows_keep_original_ids_and_validate_before_delivery() -> Result<()> {
+        let index = CosineIndex::new([[1., 2.], [3., -1.], [1., 2.]])?.with_threads(4)?;
+        let queries = Embeddings::from_flat(2, vec![0., 0., 1., -2., 0., 3., -4., 2.])?;
+        let mut selected = [3, 1, 2, 1, 3].repeat(13);
+        let mut calls = 0;
+        index.search_selected_each(&queries, &selected, 2, |i, hits| {
+            assert_eq!(i, selected[calls]);
+            assert_eq!(bits(hits), bits(&index.search(queries.row(i)?, 2)?));
+            calls += 1;
+            Ok(())
+        })?;
+        assert_eq!(calls, selected.len());
+        index.search_selected_each(&queries, &[], 2, |_, _| panic!())?;
+        for bad in [0, 4, usize::MAX] {
+            selected.push(bad);
+            assert!(
+                index
+                    .search_selected_each(&queries, &selected, 2, |_, _| panic!())
+                    .is_err()
+            );
+            selected.pop();
         }
         Ok(())
     }

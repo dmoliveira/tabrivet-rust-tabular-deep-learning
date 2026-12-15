@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Fourteen datasets ship with the source. Run these commands from the repository
+Fifteen datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -14,7 +14,7 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
-The default run covers 18 recipes. For the nineteenth, run
+The default run covers 19 recipes. For the twentieth, run
 `cargo playbook --peer-votes` to try the [alternative Web ranker](peer-votes.md).
 For classifiers, open `classification.json` for the [confusion matrix](classification.md)
 and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
@@ -29,6 +29,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 | `iris/binary.toml` | [Check binary score order](classification.md#check-the-order-of-binary-scores) | 90 / 30 / 30 |
 | `iris/multiclass.toml` | [Predict one of three species](quickstart.md) | 90 / 30 / 30 |
 | `wine/classifier.yaml` | [Extract vectors from 13 measurements](embeddings.md) | 109 / 35 / 34 |
+| `digits/classifier.yaml` | [Read handwritten digits with three neighbors](#read-handwritten-digits) | 3,054 / 769 / 1,797 |
 | `mpg/regression.yaml` | Predict city fuel economy | 280 / 58 / 60 |
 | `mpg/quantile.yaml` | Estimate an upper percentile | 280 / 58 / 60 |
 | `bikes/poisson.yaml` | [Estimate daily rental counts](#predict-a-count) | 547 / 92 / 92 days |
@@ -97,6 +98,30 @@ One final recipe, `maintenance/classifier.yaml`, uses 6,000 training,
 [cost-sensitive alert rule](decisions.md) in `threshold.json`. With
 `--test`, compare `alerts.csv` to `predictions.csv` and check the cost
 of mistakes in `decisions.json`.
+
+## Read handwritten digits
+
+```sh
+cargo playbook --only digits
+```
+
+Each CSV row is an 8 × 8 grid. Read `p00` through `p07` for the top
+edge and `p70` through `p77` for the bottom. A 0 means blank paper,
+16 means solid ink. The last column is the digit, 0–9.
+
+Open `digits/classifier/neighbors.json` in the printed folder. With
+seed 42 the network read **758 of 769** validation digits correctly.
+[Asking three neighbors](classification.md#search-only-when-confidence-is-low)
+on just **48** uncertain rows fixed three errors, lost one correct
+answer and switched one wrong guess for another. Searching every row
+also gave **760 correct ↑** but a lower **log loss ↓** (0.04123 vs
+0.04265). Compare probabilities even when accuracy matches.
+
+This single-recipe run took **0.50 s** and peaked at **11.59 MiB** on
+an Apple M5 Pro, including training and the reports. Check `runtime.json`
+for your machine. The test rows come from **13 different writers** than
+the 30 who supplied training and validation examples. Use `--test` after
+fixing the model and voting rule.
 
 ## Recover a hidden site area
 

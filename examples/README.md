@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The twelve adapted UCI datasets below are available under
+on `test.csv`. The thirteen adapted UCI datasets below are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -69,6 +69,34 @@ use a local ZIP. Omit `examples` to rebuild under `data/recognition/letters`.
 Try the [three-letter shortlist](../docs/classification.md#shortlist-three-letters),
 [find the closest training rows](../docs/letter-neighbors.md#save-every-match-from-the-command-line)
 or [calibrate probabilities](../docs/confidence.md) on the separate 2,963 letters.
+
+## Handwritten digits
+
+E. Alpaydin and C. Kaynak, [Optical Recognition of Handwritten
+Digits](https://doi.org/10.24432/C50P49) (1998), UCI
+[archive](https://archive.ics.uci.edu/static/public/80/optical+recognition+of+handwritten+digits.zip),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We added a header to the processed tables. Each `pRC` counts the
+ink pixels in a 4 × 4 block, at row R and column C of the 8 × 8 grid.
+Counts run from 0 to 16. `class` is the original digit 0–9.
+
+```sh
+cargo xtask digits examples
+cargo playbook --only digits
+```
+
+The [splitter](../xtask/src/datasets/digits.rs) preserves the original
+`optdigits.tes` in order: all 1,797 examples from 13 separate writers.
+For each of the 3,823 `optdigits.tra` examples from 30 writers, hash the
+64 unsigned input bytes, in row order, with SHA-256. Read the first
+eight digest bytes as a big-endian unsigned integer modulo 100. Buckets
+0–79 go to training (3,054), 80–99 to validation (769). Keep source order
+within each file and check that no input crosses splits. Only the test
+split holds out writers.
+
+`cargo xtask digits examples` verifies the downloaded ZIP and all three
+CSVs. Set `DIGITS_ARCHIVE` to a local ZIP for offline use. Omit `examples`
+to rebuild under `data/recognition/digits`.
 
 ## Daily rental counts
 

@@ -18,7 +18,7 @@ struct Args {
     test: bool,
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
     #[arg(default_value_if("peer_votes", "true", "msweb"))]
-    #[arg(long, value_parser = ["iris", "wine", "letters", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
+    #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
     only: Option<String>,
     /// Microsoft Web: replace mean confidence with a vote split among other areas.
     #[arg(long)]
@@ -192,6 +192,7 @@ fn main() -> Result<()> {
         "iris/multiclass.toml",
         "wine/classifier.yaml",
         "letters/classifier.yaml",
+        "digits/classifier.yaml",
         "mpg/regression.yaml",
         "mpg/quantile.yaml",
         "bikes/poisson.yaml",
@@ -283,6 +284,29 @@ fn main() -> Result<()> {
             shuffles(recipe, &model, &input, &run, &metrics)?;
         }
         match recipe {
+            "digits/classifier.yaml" => {
+                let classifier =
+                    model.neighbor_classifier(&dir.join("train.csv"), Default::default())?;
+                let all = classifier.compare_csv(&input)?;
+                let selective = classifier.with_search_below(0.95)?.compare_csv(&input)?;
+                println!(
+                    "  Correct ↑ · network {}, all votes {}, selective {} ({}/{} searched)",
+                    all.network.correct,
+                    all.blended.correct,
+                    selective.blended.correct,
+                    selective.searched,
+                    selective.rows,
+                );
+                let report = serde_json::json!({
+                    "model_content_sha256": model.content_sha256(),
+                    "reference": "train.csv", "neighbors": 3, "weight": 0.5,
+                    "all": all, "search_below": 0.95, "selective": selective,
+                });
+                fs::write(
+                    run.join("neighbors.json"),
+                    serde_json::to_vec_pretty(&report)?,
+                )?;
+            }
             "maintenance/classifier.yaml" => {
                 let costs = ErrorCosts {
                     false_positive: 1,

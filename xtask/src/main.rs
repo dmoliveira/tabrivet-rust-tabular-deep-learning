@@ -54,6 +54,11 @@ enum Action {
         #[arg(default_value = "data/recognition")]
         directory: PathBuf,
     },
+    /// Rebuild UCI handwritten digits, retaining the original writer-held-out test set.
+    Digits {
+        #[arg(default_value = "data/recognition")]
+        directory: PathBuf,
+    },
     /// Prepare or verify chronological daily rental counts for Poisson regression.
     DailyBikes {
         #[arg(default_value = "data/daily")]
@@ -391,6 +396,7 @@ fn main() -> Result<()> {
         Action::Bike { directory } => install::bike(&directory),
         Action::CalibrationData { directory } => datasets::prepare(&directory),
         Action::Letters { directory } => datasets::letters(&directory),
+        Action::Digits { directory } => datasets::digits(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Restaurants { directory } => datasets::restaurants(&directory),
         Action::Retail {
