@@ -18,7 +18,7 @@ pub struct RankedRow {
 }
 
 struct Scratch {
-    input: Vec<f32>,
+    numeric: Vec<f32>,
     hidden: Vec<f32>,
     delta: Vec<f32>,
 }
@@ -82,7 +82,7 @@ impl Predictor {
             model: self,
             kernel,
             scratch: Scratch {
-                input: vec![0.; self.profile.inputs()],
+                numeric: vec![0.; self.profile.numeric_width()],
                 hidden: vec![0.; width],
                 delta: vec![0.; width],
             },
@@ -94,16 +94,23 @@ impl Predictor {
 
 impl RankSession<'_> {
     /// Score numeric, categorical or mixed candidates in schema order,
-    /// including fitted preprocessing. The input and activation limits are
-    /// those of [`Predictor::predict_mixed_batch`].
+    /// including fitted preprocessing. Active categorical columns go
+    /// directly into the first layer, without a dense one-hot buffer.
+    /// The input and activation limits are those of [`Predictor::predict_mixed_batch`].
     pub fn rank(&mut self, rows: &[Row<'_>]) -> Result<&[RankedRow]> {
         let model = self.model;
         model.profile.validate_batch(rows.len())?;
         self.select(rows.len(), |net, s, i, out| {
-            // Encoding writes only present values and active indicators.
-            s.input.fill(0.);
-            model.encode(rows[i], &mut s.input, i + 1)?;
-            net.forward(&s.input, &mut s.hidden, &mut s.delta, out)
+            let row = rows[i];
+            s.numeric.fill(0.);
+            model.encode_numeric(row, &mut s.numeric, i + 1)?;
+            if row.categorical.is_empty() {
+                return net.forward(&s.numeric, &mut s.hidden, &mut s.delta, out);
+            }
+            let levels = model
+                .profile
+                .category_indices(s.numeric.len(), row.categorical.iter().copied());
+            net.forward_mixed(&s.numeric, levels, &mut s.hidden, &mut s.delta, out)
         })
     }
 
@@ -138,12 +145,12 @@ impl RankSession<'_> {
         })
     }
 
-    /// Retained heap capacity in bytes for input, hidden vectors, selection
+    /// Retained heap capacity in bytes for numeric input, hidden vectors, selection
     /// and results. Excludes weights (including any packed copy), caller
     /// inputs, allocator overhead and stack. This is not peak process RAM.
     pub fn buffer_bytes(&self) -> usize {
         let s = &self.scratch;
-        (s.input.capacity() + s.hidden.capacity() + s.delta.capacity()) * size_of::<f32>()
+        (s.numeric.capacity() + s.hidden.capacity() + s.delta.capacity()) * size_of::<f32>()
             + self.top.buffer_bytes()
             + self.results.capacity() * size_of::<RankedRow>()
     }

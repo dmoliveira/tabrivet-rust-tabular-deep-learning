@@ -63,9 +63,16 @@ impl Layer {
     // Both dense and CSR projections skip zero inputs, even at width one.
     // Adding +0 to a negative-zero bias would otherwise change its sign.
     fn project(&self, input: &[f32], out: &mut [f32]) {
+        self.project_mixed(input, std::iter::empty(), out);
+    }
+
+    // `input` is a dense prefix. The optional suffix is one-hot, supplied
+    // as absolute column indices in ascending order. Both contribute to
+    // the same bias-first sum before applying any activation.
+    fn project_mixed(&self, input: &[f32], levels: impl Iterator<Item = usize>, out: &mut [f32]) {
         match out.len() {
-            16 => return self.dense_fixed::<16>(input, out),
-            32 => return self.dense_fixed::<32>(input, out),
+            16 => return self.dense_fixed::<16>(input, levels, out),
+            32 => return self.dense_fixed::<32>(input, levels, out),
             _ => {}
         }
         out.copy_from_slice(&self.bias);
@@ -73,6 +80,11 @@ impl Layer {
             if x != 0. {
                 Self::add(out, x, weights);
             }
+        }
+        let width = out.len();
+        for column in levels {
+            let start = column * width;
+            Self::add(out, 1., &self.weights[start..start + width]);
         }
     }
 
@@ -93,10 +105,15 @@ impl Layer {
     }
 
     #[inline]
-    fn dense_fixed<const N: usize>(&self, input: &[f32], out: &mut [f32]) {
+    fn dense_fixed<const N: usize>(
+        &self,
+        input: &[f32],
+        levels: impl Iterator<Item = usize>,
+        out: &mut [f32],
+    ) {
         let columns = self.weights.as_chunks::<N>().0;
         let active = input.iter().copied().zip(columns).filter(|(x, _)| *x != 0.);
-        self.project_fixed(active, out);
+        self.project_fixed(active.chain(levels.map(|i| (1., &columns[i]))), out);
     }
 
     #[inline]
@@ -206,7 +223,18 @@ impl RowNetwork {
         delta: &mut [f32],
         logits: &mut [f32],
     ) -> Result<()> {
-        self.layers[0].project(input, x);
+        self.forward_mixed(input, std::iter::empty(), x, delta, logits)
+    }
+
+    pub(crate) fn forward_mixed(
+        &self,
+        input: &[f32],
+        levels: impl Iterator<Item = usize>,
+        x: &mut [f32],
+        delta: &mut [f32],
+        logits: &mut [f32],
+    ) -> Result<()> {
+        self.layers[0].project_mixed(input, levels, x);
         self.residual(x, delta);
         self.output(x, logits)
     }

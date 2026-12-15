@@ -337,11 +337,19 @@ impl Predictor {
     // Same [value spans, missing flags] layout as CSV batches. Write
     // straight into a zeroed model input without placeholder targets.
     fn encode(&self, row: Row<'_>, out: &mut [f32], number: usize) -> Result<()> {
+        let (numeric, levels) = out.split_at_mut(self.profile.numeric_width());
+        self.encode_numeric(row, numeric, number)?;
+        self.profile
+            .encode_categories(row.categorical.iter().copied(), levels);
+        Ok(())
+    }
+
+    // Validate the entire raw row, including hashed fields, even if the
+    // caller will project categorical slots directly. `out` starts at zero.
+    fn encode_numeric(&self, row: Row<'_>, out: &mut [f32], number: usize) -> Result<()> {
         row.validate(&self.profile, number)?;
         let p = &self.profile;
-        let (values, rest) = out.split_at_mut(p.value_width());
-        let (missing, levels) = rest.split_at_mut(p.columns.len());
-        p.encode_categories(row.categorical.iter().copied(), levels);
+        let (values, missing) = out.split_at_mut(out.len() - p.columns.len());
         if !p.piecewise_edges.is_empty() {
             for (dest, value) in values
                 .iter_mut()

@@ -597,24 +597,94 @@ fn scalar_ranker_keeps_zero_bits_and_prefers_the_earlier_zero() -> Result<()> {
 }
 
 #[test]
+fn ranking_scratch_is_independent_of_vocabulary_but_limits_use_the_fitted_width() -> Result<()> {
+    use serde_json::json;
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("keys.safetensors");
+    let mut capacity = None;
+    for n in [1, 300] {
+        let levels = (0..n)
+            .map(|i| (format!("k{i:03}"), i + 2))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let header = json!({"version":1,"progress":null,"profile":{
+            "schema":{"task":"ranking","group":"query","target":"y","categorical":["key"]},
+            "model":{"width":1,"blocks":0},"columns":[],
+            "vocabularies":[{"levels":levels,"width":n+2}],
+            "target":{"mean":0.,"std":1.}
+        }});
+        let mut weights = vec![0.; n + 2];
+        weights[0] = 1.;
+        weights[n + 1] = 2.;
+        write_layers(
+            &path,
+            &header.to_string(),
+            [
+                ("model.input.weight", vec![1, n + 2], weights),
+                ("model.input.bias", vec![1], vec![-0.]),
+                ("model.output.weight", vec![1, 1], vec![1.]),
+                ("model.output.bias", vec![1], vec![-0.]),
+            ],
+            None,
+        )?;
+        let model = Predictor::load(&path, Backend::Cpu)?;
+        let mut session = model.rank_session(4)?;
+        assert_eq!(
+            *capacity.get_or_insert(session.buffer_bytes()),
+            session.buffer_bytes()
+        );
+        let last = format!("k{:03}", n - 1);
+        let key = [Some(last.as_str())];
+        let rows = [
+            Row::new(&[], &[Some("unseen")]),
+            Row::new(&[], &key),
+            Row::new(&[], &[None]),
+            Row::new(&[], &[Some("k000")]),
+        ];
+        if n == 300 {
+            let oversized = vec![rows[0]; 65_536];
+            assert!(
+                session
+                    .rank(&oversized)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("encoded batch")
+            );
+        }
+        let expected = model.transform_sparse(&rows, 1024)?;
+        let oracle = session.rank_sparse(&expected)?.to_vec();
+        let hits = session.rank(&rows)?;
+        assert_eq!(hits, oracle);
+        if n == 300 {
+            assert_eq!(
+                hits.iter().map(|r| r.index).collect::<Vec<_>>(),
+                [1, 2, 0, 3]
+            );
+            assert_eq!(hits[2].score.to_bits(), (-0_f64).to_bits());
+            assert_eq!(hits[3].score.to_bits(), 0_f64.to_bits());
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn ranking_session_resets_mixed_channels_and_keeps_stable_cutoffs() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("rank.safetensors");
     let header = r#"{"version":1,"profile":{
         "schema":{"task":"ranking","group":"user","target":"y","features":["x"],
             "categorical":["city","code"],"hash_buckets":{"code":4},"min_frequency":2},
-        "model":{"width":2,"blocks":1},"columns":[{"mean":3.0,"std":2.0}],
+        "model":{"width":2,"blocks":1},"columns":[{"mean":3.0,"std":0.5}],
         "vocabularies":[{"levels":{"Paris":2,"Rome":1},"width":3},
             {"levels":{},"width":4,"hash_ids":[0,2,3,1]}],
         "target":{"mean":0.0,"std":1.0}},"progress":null}"#;
     write_fixture(&path, header, (1..=18).map(|i| i as f32).collect(), None)?;
     let model = Predictor::load(&path, Backend::Cpu)?;
     let rows = [
-        Row::new(&[Some(7.)], &[Some("Paris"), Some("abc")]),
+        Row::new(&[Some(4.)], &[Some("Paris"), Some("abc")]),
         Row::new(&[None], &[Some("Rome"), Some("hello")]),
         Row::new(&[Some(3.)], &[Some("unseen"), Some("foo")]),
         Row::new(&[None], &[None, None]),
-        Row::new(&[Some(7.)], &[Some("Paris"), Some(" a ")]),
+        Row::new(&[Some(4.)], &[Some("Paris"), Some(" a ")]),
         Row::new(&[Some(3.)], &[Some("unseen"), Some("foo")]),
     ];
     let dense = model.transform_batch(&rows)?;
@@ -646,6 +716,14 @@ fn ranking_session_resets_mixed_channels_and_keeps_stable_cutoffs() -> Result<()
         assert_eq!(session.rank_embeddings(&vectors)?, expected);
         let bad = Row::new(&[None], &[Some("Rome"), Some("bad\tcode")]);
         assert!(session.rank(&[rows[2], bad]).is_err());
+        let overflow = Row::new(&[Some(f32::MAX)], &[Some("Rome"), None]);
+        assert!(
+            session
+                .rank(&[rows[2], overflow])
+                .unwrap_err()
+                .to_string()
+                .contains("normalization")
+        );
         // A failed call must not leave its winning row in the next query.
         let short = session.rank(&rows[..1])?;
         assert_eq!(short.len(), 1);

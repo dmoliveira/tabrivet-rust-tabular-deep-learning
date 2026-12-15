@@ -59,6 +59,26 @@ fn packed_columns_preserve_output_major_float32_sums() {
 }
 
 #[test]
+fn active_categories_continue_the_numeric_sum_in_column_order() {
+    // A separate reduction of the categorical suffix would lose the
+    // final unit. A bias-only projection also has to keep negative zero.
+    for width in [1, 15, 16, 17, 31, 32, 33] {
+        let weights = (0..width).flat_map(|_| [1e20, 1., 4., -1e20, -6., 1.]);
+        let layer = Layer::transpose(vec![-0.; width], weights.collect::<Vec<_>>().into_iter());
+        let mut sums = vec![0.; width];
+        for (prefix, levels, expected) in [
+            (&[1., -0.][..], &[3, 5][..], 1_f32),
+            (&[][..], &[0, 3, 5][..], 1.),
+            (&[-0., 0.][..], &[][..], -0.),
+            (&[][..], &[][..], -0.),
+        ] {
+            layer.project_mixed(prefix, levels.iter().copied(), &mut sums);
+            assert!(sums.iter().all(|x| x.to_bits() == expected.to_bits()));
+        }
+    }
+}
+
+#[test]
 fn reject_overflow_in_fixed_width_heads_and_reuse_the_output() {
     for width in [16, 32] {
         let mut weights = vec![1.; width * width];
