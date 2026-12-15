@@ -1,0 +1,21 @@
+# The Bank Ramp 9 timing fixture. The numeric order matters for Row::new.
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: binary
+  target: subscribed
+  features: [prior_calls, previous, age]
+  piecewise_bins: {age: 9}
+  categorical: [job, marital, education, default, housing, loan, contact, poutcome]
+model: {width: 32, blocks: 1}
+training:
+  epochs: 40
+  batch_size: 128
+  shuffle_batches: 16
+  learning_rate: 0.003
+  weight_decay: 0.01
+  patience: 6
+  checkpoint_steps: 1000
+  threads: 1
+  device: cpu
+  seed: 42

@@ -22,6 +22,10 @@ enum Members {
 /// training split, units and class meanings: a profile cannot verify those.
 /// Each distinct bundle contributes once, in the order supplied.
 ///
+/// Raw numbers and categories are encoded once per request. Members
+/// share the encoded inputs, but compute their own hidden values.
+/// Keep the ensemble between calls; it does not retain your input rows.
+///
 /// Regression uses original target units. Binary and multiclass models
 /// contribute the probability of **every** class, not a vote or a logit.
 /// Sums and division use `f64`. Ties prefer the lowest class ID; a single
@@ -118,7 +122,8 @@ impl Ensemble {
         &self.hashes
     }
 
-    /// Predict a nonempty batch of numeric rows in feature order.
+    /// Predict a nonempty batch in `schema.features` order, using `None`
+    /// for missing numbers. For categorical inputs use [`Self::predict_mixed_batch`].
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
         if self.hashes.len() == 1 {
             return self.reduce(|model| model.predict_batch(rows));
@@ -126,7 +131,22 @@ impl Ensemble {
         self.predict_rows(rows.iter().map(|x| Row::new(x.as_ref(), &[])))
     }
 
-    /// Predict mixed rows, including missing values and original category strings.
+    /// Predict a nonempty batch of borrowed rows in input order. Each
+    /// [`Row`] follows `schema.features` and `schema.categorical` separately.
+    /// Supply raw numbers and original strings even for ramps and hashing.
+    ///
+    /// ```no_run
+    /// # fn example(models: &tabrivet::Ensemble) -> anyhow::Result<()> {
+    /// use tabrivet::Row;
+    /// // Recipe: features = ["length"], categorical = ["material"].
+    /// let rows = [
+    ///     Row::new(&[Some(3.5)], &[Some("oak")]),
+    ///     Row::new(&[None], &[Some("beech")]),
+    /// ];
+    /// let predictions = models.predict_mixed_batch(&rows)?;
+    /// assert_eq!(predictions.len(), rows.len());
+    /// # Ok(()) }
+    /// ```
     pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
         if self.hashes.len() == 1 {
             return self.reduce(|model| model.predict_mixed_batch(rows));

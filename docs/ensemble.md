@@ -115,6 +115,8 @@ fn predict(paths: &[&str], inputs: &[[Option<f32>; 5]]) -> anyhow::Result<Vec<Pr
 
 Keep the loaded `Ensemble` between calls. Open
 `target/doc/tabrivet/struct.Ensemble.html` for signatures.
+For a working example with categories, [score two bank contacts](ensemble-inputs.md#score-two-bank-contacts).
+The SDK encodes each raw batch once for all members.
 
 | What you have | Method |
 | --- | --- |

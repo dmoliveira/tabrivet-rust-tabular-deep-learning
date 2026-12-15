@@ -19,7 +19,9 @@ overwritten by `predict`.
 Have several fits of one recipe? Use [`ensemble`](ensemble.md#use-your-own-models)
 to average regression predictions or class probabilities. Repeat
 `--model` for each fit. Add `-o` to export, or supply labels to evaluate.
-The command uses one CPU thread.
+The command uses one CPU thread. In Rust, call
+[`Ensemble::predict_mixed_batch`](ensemble-inputs.md#score-two-bank-contacts)
+to share one conversion of numbers and category strings across all fits.
 
 For binary or multiclass predictions, you can also [combine the network
 with a vote from labeled training rows](classification.md#ask-three-neighbors-for-a-second-opinion).

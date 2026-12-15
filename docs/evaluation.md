@@ -33,6 +33,11 @@ p99 fell **42 ns** and the paired peak RAM change was zero. Across
 all 24 dense and sparse workloads, [six had a p99 increase above 5%](row-projection.md#check-the-slow-calls)
 despite faster throughput.
 
+**Three models · [Share one input](ensemble-inputs.md).** On Bank
+Marketing batches of up to 64 rows, sharing the conversion cut warm
+time **21.59%** and p99 **21.38%**. Peak RAM fell **88 KiB**. On
+Abalone Scalar, average time improved but p99 rose **12.24%**.
+
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
 words-only logistic regression averaged **0.51425 log loss ↓**. Adding

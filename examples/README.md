@@ -236,6 +236,18 @@ Set `BANK_ARCHIVE` to the outer ZIP for offline verification. Omit
 `examples` to rebuild under `data/review/bank`. Both commands above
 check the archive SHA-256 and compare existing splits byte for byte.
 
+To score two contacts with the [Ramp 9 timing recipe](bank/ramp9.yaml),
+train three seeds and run the [Rust example](bank_mean.rs):
+
+```sh
+cargo tabrivet tune examples/bank/ramp9.yaml --grid examples/ensemble.yaml --run runs/bank-mean
+cargo run --locked --release --no-default-features --example bank_mean -- runs/bank-mean
+```
+
+We got **0.041809** and **0.051507** for the first two validation rows.
+The numeric order here is `prior_calls`, `previous`, `age`.
+[Compare latency, allocations and peak RAM](../docs/ensemble-inputs.md).
+
 ## Daily rental counts
 
 H. Fanaee-T, [Bike Sharing](https://doi.org/10.24432/C5W894) (2013),

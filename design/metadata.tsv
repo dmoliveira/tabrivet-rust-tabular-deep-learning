@@ -61,6 +61,7 @@ embeddings	Embeddings and feature importance · TabRivet	Export vectors and find
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.
 tuning	Tune across seeds in Rust · TabRivet	Compare width, dropout and learning rate with a YAML grid. Read the validation leaderboard, reproduce the selected fit and keep test data separate.
 ensemble	Average three predictions in Rust · TabRivet	Use three saved models in Rust or the CLI. Compare one fit with the mean on airfoil noise, spam and digits. Check individual errors, time and peak RAM.
+ensemble-inputs	Share one input across three models · TabRivet	Score bank contacts in Rust. See how encoding once affects request time, rows per second, p99 latency, allocations and peak RAM across three datasets.
 bundles	Inspect a saved model in Rust · TabRivet	Check label order, model identity and checkpoint progress. Compare the time and peak RAM to save, load and inspect four sparse SafeTensors files.
 predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model for prediction in Rust or score a CSV in batches. Understand regression and classification metrics and measure inference latency.
 row-projection	Score one row or a batch in Rust · TabRivet	Time a width-32 network on shells, airfoil noise and bank calls. Compare dense and sparse requests, rows per second, p99 latency, allocations and peak RAM.

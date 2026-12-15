@@ -192,6 +192,13 @@ sparse workloads. Six had **higher p99 by more than 5%**. Try the
 [inference-only Rust example](examples/score_rows.rs) or replay
 `cargo xtask row-projection --archive` for all six models and peak RAM.
 
+With three models, the Rust SDK [encodes raw inputs once](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-inputs.html).
+Bank Marketing batches of up to 64 contacts took **66.30 → 52.24 µs**
+with identical probabilities. Peak RAM moved from **7.508 to 7.430 MiB**.
+One Abalone workload had **12.24% higher p99**. Try the
+[two-contact example](examples/bank_mean.rs) or replay
+`cargo xtask ensemble-inputs --archive`.
+
 <details>
 <summary><strong>Run 26 recipes on 20 datasets</strong> · model files, CSVs and reports</summary>
 

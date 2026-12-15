@@ -80,6 +80,7 @@ the percentage. The two side medians can come from different rounds.
 measurement with [nine fitted channels](piecewise.md). These are
 different trained models. Compare builds within a row. Use the
 [held-out scores](piecewise.md#compare-equal-widths) to choose an encoding.
+For unencoded rows, [compare three networks sharing the same inputs](ensemble-inputs.md).
 
 <details>
 <summary>Warm time per request · all 24 dense and sparse cases</summary>

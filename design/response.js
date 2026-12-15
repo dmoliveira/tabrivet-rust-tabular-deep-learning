@@ -2315,12 +2315,13 @@
     return () => studies.find(s => menus.every(([key, menu]) => s[key] === menu.value));
   }
   function inferenceCalls(root, studies) {
-    const rows = root.hasAttribute("data-row-projection");
+    const shared = root.hasAttribute("data-ensemble-inputs");
+    const rows = shared || root.hasAttribute("data-row-projection");
     const builds = rows || root.hasAttribute("data-rank-projection");
     const unit = rows ? "request" : "query";
     pairedProcesses(root, studies, {
       task: "Dataset and input", pick: builds ? buildMenus : undefined,
-      control: builds ? "Before" : "Batch", after: rows ? "Fixed 32" : builds ? "Fixed 16" : "Session",
+      control: builds ? "Before" : "Batch", after: shared ? "Shared" : rows ? "Fixed 32" : builds ? "Fixed 16" : "Session",
       name: s => rows ? `${s.name} · ${s.input} · ${s.batch}` : builds ? `${s.name} · ${s.api}` : s.name,
       size: s => rows ? `${number(s.calls)} requests · ${number(s.rows)} rows per process` : `${number(s.calls)} queries per process`,
       measures: {
@@ -4048,7 +4049,7 @@
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
-    if (root.matches("[data-rank-session],[data-rank-projection],[data-row-projection]")) return inferenceCalls(root, JSON.parse(source));
+    if (root.matches("[data-rank-session],[data-rank-projection],[data-row-projection],[data-ensemble-inputs]")) return inferenceCalls(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

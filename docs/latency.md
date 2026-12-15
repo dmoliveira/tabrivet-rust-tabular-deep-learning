@@ -8,6 +8,7 @@ For recommendation searches, [set a deadline and count late calls](requests.md#t
 For a ranker, [time a complete list](rank-weighting.md#time-one-query) including top-ten selection.
 For the width-16 CPU change, [compare each API across builds](rank-projection.md#compare-the-same-call).
 At the default width of 32, [compare single rows and short batches](row-projection.md#compare-request-and-row-rates).
+For three models, [measure the cost of encoding raw inputs](ensemble-inputs.md#compare-the-same-request).
 For a wide classifier, [compare dense and sparse inputs](sparse-inputs.md#choose-a-batch)
 on the same rows with one or four scoring threads.
 When you also need embeddings, [time both outputs together](embedding-reuse.md#time-both-outputs).

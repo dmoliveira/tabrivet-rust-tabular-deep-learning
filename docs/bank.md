@@ -6,6 +6,9 @@ them up and the model expects **495 subscriptions**. There were **912**.
 
 <img class="tr-cover" src="assets/bank.webp" width="1200" height="400" alt="A phone cord runs through calendar pages to a bank beside a tram.">
 
+To serve predictions in Rust, [score two contacts](ensemble-inputs.md#score-two-bank-contacts)
+with a separate recipe that averages three fits.
+
 ## Follow the calls
 
 ```sh

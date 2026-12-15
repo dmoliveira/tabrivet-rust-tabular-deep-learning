@@ -85,7 +85,9 @@ Start at the narrowest interface you need:
 
 - **Several fits of one recipe?** [`Ensemble`](ensemble.md#use-your-own-models)
   in `predict/ensemble.rs` reuses the first member’s prediction buffer
-  to add the others. CSV inputs are encoded once per batch. Choose
+  to add the others. [Raw rows](ensemble-inputs.md#when-does-sharing-help)
+  and CSV inputs are encoded once per batch. Each network still computes
+  its own hidden values. Choose
   `load` for repeat calls or `stream` to keep one model’s weights at a time.
 - **Already have scores?** Feed logits or probabilities into
   [`ClassificationScores`](classification.md#score-another-classifier).

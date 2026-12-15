@@ -1283,6 +1283,9 @@ byte. For 24,608 Digits rows, median wall time was **108.89 / 226.82 /
 mode never lowered peak RSS versus resident in 36 pairs. These are
 small models. [Timing boundaries and order](ensemble-protocol.md#measure-the-extra-work).
 
+For requests that start with numbers or strings in memory, see
+[shared ensemble inputs](#shared-ensemble-inputs).
+
 ## Numeric ramps
 
 [Try 500 Hz](../docs/piecewise.md#try-500-hz) · [Frozen protocol](piecewise-protocol.md)
@@ -3163,7 +3166,7 @@ ec29f7d2da73c08fb1fd6fbef19d0a095b4e69ae8b8182223610f02edfc78daa  retail
 [Compare requests and rows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/row-projection.html#compare-request-and-row-rates) ·
 [Frozen protocol](row-projection-protocol.md) ·
 [Measurements](results/native-row-projection.json.gz) ·
-[Collector and replay](../xtask/src/compare/paired/piecewise/projection.rs)
+[Collector and replay](../xtask/src/compare/paired/piecewise/inference.rs)
 
 **Should we extend the [width-16 change](#cpu-projection-at-width-16)
 to the default width?** Yes under the advance rule. For one dense
@@ -3246,6 +3249,104 @@ digest and expected output, so equal-length timing series cannot be
 accidentally exchanged. These identifiers were added to the first run
 after collection; stripping them reproduced all **656,856** original
 uncompressed bytes. The published gzip has a separate pinned SHA-256.
+
+## Shared ensemble inputs
+
+[Frozen protocol](ensemble-inputs-protocol.md) ·
+[Raw processes and histograms](results/native-ensemble-inputs.json.gz) ·
+[Collector and replay](../xtask/src/compare/paired/piecewise/inference.rs) ·
+[Try individual rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-inputs.html#compare-the-same-request)
+
+**Does it pay to encode a request once for three networks?** Yes on
+these workloads. On Bank Ramp 9 with up to 64 rows, the primary
+comparison, warm time fell from **66.30 to 52.24 µs/request**. Paired
+change **−14.31 µs (−21.59%)**, six wins. Throughput rose from
+**963,176 to 1,222,543 rows/s**. The same models supplied exactly
+the same probabilities. These are CPU SDK calls. CSV prediction already
+encoded each batch once.
+
+| Raw request · paired warm time change ↓ | 1 row | Up to 64 | Rows/pass | Channels |
+| --- | ---: | ---: | ---: | ---: |
+| Airfoil Scalar | −2.86% | −2.10% | 307 | 10 |
+| Airfoil Ramp 9 | −6.09% | −4.70% | 307 | 18 |
+| Abalone Scalar | −5.38% | −6.23% | 453 | 19 |
+| Abalone Ramp 9 | −8.51% | −10.91% | 453 | 27 |
+| Bank Scalar | −18.59% | −20.31% | 8,238 | 60 |
+| Bank Ramp 9 | −20.45% | **−21.59%** | 8,238 | 68 |
+
+- **Decision:** 9/12 [raw workloads](../design/ensemble-inputs-time.md)
+  passed both speed checks (≥5% faster and ≥5/6 wins; six workloads
+  required). All twelve improved on paired median time. Warm time
+  fell in 70/72 pairs and [wall time](../design/ensemble-inputs-process.md)
+  in 68/72. Paired peak RSS changes ranged from −112 to 0 KiB. The
+  primary process went from **100.186 to 79.813 ms** and **7,872,512 to
+  7,790,592 bytes** (7.508 → 7.430 MiB); paired change −90,112 bytes.
+- **Latency:** primary p99 **114.604 → 79.459 µs** (paired −21.38%).
+  Only the primary had a p99 limit (+5%). Abalone Scalar ≤64 had a
+  **12.24% increase**, despite faster average calls. [All three flags](../design/ensemble-inputs-flags.md)
+  include two single-fit controls. [Full percentiles](../design/ensemble-inputs-latency.md).
+- **Controls:** hold the API fixed between builds. With three fits and a
+  precomputed dense matrix, paired warm time rose in 9/12 cases
+  (median change +0.46%, largest +2.41%). With only seed 42 and raw
+  rows, time rose in 4/12 (median −0.36%). [Neither control](../design/ensemble-inputs-controls.md)
+  had repeated encoding to remove. Neither counted toward speed adoption.
+- **Allocation:** the [72 probes](native/ensemble_alloc.rs) run separately
+  from the clocks, with quiet and allocating controls. Both builds freed
+  every allocation and recorded zero resizes. For 129 Bank Ramp 9
+  batches, **26,649 → 26,391 allocations**, **8,106,408 → 3,624,936
+  bytes**. [Pass totals](../design/ensemble-inputs-heap.md) measure
+  cumulative traffic. Peak RSS measures memory resident at one time.
+  In a separate check, we recorded the allocation counters around
+  each request, including drop. All **284** multi-row Raw calls saved
+  exactly two allocations and `8 × fitted width × actual rows` bytes.
+  All five counts matched on each of the other **54,556** request pairs.
+  Summing by pass reproduced all 72 archived probes.
+
+**Reconstruction.** Reuse the [numeric ramps study](#numeric-ramps)
+validation files and 18 selected TabRivet checkpoints in seed order
+42, 7, 123. Five numbers for Airfoil; seven numbers and one category
+for Abalone; three numbers and eight categories for Bank. Verify the
+raw CSVs, encoded matrices and exact member exports. Reconstruct the
+means from the decimals in `f64`. An independent Rust implementation
+rebuilt all six matrices from fitted profiles and performed output-major
+forward passes from SafeTensors: **53,988 member predictions**, **17,996
+means**, byte-identical CSVs. The collector checks the output of every
+worker and binds timings to the worker hashes, ordered model files and
+expected reply. The published replay also pins the compressed archive.
+
+**Timing.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, one caller.
+The [native worker](native/ensemble_calls.rs) prepares borrowed rows or
+dense matrices, makes a first request and verifies one pass. The warm
+clock then covers scoring, consuming and dropping results. Repeat
+Airfoil 256 times, Abalone 192 and Bank 10, in file order. Count the
+actual 51, 5 and 46 rows in final short batches. [Load and first call](../design/ensemble-inputs-startup.md)
+are part of wall time. Use the throughput processes for wall and peak,
+separate processes for nearest-rank p50, p95 and p99. Keep all readings,
+including zero ticks. The first complete run used 1,008 timing processes:
+exclude 144 warm-ups, then alternate order for six pairs per clock
+and workload. Across both clocks, **36,295,776 requests** covered
+**71,409,024 rows**. [Rates and ranges](../design/ensemble-inputs-rates.md).
+Subtract within each pair before taking the median and divide by the
+previous median for percentages. Apply thresholds to unrounded integer
+middle sums.
+
+```sh
+cargo xtask ensemble-inputs --archive
+
+# Fresh comparison: keep the earlier binaries in a separate directory.
+git worktree add --detach ../inputs-before 27b9be2
+cargo build --locked --release --no-default-features --manifest-path ../inputs-before/Cargo.toml \
+  --target-dir ../inputs-before/target --example ensemble_calls --example ensemble_alloc
+cargo xtask piecewise
+cargo xtask ensemble-inputs --piecewise runs/piecewise.EXAMPLE \
+  --previous ../inputs-before/target/release/examples
+cargo xtask ensemble-inputs --archive runs/ensemble-inputs.EXAMPLE
+```
+
+Substitute the printed directories. The measured inference sources
+were `27b9be2` → `bdc479e`, with identical workers. The command builds
+the current checkout for side two. No test exports or external library
+are required. For an application, use the [Bank example](../examples/bank_mean.rs).
 
 ## Restaurant features
 
