@@ -24,8 +24,8 @@ save `shuffles.json` with [paired changes by input group](embeddings.md#shuffle-
 The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
 
-For one dataset’s **split sizes, baseline, model scores, time and peak
-RAM**, try `cargo xtask atlas --archive --only motion`. Replace `motion`
+For one dataset’s [split sizes, baseline, model scores, time and peak
+RAM](atlas.md), try `cargo xtask atlas --archive --only motion`. Replace `motion`
 with any folder below. Omit `--archive` for a fresh validation run. See
 [how the 24 fits were measured](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#dataset-atlas).
 

@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="828" viewBox="0 0 420 828" role="img">
+<title>Peak RAM (MiB)</title>
+<desc>One CPU process per fit · Apple M5 Pro. ↓ Lower is better. Classification and alerts: Iris · 3 9.81. Iris · 2 9.25. Wine 9.83. Digits 14.33. Letters 13.77. Phone 11.89. Banknotes 9.66. Failures 10.44. MSNBC 11.92. Forecasts, counts and percentiles: Energy 10.95. MPG 10.30. MPG · p90 9.73. Rings 10.00. Rings · p10 9.84. Rings · p90 9.84. Daily 9.92. Hourly 13.95. Ranking and recommendations: Car class 10.56. Car rank 9.83. Diners 9.70. Books 9.97. Retail 10.08. Web 9.78. Web votes 9.70.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="828" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Peak RAM (MiB)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">One CPU process per fit · Apple M5 Pro</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Classification and alerts</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Iris · 3</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="143.82" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.81</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Iris · 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="135.57" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.25</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Wine</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="144.05" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.83</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">Digits</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">14.33</text>
+</g>
+<g transform="translate(20 227)">
+<text fill="var(--dim)">Letters</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="201.76" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">13.77</text>
+</g>
+<g transform="translate(20 253)">
+<text fill="var(--dim)">Phone</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="174.27" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">11.89</text>
+</g>
+<g transform="translate(20 279)">
+<text fill="var(--dim)">Banknotes</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="141.53" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.66</text>
+</g>
+<g transform="translate(20 305)">
+<text fill="var(--dim)">Failures</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="152.98" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.44</text>
+</g>
+<g transform="translate(20 331)">
+<text fill="var(--dim)">MSNBC</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="174.73" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">11.92</text>
+</g>
+<path d="M20 346H400" stroke="var(--rail)"/>
+<text x="20" y="370" font-weight="650">Forecasts, counts and percentiles</text>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">Energy</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="160.53" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.95</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">MPG</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="150.92" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.30</text>
+</g>
+<g transform="translate(20 448)">
+<text fill="var(--dim)">MPG · p90</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="142.67" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.73</text>
+</g>
+<g transform="translate(20 474)">
+<text fill="var(--dim)">Rings</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="146.56" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.00</text>
+</g>
+<g transform="translate(20 500)">
+<text fill="var(--dim)">Rings · p10</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="144.27" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.84</text>
+</g>
+<g transform="translate(20 526)">
+<text fill="var(--dim)">Rings · p90</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="144.27" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.84</text>
+</g>
+<g transform="translate(20 552)">
+<text fill="var(--dim)">Daily</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="145.42" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.92</text>
+</g>
+<g transform="translate(20 578)">
+<text fill="var(--dim)">Hourly</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="204.50" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">13.95</text>
+</g>
+<path d="M20 593H400" stroke="var(--rail)"/>
+<text x="20" y="617" font-weight="650">Ranking and recommendations</text>
+<g transform="translate(20 643)">
+<text fill="var(--dim)">Car class</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="154.81" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.56</text>
+</g>
+<g transform="translate(20 669)">
+<text fill="var(--dim)">Car rank</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="144.05" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.83</text>
+</g>
+<g transform="translate(20 695)">
+<text fill="var(--dim)">Diners</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="142.21" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.70</text>
+</g>
+<g transform="translate(20 721)">
+<text fill="var(--dim)">Books</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="146.11" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.97</text>
+</g>
+<g transform="translate(20 747)">
+<text fill="var(--dim)">Retail</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="147.71" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.08</text>
+</g>
+<g transform="translate(20 773)">
+<text fill="var(--dim)">Web</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="143.36" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.78</text>
+</g>
+<g transform="translate(20 799)">
+<text fill="var(--dim)">Web votes</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="142.21" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.70</text>
+</g>
+</g>
+</svg>

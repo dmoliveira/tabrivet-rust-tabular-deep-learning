@@ -14,7 +14,7 @@
 
 <nav class="tr-facts" aria-label="Explore the playbook">
 <a href="notebooks.html"><b>22</b> Rust notebooks</a>
-<a href="recipes.html"><b>17</b> Datasets</a>
+<a href="atlas.html"><b>17</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>22</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 21 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="atlas.html">
+<img width="1200" height="400" src="assets/atlas.webp" alt="">
+<span><span class="tr-eyebrow">Benchmark atlas / 24 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count flowers, phone windows or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+</a>
 <a class="tr-study" href="packing.html">
 <img width="1200" height="400" src="assets/packing.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Training memory</span><strong>Which rows meet in one update? →</strong>Mix more days into a bike rental model. Watch the first batch change, then see how to fit 131,072 visitors into a 4.25 MiB buffer.</span>

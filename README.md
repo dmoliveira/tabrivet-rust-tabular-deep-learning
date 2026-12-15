@@ -113,7 +113,8 @@ The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 <details>
 <summary><strong>Run 22 recipes on 17 datasets</strong> · model files, CSVs and reports</summary>
 
-Run `cargo xtask atlas --archive --only energy` for the [recorded scores,
+Open the [benchmark atlas](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/atlas.html)
+or run `cargo xtask atlas --archive --only energy` for [recorded scores,
 row counts, runtime and peak RAM](benchmarks/README.md#dataset-atlas).
 Use `--only motion` for phone sensors, or omit the filter for all 24 fits.
 

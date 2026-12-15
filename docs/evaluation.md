@@ -6,6 +6,12 @@ For speed, the result depends on how many rows you send at once.
 
 **↓ Lower is better** · **↑ Higher is better** · [Metric definitions](metrics.md)
 
+**Looking for one dataset?** Open the [benchmark atlas](atlas.md) for
+rows, targets, missing data, settings, scores, runtime and RAM per fit.
+Jump to [classification](atlas-classes.md), [forecasts and counts](atlas-numbers.md)
+or [ranking and recommendations](atlas-ranking.md). The atlas runs each
+shipped recipe once; the comparisons below use repeated seeds or timings.
+
 Use [a no-feature baseline](analysis.md#set-a-baseline-before-fitting)
 to check the score a constant prediction or a random ranking can reach
 on your own split.

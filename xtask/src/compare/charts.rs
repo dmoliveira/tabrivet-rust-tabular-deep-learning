@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{fmt::Write, fs, path::Path};
 
+mod atlas;
 mod candidates;
 mod clicks;
 mod compact;
@@ -404,6 +405,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
         }
     }
     let mut figures = quality(pairs, "test", false)?;
+    figures.extend(atlas::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);
     figures.extend(scaling::figures(data, write)?);
     figures.extend(quartiles::figures(data, write)?);

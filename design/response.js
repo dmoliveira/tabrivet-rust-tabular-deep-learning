@@ -69,6 +69,54 @@
       value.textContent = text;
     };
   }
+  // Both splits use one scale. Each fitted objective has its own unit and reference.
+  function atlas(root, fits) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const recipe = choose("Dataset and recipe", fits.map(f => [f.config, `${f.title} · ${f.config.split("/")[1]}`]));
+    const split = choose("Score on", [[0, "Validation"], [1, "Test"]]);
+    recipe.value = "retail/ranking.yaml";
+    split.value = "1";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const query = element("p", undefined, "tr-meaning");
+    plot.append(heading, query);
+    const base = bar(plot, "reference", ""), net = bar(plot, "TabRivet", "TabRivet");
+    const reference = plot.querySelector(".tr-bar").firstChild;
+    const result = element("p", undefined, "tr-meaning");
+    const cost = element("div", undefined, "tr-atlas-cost");
+    const train = element("p"), evaluate = element("p");
+    cost.append(train, evaluate);
+    const link = element("a");
+    plot.append(result, cost, link);
+    function draw() {
+      const fit = fits[recipe.selectedIndex], row = fit.splits[split.selectedIndex];
+      const max = fit.higher ? 1 : Math.max(...fit.splits.flatMap(s => [s.base, s.score]));
+      const unit = fit.unit ? ` ${fit.unit}` : "";
+      title.textContent = `${fit.metric} ${fit.higher ? "higher" : "lower"} is better`;
+      count.textContent = `${number(row.rows)} ${row.with_gain == null ? "rows" : "candidate rows"} · ${number(row.missing)} missing inputs`;
+      query.hidden = row.with_gain == null;
+      const skipped = row.groups - row.with_gain;
+      query.textContent = query.hidden ? "" :
+        `${number(row.with_gain)} of ${number(row.groups)} queries count. ` +
+        (skipped ? `${number(skipped)} have no positive grade.` : "Every list has a positive grade.");
+      reference.textContent = fit.reference;
+      base(row.base / max, number(row.base, fit.digits));
+      net(row.score / max, number(row.score, fit.digits));
+      const change = row.score - row.base;
+      result.textContent = `TabRivet scored ${number(Math.abs(change), fit.digits)}${unit} ${change > 0 ? "above" : "below"} the reference. Both splits use a scale from 0 to ${number(max, fit.higher ? 0 : fit.digits)}${unit}.`;
+      const peak = timing => `${number(timing.peak_rss_bytes / 1048576, 2)} MiB peak`;
+      train.replaceChildren(`Train · ${number(fit.rows)} rows · ${fit.channels} channels`,
+        element("strong", `${number(fit.training.wall_seconds, 3)} s · ${peak(fit.training)}`));
+      evaluate.replaceChildren(`Evaluate · ${split.selectedOptions[0].text}`,
+        element("strong", `${number(row.evaluate.wall_seconds * 1000, 2)} ms · ${peak(row.evaluate)}`));
+      link.href = fit.href;
+      link.textContent = `${fit.title}: split, settings and results →`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Test letter 12: use all 26 probabilities, including the ones off the list.
   function thermostat(root, { probabilities, temperature }) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -2160,6 +2208,7 @@
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-batches")) return sparseBatches(root, JSON.parse(source));
     if (root.hasAttribute("data-learned-vector")) return learnedVector(root, JSON.parse(source));

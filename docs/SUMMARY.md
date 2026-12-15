@@ -49,6 +49,10 @@
 # Measure
 
 - [Benchmarks and results](evaluation.md)
+- [Dataset atlas](atlas.md)
+  - [Classification and alerts](atlas-classes.md)
+  - [Forecasts and numeric targets](atlas-numbers.md)
+  - [Ranking and recommendations](atlas-ranking.md)
 - [Metrics at a glance](metrics.md)
 - [Inference speed](latency.md)
 - [Training speed and memory](scale.md)

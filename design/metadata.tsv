@@ -39,6 +39,10 @@ tuning	Tune across seeds in Rust · TabRivet	Compare width, dropout and learning
 predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model for prediction in Rust or score a CSV in batches. Understand regression and classification metrics and measure inference latency.
 scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.
 evaluation	Benchmarks and results · TabRivet	Compare native Rust and XGBoost on held-out RMSE, log loss and accuracy, plus latency, throughput and peak RAM for training and inference.
+atlas	Dataset benchmark atlas · TabRivet	Explore 24 neural fits on 18 tables. Inspect the split sizes, no-feature baselines, validation and test scores, runtime and peak RAM for each recipe.
+atlas-classes	Classification and alert benchmarks · TabRivet	Compare neural classifiers with training class frequencies on flowers, wine, digits, letters, phone motion, banknotes, machine failures and news clicks.
+atlas-numbers	Forecasts and numeric benchmarks · TabRivet	Compare appliance forecasts, car mileage, shell ages and bike rentals with training-only averages and percentiles. Check error, coverage, time and RAM.
+atlas-ranking	Ranking benchmarks by dataset · TabRivet	Count candidates, complete queries and eligible groups separately. Compare random order with neural ranking on cars, restaurants, books, retail and web visits.
 metrics	How to read model and speed metrics · TabRivet	Which way is better? Read RMSE, MAE, log loss, accuracy, F1, NDCG, coverage, p99 latency, throughput and memory with short examples.
 latency	CPU inference benchmarks vs XGBoost · TabRivet	Compare Rust neural networks and XGBoost decision trees by p50, p95 and p99 latency, throughput, model size and memory on Iris and Bike Sharing.
 architecture	Rust and LibTorch architecture · TabRivet	Explore the training loop, residual network, streaming input reader and SafeTensors model format. Find the Rust modules to extend for a new task.

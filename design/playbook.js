@@ -146,6 +146,7 @@
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     suffix: "Visitor 91 has just one exact training match. Raise strength from 1 to 100. The first choice changes from misc (83.92%) to local (58.74%).",
     shuffle: "Only the 18-batch block reaches July. It also gave the lowest mean validation deviance, 92.11, though four batches won on two of the three seeds.",
+    atlas: "Of 3,351 shoppers, 1,521 bought a catalog product. On those lists, random order scores 0.07458 and the network scores 0.45583.",
     sparse: "At 8,192 rows per batch on one thread, peak RAM fell from 10.33 to 7.24 MiB. Every probability and embedding matched.",
     vectors: "On one thread with CSR inputs, embedding plus prediction fell from 21.91 to 14.40 ms. Peak RAM was 8.07 vs 8.03 MiB.",
     typeTray: "For validation row 9, three of the first five matches were D’s using the inputs. All five were D’s using the learned vectors.",
@@ -287,6 +288,9 @@
       "peer-votes.html#how-many-links-do-you-need", "peer-links --archive", "links", "xtask"],
   ]);
   addGroup("Online Retail", [
+    ["Atlas", "Online Retail · Which lists count?",
+      "Check the 428,928 test candidates against their query counts, then compare NDCG@10 ↑, runtime and peak RAM.",
+      "atlas.html#explore-one-fit", "atlas --archive --only retail", "atlas", "xtask"],
     ["Retail", "Online Retail · Rank the next basket",
       "Combine earlier purchases and product descriptions. Compare RankNet with three rules on the same 128 products.",
       "retail.html", "retail", "retail", "playbook"],
