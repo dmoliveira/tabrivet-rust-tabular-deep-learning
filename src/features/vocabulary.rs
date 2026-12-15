@@ -246,10 +246,14 @@ impl BinaryVocabulary {
             } else {
                 !word.is_empty() && word.chars().all(char::is_alphanumeric)
             };
-            ensure!(
-                valid && word.to_lowercase() == *word,
-                "invalid text term at column {column}"
-            );
+            // Avoid allocating a second string for every ASCII column. For
+            // Unicode keep the same whole-string casing rule as extraction.
+            let lowercase = if word.is_ascii() {
+                !word.bytes().any(|b| b.is_ascii_uppercase())
+            } else {
+                word.to_lowercase() == *word
+            };
+            ensure!(valid && lowercase, "invalid text term at column {column}");
             ensure!(
                 column == 0 || terms[column - 1] < *word,
                 "expected strictly increasing terms at column {column}"

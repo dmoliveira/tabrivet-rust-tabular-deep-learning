@@ -53,6 +53,26 @@ fn round_trip_preserves_inference_order_and_identity() -> Result<()> {
 }
 
 #[test]
+fn separated_duplicates_after_a_sorted_prefix_are_rejected() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model");
+    let shape = Shape {
+        features: 4,
+        classes: 2,
+        architecture: Architecture::Logistic,
+    };
+    let model = Classifier::from_parameters(shape, vec![0.; shape.parameter_count()?])?;
+    let labels = ["first".into(), "second".into()];
+    let mut features = ["alpha", "beta", "γ", "alpha"].map(str::to_owned);
+    let error = model.save(&path, &features, &labels).unwrap_err();
+    assert!(error.to_string().contains("duplicate feature"));
+    features[3] = "delta".into();
+    model.save(&path, &features, &labels)?;
+    assert_eq!(Classifier::load(&path, MAX_FILE)?.features, features);
+    Ok(())
+}
+
+#[test]
 fn invalid_inputs_leave_no_file() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("model");

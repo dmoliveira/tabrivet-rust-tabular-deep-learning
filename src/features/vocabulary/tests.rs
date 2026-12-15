@@ -92,7 +92,9 @@ fn trigrams_are_scalar_windows_with_independent_binary_df() -> Result<()> {
         )
         .is_err()
     );
-    for invalid in ["~", "~a", "~abcx", "~~ab", "~^a^", "~a$b", "~^^$", "~Été"] {
+    for invalid in [
+        "~", "~a", "~abcx", "~~ab", "~^a^", "~a$b", "~^^$", "~Été", "~^A$",
+    ] {
         assert!(BinaryVocabulary::from_terms(vec![invalid.into()], limits).is_err());
     }
     Ok(())

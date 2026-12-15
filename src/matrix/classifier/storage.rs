@@ -42,7 +42,6 @@ struct Header<T> {
 
 fn check_names(names: &[String], count: usize, kind: &str) -> Result<()> {
     ensure!(names.len() == count, "{kind} count mismatch");
-    let mut seen = HashSet::new();
     let mut bytes = 0;
     for name in names {
         ensure!(
@@ -53,7 +52,15 @@ fn check_names(names: &[String], count: usize, kind: &str) -> Result<()> {
         );
         bytes += name.len() + 3; // minimum JSON space per entry
         ensure!(bytes <= MAX_HEADER as usize, "oversized {kind} mapping");
-        ensure!(seen.insert(name), "duplicate {kind} name");
+    }
+    // A strictly increasing vocabulary already proves uniqueness. Other
+    // sparse classifiers can use arbitrary column orders; never sort them.
+    if !names.is_sorted_by(|a, b| a < b) {
+        let mut seen = HashSet::new();
+        ensure!(
+            names.iter().all(|name| seen.insert(name)),
+            "duplicate {kind} name"
+        );
     }
     Ok(())
 }
