@@ -192,12 +192,12 @@ fn fit(task: Task, data: &Path, dir: &Path, seed: u64, model: Model) -> Result<V
             Model::Relu32 => 0.03,
         },
     };
+    let features = vocabulary.into_terms();
     let (x, y) = matrix(task, data, "train", width)?;
     let (valid, labels) = matrix(task, data, "validation", width)?;
     let bytes = cfg.fit_bytes(y.len(), width)?;
     let fit = cfg.fit((&x, &y), (&valid, &labels), BUDGET)?;
     drop((x, y, valid, labels));
-    let features = vocabulary.terms().map(str::to_owned).collect::<Vec<_>>();
     let names = task
         .labels()
         .iter()

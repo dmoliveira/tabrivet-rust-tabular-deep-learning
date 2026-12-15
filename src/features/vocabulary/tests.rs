@@ -1,10 +1,58 @@
 use super::*;
+use proptest::prelude::*;
 
 const LIMITS: VocabularyLimits = VocabularyLimits {
     max_terms: 8,
     max_token_bytes: 8,
     max_document_bytes: 64,
 };
+
+#[test]
+fn indexed_unicode_and_extended_token_limits_round_trip() -> Result<()> {
+    let limits = VocabularyLimits {
+        max_token_bytes: 512,
+        ..Default::default()
+    };
+    let mode = TextFeatures::WordsAndTrigrams;
+    let v = mode.fit(["ΟΔΟΣ İX 𐐀 中文１２3 Äpfel école 𐐨"], 1, limits)?;
+    let long = "中".repeat(90);
+    assert_eq!(v.lookup_bytes(), 8 * v.terms().len());
+    for (i, term) in v.terms().enumerate() {
+        assert_eq!(v.column(term), Some(i));
+    }
+    for miss in [&*long, "", "ς", "~", "Äpfel", "i\u{307}", "a\0", "🙂"] {
+        assert_eq!(v.column(miss), None);
+    }
+    let mut names = v.into_terms();
+    names.push(long.clone());
+    names.sort_unstable();
+    let v = BinaryVocabulary::from_terms(names.clone(), limits)?;
+    assert_eq!(v.lookup_bytes(), 0);
+    assert_eq!(v.column(&long), names.binary_search(&long).ok());
+    assert_eq!(v.into_terms(), names);
+    Ok(())
+}
+
+proptest! {
+    #[test]
+    fn frozen_index_matches_sorted_search_for_hits_misses_and_complete_rows(
+        train in prop::collection::vec(0..500u16, 16..200),
+        query in prop::collection::vec(0..600u16, 0..64),
+        triples in any::<bool>(),
+    ) {
+        let word = |id: &u16| format!("例{id}é");
+        let mode = if triples { TextFeatures::WordsAndTrigrams } else { TextFeatures::Words };
+        let v = mode.fit(train.iter().map(word), 1, Default::default()).unwrap();
+        let mut sorted = v.clone();
+        sorted.index = None;
+        for q in train.iter().chain(&query).map(word) {
+            prop_assert_eq!(v.column(&q), sorted.column(&q));
+        }
+        let text = query.iter().map(word).collect::<Vec<_>>().join(" ");
+        let docs = [text.as_str(), "", "例12é 例12é"];
+        prop_assert_eq!(v.transform(docs, 8192).unwrap(), sorted.transform(docs, 8192).unwrap());
+    }
+}
 
 #[test]
 fn trigrams_are_scalar_windows_with_independent_binary_df() -> Result<()> {

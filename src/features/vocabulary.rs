@@ -1,4 +1,6 @@
 //! Binary word and character features with a frozen training vocabulary.
+mod lookup;
+
 use crate::matrix::{CsrBuilder, CsrMatrix};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -123,6 +125,7 @@ pub struct BinaryVocabulary {
     terms: Vec<String>,
     limits: VocabularyLimits,
     features: TextFeatures,
+    index: Option<lookup::Index>,
 }
 
 impl BinaryVocabulary {
@@ -253,6 +256,7 @@ impl BinaryVocabulary {
             );
         }
         Ok(Self {
+            index: lookup::Index::build(&terms),
             terms,
             limits,
             features,
@@ -264,9 +268,26 @@ impl BinaryVocabulary {
         self.terms.iter().map(String::as_str)
     }
 
+    /// Consume the encoder, releasing its lookup table and returning the
+    /// ordered names without copying them, e.g. for `Classifier::save`.
+    pub fn into_terms(self) -> Vec<String> {
+        self.terms
+    }
+
+    /// Logical bytes for fast column lookup, excluding names and allocator
+    /// overhead. Either eight per retained column or zero for binary search.
+    /// This table is rebuilt on load and is separate from the CSR budget.
+    pub fn lookup_bytes(&self) -> usize {
+        self.index.as_ref().map_or(0, lookup::Index::bytes)
+    }
+
     /// Look up a normalized word or an encoded triple without tokenizing it.
+    /// Hash matches are always checked against the complete term.
     pub fn column(&self, term: &str) -> Option<usize> {
-        self.terms.binary_search_by(|s| s.as_str().cmp(term)).ok()
+        match &self.index {
+            Some(index) => index.find(&self.terms, term),
+            None => self.terms.binary_search_by(|s| s.as_str().cmp(term)).ok(),
+        }
     }
 
     /// Stream one or more documents into CSR. Each known term contributes

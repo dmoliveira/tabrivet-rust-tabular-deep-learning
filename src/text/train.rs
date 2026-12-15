@@ -113,6 +113,8 @@ pub struct Report {
     pub trigrams: usize,
     /// UTF-8 bytes in retained term names, including triple markers.
     pub term_bytes: usize,
+    /// Auxiliary lookup bytes during encoding, separate from CSR and fit buffers.
+    pub lookup_bytes: usize,
     /// Verified second training pass.
     pub train: Split,
     /// Validation encoded with the frozen training vocabulary.
@@ -333,6 +335,7 @@ impl Config {
             words: terms - trigrams,
             trigrams,
             term_bytes,
+            lookup_bytes: vocab.lookup_bytes(),
             train: train.split,
             validation: validation.split,
             parameters,
@@ -342,12 +345,12 @@ impl Config {
             content_sha256: None,
         };
         if let Some(path) = output {
+            let names = vocab.into_terms();
             let fit = config.fit(
                 (&train.x, &train.y),
                 (&validation.x, &validation.y),
                 MAX_FIT_BYTES,
             )?;
-            let names: Vec<_> = vocab.terms().map(str::to_owned).collect();
             report.content_sha256 = Some(fit.model.save(path, &names, &self.labels)?);
             report.best_epoch = Some(fit.best_epoch);
             report.history = fit

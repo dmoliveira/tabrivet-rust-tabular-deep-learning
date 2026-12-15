@@ -66,6 +66,8 @@ pub struct ExportReport {
     pub input: Dataset,
     pub content_sha256: String,
     pub features: usize,
+    /// Auxiliary vocabulary lookup bytes, excluding the term names.
+    pub lookup_bytes: usize,
     pub active_entries: u64,
     /// Rows with no retained features, predicted from biases alone.
     pub empty_rows: u64,
@@ -80,6 +82,8 @@ pub struct Evaluation {
     pub content_sha256: String,
     /// Class IDs in the report correspond to indices in this list.
     pub labels: Vec<String>,
+    /// Auxiliary vocabulary lookup bytes, excluding the term names.
+    pub lookup_bytes: usize,
     pub active_entries: u64,
     /// Bias-only predictions also count towards all metrics.
     pub empty_rows: u64,
@@ -204,6 +208,7 @@ impl Predictor {
             input,
             content_sha256: self.digest.clone(),
             labels: self.labels.clone(),
+            lookup_bytes: self.vocabulary.lookup_bytes(),
             active_entries,
             empty_rows,
             scores: scores.finish()?,
@@ -305,6 +310,7 @@ impl Predictor {
             Ok(ExportReport {
                 input,
                 features: self.vocabulary.terms().len(),
+                lookup_bytes: self.vocabulary.lookup_bytes(),
                 content_sha256: self.digest.clone(),
                 active_entries: active,
                 empty_rows: empty,

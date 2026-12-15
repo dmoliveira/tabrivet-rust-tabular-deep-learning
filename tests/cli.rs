@@ -60,6 +60,10 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
     assert_eq!(preflight["train"], fit["train"]);
     assert_eq!(fit["train"]["class_counts"], serde_json::json!([16, 16]));
     let reader = tabrivet::text::Predictor::load(&root.join(model))?;
+    let lookup_bytes = reader.vocabulary().lookup_bytes();
+    assert_eq!(lookup_bytes, 8 * 84);
+    assert_eq!(fit["lookup_bytes"], lookup_bytes);
+    assert_eq!(preflight["lookup_bytes"], lookup_bytes);
     let docs = [
         "Slow service but excellent dumplings",
         "Delightful soup",
@@ -94,6 +98,7 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
         let report = run(root, &args)?;
         check_peak_ram(&report);
         assert_eq!(report["content_sha256"], fit["content_sha256"]);
+        assert_eq!(report["lookup_bytes"], lookup_bytes);
         assert_eq!(report["empty_rows"], 1);
         assert_eq!(report["input"]["rows"], 3);
         reports.push(report);
@@ -130,6 +135,7 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
     )?;
     check_peak_ram(&evaluation);
     assert_eq!(evaluation["input"], reports[0]["input"]);
+    assert_eq!(evaluation["lookup_bytes"], lookup_bytes);
     assert_eq!(evaluation["empty_rows"], 1);
     let scores = &evaluation["scores"];
     let loss = [probabilities[0].2, probabilities[1].1, probabilities[2].2]
