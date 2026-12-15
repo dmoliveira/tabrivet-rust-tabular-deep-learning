@@ -182,13 +182,30 @@ Use `model.neighbor_classifier_from_embeddings(train_z, labels, options)`
 and `classifier.predict_embeddings(&query_z)`. Keep one `u8` label per
 training vector and the original embedding magnitudes for the output layer.
 
-The index uses `4 × width + 9` bytes per row: float32 coordinates,
+The default index uses `4 × width + 9` bytes per row: float32 coordinates,
 a float64 length and one byte for the class. That’s **4,769,448 bytes**
 for Letters. `--max-index-mib` limits this storage; `peak_rss_mib`
 also includes the network, workers, batches and spare capacity.
 Record `model_content_sha256` and `reference_sha256` with your results.
 `--compare` rejects a byte-identical reference file, but you still need
 to check for overlapping records.
+
+For a smaller index, rerun the comparison with `--index-precision int8
+--max-index-mib 2`. At width 96, the labeled Letters index needs
+**1,274,280 bytes** (`width + 9` per row). Only the
+[cosine search](embeddings.md#pack-a-smaller-index) uses rounded vectors.
+The network probabilities and the 95% routing decision use the original
+embeddings. A different neighbor can still change the final class.
+
+```rust,ignore
+let votes = model.neighbor_classifier_with_precision(
+    "examples/letters/train.csv".as_ref(), options, tabrivet::IndexPrecision::Int8,
+)?;
+println!("{} bytes", votes.index_bytes());
+```
+
+For in-memory training vectors the corresponding method is
+`neighbor_classifier_from_embeddings_with_precision`.
 
 ## Check the order of binary scores
 

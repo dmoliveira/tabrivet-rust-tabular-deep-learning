@@ -100,6 +100,14 @@ associativity assumption. Rust checks 192 integer results across six
 widths and compares [batched cosine search](embeddings.md#find-neighbors-for-many-rows)
 with the single-query scores bit for bit on floating-point inputs.
 
+`proofs/Quantized.lean` checks integer arithmetic in
+[int8 cosine search](embeddings.md#pack-a-smaller-index). For up to 65,536
+coordinates in −127…127, products, squared lengths and intermediate dot
+products fit in a signed 32-bit accumulator, including regrouped sums.
+One ±127 code guarantees a positive squared length. Rust checks 55 pairs
+of vectors against Lean. The proof assumes the packed codes; it does not
+establish floating-point rounding or preservation of the original ranking.
+
 `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.

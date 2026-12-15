@@ -64,6 +64,8 @@
 //!   reuse the last hidden layer when you need both vectors and scores.
 //! - [`Predictor::neighbor_classifier`] blends probabilities with a vote
 //!   from the closest labeled training examples in that same hidden layer.
+//! - [`ranking::CosineIndex::quantized`] trades precision for a smaller
+//!   catalog. Use [`IndexPrecision::Int8`] for CSV search or neighbor voting.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`
@@ -103,7 +105,7 @@ pub use predict::{
     NeighborMetrics, NeighborOptions, Predictor, Region, RetrievalOptions, RetrievalReport, Row,
     Temperature, TemperatureFit, TemperatureScaled, Thresholded,
 };
-pub use ranking::{ExposureAtK, RankingAtK, RankingReport, RecommendationReport};
+pub use ranking::{ExposureAtK, IndexPrecision, RankingAtK, RankingReport, RecommendationReport};
 #[cfg(feature = "train")]
 pub use train::fit;
 #[cfg(feature = "train")]

@@ -1,6 +1,6 @@
 //! Encode a catalog once, then stream query batches and their nearest neighbors.
 use super::{Embeddings, Predictor, data, ranking, storage};
-use crate::{model, ranking::CosineIndex};
+use crate::{IndexPrecision, model, ranking::CosineIndex};
 use anyhow::{Context, Result, ensure};
 use std::path::Path;
 
@@ -40,7 +40,8 @@ pub struct RetrievalReport {
     pub rows: u64,
     pub query_rows: u64,
     pub catalog_rows: usize,
-    /// Each catalog row needs `4 × model width + 8` bytes. With item IDs,
+    /// Each catalog row needs `4 × model width + 8` bytes in float32,
+    /// or `model width + 8` with [`IndexPrecision::Int8`]. With item IDs,
     /// add one `usize` per row and the UTF-8 bytes of all trimmed IDs.
     /// Excludes spare capacity, model weights, threads, CSV buffers,
     /// encoding batches and search scratch. This is not peak process RAM.
@@ -78,21 +79,27 @@ fn keys(item: Option<&str>) -> Option<data::Keys<'_>> {
 // before growing any catalog buffer.
 pub(super) struct Catalog<'a> {
     predictor: &'a Predictor,
-    vectors: Vec<f32>,
+    builder: ranking::IndexBuilder,
+    row_bytes: usize,
     limit: usize,
     left: usize,
-    pool: model::Pool,
 }
 
 impl<'a> Catalog<'a> {
-    pub fn new(predictor: &'a Predictor, limit: usize, threads: Option<usize>) -> Result<Self> {
+    pub fn new(
+        predictor: &'a Predictor,
+        limit: usize,
+        threads: Option<usize>,
+        precision: IndexPrecision,
+    ) -> Result<Self> {
         ensure!(limit > 0, "expected a positive index budget");
+        let width = predictor.profile.model.width;
         Ok(Self {
             predictor,
-            vectors: Vec::new(),
+            builder: ranking::IndexBuilder::new(width, precision, predictor.search_pool(threads)?)?,
+            row_bytes: precision.row_bytes(width)?,
             limit,
             left: limit,
-            pool: predictor.search_pool(threads)?,
         })
     }
 
@@ -100,7 +107,7 @@ impl<'a> Catalog<'a> {
         let width = self.predictor.profile.model.width;
         let rows = batch.y.len();
         // At most 65,536 rows × (1,024 floats + norm + offset + 256 ID bytes).
-        let bytes = rows * (width * size_of::<f32>() + size_of::<f64>()) + extra_bytes;
+        let bytes = rows * self.row_bytes + extra_bytes;
         ensure!(
             bytes <= self.left,
             "catalog index exceeds {} bytes; increase the index budget",
@@ -108,18 +115,11 @@ impl<'a> Catalog<'a> {
         );
         self.left -= bytes;
         let part = self.predictor.net.embed(&batch.x, rows)?;
-        if self.vectors.is_empty() {
-            self.vectors = part;
-        } else {
-            self.vectors.try_reserve(part.len())?;
-            self.vectors.extend_from_slice(&part);
-        }
-        Ok(())
+        self.builder.append(Embeddings::from_flat(width, part)?)
     }
 
     pub fn finish(self, extra_bytes: usize) -> Result<CosineIndex> {
-        let vectors = Embeddings::from_flat(self.predictor.profile.model.width, self.vectors)?;
-        let index = CosineIndex::from_batch(vectors, self.pool)?;
+        let index = self.builder.finish()?;
         debug_assert_eq!(self.limit - self.left, index.storage_bytes() + extra_bytes);
         Ok(index)
     }
@@ -168,7 +168,36 @@ impl Predictor {
         query_id: Option<&str>,
         options: RetrievalOptions<'_>,
     ) -> Result<RetrievalReport> {
-        self.retrieve(catalog, Some((queries, query_id)), output, options)
+        self.neighbors_batch_csv_with_precision(
+            queries,
+            catalog,
+            output,
+            query_id,
+            options,
+            IndexPrecision::F32,
+        )
+    }
+
+    /// Like [`Self::neighbors_batch_csv`], with a choice of index encoding.
+    /// [`IndexPrecision::Int8`] packs each catalog batch as it arrives and
+    /// rounds each query before scoring. The CSV then contains approximate
+    /// cosines; rankings can change. The model remains at full precision.
+    pub fn neighbors_batch_csv_with_precision(
+        &self,
+        queries: &Path,
+        catalog: &Path,
+        output: &Path,
+        query_id: Option<&str>,
+        options: RetrievalOptions<'_>,
+        precision: IndexPrecision,
+    ) -> Result<RetrievalReport> {
+        self.retrieve(
+            catalog,
+            Some((queries, query_id)),
+            output,
+            options,
+            precision,
+        )
     }
 
     /// Find the nearest **other** rows for each item in one CSV. The output
@@ -182,15 +211,34 @@ impl Predictor {
         output: &Path,
         options: RetrievalOptions<'_>,
     ) -> Result<RetrievalReport> {
-        self.retrieve(catalog, None, output, options)
+        self.related_csv_with_precision(catalog, output, options, IndexPrecision::F32)
+    }
+
+    /// Like [`Self::related_csv`], with optional [int8 compression](CosineIndex::quantized).
+    /// Self-exclusion still uses the original row index, even if rounding
+    /// makes two rows identical.
+    pub fn related_csv_with_precision(
+        &self,
+        catalog: &Path,
+        output: &Path,
+        options: RetrievalOptions<'_>,
+        precision: IndexPrecision,
+    ) -> Result<RetrievalReport> {
+        self.retrieve(catalog, None, output, options, precision)
     }
 
     fn read_catalog(
         &self,
         catalog: &Path,
         options: RetrievalOptions<'_>,
+        precision: IndexPrecision,
     ) -> Result<(CosineIndex, Items)> {
-        let mut builder = Catalog::new(self, options.max_index_bytes, options.search_threads)?;
+        let mut builder = Catalog::new(
+            self,
+            options.max_index_bytes,
+            options.search_threads,
+            precision,
+        )?;
         let mut items = Items::default();
         data::read_batches(
             catalog,
@@ -220,11 +268,12 @@ impl Predictor {
         queries: Option<(&Path, Option<&str>)>,
         output: &Path,
         options: RetrievalOptions<'_>,
+        precision: IndexPrecision,
     ) -> Result<RetrievalReport> {
         let k = options.k;
         ranking::check_k(k)?;
         storage::atomic(output, false, |file| {
-            let (index, items) = self.read_catalog(catalog, options)?;
+            let (index, items) = self.read_catalog(catalog, options, precision)?;
             let (catalog_rows, width) = index.shape();
             let mut writer = csv::Writer::from_writer(file);
             writer.write_record(["query_index", "query_id", "rank", "index", "item", "cosine"])?;

@@ -1,5 +1,5 @@
-//! Exact cosine neighbors for many rows, without a query × catalog matrix.
-use super::{CosineIndex, TopK, check_k, norm, similarity};
+//! Cosine neighbors for many rows, without a query × catalog matrix.
+use super::{Coordinates, CosineIndex, TopK, check_k, dot, norm, quantized, similarity};
 use crate::Embeddings;
 use anyhow::{Result, ensure};
 use rayon::prelude::*;
@@ -23,6 +23,7 @@ fn dots(columns: &[Column], item: &[f32]) -> Column {
 
 struct Tile {
     columns: Vec<Column>,
+    codes: Vec<i8>,
     lists: Vec<TopK<usize>>,
 }
 
@@ -30,14 +31,16 @@ impl Tile {
     fn new(lanes: usize, k: usize) -> Result<Self> {
         Ok(Self {
             columns: Vec::new(),
+            codes: Vec::new(),
             lists: (0..lanes).map(|_| TopK::new(k)).collect::<Result<_>>()?,
         })
     }
 
     // `first` is the first query's catalog ID for an item-to-item search.
-    fn search<'a>(
+    fn exact<'a>(
         &mut self,
         index: &CosineIndex,
+        catalog: &[f32],
         mut rows: impl ExactSizeIterator<Item = &'a [f32]>,
         first: Option<usize>,
     ) -> Result<()> {
@@ -47,10 +50,10 @@ impl Tile {
             let top = &mut self.lists[0];
             let end = index.norms.len();
             if let Some(i) = first {
-                index.scan(row, index.norms[i], 0..i, top)?;
-                return index.scan(row, index.norms[i], i + 1..end, top);
+                index.scan(catalog, row, index.norms[i], 0..i, top, dot)?;
+                return index.scan(catalog, row, index.norms[i], i + 1..end, top, dot);
             }
-            return index.scan(row, norm(row)?, 0..end, top);
+            return index.scan(catalog, row, norm(row)?, 0..end, top, dot);
         }
 
         self.columns.resize(index.width, [0.; LANES]);
@@ -65,7 +68,7 @@ impl Tile {
             }
         }
         let lists = &mut self.lists[..count];
-        for (id, item) in index.vectors.chunks_exact(index.width).enumerate() {
+        for (id, item) in catalog.chunks_exact(index.width).enumerate() {
             let sums = dots(&self.columns, item);
             let length = index.norms[id];
             for (lane, list) in lists.iter_mut().enumerate() {
@@ -76,10 +79,35 @@ impl Tile {
         }
         Ok(())
     }
+
+    // Integer dots can reduce independent coordinates in parallel. Pack
+    // just one query per worker; item-to-item search borrows its own codes.
+    fn compact(
+        &mut self,
+        index: &CosineIndex,
+        catalog: &[i8],
+        queries: Option<&Embeddings>,
+        ids: impl Iterator<Item = usize>,
+    ) -> Result<()> {
+        let end = index.norms.len();
+        for (i, top) in ids.zip(&mut self.lists) {
+            if let Some(queries) = queries {
+                self.codes.clear();
+                let scale = quantized::append(queries.row(i)?, &mut self.codes)?;
+                index.scan(catalog, &self.codes, scale, 0..end, top, quantized::dot)?;
+            } else {
+                let row = &catalog[i * index.width..(i + 1) * index.width];
+                let scale = index.norms[i];
+                index.scan(catalog, row, scale, 0..i, top, quantized::dot)?;
+                index.scan(catalog, row, scale, i + 1..end, top, quantized::dot)?;
+            }
+        }
+        Ok(())
+    }
 }
 
 impl CosineIndex {
-    /// Exact `(catalog row, cosine)` lists in query order. Like [`Self::search`],
+    /// `(catalog row, cosine)` lists in query order. Like [`Self::search`],
     /// returns up to `k` hits per query, including ties and negative scores.
     /// Earlier catalog rows win ties. All query vectors must be nonzero.
     ///
@@ -125,7 +153,8 @@ impl CosineIndex {
     /// With [`Self::with_threads`], workers process different queries.
     /// Each worker packs at most 64 KiB of query coordinates and buffers at
     /// most `max(k, 8192)` heap entries. Oversized rows and long lists use
-    /// single-query scans. The caller reuses a buffer of up to `k` pairs.
+    /// single-query scans. An [int8 index](Self::quantized) uses one packed
+    /// row per worker and returns approximate scores. The caller reuses a buffer of up to `k` pairs.
     /// `k` must be 1–65,536.
     pub fn search_each(
         &self,
@@ -220,19 +249,23 @@ impl CosineIndex {
         k: usize,
         mut emit: impl FnMut(usize, &[Hit]) -> Result<()>,
     ) -> Result<()> {
-        let flat = queries.map_or(&self.vectors[..], Embeddings::as_flat);
-        let rows = ids.map_or(flat.len() / self.width, <[usize]>::len);
+        let rows = ids.map_or_else(
+            || queries.map_or(self.norms.len(), |q| q.shape().0),
+            <[usize]>::len,
+        );
         let id = |i: usize| ids.map_or(i, |selected| selected[i]);
         let k = k.min(self.norms.len());
-        let lanes = if self.width <= 1024 && k <= 1024 {
-            LANES.min(rows)
-        } else {
+        let threads = self.pool.as_ref().map_or(1, |p| p.current_num_threads());
+        let lanes = if self.width > 1024 || k > 1024 {
             1
+        } else if matches!(self.vectors, Coordinates::Int8(_)) {
+            // No cross-query vectorization here: spread even short batches
+            // over the available workers instead of queueing eight on one.
+            LANES.min(rows.div_ceil(threads))
+        } else {
+            LANES.min(rows)
         };
-        let workers = self
-            .pool
-            .as_ref()
-            .map_or(1, |p| p.current_num_threads())
+        let workers = threads
             .min(rows.div_ceil(lanes))
             .min((1 << 20) / (lanes * k));
         let mut tiles = (0..workers)
@@ -246,11 +279,18 @@ impl CosineIndex {
             let search = |(i, tile): (usize, &mut Tile)| {
                 let start = base + i * lanes;
                 let end = (start + lanes).min(rows);
-                let inputs = (start..end).map(|j| {
-                    let offset = id(j) * self.width;
-                    &flat[offset..offset + self.width]
-                });
-                tile.search(self, inputs, queries.is_none().then_some(start))
+                let ids = (start..end).map(id);
+                match &self.vectors {
+                    Coordinates::F32(catalog) => {
+                        let flat = queries.map_or(catalog.as_slice(), Embeddings::as_flat);
+                        let inputs = ids.map(|i| {
+                            let offset = i * self.width;
+                            &flat[offset..offset + self.width]
+                        });
+                        tile.exact(self, catalog, inputs, queries.is_none().then_some(start))
+                    }
+                    Coordinates::Int8(catalog) => tile.compact(self, catalog, queries, ids),
+                }
             };
             if let Some(pool) = &self.pool
                 && active.len() > 1

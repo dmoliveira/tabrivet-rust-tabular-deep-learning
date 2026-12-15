@@ -9,8 +9,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{
-    BinaryThreshold, Calibrated, Calibration, ErrorCosts, NeighborOptions, Predictor,
-    RetrievalOptions, Temperature, artifact, config::Config, data, device::Backend,
+    BinaryThreshold, Calibrated, Calibration, ErrorCosts, IndexPrecision, NeighborOptions,
+    Predictor, RetrievalOptions, Temperature, artifact, config::Config, data, device::Backend,
 };
 #[cfg(feature = "train")]
 use tabrivet::{
@@ -123,6 +123,9 @@ struct Retrieval {
     /// Logical limit for catalog embeddings, norms and IDs, in MiB.
     #[arg(long, default_value_t = 256)]
     max_index_mib: usize,
+    /// Store coordinates as float32 or use approximate int8 cosines.
+    #[arg(long, value_enum, default_value = "f32")]
+    index_precision: IndexPrecision,
     /// New CSV file for matches in query and rank order.
     #[arg(long, short)]
     output: PathBuf,
@@ -141,12 +144,23 @@ impl Retrieval {
         let start = std::time::Instant::now();
         let predictor = s.predictor()?;
         let report = match queries {
-            Some((path, id)) => {
-                predictor.neighbors_batch_csv(path, &s.input, &self.output, id, options)?
-            }
-            None => predictor.related_csv(&s.input, &self.output, options)?,
+            Some((path, id)) => predictor.neighbors_batch_csv_with_precision(
+                path,
+                &s.input,
+                &self.output,
+                id,
+                options,
+                self.index_precision,
+            )?,
+            None => predictor.related_csv_with_precision(
+                &s.input,
+                &self.output,
+                options,
+                self.index_precision,
+            )?,
         };
         let mut result = serde_json::to_value(report)?;
+        result["index_precision"] = json!(self.index_precision);
         result["output"] = json!(self.output);
         result["model_content_sha256"] = json!(predictor.content_sha256());
         print_measured(result, start)
@@ -172,6 +186,9 @@ struct ClassifyNeighbors {
     /// Logical limit for reference embeddings, norms and labels, in MiB.
     #[arg(long, default_value_t = 256)]
     max_index_mib: usize,
+    /// Use float32 or approximate int8 neighbors. The network stays full precision.
+    #[arg(long, value_enum, default_value = "f32")]
+    index_precision: IndexPrecision,
     /// Compare the network and blend on the same labeled query rows.
     #[arg(long, conflicts_with = "output")]
     compare: bool,
@@ -192,7 +209,11 @@ impl ClassifyNeighbors {
         };
         let start = std::time::Instant::now();
         let predictor = s.predictor()?;
-        let mut classifier = predictor.neighbor_classifier(&self.reference, options)?;
+        let mut classifier = predictor.neighbor_classifier_with_precision(
+            &self.reference,
+            options,
+            self.index_precision,
+        )?;
         if let Some(cutoff) = self.search_below {
             classifier = classifier.with_search_below(cutoff)?;
         }
@@ -206,6 +227,7 @@ impl ClassifyNeighbors {
         result["reference_sha256"] = json!(classifier.reference_sha256());
         result["reference_rows"] = json!(classifier.reference_rows());
         result["index_bytes"] = json!(classifier.index_bytes());
+        result["index_precision"] = json!(classifier.index_precision());
         result["neighbors"] = json!(options.k);
         result["effective_neighbors"] = json!(options.k.min(classifier.reference_rows()));
         result["weight"] = json!(options.weight);

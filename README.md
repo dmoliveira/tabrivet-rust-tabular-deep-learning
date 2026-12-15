@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-28%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-29%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -325,6 +325,10 @@ Can those neighbors help the classifier? [Give three training examples
 half the vote](docs/classification.md#ask-three-neighbors-for-a-second-opinion).
 On the same validation letters, this corrected **23** network mistakes
 and introduced **4**. The extra index takes **4.55 MiB**.
+
+Need to fit the index into 2 MiB? Try [`--index-precision int8`](docs/embeddings.md#pack-a-smaller-index).
+At width 96 this takes **105 bytes** per labeled training example instead of
+**393**. Both paths search every row. Rounding can change the closest match.
 
 ## Is that a 1 or an 8?
 

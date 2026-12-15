@@ -84,12 +84,13 @@ model’s feature columns. Labels and sorted groups are unnecessary.
 ### Set a catalog budget
 
 Both commands embed the catalog once, keep it in memory and write
-matches in query order. Search is exact, so doubling the catalog
+matches in query order. Every row is scored, so doubling the catalog
 doubles the number of comparisons per query. `related` checks every
 row against every other row without storing a square matrix.
 
 - **`--max-index-mib 256`** is the default logical storage limit. Each
-  row needs `4 × model width + 8` bytes for its vector and length.
+  row needs `4 × model width + 8` bytes for its vector and length at
+  the default `--index-precision f32`.
   With `--item`, add the trimmed UTF-8 bytes of each ID and one offset
   per row (8 bytes on a 64-bit machine). Keep IDs within 1–256 bytes.
 - **`--batch-size 512`** bounds the number of rows encoded together.
@@ -110,6 +111,49 @@ Some("title"), options)` or `model.related_csv(catalog, output, options)`.
 Use `tabrivet::RetrievalOptions { item: Some("title"), k: 2,
 ..Default::default() }`. The native predictor shares its CPU workers
 with search. Set `search_threads` to override the search pool.
+
+### Pack a smaller index
+
+Use **`--index-precision int8`** when memory is tight. Try it with the
+[same six books](#search-a-csv-of-queries):
+
+```sh
+cargo tabrivet related runs/books/best.safetensors examples/shelf/catalog.csv \
+  --item title --top-k 1 --index-precision int8 -o runs/books/small.csv
+```
+
+Compare `index_bytes` and the item names with `related.csv`. With titles
+on a 64-bit machine, the catalog shrinks from **522 to 234 bytes**.
+The same flag works with `neighbors-batch` and
+[`classify-neighbors`](classification.md#save-predictions-or-reuse-the-index).
+Each batch is packed as it arrives. The program keeps **one byte per
+coordinate** plus **eight bytes per row** for the length. Add IDs or class
+labels separately. This is a storage limit, not a limit on process RAM.
+
+**What changes?** We still score every candidate. For each vector, divide
+each coordinate by the largest absolute value in that row, scale to
+−127…127 and round to the nearest integer. Halfway cases round away from
+zero. Apply this to the query too. The cosine now compares the two rounded
+vectors. Nearby scores may switch order or tie:
+
+```rust,ignore
+use tabrivet::ranking::CosineIndex;
+
+let books = [[1., 0.001], [1., 0.]];
+let query = [1., 0.];
+let exact = CosineIndex::new(books)?;
+let packed = CosineIndex::quantized(books)?;
+assert_eq!(exact.search(&query, 1)?[0].0, 1);
+assert_eq!(packed.search(&query, 1)?[0].0, 0);
+```
+
+Both packed rows are `[127, 0]`, so the earlier row wins. Try
+`CosineIndex::quantized(train_z.rows())?` with your own embeddings.
+Rows must be finite and nonzero with at most 65,536 coordinates.
+For CSV jobs, pass `tabrivet::IndexPrecision::Int8` as the last argument
+of `neighbors_batch_csv_with_precision` or `related_csv_with_precision`.
+Check the overlap of the two shortlists **and** the outcome you care about,
+such as purchases found, on the same validation rows.
 
 ## Reuse a catalog in Rust
 
@@ -194,11 +238,12 @@ For **similar books on every product page**, call `books.related_each(2,
 choosing the top two. An identical vector from another row is still a
 valid match. A one-book catalog yields an empty list.
 
-Workers can compare eight queries with each book in one pass, keeping
+With the default float32 index, workers can compare eight queries with each book in one pass, keeping
 the same addition order and ties as individual searches. Large widths
 or long lists use single-query scans. Each worker packs at most 64 KiB
 of coordinates and holds at most `max(k, 8192)` heap entries. All
-four methods are exact. Searching every book against every other book
+four methods use the [chosen precision](#pack-a-smaller-index).
+Searching every book against every other book
 takes quadratic time but needs no square table of similarities.
 
 ## Which inputs matter?

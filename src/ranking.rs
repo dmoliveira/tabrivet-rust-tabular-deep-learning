@@ -1,6 +1,6 @@
 //! Query-local ranking and bounded, stable top-k retrieval.
 use crate::{Embeddings, metrics::Metrics, model};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
 use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
@@ -9,6 +9,7 @@ mod discovery;
 mod diversity;
 mod exposure;
 mod interleave;
+mod quantized;
 mod report;
 mod sampling;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};
@@ -205,49 +206,154 @@ pub(crate) fn norm(vector: &[f32]) -> Result<f64> {
 }
 
 pub(crate) fn cosine(query: &[f32], scale: f64, vector: &[f32], n: f64) -> f64 {
-    let dot: f64 = vector
+    similarity(dot(query, vector), scale, n)
+}
+
+fn dot(query: &[f32], vector: &[f32]) -> f64 {
+    vector
         .iter()
         .zip(query)
         .map(|(&a, &b)| f64::from(a) * f64::from(b))
-        .sum();
-    similarity(dot, scale, n)
+        .sum()
 }
 
 fn similarity(dot: f64, scale: f64, n: f64) -> f64 {
     (dot / (n * scale)).clamp(-1., 1.)
 }
 
-/// Exact cosine search over a reusable, in-memory catalog. Precomputes norms
-/// once; each query scans the catalog with a bounded top-k heap per shard.
+/// Coordinate storage for cosine search. Does not affect the neural network,
+/// its output head, or the original embeddings returned by the predictor.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, clap::ValueEnum, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum IndexPrecision {
+    /// Keep the original float32 coordinates. Exact search with float64 dots.
+    #[default]
+    F32,
+    /// Approximate cosine: round each catalog and query row to signed bytes.
+    /// See [`CosineIndex::quantized`] for the rule and limits.
+    Int8,
+}
+
+impl IndexPrecision {
+    /// Logical bytes for one vector and its norm. Excludes IDs and labels.
+    pub fn row_bytes(self, width: usize) -> Result<usize> {
+        ensure!(width > 0, "expected a positive embedding width");
+        let bytes = match self {
+            Self::F32 => size_of::<f32>(),
+            Self::Int8 => {
+                ensure!(
+                    width <= quantized::MAX_WIDTH,
+                    "int8 search supports up to 65536 coordinates"
+                );
+                size_of::<i8>()
+            }
+        };
+        width
+            .checked_mul(bytes)
+            .and_then(|n| n.checked_add(size_of::<f64>()))
+            .context("index row size overflow")
+    }
+}
+
+enum Coordinates {
+    F32(Vec<f32>),
+    Int8(Vec<i8>),
+}
+
+/// Cosine search over a reusable, in-memory catalog. Exact by default;
+/// [`Self::quantized`] opts into approximate scores. Both scan every row,
+/// precompute norms once and use bounded top-k heaps.
 /// For many queries use [`Self::search_batch`] or [`Self::search_each`].
 /// For item-to-item recommendations use [`Self::related_each`] to skip self.
 /// For a one-off search over a stream, use [`neighbors`] instead.
 pub struct CosineIndex {
-    vectors: Vec<f32>,
+    vectors: Coordinates,
     norms: Vec<f64>,
     width: usize,
     pool: model::Pool,
 }
 
+// Build from a stream without ever accumulating a float32 catalog for int8.
+// Only finish can hand out a searchable, nonempty index.
+pub(crate) struct IndexBuilder(CosineIndex);
+
+impl IndexBuilder {
+    pub fn new(width: usize, precision: IndexPrecision, pool: model::Pool) -> Result<Self> {
+        precision.row_bytes(width)?;
+        Ok(Self(CosineIndex {
+            vectors: match precision {
+                IndexPrecision::F32 => Coordinates::F32(Vec::new()),
+                IndexPrecision::Int8 => Coordinates::Int8(Vec::new()),
+            },
+            norms: Vec::new(),
+            width,
+            pool,
+        }))
+    }
+
+    fn push(&mut self, row: &[f32]) -> Result<()> {
+        let index = &mut self.0;
+        ensure!(row.len() == index.width, "embedding width mismatch");
+        index.norms.try_reserve(1)?;
+        let n = match &mut index.vectors {
+            Coordinates::F32(v) => {
+                let n = norm(row)?;
+                v.try_reserve(row.len())?;
+                v.extend_from_slice(row);
+                n
+            }
+            Coordinates::Int8(v) => quantized::append(row, v)?,
+        };
+        index.norms.push(n);
+        Ok(())
+    }
+
+    pub fn append(&mut self, batch: Embeddings) -> Result<()> {
+        let index = &mut self.0;
+        ensure!(batch.width() == index.width, "embedding width mismatch");
+        index.norms.try_reserve(batch.shape().0)?;
+        match &mut index.vectors {
+            Coordinates::F32(v) => {
+                for row in batch.rows() {
+                    index.norms.push(norm(row)?);
+                }
+                if v.is_empty() {
+                    *v = batch.into_flat();
+                } else {
+                    v.try_reserve(batch.as_flat().len())?;
+                    v.extend_from_slice(batch.as_flat());
+                }
+            }
+            Coordinates::Int8(v) => {
+                v.try_reserve(batch.as_flat().len())?;
+                for row in batch.rows() {
+                    index.norms.push(quantized::append(row, v)?);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn finish(self) -> Result<CosineIndex> {
+        ensure!(!self.0.norms.is_empty(), "empty embedding catalog");
+        Ok(self.0)
+    }
+}
+
 impl CosineIndex {
     /// Take the contiguous result of [`crate::Predictor::embed_batch`] without copying it.
     pub fn from_embeddings(batch: Embeddings) -> Result<Self> {
-        Self::from_batch(batch, None)
+        Self::from_batch(batch, None, IndexPrecision::F32)
     }
 
-    pub(crate) fn from_batch(batch: Embeddings, pool: model::Pool) -> Result<Self> {
-        let width = batch.width();
-        let mut norms = Vec::new();
-        norms.try_reserve_exact(batch.shape().0)?;
-        for vector in batch.rows() {
-            norms.push(norm(vector)?);
-        }
-        Ok(Self {
-            vectors: batch.into_flat(),
-            norms,
-            width,
-            pool,
-        })
+    pub(crate) fn from_batch(
+        batch: Embeddings,
+        pool: model::Pool,
+        precision: IndexPrecision,
+    ) -> Result<Self> {
+        let mut builder = IndexBuilder::new(batch.width(), precision, pool)?;
+        builder.append(batch)?;
+        builder.finish()
     }
 
     /// Number of catalog rows and coordinates per row.
@@ -255,34 +361,67 @@ impl CosineIndex {
         (self.norms.len(), self.width)
     }
 
-    /// Logical bytes in the float32 vectors and float64 norms. Excludes
-    /// spare capacity, thread pools, external IDs and search scratch.
-    pub fn storage_bytes(&self) -> usize {
-        size_of_val(self.vectors.as_slice()) + size_of_val(self.norms.as_slice())
+    /// Coordinate encoding used for both catalog and query vectors.
+    pub fn precision(&self) -> IndexPrecision {
+        match self.vectors {
+            Coordinates::F32(_) => IndexPrecision::F32,
+            Coordinates::Int8(_) => IndexPrecision::Int8,
+        }
     }
 
-    /// Build a catalog in iteration order, validating each vector once.
+    /// Logical bytes in the stored coordinates and float64 norms. Excludes
+    /// spare capacity, thread pools, external IDs and search scratch.
+    pub fn storage_bytes(&self) -> usize {
+        let bytes = match &self.vectors {
+            Coordinates::F32(v) => size_of_val(v.as_slice()),
+            Coordinates::Int8(v) => size_of_val(v.as_slice()),
+        };
+        bytes + size_of_val(self.norms.as_slice())
+    }
+
+    /// Build an exact catalog in iteration order, validating each vector once.
     pub fn new(rows: impl IntoIterator<Item = impl AsRef<[f32]>>) -> Result<Self> {
-        let mut vectors = vec![];
-        let mut norms = vec![];
-        let mut width = 0;
+        Self::from_rows(rows, IndexPrecision::F32)
+    }
+
+    /// Store one signed byte per coordinate and one float64 norm per row.
+    /// Both catalog and query rows are rounded independently:
+    /// `round(127 × x / max_abs_in_row)` in float64, halfway away from zero.
+    /// A row must be finite, nonzero and at most 65,536 coordinates wide.
+    ///
+    /// Scores are cosines of the rounded vectors. Compression can change
+    /// scores, ties and which neighbors are returned. Compare against
+    /// [`Self::new`] on validation queries before choosing a precision.
+    ///
+    /// ```
+    /// use tabrivet::ranking::CosineIndex;
+    /// let rows = [[1., 0.001], [1., 0.], [0., -1.]];
+    /// let index = CosineIndex::quantized(rows)?;
+    /// assert_eq!(index.storage_bytes(), 3 * (2 + 8));
+    /// // Rounding makes the first two rows tie. Earlier rows win.
+    /// assert_eq!(index.search(&[1., 0.], 1)?, [(0, 1.)]);
+    /// assert_eq!(CosineIndex::new(rows)?.search(&[1., 0.], 1)?, [(1, 1.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn quantized(rows: impl IntoIterator<Item = impl AsRef<[f32]>>) -> Result<Self> {
+        Self::from_rows(rows, IndexPrecision::Int8)
+    }
+
+    fn from_rows(
+        rows: impl IntoIterator<Item = impl AsRef<[f32]>>,
+        precision: IndexPrecision,
+    ) -> Result<Self> {
+        let mut rows = rows.into_iter().peekable();
+        let width = rows
+            .peek()
+            .context("empty embedding catalog")?
+            .as_ref()
+            .len();
+        let mut builder = IndexBuilder::new(width, precision, None)?;
         for row in rows {
-            let vector = row.as_ref();
-            ensure!(
-                width == 0 || vector.len() == width,
-                "embedding width mismatch"
-            );
-            norms.push(norm(vector)?);
-            width = vector.len();
-            vectors.extend_from_slice(vector);
+            builder.push(row.as_ref())?;
         }
-        ensure!(!norms.is_empty(), "empty embedding catalog");
-        Ok(Self {
-            vectors,
-            norms,
-            width,
-            pool: None,
-        })
+        builder.finish()
     }
 
     /// Allocate an isolated CPU pool for repeated lookups, or use 1 for serial.
@@ -291,16 +430,23 @@ impl CosineIndex {
         Ok(self)
     }
 
-    fn scan(
+    fn scan<T>(
         &self,
-        query: &[f32],
+        catalog: &[T],
+        query: &[T],
         scale: f64,
         range: std::ops::Range<usize>,
         top: &mut TopK<usize>,
+        dot: impl Fn(&[T], &[T]) -> f64,
     ) -> Result<()> {
-        for i in range {
-            let v = &self.vectors[i * self.width..(i + 1) * self.width];
-            top.add(cosine(query, scale, v, self.norms[i]), i)?;
+        let start = range.start;
+        let part = &catalog[range.start * self.width..range.end * self.width];
+        for (i, (v, &n)) in part
+            .chunks_exact(self.width)
+            .zip(&self.norms[range])
+            .enumerate()
+        {
+            top.add(similarity(dot(query, v), scale, n), start + i)?;
         }
         Ok(())
     }
@@ -309,12 +455,29 @@ impl CosineIndex {
     /// breaking ties regardless of scheduling or thread count.
     pub fn search(&self, query: &[f32], k: usize) -> Result<Vec<(usize, f64)>> {
         ensure!(query.len() == self.width, "embedding width mismatch");
-        let scale = norm(query)?;
+        match &self.vectors {
+            Coordinates::F32(v) => self.search_one(v, query, norm(query)?, k, dot),
+            Coordinates::Int8(v) => {
+                let mut codes = Vec::new();
+                let scale = quantized::append(query, &mut codes)?;
+                self.search_one(v, &codes, scale, k, quantized::dot)
+            }
+        }
+    }
+
+    fn search_one<T: Sync>(
+        &self,
+        catalog: &[T],
+        query: &[T],
+        scale: f64,
+        k: usize,
+        dot: impl Fn(&[T], &[T]) -> f64 + Sync,
+    ) -> Result<Vec<(usize, f64)>> {
         let mut merged = TopK::new(k)?;
         let rows = self.norms.len();
         let scan = |range: std::ops::Range<usize>| -> Result<Vec<Entry<usize>>> {
             let mut top = TopK::new(k)?;
-            self.scan(query, scale, range, &mut top)?;
+            self.scan(catalog, query, scale, range, &mut top, &dot)?;
             Ok(top.take())
         };
         let best = if let Some(pool) = &self.pool

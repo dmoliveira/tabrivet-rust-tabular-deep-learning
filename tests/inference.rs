@@ -6,8 +6,8 @@ use safetensors::{
 };
 use std::{collections::HashMap, fs, path::Path};
 use tabrivet::{
-    Calibration, NeighborOptions, PermutationOptions, Predictor, Region, RetrievalOptions, Row,
-    artifact,
+    Calibration, IndexPrecision, NeighborOptions, PermutationOptions, Predictor, Region,
+    RetrievalOptions, Row, artifact,
     device::Backend,
     matrix::{CsrMatrix, DenseMatrix},
     metrics::Prediction,
@@ -201,6 +201,67 @@ fn neighbor_votes_blend_and_obey_compact_index_budget() -> Result<()> {
 }
 
 #[test]
+fn int8_lookup_can_change_a_vote_without_rounding_the_network_input() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("binary.safetensors");
+    binary_fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let v = DenseMatrix::from_flat(2, vec![1., 0.002, 1., 0.])?;
+    let q = DenseMatrix::from_flat(2, vec![1., 0.0001])?;
+    let base = model.predict_embeddings(&q)?;
+    let opts = NeighborOptions {
+        k: 1,
+        weight: 1.,
+        max_index_bytes: 22,
+        ..Default::default()
+    };
+    let build = |max_index_bytes| {
+        model.neighbor_classifier_from_embeddings_with_precision(
+            v.clone(),
+            vec![1, 0],
+            NeighborOptions {
+                max_index_bytes,
+                ..opts
+            },
+            IndexPrecision::Int8,
+        )
+    };
+    assert!(build(21).is_err());
+    assert!(
+        model
+            .neighbor_classifier_from_embeddings(v.clone(), vec![1, 0], opts)
+            .is_err()
+    );
+    let index = build(22)?;
+    assert_eq!(index.index_precision(), IndexPrecision::Int8);
+    assert_eq!(index.index_bytes(), 22);
+    assert_eq!(
+        index.predict_embeddings(&q)?,
+        [Prediction::Classification {
+            prediction: 1,
+            probabilities: vec![0., 1.]
+        }]
+    );
+    assert_eq!(index.with_search_below(0.)?.predict_embeddings(&q)?, base);
+    let exact = model.neighbor_classifier_from_embeddings(
+        v,
+        vec![1, 0],
+        NeighborOptions {
+            max_index_bytes: 34,
+            ..opts
+        },
+    )?;
+    assert_eq!(
+        exact.predict_embeddings(&q)?,
+        [Prediction::Classification {
+            prediction: 0,
+            probabilities: vec![1., 0.]
+        }]
+    );
+    Ok(())
+}
+
+#[test]
 fn selective_search_preserves_interleaved_direct_predictions_and_cutoff_ties() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("binary.safetensors");
@@ -293,6 +354,17 @@ fn neighbor_csv_compares_fresh_rows_and_detects_reused_bytes() -> Result<()> {
     let input = dir.path().join("fresh.csv");
     fs::write(&input, format!("x,y\n3,{vote}\n3,{network_class}\n"))?;
     let report = classifier.compare_csv(&input)?;
+    let compact = model.neighbor_classifier_with_precision(
+        &reference,
+        NeighborOptions {
+            max_index_bytes: 3 * (2 + 9),
+            ..options
+        },
+        IndexPrecision::Int8,
+    )?;
+    assert_eq!(compact.index_bytes(), 33);
+    assert_eq!(compact.compare_csv(&input)?, report);
+    assert!(compact.compare_csv(&copied).is_err());
     assert_eq!(report.searched, 2);
     assert_eq!(
         (report.rows, report.helped, report.hurt, report.changed),
@@ -715,6 +787,51 @@ fn csv_retrieval_matches_in_memory_neighbors_across_batches() -> Result<()> {
     let neighbors = model.neighbors_batch_csv(&queries, &catalog, &out, Some("q"), options)?;
     let related_out = dir.path().join("related.csv");
     let related = model.related_csv(&catalog, &related_out, options)?;
+    let packed = dir.path().join("int8.csv");
+    let limit = bytes - 4 * 2 * 3;
+    let small = |max_index_bytes| RetrievalOptions {
+        max_index_bytes,
+        ..options
+    };
+    assert!(
+        model
+            .neighbors_batch_csv_with_precision(
+                &queries,
+                &catalog,
+                &packed,
+                Some("q"),
+                small(limit - 1),
+                IndexPrecision::Int8
+            )
+            .is_err()
+    );
+    assert!(!packed.exists());
+    let r = model.neighbors_batch_csv_with_precision(
+        &queries,
+        &catalog,
+        &packed,
+        Some("q"),
+        small(limit),
+        IndexPrecision::Int8,
+    )?;
+    assert_eq!(r.index_bytes, limit);
+    let reference = ranking::CosineIndex::quantized(&vectors)?;
+    let mut input = csv::Reader::from_path(&packed)?;
+    let mut entries = input.deserialize::<(usize, String, usize, usize, String, f64)>();
+    for (q, source) in [0, 3, 1].into_iter().enumerate() {
+        for (rank, (i, score)) in reference
+            .search(&vectors[source], 2)?
+            .into_iter()
+            .enumerate()
+        {
+            let (query, _, pos, id, item, cosine) = entries.next().unwrap()?;
+            assert_eq!(
+                (query, pos, id, item.as_str(), cosine),
+                (q, rank + 1, i, items[i], score)
+            );
+        }
+    }
+    assert!(entries.next().is_none());
 
     // Query vectors are catalog rows 0, 3, 1. Only related drops the source row.
     for (file, report, sources, ids, exclude_self) in [

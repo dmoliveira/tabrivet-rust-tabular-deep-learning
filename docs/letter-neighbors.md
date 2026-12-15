@@ -159,6 +159,11 @@ at rank 1: `index = 2417`
 is the D in training row 2,418. The notebook’s smaller `examples.csv`
 counts rows from one for display.
 
+Now change the budget to `--max-index-mib 2`, add
+[`--index-precision int8`](embeddings.md#pack-a-smaller-index) and write
+to `runs/letter-lab/packed.csv`. This stores **1,262,144 bytes**. Compare
+the first ten indices for each query. Which letters changed neighbors?
+
 ## Time and peak RAM
 
 **↓ Lower is better** for time and memory with identical results.

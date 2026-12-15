@@ -1198,6 +1198,13 @@ fn neighbor_classifier_reports_the_same_multiclass_scores_it_exports() -> Result
     let report = run(p, &args)?;
     check_peak_ram(&report);
     assert_eq!(report["index_bytes"], 90 * (32 * 4 + 9));
+    assert_eq!(report["index_precision"], "f32");
+    let mut compact = args.clone();
+    compact.extend(["--index-precision", "int8"]);
+    let packed = run(p, &compact)?;
+    assert_eq!(packed["index_precision"], "int8");
+    assert_eq!(packed["index_bytes"], 90 * (32 + 9));
+    assert_eq!(packed["network"], report["network"]);
     assert_eq!(report["searched"], 30);
     assert_eq!(
         report["reference_sha256"],
@@ -2349,6 +2356,27 @@ fn grouped_restart_ranking_and_personalized_top_k() -> Result<()> {
     assert_eq!(related["index_bytes"], batch["index_bytes"]);
     assert_eq!(related["rows"], 6);
     let peers = fs::read_to_string(p.join("related.csv"))?;
+    assert!(peers.contains("3,Tides,1,4,Flight,"));
+    assert!(peers.contains("4,Flight,1,3,Tides,"));
+    let compressed = run(
+        p,
+        &[
+            "related",
+            model,
+            catalog,
+            "--item",
+            "title",
+            "--top-k",
+            "1",
+            "--index-precision",
+            "int8",
+            "-o",
+            "packed.csv",
+        ],
+    )?;
+    assert_eq!(compressed["index_precision"], "int8");
+    assert!(compressed["index_bytes"].as_u64().unwrap() < related["index_bytes"].as_u64().unwrap());
+    let peers = fs::read_to_string(p.join("packed.csv"))?;
     assert!(peers.contains("3,Tides,1,4,Flight,"));
     assert!(peers.contains("4,Flight,1,3,Tides,"));
     reject(

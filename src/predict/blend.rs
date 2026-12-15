@@ -6,6 +6,7 @@ mod tests;
 use super::{
     Embeddings, Prediction, Predictor, Row, data, metrics, ranking, retrieval::Catalog, storage,
 };
+use crate::IndexPrecision;
 use anyhow::{Result, ensure};
 pub use report::{NeighborComparison, NeighborMetrics};
 use std::path::Path;
@@ -49,7 +50,8 @@ fn check_rule(k: usize, weight: f64) -> Result<()> {
     Ok(())
 }
 
-/// A binary or multiclass predictor with an exact, reusable training index.
+/// A binary or multiclass predictor with a reusable training index. Search
+/// is exact unless you explicitly request [`IndexPrecision::Int8`].
 ///
 /// For each class, return `(1 − weight) × network probability + weight ×
 /// fraction of neighbors with that label`. Every selected row has one
@@ -95,8 +97,38 @@ impl Predictor {
         reference: &Path,
         options: NeighborOptions,
     ) -> Result<NeighborClassifier<'_>> {
+        self.neighbor_classifier_with_precision(reference, options, IndexPrecision::F32)
+    }
+
+    /// Like [`Self::neighbor_classifier`], with optional [int8 compression](ranking::CosineIndex::quantized).
+    /// Only lookup uses rounded vectors. The network still scores the original
+    /// embeddings, including for confidence routing. Compare both precisions
+    /// on independent validation data: changing a neighbor can change a vote.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// let votes = model.neighbor_classifier_with_precision(
+    ///     "examples/letters/train.csv".as_ref(),
+    ///     Default::default(),
+    ///     tabrivet::IndexPrecision::Int8,
+    /// )?;
+    /// let scores = votes.compare_csv("examples/letters/validation.csv".as_ref())?;
+    /// println!("{} bytes, {} correct", votes.index_bytes(), scores.blended.correct);
+    /// # Ok(()) }
+    /// ```
+    pub fn neighbor_classifier_with_precision(
+        &self,
+        reference: &Path,
+        options: NeighborOptions,
+        precision: IndexPrecision,
+    ) -> Result<NeighborClassifier<'_>> {
         self.check_neighbors(options)?;
-        let mut builder = Catalog::new(self, options.max_index_bytes, options.search_threads)?;
+        let mut builder = Catalog::new(
+            self,
+            options.max_index_bytes,
+            options.search_threads,
+            precision,
+        )?;
         let mut labels = Vec::new();
         let source = data::scan_batches(reference, &self.profile, options.batch_size, |batch| {
             builder.push(batch, batch.y.len())?;
@@ -124,6 +156,23 @@ impl Predictor {
         labels: Vec<u8>,
         options: NeighborOptions,
     ) -> Result<NeighborClassifier<'_>> {
+        self.neighbor_classifier_from_embeddings_with_precision(
+            vectors,
+            labels,
+            options,
+            IndexPrecision::F32,
+        )
+    }
+
+    /// Choose the index precision for [`Self::neighbor_classifier_from_embeddings`].
+    /// The budget applies to the resulting index, excluding the input matrix.
+    pub fn neighbor_classifier_from_embeddings_with_precision(
+        &self,
+        vectors: Embeddings,
+        labels: Vec<u8>,
+        options: NeighborOptions,
+        precision: IndexPrecision,
+    ) -> Result<NeighborClassifier<'_>> {
         self.check_neighbors(options)?;
         let (rows, width) = vectors.shape();
         ensure!(
@@ -135,7 +184,7 @@ impl Predictor {
             rows == labels.len() && labels.iter().all(|&y| usize::from(y) < classes),
             "expected one valid class ID per reference row"
         );
-        let bytes = width * size_of::<f32>() + size_of::<f64>() + size_of::<u8>();
+        let bytes = precision.row_bytes(width)? + size_of::<u8>();
         ensure!(
             rows <= options.max_index_bytes / bytes,
             "reference index exceeds byte budget"
@@ -143,7 +192,7 @@ impl Predictor {
         let pool = self.search_pool(options.search_threads)?;
         Ok(NeighborClassifier {
             model: self,
-            index: ranking::CosineIndex::from_batch(vectors, pool)?,
+            index: ranking::CosineIndex::from_batch(vectors, pool, precision)?,
             labels,
             source: None,
             options,
@@ -220,7 +269,14 @@ impl NeighborClassifier<'_> {
         self.source.as_deref()
     }
 
-    /// Logical bytes: `4 × width + 9` per reference row, including its
+    /// Coordinate encoding used for search. The network head always uses
+    /// the uncompressed embedding.
+    pub fn index_precision(&self) -> IndexPrecision {
+        self.index.precision()
+    }
+
+    /// Logical bytes: `4 × width + 9` per float32 reference row, or
+    /// `width + 9` with [`IndexPrecision::Int8`], including its
     /// float64 norm and one-byte label. Excludes spare capacity, the
     /// predictor, workers, search scratch and query buffers.
     pub fn index_bytes(&self) -> usize {
