@@ -73,7 +73,69 @@ fn keys(item: Option<&str>) -> Option<data::Keys<'_>> {
     item.map(|item| data::Keys { group: None, item })
 }
 
+// Both retrieval and classification keep a contiguous embedding catalog.
+// Charge a full batch, including the caller's IDs or labels and future norms,
+// before growing any catalog buffer.
+pub(super) struct Catalog<'a> {
+    predictor: &'a Predictor,
+    vectors: Vec<f32>,
+    limit: usize,
+    left: usize,
+    pool: model::Pool,
+}
+
+impl<'a> Catalog<'a> {
+    pub fn new(predictor: &'a Predictor, limit: usize, threads: Option<usize>) -> Result<Self> {
+        ensure!(limit > 0, "expected a positive index budget");
+        Ok(Self {
+            predictor,
+            vectors: Vec::new(),
+            limit,
+            left: limit,
+            pool: predictor.search_pool(threads)?,
+        })
+    }
+
+    pub fn push(&mut self, batch: &data::Batch, extra_bytes: usize) -> Result<()> {
+        let width = self.predictor.profile.model.width;
+        let rows = batch.y.len();
+        // At most 65,536 rows × (1,024 floats + norm + offset + 256 ID bytes).
+        let bytes = rows * (width * size_of::<f32>() + size_of::<f64>()) + extra_bytes;
+        ensure!(
+            bytes <= self.left,
+            "catalog index exceeds {} bytes; increase the index budget",
+            self.limit
+        );
+        self.left -= bytes;
+        let part = self.predictor.net.embed(&batch.x, rows)?;
+        if self.vectors.is_empty() {
+            self.vectors = part;
+        } else {
+            self.vectors.try_reserve(part.len())?;
+            self.vectors.extend_from_slice(&part);
+        }
+        Ok(())
+    }
+
+    pub fn finish(self, extra_bytes: usize) -> Result<CosineIndex> {
+        let vectors = Embeddings::from_flat(self.predictor.profile.model.width, self.vectors)?;
+        let index = CosineIndex::from_batch(vectors, self.pool)?;
+        debug_assert_eq!(self.limit - self.left, index.storage_bytes() + extra_bytes);
+        Ok(index)
+    }
+}
+
 impl Predictor {
+    pub(super) fn search_pool(&self, threads: Option<usize>) -> Result<model::Pool> {
+        match threads {
+            Some(n) => model::pool(n),
+            #[cfg(not(feature = "torch"))]
+            None => Ok(self.net.pool.clone()),
+            #[cfg(feature = "torch")]
+            None => Ok(None),
+        }
+    }
+
     /// Search one catalog for every query in a CSV, without collecting the
     /// queries or the results. Both files need the model's feature columns
     /// but no targets. Use [`Self::neighbors_csv`] for a single query when
@@ -128,17 +190,8 @@ impl Predictor {
         catalog: &Path,
         options: RetrievalOptions<'_>,
     ) -> Result<(CosineIndex, Items)> {
-        let pool = match options.search_threads {
-            Some(n) => model::pool(n)?,
-            #[cfg(not(feature = "torch"))]
-            None => self.net.pool.clone(),
-            #[cfg(feature = "torch")]
-            None => None,
-        };
-        let width = self.profile.model.width;
+        let mut builder = Catalog::new(self, options.max_index_bytes, options.search_threads)?;
         let mut items = Items::default();
-        let mut vectors = Vec::new();
-        let mut left = options.max_index_bytes;
         data::read_batches(
             catalog,
             &self.profile,
@@ -146,39 +199,18 @@ impl Predictor {
             options.batch_size,
             keys(options.item),
             |batch| {
-                // Bounded by 65,536 rows × (1,024 floats + norm + offset + 256 ID bytes).
-                // Charge the entire incoming batch before growing any catalog buffer.
                 let id_bytes = batch.keys.iter().map(|(_, id)| id.len()).sum::<usize>();
-                let bytes = batch.y.len() * (width * size_of::<f32>() + size_of::<f64>())
-                    + batch.keys.len() * size_of::<usize>()
-                    + id_bytes;
-                ensure!(
-                    bytes <= left,
-                    "catalog index exceeds {} bytes; increase the index budget or omit item IDs",
-                    options.max_index_bytes
-                );
-                left -= bytes;
+                builder.push(batch, batch.keys.len() * size_of::<usize>() + id_bytes)?;
                 items.text.try_reserve(id_bytes)?;
                 items.ends.try_reserve(batch.keys.len())?;
                 for (_, id) in &batch.keys {
                     items.text.push_str(id);
                     items.ends.push(items.text.len());
                 }
-                let part = self.net.embed(&batch.x, batch.y.len())?;
-                if vectors.is_empty() {
-                    vectors = part;
-                } else {
-                    vectors.try_reserve(part.len())?;
-                    vectors.extend_from_slice(&part);
-                }
                 Ok(())
             },
         )?;
-        let index = CosineIndex::from_batch(Embeddings::from_flat(width, vectors)?, pool)?;
-        debug_assert_eq!(
-            options.max_index_bytes - left,
-            index.storage_bytes() + items.storage_bytes()
-        );
+        let index = builder.finish(items.storage_bytes())?;
         Ok((index, items))
     }
 
@@ -191,10 +223,6 @@ impl Predictor {
     ) -> Result<RetrievalReport> {
         let k = options.k;
         ranking::check_k(k)?;
-        ensure!(
-            options.max_index_bytes > 0,
-            "expected a positive index budget"
-        );
         storage::atomic(output, false, |file| {
             let (index, items) = self.read_catalog(catalog, options)?;
             let (catalog_rows, width) = index.shape();

@@ -1158,6 +1158,112 @@ fn regularized_updates_resume_with_the_same_masks_and_schedule() -> Result<()> {
 }
 
 #[test]
+fn neighbor_classifier_reports_the_same_multiclass_scores_it_exports() -> Result<()> {
+    use sha2::{Digest, Sha256};
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let iris = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/iris");
+    let recipe = iris.join("multiclass.toml");
+    let reference = iris.join("train.csv");
+    let val = iris.join("validation.csv");
+    let fit = run(
+        p,
+        &[
+            "train",
+            recipe.to_str().unwrap(),
+            "--run",
+            "flowers",
+            "--quiet",
+        ],
+    )?;
+    let model = fit["best_model"].as_str().unwrap();
+    let mut args = vec![
+        "classify-neighbors",
+        model,
+        val.to_str().unwrap(),
+        "--reference",
+        reference.to_str().unwrap(),
+        "--neighbors",
+        "5",
+        "--weight",
+        "0.4",
+        "--batch-size",
+        "17",
+        "--threads",
+        "2",
+        "--max-index-mib",
+        "1",
+        "--compare",
+    ];
+    let report = run(p, &args)?;
+    check_peak_ram(&report);
+    assert_eq!(report["index_bytes"], 90 * (32 * 4 + 9));
+    assert_eq!(
+        report["reference_sha256"],
+        hex::encode(Sha256::digest(fs::read(&reference)?))
+    );
+    assert_eq!(
+        report["input_sha256"],
+        hex::encode(Sha256::digest(fs::read(&val)?))
+    );
+    assert_eq!(report["effective_neighbors"], 5);
+    let base = run(
+        p,
+        &[
+            "evaluate",
+            model,
+            val.to_str().unwrap(),
+            "--batch-size",
+            "17",
+            "--detailed",
+        ],
+    )?;
+    for key in ["accuracy", "log_loss", "brier_score"] {
+        assert!(
+            (report["network"][key].as_f64().unwrap() - base[key].as_f64().unwrap()).abs() < 1e-6
+        );
+    }
+    args.pop();
+    args.extend(["-o", "flowers.csv"]);
+    let saved = run(p, &args)?;
+    assert_eq!(
+        saved["model_content_sha256"],
+        report["model_content_sha256"]
+    );
+    assert_eq!(saved["rows"], 30);
+    reject(p, &args, "exists")?;
+    let mut csv = csv::Reader::from_path(p.join("flowers.csv"))?;
+    assert!(csv.headers()?.iter().eq([
+        "prediction",
+        "probability_0",
+        "probability_1",
+        "probability_2"
+    ]));
+    let mut predicted = csv.deserialize::<(usize, [f64; 3])>();
+    let (mut correct, mut brier, mut loss) = (0, 0., 0.);
+    for row in csv::Reader::from_path(&val)?.records() {
+        let actual = row?[4].parse::<usize>()?;
+        let (best, probs) = predicted.next().unwrap()?;
+        assert_eq!(best, tabrivet::ranking::top_k(&probs, 1)?[0]);
+        assert!((probs.iter().sum::<f64>() - 1.).abs() < 1e-12);
+        correct += u64::from(best == actual);
+        loss -= probs[actual].ln();
+        for (i, prob) in probs.iter().enumerate() {
+            brier += (prob - f64::from(i == actual)).powi(2);
+        }
+    }
+    assert!(predicted.next().is_none());
+    assert_eq!(report["blended"]["correct"], correct);
+    assert_eq!(
+        correct + report["hurt"].as_u64().unwrap(),
+        report["network"]["correct"].as_u64().unwrap() + report["helped"].as_u64().unwrap()
+    );
+    assert!((report["blended"]["brier_score"].as_f64().unwrap() - brier / 30.).abs() < 1e-12);
+    assert!((report["blended"]["log_loss"].as_f64().unwrap() - loss / 30.).abs() < 1e-12);
+    Ok(())
+}
+
+#[test]
 fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

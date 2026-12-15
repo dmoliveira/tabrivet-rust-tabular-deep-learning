@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-27%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-28%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -318,6 +318,11 @@ for individual queries to **212.48 ms** batched on one thread and
 **63.31 ms** on four. All 18,910 IDs and scores matched. A separate
 [preparation comparison](benchmarks/README.md#letter-neighbors) cut peak
 RAM from **11.70 to 9.38 MiB** by encoding 512 rows at a time.
+
+Can those neighbors help the classifier? [Give three training examples
+half the vote](docs/classification.md#ask-three-neighbors-for-a-second-opinion).
+On the same validation letters, this corrected **23** network mistakes
+and introduced **4**. The extra index takes **4.55 MiB**.
 
 ## What if the visits have no order?
 

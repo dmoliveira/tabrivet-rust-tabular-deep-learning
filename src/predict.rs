@@ -1,5 +1,6 @@
 //! Reuse one loaded network for in-process or CSV inference.
 mod benchmark;
+mod blend;
 mod calibration;
 mod retrieval;
 mod shortlist;
@@ -7,6 +8,7 @@ mod temperature;
 mod threshold;
 mod transform;
 pub use benchmark::Benchmark;
+pub use blend::{NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions};
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
 pub use retrieval::{RetrievalOptions, RetrievalReport};
 pub use shortlist::ClassScore;
@@ -615,6 +617,20 @@ impl Predictor {
         self.predict_csv_at(input, output, batch_size, 1.)
     }
 
+    fn prediction_headers(&self) -> Vec<String> {
+        let schema = &self.profile.schema;
+        let label = if schema.task == Task::Ranking {
+            "score"
+        } else {
+            "prediction"
+        };
+        let mut headers = vec![label.to_owned()];
+        if schema.task.is_classification() {
+            headers.extend((0..schema.classes.unwrap_or(2)).map(|i| format!("probability_{i}")));
+        }
+        headers
+    }
+
     fn predict_csv_at(
         &self,
         input: &Path,
@@ -624,21 +640,7 @@ impl Predictor {
     ) -> Result<u64> {
         storage::atomic(output, false, |file| {
             let mut writer = csv::Writer::from_writer(file);
-            let mut headers = vec![
-                if self.profile.schema.task == Task::Ranking {
-                    "score"
-                } else {
-                    "prediction"
-                }
-                .to_string(),
-            ];
-            if self.profile.schema.task.is_classification() {
-                headers.extend(
-                    (0..self.profile.schema.classes.unwrap_or(2))
-                        .map(|i| format!("probability_{i}")),
-                );
-            }
-            writer.write_record(headers)?;
+            writer.write_record(self.prediction_headers())?;
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 let raw = self.net.logits(batch)?;
                 for logits in raw.chunks_exact(self.profile.schema.outputs()) {

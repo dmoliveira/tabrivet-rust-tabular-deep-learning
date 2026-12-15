@@ -103,6 +103,76 @@ fn main() -> anyhow::Result<()> {
 
 Use `top_classes_batch` for several rows or `top_classes_csv` for a file.
 
+## Ask three neighbors for a second opinion
+
+Suppose the network gives **D** a 40% chance, but two of the three
+closest training letters are D. Give each source half the vote:
+`0.5 × 40% + 0.5 × 2/3 ≈ 53.33%`. Repeat for every class, then choose
+the highest probability.
+
+Use the [Letters model above](#shortlist-three-letters). Keep the
+**training** labels in the index and query it with **validation** rows.
+
+```sh
+cargo tabrivet classify-neighbors runs/letters/best.safetensors examples/letters/validation.csv \
+  --reference examples/letters/train.csv --neighbors 3 --weight 0.5 \
+  --threads 4 --max-index-mib 5 --compare
+```
+
+| Seed 42 · 1,891 validation letters | Correct ↑ | Accuracy ↑ | Brier ↓ | Log loss ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Network | 1,823 | 96.40% | 0.05580 | 0.12241 |
+| Closest label only | 1,838 | 97.20% | 0.05605 | Infinite |
+| Network + three votes | 1,842 | 97.41% | 0.04052 | 0.08898 |
+
+Higher accuracy means more correct guesses. Lower Brier score and log
+loss mean better probabilities. The blend changed **32** guesses:
+`helped` counts 23 mistakes fixed, `hurt` counts 4 correct answers lost,
+and 5 switched between wrong answers. We explored several rules on these
+same validation rows. Use a separate split to judge the final choice.
+
+Try `--neighbors 1 --weight 1`. Copying just the closest label gave the
+true letter zero probability **53** times. One such miss makes mean log
+loss infinite: the JSON reports `log_loss: null` and `zero_support: 53`.
+The blend computes loss in log space, so an extremely small network
+probability can still contribute a finite loss.
+
+### Save predictions or reuse the index
+
+Replace `--compare` with `-o runs/letters/blended.csv` to write the
+winning class and every class probability. Input labels are optional.
+The same command works for binary classifiers. `--weight 0` keeps the
+network’s answer; `--weight 1` uses only the votes. Each selected row
+votes once, regardless of distance. The search takes at most the number
+of rows available. Earlier training rows break [cosine ties](embeddings.md#find-similar-rows);
+smaller class IDs break tied vote probabilities.
+
+For repeated requests, build the index once in Rust:
+
+```rust,ignore
+use tabrivet::NeighborOptions;
+
+let options = NeighborOptions { search_threads: Some(4), ..Default::default() };
+let classifier = model.neighbor_classifier("examples/letters/train.csv".as_ref(), options)?;
+let scores = classifier.compare_csv("examples/letters/validation.csv".as_ref())?;
+println!("{} fixed, {} lost", scores.helped, scores.hurt);
+let answers = classifier.predict_batch(&rows)?;
+```
+
+`classifier.with_rule(5, 0.25)?` reuses the index. Already have
+[dense or sparse features](predict.md#score-sparse-inputs-on-cpu)?
+Use `model.neighbor_classifier_from_embeddings(train_z, labels, options)`
+and `classifier.predict_embeddings(&query_z)`. Keep one `u8` label per
+training vector and the original embedding magnitudes for the output layer.
+
+The index uses `4 × width + 9` bytes per row: float32 coordinates,
+a float64 length and one byte for the class. That’s **4,769,448 bytes**
+for Letters. `--max-index-mib` limits this storage; `peak_rss_mib`
+also includes the network, workers, batches and spare capacity.
+Record `model_content_sha256` and `reference_sha256` with your results.
+`--compare` rejects a byte-identical reference file, but you still need
+to check for overlapping records.
+
 ## Check the order of binary scores
 
 ```sh

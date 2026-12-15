@@ -131,6 +131,13 @@ IDs break ties. Multiplying scores by a positive rational preserves the
 order and every rank. Rust compares the report rank, probabilities and
 every shortlist length on 2,500 cases at three inverse temperatures,
 including ties and scores whose probabilities round to zero.
+
+`proofs/Blend.lean` proves that [mixing network probabilities and neighbor
+votes](classification.md#ask-three-neighbors-for-a-second-opinion) preserves
+nonnegative probabilities summing to one in exact rational arithmetic.
+Rust checks the float64 result against 30 examples, including tied votes,
+thirds, and weights zero and one.
+
 `proofs/Recall.lean` proves that the match count in a ranked prefix
 never exceeds the number returned or the number of positives. It cannot
 decrease with a longer list and reaches every positive when the list

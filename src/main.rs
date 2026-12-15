@@ -9,8 +9,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{
-    BinaryThreshold, Calibrated, Calibration, ErrorCosts, Predictor, RetrievalOptions, Temperature,
-    artifact, config::Config, data, device::Backend,
+    BinaryThreshold, Calibrated, Calibration, ErrorCosts, NeighborOptions, Predictor,
+    RetrievalOptions, Temperature, artifact, config::Config, data, device::Backend,
 };
 #[cfg(feature = "train")]
 use tabrivet::{
@@ -98,6 +98,16 @@ impl Scoring {
         let _ = lower; // LibTorch uses a process-wide thread budget.
         Ok(upper)
     }
+
+    fn search_threads(&self) -> Option<usize> {
+        // Native scoring already has a private pool. Torch only sets its
+        // own thread count, so CPU search needs an explicit budget.
+        cfg!(feature = "torch").then_some(self.threads as usize)
+    }
+}
+
+fn index_limit(mib: usize) -> Result<usize> {
+    mib.checked_mul(1 << 20).context("index budget overflow")
 }
 
 #[derive(Args)]
@@ -125,13 +135,8 @@ impl Retrieval {
             k: self.top_k,
             batch_size: s.batch_size,
             item: self.item.as_deref(),
-            max_index_bytes: self
-                .max_index_mib
-                .checked_mul(1 << 20)
-                .context("index budget overflow")?,
-            // Native scoring already has a private pool. Torch only sets its
-            // own thread count, so CPU search needs an explicit budget.
-            search_threads: cfg!(feature = "torch").then_some(s.threads as usize),
+            max_index_bytes: index_limit(self.max_index_mib)?,
+            search_threads: s.search_threads(),
         };
         let start = std::time::Instant::now();
         let predictor = s.predictor()?;
@@ -144,6 +149,60 @@ impl Retrieval {
         let mut result = serde_json::to_value(report)?;
         result["output"] = json!(self.output);
         result["model_content_sha256"] = json!(predictor.content_sha256());
+        print_measured(result, start)
+    }
+}
+
+#[derive(Args)]
+struct ClassifyNeighbors {
+    #[command(flatten)]
+    scoring: Scoring,
+    /// Labeled training CSV. Keep the query rows out of this file.
+    #[arg(long)]
+    reference: PathBuf,
+    /// Closest training rows to vote, capped at the reference size.
+    #[arg(long, default_value_t = 3)]
+    neighbors: usize,
+    /// Fraction of probability mass from neighbors (0 = network, 1 = votes).
+    #[arg(long, default_value_t = 0.5)]
+    weight: f64,
+    /// Logical limit for reference embeddings, norms and labels, in MiB.
+    #[arg(long, default_value_t = 256)]
+    max_index_mib: usize,
+    /// Compare the network and blend on the same labeled query rows.
+    #[arg(long, conflicts_with = "output")]
+    compare: bool,
+    /// New predictions CSV for labeled or unlabeled queries.
+    #[arg(long, short, required_unless_present = "compare")]
+    output: Option<PathBuf>,
+}
+
+impl ClassifyNeighbors {
+    fn run(self) -> Result<()> {
+        let s = self.scoring;
+        let options = NeighborOptions {
+            k: self.neighbors,
+            weight: self.weight,
+            batch_size: s.batch_size,
+            max_index_bytes: index_limit(self.max_index_mib)?,
+            search_threads: s.search_threads(),
+        };
+        let start = std::time::Instant::now();
+        let predictor = s.predictor()?;
+        let classifier = predictor.neighbor_classifier(&self.reference, options)?;
+        let mut result = if let Some(output) = self.output {
+            let rows = classifier.predict_csv(&s.input, &output)?;
+            json!({ "rows": rows, "output": output })
+        } else {
+            serde_json::to_value(classifier.compare_csv(&s.input)?)?
+        };
+        result["model_content_sha256"] = json!(predictor.content_sha256());
+        result["reference_sha256"] = json!(classifier.reference_sha256());
+        result["reference_rows"] = json!(classifier.reference_rows());
+        result["index_bytes"] = json!(classifier.index_bytes());
+        result["neighbors"] = json!(options.k);
+        result["effective_neighbors"] = json!(options.k.min(classifier.reference_rows()));
+        result["weight"] = json!(options.weight);
         print_measured(result, start)
     }
 }
@@ -266,6 +325,8 @@ enum Command {
         #[arg(long, conflicts_with_all = ["calibration", "threshold", "top_k"])]
         temperature: Option<PathBuf>,
     },
+    /// Blend class probabilities with labels from the closest training embeddings.
+    ClassifyNeighbors(ClassifyNeighbors),
     /// Fit a classifier temperature on a separate labeled calibration CSV.
     Temperature {
         #[command(flatten)]
@@ -783,6 +844,7 @@ fn main() -> Result<()> {
             return retrieval.run(Some((&query, query_id.as_deref())));
         }
         Command::Related(retrieval) => return retrieval.run(None),
+        Command::ClassifyNeighbors(options) => return options.run(),
         Command::Recommend {
             scoring: s,
             group,

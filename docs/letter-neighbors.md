@@ -105,6 +105,9 @@ that the network got right. That leaves **15 extra correct letters**.
 The network also used validation to choose the training epoch. These
 are validation results; the study left calibration and test rows aside.
 
+For a third option, [blend the network’s probabilities with three votes](classification.md#ask-three-neighbors-for-a-second-opinion).
+Compare the mistakes fixed with the correct answers lost.
+
 ## Search in Rust
 
 Start in step 3 of the notebook. `train_z` and `query_z` are the

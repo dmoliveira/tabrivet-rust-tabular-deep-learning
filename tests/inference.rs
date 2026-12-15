@@ -6,7 +6,8 @@ use safetensors::{
 };
 use std::{collections::HashMap, fs, path::Path};
 use tabrivet::{
-    Calibration, PermutationOptions, Predictor, Region, RetrievalOptions, Row, artifact,
+    Calibration, NeighborOptions, PermutationOptions, Predictor, Region, RetrievalOptions, Row,
+    artifact,
     device::Backend,
     matrix::{CsrMatrix, DenseMatrix},
     metrics::Prediction,
@@ -66,6 +67,221 @@ fn write_fixture(path: &Path, header: &str, weights: Vec<f32>, digest: Option<&s
         views.push((*name, TensorView::new(Dtype::F32, shape.clone(), bytes)?));
     }
     fs::write(path, tensor::serialize(views, Some(metadata))?)?;
+    Ok(())
+}
+
+fn binary_fixture(path: &Path) -> Result<()> {
+    let header = r#"{"version":1,"profile":{"schema":{"task":"binary","target":"y","features":["x"],"classes":null},"model":{"width":2,"blocks":1},"columns":[{"mean":3.0,"std":2.0}],"target":{"mean":0.0,"std":1.0}},"progress":null}"#;
+    write_fixture(path, header, vec![1., 2., 3., 4.], None)
+}
+
+#[test]
+fn neighbor_votes_blend_and_obey_compact_index_budget() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("binary.safetensors");
+    binary_fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    // Three equal cosines for two slots: choosing the first two gives a tied vote.
+    let vectors = DenseMatrix::from_flat(2, vec![1., 0., 1., 0., 1., 0., 0., 1.])?;
+    let query = DenseMatrix::from_flat(2, vec![1., 0., 0., 1.])?;
+    let bytes = 4 * (4 * 2 + 9);
+    let options = NeighborOptions {
+        k: 2,
+        weight: 1.,
+        batch_size: 2,
+        max_index_bytes: bytes,
+        search_threads: Some(1),
+    };
+    let classifier =
+        model.neighbor_classifier_from_embeddings(vectors.clone(), vec![1, 0, 1, 0], options)?;
+    assert_eq!(
+        (classifier.reference_rows(), classifier.index_bytes()),
+        (4, bytes)
+    );
+    assert_eq!(classifier.reference_sha256(), None);
+    let predictions = classifier.predict_embeddings(&query)?;
+    assert_eq!(
+        predictions,
+        vec![
+            Prediction::Classification {
+                prediction: 0,
+                probabilities: vec![0.5, 0.5],
+            };
+            2
+        ]
+    );
+    let network = model.predict_embeddings(&query)?;
+    let zero = classifier.with_rule(2, 0.)?;
+    assert_eq!(zero.predict_embeddings(&query)?, network);
+    let blend = zero.with_rule(2, 0.4)?;
+    for (actual, base) in blend.predict_embeddings(&query)?.iter().zip(&network) {
+        let (
+            Prediction::Classification {
+                prediction,
+                probabilities,
+            },
+            Prediction::Classification {
+                probabilities: original,
+                ..
+            },
+        ) = (actual, base)
+        else {
+            panic!("expected classification")
+        };
+        for i in 0..2 {
+            assert!((probabilities[i] - (0.6 * original[i] + 0.2)).abs() < 1e-6);
+        }
+        assert_eq!(
+            *prediction,
+            usize::from(probabilities[1] > probabilities[0])
+        );
+    }
+    let capped = blend.with_rule(65_536, 1.)?;
+    assert_eq!(capped.predict_embeddings(&query)?[0], predictions[0]);
+    assert!(
+        model
+            .neighbor_classifier_from_embeddings(
+                vectors.clone(),
+                vec![1, 0, 1, 0],
+                NeighborOptions {
+                    max_index_bytes: bytes - 1,
+                    ..options
+                },
+            )
+            .is_err()
+    );
+    for labels in [vec![0, 1], vec![0, 1, 2, 0]] {
+        assert!(
+            model
+                .neighbor_classifier_from_embeddings(vectors.clone(), labels, options)
+                .is_err()
+        );
+    }
+    for invalid in [
+        NeighborOptions { k: 0, ..options },
+        NeighborOptions {
+            k: 65_537,
+            ..options
+        },
+        NeighborOptions {
+            weight: -0.1,
+            ..options
+        },
+        NeighborOptions {
+            weight: 1.1,
+            ..options
+        },
+        NeighborOptions {
+            weight: f64::NAN,
+            ..options
+        },
+        NeighborOptions {
+            batch_size: 0,
+            ..options
+        },
+        NeighborOptions {
+            search_threads: Some(0),
+            ..options
+        },
+    ] {
+        assert!(
+            model
+                .neighbor_classifier_from_embeddings(vectors.clone(), vec![1, 0, 1, 0], invalid)
+                .is_err()
+        );
+    }
+    let regression = dir.path().join("regression.safetensors");
+    fixture(&regression)?;
+    assert!(
+        Predictor::load(&regression, Backend::Cpu)?
+            .neighbor_classifier_from_embeddings(vectors, vec![1, 0, 1, 0], options)
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn neighbor_csv_compares_fresh_rows_and_detects_reused_bytes() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("binary.safetensors");
+    binary_fixture(&path)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let row = Row::new(&[Some(3.)], &[]);
+    let Prediction::Classification {
+        prediction: network_class,
+        ..
+    } = model.predict_mixed(row.numeric, row.categorical)?
+    else {
+        panic!("expected classification")
+    };
+    let vote = 1 - network_class;
+    let reference = dir.path().join("reference.csv");
+    fs::write(&reference, format!("x,y\n3,{vote}\n3,{vote}\n3,{vote}\n"))?;
+    let options = NeighborOptions {
+        k: 9,
+        weight: 1.,
+        batch_size: 2,
+        max_index_bytes: 3 * (4 * 2 + 9),
+        ..Default::default()
+    };
+    let classifier = model.neighbor_classifier(&reference, options)?;
+    assert_eq!(
+        (classifier.reference_rows(), classifier.index_bytes()),
+        (3, options.max_index_bytes)
+    );
+    assert_eq!(classifier.reference_sha256().map(str::len), Some(64));
+    assert!(
+        model
+            .neighbor_classifier(
+                &reference,
+                NeighborOptions {
+                    max_index_bytes: options.max_index_bytes - 1,
+                    ..options
+                }
+            )
+            .is_err()
+    );
+    let copied = dir.path().join("copy.csv");
+    fs::copy(&reference, &copied)?;
+    assert!(classifier.compare_csv(&copied).is_err());
+    let input = dir.path().join("fresh.csv");
+    fs::write(&input, format!("x,y\n3,{vote}\n3,{network_class}\n"))?;
+    let report = classifier.compare_csv(&input)?;
+    assert_eq!(
+        (report.rows, report.helped, report.hurt, report.changed),
+        (2, 1, 1, 2)
+    );
+    assert_eq!((report.network.correct, report.blended.correct), (1, 1));
+    assert_eq!(
+        (report.network.accuracy, report.blended.accuracy),
+        (0.5, 0.5)
+    );
+    assert!((report.blended.brier_score - 0.5).abs() < 1e-12);
+    assert_eq!(
+        (report.blended.log_loss, report.blended.zero_support),
+        (None, 1)
+    );
+    assert!(report.network.log_loss.is_some());
+    assert_eq!(report.network.zero_support, 0);
+    let predictions = classifier.predict_batch(&[row, row])?;
+    assert_eq!(
+        predictions,
+        classifier.predict_embeddings(&model.embed_batch(&[row, row])?)?
+    );
+    let output = dir.path().join("predictions.csv");
+    assert_eq!(classifier.predict_csv(&input, &output)?, 2);
+    assert_eq!(csv::Reader::from_path(output)?.records().count(), 2);
+    let zero = classifier.with_rule(1, 0.)?;
+    assert_eq!(
+        zero.predict_batch(&[row])?,
+        model.predict_mixed_batch(&[row])?
+    );
+    let report = zero.compare_csv(&input)?;
+    assert_eq!((report.changed, report.helped, report.hurt), (0, 0, 0));
+    assert_eq!(report.network.correct, report.blended.correct);
+    assert!((report.network.brier_score - report.blended.brier_score).abs() < 1e-12);
+    fs::write(&reference, "x,y\n3,2\n")?;
+    assert!(model.neighbor_classifier(&reference, options).is_err());
     Ok(())
 }
 

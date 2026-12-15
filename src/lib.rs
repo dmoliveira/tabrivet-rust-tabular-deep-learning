@@ -62,6 +62,8 @@
 //!   for [`Predictor::predict_sparse`] and [`Predictor::embed_sparse`] on CPU.
 //! - [`Predictor::predict_embeddings`] and [`Predictor::top_classes_embeddings`]
 //!   reuse the last hidden layer when you need both vectors and scores.
+//! - [`Predictor::neighbor_classifier`] blends probabilities with a vote
+//!   from the closest labeled training examples in that same hidden layer.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`
@@ -97,8 +99,9 @@ pub use metrics::{
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
-    DecisionMetrics, DecisionReport, ErrorCosts, Predictor, Region, RetrievalOptions,
-    RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled, Thresholded,
+    DecisionMetrics, DecisionReport, ErrorCosts, NeighborClassifier, NeighborComparison,
+    NeighborMetrics, NeighborOptions, Predictor, Region, RetrievalOptions, RetrievalReport, Row,
+    Temperature, TemperatureFit, TemperatureScaled, Thresholded,
 };
 pub use ranking::{ExposureAtK, RankingAtK, RankingReport, RecommendationReport};
 #[cfg(feature = "train")]

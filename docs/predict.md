@@ -16,6 +16,11 @@ does not. The result contains one row per input row. The writer commits a
 new output only after the entire file succeeds. Existing files are never
 overwritten by `predict`.
 
+For binary or multiclass predictions, you can also [combine the network
+with a vote from labeled training rows](classification.md#ask-three-neighbors-for-a-second-opinion).
+`classify-neighbors` writes the same columns and can compare the two
+methods on a labeled CSV.
+
 If you have the recipe and training CSV, [compare the incoming
 features](analysis.md#check-classes-and-categories) with `describe --compare`
 before scoring. It can flag a change in category shares even when the
