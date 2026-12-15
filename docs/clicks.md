@@ -142,6 +142,10 @@ than the network (2,719 vs 2,596). But we learn who switched **after**
 the next request. These groups help explain mistakes; they cannot be
 used to choose a rule in advance.
 
+We **do** know the fifth section when we make a prediction.
+[Give a busy section and a quiet one equal weight](sections.md#follow-one-section)
+and check how the sixth-click errors change.
+
 ## Do the counts help?
 
 Keep the model settings fixed and try three input sets with the same

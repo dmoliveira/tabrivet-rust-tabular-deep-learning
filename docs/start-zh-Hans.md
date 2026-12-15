@@ -228,4 +228,8 @@
 为什么 **RMSE ↓** 反而从 3 秒升到约 3.61 秒？因为验证时，3 秒和 9 秒这两行的权重相同。[试着调整权重](row-weights.md#change-one-weight)。
 在 `skip.yaml` 中，前两行单独组成一个批次。看看训练时是否跳过了第一个批次，只更新了一次。
 
+运行 `cargo xtask sections --archive --by-section`，[比较两个新闻栏目](sections.md#follow-one-section)。
+在训练数据中，第五次点击时有 **29,826** 人打开了 `frontpage`，**401** 人打开了 `bbs`。
+让每个栏目的总权重相同后，预测第六次点击时，两组的**对数损失 ↓** 都会降低吗？
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

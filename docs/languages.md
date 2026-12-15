@@ -8,6 +8,7 @@ inspect the restaurant pairs that teach a ranker. Edit a headline and compare th
 restaurant reviews with whole words and character triples. Inspect
 the saved model to find the probability column for a positive review.
 Change the weights on four bell recordings and check the validation error.
+Compare the next click for visitors in a busy news section and a quiet one.
 Choose a quickstart below. The reference chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">

@@ -49,6 +49,20 @@ enum Action {
         features: usize,
         classes: usize,
         seed: u64,
+        /// Save the selected prefix here and defer all prediction exports.
+        #[arg(long)]
+        save_only: Option<PathBuf>,
+        /// One little-endian float32 per training row. Never applied to validation.
+        #[arg(long, requires = "save_only")]
+        weights: Option<PathBuf>,
+    },
+    /// Score a prepared multiclass matrix in a fresh, independently timed process.
+    Predict {
+        model: PathBuf,
+        input: PathBuf,
+        features: usize,
+        classes: usize,
+        output: PathBuf,
     },
     Time(worker::Args),
 }
@@ -80,6 +94,10 @@ fn matrix(dir: &Path, split: &str, features: usize) -> Result<DMatrix> {
     Ok(m)
 }
 
+fn best_class(row: &[f32]) -> usize {
+    (1..row.len()).fold(0, |a, b| if row[b] > row[a] { b } else { a })
+}
+
 // Convert raw reference outputs to the same owned schema returned by TabRivet.
 fn predictions(raw: Vec<f32>, rows: usize, classes: usize) -> Result<Vec<f64>> {
     let width = if classes > 2 { classes } else { 1 };
@@ -91,8 +109,7 @@ fn predictions(raw: Vec<f32>, rows: usize, classes: usize) -> Result<Vec<f64>> {
             0 => out.push(p),
             2 => out.extend([f64::from(p > 0.5), 1. - p, p]),
             _ => {
-                let best = (1..classes).fold(0, |a, b| if row[b] > row[a] { b } else { a });
-                out.push(best as f64);
+                out.push(best_class(row) as f64);
                 out.extend(row.iter().copied().map(f64::from));
             }
         }
@@ -100,8 +117,26 @@ fn predictions(raw: Vec<f32>, rows: usize, classes: usize) -> Result<Vec<f64>> {
     Ok(out)
 }
 
-fn fit(dir: &Path, features: usize, classes: usize, seed: u64) -> Result<()> {
-    let train = matrix(dir, "train", features)?;
+fn fit(
+    dir: &Path,
+    features: usize,
+    classes: usize,
+    seed: u64,
+    save_only: Option<&Path>,
+    weights: Option<&Path>,
+) -> Result<()> {
+    let mut train = matrix(dir, "train", features)?;
+    if let Some(path) = weights {
+        let w = floats(path)?;
+        ensure!(
+            w.len() == train.num_rows()
+                && w.iter().all(|v| v.is_finite() && *v >= 0.)
+                && w.iter().any(|v| *v > 0.),
+            "invalid DMatrix weights"
+        );
+        train.set_weights(&w)?;
+        ensure!(train.get_weights()? == w, "DMatrix weight mismatch");
+    }
     let validation = matrix(dir, "validation", features)?;
     let (objective, metric) = match classes {
         0 => ("reg:squarederror", "rmse"),
@@ -127,11 +162,13 @@ fn fit(dir: &Path, features: usize, classes: usize, seed: u64) -> Result<()> {
         booster.set_param("num_class", &classes.to_string())?;
     }
     let (mut best, mut selected) = (f32::INFINITY, 0);
+    let mut history = Vec::new();
     for i in 0..2000 {
         booster.update(&train, i)?;
         let scores = booster.evaluate(&validation)?;
         let score = *scores.get(metric).context("missing validation metric")?;
         ensure!(score.is_finite(), "invalid validation score");
+        history.push(f64::from(score));
         if score < best {
             best = score;
             selected = i + 1;
@@ -142,6 +179,16 @@ fn fit(dir: &Path, features: usize, classes: usize, seed: u64) -> Result<()> {
     }
     let mut model = booster.slice(0, selected)?;
     model.set_param("nthread", "1")?;
+    if let Some(path) = save_only {
+        ensure!(!path.try_exists()?, "model already exists");
+        model.save(path)?;
+        println!(
+            "{}",
+            json!({"selected":selected, "validation_loss":history,
+                "peak_rss_bytes":proc_memstat::snapshot().peak_rss.filter(|&n| n > 0)})
+        );
+        return Ok(());
+    }
     model.save(dir.join("trees.ubj"))?;
     // Match the Rust trainer's boundary: after saving, before reference predictions.
     let peak = proc_memstat::snapshot().peak_rss.filter(|&n| n > 0);
@@ -160,6 +207,46 @@ fn fit(dir: &Path, features: usize, classes: usize, seed: u64) -> Result<()> {
         )?);
     }
     println!("{reply}");
+    Ok(())
+}
+
+fn predict(
+    model: &Path,
+    input: &Path,
+    features: usize,
+    classes: usize,
+    output: &Path,
+) -> Result<()> {
+    ensure!(features > 0 && (3..=256).contains(&classes));
+    let mut model = Booster::load(model)?;
+    model.set_param("device", "cpu")?;
+    model.set_param("nthread", "1")?;
+    let x = floats(input)?;
+    ensure!(x.len().is_multiple_of(features));
+    let rows = x.len() / features;
+    let matrix = DMatrix::from_dense(&x, rows)?;
+    drop(x);
+    let scores = model.predict(&matrix)?;
+    ensure!(
+        scores.len() == rows * classes,
+        "unexpected prediction shape"
+    );
+    let mut out = csv::Writer::from_writer(fs::File::create_new(output)?);
+    out.write_record(
+        std::iter::once("prediction".to_owned())
+            .chain((0..classes).map(|i| format!("probability_{i}"))),
+    )?;
+    let mut p = Vec::with_capacity(classes);
+    for row in scores.chunks_exact(classes) {
+        p.clear();
+        p.extend(row.iter().copied().map(f64::from));
+        out.serialize((best_class(row), &p))?;
+    }
+    out.flush()?;
+    println!(
+        "{}",
+        json!({"rows":rows, "peak_rss_bytes":proc_memstat::snapshot().peak_rss.filter(|&n| n > 0)})
+    );
     Ok(())
 }
 
@@ -187,7 +274,23 @@ fn main() -> Result<()> {
             features,
             classes,
             seed,
-        } => fit(&dir, features, classes, seed),
+            save_only,
+            weights,
+        } => fit(
+            &dir,
+            features,
+            classes,
+            seed,
+            save_only.as_deref(),
+            weights.as_deref(),
+        ),
+        Action::Predict {
+            model,
+            input,
+            features,
+            classes,
+            output,
+        } => predict(&model, &input, features, classes, &output),
         Action::Time(args) => {
             let input = args.input()?;
             let start = Instant::now();

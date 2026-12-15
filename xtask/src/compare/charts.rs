@@ -40,6 +40,7 @@ mod review;
 mod robust;
 mod scaling;
 mod scans;
+mod sections;
 mod sentiment;
 mod shoppers;
 mod shuffles;
@@ -451,6 +452,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(quartiles::figures(data, write)?);
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
+    figures.extend(sections::figures(data, write)?);
     figures.extend(suffix::figures(data, write)?);
     figures.extend(packing::figures(data, write)?);
     figures.extend(rank_pairs::figures(data, write)?);

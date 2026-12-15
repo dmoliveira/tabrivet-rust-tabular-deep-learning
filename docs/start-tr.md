@@ -323,4 +323,9 @@ partide. İlk iki satırın ağırlığı sıfır. 10 saniyelik örneğin ağır
 `skip.yaml` ilk iki satırı ayrı bir partiye koyar. İlk partinin
 atlanmasını ve yalnızca bir güncelleme yapılmasını bekleyin.
 
+`cargo xtask sections --archive --by-section` komutunu çalıştırıp [iki haber bölümünü karşılaştırın](sections.md#follow-one-section).
+Eğitim verilerinde beşinci tıklamada **29.826** ziyaretçi `frontpage`,
+**401** ziyaretçi ise `bbs` bölümündeydi. Her bölüme eşit toplam ağırlık
+verince altıncı tıklama için **logaritmik kayıp ↓** her iki grupta da azalıyor mu?
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

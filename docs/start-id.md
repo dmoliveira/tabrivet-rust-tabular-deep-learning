@@ -331,4 +331,9 @@ Validasi memberi bobot yang sama pada 3 dan 9 detik.
 dua baris pertama membentuk batch tersendiri. Seharusnya ada satu
 batch yang dilewati dan satu pembaruan.
 
+Jalankan `cargo xtask sections --archive --by-section` dan [bandingkan dua rubrik berita](sections.md#follow-one-section).
+Dalam data latih, pada klik kelima **29.826** pengunjung berada di `frontpage`
+dan **401** di `bbs`. Jika tiap rubrik mendapat bobot total yang sama,
+apakah **log loss ↓** pada klik keenam turun di kedua kelompok?
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

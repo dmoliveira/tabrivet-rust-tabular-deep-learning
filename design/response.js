@@ -360,6 +360,59 @@
     draw();
     root.hidden = false;
   }
+  // Each section has the same denominator under both training policies.
+  // Its contribution to the overall change depends on how we score visitors.
+  function sections(root, data) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const current = choose("Fifth click", data.names.map((name, i) => [i, name]));
+    const model = choose("Model", [["TabRivet", "TabRivet"], ["XGBoost", "XGBoost"]]);
+    const split = choose("Score on", [["test", "Test"], ["validation", "Validation"]]);
+    const seed = choose("Training seed", [["mean", "Mean of 3"], [42, "42"], [7, "7"], [123, "123"]]);
+    current.value = "15";
+    const max = Math.ceil(10 * Math.max(...data.fits.flatMap(f => [...f.test.loss, ...f.validation.loss]))) / 10;
+    const context = element("p", undefined, "tr-meaning");
+    plot.append(context);
+    function pair(name, range) {
+      const heading = element("div", undefined, "tr-plot-heading");
+      heading.append(element("strong", name), element("span", range));
+      plot.append(heading);
+      const left = bar(plot, "text", "Train by visitor");
+      const right = bar(plot, "network", "Train by section");
+      const delta = element("p");
+      plot.append(delta);
+      return { left, right, delta };
+    }
+    const loss = pair("Log loss ↓", `Lower is better · 0–${number(max, 1)} nats`);
+    const top = pair("Top three ↑", "Higher is better · 0–100%");
+    const effect = element("strong", undefined, "tr-size");
+    plot.append(effect);
+    const signed = (v, digits) => `${v > 0 ? "+" : ""}${number(v, digits)}`;
+    function draw() {
+      const i = current.selectedIndex, rows = data[split.value], n = rows[i];
+      const total = rows.reduce((a, b) => a + b);
+      context.textContent = `${data.names[i]} · ${number(data.train[i])} training visitors. ` +
+        `Weight per visitor: 1 → ${number(data.weights[i], 3)}. ` +
+        `Scoring ${number(n)} of ${number(total)} ${split.value} visitors (${number(100 * n / total, 2)}%).`;
+      function scores(policy) {
+        const fits = data.fits.filter(f => f.engine === model.value && f.policy === policy &&
+          (seed.value === "mean" || String(f.seed) === seed.value));
+        const mean = field => fits.reduce((sum, f) => sum + f[split.value][field][i], 0) / fits.length;
+        return [mean("loss"), 100 * mean("hits") / n];
+      }
+      const [a, p] = scores("visitor"), [b, q] = scores("section");
+      loss.left(a / max, number(a, 5));
+      loss.right(b / max, number(b, 5));
+      top.left(p / 100, `${number(p, 2)}%`);
+      top.right(q / 100, `${number(q, 2)}%`);
+      loss.delta.textContent = `Change with section weights: ${signed(b - a, 5)} nats.`;
+      top.delta.textContent = `Change with section weights: ${signed(q - p, 2)} percentage points.`;
+      effect.textContent = `This section contributes ${signed((b - a) / rows.length, 6)} to the change in section loss ` +
+        `and ${signed((b - a) * n / total, 6)} to the change in visitor loss.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // A row answers "where did it go?", a column "what arrived here?".
   // Raw counts stay visible when precision and recall have different bases.
   function news(root, { topics, seeds, models, matrices }) {
@@ -3312,6 +3365,7 @@
     if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));
     if (root.hasAttribute("data-bundles")) return bundles(root, JSON.parse(source));
     if (root.hasAttribute("data-folds")) return folds(root, JSON.parse(source));
+    if (root.hasAttribute("data-sections")) return sections(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));

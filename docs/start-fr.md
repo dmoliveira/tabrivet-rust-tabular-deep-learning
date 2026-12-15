@@ -338,4 +338,10 @@ donne le même poids à 3 et 9 s. [Modifiez les poids](row-weights.md#change-one
 Dans `skip.yaml`, les deux premières lignes forment un lot à part.
 Vous devriez voir un lot ignoré et une seule mise à jour.
 
+Lancez `cargo xtask sections --archive --by-section` et [comparez deux rubriques](sections.md#follow-one-section).
+Dans les données d’entraînement, au cinquième clic, **29 826** visiteurs
+étaient sur `frontpage` et **401** sur `bbs`. Si chaque rubrique reçoit
+le même poids total, la **perte logarithmique ↓** au sixième clic
+diminue-t-elle pour les deux groupes ?
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

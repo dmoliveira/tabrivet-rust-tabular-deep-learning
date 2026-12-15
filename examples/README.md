@@ -392,6 +392,12 @@ The first command runs offline. The second rebuilds and checks all four
 CSV files byte for byte. Omit `examples` to rebuild in `data/clicks/msnbc`,
 or set `MSNBC_ARCHIVE` to a local copy of the original ZIP.
 
+For a [second comparison](../docs/sections.md), run `cargo xtask sections`.
+It copies the data into a fresh run, adds `unit` and `section_weight` to
+training only, and writes YAML recipes beside the copies. Counts come from
+the fifth section (`lag1`), never the sixth (`next`). See the
+[weight formula and frozen split hashes](../benchmarks/sections-protocol.md).
+
 ## Recover a hidden site area
 
 J. Breese, D. Heckerman and C. Kadie, [Anonymous Microsoft Web Data](https://doi.org/10.24432/C5VS3Q)

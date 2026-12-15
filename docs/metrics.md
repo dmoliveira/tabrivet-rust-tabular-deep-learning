@@ -49,6 +49,11 @@ swap places when you change the metric](robust.md#compare-the-same-validation-ro
 Switch from actual topics to predictions. The number correct stays
 at 4,578. Why does the denominator change?
 
+**Whose errors count?** To give each news section equal say, first
+average log loss over the visitors in each section. Then average the
+17 results. [Compare that with one vote per visitor](sections.md#two-ways-to-score-the-same-predictions).
+Here the group is the current section, and the label is the next one.
+
 **When metrics disagree:** On [handwritten digits from new writers](digit-votes.md#does-it-work-on-new-writers),
 three votes mixed with the network made fewer mistakes than the tree
 reference. The trees had lower log loss. Check both the winning label

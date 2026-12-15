@@ -321,4 +321,9 @@ Por que o **RMSE ↓** subiu de 3 para cerca de 3,61 s? Na validação,
 Em `skip.yaml`, as duas primeiras linhas formam um lote separado.
 Você deve ver um lote ignorado e uma atualização.
 
+Execute `cargo xtask sections --archive --by-section` e [compare duas seções de notícias](sections.md#follow-one-section).
+Nos dados de treino, **29.826** visitantes estavam em `frontpage` no
+quinto clique e **401** em `bbs`. Dar o mesmo peso total a cada seção
+reduz a **perda logarítmica ↓** do sexto clique nos dois grupos?
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

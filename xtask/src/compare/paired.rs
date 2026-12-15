@@ -4,6 +4,7 @@ pub(super) mod binary;
 pub(crate) mod folds;
 pub(crate) mod grid;
 pub(crate) mod noise;
+pub(crate) mod sections;
 
 use super::{Worker, digest, fixtures, invoke, read_json, save, seeded_text, valid_hash};
 use crate::replay::timed;

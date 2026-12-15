@@ -57,6 +57,7 @@
 - [Time a shopping request](requests.md)
 - [Find the same products faster](shelves.md)
 - [Predict the next section](clicks.md)
+- [Give each section equal weight](sections.md)
 - [Learn from rare click paths](suffix.md)
 - [Recover a hidden web visit](msweb.md)
 - [Split one vote among items](peer-votes.md)

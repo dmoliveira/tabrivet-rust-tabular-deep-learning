@@ -132,6 +132,105 @@ Reuse is for inference changes. Retrain to compare learning or selection.
 Use trusted workers and fixtures. The reader accepts the original NPY v1
 float64 references from the December runs as well as new CSV and JSON files.
 
+## Balancing news sections
+
+[Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sections.html) · [Plan recorded before fitting](sections-protocol.md)
+· [Validation histories, hashes, scores and costs](results/native-sections.json) · [Prediction trace](results/sections.bin.gz)
+
+```sh
+cargo xtask sections --archive --by-section
+cargo xtask sections
+cargo xtask sections --xgboost PATH --include-test
+cargo xtask sections --archive runs/sections.EXAMPLE
+```
+
+1. Replay the published results offline. Omit `--by-section` for the
+   per-fit totals only.
+2. Train seven native models on the bundled [MSNBC examples](../examples/README.md#predict-the-next-news-section).
+   This scores validation only. Read the generated YAML and `train.csv`
+   in the printed run directory.
+3. Replace `PATH` with the [XGBoost 3.4.1 library](#live-xgboost) to
+   reproduce all 14 fits. This command explicitly enables the test split.
+4. Replace `runs/sections.EXAMPLE` with either run directory to verify
+   the full local files. Keep the files together.
+
+**Question.** A visitor has opened five pages. If the fifth section is
+rare, does giving the visitor more training weight improve the forecast
+of the sixth section? We compare the same 37,276 test visitors with each
+section weighted equally (primary) and each visitor weighted equally.
+The [protocol at db611d7](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/db611d7/benchmarks/sections-protocol.md)
+predates these fits. The split had already been used for earlier models.
+
+**Matched inputs.** The [Rust driver](../xtask/src/compare/paired/sections/collect.rs)
+checks the original file hashes and reconstructs all four counts from
+each five-click history. Fit the means, population SDs and five
+vocabularies on 172,530 training visitors. The 103 float32 channels
+comprise four standardized counts, four missing flags and five one-hot
+blocks of 19 slots. Compare the CLI transform to a second implementation
+using the same order, including the two reserved slots per block. Use
+the same matrices for every tree fit.
+
+Visitor uses no weights. Section uses `172530 / (17 × n)` where `n` is
+the training frequency of `lag1`. Write the f64 decimal to `section_weight`
+and use the same f32 rounding for TabRivet and the XGBoost DMatrix.
+Kish effective rows fell to 47,275.49. These weights never enter the
+input features, validation or test. The native loss divides by the weight
+sum in each optimizer batch. Tree weights act on gradients and Hessians.
+
+**Selection.** Pair seeds 42, 7 and 123. TabRivet uses width 32, one
+residual block, AdamW at 0.003, weight decay 0.01, batches of 512 and
+16 batches per shuffle block. XGBoost uses CPU `hist`, `gbtree`,
+`multi:softprob`, eta 0.05, `boost_from_average=1` and the remaining
+tree defaults. Keep the first minimum visitor log loss on 37,053 validation
+visitors, with limits of 16 epochs (patience 3) and 2,000 rounds
+(patience 50). Save all selections and histories before reading test.
+The extra unit-weight control at seed 42 matched each learner’s Visitor
+history, selected step, model identity and both prediction CSVs. For
+SafeTensors, identity means `content_sha256`; for trees, the UBJ hash.
+Exclude those controls from all means and medians.
+
+**Results.** Lower log loss is better. Average the losses within each
+current section and then across all 17, in nats. The primary paired
+difference, Section minus Visitor, was **+0.008564** for TabRivet and
+**+0.021902** for XGBoost. The corresponding visitor differences were
+**+0.014772** and **+0.004243**. Top-three accuracy fell **0.230** and
+**0.118** percentage points respectively. All differences use unrounded
+scores. XGBoost produced identical models across seeds within each rule.
+This compares training procedures on the same day, with no new population
+per seed. Read the [per-seed differences](../design/sections-pairs.md),
+[validation](../design/sections-validation.md), [test](../design/sections-scores.md)
+and [per-section results](../design/sections-groups.md).
+
+**Costs.** [Time and RAM](../design/sections-costs.md) are medians over
+seeds on an Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. Other processes
+were active. Each single-threaded worker runs in its own process.
+Wall time includes launch through exit. Peak resident memory comes from
+the child at exit, recorded in bytes (1 MiB = 1,048,576 bytes). The
+native fit reads CSVs, fits transforms, trains and saves checkpoints.
+The tree worker starts from prepared float32 files and saves the selected
+prefix. Export includes model load, input, scoring and writing all
+probabilities. Shared preparation, builds and replay are outside the
+timers. These are whole jobs with different I/O, not warm-call latencies.
+
+**Replay.** The [checker](../xtask/src/compare/paired/sections.rs) pins
+the published manifest and checks the gzip digest, split and weight
+hashes, channel layout, stopping rules, unit controls and every score.
+For each fit in manifest order, read validation then test in CSV row
+order. Each 11-byte record is the true class probability divided by the
+sum of all 17 probabilities (little-endian f64), then the top three
+zero-based IDs (one byte each, smaller ID first on ties). Floor the
+probability at `f64::EPSILON` only when taking the negative natural log.
+The compact records cannot recover the rest of the probability vector.
+Local replay additionally checks the pre-export record, recipes, files,
+models and full probability CSVs before comparing each projection.
+
+Before publication we independently rebuilt the matrices, labels and
+weights and checked all 28 exports. Reloading the seven native models
+in the inference-only build on the same channels in CSR form (three
+threads) and the seven selected tree prefixes in different batch sizes
+reproduced all **17,690,302** probabilities bit for bit. A separate
+validation-only run reproduced the seven native trajectories and models.
+
 ## News Aggregator
 
 [Interactive desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk) · [Frozen protocol](news-protocol.md) · [Validation run](results/native-topics-validation.json) · [Full run](results/native-topics.json) · [Prediction trace](results/native-topics.f32.gz)

@@ -384,6 +384,14 @@ three seeds from **1.10117 to 1.09395**. With seed 42, the blend gained
 140 correct first choices on repeats and lost 75 on switches.
 [Compare scores, time and peak RAM](docs/suffix.md).
 
+**Should a quiet section count more?** On the same visitors, giving each
+section equal training weight raised average **test log loss per section ↓**
+from **1.17117 to 1.17973** for TabRivet and **1.15388 to 1.17578** for
+XGBoost. With one vote per visitor, XGBoost had better probabilities.
+Median fit peak RAM was **12.58 MiB** for TabRivet and **440.59 MiB** for
+XGBoost. [Follow one section and compare the work each fit includes](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sections.html)
+or run `cargo xtask sections --archive --by-section`.
+
 For inference, [see which nine of 103 channels are active](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-inputs.html#follow-one-visitor).
 At 8,192 rows per batch on one CPU thread, compressed sparse rows reduced
 peak RAM from **10.33 to 7.24 MiB**. Predictions and embeddings matched

@@ -331,4 +331,9 @@ Validierung zählen 3 und 9 s gleich viel. [Ändere die Gewichte](row-weights.md
 In `skip.yaml` bilden die ersten beiden Zeilen einen eigenen Batch.
 Er sollte übersprungen werden. Für den zweiten Batch bleibt ein Update.
 
+Starte `cargo xtask sections --archive --by-section` und [vergleiche zwei Nachrichtenrubriken](sections.md#follow-one-section).
+In den Trainingsdaten waren beim fünften Klick **29.826** Personen auf
+`frontpage` und **401** auf `bbs`. Wenn jede Rubrik das gleiche Gesamtgewicht
+bekommt, sinkt dann der **Log Loss ↓** beim sechsten Klick für beide Gruppen?
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

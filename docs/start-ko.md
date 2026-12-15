@@ -232,4 +232,8 @@
 **RMSE ↓**가 3초에서 약 3.61초로 늘어난 이유는 뭘까요? 검증에서는 3초와 9초에 같은 가중치를 주기 때문입니다. [가중치를 바꿔 보세요](row-weights.md#change-one-weight).
 `skip.yaml`에서는 처음 두 행만으로 한 배치를 만듭니다. 첫 배치를 건너뛰고 한 번만 업데이트하는지 확인해 보세요.
 
+`cargo xtask sections --archive --by-section`을 실행하고 [뉴스 섹션 두 개를 비교해 보세요](sections.md#follow-one-section).
+훈련 데이터에서 다섯 번째 클릭으로 `frontpage`를 연 사람은 **29,826명**, `bbs`를 연 사람은 **401명**입니다.
+섹션별 가중치의 합을 같게 하면 여섯 번째 클릭을 예측할 때 두 그룹 모두 **로그 손실 ↓**이 줄어들까요?
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

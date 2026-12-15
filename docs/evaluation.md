@@ -338,6 +338,12 @@ seeds. The blend got more first choices right overall on every seed,
 but fewer on switches for two of the three. The same validation visitors
 guided the choice of history length, smoothing strength and weight.
 
+[Giving each current section equal training weight](sections.md) raised
+mean **test log loss per section ↓** from **1.17117 to 1.17973** for
+TabRivet and **1.15388 to 1.17578** for XGBoost. Both improved in four
+sections, with only `msn-sports` in common. [Compare all 17 sections](sections.md#follow-one-section)
+or [see fit and prediction costs](sections.md#time-and-peak-ram).
+
 ### Recover an unordered visit
 
 On [Microsoft Web](msweb.md), RankNet found **2,665 of 3,453** hidden

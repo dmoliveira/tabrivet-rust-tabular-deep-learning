@@ -231,4 +231,8 @@
 なぜ **RMSE ↓** は 3 秒から約 3.61 秒に増えたのでしょうか。検証では 3 秒と 9 秒を同じ重みで扱うからです。[重みを変えてみましょう](row-weights.md#change-one-weight)。
 `skip.yaml` では最初の 2 行だけで 1 バッチになります。最初のバッチがスキップされ、更新が 1 回になるか確かめてください。
 
+`cargo xtask sections --archive --by-section` を実行し、[ニュースの 2 つの欄を比べてみましょう](sections.md#follow-one-section)。
+学習データでは、5 回目のクリックで `frontpage` を開いた人は **29,826 人**、`bbs` を開いた人は **401 人**です。
+各欄の重みの合計をそろえると、6 回目のクリックを予測する際の **対数損失 ↓** は両方のグループで下がるでしょうか。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

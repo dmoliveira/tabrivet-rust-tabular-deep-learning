@@ -138,6 +138,11 @@ Why did **RMSE ↓** rise from 3 to about 3.61 s? Validation counts
 to see how the error changes. In `skip.yaml`, the first two rows form a
 batch of their own. Expect one skipped batch and one update.
 
+Try `cargo xtask sections --archive --by-section` to [compare two news sections](sections.md#follow-one-section).
+In training, **29,826** visitors were on `frontpage` at the fifth click
+and **401** on `bbs`. Give both sections equal total weight. Does that
+lower **log loss ↓** on the sixth click for both groups?
+
 ### Compare cars and bike rentals
 
 Try two bundled datasets. Compare training and validation inputs

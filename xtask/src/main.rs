@@ -201,6 +201,8 @@ enum Action {
     Signals(compare::paired::Args),
     /// Audit whole-group folds and compare phone activity predictions by row and person.
     Folds(compare::paired::folds::Args),
+    /// Balance current MSNBC sections, then compare section and visitor log loss.
+    Sections(compare::paired::sections::Args),
     /// Compare sparse headline classifiers on chronological UCI News windows.
     Topics(compare::topics::Args),
     /// Compare words and character triples on product, film and restaurant reviews.
@@ -478,6 +480,7 @@ fn main() -> Result<()> {
                 | Action::Atlas(_)
                 | Action::Signals(_)
                 | Action::Folds(_)
+                | Action::Sections(_)
                 | Action::Topics(_)
                 | Action::Sentiment(_)
                 | Action::TextSpeed(_)
@@ -562,6 +565,7 @@ fn main() -> Result<()> {
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Folds(args) => compare::paired::folds::run(args),
+        Action::Sections(args) => compare::paired::sections::run(args),
         Action::Topics(args) => compare::topics::run(args),
         Action::Sentiment(args) => compare::sentiment::run(args),
         Action::TextSpeed(args) => compare::text_speed::run(args),

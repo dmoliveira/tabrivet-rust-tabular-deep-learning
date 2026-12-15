@@ -322,4 +322,9 @@ que los 2 s. El valor óptimo es **(2 + 3 × 10) / 4 = 8 s**.
 En `skip.yaml`, las dos primeras filas forman un lote aparte. Deberías
 ver un lote omitido y una actualización.
 
+Ejecuta `cargo xtask sections --archive --by-section` y [compara dos secciones de noticias](sections.md#follow-one-section).
+En los datos de entrenamiento, **29.826** visitantes estaban en `frontpage`
+en el quinto clic y **401** en `bbs`. Si ambas secciones reciben el mismo
+peso total, ¿baja la **pérdida logarítmica ↓** del sexto clic en ambos grupos?
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

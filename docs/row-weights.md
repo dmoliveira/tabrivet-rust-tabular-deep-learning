@@ -86,6 +86,8 @@ residual blocks is enough for this example.
 `(sum of weights)² / sum of squared weights`. For the bell, that’s
 `2² / (0.5² + 1.5²) = 1.6`. Equal positive weights give the number of
 positive rows. This summary comes **before** class weighting and batching.
+See how [balancing news sections](sections.md) brings 172,530 training
+visitors down to about 47,275 effective rows.
 
 ### Rust SDK
 
