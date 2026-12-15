@@ -118,6 +118,10 @@ em vez de passar os dados duas vezes pelas camadas ocultas. Para os mesmos
 total ↓ para gerar os embeddings e as previsões caiu de 21,91 para
 14,40 ms. As previsões foram idênticas.
 
+Execute `cargo notebooks shuffle`. O arquivo começa em janeiro. Pode aparecer
+um dia de julho entre os primeiros 32 dias sorteados? [Misture 1, 4 ou 18 lotes](packing.md#which-days-can-meet).
+Só com 18 o bloco chega a julho. Essa opção também teve o menor desvio médio de Poisson na validação ↓.
+
 No [experimento da MSNBC](suffix.md#follow-five-clicks), escolha o visitante 91 e defina a
 profundidade como 5. A sequência termina em `misc`. No único exemplo de
 treino com a mesma sequência completa, o clique seguinte também foi em

@@ -2325,6 +2325,8 @@ dependencies = [
  "hex",
  "nix",
  "proc-memstat",
+ "rand 0.10.5",
+ "rand_chacha 0.10.0",
  "ruzstd",
  "serde",
  "serde_json",

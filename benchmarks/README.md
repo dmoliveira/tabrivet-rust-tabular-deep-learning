@@ -964,6 +964,39 @@ executable and includes file exports. Inference alternated batch order
 times. Latency covers scoring and decoding; throughput includes CSV input.
 This original run at `be2e577` stored one timing sample per batch.
 
+## Packed training
+
+[Watch a batch](../docs/packing.md) · [Raw timing pairs and validation fits](results/native-packed-training.json)
+
+```sh
+cargo xtask packed-training --archive
+cargo xtask packed-training --previous /path/to/previous/release/tabrivet
+```
+
+The offline replay checks the evidence digest, source CSVs, recipes,
+permutation and minibatch budgets, output identities, schedule and grid
+selection. For fresh measurements, save a separate native release CLI
+from `943729d` and run the second command in the new checkout. The
+original candidate was `c3e3c21`. Use matching Rust targets, CPU settings
+and build profiles. Keep both executables in place until the study ends.
+
+For each of five workloads run one warm-up per binary, then AB/BA three
+times. Measure fresh processes, one CPU thread, seed 42. Keep the fit
+timer separate from process wall time and use the exit peak for RAM.
+After each fit, compare training and validation fingerprints, fitted
+profiles, all epoch records except timing and RAM, best and latest
+`content_sha256`, and the SHA-256 of the ordered validation CSV. Export
+and inspection run outside the timer. `runs/packed-training.*/` retains
+the full logs, models, predictions and timing record.
+
+Separately run the [three-size grid](../examples/msnbc/shuffle.yaml)
+or use `--search runs/click-order` to reuse an existing search. The
+supervisor inspects and rescores all nine saved fits. Match the two
+overlapping seed-42 models to their resource runs. Minimize mean
+validation log loss across seeds 42, 7 and 123; retain the first seed.
+Use the [notebook](../notebooks/shuffle.ipynb) for a smaller grid on
+daily rentals. Neither grid scores the test split.
+
 ## Click history
 
 ```sh
@@ -2251,16 +2284,16 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-suffix.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-packed.csv)
 
-The 21 lessons run sequentially in fresh processes, each using its
+The 22 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **64 best neural models and 64 lesson SVGs**.
+On the Apple M5 Pro we counted **73 best neural models and 67 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -2268,8 +2301,12 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The first 63 neural content digests matched the [neighbor votes suite](results/notebooks-neighbor-votes.csv).
-  This run took **87.285 s**. Click history took **3.30 s** with
+- The first 64 neural content digests matched the [click history suite](results/notebooks-suffix.csv).
+  This run took **82.148 s**. Shuffle blocks took **4.91 s** with
+  **6,848,512 bytes (6.53 MiB)** peak RSS. All nine model digests and
+  the full `fits.csv` matched an independent run of the same grid.
+- In the click history suite, the first 63 neural content digests matched the [neighbor votes suite](results/notebooks-neighbor-votes.csv).
+  That run took **87.285 s**. Click history took **3.30 s** with
   **16,744,448 bytes (15.97 MiB)** peak RSS. Its network and history
   content digests matched the [study](#click-history). Evcxr ran all
   14 code cells and reproduced the three SVGs and validation CSV byte

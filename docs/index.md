@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>21</b> Rust notebooks</a>
+<a href="notebooks.html"><b>22</b> Rust notebooks</a>
 <a href="recipes.html"><b>15</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>20</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 19 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="packing.html">
+<img width="1200" height="400" src="assets/packing.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Training memory</span><strong>Which rows meet in one update? →</strong>Mix more days into a bike rental model. Watch the first batch change, then see how to fit 131,072 visitors into a 4.25 MiB buffer.</span>
+</a>
 <a class="tr-study" href="suffix.html">
 <img width="1200" height="400" src="assets/suffix.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Click history</span><strong>How much should one match count? →</strong>Only one reader took the same five steps. Give shorter paths a vote, then see who gains a correct prediction and who loses one.</span>

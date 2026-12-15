@@ -25,6 +25,8 @@ fs2 = "0.4"
 hex = "0.4"
 lab = { package = "tabrivet-lab", path = "../notebooks/lab" }
 proc-memstat = { workspace = true, optional = true }
+rand = { version = "0.10", default-features = false, features = ["alloc"] }
+rand_chacha = "0.10"
 ruzstd = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

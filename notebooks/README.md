@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-21 with `cargo notebooks`. Each lesson trains on the included CSVs,
+22 with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -31,6 +31,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [19 · Similar letters](similar.ipynb) | Which letters move closer when a network learns their shapes? | `similar` |
 | [20 · Handwritten digits](digits.ipynb) | Can three neighbors help a network tell a 1 from an 8? | `digits` |
 | [21 · Click history](suffix.ipynb) | How much should a single matching path influence the next prediction? | `suffix` |
+| [22 · Shuffle blocks](shuffle.ipynb) | How many days should we mix before each update? | `shuffle` |
 
 ## Read the output
 

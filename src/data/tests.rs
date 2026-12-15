@@ -432,6 +432,7 @@ fn packed_queries_match_frozen_dense_rows_at_every_restart() -> Result<()> {
     fs::write(&c.data.train, csv)?;
     let scan = inspect_from(&c, &p)?;
     assert_eq!(scan.buffers.shuffle_bytes, 2 * (4 * 12 + 8));
+    assert!(scan.preview_batch(&c.training, 1, 1).is_err());
     let mut dense = Vec::new();
     batches(&c.data.train, &p, true, 3, |b| {
         dense.extend(
@@ -521,6 +522,10 @@ proptest! {
             results
         };
         let full = collect(Cursor::default());
+        for (i, (labels, _)) in full.iter().enumerate() {
+            let planned = scan.preview_batch(&settings, 4, i as u64 + 1).unwrap();
+            prop_assert_eq!(planned.row_ids, labels.iter().map(|v| *v as u64).collect::<Vec<_>>());
+        }
         let split = stop % (full.len()+1);
         let cursor = if split==0 {Cursor::default()} else {full[split-1].1};
         prop_assert_eq!(cursor.rows(), (split*size).min(n) as u64);

@@ -2102,6 +2102,58 @@
     draw();
     root.hidden = false;
   }
+  function packing(root, { rows, examples }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const blocks = choose("Batches to mix", examples.map(e => [e.blocks,
+      e.blocks === 337 ? "337 · all rows" : `${e.blocks} · ${number(e.blocks * 512)} rows`]));
+    const seed = choose("Seed", examples[0].seeds.map(s => [s.seed, s.seed]));
+    const batch = choose("Update in epoch 1", [[1, "1 · first"], [169, "169 · middle"], [337, "337 · last"]]);
+    const head = element("div", undefined, "tr-plot-heading");
+    const size = element("strong"), pool = element("span");
+    head.append(size, pool);
+    const field = element("div", undefined, "tr-packing-field");
+    field.setAttribute("aria-hidden", "true");
+    const block = element("span");
+    field.append(block);
+    const dots = Array.from({length: 512}, (_, i) => {
+      const dot = element("i");
+      dot.style.top = `${100 * ((i % 16) + 0.5) / 16}%`;
+      field.append(dot);
+      return dot;
+    });
+    const axis = element("div", undefined, "tr-packing-axis");
+    axis.append(element("span", "Row ID 0"), element("span", number(rows - 1)));
+    const ids = element("p");
+    plot.append(head, field, axis, ids);
+    const dense = bar(plot, "dense", "Dense block");
+    const packed = bar(plot, "network", "Packed block");
+    const budget = element("p"), score = element("p", undefined, "tr-size");
+    plot.append(budget, score);
+    function draw() {
+      const example = examples[blocks.selectedIndex], fit = example.seeds[seed.selectedIndex];
+      const { block_start: start, block_rows: length, row_ids: selected } = fit.batches[batch.selectedIndex];
+      size.textContent = `${selected.length} visitors in update ${batch.value}`;
+      pool.textContent = `Drawn from IDs ${number(start)}–${number(start + length - 1)}`;
+      block.style.left = `${100 * start / rows}%`;
+      block.style.width = `${100 * length / rows}%`;
+      dots.forEach((dot, i) => {
+        dot.hidden = i >= selected.length;
+        if (!dot.hidden) dot.style.left = `${100 * (selected[i] + .5) / rows}%`;
+      });
+      ids.textContent = `First four IDs in order: ${selected.slice(0, 4).join(", ")}. This block holds ${number(length)} visitors.`;
+      const old = example.blocks * 512 * 424;
+      const scale = 337 * 512 * 424;
+      const mib = bytes => `${number(bytes / 1048576, 2)} MiB`;
+      dense(old / scale, mib(old));
+      packed(example.bytes / scale, mib(example.bytes));
+      budget.textContent = `Configured capacity · ${old > 64 * 1048576 ?
+        "Only the packed block fits the 64 MiB limit." : "Both blocks fit the 64 MiB limit."} The expanded batch has its own 208 KiB budget.`;
+      score.textContent = `Seed ${fit.seed} · best epoch ${fit.epoch} · validation log loss ↓ ${number(fit.loss, 6)} over 37,053 visitors.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     if (root.hasAttribute("data-slopes")) return slopes(root);
@@ -2116,6 +2168,7 @@
     if (root.hasAttribute("data-digit-votes")) return digitVotes(root, JSON.parse(source));
     if (root.hasAttribute("data-compact-index")) return compactIndex(root, JSON.parse(source));
     if (root.hasAttribute("data-suffix")) return suffix(root, JSON.parse(source));
+    if (root.hasAttribute("data-packing")) return packing(root, JSON.parse(source));
     if (root.hasAttribute("data-letter-precision")) return letterPrecision(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));

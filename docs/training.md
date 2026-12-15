@@ -74,6 +74,9 @@ cannot mix records from different blocks. [Rankers](ranking.md) shuffle
 complete queries instead of rows. The next offset excludes any row read
 ahead for the following query.
 
+For ungrouped inputs, [preview the row IDs](packing.md#inspect-your-own-schedule)
+for a particular update with `check --preview-batch 1 --epoch 1`.
+
 Exact replay tests hold engine, device, thread count, inputs and toolchain constant.
 `--device cpu` or another explicit backend can move a resumed run. Expect
 small floating-point differences across devices, thread counts or batch

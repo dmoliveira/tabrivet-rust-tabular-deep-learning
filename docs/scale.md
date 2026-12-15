@@ -165,6 +165,9 @@ Check free space before generating large datasets.
 
 ## Size a shuffle block
 
+[Preview an update](packing.md#watch-one-block) or compare the
+[measured RAM and time](packing.md#process-time-and-peak-ram) for five workloads.
+
 ```sh
 cargo tabrivet check examples/msnbc/next.yaml
 ```

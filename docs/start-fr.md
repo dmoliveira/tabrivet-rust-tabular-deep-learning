@@ -130,6 +130,11 @@ au lieu de traverser deux fois les couches cachées. Pour les mêmes
 total ↓ de calcul des plongements et des prédictions est passée de
 21,91 à 14,40 ms. Les prédictions sont restées identiques.
 
+Lancez `cargo notebooks shuffle`. Le fichier commence en janvier. Pourrait-on
+tirer un jour de juillet parmi les 32 premiers jours choisis ?
+[Mélangez 1, 4 ou 18 lots](packing.md#which-days-can-meet). Seul le bloc de 18 lots
+atteint juillet. Il donne aussi la déviance moyenne la plus faible en validation ↓.
+
 Dans [l’expérience MSNBC](suffix.md#follow-five-clicks), choisissez le visiteur 91 et une
 profondeur de 5. Le parcours se termine par `misc`. Dans le seul exemple
 d’entraînement où ce parcours apparaît en entier, le clic suivant mène

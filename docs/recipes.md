@@ -48,6 +48,9 @@ compare `last_two.hits.switch` with `network_hits.switch` to see how often
 the rule and network caught a change of section.
 Run `cargo notebooks suffix` to [try histories up to five clicks long](suffix.md)
 and combine their probabilities with those of the same network.
+To inspect the [first, middle and last update](packing.md#watch-one-block),
+run `cargo tabrivet check examples/msnbc/next.yaml --preview-batch 169`
+and try batches 1 and 337.
 
 For Online Retail the playbook expands a compact event log into grouped
 CSVs and copies the recipe next to them. Use that copy with the CLI.

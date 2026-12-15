@@ -1,9 +1,7 @@
 //! Training-only input verification, shuffled batches and exact restart.
-use super::{Batch, Cursor, Inputs, Profile, Rows};
+use super::{Batch, Cursor, Inputs, Profile, Rows, order::permute};
 use crate::config::{Config, Training};
 use anyhow::{Result, ensure};
-use rand::{SeedableRng, seq::SliceRandom};
-use rand_chacha::ChaCha8Rng;
 use sha2::{Digest, Sha256};
 use std::{fs::File, io::Read, ops::Range, path::Path};
 
@@ -243,11 +241,8 @@ impl<'a> Epoch<'a> {
             self.cursor.consumed < block.y.len(),
             "invalid checkpoint block position"
         );
-        let mut rng = ChaCha8Rng::seed_from_u64(settings.seed);
-        rng.set_stream(u64::from(self.number));
-        rng.set_word_pos(u128::from(self.cursor.block_start) << 10);
         if grouped {
-            groups.shuffle(&mut rng);
+            permute(groups, settings.seed, self.number, self.cursor.block_start);
             self.group_index = 0;
             let mut skipped = 0;
             while skipped < self.cursor.consumed {
@@ -260,7 +255,7 @@ impl<'a> Epoch<'a> {
             );
         } else {
             order.extend(0..block.y.len() as u32);
-            order.shuffle(&mut rng);
+            permute(order, settings.seed, self.number, self.cursor.block_start);
         }
         Ok(())
     }

@@ -631,6 +631,39 @@ body, .menu-title, .sidebar, .content {
   .tr-suffix-path li { transition: background-color .25s, border-color .25s, box-shadow .25s; }
 }
 @media print { .tr-response[data-suffix] { display: none; } }
+[data-packing] { font-variant-numeric: tabular-nums; }
+.tr-response[data-packing] .tr-controls { grid-template-columns: 1.35fr .7fr 1.1fr; }
+.tr-response[data-packing] .tr-plot { margin: 16px 0 0; padding-top: 16px; }
+.tr-response[data-packing] .tr-plot p { font-size: 14px; }
+.tr-packing-field {
+  position: relative; overflow: hidden; margin: 14px 0 5px; height: 138px;
+  border: 1px solid var(--tr-rule); border-radius: 8px; background-color: var(--bg);
+  background-image: linear-gradient(to right, var(--tr-rule) 1px, transparent 1px);
+  background-size: 12.5% 100%;
+}
+.tr-packing-field span {
+  position: absolute; inset-block: 0;
+  background: color-mix(in srgb, var(--tr-copper) 14%, transparent);
+  box-shadow: inset 1px 0 var(--tr-copper), inset -1px 0 var(--tr-copper);
+}
+.tr-packing-field i {
+  position: absolute; transform: translate(-50%,-50%); background: var(--tr-accent);
+  width: 5px; height: 5px; border-radius: 50%;
+}
+.tr-packing-axis { display: flex; justify-content: space-between; color: var(--tr-muted); font-size: 13px; }
+.tr-response[data-packing] p.tr-size { color: var(--fg); font-weight: 620; }
+@container (max-width: 600px) {
+  .tr-response[data-packing] .tr-controls { grid-template-columns: .75fr 1.25fr; gap: 10px; }
+  .tr-response[data-packing] label:first-child { grid-column: 1/-1; }
+}
+@container (max-width: 305px) {
+  .tr-response[data-packing] .tr-controls { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-packing-field i, .tr-packing-field span { transition: left .4s ease, width .4s ease; }
+  [data-packing] .tr-track span { transition: width .3s ease; }
+}
+@media print { .tr-response[data-packing] { display: none; } }
 [data-compact-index] { font-variant-numeric: tabular-nums; break-inside: avoid; }
 [data-compact-index] fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 [data-compact-index] legend { padding: 0 0 7px; color: var(--tr-muted); font-size: 13px; font-weight: 650; }

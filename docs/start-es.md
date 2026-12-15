@@ -120,6 +120,10 @@ visitantes y con la configuración CSR anterior, la mediana del tiempo total ↓
 para generar los embeddings y las predicciones bajó de 21,91 a 14,40 ms.
 Las predicciones no cambiaron.
 
+Ejecuta `cargo notebooks shuffle`. El archivo empieza en enero. ¿Puede aparecer
+julio entre los primeros 32 días elegidos? [Mezcla 1, 4 o 18 lotes](packing.md#which-days-can-meet).
+Solo con 18 se llega a julio. Esa opción también da la menor desviancia media en validación ↓.
+
 En el [experimento de MSNBC](suffix.md#follow-five-clicks), elige al visitante 91 y fija la
 profundidad en 5. La ruta termina en `misc`. En el único ejemplo de
 entrenamiento con la ruta completa, el siguiente clic también fue en `misc`.

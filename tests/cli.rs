@@ -85,6 +85,50 @@ checkpoint_steps = 4
 }
 
 #[test]
+fn preview_addresses_the_last_block_without_training() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let check = |batch, epoch| {
+        [
+            "check",
+            "tables/reg.toml",
+            "--preview-batch",
+            batch,
+            "--epoch",
+            epoch,
+        ]
+    };
+    let report = run(p, &check("5", "4"))?;
+    let preview = &report["preview"];
+    assert_eq!(preview["block_start"], 24);
+    assert_eq!(preview["block_rows"], 16);
+    assert_eq!(preview["epoch"], 4);
+    assert_eq!(preview["batch"], 5);
+    let other = run(p, &check("4", "4"))?;
+    let mut ids: Vec<u64> = [preview, &other["preview"]]
+        .into_iter()
+        .flat_map(|b| {
+            b["row_ids"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|i| i.as_u64().unwrap())
+        })
+        .collect();
+    ids.sort_unstable();
+    assert_eq!(ids, (24..40).collect::<Vec<_>>());
+    reject(
+        p,
+        &check("18446744073709551615", "1"),
+        "batch must be in 1..=5",
+    )?;
+    reject(p, &check("1", "0"), "epoch must be in 1..=4")?;
+    reject(p, &check("1", "5"), "epoch must be in 1..=4")?;
+    Ok(())
+}
+
+#[test]
 fn describe_keeps_training_references_when_comparing_unlabeled_inputs() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

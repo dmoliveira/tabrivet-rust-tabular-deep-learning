@@ -126,6 +126,11 @@ statt die verborgenen Schichten zweimal zu durchlaufen. Für dieselben
 für Embedding und Vorhersage im Median von 21,91 auf 14,40 ms.
 Die Vorhersagen blieben gleich.
 
+Starte `cargo notebooks shuffle`. Die Datei beginnt im Januar. Kann unter den
+ersten 32 gezogenen Tagen ein Julitag sein? [Mische 1, 4 oder 18 Batches](packing.md#which-days-can-meet).
+Nur der Block mit 18 Batches reicht bis Juli. Er hat auch die niedrigste mittlere
+Poisson-Devianz auf den Validierungsdaten ↓.
+
 Wähle im [MSNBC-Experiment](suffix.md#follow-five-clicks) Besucher 91 und Tiefe 5.
 Der Pfad endet mit `misc`. Im einzigen Trainingsbeispiel mit genau diesem
 Pfad folgte erneut `misc`. Erhöhe die Stärke von 1 auf 100.

@@ -119,6 +119,10 @@ Yukarıdaki CSR ayarlarıyla aynı 37.053 ziyaretçi için gömme vektörlerini
 oluşturma ve tahmin yapma süreleri toplamının medyanı ↓ 21,91 ms’den
 14,40 ms’ye düştü. Tahminler değişmedi.
 
+`cargo notebooks shuffle` komutunu çalıştır. Dosya ocak ayında başlıyor. İlk seçilen
+32 gün arasında temmuzdan bir gün olabilir mi? [1, 4 ya da 18 grubu karıştır](packing.md#which-days-can-meet).
+Yalnızca 18 grupluk blok temmuza ulaşır. Doğrulama verisinde ortalama Poisson sapması ↓ da bu ayarda en düşük çıktı.
+
 [MSNBC deneyinde](suffix.md#follow-five-clicks) 91 numaralı ziyaretçiyi seç ve derinliği 5’e
 ayarla. Son tıklama `misc` bölümünde. Eğitim verilerinde beş tıklamanın
 da aynı sırada olduğu tek örnekte sonraki tıklama yine `misc` bölümünde.

@@ -145,6 +145,7 @@
     deadlines: "Four threads finished 99,428 of 100,416 four-shopper calls on time. Change the deadline to 75 µs and check how many calls were late.",
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     suffix: "Visitor 91 has just one exact training match. Raise strength from 1 to 100. The first choice changes from misc (83.92%) to local (58.74%).",
+    shuffle: "Only the 18-batch block reaches July. It also gave the lowest mean validation deviance, 92.11, though four batches won on two of the three seeds.",
     sparse: "At 8,192 rows per batch on one thread, peak RAM fell from 10.33 to 7.24 MiB. Every probability and embedding matched.",
     vectors: "On one thread with CSR inputs, embedding plus prediction fell from 21.91 to 14.40 ms. Peak RAM was 8.07 vs 8.03 MiB.",
     typeTray: "For validation row 9, three of the first five matches were D’s using the inputs. All five were D’s using the learned vectors.",
@@ -191,6 +192,9 @@
     ["Resume", "Iris · Recover a paused fit",
       "Pause in the middle of an epoch. Restore the optimizer, weights and next input position.",
       "training.html#pausing-work", "iris/multiclass.toml", "paused", "resume"],
+    ["Mix rows", "Bike Sharing · Can the first update include July?",
+      "Start in January and mix 1, 4 or 18 batches. Compare the calendar, memory budget and validation errors for three seeds.",
+      "packing.html#which-days-can-meet", "shuffle", "shuffle", "notebooks"],
   ]);
   addGroup("Features", [
     ["Similar letters", "Letters · Find a D among 12,136 letters",

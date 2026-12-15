@@ -17,6 +17,7 @@
 - [Dense and sparse features](features.md)
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)
+- [Mix rows in a batch](packing.md)
 - [Handle large regression errors](robust.md)
 - [Choose a target scale](scaling.md)
 - [Predict in Rust or CLI](predict.md)

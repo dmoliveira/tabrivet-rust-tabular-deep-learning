@@ -100,8 +100,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [19 · Similar letters](notebooks/similar.ipynb) | Find the ten closest letters before and after learning features | `cargo notebooks similar` |
 | [20 · Handwritten digits](notebooks/digits.ipynb) | See when three votes fix a mistake and when they cause one | `cargo notebooks digits` |
 | [21 · Click history](notebooks/suffix.ipynb) | Give shorter paths a vote when only one reader matches | `cargo notebooks suffix` |
+| [22 · Shuffle blocks](notebooks/shuffle.ipynb) | Can the first update include July if the file starts in January? | `cargo notebooks shuffle` |
 
-Run all 21 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 22 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -608,6 +609,12 @@ seeds produced identical model contents before and after the change.
 
 Training and inference were separate runs on one Apple M5 Pro thread.
 [Measurement details](docs/evaluation.md#peak-ram) · [RAM by batch size](docs/latency.md#peak-ram-by-batch-size)
+
+[Preview a training batch](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/packing.html#watch-one-block)
+with `cargo tabrivet check examples/msnbc/next.yaml --preview-batch 1`.
+Mixing 131,072 visitors at once, packing reduced median process peak RAM
+from **65.17 to 15.32 MiB**. At fixed settings all predictions matched.
+The Cars ranker took longer in all six pairs. [See all five workloads](docs/packing.md#process-time-and-peak-ram).
 
 ### More native Rust results
 

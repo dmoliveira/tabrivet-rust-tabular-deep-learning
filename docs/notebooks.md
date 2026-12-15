@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 21. Each prints settings, timings and
+Run `cargo notebooks` for all 22. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -200,6 +200,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks suffix</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/suffix.ipynb">Open click history ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/packing.webp" width="1200" height="400" loading="lazy" alt="An accordion of tickets unfolds from a bicycle.">
+<div class="tr-eyebrow">22 / Bike Sharing · Validation · Three seeds</div>
+<h3>Can a January update learn from summer?</h3>
+<p>Read 32, 128 or 547 days before the first update. Compare the months you draw and mean validation deviance ↓.</p>
+<div class="tr-reading"><span>32 days <b>105.52</b></span><span>547 days <b>92.11</b></span></div>
+<code>cargo notebooks shuffle</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/shuffle.ipynb">Open shuffle blocks ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -253,6 +262,10 @@ In step 6, change `depth` from `5` to `1` and rerun the remaining cells.
 How often does the history rule guess a switch? Set `weight` to `0`
 to check your network scores against the blend.
 
+In lesson 22, set `preview_seed` to `7` and rerun step 2. Which days
+could appear in the first update? Change four batches to six. Does
+the [first block reach July](packing.md#which-days-can-meet)?
+
 ## Time and memory
 
 ```sh
@@ -267,15 +280,15 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-suffix.csv)
-on an Apple M5 Pro, the 21 lessons took **87.29 s** in total.
-**Click history** took **3.30 s** and peaked at **15.97 MiB**, including training.
-**Tuning** took the longest: **19.00 s** for 12 fits. **Links** used
-the most RAM: **18.73 MiB**. Other work was running on this machine.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-packed.csv)
+on an Apple M5 Pro, the 22 lessons took **82.15 s** in total.
+**Shuffle blocks** took **4.91 s** and peaked at **6.53 MiB** for nine fits.
+**Robust regression** took the longest: **10.66 s** for 24 fits.
+**Hybrid** used the most RAM: **20.53 MiB**. Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Click history took 3.30 s, robust regression 10.74 s and Tuning 19.00 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Click history used 15.97 MiB, Hybrid 18.42 MiB and Links 18.73 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Shuffle blocks took 4.91 s, Click history 10.64 s and Robust regression 10.66 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Shuffle blocks used 6.53 MiB, Similar letters 20.23 MiB and Hybrid 20.53 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

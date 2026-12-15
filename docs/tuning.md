@@ -113,6 +113,7 @@ epoch takes 337 updates. Only their order and composition change.
 Compare **mean validation log loss ↓** across the three seeds. A bigger
 block needs more memory and delays the first update. For a ranker the
 same setting counts whole queries; it never splits one across updates.
+[Watch the batches change and compare all nine scores](packing.md#watch-one-block).
 
 ## Compare regression losses
 

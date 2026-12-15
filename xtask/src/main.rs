@@ -140,6 +140,8 @@ enum Action {
     CompactIndex(compare::neighbor_votes::compact::Args),
     /// Compare smoothed histories, a network and their blend on MSNBC validation visitors.
     Suffix(compare::suffix::Args),
+    /// Check identical training outputs and compare packed shuffle memory with an older CLI.
+    PackedTraining(compare::packed_training::Args),
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
     /// Compare squared error and Huber loss on clean and altered training labels.
@@ -384,6 +386,7 @@ fn main() -> Result<()> {
                 | Action::NeighborVotes(_)
                 | Action::CompactIndex(_)
                 | Action::Suffix(_)
+                | Action::PackedTraining(_)
                 | Action::Robust(_)
                 | Action::Quartiles(_)
                 | Action::Shuffles(_)
@@ -428,6 +431,7 @@ fn main() -> Result<()> {
         Action::NeighborVotes(args) => compare::neighbor_votes::run(args),
         Action::CompactIndex(args) => compare::neighbor_votes::compact::run(args),
         Action::Suffix(args) => compare::suffix::run(args),
+        Action::PackedTraining(args) => compare::packed_training::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
         Action::Quartiles(args) => compare::quartiles::run(args),

@@ -305,6 +305,10 @@ inspect the p99 ranges](latency.md#native-rust-and-xgboost).
 
 ## Peak RAM
 
+For a [fixed-order training comparison](packing.md#process-time-and-peak-ram),
+compare the packed and dense shuffle buffers on five workloads. The
+tables distinguish configured bytes, process peaks and elapsed time.
+
 **Peak RSS ↓** is the most RAM the whole process occupied at once.
 It includes libraries, data buffers and the model. Each panel has its own
 scale. Training and inference ran in separate processes on one Apple M5 Pro

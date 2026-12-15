@@ -158,6 +158,10 @@ Try `cargo xtask embedding-reuse --archive`. With the same CSR settings,
 cut median embedding plus prediction time ↓ from **21.91 to 14.40 ms**.
 All predictions matched.
 
+Run `cargo notebooks shuffle`. The file begins in January. Can the
+first 32 days drawn include July? [Mix 1, 4 or 18 batches](packing.md#which-days-can-meet).
+Only 18 reaches July. It also gives the lowest mean validation deviance ↓.
+
 In the [MSNBC experiment](suffix.md#follow-five-clicks), choose visitor 91 and depth 5.
 The path ends in `misc`. Its only training match led to another `misc`.
 Change strength from 1 to 100. The first choice switches from `misc`

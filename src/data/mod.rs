@@ -3,6 +3,7 @@ mod categories;
 mod csv;
 mod describe;
 pub(crate) mod events;
+mod order;
 mod quartiles;
 #[cfg(test)]
 mod tests;
@@ -21,6 +22,7 @@ pub use describe::{
     CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
     Correlation, Description, NumericSummary, TargetSummary, describe, describe_csv,
 };
+pub use order::BatchPreview;
 pub use quartiles::TargetQuartiles;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -282,6 +284,50 @@ pub struct Inspection {
     /// The Huber transition on the fitted or frozen target scale.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub huber: Option<HuberThreshold>,
+}
+
+impl Inspection {
+    /// Which records would this update use? Epoch and batch numbers start
+    /// at 1. Returned IDs start at 0, excluding the CSV header.
+    ///
+    /// Reconstructs just one block's permutation without reading the CSV or
+    /// fitting a model. Assumes the same file order as at inspection. This
+    /// previews the schedule even if early stopping would end training sooner.
+    /// Ranking uses variable-length queries and needs the actual group keys.
+    ///
+    /// ```
+    /// let c = tabrivet::Config::load("examples/bikes/poisson.yaml".as_ref())?;
+    /// let scan = tabrivet::data::inspect(&c)?;
+    /// let last = scan.preview_batch(&c.training, 1, 18)?;
+    /// assert_eq!(last.block_rows, 547);
+    /// assert_eq!(last.row_ids.len(), 3);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn preview_batch(
+        &self,
+        settings: &Training,
+        epoch: u32,
+        batch: u64,
+    ) -> Result<BatchPreview> {
+        ensure!(
+            self.profile.schema.group.is_none(),
+            "batch preview requires ungrouped rows; ranking shuffles whole queries"
+        );
+        let buffers = self.profile.training_buffers(settings)?;
+        ensure!(
+            (1..=settings.epochs).contains(&epoch),
+            "epoch must be in 1..={}",
+            settings.epochs
+        );
+        BatchPreview::new(
+            self.inputs.train.rows,
+            settings.batch_size,
+            buffers.shuffle_rows,
+            settings.seed,
+            epoch,
+            batch,
+        )
+    }
 }
 
 /// Check every row, keeping memory independent of the number of records.

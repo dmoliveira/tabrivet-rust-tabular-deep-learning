@@ -1,9 +1,12 @@
 //! Fresh-process comparisons of two CLI operations, optionally with a
-//! historical control. Round zero warms each operation and is not archived.
+//! historical control. Round zero warms each operation and is never timed
+//! in summaries, even when its identity is archived for verification.
 use super::{orders, report::median};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+pub(super) const SIDES: [&str; 2] = ["previous", "current"];
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Trial {
@@ -52,7 +55,13 @@ pub(super) fn check(
     trials: &[Trial],
     schedule: impl IntoIterator<Item = (usize, &'static str)>,
 ) -> Result<()> {
-    let mut timed = schedule.into_iter().filter(|(r, _)| *r != 0);
+    check_order(trials, schedule.into_iter().filter(|(r, _)| *r != 0))
+}
+
+fn check_order(
+    trials: &[Trial],
+    mut timed: impl Iterator<Item = (usize, &'static str)>,
+) -> Result<()> {
     for t in trials {
         ensure!(
             timed.next() == Some((t.round, t.mode.as_str()))
@@ -66,6 +75,85 @@ pub(super) fn check(
     }
     ensure!(timed.next().is_none(), "incomplete timing schedule");
     Ok(())
+}
+
+pub(super) struct Medians {
+    pub operation_ms: f64,
+    pub wall_ms: f64,
+    pub peak_mib: Option<f64>,
+}
+
+pub(super) struct Comparison {
+    pub previous: Medians,
+    pub current: Medians,
+    pub paired_ms: f64,
+    pub faster: usize,
+    pub paired_wall_ms: f64,
+    pub wall_faster: usize,
+    pub paired_peak_mib: Option<f64>,
+}
+
+impl Comparison {
+    pub fn print(&self, operation: &str) {
+        for (side, m) in SIDES.into_iter().zip([&self.previous, &self.current]) {
+            println!(
+                "  {side}: {operation} {:.2} ms · wall {:.2} ms · peak {} MiB",
+                m.operation_ms,
+                m.wall_ms,
+                format_mib(m.peak_mib)
+            );
+        }
+        println!(
+            "  paired Δ {operation} {:+.2} ms ({}/6 faster) · wall {:+.2} ms ({}/6 faster) · peak {} MiB",
+            self.paired_ms,
+            self.faster,
+            self.paired_wall_ms,
+            self.wall_faster,
+            self.paired_peak_mib
+                .map_or_else(|| "—".into(), |v| format!("{v:+.2}"))
+        );
+    }
+}
+
+/// Retain the two warm-ups for output checks, exclude them from every statistic.
+pub(super) fn compare<'a>(
+    observations: impl Iterator<Item = (&'a Trial, f64)>,
+) -> Result<Comparison> {
+    let mut trials = vec![];
+    let mut operations = [vec![], vec![]];
+    for (trial, seconds) in observations {
+        ensure!(
+            seconds > 0. && seconds <= trial.wall_seconds,
+            "invalid operation time"
+        );
+        trials.push(trial.clone());
+        if trial.round != 0 {
+            operations[usize::from(trial.mode == SIDES[1])].push(seconds * 1e3);
+        }
+    }
+    check_order(&trials, schedule(&SIDES))?;
+    let timed = &trials[SIDES.len()..];
+    let [mut before, mut after] = operations;
+    let mut changes: Vec<_> = after.iter().zip(&before).map(|(b, a)| b - a).collect();
+    let summary = |side: &str, times: &mut [f64]| -> Result<Medians> {
+        let (wall_ms, peak_mib) = measurements(timed, side).context("missing measurements")?;
+        Ok(Medians {
+            operation_ms: median(times),
+            wall_ms,
+            peak_mib,
+        })
+    };
+    let [a, b] = SIDES;
+    let (paired_wall_ms, wall_faster) = paired_ms(timed, a, b)?;
+    Ok(Comparison {
+        previous: summary(a, &mut before)?,
+        current: summary(b, &mut after)?,
+        paired_ms: median(&mut changes),
+        faster: changes.iter().filter(|&&v| v < 0.).count(),
+        paired_wall_ms,
+        wall_faster,
+        paired_peak_mib: paired_peak_mib(timed, a, b)?,
+    })
 }
 
 fn pairs<'a>(trials: &'a [Trial], before: &str, after: &str) -> Result<Vec<[&'a Trial; 2]>> {

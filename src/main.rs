@@ -281,6 +281,12 @@ enum Command {
         /// Validate a fine-tuning split using this model's original preprocessing.
         #[arg(long)]
         from: Option<PathBuf>,
+        /// Show zero-based training row IDs for this batch (1-based, ungrouped data).
+        #[arg(long)]
+        preview_batch: Option<u64>,
+        /// Epoch for --preview-batch (1-based; default 1).
+        #[arg(long, requires = "preview_batch")]
+        epoch: Option<u32>,
     },
     /// Summarize training data and compare incoming features without fitting a model.
     Describe {
@@ -558,7 +564,12 @@ fn main() -> Result<()> {
         Command::Init(options) => options.write()?,
         #[cfg(feature = "train")]
         Command::Doctor { device } => device::doctor(device)?,
-        Command::Check { config, from } => {
+        Command::Check {
+            config,
+            from,
+            preview_batch,
+            epoch,
+        } => {
             let config = Config::load(&config)?;
             let start = std::time::Instant::now();
             let inspection = if let Some(path) = from {
@@ -566,7 +577,23 @@ fn main() -> Result<()> {
             } else {
                 data::inspect(&config)?
             };
-            return print_measured(inspection, start);
+            #[derive(serde::Serialize)]
+            struct Check {
+                #[serde(flatten)]
+                inspection: data::Inspection,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                preview: Option<data::BatchPreview>,
+            }
+            let preview = preview_batch
+                .map(|batch| inspection.preview_batch(&config.training, epoch.unwrap_or(1), batch))
+                .transpose()?;
+            return print_measured(
+                Check {
+                    inspection,
+                    preview,
+                },
+                start,
+            );
         }
         Command::Describe {
             config,

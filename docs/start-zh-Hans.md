@@ -84,6 +84,9 @@
 运行 `cargo xtask embedding-reuse --archive`，[复用未经归一化的原始嵌入向量](embedding-reuse.md#keep-the-original-vector)，这样就不必计算两次隐藏层的输出。
 沿用上面的 CSR 配置，处理同一批 37,053 名访客的数据时，生成嵌入向量和进行预测的总耗时中位数 ↓ 从 21.91 ms 降至 14.40 ms，预测结果不变。
 
+运行 `cargo notebooks shuffle`。文件从 1 月开始，第一次抽取的 32 天中可能有 7 月的数据吗？
+[分别打乱 1、4 或 18 批数据](packing.md#which-days-can-meet)。只有 18 批能覆盖到 7 月，这一设置在验证集上的平均泊松偏差 ↓ 也最低。
+
 在 [MSNBC 实验](suffix.md#follow-five-clicks)中选择访客 91，将深度设为 5。
 最后一次点击的是 `misc`。训练集中只有一个样本的五次点击顺序完全相同，接下来点击的还是 `misc`。
 把强度从 1 调到 100。排名第一的预测从 `misc`（83.92%）变为 `local`（58.74%），与验证集中实际的下一次点击一致。

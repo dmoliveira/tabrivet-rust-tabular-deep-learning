@@ -122,6 +122,11 @@ pengunjung yang sama dengan pengaturan CSR di atas, median waktu total ↓
 untuk menghasilkan embedding dan prediksi turun dari 21,91 menjadi
 14,40 ms. Prediksi tetap sama.
 
+Jalankan `cargo notebooks shuffle`. Berkas dimulai pada bulan Januari. Bisakah
+satu hari di bulan Juli masuk dalam 32 hari pertama yang terpilih?
+[Acak 1, 4, atau 18 batch](packing.md#which-days-can-meet). Hanya blok berisi 18 batch
+yang mencapai Juli. Rata-rata devians Poisson pada data validasi ↓ juga paling rendah untuk blok ini.
+
 Dalam [eksperimen MSNBC](suffix.md#follow-five-clicks), pilih pengunjung 91 dan kedalaman 5.
 Urutan klik berakhir di `misc`. Dalam satu-satunya contoh pelatihan dengan
 urutan lengkap yang sama, klik berikutnya juga di `misc`.

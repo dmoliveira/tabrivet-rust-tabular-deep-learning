@@ -1,7 +1,8 @@
 index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try offline examples for regression, counts, classification, calibration, ranking, recommendations and embeddings.
 install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo, run the gradient check and choose an optional accelerator or inference-only build.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
-notebooks	21 runnable Rust notebooks · TabRivet	Run 21 tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
+notebooks	22 runnable Rust notebooks · TabRivet	Run 22 tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
+packing	Which rows meet in one update? · TabRivet	Preview a shuffled batch in Rust. Compare three block sizes on daily bike rentals and news clicks, then measure training time and peak RAM.
 robust	Huber loss for regression in Rust · TabRivet	Compare squared error and Huber loss on Abalone and Auto MPG. Change 5% of training labels, then check validation error, prediction time and peak RAM.
 scaling	Robust regression target scaling in Rust · TabRivet	Compare mean and standard deviation with median and interquartile range. See how a Huber cutoff moves in real units and check validation RMSE, time and RAM.
 config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features, missing values, labels, quantiles, ranking groups and CPU threads.
