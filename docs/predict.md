@@ -25,6 +25,11 @@ For ordered events, [predict the next click](clicks.md#fit-and-reuse-history-cou
 with `predict-history`. Use counts alone or add `--network` to
 [blend two sets of probabilities](suffix.md#mix-two-predictions).
 
+For documents, use `text predict` with a model from `text train`.
+The saved file includes the word or character dictionary and label order.
+With labels, [run `text evaluate`](classification.md#evaluate-labeled-text)
+to score the same probabilities without writing a prediction file.
+
 Full prediction CSVs use one **64 KiB** numeric output buffer per export,
 shared across batches. This is separate from the input and model memory.
 The [writer comparison](suffix.md#export-the-same-predictions) checks the
@@ -171,6 +176,30 @@ streams each shopper’s top products and scores directly from memory.
 Run `cargo doc --no-deps --open` for the local API reference.
 The alpha exposes in-process inference. The HTTP service, load tests and
 operational limits are a [later milestone](plan.md).
+
+### Predict one document
+
+Load the model from the [review example](classification.md#evaluate-labeled-text).
+`predict_one` returns probabilities in `labels()` order. If no input
+feature matches, the model still makes a prediction using its biases.
+
+```rust,ignore
+use tabrivet::text::Predictor;
+
+fn main() -> anyhow::Result<()> {
+    let model = Predictor::load("reviews.safetensors".as_ref())?;
+    let probabilities = model.predict_one("Delightful soup")?;
+    for (label, p) in model.labels().iter().zip(probabilities) {
+        println!("{label}: {:.2}%", p * 100.);
+    }
+    Ok(())
+}
+```
+
+For a whole file, use `text::Predictor::export_csv` or
+`text::Predictor::evaluate_csv`. To score predictions you already have,
+pass each labeled row to
+[`ClassificationScores::push_probabilities`](classification.md#score-another-classifier).
 
 ## Export and reuse network inputs
 

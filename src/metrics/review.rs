@@ -1,5 +1,5 @@
 //! How many class-1 rows can a fixed review budget reach? Reuse the exact
-//! descending logit groups from the ROC/AP pass, including ties across files.
+//! descending score groups from the ROC/AP pass, including ties across files.
 use serde::Serialize;
 
 /// Binary retrieval quality on one labeled split, ordered by class-1 score.

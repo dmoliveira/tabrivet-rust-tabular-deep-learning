@@ -47,13 +47,13 @@ pub(crate) struct Scores<const CHUNK: usize = 1_048_576> {
 }
 
 impl<const CHUNK: usize> Scores<CHUNK> {
-    pub fn push(&mut self, logit: f32, actual: usize) -> Result<()> {
+    pub fn push(&mut self, score: f32, actual: usize) -> Result<()> {
         if self.buffer.len() == CHUNK {
             self.spill()?;
         }
         // IEEE-754 negative bits run backwards. Canonicalize both zeros.
-        let bits = if logit == 0. { 0 } else { logit.to_bits() };
-        let key = if logit < 0. { !bits } else { bits ^ (1 << 31) };
+        let bits = if score == 0. { 0 } else { score.to_bits() };
+        let key = if score < 0. { !bits } else { bits ^ (1 << 31) };
         self.buffer.push((u64::from(key) << 1) | actual as u64);
         Ok(())
     }
@@ -93,7 +93,7 @@ impl<const CHUNK: usize> Scores<CHUNK> {
         Ok(curve.finish())
     }
 
-    /// Descending distinct logits with [negative, positive] counts. Keep a
+    /// Descending distinct scores with [negative, positive] counts. Keep a
     /// tie group intact even when it crosses several sorted files.
     pub fn groups(mut self, mut visit: impl FnMut(f32, [u64; 2])) -> Result<()> {
         let decode = |key: u32| {

@@ -1,7 +1,7 @@
 //! Short-text classification with a frozen binary vocabulary. Learn from
 //! labeled CSVs with `text::Config` in training builds. The saved
 //! SafeTensors file contains the ordered terms, labels and weights.
-//! Prediction, embeddings and single-column deletions run on CPU with
+//! Prediction, evaluation, embeddings and single-column deletions run on CPU with
 //! `--no-default-features`.
 //!
 //! ```
@@ -20,9 +20,13 @@ mod train;
 pub use train::{Config, Epoch, Report, Split};
 
 use crate::{
+    ClassificationReport, ClassificationScores,
     data::Dataset,
     features::{BinaryVocabulary, VocabularyLimits},
-    matrix::classifier::{AblationBudget, Classifier, Output},
+    matrix::{
+        CsrMatrix,
+        classifier::{AblationBudget, Classifier, Output},
+    },
     storage,
 };
 use anyhow::{Context, Result, ensure};
@@ -69,6 +73,19 @@ pub struct ExportReport {
     pub output_rows: u64,
 }
 
+/// Metrics for the exact probabilities written by [`Export::Probabilities`].
+#[derive(Debug, Serialize)]
+pub struct Evaluation {
+    pub input: Dataset,
+    pub content_sha256: String,
+    /// Class IDs in the report correspond to indices in this list.
+    pub labels: Vec<String>,
+    pub active_entries: u64,
+    /// Bias-only predictions also count towards all metrics.
+    pub empty_rows: u64,
+    pub scores: ClassificationReport,
+}
+
 impl Predictor {
     /// Verify and restore a sparse classifier (128 MiB file limit). Reject
     /// feature names that are not a canonical binary text vocabulary.
@@ -100,7 +117,97 @@ impl Predictor {
     /// Class probabilities for one document, in [`Self::labels`] order.
     pub fn predict_one(&self, text: &str) -> Result<Vec<f32>> {
         let x = self.vocabulary.transform([text], MATRIX_BYTES)?;
-        Ok(self.model.predict_proba(&x, OUTPUT_BYTES)?.row(0)?.to_vec())
+        Ok(self.model.predict_proba(&x, OUTPUT_BYTES)?.into_flat())
+    }
+
+    // Keep text streaming directly into the CSR builder. Only class IDs,
+    // when requested, need to survive until the batch has been encoded.
+    fn batches(
+        &self,
+        mut docs: rows::Documents,
+        batch_size: usize,
+        mut emit: impl FnMut(u64, &CsrMatrix, &[usize]) -> Result<()>,
+    ) -> Result<(Dataset, u64, u64)> {
+        ensure!(
+            (1..=1024).contains(&batch_size),
+            "expected a text batch size in 1..=1024"
+        );
+        let (mut seen, mut active, mut empty) = (0u64, 0u64, 0u64);
+        let mut labels = Vec::new();
+        while let Some(first) = docs.next().transpose()? {
+            labels.clear();
+            let batch = std::iter::once(Ok(first))
+                .chain(docs.by_ref().take(batch_size - 1))
+                .map(|row| {
+                    let (text, label) = row?;
+                    if let Some(label) = label {
+                        labels.push(label);
+                    }
+                    Ok(text)
+                });
+            let x = self
+                .vocabulary
+                .try_transform(batch, MATRIX_BYTES)
+                .with_context(|| format!("batch starting at data row {}", seen + 1))?;
+            let summary = x.summary();
+            active = active
+                .checked_add(summary.nonzero as u64)
+                .context("entry count overflow")?;
+            empty += x.row_lengths().filter(|&n| n == 0).count() as u64;
+            emit(seen, &x, &labels)?;
+            seen += summary.rows as u64;
+        }
+        let input = docs.finish()?;
+        ensure!(input.rows == seen);
+        Ok((input, active, empty))
+    }
+
+    /// Evaluate a labeled CSV in batches of 1–1024 documents. Scores use
+    /// [`ClassificationScores::push_probabilities`] on the same `f32` values
+    /// as prediction. The training history instead measures loss from logits.
+    ///
+    /// For a binary model, optionally measure how many class-1 rows land in
+    /// the top percentages of the list (e.g. `&[5, 10]`). Pass `&[]` to skip.
+    /// Exact binary ROC/AP can spill sorted runs to the temporary directory.
+    ///
+    /// ```no_run
+    /// use tabrivet::text::Predictor;
+    /// let model = Predictor::load("reviews.safetensors".as_ref())?;
+    /// let result = model.evaluate_csv(
+    ///     "examples/reviews/validation.csv".as_ref(), "text", "label", 128, &[25, 50],
+    /// )?;
+    /// println!("Log loss ↓ {:.4}", result.scores.metrics.score());
+    /// if let Some(review) = result.scores.review {
+    ///     println!("{}", review.table()?);
+    /// }
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn evaluate_csv(
+        &self,
+        input: &Path,
+        text: &str,
+        target: &str,
+        batch_size: usize,
+        review_percent: &[u8],
+    ) -> Result<Evaluation> {
+        let mut scores =
+            ClassificationScores::new(self.labels.len())?.with_review(review_percent)?;
+        let docs = rows::open(input, text, Some((target, &self.labels)))?;
+        let (input, active_entries, empty_rows) =
+            self.batches(docs, batch_size, |_, x, labels| {
+                self.model
+                    .stream(x, Output::Probabilities, OUTPUT_BYTES, |i, p| {
+                        scores.push_probabilities(labels[i], p)
+                    })
+            })?;
+        Ok(Evaluation {
+            input,
+            content_sha256: self.digest.clone(),
+            labels: self.labels.clone(),
+            active_entries,
+            empty_rows,
+            scores: scores.finish()?,
+        })
     }
 
     /// Stream an input CSV into a new file; commit only after clean EOF.
@@ -119,11 +226,7 @@ impl Predictor {
         batch_size: usize,
         mode: Export<'_>,
     ) -> Result<ExportReport> {
-        ensure!(
-            (1..=1024).contains(&batch_size),
-            "expected a text batch size in 1..=1024"
-        );
-        let mut docs = rows::open(input, text, None)?;
+        let docs = rows::open(input, text, None)?;
         storage::atomic(output, false, |file| {
             let mut writer = csv::WriterBuilder::new()
                 .has_headers(false)
@@ -153,45 +256,27 @@ impl Predictor {
                     ])?;
                 }
             }
-            let (mut seen, mut active, mut empty) = (0u64, 0u64, 0u64);
-            while let Some(first) = docs.next().transpose()? {
-                let batch = std::iter::once(Ok(first))
-                    .chain(docs.by_ref().take(batch_size - 1))
-                    .map(|row| row.map(|r| r.0));
-                let x = self
-                    .vocabulary
-                    .try_transform(batch, MATRIX_BYTES)
-                    .with_context(|| format!("batch starting at data row {}", seen + 1))?;
-                let summary = x.summary();
-                active = active
-                    .checked_add(summary.nonzero as u64)
-                    .context("entry count overflow")?;
-                empty += x.row_lengths().filter(|&n| n == 0).count() as u64;
+            let (input, active, empty) = self.batches(docs, batch_size, |seen, x, _| {
                 match mode {
                     Export::Probabilities => {
                         self.model
-                            .stream(&x, Output::Probabilities, OUTPUT_BYTES, |_, p| {
-                                let mut best = 0;
-                                for j in 1..p.len() {
-                                    if p[j] > p[best] {
-                                        best = j;
-                                    }
-                                }
+                            .stream(x, Output::Probabilities, OUTPUT_BYTES, |_, p| {
+                                let best = crate::metrics::best_class(p);
                                 Ok(writer.serialize((&self.labels[best], p))?)
                             })?
                     }
                     Export::Embeddings => {
                         self.model
-                            .stream(&x, Output::Embedding, OUTPUT_BYTES, |_, v| {
+                            .stream(x, Output::Embedding, OUTPUT_BYTES, |_, v| {
                                 Ok(writer.serialize(v)?)
                             })?
                     }
                     Export::Effects { label, budget } => {
-                        for i in 0..summary.rows {
+                        for i in 0..x.shape().0 {
                             let row = seen + i as u64 + 1;
                             let baseline = self
                                 .model
-                                .ablate_row(&x, i, class, budget, |e| {
+                                .ablate_row(x, i, class, budget, |e| {
                                     let term = self
                                         .vocabulary
                                         .terms()
@@ -213,10 +298,9 @@ impl Predictor {
                         }
                     }
                 }
-                seen += summary.rows as u64;
-            }
-            let input = docs.finish()?;
-            ensure!(input.rows == seen);
+                Ok(())
+            })?;
+            let seen = input.rows;
             writer.flush()?;
             Ok(ExportReport {
                 input,

@@ -81,11 +81,7 @@ the answer is available, not how often a reader will choose it.
 can be empty or change length with the input, use [class sets](calibration.md#predict-a-set-of-classes).
 
 For a recommendation example, [suggest three news sections](clicks.md).
-To compare an external classifier or baseline with the same report,
-create `tabrivet::metrics::ClassificationScores::new(classes)?`, call
-`push_logits(actual, &logits)?` for each row, then `finish()?`. Supply
-one raw logit for binary classification or one per class for multiclass.
-Probabilities are already normalized; use the raw scores before softmax.
+To compare a baseline or another classifier, [score its own predictions](#score-another-classifier).
 
 ```rust,ignore
 use tabrivet::{Backend, Predictor, Row};
@@ -102,6 +98,82 @@ fn main() -> anyhow::Result<()> {
 ```
 
 Use `top_classes_batch` for several rows or `top_classes_csv` for a file.
+
+## Score another classifier
+
+Have probabilities from a tree, a neural network or a rule? Feed one
+row at a time into the same Rust report. Use one label order throughout.
+For example, let **0** mean negative and **1** positive:
+
+```rust
+use tabrivet::ClassificationScores;
+
+let mut scores = ClassificationScores::new(2)?.with_review(&[50, 100])?;
+for (actual, p) in [(1, [0.2, 0.8]), (0, [0.2, 0.8])] {
+    scores.push_probabilities(actual, &p)?;
+}
+let report = scores.finish()?;
+assert_eq!(report.confusion_matrix, [[0, 1], [0, 1]]);
+assert_eq!(report.roc_auc, Some(0.5));
+assert_eq!(report.review.unwrap().budgets[0].expected_positives, 0.5);
+```
+
+Both rows predict positive. At a **50%** budget there is one place
+and the two rows tie. The positive might come first or second, so the
+expected number found is **½**. A model that orders them correctly
+gets ROC AUC **1.0 ↑**.
+
+| Available output | Supply per row | Binary ranking key |
+| --- | --- | --- |
+| `push_probabilities` | One `f32` probability per class, including both binary columns | Class 1 probability |
+| `push_logits` | One raw class-1 logit for binary, one logit per class for multiclass | Raw logit |
+
+Choose one method per report. A probability row must sum to 1 within
+`0.000001`. TabRivet keeps the supplied values and floors only the true
+class at `1e-15` for **log loss ↓**. Passing probabilities as logits
+would apply softmax twice. Raw logits can retain differences lost when
+probabilities round to 0 or 1.
+
+## Evaluate labeled text
+
+Try this from a checkout with new output paths:
+
+```sh
+cargo tabrivet text train examples/reviews/triples.yaml -o reviews.safetensors
+cargo tabrivet text evaluate reviews.safetensors examples/reviews/validation.csv \
+  --review-percent 25,50,100 --reliability confidence.svg
+```
+
+Look under `scores`: the two-label model gets **6 of 8** right,
+**0.2563 log loss ↓** and **0.9375 ROC AUC ↑**. In
+`scores.review.budgets`, the first two places find two of four positives:
+**100% precision ↑**, **50% recall ↑**. These invented validation rows
+also selected the checkpoint. Use a new labeled sample to estimate
+performance on future texts.
+
+`confidence.svg` compares confidence with accuracy. Replace
+`--reliability confidence.svg` with `--review-chart queue.svg` for
+precision and recall. Choose columns with `--text body --target tone`
+if your headers differ from `text,label`. The output includes the saved
+label order, input and model digests, empty rows, elapsed time and peak RAM.
+Rows without a known feature still count.
+
+In Rust, reuse the loaded predictor. The last argument lists review
+percentages. Use `&[]` for ordinary evaluation, including multiclass.
+
+```rust,ignore
+use tabrivet::text::Predictor;
+let model = Predictor::load("reviews.safetensors".as_ref())?;
+let result = model.evaluate_csv(
+    "examples/reviews/validation.csv".as_ref(), "text", "label", 128, &[25, 50, 100],
+)?;
+println!("Log loss ↓ {:.4}", result.scores.metrics.score());
+```
+
+The report scores the exact `f32` values from `text predict`. Training
+compares unrounded logits, so a checkpoint's recorded loss can differ.
+The model and [sparse encoder](features.md#train-directly-on-sparse-rows)
+stay in memory; the CSV is read in batches of 1–1,024 documents.
 
 ## Ask three neighbors for a second opinion
 
@@ -226,9 +298,9 @@ cost of misses and false alarms](decisions.md) before scoring the test set.
 | `roc_auc` | Fraction of positive–negative pairs in the right order. A tie gets half credit. | Either class is absent |
 | `average_precision` | Precision at each distinct score, weighted by the increase in recall | No positive rows |
 
-Both fields are `null` for multiclass models. The binary calculation orders
-the raw scores before converting them to probabilities. This preserves
-differences near 0 and 1. Ties enter the calculation together.
+Both fields are `null` for multiclass models. Tabular networks rank raw
+scores before converting them to probabilities. Text evaluation ranks
+the exported class-1 probabilities. Ties enter the calculation together.
 
 ## How many rows can you review?
 

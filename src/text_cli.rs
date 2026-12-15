@@ -1,4 +1,4 @@
-use super::print_measured;
+use super::{print_measured, report_cli::Diagnostics};
 use anyhow::Result;
 use clap::{Args, Subcommand};
 use serde_json::json;
@@ -25,6 +25,16 @@ pub(super) enum Action {
     },
     /// Predict labels and class probabilities. The input labels are ignored.
     Predict(Input),
+    /// Evaluate the exported probabilities against exact CSV labels.
+    Evaluate {
+        #[command(flatten)]
+        data: Data,
+        /// Column with the true class.
+        #[arg(long, default_value = "label")]
+        target: String,
+        #[command(flatten)]
+        diagnostics: Diagnostics,
+    },
     /// Write hidden activations (or class logits for logistic regression).
     Embed(Input),
     /// Measure the probability change from deleting each active column.
@@ -41,7 +51,7 @@ pub(super) enum Action {
 }
 
 #[derive(Args)]
-pub(super) struct Input {
+pub(super) struct Data {
     /// Sparse SafeTensors classifier.
     model: PathBuf,
     /// CSV with a text column.
@@ -51,6 +61,12 @@ pub(super) struct Input {
     /// Documents per sparse batch (1–1024).
     #[arg(long, default_value_t = 128)]
     batch_size: usize,
+}
+
+#[derive(Args)]
+pub(super) struct Input {
+    #[command(flatten)]
+    data: Data,
     /// New CSV. Existing paths are never replaced.
     #[arg(long, short)]
     output: PathBuf,
@@ -58,12 +74,12 @@ pub(super) struct Input {
 
 impl Input {
     fn export(self, mode: Export<'_>, start: Instant) -> Result<()> {
-        let model = Predictor::load(&self.model)?;
+        let model = Predictor::load(&self.data.model)?;
         let mut report = serde_json::to_value(model.export_csv(
-            &self.input,
-            &self.text,
+            &self.data.input,
+            &self.data.text,
             &self.output,
-            self.batch_size,
+            self.data.batch_size,
             mode,
         )?)?;
         report["output"] = json!(self.output);
@@ -87,6 +103,23 @@ impl Action {
                 print_measured(report, start)
             }
             Self::Predict(input) => input.export(Export::Probabilities, start),
+            Self::Evaluate {
+                data,
+                target,
+                diagnostics,
+            } => {
+                let diagnostics = diagnostics.prepare()?;
+                let model = Predictor::load(&data.model)?;
+                let report = model.evaluate_csv(
+                    &data.input,
+                    &data.text,
+                    &target,
+                    data.batch_size,
+                    diagnostics.percentages(),
+                )?;
+                diagnostics.save(&report.scores)?;
+                print_measured(report, start)
+            }
             Self::Embed(input) => input.export(Export::Embeddings, start),
             Self::Explain {
                 input,

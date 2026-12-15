@@ -53,7 +53,7 @@ pub struct ClassificationReport {
     pub confidence_bins: Vec<ConfidenceBin>,
     pub per_class: Vec<ClassMetrics>,
     /// Cumulative hits for k = 1 through the number of classes. Equal
-    /// logits prefer smaller class IDs, matching `Predictor::top_classes`.
+    /// scores prefer smaller class IDs.
     pub top_k_accuracy: Vec<TopKAccuracy>,
     /// Actual labels index rows; predicted labels index columns.
     pub confusion_matrix: Vec<Vec<u64>>,
@@ -73,8 +73,16 @@ struct Band {
     confidence: f64,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Input {
+    Logits,
+    Probabilities,
+}
+
 /// Accumulate the same diagnostics as [`crate::Predictor::classification_report`]
 /// for a baseline or another classifier, one labeled example at a time.
+/// Use either [`Self::push_logits`] or [`Self::push_probabilities`] throughout:
+/// raw logits and exported probabilities are not comparable ranking keys.
 /// Multiclass memory depends only on the class count. Exact binary ROC and
 /// precision-recall curves spill to temporary files above 1,048,576 rows.
 ///
@@ -91,6 +99,7 @@ struct Band {
 /// # Ok::<(), anyhow::Error>(())
 /// ```
 pub struct ClassificationScores {
+    input: Option<Input>,
     summary: Reducer,
     confusion: Vec<Vec<u64>>,
     ranks: Vec<u64>,
@@ -106,6 +115,7 @@ impl ClassificationScores {
     pub fn new(classes: usize) -> Result<Self> {
         ensure!((2..=256).contains(&classes), "expected 2..256 classes");
         Ok(Self {
+            input: None,
             summary: Reducer::classifier(classes),
             confusion: vec![vec![0; classes]; classes],
             ranks: vec![0; classes],
@@ -159,8 +169,54 @@ impl ClassificationScores {
             logits.len() == if n == 2 { 1 } else { n } && logits.iter().all(|v| v.is_finite()),
             "expected finite logits matching the classifier width"
         );
-        ensure!(self.summary.rows < u64::MAX, "too many observations");
         self.add(actual, logits, 1.)
+    }
+
+    /// Supply one exported probability per class in class-ID order, including
+    /// both `[p0, p1]` for binary. Values must be finite and in `[0, 1]`, with
+    /// an absolute sum error at most `1e-6`. Values are widened to `f64`
+    /// without renormalization. Only log loss floors the true class at `1e-15`.
+    /// Confidence is the maximum; ties prefer the lowest class ID. Binary
+    /// ROC, AP and review rank every row by its original `f32` class-1 value.
+    ///
+    /// Invalid rows and mixing with logits return an error without consuming
+    /// the row. Discard the accumulator if a temporary-file operation fails.
+    ///
+    /// ```
+    /// use tabrivet::ClassificationScores;
+    /// let mut scores = ClassificationScores::new(2)?;
+    /// scores.push_probabilities(1, &[0.25, 0.75])?;
+    /// assert_eq!(scores.finish()?.brier_score, 0.0625);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn push_probabilities(&mut self, actual: usize, probabilities: &[f32]) -> Result<()> {
+        let n = self.ranks.len();
+        ensure!(actual < n, "class ID out of bounds");
+        ensure!(probabilities.len() == n, "expected {n} probabilities");
+        let mut sum = 0_f64;
+        for &p in probabilities {
+            ensure!((0.0..=1.0).contains(&p), "expected a probability in [0, 1]");
+            sum += f64::from(p);
+        }
+        ensure!((sum - 1.).abs() <= 1e-6, "probabilities must sum to one");
+        self.begin_row(Input::Probabilities)?;
+        let best = super::best_class(probabilities);
+        self.weights.clear();
+        self.weights
+            .extend(probabilities.iter().copied().map(f64::from));
+        let loss = -self.weights[actual].max(1e-15).ln();
+        self.summary.record_class(actual, best, loss);
+        self.record(actual, probabilities, best, 1., self.weights[best])
+    }
+
+    fn begin_row(&mut self, input: Input) -> Result<()> {
+        ensure!(self.summary.rows < u64::MAX, "too many observations");
+        ensure!(
+            self.input.is_none_or(|previous| previous == input),
+            "cannot mix logits and probabilities"
+        );
+        self.input = Some(input);
+        Ok(())
     }
 
     pub(crate) fn add(
@@ -169,28 +225,39 @@ impl ClassificationScores {
         logits: &[f32],
         inverse_temperature: f64,
     ) -> Result<()> {
+        self.begin_row(Input::Logits)?;
         self.weights.clear();
         let (best, sum) = self
             .summary
             .add_class(actual, logits, inverse_temperature, |w| {
                 self.weights.push(w)
             });
+        self.record(actual, logits, best, sum, 1. / sum)
+    }
+
+    fn record(
+        &mut self,
+        actual: usize,
+        values: &[f32],
+        best: usize,
+        divisor: f64,
+        confidence: f64,
+    ) -> Result<()> {
         self.confusion[actual][best] += 1;
         // One histogram gives cumulative hits for every k without sorting.
-        self.ranks[super::class_rank(logits, best, actual)] += 1;
-        // The winning class has shifted softmax weight exp(0) = 1.
-        let confidence = 1. / sum;
+        self.ranks[super::class_rank(values, best, actual)] += 1;
         let index = ((confidence * 10.) as usize).min(9);
         let bin = &mut self.bands[index];
         bin.rows += 1;
         bin.correct += u64::from(best == actual);
         bin.confidence += confidence;
         if let Some(scores) = &mut self.scores {
-            scores.push(logits[0], actual)?;
-            self.brier += (self.weights[1] / sum - actual as f64).powi(2);
+            // Binary inputs are [logit] or [p0, p1].
+            scores.push(values[values.len() - 1], actual)?;
+            self.brier += (self.weights[1] / divisor - actual as f64).powi(2);
         } else {
             for (class, &w) in self.weights.iter().enumerate() {
-                self.brier += (w / sum - f64::from(class == actual)).powi(2);
+                self.brier += (w / divisor - f64::from(class == actual)).powi(2);
             }
         }
         Ok(())
@@ -317,6 +384,92 @@ pub(crate) fn classification_report(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn binary_exports_floor_only_loss_and_rank_every_row() -> Result<()> {
+        let mut scores = ClassificationScores::new(2)?.with_review(&[25, 100])?;
+        scores.push_probabilities(1, &[0.5, 0.5])?;
+        scores.push_probabilities(0, &[0.5, 0.5])?;
+        // Below the loss floor, but strictly above zero for ranking.
+        scores.push_probabilities(1, &[1., 1e-20])?;
+        scores.push_probabilities(0, &[1., 0.])?;
+        let r = scores.finish()?;
+        assert_eq!(r.confusion_matrix, [[2, 0], [2, 0]]);
+        assert_eq!(r.metrics.score(), (2. * 2_f64.ln() - 1e-15_f64.ln()) / 4.);
+        assert_eq!(r.brier_score, 0.375);
+        assert_eq!(r.roc_auc, Some(0.625));
+        assert_eq!(r.average_precision, Some((0.5 + 2. / 3.) / 2.));
+        let review = r.review.unwrap();
+        assert_eq!(review.budgets[0].expected_positives, 0.5);
+        assert_eq!(review.budgets[0].tie.unwrap().rows, 2);
+        assert_eq!(review.budgets[1].reviewed, 4);
+        assert_eq!(review.budgets[1].min_positives, 2);
+        Ok(())
+    }
+
+    #[test]
+    fn binary_exports_use_both_columns_as_supplied() -> Result<()> {
+        let mut scores = ClassificationScores::new(2)?;
+        let row = [0.4999997_f32, 0.4999995];
+        scores.push_probabilities(0, &row)?;
+        let r = scores.finish()?;
+        assert_eq!(r.metrics.score(), -f64::from(row[0]).ln());
+        assert_eq!(r.confusion_matrix, [[1, 0], [0, 0]]);
+        assert_eq!(r.confidence_bins[0].lower, 0.4);
+        assert_eq!(r.confidence_bins[0].mean_confidence, f64::from(row[0]));
+        assert_eq!(r.brier_score, f64::from(row[1]).powi(2));
+        Ok(())
+    }
+
+    #[test]
+    fn multiclass_exports_keep_mass_and_class_order() -> Result<()> {
+        let mut scores = ClassificationScores::new(3)?;
+        let p = 0.37500048_f32;
+        scores.push_probabilities(2, &[0.25, p, p])?;
+        let r = scores.finish()?;
+        let p = f64::from(p);
+        assert_eq!(r.metrics.score(), -p.ln());
+        assert_eq!(r.per_class[1].predicted, 1);
+        assert_eq!(r.per_class[2].recall, Some(0.));
+        assert_eq!(r.top_k_accuracy[0].hits, 0);
+        assert_eq!(r.top_k_accuracy[1].hits, 1);
+        assert_eq!(r.confidence_bins[0].mean_confidence, p);
+        assert_eq!(r.expected_calibration_error, p);
+        assert_eq!(r.brier_score, 0.0625 + p.powi(2) + (p - 1.).powi(2));
+        assert_eq!((r.roc_auc, r.average_precision), (None, None));
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_exports_and_mixed_inputs_do_not_consume_rows() -> Result<()> {
+        let mut raw = ClassificationScores::new(2)?;
+        assert!(raw.push_probabilities(2, &[0., 1.]).is_err());
+        assert!(raw.push_probabilities(0, &[1.]).is_err());
+        assert!(raw.push_probabilities(0, &[0., 1., 0.]).is_err());
+        for row in [
+            [f32::NAN, 1.],
+            [0., f32::INFINITY],
+            [-1e-7, 1.],
+            [0., 1.0000001],
+            [0.5, 0.5000011],
+            [0.5, 0.4999989],
+        ] {
+            assert!(raw.push_probabilities(0, &row).is_err());
+        }
+        raw.push_logits(0, &[1000.])?;
+        assert!(raw.push_probabilities(1, &[0., 1.]).is_err());
+        assert_eq!(raw.finish()?.metrics.score(), 1000.);
+
+        let mut exported = ClassificationScores::new(2)?;
+        assert!(exported.push_logits(0, &[]).is_err());
+        exported.push_probabilities(0, &[0., 1.])?;
+        assert!(exported.push_logits(1, &[0.]).is_err());
+        let r = exported.finish()?;
+        assert_eq!(r.metrics.rows(), 1);
+        assert_eq!(r.metrics.score(), -1e-15_f64.ln());
+        assert_eq!(r.average_precision, None);
+        Ok(())
+    }
 
     #[test]
     fn binary_ties_extremes_and_confidence_bands() -> Result<()> {

@@ -168,6 +168,17 @@ pub(crate) fn class_rank(logits: &[f32], best: usize, actual: usize) -> usize {
         .count()
 }
 
+/// First maximum in a nonempty slice of finite class scores.
+pub(crate) fn best_class(scores: &[f32]) -> usize {
+    let mut best = 0;
+    for i in 1..scores.len() {
+        if scores[i] > scores[best] {
+            best = i;
+        }
+    }
+    best
+}
+
 // Keep ranks and the maximum in the original score space. Only scale the
 // differences, in float64, including for finite scores near ±f32::MAX.
 pub(crate) fn class_stats(
@@ -177,12 +188,7 @@ pub(crate) fn class_stats(
 ) -> (usize, f64, f64) {
     let mut binary = [0.; 2];
     let scores = class_logits(logits, &mut binary);
-    let mut best = 0;
-    for i in 1..scores.len() {
-        if scores[i] > scores[best] {
-            best = i;
-        }
-    }
+    let best = best_class(scores);
     let max = f64::from(scores[best]);
     let mut sum = 0.;
     for &x in scores {
@@ -275,14 +281,18 @@ impl Reducer {
         inverse_temperature: f64,
         weight: impl FnMut(f64),
     ) -> (usize, f64) {
-        self.rows += 1;
         let (best, max, sum) = class_stats(logits, inverse_temperature, weight);
         let score = f64::from(class_logits(logits, &mut [0.; 2])[actual]);
-        self.loss += (max - score) * inverse_temperature + sum.ln();
+        self.record_class(actual, best, (max - score) * inverse_temperature + sum.ln());
+        (best, sum)
+    }
+
+    fn record_class(&mut self, actual: usize, best: usize, loss: f64) {
+        self.rows += 1;
+        self.loss += loss;
         self.classes[actual].actual += 1;
         self.classes[best].predicted += 1;
         self.classes[actual].hits += u64::from(best == actual);
-        (best, sum)
     }
 
     pub(crate) fn finish(&self) -> Result<Metrics> {

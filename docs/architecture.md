@@ -21,11 +21,15 @@ CLI or Rust caller
 | Source | Responsibility |
 | --- | --- |
 | `main.rs`, `wizard.rs` | Clap arguments, interactive config creation, signal handler, JSON output |
+| `report_cli.rs` | Shared chart options, output checks and binary review defaults for tabular and text classifiers |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/` | Decode CSV and fit transforms. `epoch.rs` verifies training inputs and reconstructs shuffled batches |
 | `data/ranking_pairs.rs` | Count training comparisons and preview one shuffled query, including differences after preprocessing |
 | `data/describe.rs`, `data/describe/heatmap.rs` | Compare inputs without reading comparison labels, accumulate pairwise correlations and render SVG |
 | `matrix.rs`, `features.rs` | Dense and CSR matrices, sparse projections, co-occurrence and TF-IDF |
+| `features/vocabulary.rs`, `text/rows.rs` | Count training documents per word or character triple, then encode CSV batches against frozen columns |
+| `matrix/classifier.rs`, `matrix/classifier/` | Sparse logistic and ReLU training, inference, exact feature deletion and SafeTensors storage |
+| `text.rs`, `text/train.rs`, `text_cli.rs` | Connect the sparse encoder, classifier, CSV exports and reports to Rust and the CLI |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `matrix/sparse_product/fusion.rs` | Combine aligned lists with weighted reciprocal rank fusion before truncating |
 | `matrix/sparse_product/hybrid.rs` | Reuse the item graph and text index, compute scores per shopper and emit parallel results in query order |
@@ -49,6 +53,26 @@ CLI or Rust caller
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
 | `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |
+
+## Connect a classifier
+
+Start at the narrowest interface you need:
+
+- **Already have scores?** Feed logits or probabilities into
+  [`ClassificationScores`](classification.md#score-another-classifier).
+  This reuses the confusion matrix, calibration bins, exact binary ranking
+  and review budgets without requiring a training recipe.
+- **Already have sparse features?** Supply your own sorted columns to
+  [`CsrBuilder`](features.md#read-one-row-at-a-time). Fit
+  `matrix::classifier::Config` and use `Classifier::stream` to consume
+  each output in order. Copy a row only if you need it after the callback.
+- **Starting with sentences?** `text::Config` owns vocabulary fitting
+  and checkpoint selection. `text::Predictor` reloads the vocabulary,
+  class order and weights together. `evaluate_csv` and `export_csv` use
+  one batch reader, so both count unmatched texts in the same way.
+
+Run `cargo doc --no-deps --lib --open` for signatures and Rust examples.
+The `train` feature is optional when loading and evaluating saved models.
 
 ## CPU training in Rust
 

@@ -42,7 +42,8 @@
 //!   With the default `train` feature, training runs this scan automatically.
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
 //! - [`features::Associations`] measures support, confidence and lift for item pairs.
-//! - [`metrics::ClassificationScores`] compares a baseline with the same reports.
+//! - [`ClassificationScores`] accepts [logits](ClassificationScores::push_logits)
+//!   or [exported probabilities](ClassificationScores::push_probabilities).
 //! - [`Predictor::fit_temperature`] adjusts classifier confidence on a separate split.
 //! - [`artifact::inspect`] verifies a saved bundle and returns its identity.
 //! - [`matrix`] combines sparse interactions with text or embeddings and retrieves
@@ -70,7 +71,8 @@
 //! - [`features::BinaryVocabulary`] encodes short texts as sparse rows.
 //!   [`matrix::classifier`] fits a logistic or ReLU model directly on them.
 //! - [`text::Predictor`] streams probabilities, embeddings or feature effects
-//!   from a saved text classifier to CSV.
+//!   from a saved text classifier to CSV. Use [`text::Predictor::evaluate_csv`]
+//!   for labeled documents, calibration diagnostics and binary review budgets.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`
@@ -101,9 +103,10 @@ pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;
 pub use metrics::{
-    ClassMetrics, ClassificationReport, ConfidenceBin, GroupedPermutationImportance, Metrics,
-    PermutationEffect, PermutationGroupEffect, PermutationImportance, PermutationOptions,
-    Prediction, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy,
+    ClassMetrics, ClassificationReport, ClassificationScores, ConfidenceBin,
+    GroupedPermutationImportance, Metrics, PermutationEffect, PermutationGroupEffect,
+    PermutationImportance, PermutationOptions, Prediction, ReviewAtPercent, ReviewReport,
+    ReviewTie, TopKAccuracy,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,

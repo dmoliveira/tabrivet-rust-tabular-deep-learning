@@ -66,7 +66,13 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
         "excellent",
     ];
     let input = "reviews.csv";
-    fs::write(root.join(input), format!("body\n{}\n", docs.join("\n")))?;
+    fs::write(
+        root.join(input),
+        format!(
+            "body,tone\n{},positive\n{},negative\n{},positive\n",
+            docs[0], docs[1], docs[2]
+        ),
+    )?;
     let mut reports = Vec::new();
     for (mode, batch) in [("predict", "2"), ("embed", "1"), ("explain", "3")] {
         let file = format!("{mode}.csv");
@@ -103,6 +109,38 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
     let probabilities = out
         .deserialize::<(String, f32, f32)>()
         .collect::<csv::Result<Vec<_>>>()?;
+    let evaluation = run(
+        root,
+        &[
+            "text",
+            "evaluate",
+            model,
+            input,
+            "--text",
+            "body",
+            "--target",
+            "tone",
+            "--batch-size",
+            "2",
+            "--review-percent",
+            "34,100",
+            "--review-chart",
+            "review.svg",
+        ],
+    )?;
+    check_peak_ram(&evaluation);
+    assert_eq!(evaluation["input"], reports[0]["input"]);
+    assert_eq!(evaluation["empty_rows"], 1);
+    let scores = &evaluation["scores"];
+    let loss = [probabilities[0].2, probabilities[1].1, probabilities[2].2]
+        .into_iter()
+        .map(|v| -f64::from(v).ln())
+        .sum::<f64>()
+        / 3.;
+    assert!((scores["log_loss"].as_f64().unwrap() - loss).abs() < 1e-12);
+    assert_eq!(scores["review"]["budgets"][0]["min_positives"], 1);
+    assert_eq!(scores["review"]["budgets"][1]["reviewed"], 3);
+    assert!(fs::read_to_string(root.join("review.svg"))?.contains("<desc"));
     let logits = csv::Reader::from_path(root.join("embed.csv"))?
         .deserialize::<[f32; 2]>()
         .collect::<csv::Result<Vec<_>>>()?;
@@ -170,6 +208,26 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
         "unterminated",
     )?;
     assert!(!root.join(bad).exists());
+    // A full first batch must not publish a chart if a later label is invalid.
+    fs::write(
+        root.join(input),
+        "label,text\npositive,excellent\nunknown,slow\n",
+    )?;
+    reject(
+        root,
+        &[
+            "text",
+            "evaluate",
+            model,
+            input,
+            "--batch-size",
+            "1",
+            "--reliability",
+            "partial.svg",
+        ],
+        "unknown target label",
+    )?;
+    assert!(!root.join("partial.svg").exists());
     Ok(())
 }
 

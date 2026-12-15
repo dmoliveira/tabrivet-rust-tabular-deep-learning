@@ -26,7 +26,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |
 | Learned product embeddings | `model.embed_batch(&rows)` returns a `DenseMatrix`. [Reuse it for predictions](embedding-reuse.md) before normalizing. Keep one model and a consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
-| Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows) with one entry per distinct known word. |
+| Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows), optionally adding [character triples](#recognize-part-of-a-new-word). |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
 | Scores already in CSR | `scores.top_k(k, max_bytes)?` [keeps the largest positive entries](#keep-fewer-links) in each row. |
@@ -105,6 +105,33 @@ println!("{:?}: {:?}", saved.labels, p.row(0)?);
 The file carries the ordered mappings and weights. Keep the tokenizer
 rules and limits with your application. The load limit bounds file size;
 decoded strings and weights also use memory.
+
+### Recognize part of a new word
+
+The word `catch` was never in the training data below. Can it still
+activate the same columns as `cat`?
+
+```rust
+use tabrivet::features::TextFeatures;
+
+let mode = TextFeatures::WordsAndTrigrams;
+let vocab = mode.fit(["cat", "cats"], 2, Default::default())?;
+assert!(vocab.terms().eq(["~^ca", "~cat"]));
+let x = vocab.transform(["catch", "dog"], 128)?;
+assert!(x.row_lengths().eq([2, 0]));
+```
+
+Pad each word with `^` and `$`. The windows of three characters in
+`^cat$` are `^ca`, `cat` and `at$`. The `~` keeps a window separate
+from a whole word. Only the first two windows occur in **both** training
+documents. Setting `min_df: 2` in a recipe applies this rule independently
+to each word and each window. Repeated matches in one row count once.
+
+The [two review recipes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/examples/reviews)
+show both modes. Choose `features: words_and_trigrams` for the richer
+one. [Evaluate the saved model](classification.md#evaluate-labeled-text)
+before relying on the extra matches: a shared spelling need not mean
+a shared label.
 
 ### Summarize a signal window
 
