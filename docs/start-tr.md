@@ -209,4 +209,22 @@ yüksekse o kadar iyi.
 Test kümesinde 428.928 aday ve 3.351 liste var. Yalnızca satın alınan
 ürün içeren 1.521 liste NDCG@10 ↑ hesabına giriyor. Puan ne kadar yüksekse o kadar iyi.
 
+## 7. Kaç iletiyi inceleyebilirsin?
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+İki derste de tohum değerini 42 yap ve yalnızca doğrulama verilerini
+kullan. [25. derste](spam.md#choose-a-review-budget) Spambase’deki
+875 iletinin %10’unu incele. Seçilen 87 iletinin 86’sı spam (kesinlik ↑).
+Ancak bu, toplam 333 spam iletinin yalnızca %25,83’ü (duyarlılık ↑).
+`review_percent = 20` ayarıyla 333 iletinin 173’ünü yakalarsın.
+
+[26. derste](bank.md#follow-the-calls) model, Bank verilerinde bir kez
+bile `yes` tahmininde bulunmadan %88,93 doğruluk ↑ elde ediyor. Oysa
+sonraki 8.238 görüşmenin 912’sinde müşteri vadeli hesap açmış.
+`parts = 3` yerine `parts = 2` yaz ve tahmin edilen hesap sayısıyla
+gerçek sayıyı karşılaştır.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

@@ -197,6 +197,12 @@ Keep seed 42 as the example model. The recipes were fixed before
 scoring test. This [36-fit replay](results/review-grid.jsonl.gz)
 reproduces those validation searches.
 
+Independent Rust inference matched all **164,034 validation predictions**
+and all 108 log loss, accuracy and AP values. The six winning model
+digests and their validation prediction files matched the paired run.
+See the [mail designs](../docs/spam.md#which-settings-earned-their-place)
+and [call designs](../docs/bank.md#choose-a-recipe-on-validation).
+
 The [paired run](results/native-review.json) fits the chosen networks
 and XGBoost 3.4.1, one CPU thread, the same three seeds. Both use the
 same training-fitted float32 matrices: **114 channels** on mail and
@@ -226,6 +232,13 @@ All **1,200** neural review budgets agreed with the logit-based CLI,
 including **115** that split a tie. In 25 of those queues the order
 inside the tie changed the attainable number of hits. The three tree
 models per dataset were byte-identical.
+
+`cargo xtask charts` also verifies the neural model identities between
+the two archives and builds the [review queues](../docs/spam.md#choose-a-review-budget),
+[chronological groups](../docs/bank.md#follow-the-calls) and score-cutoff
+tables. Within each model, freeze the validation score at position
+`floor(rows / 10)` (one-based) and include all equal scores on both
+splits. Compare that workload with a fresh top tenth on the entire split.
 
 ```sh
 cargo xtask review-grid
@@ -2490,16 +2503,16 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-signals.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-review.csv)
 
-The 24 lessons run sequentially in fresh processes, each using its
+The 26 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **75 best neural models and 75 lesson SVGs**.
+On the Apple M5 Pro we counted **77 best neural models and 82 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -2507,7 +2520,12 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 24 lessons took **98.320 s**. Appliance forecasts took **0.62 s**
+- The 26 lessons took **76.980 s**. Spambase took **0.48 s** with
+  **9,060,352 bytes (8.64 MiB)** peak RSS. Bank Marketing took **0.82 s**
+  with **7,159,808 bytes (6.83 MiB)**. Both models matched the paired
+  seed 42 fits. Evcxr ran nine code cells in each lesson and reproduced
+  both validation CSVs and all seven SVGs after nine edits and resets.
+- The [24 sensor-era lessons](results/notebooks-signals.csv) took **98.320 s**. Appliance forecasts took **0.62 s**
   with **9,355,264 bytes (8.92 MiB)** peak RSS. Phone activities took
   **0.73 s** with **9,125,888 bytes (8.70 MiB)**. Evcxr reproduced both
   prediction CSVs, the 18 slice scores and all eight SVGs. We tried four

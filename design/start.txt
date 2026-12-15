@@ -51,3 +51,9 @@ cargo notebooks energy
 cargo notebooks motion
 cargo xtask atlas --archive --only retail
 # ANCHOR_END: signals
+
+# ANCHOR: review
+cargo notebooks spam
+cargo notebooks bank
+cargo xtask review --archive
+# ANCHOR_END: review

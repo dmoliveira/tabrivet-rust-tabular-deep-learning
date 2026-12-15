@@ -217,4 +217,22 @@ Data uji memuat 428.928 kandidat yang dikelompokkan menurut pembeli.
 Dari 3.351 kelompok, hanya 1.521 yang berisi produk yang dibeli dan
 ikut dihitung dalam NDCG@10 ↑. Makin tinggi nilainya, makin baik.
 
+## 7. Berapa banyak pesan yang bisa Anda periksa?
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+Untuk kedua pelajaran, gunakan hanya data validasi dengan seed 42.
+Pada [pelajaran 25](spam.md#choose-a-review-budget), periksa 10% dari
+875 pesan Spambase. Dari 87 pesan terpilih, 86 adalah spam (presisi ↑).
+Namun, itu hanya 25,83% dari seluruh 333 pesan spam (recall ↑).
+Atur `review_percent = 20` untuk menemukan 173 dari 333 pesan spam.
+
+Pada [pelajaran 26](bank.md#follow-the-calls), akurasi ↑ model pada
+data Bank mencapai 88,93% tanpa sekali pun memprediksi `yes`. Padahal,
+tercatat 912 pembukaan deposito dalam 8.238 panggilan berikutnya. Ubah
+`parts = 3` menjadi `parts = 2`, lalu bandingkan jumlah pembukaan deposito
+yang diprediksi dengan jumlah sebenarnya.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

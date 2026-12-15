@@ -5,6 +5,10 @@ use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 use std::path::PathBuf;
 
+pub(in crate::compare) const CUES: [&str; 13] = [
+    "hp", "hpl", "george", "650", "lab", "labs", "telnet", "857", "415", "85", "1999", "cs", "edu",
+];
+
 pub(in crate::compare) const GRID: Suite = Suite {
     name: "review-grid",
     audited: "c287103563e7d16aab57d74603e8c3f1373020ced5077afae14ec2357db86b97",
@@ -59,10 +63,7 @@ pub(super) fn config(name: &str, recipe: &str, original: &str) -> Result<String>
                     "narrow.yaml" => change("width: 48", "width: 24")?,
                     "wide.yaml" => change("width: 48", "width: 96")?,
                     "restricted.yaml" => {
-                        for word in [
-                            "hp", "hpl", "george", "650", "lab", "labs", "telnet", "857", "415",
-                            "85", "1999", "cs", "edu",
-                        ] {
+                        for word in CUES {
                             change(&format!("word_freq_{word},"), "")?;
                         }
                     }

@@ -24,6 +24,10 @@ macro_rules! settings {
             t.epochs,
             t.seed
         );
+        println!(
+            "  {:?} · threads {} · learning rate {} · dropout {} · patience {} · shuffle batches {}",
+            t.device, t.threads, t.learning_rate, t.dropout, t.patience, t.shuffle_batches
+        );
     }};
 }
 

@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 24. Each prints settings, timings and
+Run `cargo notebooks` for all 26. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -227,6 +227,24 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks motion</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/motion.ipynb">Open phone activities ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/spam.webp" width="1200" height="400" loading="lazy" alt="A magnifier inspects envelopes on a conveyor.">
+<div class="tr-eyebrow">25 / Spambase · Validation</div>
+<h3>What if you read one message in ten?</h3>
+<p>Keep identical inputs together. Rank 875 messages and see how many of the 333 spam messages reach the first 87 places.</p>
+<div class="tr-reading"><span>Precision ↑ <b>98.85%</b></span><span>Recall ↑ <b>25.83%</b></span></div>
+<code>cargo notebooks spam</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/spam.ipynb">Open spam review ↗</a>
+</article>
+<article>
+<img class="tr-cover" src="assets/bank.webp" width="1200" height="400" loading="lazy" alt="Calendar pages connect a telephone to a bank.">
+<div class="tr-eyebrow">26 / Bank Marketing · Validation</div>
+<h3>When do the counts drift apart?</h3>
+<p>Score 8,238 later calls. Compare the sum of the subscription probabilities with the number recorded in each period.</p>
+<div class="tr-reading"><span>Expected <b>495</b></span><span>Observed <b>912</b></span></div>
+<code>cargo notebooks bank</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/bank.ipynb">Open later calls ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -291,6 +309,12 @@ your last known reading is the highest in validation?
 In lesson 24, set `stride = 4` in step 1. Do the four numbers change?
 In step 5, try `row = 0` and [compare the probabilities with row 173](motion.md#follow-a-window).
 
+In lesson 25, set `review_percent = 20` in step 4 and rerun that cell.
+How many more messages do you read to [find half the spam](spam.md#choose-a-review-budget)?
+
+In lesson 26, try `parts = 2` in step 3. [Follow the calls](bank.md#follow-the-calls)
+and compare the gaps. Set `percent = 1` in step 4. Does recall improve?
+
 ## Time and memory
 
 ```sh
@@ -305,16 +329,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-signals.csv)
-on an Apple M5 Pro, the 24 lessons took **98.32 s** in total.
-**Appliance forecasts** and **Phone activities** each took under one
-second and peaked below 9 MiB. **Microsoft Web** took the longest:
-**17.86 s**. **Links** used the most RAM: **18.84 MiB**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-review.csv)
+on an Apple M5 Pro, the 26 lessons took **76.98 s** in total.
+Lessons 23–26 each took under one second and peaked below 9 MiB.
+**Microsoft Web** took the longest: **13.50 s**.
+**Similar letters** used the most RAM: **18.62 MiB**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Appliance forecasts took 0.62 s, Phone activities 0.73 s and Microsoft Web 17.86 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Appliance forecasts used 8.92 MiB, Phone activities 8.70 MiB and Links 18.84 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Spambase took 0.48 s, Bank Marketing 0.82 s and Microsoft Web 13.50 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Spambase used 8.64 MiB, Bank Marketing 6.83 MiB and Similar letters 18.62 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

@@ -218,4 +218,22 @@ Cerca [Online Retail nell’atlante dei benchmark](atlas-ranking.md#online-retai
 I 428.928 candidati del test formano 3.351 liste. Solo le 1.521 con
 acquisti contano per l’NDCG@10 ↑. Più alto è, meglio è.
 
+## 7. Quanti messaggi puoi controllare?
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+Per entrambe le lezioni usa solo i dati di validazione con seed 42.
+Nella [lezione 25](spam.md#choose-a-review-budget), controlla il 10% degli
+875 messaggi di Spambase. Degli 87 messaggi selezionati, 86 sono spam
+(precisione ↑), ma rappresentano solo il 25,83% dei 333 messaggi di spam
+(richiamo ↑). Con `review_percent = 20` ne trovi 173 su 333.
+
+Nella [lezione 26](bank.md#follow-the-calls), il modello su Bank raggiunge
+un’accuratezza ↑ dell’88,93% senza mai prevedere `yes`. Eppure nelle
+8.238 chiamate successive si contano 912 sottoscrizioni. Sostituisci
+`parts = 3` con `parts = 2` e confronta il numero di sottoscrizioni
+previste con quello effettivo.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

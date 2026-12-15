@@ -153,4 +153,14 @@
 
 [벤치마크 아틀라스에서 Online Retail 테스트 결과를 확인하세요](atlas-ranking.md#online-retail). 후보 428,928건을 구매자별로 나눈 3,351개 그룹 중 실제 구매 상품이 있는 1,521개 그룹만 NDCG@10 ↑ 계산에 포함됩니다. 이 값은 높을수록 좋습니다.
 
+## 7. 검토할 건수 정하기
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+두 과 모두 시드를 42로 고정하고 검증 데이터만 사용하세요. [25과](spam.md#choose-a-review-budget)에서 Spambase 이메일 875통 중 10%를 확인해 보세요. 선택한 87통 중 86통이 스팸이지만(정밀도 ↑), 전체 스팸 333통의 25.83%에 불과합니다(재현율 ↑). `review_percent = 20`으로 바꾸면 333통 중 173통을 찾습니다.
+
+[26과](bank.md#follow-the-calls)의 Bank 데이터에서 모델은 한 번도 `yes`라고 예측하지 않았는데도 정확도 ↑가 88.93%입니다. 실제로는 이후 통화 8,238건 중 가입 건수가 912건이었습니다. `parts = 3`을 `parts = 2`로 바꾸고 예상 가입 건수와 실제 가입 건수를 비교해 보세요.
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

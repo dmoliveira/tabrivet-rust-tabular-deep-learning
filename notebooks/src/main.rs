@@ -9,6 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod bank;
 mod candidates;
 mod classification;
 mod clicks;
@@ -31,6 +32,7 @@ mod retrieval;
 mod robust;
 mod shuffle;
 mod similar;
+mod spam;
 mod suffix;
 mod tuning;
 
@@ -38,7 +40,7 @@ mod tuning;
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -101,7 +103,13 @@ fn notebook(source: &str) -> Result<String> {
         if cells.len() == 1 {
             ensure!(markdown, "start each lesson with a title");
             cells.push(cell(1, true, "## ⚙️ Setup\nUse the Rust kernel in `notebooks/`. The first code cell compiles dependencies. Rerun the output-folder cell before refitting.\n\n**↑ Higher is better · ↓ Lower is better · ◎ Check the target.** Timers exclude compilation. Charts are saved as SVGs. Peak RAM covers the running kernel process."));
-            cells.push(cell(2, false, KERNEL));
+            // The Cargo wrapper's return type is stripped above. Only expose
+            // anyhow to Evcxr when a helper inside a cell uses it directly.
+            let mut kernel = KERNEL.to_owned();
+            if body.contains("anyhow::") {
+                kernel.push_str("\n:dep anyhow = \"1\"");
+            }
+            cells.push(cell(2, false, &kernel));
             cells.push(cell(3, false, SETUP));
         }
     }
@@ -235,6 +243,8 @@ fn main() -> Result<()> {
         lesson!(shuffle),
         lesson!(energy),
         lesson!(motion),
+        lesson!(spam),
+        lesson!(bank),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;

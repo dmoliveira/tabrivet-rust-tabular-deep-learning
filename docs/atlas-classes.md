@@ -89,7 +89,7 @@ The classifier missed **28 of 354** test spam messages and flagged
 **34 of 501** other messages. A different question: if you can read only
 85 messages, which come first? All **85** highest scores belonged to spam.
 That still leaves **269** spam messages outside the queue.
-[Try a review budget](recipes.md#review-one-message-in-ten).
+[Try a review budget](spam.md#choose-a-review-budget).
 
 ## Bank Marketing
 
@@ -105,7 +105,7 @@ The subscription rate rose from **4.81%** in training to **11.07%**
 on validation and **30.83%** on test. The model guessed “no” on every
 row of both later periods. It beat the training prior on log loss in
 both, but missed **all 2,540 test subscriptions** at the default cutoff.
-[Compare the guesses and the ranking](recipes.md#score-later-calls).
+[Compare the guesses and the ranking](bank.md#review-one-contact-in-ten).
 
 ## Banknotes
 

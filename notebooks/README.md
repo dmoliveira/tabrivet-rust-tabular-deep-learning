@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-24 with `cargo notebooks`. Each lesson trains on the included CSVs,
+26 with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -34,6 +34,8 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [22 · Shuffle blocks](shuffle.ipynb) | How many days should we mix before each update? | `shuffle` |
 | [23 · Appliance forecasts](energy.ipynb) | Should we repeat the latest meter reading or average the last six? | `energy` |
 | [24 · Phone activities](motion.ipynb) | Can 2.56 seconds of motion distinguish sitting from standing? | `motion` |
+| [25 · Spambase](spam.ipynb) | How much spam can you find by reviewing one message in ten? | `spam` |
+| [26 · Bank Marketing](bank.ipynb) | How can a classifier get 88.93% right and miss every subscription? | `bank` |
 
 ## Read the output
 
@@ -192,6 +194,14 @@ In [Phone activities](motion.ipynb), set `stride = 4` in step 1. Which
 of the four summaries changes? In step 5, switch `focus` from `4` to `3`.
 Then [inspect the six probabilities](../docs/motion.md#follow-a-window)
 for rows `173` and `0`. Both show person 7 standing.
+
+In [Spambase](spam.ipynb), change `review_percent` to `20` in step 4.
+Compare `budgets.svg` with the [review slider](../docs/spam.md#choose-a-review-budget).
+How many extra messages would you read to find half the spam?
+
+In [Bank Marketing](bank.ipynb), change `parts` from `3` to `2` in step 3.
+Compare the expected and recorded counts in each half. Then [follow the
+calls](../docs/bank.md#follow-the-calls) into the next period.
 
 ## Work cell by cell
 

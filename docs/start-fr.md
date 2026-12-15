@@ -225,4 +225,22 @@ Retrouvez [Online Retail dans l’atlas des performances](atlas-ranking.md#onlin
 Les 428 928 candidats du test forment 3 351 listes. Seules les 1 521 listes
 avec un achat comptent pour le NDCG@10 ↑. Plus il est élevé, mieux c’est.
 
+## 7. Combien de messages pouvez-vous vérifier ?
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+Pour les deux leçons, utilisez uniquement les données de validation
+avec la graine 42. Dans la [leçon 25](spam.md#choose-a-review-budget),
+vérifiez 10 % des 875 messages de Spambase. Sur les 87 retenus, 86 sont
+des spams (précision ↑), soit seulement 25,83 % des 333 spams (rappel ↑).
+Avec `review_percent = 20`, vous en repérez 173 sur 333.
+
+Dans la [leçon 26](bank.md#follow-the-calls), le modèle obtient 88,93 %
+de bonnes réponses ↑ sur Bank sans jamais prédire `yes`. Pourtant, on
+compte 912 souscriptions parmi les 8 238 appels suivants. Remplacez
+`parts = 3` par `parts = 2` et comparez le nombre de souscriptions
+prédit au nombre observé.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

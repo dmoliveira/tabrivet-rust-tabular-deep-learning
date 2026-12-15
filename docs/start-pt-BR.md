@@ -211,4 +211,22 @@ Procure [Online Retail no atlas de benchmarks](atlas-ranking.md#online-retail).
 Os 428.928 candidatos de teste formam 3.351 listas. Só as 1.521 com
 compras entram no cálculo do NDCG@10 ↑. Quanto maior a pontuação, melhor.
 
+## 7. Quantas mensagens você consegue revisar?
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+Nas duas lições, use apenas os dados de validação com a semente 42.
+Na [lição 25](spam.md#choose-a-review-budget), revise 10% das 875 mensagens
+do Spambase. Das 87 selecionadas, 86 são spam (precisão ↑), mas isso
+representa só 25,83% das 333 mensagens de spam (revocação ↑).
+Com `review_percent = 20`, você encontra 173 das 333.
+
+Na [lição 26](bank.md#follow-the-calls), o modelo atinge 88,93% de
+acurácia ↑ nos dados do Bank sem prever `yes` nenhuma vez. Mesmo assim,
+houve 912 adesões nas 8.238 ligações posteriores. Troque `parts = 3`
+por `parts = 2` e compare o número de adesões previstas com o de adesões
+registradas.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

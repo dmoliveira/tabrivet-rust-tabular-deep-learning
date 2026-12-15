@@ -220,4 +220,22 @@ Suche [Online Retail im Benchmark-Atlas](atlas-ranking.md#online-retail).
 Die 428.928 Kandidaten im Testsatz bilden 3.351 Listen. Nur die 1.521
 Listen mit einem Kauf zählen für den NDCG@10 ↑. Je höher der Wert, desto besser.
 
+## 7. Wie viel kannst du prüfen?
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+Verwende für beide Lektionen nur die Validierungsdaten mit Seed 42.
+Prüfe in [Lektion 25](spam.md#choose-a-review-budget) 10 % der 875 E-Mails
+aus Spambase. Von den 87 ausgewählten sind 86 Spam (Präzision ↑).
+Das sind aber nur 25,83 % aller 333 Spam-Mails (Recall ↑).
+Mit `review_percent = 20` findest du 173 von 333.
+
+In [Lektion 26](bank.md#follow-the-calls) liegt das Modell bei Bank
+zu 88,93 % richtig (Genauigkeit ↑), ohne ein einziges Mal `yes` vorherzusagen.
+Dabei gab es bei den 8.238 späteren Anrufen 912 Abschlüsse. Ändere
+`parts = 3` in `parts = 2` und vergleiche die Zahl der vorhergesagten
+Abschlüsse mit der tatsächlichen Zahl.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

@@ -255,3 +255,20 @@ MAE is the average absolute miss; RMSE gives large errors more weight.
 3. [Find Online Retail in the atlas](atlas-ranking.md#online-retail).
    The 428,928 test candidates form 3,351 shopping lists. Only the 1,521
    lists with a purchase count toward NDCG@10 ↑. Higher is better.
+
+## How much can you review?
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+Both lessons score validation data with seed 42. In
+[lesson 25](spam.md#choose-a-review-budget), review 10% of Spambase’s
+875 messages. Of the 87 selected, 86 are spam (precision ↑), but that’s
+only 25.83% of all 333 spam messages (recall ↑). Set `review_percent = 20`.
+Now you catch 173 of 333.
+
+In [lesson 26](bank.md#follow-the-calls), the Bank model gets 88.93%
+accuracy ↑ without predicting `yes` once. Yet the 8,238 later calls
+include 912 subscriptions. Change `parts = 3` to `parts = 2` and compare
+the expected and observed subscriptions in each half.

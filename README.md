@@ -108,8 +108,10 @@ to count affected rows once, even when several features change together.
 | [22 · Shuffle blocks](notebooks/shuffle.ipynb) | Can the first update include July if the file starts in January? | `cargo notebooks shuffle` |
 | [23 · Appliance forecasts](notebooks/energy.ipynb) | Predict one reading an hour ahead and see why RMSE and MAE disagree | `cargo notebooks energy` |
 | [24 · Phone activities](notebooks/motion.ipynb) | Summarize nine signals and trace sitting versus standing errors by person | `cargo notebooks motion` |
+| [25 · Spambase](notebooks/spam.ipynb) | Review one message in ten and see how much spam stays in the inbox | `cargo notebooks spam` |
+| [26 · Bank Marketing](notebooks/bank.ipynb) | Predict before each call and compare expected subscriptions with recorded counts | `cargo notebooks bank` |
 
-Run all 24 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 26 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -118,6 +120,10 @@ Try the [meter](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning
 and [phone](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/motion.html#follow-a-window)
 in the browser. Run `cargo xtask signals --archive` to replay the
 [three-seed network and XGBoost comparisons](benchmarks/README.md#appliance-forecasts-and-smartphone-activities) offline.
+
+Set a [review budget](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/spam.html#choose-a-review-budget)
+or [follow the calls](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bank.html#follow-the-calls).
+`cargo xtask review --archive` replays the [paired classification benchmarks](benchmarks/README.md#messages-and-later-calls).
 
 <details>
 <summary><strong>Run 24 recipes on 19 datasets</strong> · model files, CSVs and reports</summary>

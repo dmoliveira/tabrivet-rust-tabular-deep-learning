@@ -145,3 +145,13 @@ window. Codex Image generated the originals through the Codex subscription
 (`--provider codex`). Rust resized them to 1200 × 400 and verified each
 decoded WebP pixel. The lines in the covers are illustrative; the interactive
 charts use the archived readings and predictions.
+
+## Messages and calls
+
+A [mail sorter](../docs/assets/spam.webp) separates envelopes for review.
+The cord of a [desk phone](../docs/assets/bank.webp) connects a series of
+calendar pages with a bank. Both originals came from Codex Image through
+the subscription (`--provider codex`) at 1920 × 640. Rust resized them
+to 1200 × 400 with Lanczos3, rounded the RGB channels to multiples of four
+and verified each decoded WebP pixel. The pictures illustrate the tasks;
+the score charts use the labeled data.

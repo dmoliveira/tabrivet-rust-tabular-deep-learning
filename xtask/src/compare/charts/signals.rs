@@ -1,6 +1,6 @@
 //! The same prediction records feed the paired scores, examples and error slices.
 use super::{Group, energy, generated, motion, number, scaled_panel};
-use crate::compare::paired::{SIGNALS, Trace, verify};
+use crate::compare::paired::{SIGNALS, Suite, Trace, verify};
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 use std::{fmt::Write, path::Path};
@@ -12,14 +12,14 @@ pub(super) struct Predictions {
     pub trees: Trace,
 }
 
-fn paired(data: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
+pub(super) fn paired(data: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
     let name = data["dataset"].as_str().context("missing dataset")?;
     let fits = data["fits"].as_array().context("missing fits")?;
-    let energy = name == "energy";
-    let (left, right, key, other, digits) = if energy {
-        ("RMSE ↓", "MAE ↓", "rmse", "mae", 3)
-    } else {
-        ("Log loss ↓", "Accuracy ↑", "log_loss", "accuracy", 5)
+    let (left, right, key, other, digits) = match name {
+        "energy" => ("RMSE ↓", "MAE ↓", "rmse", "mae", 3),
+        "motion" => ("Log loss ↓", "Accuracy ↑", "log_loss", "accuracy", 5),
+        "spam" | "bank" => ("Log loss ↓", "AP ↑", "log_loss", "average_precision", 5),
+        _ => anyhow::bail!("unknown paired study"),
     };
     let mut table = format!(
         "| Model · seed | Val. {left} | Test {left} | Val. {right} | Test {right} |\n| --- | ---: | ---: | ---: | ---: |\n"
@@ -87,34 +87,47 @@ fn paired(data: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
         scaled_panel(
             title,
             "Three networks · trees tied across seeds",
-            percent,
+            percent || field == "average_precision",
             if percent { 2 } else { digits },
             &groups,
-            if percent { 100. } else { 0. },
+            match field {
+                "accuracy" => 100.,
+                "average_precision" => 1.,
+                _ => 0.,
+            },
         )
     };
-    Ok(if energy {
-        vec![
+    Ok(match name {
+        "energy" => vec![
             ("energy-rmse", chart("RMSE (Wh)", key)?),
             ("energy-mae", chart("MAE (Wh)", other)?),
-        ]
-    } else {
-        vec![
+        ],
+        "motion" => vec![
             ("motion-loss", chart("Log loss", key)?),
             ("motion-accuracy", chart("Accuracy (%)", other)?),
-        ]
+        ],
+        "spam" => vec![
+            ("spam-loss", chart("Log loss", key)?),
+            ("spam-ap", chart("Average precision", other)?),
+        ],
+        "bank" => vec![
+            ("bank-loss", chart("Log loss", key)?),
+            ("bank-ap", chart("Average precision", other)?),
+        ],
+        _ => unreachable!(),
     })
 }
 
-pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+/// Only merge tree rows after comparing the complete probability streams.
+pub(super) fn load(dir: &Path, suite: Suite) -> Result<(Value, Vec<Predictions>)> {
     let mut records = Vec::new();
-    let study = verify(dir, SIGNALS, |trace| {
+    let study = verify(dir, suite, |trace| {
         records.push(trace);
         Ok(())
     })?;
     let mut records = records.into_iter();
-    let mut figures = vec![];
-    for (i, dataset) in ["energy", "motion"].into_iter().enumerate() {
+    let mut results = vec![];
+    for (i, &(dataset, _, _)) in suite.cases.iter().enumerate() {
         let data = &study["datasets"][i];
         ensure!(data["dataset"] == dataset && study["include_test"] == true);
         let mut next = || {
@@ -130,17 +143,26 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
                 && trees.predictions == last.predictions,
             "tree predictions differ across seeds"
         );
-        let predictions = Predictions {
+        results.push(Predictions {
             networks: [first, second, third],
             trees,
-        };
-        figures.extend(paired(data, write)?);
-        if dataset == "energy" {
-            figures.extend(energy::figures(dir, data, &predictions, write)?);
-        } else {
-            figures.extend(motion::figures(dir, data, &predictions, write)?);
-        }
+        });
     }
     ensure!(records.next().is_none());
+    Ok((study, results))
+}
+
+pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let (study, records) = load(dir, SIGNALS)?;
+    let mut figures = vec![];
+    for (i, predictions) in records.iter().enumerate() {
+        let data = &study["datasets"][i];
+        figures.extend(paired(data, write)?);
+        if data["dataset"] == "energy" {
+            figures.extend(energy::figures(dir, data, predictions, write)?);
+        } else {
+            figures.extend(motion::figures(dir, data, predictions, write)?);
+        }
+    }
     Ok(figures)
 }

@@ -145,7 +145,7 @@ temperature from this comparison, or infer how a different home behaves.
 
 ## Time and peak RAM
 
-The full validation lesson took **0.62 s** and peaked at **8.92 MiB**
+The full validation lesson took **0.40 s** and peaked at **8.50 MiB**
 in [one notebook run](notebooks.md#time-and-memory), including four
 charts and the prediction and slice CSVs.
 

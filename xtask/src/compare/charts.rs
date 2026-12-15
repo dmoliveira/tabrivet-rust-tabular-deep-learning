@@ -29,6 +29,7 @@ mod repeats;
 mod requests;
 mod rerank;
 mod retail;
+mod review;
 mod robust;
 mod scaling;
 mod scans;
@@ -414,6 +415,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(atlas::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
+    figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);
     figures.extend(scaling::figures(data, write)?);
     figures.extend(quartiles::figures(data, write)?);

@@ -98,8 +98,8 @@ with **average precision (AP) ↑**. These are medians across seeds
 
 | Dataset | Test rows | TabRivet loss ↓ | XGBoost loss ↓ | TabRivet AP ↑ | XGBoost AP ↑ |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Spambase](atlas-classes.md#spambase) | 855 | 0.22208 | 0.15514 | 0.96864 | 0.98024 |
-| [Bank Marketing](atlas-classes.md#bank-marketing) | 8,238 | 0.96205 | 0.94191 | 0.30538 | 0.29298 |
+| [Spambase](spam.md#compare-the-frozen-models) | 855 | 0.22208 | 0.15514 | 0.96864 | 0.98024 |
+| [Bank Marketing](bank.md#compare-the-frozen-models) | 8,238 | 0.96205 | 0.94191 | 0.30538 | 0.29298 |
 
 On mail, trees scored better on both measures. Both models still found
 **85 spam messages in 85 places** at a [10% review budget](classification.md#how-many-rows-can-you-review)

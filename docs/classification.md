@@ -232,6 +232,9 @@ differences near 0 and 1. Ties enter the calculation together.
 
 ## How many rows can you review?
 
+Try [one message in ten](spam.md#choose-a-review-budget) or compare a
+fixed budget with [a cutoff on later calls](bank.md#freeze-the-score-cutoff).
+
 Suppose you can check **10%** of a batch by hand. Which matters more:
 finding most positives, or spending few places on false alarms? Try
 several queue sizes on one labeled file:

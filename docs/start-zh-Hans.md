@@ -151,4 +151,14 @@
 
 在[基准测试图集里查看 Online Retail 的测试结果](atlas-ranking.md#online-retail)。测试集共有 428,928 条候选记录。按买家分成的 3,351 组中，只有包含实际购买商品的 1,521 组计入 NDCG@10 ↑。该指标越高越好。
 
+## 7. 决定复核多少封邮件
+
+```sh
+{{#include ../design/start.txt:review}}
+```
+
+两课都只用验证集，随机种子设为 42。在[第 25 课](spam.md#choose-a-review-budget)中，复核 Spambase 的 875 封邮件中的 10%。选出的 87 封里有 86 封是垃圾邮件（精确率 ↑），却只占全部 333 封垃圾邮件的 25.83%（召回率 ↑）。改成 `review_percent = 20`，就能找出 333 封中的 173 封。
+
+[第 26 课](bank.md#follow-the-calls)中，模型在 Bank 数据上一次也没预测为 `yes`，准确率 ↑ 却达到 88.93%。实际上，后期的 8,238 次通话中有 912 次记录为已认购。把 `parts = 3` 改为 `parts = 2`，比较预测和实际的认购笔数。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

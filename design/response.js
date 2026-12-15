@@ -123,6 +123,142 @@
     button.addEventListener("click", click);
     return button;
   }
+  // Each budget has exact bounds and a mean computed in Rust. Never use the
+  // CSV row order to choose which members of a tied group get the last places.
+  function reviewView(root, { dataset, models, series }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const mail = dataset === "spam";
+    const unit = mail ? "messages" : "contacts", target = mail ? "spam messages" : "subscriptions";
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Score on", [["validation", "Validation"], ["test", "Test"]]);
+    const method = choose("Inspect model", models.map((m, i) => [i, i < 3 ? `TabRivet · ${m}` : m]));
+    const controls = split.parentElement.parentElement;
+    const slider = element("input"), label = element("label", "Review budget ");
+    const value = element("b");
+    Object.assign(slider, { type: "range", min: "1", max: "100", step: "1", value: "10" });
+    slider.setAttribute("aria-label", "Review budget");
+    slider.addEventListener("input", draw);
+    label.append(value, slider);
+    const shortcuts = element("div", undefined, "tr-review-shortcuts");
+    const move = n => { slider.value = n; draw(); };
+    const presets = [1, 10, 20, 50, 100].map(n => action(`${n}%`, () => move(n)));
+    shortcuts.append(...presets, action("Find half", () => {
+      const q = series[method.value][split.value];
+      move(q.budgets.findIndex(b => b.mean >= q.positives / 2) + 1);
+    }));
+    controls.append(label, shortcuts);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const count = element("strong"), total = element("span");
+    heading.append(count, total);
+    const scope = element("p", undefined, "tr-meaning");
+    plot.append(heading, scope);
+    const bars = models.map((m, i) => bar(plot, i === 3 ? "XGBoost" : "network", m));
+    const random = bar(plot, "random", "Random");
+    const cards = element("div", undefined, "tr-review-scores");
+    const metrics = ["Precision ↑", "Recall ↑", "Lift ↑"].map(text => {
+      const card = element("div", text), output = element("strong");
+      card.append(output);
+      cards.append(card);
+      return output;
+    });
+    const message = element("p", undefined, "tr-meaning");
+    plot.append(cards, message);
+    function draw() {
+      const k = +slider.value, i = +method.value;
+      const q = series[i][split.value], b = q.budgets[k - 1];
+      value.textContent = `${k}%`;
+      slider.setAttribute("aria-valuetext", `${k}% · ${number(b.reviewed)} ${unit}`);
+      presets.forEach(button => button.setAttribute("aria-pressed", String(button.textContent === value.textContent)));
+      count.textContent = `Review ${number(b.reviewed)} of ${number(q.rows)}`;
+      total.textContent = `${number(q.positives)} ${target} in all`;
+      scope.textContent = `Expected ${target} found ↑ · scale 0 to ${number(q.positives)}`;
+      bars.forEach((show, j) => {
+        const r = series[j][split.value].budgets[k - 1];
+        show(r.mean / q.positives, number(r.mean, r.min === r.max ? 0 : 2));
+      });
+      random(b.reviewed / q.rows, number(b.reviewed * q.positives / q.rows, 2));
+      plot.querySelectorAll(".tr-bar").forEach((row, j) => row.classList.toggle("tr-selected", i === j));
+      metrics[0].textContent = `${number(100 * b.mean / b.reviewed, 2)}%`;
+      metrics[1].textContent = `${number(100 * b.mean / q.positives, 2)}%`;
+      metrics[2].textContent = `${number(b.mean / b.reviewed / (q.positives / q.rows), 2)}×`;
+      const tie = b.min === b.max
+        ? `${number(b.mean)} found, ${number(q.positives - b.mean)} outside the queue.`
+        : `A tie allows ${number(b.min)}–${number(b.max)} hits. With a fair draw, expect ${number(b.mean, 2)}.`;
+      message.textContent = `${models[i]} · ${tie}`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  // Move across the boundary without fitting the later periods. The narrow
+  // and wide layouts show the same split-relative row numbers and 0–100% scale.
+  function callsView(root, { models, timeline }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const size = choose("Divide each split into", [[1, "One block"], [2, "Halves"], [3, "Thirds"], [4, "Quarters"]]);
+    const model = choose("Expected count from", models.map((m, i) => [i, i < 3 ? `TabRivet · ${m}` : m]));
+    size.value = "3";
+    const periods = ["Validation", "Test"];
+    const strip = element("div", undefined, "tr-periods");
+    const key = element("div", undefined, "tr-period-key");
+    key.append(element("span", "Expected"), element("span", "Observed"), element("span", "0–100% of calls"));
+    const buttons = periods.map((title, s) => {
+      const group = element("div");
+      group.append(element("strong", title));
+      strip.append(group);
+      return Array.from({length: 4}, (_, j) => {
+        const button = action("", () => { current = [s, j]; draw(); });
+        const pair = element("span");
+        const forecast = element("span"), actual = element("span");
+        pair.setAttribute("aria-hidden", "true");
+        pair.append(forecast, actual);
+        button.append(pair, number(j + 1));
+        group.append(button);
+        return { button, forecast, actual };
+      });
+    });
+    const earlier = action("← Earlier", () => step(-1)), later = action("Later →", () => step(1));
+    const nav = element("div", undefined, "tr-period-nav"), index = element("strong");
+    nav.append(earlier, index, later);
+    const title = element("div", undefined, "tr-plot-heading"), span = element("span"), gap = element("strong");
+    title.append(gap, span);
+    plot.before(key, strip, nav);
+    plot.append(title);
+    const expected = bar(plot, "network", "Expected"), observed = bar(plot, "XGBoost", "Observed");
+    const summary = element("p", undefined, "tr-meaning");
+    plot.append(summary);
+    let current = [0, 1];
+    function step(delta) {
+      const n = +size.value, next = current[0] * n + current[1] + delta;
+      if (next < 0 || next >= 2 * n) return;
+      current = [Math.floor(next / n), next % n];
+      draw();
+    }
+    function draw() {
+      const n = +size.value;
+      current[1] = Math.min(current[1], n - 1);
+      const [s, j] = current, pos = s * n + j;
+      earlier.setAttribute("aria-disabled", String(pos === 0));
+      later.setAttribute("aria-disabled", String(pos === 2 * n - 1));
+      index.textContent = `${periods[s]} · ${j + 1} / ${n}`;
+      buttons.forEach((group, k) => group.forEach(({ button, forecast, actual }, l) => {
+        button.hidden = l >= n;
+        button.setAttribute("aria-pressed", String(k === s && l === j));
+        if (button.hidden) return;
+        const b = timeline[k][n - 1][l], count = b.last - b.first + 1;
+        forecast.style.height = `${100 * b.expected[model.value] / count}%`;
+        actual.style.height = `${100 * b.observed / count}%`;
+        button.setAttribute("aria-label", `${periods[k]} ${l + 1}: ${number(b.expected[model.value], 1)} expected, ${number(b.observed)} observed in ${number(count)} calls`);
+      }));
+      const b = timeline[s][n - 1][j], count = b.last - b.first + 1, e = b.expected[model.value];
+      gap.textContent = `${number(100 * Math.abs(b.observed - e) / count, 2)} pt gap ↓`;
+      span.textContent = `${periods[s]} rows ${number(b.first)}–${number(b.last)}`;
+      expected(e / count, number(e, 1));
+      observed(b.observed / count, number(b.observed));
+      summary.textContent = `Of ${number(count)} calls, ${number(b.history)} had earlier campaign history and ${number(b.days)} recorded the days since contact. ${models[model.value]} expected ${number(100 * e / count, 2)}% to subscribe. The actual rate was ${number(100 * b.observed / count, 2)}%.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Each forecast only sees readings t−11 through t−6. Show the outcome on request.
   function energyView(root, { first, readings, network }) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -2449,6 +2585,8 @@
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
+    if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));
+    if (root.hasAttribute("data-calls-view")) return callsView(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-batches")) return sparseBatches(root, JSON.parse(source));
     if (root.hasAttribute("data-learned-vector")) return learnedVector(root, JSON.parse(source));

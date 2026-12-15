@@ -155,7 +155,7 @@ cargo playbook --only spam
 letter statistics for each message. Open `spam/classifier/review.svg`.
 At a 10% budget you can read **87 of 875** validation messages. Of
 those, **86** are spam. That’s **98.85% precision ↑** but only **25.83%
-recall ↑**: the file contains 333 spam messages. Try 20%. How much
+recall ↑**: the file contains 333 spam messages. [Try 20%](spam.md#choose-a-review-budget). How much
 more spam do you find for one extra false alarm?
 
 ## Score later calls
@@ -171,7 +171,8 @@ right. Open `bank/classifier/classification.json`: both miss all
 **912** subscriptions. Now check `review.svg`. The **823** highest
 scores include **107** subscriptions, versus about **91** expected at
 random. The queue measures who subscribed among these recorded calls;
-it cannot tell us what would happen without a call.
+it cannot tell us what would happen without a call. [Follow the calls](bank.md#follow-the-calls)
+to see when the predicted and recorded counts diverge.
 
 Run `cargo xtask review-grid --archive` for both validation searches,
 or `cargo xtask review --archive` for the [paired tree comparison](evaluation.md#messages-and-later-calls).

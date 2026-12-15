@@ -148,6 +148,8 @@
     shuffle: "Only the 18-batch block reaches July. It also gave the lowest mean validation deviance, 92.11, though four batches won on two of the three seeds.",
     energy: "On 3,024 validation readings, RMSE fell from 114.12 Wh for the last reading to 86.32 Wh for the network. Lower is better.",
     motion: "The network got 1,132 of 1,390 validation windows right. Confusing sitting and standing accounted for 128 of its 258 mistakes.",
+    spam: "The top 87 scores find 86 spam messages. That’s 98.85% precision but only 25.83% recall. What if you can read 175?",
+    bank: "The model got 88.93% right without guessing yes once. It expected 495 subscriptions across 8,238 validation calls. There were 912.",
     atlas: "Of 3,351 shoppers, 1,521 bought a catalog product. On those lists, random order scores 0.07458 and the network scores 0.45583.",
     sparse: "At 8,192 rows per batch on one thread, peak RAM fell from 10.33 to 7.24 MiB. Every probability and embedding matched.",
     vectors: "On one thread with CSR inputs, embedding plus prediction fell from 21.91 to 14.40 ms. Peak RAM was 8.07 vs 8.03 MiB.",
@@ -204,6 +206,12 @@
     ["Motion", "Phone activities · Is the wearer standing?",
       "Summarize 2.56 seconds from nine phone sensors. Compare six probabilities, then look for patterns in the mistakes by person.",
       "motion.html#follow-a-window", "motion", "motion", "notebooks"],
+    ["Spam", "Spambase · Review one message in ten",
+      "Sort 875 validation messages by score. Compare how much spam reaches the queue with how much stays outside it.",
+      "spam.html#choose-a-review-budget", "spam", "spam", "notebooks"],
+    ["Calls", "Bank Marketing · Predict before the phone rings",
+      "Compare the expected and recorded subscription counts across three consecutive groups of calls.",
+      "bank.html#follow-the-calls", "bank", "bank", "notebooks"],
   ]);
   addGroup("Features", [
     ["Similar letters", "Letters · Find a D among 12,136 letters",
