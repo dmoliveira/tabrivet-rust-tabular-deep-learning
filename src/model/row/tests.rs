@@ -4,8 +4,8 @@ use super::{Layer, RowNetwork};
 fn packed_columns_preserve_output_major_float32_sums() {
     // The large cancelling terms distinguish left-to-right accumulation
     // from a tree reduction. The small terms expose rounded products.
-    for width in [1, 15, 16, 17, 32] {
-        for inputs in [1, 12, 16, 38, 257] {
+    for width in [1, 15, 16, 17, 31, 32, 33] {
+        for inputs in [1, 12, 16, 32, 38, 257] {
             let bias: Vec<_> = (0..width).map(|j| -(j as f32) / 11.).collect();
             let weights: Vec<_> = (0..width * inputs)
                 .map(|i| match i % inputs {
@@ -59,16 +59,18 @@ fn packed_columns_preserve_output_major_float32_sums() {
 }
 
 #[test]
-fn reject_overflow_in_a_sixteen_output_head() {
-    let mut weights = vec![1.; 16 * 16];
-    weights[15 * 16 + 3] = f32::MAX;
-    let model = RowNetwork {
-        layers: vec![Layer::transpose(vec![0.; 16], weights.into_iter())],
-        #[cfg(not(feature = "torch"))]
-        pool: None,
-    };
-    let mut logits = [0.; 16];
-    assert!(model.output(&[2.; 16], &mut logits).is_err());
-    model.output(&[0.; 16], &mut logits).unwrap();
-    assert_eq!(logits, [0.; 16]);
+fn reject_overflow_in_fixed_width_heads_and_reuse_the_output() {
+    for width in [16, 32] {
+        let mut weights = vec![1.; width * width];
+        weights[(width - 1) * width + 3] = f32::MAX;
+        let model = RowNetwork {
+            layers: vec![Layer::transpose(vec![0.; width], weights.into_iter())],
+            #[cfg(not(feature = "torch"))]
+            pool: None,
+        };
+        let mut logits = vec![0.; width];
+        assert!(model.output(&vec![2.; width], &mut logits).is_err());
+        model.output(&vec![0.; width], &mut logits).unwrap();
+        assert_eq!(logits, vec![0.; width]);
+    }
 }

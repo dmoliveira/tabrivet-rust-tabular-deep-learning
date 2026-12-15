@@ -63,10 +63,10 @@ impl Layer {
     // Both dense and CSR projections skip zero inputs, even at width one.
     // Adding +0 to a negative-zero bias would otherwise change its sign.
     fn project(&self, input: &[f32], out: &mut [f32]) {
-        if out.len() == 16 {
-            let columns = self.weights.as_chunks::<16>().0;
-            let active = input.iter().copied().zip(columns).filter(|(x, _)| *x != 0.);
-            return self.project16(active, out);
+        match out.len() {
+            16 => return self.dense_fixed::<16>(input, out),
+            32 => return self.dense_fixed::<32>(input, out),
+            _ => {}
         }
         out.copy_from_slice(&self.bias);
         for (&x, weights) in input.iter().zip(self.weights.chunks_exact(out.len())) {
@@ -77,10 +77,10 @@ impl Layer {
     }
 
     fn sparse(&self, input: &[(u32, f32)], out: &mut [f32]) {
-        if out.len() == 16 {
-            let columns = self.weights.as_chunks::<16>().0;
-            let active = input.iter().map(|&(i, x)| (x, &columns[i as usize]));
-            return self.project16(active, out);
+        match out.len() {
+            16 => return self.sparse_fixed::<16>(input, out),
+            32 => return self.sparse_fixed::<32>(input, out),
+            _ => {}
         }
         out.copy_from_slice(&self.bias);
         // CSR guarantees unique columns in ascending order. The nonzero
@@ -92,12 +92,29 @@ impl Layer {
         }
     }
 
-    // A common small layer fits in four 128-bit vector registers. Giving
-    // LLVM fixed-size, independent sums keeps the input order of each dot
-    // product without materializing a partial row after every nonzero.
     #[inline]
-    fn project16<'a>(&self, active: impl Iterator<Item = (f32, &'a [f32; 16])>, out: &mut [f32]) {
-        let mut sums: [f32; 16] = self
+    fn dense_fixed<const N: usize>(&self, input: &[f32], out: &mut [f32]) {
+        let columns = self.weights.as_chunks::<N>().0;
+        let active = input.iter().copied().zip(columns).filter(|(x, _)| *x != 0.);
+        self.project_fixed(active, out);
+    }
+
+    #[inline]
+    fn sparse_fixed<const N: usize>(&self, input: &[(u32, f32)], out: &mut [f32]) {
+        let columns = self.weights.as_chunks::<N>().0;
+        let active = input.iter().map(|&(i, x)| (x, &columns[i as usize]));
+        self.project_fixed(active, out);
+    }
+
+    // Four or eight independent 128-bit vectors can stay in registers.
+    // Each dot product still accumulates in ascending column order.
+    #[inline]
+    fn project_fixed<'a, const N: usize>(
+        &self,
+        active: impl Iterator<Item = (f32, &'a [f32; N])>,
+        out: &mut [f32],
+    ) {
+        let mut sums: [f32; N] = self
             .bias
             .as_slice()
             .try_into()
