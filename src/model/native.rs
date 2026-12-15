@@ -2,7 +2,7 @@
 //! Matrices are row-major. ndarray uses the Rust matrixmultiply kernel (no BLAS).
 use super::{Network, Pool, TrainingStep, initialize, pool, shard};
 use crate::{
-    config::{Task, Training},
+    config::{RankWeighting, Task, Training},
     data::{Batch, Profile},
 };
 use anyhow::{Result, ensure};
@@ -313,7 +313,18 @@ impl BatchLoss<'_> {
     }
 }
 
-fn ranking_gradient<'a>(labels: &'a [f32], logits: &mut [f32], seed: u64) -> Result<BatchLoss<'a>> {
+fn ranking_gradient<'a>(
+    labels: &'a [f32],
+    logits: &mut [f32],
+    seed: u64,
+    weighting: RankWeighting,
+) -> Result<BatchLoss<'a>> {
+    if weighting == RankWeighting::NdcgAt10 {
+        // Capture the scalar with the gradient while the top ten are known.
+        return Ok(BatchLoss::Scalar(crate::ranking::swap_gradient(
+            labels, logits, seed,
+        )?));
+    }
     // Finite f32 logits imply finite f64 differences and softplus sums
     // (at most 4096 terms). Validate even on updates that won't be logged.
     ensure!(
@@ -403,6 +414,7 @@ impl Trainer {
                     &batch.y,
                     &mut worker.delta,
                     step.pair_seed,
+                    step.rank_weighting,
                 )?);
             } else {
                 worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, total, step)?;
@@ -423,7 +435,12 @@ impl Trainer {
                     for worker in active.iter() {
                         scores.extend_from_slice(&worker.delta);
                     }
-                    ranking_loss = Some(ranking_gradient(&batch.y, &mut scores, step.pair_seed)?);
+                    ranking_loss = Some(ranking_gradient(
+                        &batch.y,
+                        &mut scores,
+                        step.pair_seed,
+                        step.rank_weighting,
+                    )?);
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         worker.delta.copy_from_slice(&scores[r.clone()]);
@@ -814,7 +831,7 @@ mod tests {
         // The two preferred rows each face the same low row. Their margins
         // give likelihoods of 1/2 and 3/4, with no comparison between them.
         let mut scores = [0., 0., 3f32.ln()];
-        let loss = ranking_gradient(&[0., 1., 1.], &mut scores, 0)?;
+        let loss = ranking_gradient(&[0., 1., 1.], &mut scores, 0, RankWeighting::Uniform)?;
         for (actual, expected) in scores.iter().zip([0.375, -0.25, -0.125]) {
             assert!((actual - expected).abs() < 1e-7);
         }
@@ -822,11 +839,13 @@ mod tests {
         assert!((loss.value()? + (0.5_f64 * 0.75).ln() / 2.).abs() < 1e-7);
 
         let mut extremes = [f32::MAX, f32::MIN];
-        let loss = ranking_gradient(&[0., 1.], &mut extremes, 0)?;
+        let loss = ranking_gradient(&[0., 1.], &mut extremes, 0, RankWeighting::Uniform)?;
         assert_eq!(extremes, [1., -1.]);
         assert_eq!(loss.value()?, 2. * f64::from(f32::MAX));
         // Even if no scalar is requested, invalid logits must fail immediately.
-        assert!(ranking_gradient(&[0., 1.], &mut [0., f32::NAN], 0).is_err());
+        assert!(
+            ranking_gradient(&[0., 1.], &mut [0., f32::NAN], 0, RankWeighting::Uniform).is_err()
+        );
         Ok(())
     }
 
@@ -857,8 +876,16 @@ mod tests {
         }
         let mut serial = Trainer::new(&profile, 17, 1)?;
         let mut parallel = Trainer::new(&profile, 17, 4)?;
-        for update in [9, 10] {
-            let settings = Training::default();
+        for (update, rank_weighting) in [
+            (9, RankWeighting::Uniform),
+            (10, RankWeighting::Uniform),
+            (9, RankWeighting::NdcgAt10),
+            (10, RankWeighting::NdcgAt10),
+        ] {
+            let settings = Training {
+                rank_weighting,
+                ..Default::default()
+            };
             let step = TrainingStep::new(&settings, update, None);
             let reference = serial.backward(&profile, &batch, step)?.value()?;
             let actual = parallel.backward(&profile, &batch, step)?.value()?;

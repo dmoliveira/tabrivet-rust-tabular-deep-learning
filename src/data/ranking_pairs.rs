@@ -14,7 +14,7 @@ pub struct RankingPairs {
     pub longest_query: usize,
     /// Pairs available before applying the per-query limit.
     pub unequal_pairs: u128,
-    /// Pairs actually compared per epoch, after limiting each query separately.
+    /// Pairs selected per epoch, including those that might get zero weight.
     pub pairs_per_epoch: u128,
     /// Queries that draw a sample instead of using all their pairs.
     pub sampled_queries: u64,
@@ -43,6 +43,7 @@ pub struct QueryPreview {
     /// Seed for this update, used only if sampling is necessary.
     pub pair_seed: u64,
     /// `[higher_grade_row, lower_grade_row]` in gradient accumulation order.
+    /// Selection precedes weighting. See [`crate::ranking::ranknet_pairs`].
     pub pairs: Vec<[u64; 2]>,
     /// Per pair, how many input columns differ after fitted preprocessing.
     /// Zero means the two rows look identical to a deterministic scorer.

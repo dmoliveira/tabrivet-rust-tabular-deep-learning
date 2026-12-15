@@ -347,6 +347,16 @@ validation and test before looking at ratings. Drop 10 training diners
 Keep all evaluation rows. Sort by diner then venue ID. The resulting
 splits have **610 / 238 / 251 rows**. A venue can occur in several splits.
 
+Run `cargo run --example rank_weights` to compare the 17 pair weights
+for the first shuffled diner under a hypothetical all-tied score order.
+Then fit [both weighting rules](../docs/ranking.md#weight-the-first-ten-results)
+on the same three seeds:
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml \
+  --grid examples/restaurants/weighting.yaml --run runs/diner-weights
+```
+
 ```sh
 cargo xtask restaurants examples
 ```

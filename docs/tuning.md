@@ -144,6 +144,11 @@ and `class_weights`. Each weight setting is a list in class ID order:
 emphasis on class 1. Validation log loss stays unweighted.
 See [how class weighting affects missed failures](decisions.md).
 
+For ranking, try `rank_weighting: [uniform, ndcg_at_10]`. Both fits at
+each seed start from the same parameters and draw the same comparisons
+at each update. The [restaurant grid](ranking.md#weight-the-first-ten-results)
+compares six fits and keeps the first seed of the winning setting.
+
 To keep the same [per-row weights](row-weights.md) across fits, set
 `training.weight_column` in the base recipe. It multiplies any class
 weights. When comparing batch sizes, remember that the weights are

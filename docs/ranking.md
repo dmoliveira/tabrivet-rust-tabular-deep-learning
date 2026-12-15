@@ -108,6 +108,53 @@ compares scores across the entire query.
 Run `cargo tabrivet check examples/cars/ranking.yaml` to see
 [the pair count and sampling budget](rank-pairs.md#how-many-pairs-fit).
 
+### Weight the first ten results
+
+Moving a favorite from rank 11 to rank 1 changes the first page.
+Moving it from rank 12 to rank 11 leaves that page alone. By default,
+RankNet gives both comparisons the same weight. Set
+`training.rank_weighting: ndcg_at_10` to give more weight to the swaps
+that would change [NDCG@10](#check-the-first-ten-results) the most.
+
+Try both rules on the same diners. The grid runs three seeds per rule:
+
+```yaml
+{{#include ../examples/restaurants/weighting.yaml}}
+```
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml \
+  --grid examples/restaurants/weighting.yaml --run runs/diner-weights
+```
+
+Read `leaderboard[].mean_score` in `runs/diner-weights/report.json`.
+It is **1 − mean validation NDCG@10 ↓**. Lower is better. `uniform`
+is the default and is omitted when saving a recipe. The winner uses
+the first listed seed. Keep the test ratings out of this choice.
+
+To train on your own data, put `rank_weighting: ndcg_at_10` inside
+`training` in YAML, or `rank_weighting = "ndcg_at_10"` under `[training]`
+in TOML. In Rust set `config.training.rank_weighting = RankWeighting::NdcgAt10`.
+Use a new run to change the rule. `resume` restores the original one.
+
+**What changes during an update?**
+
+1. Rank the current scores for the entire training query. Earlier rows
+   win ties, even if the grades differ. Compute positions before updating
+   the model, with dropout active if configured.
+2. Keep the [same selection of pairs](rank-pairs.md#how-many-pairs-fit).
+   For each pair, ask how far NDCG@10 would move if those two rows
+   traded positions. Use the size of that change, regardless of sign.
+   Two rows below the first ten get zero weight.
+3. Take a weighted mean of the pair losses, holding the weights fixed
+   during this update. The query still gets one optimizer step. If every
+   sampled pair misses the first ten, give those same pairs equal weight.
+
+A high weight cannot distinguish candidates with identical inputs.
+See [the same diner with 17 different weights](rank-pairs.md#inspect-the-weights).
+Compare quality on full validation lists: a change to the training
+objective does not guarantee a better order.
+
 ### Sample training alternatives
 
 Suppose a visitor saw areas **1** and **4** and you hid area **3**.

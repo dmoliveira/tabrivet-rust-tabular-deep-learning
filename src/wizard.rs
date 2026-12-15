@@ -6,7 +6,7 @@ use std::{
     io::{self, BufRead, Write},
     path::PathBuf,
 };
-use tabrivet::{Config, Schema, TargetScaling, Task, data};
+use tabrivet::{Config, RankWeighting, Schema, TargetScaling, Task, data};
 
 #[derive(Args)]
 pub struct Init {
@@ -51,6 +51,9 @@ pub struct Init {
     /// Query column for ranking.
     #[arg(long)]
     group: Option<String>,
+    /// Weight ranking pairs equally or by their effect on the first ten results.
+    #[arg(long, value_enum, default_value_t)]
+    rank_weighting: RankWeighting,
     /// Probability for a quantile model.
     #[arg(long)]
     quantile: Option<f64>,
@@ -175,6 +178,7 @@ impl Init {
             eprintln!("Review inputs for IDs and other labels before training.");
         }
         let mut config = Config::new(schema, train, validation);
+        config.training.rank_weighting = self.rank_weighting;
         config.training.weight_column = self.weight_column;
         config.training.huber_cutoff = self.huber_cutoff;
         config.training.huber_delta = self.huber_delta;

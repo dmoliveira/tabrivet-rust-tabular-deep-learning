@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-32%20specifications-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-41%20checks-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -162,6 +162,8 @@ or [follow the calls](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-le
 The diner rated two venues differently, yet all eight inputs match.
 [Step through the pairs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-pairs.html#follow-one-update)
 or [compare training time and peak RAM on five workloads](benchmarks/README.md#ranknet-pairs).
+Run `cargo run --example rank_weights` to see how [giving the first ten
+positions more weight](docs/ranking.md#weight-the-first-ten-results) changes each comparison.
 Then [add distance or cuisine](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dining.html#try-a-pair).
 Distance separated all 69 validation pairs with identical inputs, yet
 only one of three training seeds improved the ranking.

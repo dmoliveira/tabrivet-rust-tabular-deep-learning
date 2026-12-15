@@ -1,7 +1,7 @@
 //! Compare a small Cartesian grid on a fixed training/validation split.
 //! Each trial gets the same seeds and each fit owns its normal run directory.
 use crate::{
-    Config, Schema, TargetScaling, Task,
+    Config, RankWeighting, Schema, TargetScaling, Task,
     config::{self, Model, Training},
     data::{HuberThreshold, Inputs, TrainingBuffers},
     storage, train,
@@ -33,6 +33,8 @@ pub struct Grid {
     pub label_smoothing: Option<Vec<f64>>,
     /// Each entry is a full weight vector, in class ID order.
     pub class_weights: Option<Vec<Vec<f32>>>,
+    /// Compare RankNet pair weights on the same queries and seeds.
+    pub rank_weighting: Option<Vec<RankWeighting>>,
     /// Point regression target transforms, fitted on training data only.
     pub target_scaling: Option<Vec<TargetScaling>>,
     /// Regression thresholds in fitted target-scale units. Include `None`
@@ -180,6 +182,10 @@ impl Grid {
             self.target_scaling.is_none() || config.schema.task == Task::Regression,
             "target_scaling requires regression"
         );
+        ensure!(
+            self.rank_weighting.is_none() || config.schema.task == Task::Ranking,
+            "rank_weighting requires ranking"
+        );
         // Reject oversized vectors before copying them across other axes.
         if let Some(axis) = &self.class_weights {
             ensure!(
@@ -249,6 +255,13 @@ impl Grid {
             "class_weights",
             self.class_weights.as_deref(),
             |v, x| v.training.class_weights = Some(x),
+        )?;
+        expand(
+            &mut trials,
+            n,
+            "rank_weighting",
+            self.rank_weighting.as_deref(),
+            |v, x| v.training.rank_weighting = x,
         )?;
         expand(
             &mut trials,

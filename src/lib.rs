@@ -63,6 +63,7 @@
 //! - [`matrix::HybridIndex`] reuses text and neighbor indexes for parallel search.
 //! - [`matrix::HybridSession`] serves individual histories with reusable buffers.
 //! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
+//! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
 //! - [`ranking::report_shortlists_by_query`] returns the scores of individual buyers.
 //! - [`ranking::Diversifier`] spreads similar items apart using features or embeddings.
@@ -109,7 +110,7 @@ pub mod text;
 pub mod train;
 #[cfg(feature = "train")]
 pub mod tuning;
-pub use config::{Config, Schema, TargetScaling, Task};
+pub use config::{Config, RankWeighting, Schema, TargetScaling, Task};
 pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;

@@ -51,8 +51,44 @@ venues rated 0. That leaves **17** preferences for **one** update.
 
 Tied **ratings** give no preference and are skipped. Matching
 **inputs** with different ratings still count in the loss. The first
-ten comparisons include eight of those. RankNet averages the loss
+ten comparisons include eight of those. By default, RankNet averages the loss
 over the selected pairs, then updates the network once for this diner.
+
+## Inspect the weights
+
+Suppose all eight scores tie, so the venues keep their CSV positions.
+The first row, **70**, has grade 2. Exchanging it with the last row,
+**77**, puts a grade 0 at the top. That matters more to NDCG@10 than
+exchanging the last two rows.
+
+```sh
+cargo run --example rank_weights
+```
+
+| Preferred row → other row | Positions | Uniform | NDCG@10 weighting |
+| --- | --- | ---: | ---: |
+| 70 → 77 | 1 and 8 | 5.88% | 19.47% |
+| 71 → 74 | 2 and 5 | 5.88% | 2.31% |
+| 76 → 77 | 7 and 8 | 5.88% | 0.17% |
+
+These percentages are the **weights** in a weighted mean, not predicted
+probabilities. The example supplies zeros to show the tie rule. In
+training the weights change as scores move. In `examples/rank_weights.rs`
+change `let scores` to `let mut scores`, add `scores[7] = 1.;` and
+compare the same rows again.
+
+<details>
+<summary>How to calculate a weight</summary>
+
+For grade `y`, gain is `2^y − 1`. At position `r`, discount is
+`1/log2(r+1)` through ten, then zero. Multiply the **gain gap** by
+the **absolute discount gap**. For rows 70 and 77 this gives
+`3 × (1 − 1/log2(9)) ≈ 2.054`. Divide by the sum of all 17 such
+values to get 19.47%. Dividing each value by ideal DCG first would
+give the same weights because the ideal is shared by every pair.
+See [how to enable this rule](ranking.md#weight-the-first-ten-results).
+
+</details>
 
 ## Preview your own query
 
@@ -74,6 +110,13 @@ let view = scan.preview_query(&config, 1, 1)?;
 assert_eq!(view.pairs[0], [71, 74]);
 assert_eq!(view.input_differences[0], 0);
 assert_eq!(view.input_differences[4], 2);
+
+use tabrivet::{RankWeighting, ranking::ranknet_pairs};
+let scores = vec![0.; view.grades.len()];
+let q = ranknet_pairs(&view.grades, &scores, view.pair_seed, RankWeighting::NdcgAt10)?;
+assert_eq!(q.pairs.len(), view.pairs.len());
+assert_eq!(view.first_row + q.pairs[0].higher as u64, 71);
+assert!((q.pairs[0].weight - 0.0231).abs() < 0.00005);
 ```
 
 - **Epoch and update start at 1.** Update 1 means the first shuffled
@@ -83,6 +126,10 @@ assert_eq!(view.input_differences[4], 2);
 - `input_differences[i]` counts input columns that differ **after**
   preprocessing. A number and its missing flag count together. Two rare
   values mapped to the same category count as a match.
+- `ranknet_pairs` takes one score per row in the original query order.
+  Its indices start at zero **within the query**. `uniform_fallback`
+  tells you if every selected pair missed the first ten in weighted mode.
+  The helper works with `--no-default-features` too.
 
 **Try it.** In [lesson 05](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/ranking.ipynb)
 set `update` to 72. The recipe shuffles 16 diners at a time. After four
@@ -116,7 +163,7 @@ rows and sampled positions instead of building every possible pair.
 
 ## Did the predictions change?
 
-**No.** In both comparisons below, every trainer produced the same
+**No.** Both speed comparisons below used uniform weights. Every trainer produced the same
 ordered validation scores, epoch metrics, selected model and final
 checkpoint for each dataset. We also paused the earlier trainer after
 three updates and finished with the new one.
@@ -131,7 +178,7 @@ list. Identical predictions can still be poor predictions.
 
 ## Training time and peak RAM
 
-The Rust CPU trainer now walks small lists in grade order and
+With uniform weights the Rust CPU trainer walks small lists in grade order and
 calculates the scalar loss only when it needs to log it. It still
 computes every update’s gradient. The biggest time saving was on
 **Retail**: all six fits were faster, by a median of **99.97 ms**.

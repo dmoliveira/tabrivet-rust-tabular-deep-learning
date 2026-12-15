@@ -1,7 +1,7 @@
 //! Training noise is addressed by update, layer and flattened row position.
 //! No mutable RNG state crosses an update boundary or a worker boundary.
 use crate::{
-    config::Training,
+    config::{RankWeighting, Training},
     data::{Batch, HuberThreshold},
 };
 use anyhow::{Result, ensure};
@@ -11,6 +11,7 @@ use rand_chacha::ChaCha8Rng;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct TrainingStep<'a> {
     pub(super) pair_seed: u64,
+    pub(super) rank_weighting: RankWeighting,
     pub(super) smoothing: f64,
     pub(super) class_weights: Option<&'a [f32]>,
     rows: Option<RowFactors<'a>>,
@@ -54,6 +55,7 @@ impl<'a> TrainingStep<'a> {
         });
         Self {
             pair_seed: crate::ranking::pair_seed(settings.seed, completed),
+            rank_weighting: settings.rank_weighting,
             smoothing: settings.label_smoothing,
             class_weights: settings.class_weights.as_deref(),
             rows: None,

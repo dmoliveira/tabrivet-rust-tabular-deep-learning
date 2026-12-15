@@ -39,6 +39,21 @@ impl Task {
     }
 }
 
+/// How RankNet weights the selected unequal-grade pairs in one training query.
+/// Neither mode changes pair sampling or prediction. Validation uses NDCG@10.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
+#[serde(rename_all = "snake_case")]
+pub enum RankWeighting {
+    /// Give every selected pair equal weight.
+    #[default]
+    Uniform,
+    /// Weight by the absolute change in NDCG@10 if the two positions swap.
+    /// If no sampled pair reaches the first ten, use uniform weights.
+    #[serde(rename = "ndcg_at_10")]
+    #[value(name = "ndcg-at-10", alias = "ndcg_at_10")]
+    NdcgAt10,
+}
+
 /// Affine transform fitted to training labels for point regression.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
@@ -320,6 +335,10 @@ pub struct Training {
     /// Multiplied by the row weights, if any. Validation is always unweighted.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_weights: Option<Vec<f32>>,
+    /// Ranking only. Use `ndcg_at_10` to emphasize swaps near the top.
+    /// See [`crate::ranking::ranknet_pairs`] to inspect a query's weights.
+    #[serde(skip_serializing_if = "zero")]
+    pub rank_weighting: RankWeighting,
     /// Training-only CSV column of relative loss weights: zero or `[1e-6, 1e6]`.
     /// Each batch divides by its total combined weight. Zero-mass batches
     /// advance the input cursor without an optimizer update. All physical
@@ -380,6 +399,7 @@ impl Default for Training {
             dropout: 0.,
             label_smoothing: 0.,
             class_weights: None,
+            rank_weighting: RankWeighting::default(),
             weight_column: None,
             huber_delta: None,
             huber_cutoff: None,
@@ -477,6 +497,10 @@ impl Training {
                 "class_weights requires a classifier and one weight in [1e-6, 1e6] per class ID"
             );
         }
+        ensure!(
+            self.rank_weighting == RankWeighting::Uniform || schema.task == Task::Ranking,
+            "rank_weighting requires ranking"
+        );
         if let Some(name) = &self.weight_column {
             ensure!(
                 schema.task != Task::Ranking,

@@ -171,7 +171,14 @@ keys, after accumulation and masking.
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.
 Rust checks 675 examples, including the first and last pairs in a
-65,536-row query. `proofs/Calibration.lean` proves that the corrected
+65,536-row query. `proofs/Swap.lean` proves that the absolute change
+in discounted gain from exchanging two positions is the gain gap times
+the absolute discount gap. Two equal discounts give zero change. Rust
+checks [RankNet's factorization](ranking.md#weight-the-first-ten-results)
+against 756 integer swaps, including grade 31. The proof covers the
+algebra, not floating-point logarithms or model accuracy.
+
+`proofs/Calibration.lean` proves that the corrected
 split-conformal rank rounds up minimally and either gives an in-bounds
 index or rejects an impossible finite cutoff. Rust checks 10,395 inputs
 through `u64::MAX`. `proofs/Bands.lean` checks that sorting crossed quantiles

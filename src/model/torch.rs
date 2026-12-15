@@ -1,7 +1,7 @@
 //! A small residual MLP. LibTorch supplies the operators and autograd.
 //! Named state lives here so the checkpoint format can outlive a backend.
 use super::{TrainingStep, initialize};
-use crate::config::{Task, Training};
+use crate::config::{RankWeighting, Task, Training};
 use crate::data::{Batch, Profile};
 use anyhow::{Context, Result, ensure};
 use tch::{Device, Kind, Reduction, Tensor};
@@ -118,6 +118,23 @@ impl Network {
 
     pub fn backward(&self, profile: &Profile, batch: &Batch, step: TrainingStep) -> Result<f64> {
         let mut outputs = self.forward(&batch.x, batch.y.len(), step)?;
+        if profile.schema.task == Task::Ranking && step.rank_weighting == RankWeighting::NdcgAt10 {
+            // Use host ranks for stable ties across devices. Differentiate a
+            // zero-valued linear form with the supplied slopes, avoiding a
+            // float32 subtraction of scores at opposite extremes.
+            let detached = outputs.f_detach()?;
+            let mut gradient = Self::copy(detached.f_to_device(Device::Cpu)?)?;
+            let loss = crate::ranking::swap_gradient(&batch.y, &mut gradient, step.pair_seed)?;
+            let slopes = Tensor::f_from_slice(&gradient)?
+                .f_view(outputs.size().as_slice())?
+                .f_to_device(self.device)?;
+            outputs
+                .f_sub(&detached)?
+                .f_mul(&slopes)?
+                .f_sum(Kind::Float)?
+                .f_backward()?;
+            return Ok(loss);
+        }
         // Keep physical dropout offsets, then remove inactive rows before
         // computing losses. Multiplying an overflowing square by zero is NaN.
         let selected;

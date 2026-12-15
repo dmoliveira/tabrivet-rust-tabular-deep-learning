@@ -112,7 +112,8 @@ width,length,height,price
   vector in the input layer. [Compare category shares before and after
   pooling](analysis.md#check-classes-and-categories) with `describe`.
 - `task: ranking` requires `group` and sorted rows. Use `--group visit`
-  with `init`. See [query rules](ranking.md#prepare-your-own-groups).
+  with `init`. Choose `--rank-weighting ndcg-at-10` to give swaps near
+  the top more weight. See [query rules](ranking.md#prepare-your-own-groups).
 - `task: quantile` requires `quantile` strictly between 0 and 1, such as
   `0.9`. Use `--task quantile --quantile 0.9` with `init`.
 - `task: poisson` accepts counts from 0 to 16,777,216, the range where
@@ -221,6 +222,7 @@ checkpoint_steps = 1000
 | Try `label_smoothing: 0.02` | A classifier is overconfident on mistakes | Validation log loss and Brier score |
 | Compare `class_weights: [1, 4]` with equal weights | A binary classifier misses rare positives | Recall, false alarms and probability error on unweighted validation rows |
 | Set [`weight_column: share`](row-weights.md) | Rows have different costs, even within one class | Positive examples per class, effective rows and unweighted validation error |
+| Compare [`rank_weighting: ndcg_at_10`](ranking.md#weight-the-first-ten-results) with `uniform` | Only a few slots are visible | Validation NDCG@10 ↑ on complete queries |
 | Increase `width` or `blocks` | Both training and validation are weak | Model memory, latency and overfitting |
 | Increase `batch_size` | Small batches leave the accelerator idle | Peak memory and updates per epoch |
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |

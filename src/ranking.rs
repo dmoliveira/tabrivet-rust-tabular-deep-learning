@@ -12,6 +12,7 @@ mod interleave;
 mod quantized;
 mod report;
 mod sampling;
+mod swap;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};
 pub use diversity::{Diversifier, Overlap};
 pub use exposure::{ExposureAtK, RecommendationReport, report_recommendations};
@@ -22,6 +23,9 @@ pub use report::{
     RankingAtK, RankingReport, report_scores, report_shortlists, report_shortlists_by_query,
 };
 pub use sampling::sample_unseen;
+#[cfg(feature = "train")]
+pub(crate) use swap::swap_gradient;
+pub use swap::{RankNetPair, RankNetQuery, ranknet_pairs};
 
 /// Maximum number of unequal-grade pairs used by one RankNet update.
 /// Above this limit the trainer samples uniformly without replacement.

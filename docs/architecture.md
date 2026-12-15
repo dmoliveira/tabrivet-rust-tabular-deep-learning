@@ -56,6 +56,7 @@ CLI or Rust caller
 | `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
 | `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram. [Visit each buyer’s scores](ranking.md#count-retrieval-misses) before averaging |
+| `ranking/swap.rs` | Compute [pair weights from the first ten positions](ranking.md#weight-the-first-ten-results) for the Rust SDK and both training backends |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |
 
 ## Read a CSV row
@@ -143,11 +144,20 @@ or at that limit a cursor visits each lower row in order. Above it,
 sampling uses a seeded set of offsets, mapped back to candidate rows
 by grade. Both paths keep the original CSV order within each grade.
 
-Native CPU training computes the pairwise derivative on every update.
+With uniform weights, native CPU training computes the pairwise derivative on every update.
 It keeps the pre-update scores until the checkpoint decision. If the log
 needs `last_batch_loss`, it replays the same pairs to compute the mean
 logistic loss, including on a mid-epoch pause. The optional Torch trainer
 computes the scalar loss directly for automatic differentiation.
+
+With `rank_weighting: ndcg_at_10`, both trainers use the same Rust
+calculation. A ten-entry heap finds the top positions. One byte per row
+records rank 1–10 or zero for the tail. The kernel accumulates one `f64`
+derivative per row and the scalar loss together, skipping the exponential
+for zero-weight pairs. It divides once per query and returns `f32` slopes.
+LibTorch copies detached scores to the host and sends the slopes back to
+the training device. On an accelerator this adds a synchronization per
+query. The network itself and prediction format are the same in both modes.
 
 The optional `torch` feature selects [tch](https://github.com/LaurentMazare/tch-rs)
 and LibTorch for CPU or accelerator training. LibTorch thread settings are

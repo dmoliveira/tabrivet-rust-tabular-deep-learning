@@ -3183,6 +3183,31 @@ training: {epochs: 3, shuffle_batches: 3, batch_size: 512, threads: 4, dropout: 
     for name in ["latest.safetensors", "best.safetensors"] {
         same_tensors(&p.join("full").join(name), &p.join("split").join(name))?;
     }
+    let initial = fs::read_to_string(p.join("rank.yaml"))?;
+    fs::write(
+        p.join("swap.yaml"),
+        initial.replace("epochs: 3", "epochs: 3, rank_weighting: ndcg_at_10"),
+    )?;
+    let swap = run(
+        p,
+        &["check", "swap.yaml", "--preview-query", "2", "--epoch", "2"],
+    )?;
+    assert_eq!(check["preview"], swap["preview"]);
+    run(p, &["train", "swap.yaml", "--run", "weighted"])?;
+    run(
+        p,
+        &["train", "swap.yaml", "--run", "paused", "--max-steps", "7"],
+    )?;
+    let recipe = p.join("paused/config.toml");
+    let saved = fs::read_to_string(&recipe)?;
+    assert!(saved.contains("ndcg_at_10"));
+    fs::write(&recipe, saved.replace("ndcg_at_10", "uniform"))?;
+    reject(p, &["resume", "paused"], "config differs")?;
+    fs::write(&recipe, saved)?;
+    assert_eq!(run(p, &["resume", "paused"])?["updates"], 15);
+    for name in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&p.join("weighted").join(name), &p.join("paused").join(name))?;
+    }
     Ok(())
 }
 
