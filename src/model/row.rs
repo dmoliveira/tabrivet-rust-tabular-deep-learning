@@ -47,13 +47,20 @@ impl Layer {
     }
 
     fn linear(&self, input: &[f32], out: &mut [f32]) {
-        out.copy_from_slice(&self.bias);
         if out.len() == 1 {
+            out[0] = self.bias[0];
             for (&x, &w) in input.iter().zip(&self.weights) {
                 out[0] += x * w;
             }
-            return;
+        } else {
+            self.project(input, out);
         }
+    }
+
+    // Both dense and CSR projections skip zero inputs, even at width one.
+    // Adding +0 to a negative-zero bias would otherwise change its sign.
+    fn project(&self, input: &[f32], out: &mut [f32]) {
+        out.copy_from_slice(&self.bias);
         for (&x, weights) in input.iter().zip(self.weights.chunks_exact(out.len())) {
             if x != 0. {
                 Self::add(out, x, weights);
@@ -152,7 +159,7 @@ impl RowNetwork {
         delta: &mut [f32],
         logits: &mut [f32],
     ) -> Result<()> {
-        self.layers[0].linear(input, x);
+        self.layers[0].project(input, x);
         self.residual(x, delta);
         self.output(x, logits)
     }
@@ -203,7 +210,7 @@ impl RowNetwork {
     fn dense(&self, values: &[f32], rows: usize, embed: bool) -> Result<Vec<f32>> {
         let inputs = values.len() / rows;
         self.run(rows, embed, |i, x| {
-            self.layers[0].linear(&values[i * inputs..(i + 1) * inputs], x);
+            self.layers[0].project(&values[i * inputs..(i + 1) * inputs], x);
             Ok(())
         })
     }

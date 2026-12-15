@@ -33,8 +33,17 @@ fn write_fixture(path: &Path, header: &str, weights: Vec<f32>, digest: Option<&s
         ("model.block.0.bias", vec![2], vec![0., 0.]),
         ("model.output.weight", vec![1, 2], vec![0.25, -0.5]),
         ("model.output.bias", vec![1], vec![1.]),
-    ]
-    .map(|(name, shape, data)| {
+    ];
+    write_layers(path, header, tensors, digest)
+}
+
+fn write_layers<const N: usize>(
+    path: &Path,
+    header: &str,
+    layers: [(&str, Vec<usize>, Vec<f32>); N],
+    digest: Option<&str>,
+) -> Result<()> {
+    let tensors = layers.map(|(name, shape, data)| {
         (
             name,
             shape,
@@ -541,6 +550,42 @@ fn mixed_features_round_trip_through_csv_and_score_like_raw_rows() -> Result<()>
         .deserialize::<[f32; 5]>()
         .collect::<csv::Result<Vec<_>>>()?;
     assert_eq!(records.as_flattened(), inputs.as_flat());
+    Ok(())
+}
+
+#[test]
+fn scalar_ranker_keeps_zero_bits_and_prefers_the_earlier_zero() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("zeros.safetensors");
+    let header = r#"{"version":1,"profile":{
+        "schema":{"task":"ranking","group":"user","target":"y","features":["x"]},
+        "model":{"width":1,"blocks":0},"columns":[{"mean":0.0,"std":1.0}],
+        "target":{"mean":0.0,"std":1.0}},"progress":null}"#;
+    write_layers(
+        &path,
+        header,
+        [
+            ("model.input.weight", vec![1, 2], vec![1., 1.]),
+            ("model.input.bias", vec![1], vec![-0.]),
+            ("model.output.weight", vec![1, 1], vec![1.]),
+            ("model.output.bias", vec![1], vec![-0.]),
+        ],
+        None,
+    )?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let mut session = model.rank_session(1)?;
+    // Sorting by float total order instead would incorrectly pick row 1.
+    let vectors = DenseMatrix::from_flat(1, vec![-0., 0.])?;
+    let hit = session.rank_embeddings(&vectors)?[0];
+    assert_eq!((hit.index, hit.score.to_bits()), (0, (-0_f64).to_bits()));
+    let rows = [Row::new(&[Some(0.)], &[])];
+    let dense = model.transform_batch(&rows)?;
+    let sparse = dense.to_sparse(128)?;
+    assert!(sparse.row(0)?.is_empty());
+    let bits = session.rank_sparse(&sparse)?[0].score.to_bits();
+    assert_eq!(bits, (-0_f64).to_bits());
+    assert_eq!(session.rank_transformed(&dense)?[0].score.to_bits(), bits);
+    assert_eq!(session.rank(&rows)?[0].score.to_bits(), bits);
     Ok(())
 }
 
