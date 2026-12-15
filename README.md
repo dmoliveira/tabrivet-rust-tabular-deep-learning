@@ -298,6 +298,13 @@ With 20 links, a repeat-purchase bonus raised **recall@50 ↑ from
 487 to 28. [Reserve every third slot](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/repeats.html)
 and that count rises to **297**, with **42.39% recall@50**.
 
+See how [discounting older purchases](docs/features.md#give-recent-purchases-more-weight)
+changes one shopper’s first five suggestions:
+
+```sh
+cargo run --locked --release --no-default-features --example decay -- --half-life-days 60 --shopper 0
+```
+
 On 128 products, [lesson 16](notebooks/repeats.ipynb) tries the same
 display rule with RankNet. Scoring shared products once cut median
 ranking time from **55.84 to 25.78 ms**, with **10.77 MiB** peak RAM.

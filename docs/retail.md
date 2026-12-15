@@ -251,7 +251,8 @@ December. New shoppers have no profile. Use a separate fallback such as
 recent popularity. For a file, `december.candidates_csv(&path)?` exports
 shoppers × products rows. To score a subset or stream scores, see
 [the two-stage example](candidates.md#send-only-retrieved-rows-to-ranknet).
-`PurchaseLog` accepts 2–4,096 products.
+`PurchaseLog` accepts 2–4,096 products. To make an old purchase count
+less, try a [half-life in days](features.md#give-recent-purchases-more-weight).
 
 ## Runtime and RAM
 

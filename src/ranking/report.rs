@@ -109,11 +109,40 @@ pub fn report_shortlists(
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
     cutoffs: &[usize],
 ) -> Result<RankingReport> {
+    report_shortlists_by_query(relevance, lists, cutoffs, |_, _| {})
+}
+
+/// Like [`report_shortlists`], also visit each labeled query's scores.
+/// Calls `visit(row, scores)` in row order, then increasing requested
+/// cutoff order. The row index refers to `relevance`, including gaps for
+/// skipped queries. Empty lists for labeled queries score zero. A later
+/// invalid list can still cause an error after earlier visits.
+///
+/// Use the same row order with two methods to compare their effects per
+/// shopper. Each NDCG uses the full set of grades for that shopper.
+///
+/// ```
+/// use tabrivet::{matrix::CsrMatrix, ranking::report_shortlists_by_query};
+/// let labels = CsrMatrix::from_triplets(3, 4, [(0, 3, 1.), (2, 0, 1.)])?;
+/// let mut buyers = Vec::new();
+/// let report = report_shortlists_by_query(&labels, [vec![3], vec![1], vec![]], &[5],
+///     |i, s| buyers.push((i, s.ndcg)))?;
+/// assert_eq!(buyers, [(0, 1.), (2, 0.)]);
+/// assert_eq!(report.at_k[0].ndcg, 0.5);
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub fn report_shortlists_by_query(
+    relevance: &CsrMatrix,
+    lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    cutoffs: &[usize],
+    visit: impl FnMut(usize, RankingAtK),
+) -> Result<RankingReport> {
     evaluate_lists(
         relevance,
         lists,
         RankMetrics::with_cutoffs(cutoffs)?,
         |_, _, _| Ok(()),
+        visit,
     )
 }
 
@@ -122,6 +151,7 @@ pub(super) fn evaluate_lists(
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
     mut metrics: RankMetrics,
     mut observe: impl FnMut(usize, &[u32], &[u8]) -> Result<()>,
+    mut visit: impl FnMut(usize, RankingAtK),
 ) -> Result<RankingReport> {
     let (queries, items) = relevance.shape();
     let mut lists = lists.into_iter();
@@ -168,6 +198,11 @@ pub(super) fn evaluate_lists(
                 &mut metrics.grades,
                 positives,
                 &mut metrics.at_k,
+                |scores| {
+                    if metrics.requested_ten || scores.k != 10 {
+                        visit(row, scores);
+                    }
+                },
             );
         }
     }
@@ -258,6 +293,7 @@ impl RankMetrics {
                     &mut self.grades,
                     positives,
                     &mut self.at_k,
+                    |_| {},
                 )
             }))
         };
@@ -307,6 +343,7 @@ fn accumulate(
     grades: &mut [u64; 32],
     positives: u64,
     at_k: &mut [RankingAtK],
+    mut visit: impl FnMut(RankingAtK),
 ) -> f64 {
     let mut best = 31;
     let mut ideal_seen = 0;
@@ -338,17 +375,28 @@ fn accumulate(
             ideal_seen += 1;
             ideal += f64::from((1u32 << best) - 1) / ((ideal_seen + 1) as f64).log2();
         }
-        row.returned += seen as u64;
-        row.hits += hits;
-        row.groups_with_hit += u64::from(hits != 0);
-        row.precision += hits as f64 / seen.max(1) as f64;
-        row.recall += hits as f64 / positives as f64;
-        row.mrr += reciprocal;
-        let ndcg = (dcg / ideal).min(1.);
+        let scores = RankingAtK {
+            k: row.k,
+            returned: seen as u64,
+            hits,
+            groups_with_hit: u64::from(hits != 0),
+            hit_rate: f64::from(hits != 0),
+            precision: hits as f64 / seen.max(1) as f64,
+            recall: hits as f64 / positives as f64,
+            mrr: reciprocal,
+            ndcg: (dcg / ideal).min(1.),
+        };
+        visit(scores);
+        row.returned += scores.returned;
+        row.hits += scores.hits;
+        row.groups_with_hit += scores.groups_with_hit;
+        row.precision += scores.precision;
+        row.recall += scores.recall;
+        row.mrr += scores.mrr;
+        row.ndcg += scores.ndcg;
         if row.k == 10 {
-            ndcg_at_10 = ndcg;
+            ndcg_at_10 = scores.ndcg;
         }
-        row.ndcg += ndcg;
     }
     ndcg_at_10
 }
@@ -432,6 +480,31 @@ mod tests {
         assert_eq!(one.ndcg, 0.5 / 3.);
         assert_eq!(two.ndcg, 0.5 / (3. + second));
         assert_eq!(five.ndcg, 0.5 / (3.5 + second));
+        Ok(())
+    }
+
+    #[test]
+    fn visits_only_requested_cutoffs_and_matches_each_separate_graded_report() -> Result<()> {
+        let labels = CsrMatrix::from_triplets(
+            4,
+            5,
+            [(0, 1, 31.), (0, 3, 2.), (2, 0, 3.), (3, 2, 4.), (3, 3, 2.)],
+        )?;
+        let lists = [vec![3, 0], vec![1], vec![], vec![3, 2, 4]];
+        for cutoffs in [&[3, 1, 2], &[10, 3, 50]] {
+            let mut seen = Vec::new();
+            let report = report_shortlists_by_query(&labels, &lists, cutoffs, |i, s| {
+                seen.push((i, s));
+            })?;
+            assert_eq!(report, report_shortlists(&labels, &lists, cutoffs)?);
+            let mut expected = Vec::new();
+            for i in [0, 2, 3] {
+                let row = labels.select_rows(&[i], 128)?;
+                let single = report_shortlists(&row, [&lists[i]], cutoffs)?;
+                expected.extend(single.at_k.into_iter().map(|s| (i, s)));
+            }
+            assert_eq!(seen, expected);
+        }
         Ok(())
     }
 

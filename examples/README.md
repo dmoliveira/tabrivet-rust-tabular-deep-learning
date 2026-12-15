@@ -636,6 +636,18 @@ unseen item when available. Try `--weights 0.05,0.1,0.25` or use
 score report, ranked ID checksums, timings and process peak RAM.
 The second command checks [both catalogs](../docs/repeats.md) offline.
 
+### Discount older purchase days
+
+```sh
+cargo run --locked --release --no-default-features --example decay -- --half-life-days 60 --shopper 0
+```
+
+The [Rust example](decay.rs) compares a constant bonus with one that
+halves every 60 days. Try `--weight 0` to switch both bonuses off, or
+`--data data/shopping/retail-full` for the larger catalog. The list uses
+local shopper IDs. Both rules see the same purchases through July and
+score the same August–September labels. [Write a custom age rule](../docs/features.md#give-recent-purchases-more-weight).
+
 ### Share scores across candidate pools
 
 ```sh

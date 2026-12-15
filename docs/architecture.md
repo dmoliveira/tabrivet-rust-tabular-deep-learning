@@ -38,6 +38,7 @@ CLI or Rust caller
 | `matrix/presence.rs` | Find nearest columns by shared rows, with minimum support and no diagonal matches |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |
 | `baskets.rs` | Freeze purchase history, separate future labels, export all products or a CSR shortlist with the same features |
+| `baskets/affinity.rs` | Apply [a half-life or your own age rule](features.md#give-recent-purchases-more-weight) to distinct purchase days while retaining the original seen mask |
 | `baskets/peers.rs` | Index buyers lazily, order matching shoppers by exact squared cosine and compute [weighted votes](shoppers.md) for multiple neighborhood sizes |
 | `baskets/rerank.rs` | Generate dense or sparse catalog features, score batches and stream ordered products by shopper |
 | `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |
@@ -53,7 +54,7 @@ CLI or Rust caller
 | `predict/calibration.rs` | Bind a split-conformal threshold to one model or a quantile pair and check coverage |
 | `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
-| `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram |
+| `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram. [Visit each buyer’s scores](ranking.md#count-retrieval-misses) before averaging |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |
 
 ## Connect a classifier

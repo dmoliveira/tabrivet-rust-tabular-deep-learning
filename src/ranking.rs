@@ -18,7 +18,9 @@ pub use exposure::{ExposureAtK, RecommendationReport, report_recommendations};
 pub(crate) use interleave::Slots;
 pub use interleave::interleave_lists;
 pub(crate) use report::RankMetrics;
-pub use report::{RankingAtK, RankingReport, report_scores, report_shortlists};
+pub use report::{
+    RankingAtK, RankingReport, report_scores, report_shortlists, report_shortlists_by_query,
+};
 pub use sampling::sample_unseen;
 
 /// Maximum number of unequal-grade pairs used by one RankNet update.

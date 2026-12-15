@@ -62,7 +62,9 @@
 //! - [`matrix::HybridSession`] serves individual histories with reusable buffers.
 //! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
+//! - [`ranking::report_shortlists_by_query`] returns the scores of individual buyers.
 //! - [`ranking::Diversifier`] spreads similar items apart using features or embeddings.
+//! - [`baskets::PurchaseLog::before_with_decay`] discounts older purchase days.
 //! - [`baskets::Snapshot::rerank`] scores retrieved products directly in memory.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //! - [`Predictor::transform_batch`] extracts normalized features, missing flags

@@ -338,6 +338,45 @@ Truncating the product first can discard the eventual winner. The
 adjustment can also be a penalty: pass a negative weight. [Count which
 hits were new to each shopper](ranking.md#did-the-list-find-anything-new).
 
+### Give recent purchases more weight
+
+A shopper bought a mug on days 6 and 8. At day 10, with a **two-day
+half-life**, those purchases contribute ¼ and ½. The mug’s new weight is
+**¾**. A second purchase on day 8 adds nothing. Day 10 is still hidden.
+
+```sh
+cargo run --locked --release --no-default-features --example decay -- --half-life-days 60 --shopper 0
+```
+
+In [the example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/decay.rs),
+day 243 starts August. Freeze the earlier shoppers, counts and weights
+together. Look up later purchases only to check the results.
+
+```rust,ignore
+{{#include ../examples/decay.rs:snapshot}}
+```
+
+Try `let bonus = history;` and then `let bonus = &recent;`. Use the
+same `weight` for both. The graph and shopper order stay fixed.
+
+```rust,ignore
+{{#include ../examples/decay.rs:search}}
+```
+
+`before_with_decay` returns a second sparse matrix, bounded by `budget`
+in bytes for its offsets and entries. It sums weights in `f64` and rounds
+once per shopper and item to `f32`. An old purchase can round to zero.
+Always pass the original `history` when counting repeats or excluding
+seen items. A shopper with no remaining weight keeps an empty row.
+
+For your own rule, give `before_with_affinity` a function from age in
+days to a finite, nonnegative weight. Here only the last 30 days count:
+
+```rust,ignore
+let (past, month) = log.before_with_affinity(243, budget, |age| f64::from(age <= 30))?;
+let age = past.days_since_last_purchase(0)?; // row zero, not shopper ID zero
+```
+
 ### Recommend only unseen items
 
 Suppose the two highest scores are for pages already visited. Taking

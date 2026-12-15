@@ -4,6 +4,8 @@
 //! [`Snapshot::rerank_pools`] shares scoring across overlapping pools, and
 //! [`Snapshot::shortlist_csv`] exports the same features for offline use.
 //! Add [`Snapshot::shopper_votes`] to inspect purchases by similar shoppers.
+//! Use [`PurchaseLog::before_with_decay`] to favor recent purchases without
+//! losing the original purchase history.
 //!
 //! ```
 //! use tabrivet::{baskets::PurchaseLog, features::Tfidf};
@@ -17,13 +19,14 @@
 //! ```
 use crate::{
     Metrics, RankingReport,
-    matrix::{CsrMatrix, DenseMatrix, normalize},
+    matrix::{CsrBuilder, CsrMatrix, DenseMatrix, normalize},
     ranking::{Diversifier, RankMetrics},
     storage,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use std::{ops::Range, path::Path, sync::OnceLock};
 
+mod affinity;
 mod peers;
 mod rerank;
 pub use peers::{ShopperMatch, ShopperVotes};
@@ -35,6 +38,9 @@ pub struct PurchaseLog {
     items: Catalog,
     events: Vec<(u32, u64, usize)>,
 }
+
+// Reorder just the prefix by shopper, item and finally purchase day.
+type Visit = (u64, u32, u32);
 
 enum Catalog {
     Dense(DenseMatrix),
@@ -169,6 +175,14 @@ impl PurchaseLog {
     /// consistent: the recent buyer count looks back 30 days. Accessing
     /// the history alone never builds the square co-purchase table.
     pub fn before(&self, cutoff: u32) -> Result<Snapshot<'_>> {
+        self.snapshot(cutoff, |_| Ok(()))
+    }
+
+    fn snapshot(
+        &self,
+        cutoff: u32,
+        mut observe: impl FnMut(&[Visit]) -> Result<()>,
+    ) -> Result<Snapshot<'_>> {
         let prefix = &self.events[..self.events.partition_point(|e| e.0 < cutoff)];
         ensure!(!prefix.is_empty(), "no purchases before day {cutoff}");
         let mut visits: Vec<_> = prefix
@@ -181,27 +195,26 @@ impl PurchaseLog {
         let n = self.items.shape().0;
         let mut recent = vec![0; n];
         let mut buyers = vec![0; n];
-        let rows = visits.chunk_by(|a, b| a.0 == b.0).map(|visits| {
+        let mut history = CsrBuilder::new(n, usize::MAX)?;
+        for visits in visits.chunk_by(|a, b| a.0 == b.0) {
+            observe(visits)?;
             shoppers.push(visits[0].0);
-            let mut row = Vec::new();
             let mut since = Vec::new();
-            for group in visits.chunk_by(|a, b| a.1 == b.1) {
+            history.push_row(visits.chunk_by(|a, b| a.1 == b.1).map(|group| {
                 let (_, item, day) = group[group.len() - 1];
                 let item = item as usize;
                 buyers[item] += 1;
                 recent[item] += usize::from(cutoff - day <= 30);
-                row.push((item, group.len() as f32));
                 since.push(cutoff - day);
-            }
+                (item, group.len() as f32)
+            }))?;
             ages.push(since);
-            row
-        });
-        let history = CsrMatrix::from_sorted_rows(n, rows)?;
+        }
         Ok(Snapshot {
             cutoff,
             items: &self.items,
             shoppers,
-            history,
+            history: history.finish()?,
             ages,
             related: OnceLock::new(),
             postings: OnceLock::new(),
@@ -218,23 +231,37 @@ impl PurchaseLog {
     pub fn window(&self, window: Range<u32>) -> Result<(Snapshot<'_>, CsrMatrix)> {
         ensure!(!window.is_empty(), "expected a nonempty purchase window");
         let snapshot = self.before(window.start)?;
+        let labels = self.labels_until(&snapshot, window.end)?;
+        Ok((snapshot, labels))
+    }
+
+    /// Label a frozen snapshot from **this log**, including the cutoff day
+    /// and excluding `end`. Return binary purchases in its shopper × item
+    /// order. Shoppers with no purchases in the interval keep empty rows.
+    /// Use after [`Self::before_with_decay`] to evaluate without rebuilding
+    /// the prefix. [`Self::window`] combines the two steps for plain counts.
+    pub fn labels_until(&self, snapshot: &Snapshot<'_>, end: u32) -> Result<CsrMatrix> {
+        ensure!(
+            std::ptr::eq(snapshot.items, &self.items),
+            "snapshot belongs to a different purchase log"
+        );
+        ensure!(snapshot.cutoff < end, "expected a nonempty purchase window");
         let mut bought = vec![Vec::new(); snapshot.shoppers.len()];
-        let start = self.events.partition_point(|e| e.0 < window.start);
-        let end = self.events.partition_point(|e| e.0 < window.end);
+        let start = self.events.partition_point(|e| e.0 < snapshot.cutoff);
+        let end = self.events.partition_point(|e| e.0 < end);
         for &(_, shopper, item) in &self.events[start..end] {
             if let Ok(row) = snapshot.shoppers.binary_search(&shopper) {
                 bought[row].push(item);
             }
         }
-        let labels = CsrMatrix::from_sorted_rows(
+        CsrMatrix::from_sorted_rows(
             self.items.shape().0,
             bought.into_iter().map(|mut items| {
                 items.sort_unstable();
                 items.dedup();
                 items.into_iter().map(|item| (item, 1.))
             }),
-        )?;
-        Ok((snapshot, labels))
+        )
     }
 
     /// Stream labeled candidates to a **new** CSV. Supply non-overlapping
@@ -373,6 +400,15 @@ impl Snapshot<'_> {
     /// Shopper × item purchase-day counts in compressed sparse rows.
     pub fn history(&self) -> &CsrMatrix {
         &self.history
+    }
+
+    /// Days since this shopper's last purchase of any catalog item at
+    /// prediction time. Supply the zero-based row in [`Self::shoppers`].
+    pub fn days_since_last_purchase(&self, row: usize) -> Result<u32> {
+        self.ages
+            .get(row)
+            .and_then(|ages| ages.iter().min().copied())
+            .context("shopper row out of bounds")
     }
 
     /// Spread similar products apart using the log's frozen item vectors

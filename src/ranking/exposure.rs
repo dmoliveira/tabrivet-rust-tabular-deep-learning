@@ -77,7 +77,7 @@ pub(super) fn with_observer(
     exposure.sort_unstable_by_key(|row| row.k);
     let limit = exposure.last().unwrap().k;
     let mut first = HashMap::<u32, usize>::new();
-    let ranking = evaluate_lists(relevance, lists, metrics, |query, ids, grades| {
+    let track = |query, ids: &[u32], grades: &[u8]| {
         for row in &mut exposure {
             row.returned += ids.len().min(row.k) as u64;
             row.lists_shorter_than_k += u64::from(ids.len() < row.k);
@@ -87,7 +87,8 @@ pub(super) fn with_observer(
             *best = (*best).min(index);
         }
         observe(query, ids, grades)
-    })?;
+    };
+    let ranking = evaluate_lists(relevance, lists, metrics, track, |_, _| {})?;
     // A zero-based position i is visible exactly when k > i. Credit the
     // first such cutoff, then carry counts forward to every larger cutoff.
     for index in first.into_values() {

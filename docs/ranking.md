@@ -237,6 +237,22 @@ the best possible order from the whole label matrix for that query.
 `metrics.rows()` counts the supplied IDs, `positive_rows` counts all
 positive labels. [Run the two-stage shopping example](candidates.md).
 
+To compare two lists **buyer by buyer**, use the same label rows with
+`report_shortlists_by_query`. It returns the same report and calls your
+function for each buyer and each requested length, shortest first:
+
+```rust,ignore
+use tabrivet::ranking::report_shortlists_by_query;
+let mut buyers = Vec::new();
+report_shortlists_by_query(&bought, &results, &[2], |row, score| {
+    buyers.push((row, score.recall));
+})?;
+assert_eq!(buyers, [(0, 0.5), (1, 0.)]);
+```
+
+Use `row` to look up the original shopper ID. Unlabeled rows produce no
+call, so the callback count can differ from the row index.
+
 ## How much of the catalog appeared?
 
 **Catalog coverage@k** is the fraction of products appearing at least
