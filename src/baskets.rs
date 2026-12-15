@@ -28,19 +28,18 @@ use std::{ops::Range, path::Path, sync::OnceLock};
 
 mod affinity;
 mod peers;
+mod purchases;
 mod rerank;
 pub use peers::{ShopperMatch, ShopperVotes};
+use purchases::{Items, Purchase, Purchases};
 pub use rerank::ProductScore;
 
 /// One event is a `(day, shopper ID, zero-based item index)` triple.
 /// Product rows must describe the catalog as known at the earliest cutoff.
 pub struct PurchaseLog {
     items: Catalog,
-    events: Vec<(u32, u64, usize)>,
+    events: Purchases,
 }
-
-// Reorder just the prefix by shopper, item and finally purchase day.
-type Visit = (u64, u32, u32);
 
 enum Catalog {
     Dense(DenseMatrix),
@@ -87,7 +86,8 @@ pub struct Snapshot<'a> {
     items: &'a Catalog,
     shoppers: Vec<u64>,
     history: CsrMatrix,
-    ages: Vec<Vec<u32>>,
+    // One age per history cell, sharing its row offsets.
+    ages: Vec<u32>,
     related: OnceLock<Result<DenseMatrix>>,
     postings: OnceLock<Result<peers::Buyers>>,
     buyers: Vec<usize>,
@@ -126,7 +126,8 @@ impl Baselines<RankingReport> {
 }
 
 impl PurchaseLog {
-    /// Sort events by day and collapse duplicate purchases on the same day.
+    /// Group events by shopper and day, collapsing same-day duplicates.
+    /// Reuse the log across cutoffs without sorting earlier purchases again.
     /// Item vectors are L2-normalized once. A zero vector gives no content signal.
     /// Use 2–4096 products to bound the item × item matrix to 64 MiB.
     pub fn new(
@@ -157,17 +158,14 @@ impl PurchaseLog {
     ) -> Result<Self> {
         let n = items.shape().0;
         ensure!(
-            (2..=4096).contains(&n),
+            (2..=Items::LIMIT).contains(&n),
             "expected a shortlist of 2..4096 items"
         );
-        let mut events: Vec<_> = events.into_iter().collect();
-        ensure!(events.iter().all(|e| e.2 < n), "unknown item index");
+        let events = Purchases::new(events, n)?;
         match &mut items {
             Catalog::Dense(x) => x.normalize_rows(),
             Catalog::Sparse(x) => x.normalize_rows(),
         }
-        events.sort_unstable();
-        events.dedup();
         Ok(Self { items, events })
     }
 
@@ -175,41 +173,42 @@ impl PurchaseLog {
     /// consistent: the recent buyer count looks back 30 days. Accessing
     /// the history alone never builds the square co-purchase table.
     pub fn before(&self, cutoff: u32) -> Result<Snapshot<'_>> {
-        self.snapshot(cutoff, |_| Ok(()))
+        self.snapshot(cutoff, |_, _| Ok(()))
     }
 
     fn snapshot(
         &self,
         cutoff: u32,
-        mut observe: impl FnMut(&[Visit]) -> Result<()>,
+        mut observe: impl FnMut(&Items, &[Purchase]) -> Result<()>,
     ) -> Result<Snapshot<'_>> {
-        let prefix = &self.events[..self.events.partition_point(|e| e.0 < cutoff)];
-        ensure!(!prefix.is_empty(), "no purchases before day {cutoff}");
-        let mut visits: Vec<_> = prefix
-            .iter()
-            .map(|&(day, shopper, item)| (shopper, item as u32, day))
-            .collect();
-        visits.sort_unstable();
         let mut shoppers = Vec::new();
         let mut ages = Vec::new();
         let n = self.items.shape().0;
         let mut recent = vec![0; n];
         let mut buyers = vec![0; n];
+        let mut stats = vec![(0u32, 0u32); n];
         let mut history = CsrBuilder::new(n, usize::MAX)?;
-        for visits in visits.chunk_by(|a, b| a.0 == b.0) {
-            observe(visits)?;
-            shoppers.push(visits[0].0);
-            let mut since = Vec::new();
-            history.push_row(visits.chunk_by(|a, b| a.1 == b.1).map(|group| {
-                let (_, item, day) = group[group.len() - 1];
+        for (shopper, past, _) in self.events.split(cutoff) {
+            let mut seen = Items::new();
+            for &(day, item) in past {
                 let item = item as usize;
+                seen.insert(item);
+                let (count, last) = &mut stats[item];
+                // At most `cutoff` distinct days can precede it.
+                *count += 1;
+                *last = day;
+            }
+            observe(&seen, past)?;
+            shoppers.push(shopper);
+            history.push_row(seen.iter().map(|item| {
+                let (count, day) = std::mem::take(&mut stats[item]);
                 buyers[item] += 1;
                 recent[item] += usize::from(cutoff - day <= 30);
-                since.push(cutoff - day);
-                (item, group.len() as f32)
+                ages.push(cutoff - day);
+                (item, count as f32)
             }))?;
-            ages.push(since);
         }
+        ensure!(!shoppers.is_empty(), "no purchases before day {cutoff}");
         Ok(Snapshot {
             cutoff,
             items: &self.items,
@@ -246,22 +245,18 @@ impl PurchaseLog {
             "snapshot belongs to a different purchase log"
         );
         ensure!(snapshot.cutoff < end, "expected a nonempty purchase window");
-        let mut bought = vec![Vec::new(); snapshot.shoppers.len()];
-        let start = self.events.partition_point(|e| e.0 < snapshot.cutoff);
-        let end = self.events.partition_point(|e| e.0 < end);
-        for &(_, shopper, item) in &self.events[start..end] {
-            if let Ok(row) = snapshot.shoppers.binary_search(&shopper) {
-                bought[row].push(item);
+        let mut labels = CsrBuilder::new(self.items.shape().0, usize::MAX)?;
+        for (_, _, future) in self.events.split(snapshot.cutoff) {
+            let mut bought = Items::new();
+            for &(day, item) in future {
+                if day >= end {
+                    break;
+                }
+                bought.insert(item as usize);
             }
+            labels.push_row(bought.iter().map(|item| (item, 1.)))?;
         }
-        CsrMatrix::from_sorted_rows(
-            self.items.shape().0,
-            bought.into_iter().map(|mut items| {
-                items.sort_unstable();
-                items.dedup();
-                items.into_iter().map(|item| (item, 1.))
-            }),
-        )
+        labels.finish()
     }
 
     /// Stream labeled candidates to a **new** CSV. Supply non-overlapping
@@ -402,13 +397,36 @@ impl Snapshot<'_> {
         &self.history
     }
 
+    /// Days since the last purchase of each item in `history().row(row)`,
+    /// in the same order. Only previously purchased items appear. The slice
+    /// borrows the snapshot; reading a row doesn't allocate.
+    ///
+    /// ```
+    /// use tabrivet::{baskets::PurchaseLog, matrix::DenseMatrix};
+    /// let items = DenseMatrix::from_flat(1, vec![1.; 3])?;
+    /// let log = PurchaseLog::new(items, [(2, 7, 2), (3, 7, 0), (5, 7, 2), (6, 7, 1)])?;
+    /// let past = log.before(6)?;
+    /// assert_eq!(past.shoppers(), [7]);
+    /// assert_eq!(past.history().row(0)?, [(0, 1.), (2, 2.)]);
+    /// assert_eq!(past.item_ages(0)?, [3, 1]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn item_ages(&self, row: usize) -> Result<&[u32]> {
+        let cells = self
+            .history
+            .row_range(row)
+            .context("shopper row out of bounds")?;
+        Ok(&self.ages[cells])
+    }
+
     /// Days since this shopper's last purchase of any catalog item at
     /// prediction time. Supply the zero-based row in [`Self::shoppers`].
     pub fn days_since_last_purchase(&self, row: usize) -> Result<u32> {
-        self.ages
-            .get(row)
-            .and_then(|ages| ages.iter().min().copied())
-            .context("shopper row out of bounds")
+        self.item_ages(row)?
+            .iter()
+            .min()
+            .copied()
+            .context("empty history")
     }
 
     /// Spread similar products apart using the log's frozen item vectors
@@ -533,7 +551,7 @@ impl Snapshot<'_> {
         }
         let purchases = self.history.row(row)?;
         let total = purchases.iter().map(|p| p.1).sum::<f32>();
-        let mut iter = purchases.iter().zip(&self.ages[row]).peekable();
+        let mut iter = purchases.iter().zip(self.item_ages(row)?).peekable();
         let mut candidate = |item: usize, association: f32| {
             while iter.peek().is_some_and(|(p, _)| (p.0 as usize) < item) {
                 iter.next();

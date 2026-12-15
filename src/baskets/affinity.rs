@@ -47,7 +47,7 @@ impl PurchaseLog {
     ///
     /// The snapshot and the extra CSR share shopper and catalog order,
     /// even when an entire weighted row is empty. `max_bytes` covers that
-    /// CSR's row offsets and entries, separate from the snapshot, sorting
+    /// CSR's row offsets and entries, separate from the snapshot, per-item
     /// scratch and spare capacity. See [`CsrBuilder`].
     ///
     /// ```
@@ -67,11 +67,18 @@ impl PurchaseLog {
         max_bytes: usize,
         mut weight: impl FnMut(u32) -> f64,
     ) -> Result<(Snapshot<'_>, CsrMatrix)> {
-        let mut affinity = CsrBuilder::new(self.items.shape().0, max_bytes)?;
-        let snapshot = self.snapshot(cutoff, |visits| {
-            affinity.try_push_row(visits.chunk_by(|a, b| a.1 == b.1).map(|group| {
+        let width = self.items.shape().0;
+        let mut affinity = CsrBuilder::new(width, max_bytes)?;
+        // Reuse each item's days across shoppers. A custom FnMut must see
+        // the same shopper, item, day order even with interleaved purchases.
+        let mut days = vec![Vec::new(); width];
+        let snapshot = self.snapshot(cutoff, |seen, past| {
+            for &(day, item) in past {
+                days[item as usize].push(day);
+            }
+            affinity.try_push_row(seen.iter().map(|item| {
                 let mut sum = 0.;
-                for &(_, _, day) in group {
+                for day in days[item].drain(..) {
                     let value = weight(cutoff - day);
                     ensure!(
                         value.is_finite() && value >= 0.,
@@ -79,7 +86,7 @@ impl PurchaseLog {
                     );
                     sum += value;
                 }
-                Ok((group[0].1 as usize, sum as f32))
+                Ok((item, sum as f32))
             }))
         })?;
         Ok((snapshot, affinity.finish()?))

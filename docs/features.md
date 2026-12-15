@@ -277,6 +277,9 @@ one dense buffer. Here it produces exactly the same 233 values:
 
 [`PurchaseLog::from_sparse`](candidates.md#send-only-retrieved-rows-to-ranknet)
 uses this operation when generating rows for training or ranking in memory.
+To find when each product was last bought, pair the row with
+[`past.item_ages(row)?`](retail.md#follow-one-shopper-across-windows).
+Both slices contain only the products this shopper has bought.
 
 ## 3. Read the result
 

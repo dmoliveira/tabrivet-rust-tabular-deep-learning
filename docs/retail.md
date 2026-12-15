@@ -121,6 +121,32 @@ items stay eligible. Only training drops
 queries with constant labels: [RankNet](ranking.md#prepare-your-own-groups)
 needs at least one pair with different outcomes.
 
+### Follow one shopper across windows
+
+```sh
+cargo run --locked --release --no-default-features --example history -- --shopper 0
+```
+
+On 1 June, shopper 0 had bought **19** different products. Seven had
+been in their basket in the previous 30 days. Of those seven, they
+bought **four** again in June or July. Run the example with
+`--within-days 8`. How many of the 21 products in their 1 August
+history still count as recent?
+
+`PurchaseLog::window` gives you two sparse matrices in the same order.
+Look up the shopper **by ID** at each cutoff: row numbers can change as
+new shoppers arrive. `item_ages(row)` borrows one age in days per entry
+of `history().row(row)`. Keep the future labels separate until you count
+which products sold again.
+
+```rust,ignore
+{{#include ../examples/history.rs:windows}}
+```
+
+For prediction without labels, use `log.before(day)?`. The log groups
+orders by shopper once. Each cutoff reads earlier purchases and builds
+its own snapshot. You can visit dates in any order.
+
 ## Build the six inputs
 
 `catalog.csv` holds the 128 products with the most distinct early buyers.

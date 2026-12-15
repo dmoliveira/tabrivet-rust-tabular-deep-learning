@@ -539,6 +539,20 @@ reuses the same seeds. `ranking.yaml` is the separate six-input recipe
 used by the playbook. To vary only the seed, tune that recipe with
 `examples/retail/grid.yaml` instead.
 
+### Inspect one shopper over time
+
+```sh
+cargo run --locked --release --no-default-features --example history -- --shopper 0
+cargo run --locked --release --no-default-features --example history -- --shopper 0 --within-days 8
+```
+
+The [Rust example](history.rs) reuses one log for the two training
+windows and validation. It joins each purchased product to the age of its
+last purchase with `Snapshot::item_ages`, then checks the next 61 days
+for repeat purchases. On 1 August the shopper has 21 products in their
+history. Ten qualify at 30 days, six at eight days. Try `--shopper 2000`
+to see what happens before a shopper first appears.
+
 ### Rerank a product shortlist in memory
 
 `cargo notebooks candidates` trains one retail model and compares

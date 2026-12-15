@@ -102,30 +102,80 @@ fn sum_in_f64_before_rounding_to_a_single_cell() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn shopper_gaps_and_catalog_word_boundaries_preserve_callback_and_label_order() -> Result<()> {
+    for first in [0, u64::MAX - 2] {
+        // Both a sparse ID range and a compact one with a missing middle ID.
+        let events = [
+            (3, u64::MAX, 4095),
+            (0, first, 64),
+            (2, first, 63),
+            (1, u64::MAX, 0),
+            (2, first, 63),
+            (2, u64::MAX, 64),
+            (0, first, 4095),
+            (0, u64::MAX, 4095),
+            (1, first, 64),
+            (5, first, 4095),
+            (4, first, 0),
+            (4, first, 4095),
+        ];
+        let catalog = DenseMatrix::from_flat(1, vec![1.; 4096])?;
+        let log = PurchaseLog::new(catalog.clone(), events)?;
+        let mut order = Vec::new();
+        let (s, weights) = log.before_with_affinity(3, 128, |age| {
+            order.push(age);
+            1.
+        })?;
+        assert_eq!(order, [1, 3, 2, 3, 2, 1, 3]);
+        assert_eq!(s.shoppers(), [first, u64::MAX]);
+        assert_eq!(&weights, s.history());
+        assert_eq!(weights.row(0)?, [(63, 1.), (64, 2.), (4095, 1.)]);
+        assert_eq!(weights.row(1)?, [(0, 1.), (64, 1.), (4095, 1.)]);
+        assert_eq!(s.item_ages(0)?, [1, 2, 3]);
+        assert_eq!(s.item_ages(1)?, [2, 1, 3]);
+        assert!(s.item_ages(2).is_err());
+        let labels = log.labels_until(&s, 6)?;
+        assert_eq!(labels.row(0)?, [(0, 1.), (4095, 1.)]);
+        assert_eq!(labels.row(1)?, [(4095, 1.)]);
+        assert!(PurchaseLog::new(catalog, [(0, first, 0), (7, first, usize::MAX)]).is_err());
+    }
+    Ok(())
+}
+
 proptest! {
     #[test]
     fn sparse_rows_match_deduplicated_day_sets(
         events in prop::collection::vec((0u32..450, 0u64..5, 0usize..3), 0..100),
-        cutoff in 1u32..400, half_life in 1u32..90,
+        cutoff in 1u32..400, half_life in 1u32..90, compact in any::<bool>(),
     ) {
-        let events = events.into_iter().map(|(d,s,i)| (d, 31*s, i))
-            .chain([(0, u64::MAX, 1)]).collect::<Vec<_>>();
+        let high = if compact { 4 } else { u64::MAX };
+        let events = events.into_iter().map(|(d,s,i)| (d, if compact { s } else { 31*s }, i))
+            .chain([(0, high, 1)]).collect::<Vec<_>>();
         let mut by_shopper = BTreeMap::new();
+        let mut future = BTreeSet::new();
         for &(d,s,i) in &events {
             if d < cutoff {
                 by_shopper.entry(s).or_insert_with(|| [const { BTreeSet::new() }; 3])[i].insert(d);
+            } else if d < cutoff + 31 {
+                future.insert((s, i));
             }
         }
         let log = log(events).unwrap();
         let (s,a) = log.before_with_decay(cutoff, half_life, 1024).unwrap();
         prop_assert_eq!(s.shoppers(), by_shopper.keys().copied().collect::<Vec<_>>());
         prop_assert_eq!(a.shape(), s.history().shape());
+        let labels = log.labels_until(&s, cutoff + 31).unwrap();
+        prop_assert_eq!(labels.shape(), s.history().shape());
         for (row, items) in by_shopper.values().enumerate() {
+            let ages = items.iter().filter_map(|days| days.last().map(|d| cutoff - d)).collect::<Vec<_>>();
+            prop_assert_eq!(s.item_ages(row).unwrap(), ages);
             for (i,days) in items.iter().enumerate() {
                 let sum = days.iter().map(|d|
                     2_f64.powf(-f64::from(cutoff - d) / f64::from(half_life))
                 ).fold(0., |sum, value| sum + value);
                 prop_assert_eq!(s.history().get(row,i).unwrap(), days.len() as f32);
+                prop_assert_eq!(labels.get(row,i).unwrap(), f32::from(future.contains(&(s.shoppers()[row],i))));
                 let got = a.get(row,i).unwrap();
                 // powf and exp2 can straddle a rounding boundary.
                 prop_assert!(got.to_bits().abs_diff((sum as f32).to_bits()) <= 1);

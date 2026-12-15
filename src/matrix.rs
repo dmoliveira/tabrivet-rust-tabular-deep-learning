@@ -267,8 +267,13 @@ impl CsrMatrix {
 
     /// Nonzero entries of one row in ascending column order.
     pub fn row(&self, index: usize) -> Result<&[(u32, f32)]> {
+        Ok(&self.entries[self.row_range(index)?])
+    }
+
+    /// Range in the flat entry array, also used by aligned side data.
+    pub(crate) fn row_range(&self, index: usize) -> Result<std::ops::Range<usize>> {
         ensure!(index < self.shape().0, "sparse row out of bounds");
-        Ok(&self.entries[self.offsets[index]..self.offsets[index + 1]])
+        Ok(self.offsets[index]..self.offsets[index + 1])
     }
 
     /// Copy a nonempty selection of rows without densifying. Preserves
