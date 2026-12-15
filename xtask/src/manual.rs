@@ -596,10 +596,17 @@ fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
         let hash = super::install::sha256(bytes)?;
         let url = format!("{base}/{path}?v={}", &hash[..12]);
         let mut result = Vec::new();
-        agent
-            .get(&url)
-            .header("Accept-Encoding", "identity")
-            .call()
+        let fetch = || agent.get(&url).header("Accept-Encoding", "identity").call();
+        // A single transient Pages gateway failure would otherwise restart
+        // hundreds of requests. Retry only this GET, with the same hash.
+        let response = match fetch() {
+            Err(ureq::Error::StatusCode(502..=504)) => {
+                std::thread::sleep(Duration::from_secs(1));
+                fetch()
+            }
+            other => other,
+        };
+        response
             .with_context(|| format!("fetching {url}"))?
             .into_body()
             .into_reader()
