@@ -4,7 +4,12 @@ mod collect;
 mod design;
 mod trace;
 
-use super::{SEEDS, digest, hash, read_json, tree_config, valid_hash};
+pub(in crate::compare) use super::classifier::Engine;
+use super::{
+    SEEDS,
+    classifier::{self, Plan},
+    digest, hash, read_json, valid_hash,
+};
 use crate::compare::atlas::Timing;
 use anyhow::{Context, Result, ensure};
 use design::{Design, sha};
@@ -12,7 +17,6 @@ use flate2::bufread::GzDecoder;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
     fs,
     io::{BufRead, BufReader, Read},
     path::{Path, PathBuf},
@@ -41,12 +45,6 @@ pub struct Args {
     /// Show loss and top-three changes within each fifth-click section.
     #[arg(long)]
     by_section: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub(in crate::compare) enum Engine {
-    TabRivet,
-    XGBoost,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,31 +77,29 @@ impl Case {
     fn recipe(self, root: &Path) -> PathBuf {
         root.join(format!("{:?}-{}.yaml", self.policy, self.seed))
     }
+}
+
+impl Plan for Case {
+    const CLASSES: usize = K;
+
+    fn engine(self) -> Engine {
+        self.engine
+    }
+
+    fn seed(self) -> u64 {
+        self.seed
+    }
+
+    fn features(self) -> usize {
+        WIDTH
+    }
 
     fn folder(self, root: &Path) -> PathBuf {
         root.join(format!("{:?}-{:?}-{}", self.engine, self.policy, self.seed))
     }
 
-    fn model(self, root: &Path) -> PathBuf {
-        self.folder(root).join(match self.engine {
-            Engine::TabRivet => "best.safetensors",
-            Engine::XGBoost => "trees.ubj",
-        })
-    }
-
-    fn settings(self) -> Value {
-        let mut settings = if self.engine == Engine::TabRivet {
-            json!({"batch_size":512, "shuffle_batches":16, "checkpoint_steps":1000,
-                "device":"cpu", "epochs":16, "learning_rate":0.003, "patience":3,
-                "threads":1, "weight_decay":0.01})
-        } else {
-            tree_config(K)
-        };
-        settings["seed"] = json!(self.seed);
-        if let Some(name) = self.policy.column() {
-            settings["weight_column"] = json!(name);
-        }
-        settings
+    fn weight_column(self) -> Option<&'static str> {
+        self.policy.column()
     }
 }
 
@@ -142,55 +138,9 @@ pub(in crate::compare) struct Export {
     pub score: Score,
 }
 
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(in crate::compare) struct Fit {
-    pub case: Case,
-    pub settings: Value,
-    pub process: Timing,
-    pub selected: usize,
-    pub validation_loss: Vec<f64>,
-    pub model_bytes: u64,
-    pub model_sha256: String,
-    pub content_sha256: Option<String>,
-    pub exports: BTreeMap<String, Export>,
-}
+pub(in crate::compare) type Fit = classifier::Fit<Case, Export>;
 
 impl Fit {
-    fn check_selection(&self, local: Option<&Path>) -> Result<()> {
-        self.process.check()?;
-        let native = self.case.engine == Engine::TabRivet;
-        let (max, patience) = if native { (16, 3) } else { (2000, 50) };
-        ensure!(
-            self.model_bytes > 0
-                && valid_hash(&self.model_sha256)
-                && self.content_sha256.is_some() == native
-                && self.content_sha256.as_deref().is_none_or(valid_hash)
-                && self.settings == self.case.settings()
-                && (1..=max).contains(&self.validation_loss.len()),
-            "changed model or settings"
-        );
-        let mut best = 0;
-        for (i, &loss) in self.validation_loss.iter().enumerate() {
-            ensure!(loss.is_finite() && loss >= 0. && i - best <= patience);
-            if loss < self.validation_loss[best] {
-                best = i;
-            }
-        }
-        ensure!(
-            self.selected == best + 1
-                && self.validation_loss.len() == max.min(self.selected + patience),
-            "selection or patience mismatch"
-        );
-        if let Some(dir) = local {
-            let model = self.case.model(dir);
-            ensure!(
-                model.metadata()?.len() == self.model_bytes && digest(&model)? == self.model_sha256
-            );
-        }
-        Ok(())
-    }
-
     fn check_control(&self, fits: &[Fit]) -> Result<()> {
         if self.case.policy == Policy::Unit {
             let key = Case {
@@ -219,18 +169,7 @@ impl Fit {
     }
 
     fn check_validation(&self) -> Result<()> {
-        let loss = self.exports["validation"].score.visitors.log_loss;
-        let tol = if self.case.engine == Engine::TabRivet {
-            1e-10
-        } else {
-            2e-6
-        };
-        let selected = self.validation_loss[self.selected - 1];
-        ensure!(
-            (loss - selected).abs() < tol,
-            "exported validation loss {loss} differs from selected {selected}"
-        );
-        Ok(())
+        self.check_loss(self.exports["validation"].score.visitors.log_loss)
     }
 }
 

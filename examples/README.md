@@ -553,6 +553,31 @@ for repeat purchases. On 1 August the shopper has 21 products in their
 history. Ten qualify at 30 days, six at eight days. Try `--shopper 2000`
 to see what happens before a shopper first appears.
 
+### Predict a repeat purchase
+
+```sh
+cargo run --locked --release --no-default-features --example repurchases -- runs/again
+cargo tabrivet check runs/again/repurchase.yaml
+cargo tabrivet train runs/again/repurchase.yaml --run runs/again/fit --quiet
+cargo tabrivet predict runs/again/fit/best.safetensors runs/again/validation.csv -o runs/again/scores.csv
+```
+
+Choose a new directory. The [Rust example](repurchases.rs) writes 44,884
+training and 30,946 validation rows plus a [binary recipe](retail/repurchase.yaml).
+Each row asks whether a shopper bought the same product again in the
+next 61 days. `frequency` counts earlier purchase days, `recency` is the
+number of days since the last one, and `key` joins the IDs with `:`.
+The first validation row is `2,13,0:0,0`. Read `probability_1` in the
+first output row for the chance of a repeat purchase (**24.80%** here).
+
+The 25,844 distinct training keys exceed the exact dictionary limit.
+The recipe uses [256 buckets](../docs/config.md#bound-a-large-category).
+To compare without the key, remove `categorical`, `hash_buckets` and
+`min_frequency` together and train in another directory. Only add
+`--include-test` to the generator when ready for October and November.
+See the [paired benchmark](../benchmarks/README.md#hashing-shopper-and-product-keys)
+for the three-seed comparison, including the cost of a wider input.
+
 ### Rerank a product shortlist in memory
 
 `cargo notebooks candidates` trains one retail model and compares

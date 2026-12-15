@@ -38,7 +38,7 @@ impl Pair {
     }
 }
 
-fn difference(actual: &[f64], expected: &[f64], classes: usize) -> Result<f64> {
+pub(super) fn difference(actual: &[f64], expected: &[f64], classes: usize) -> Result<f64> {
     ensure!(
         actual.len() == expected.len() && !actual.is_empty(),
         "wrong prediction count"

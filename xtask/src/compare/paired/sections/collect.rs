@@ -2,15 +2,13 @@
 //! rows. Use one CLI transform per split for all tree fits and exports.
 use super::{
     super::{Run, fixtures, invoke, matrix_path, save},
-    Case, Design, Engine, Export, FILE, Fit, K, PROTOCOL, Policy, Score, Study, TRACE, WIDTH,
+    Case, Design, Engine, Export, FILE, Fit, PROTOCOL, Plan, Policy, Score, Study, TRACE, WIDTH,
     cases, digest, scoring_splits, sha, trace,
 };
-use crate::compare::atlas::worker;
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use flate2::{Compression, write::GzEncoder};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::{
-    collections::BTreeMap,
     fs,
     io::{BufWriter, Write},
     path::{Path, PathBuf},
@@ -45,7 +43,6 @@ impl Experiment {
     fn native(&self, case: Case) -> Result<Fit> {
         let yaml = case.recipe(&self.root);
         fs::write(&yaml, self.data.yaml(case.seed, case.policy)?)?;
-        let dir = case.folder(&self.root);
         let cli = &self.run.cli;
         let check = invoke(cli.command().arg("check").arg(&yaml))?;
         let expected = &self.data.info;
@@ -75,132 +72,18 @@ impl Experiment {
         } else {
             ensure!(check.get("row_weights").is_none());
         }
-        let (process, report) = worker(
-            cli.command()
-                .arg("train")
-                .arg(&yaml)
-                .arg("--run")
-                .arg(&dir)
-                .args(["--quiet", "--device", "cpu"]),
-        )?;
-        let model = case.model(&self.root);
-        let selected = invoke(cli.command().arg("inspect").arg(&model))?;
-        let checkpoint = invoke(
-            cli.command()
-                .arg("inspect")
-                .arg(dir.join("latest.safetensors")),
-        )?;
-        let p = &checkpoint["progress"];
-        ensure!(
-            selected["profile"] == check["profile"]
-                && selected["progress"].is_null()
-                && checkpoint["profile"] == check["profile"]
-                && p["settings"] == case.settings()
-                && p["best"] == report["best"]
-                && p["last"] == report["last"]
-                && p["inputs"] == check["inputs"]
-                && p["device"] == "cpu"
-                && report.get("skipped_zero_batches").is_none(),
-            "unexpected native checkpoint"
-        );
-        let mut losses = Vec::new();
-        let mut best = f64::INFINITY;
-        let batches = self.data.splits["train"].rows.len().div_ceil(512);
-        for line in fs::read_to_string(dir.join("metrics.jsonl"))?.lines() {
-            let event: Value = serde_json::from_str(line)?;
-            if event["event"] == "epoch" {
-                let loss = event["validation"]["log_loss"]
-                    .as_f64()
-                    .context("missing log loss")?;
-                losses.push(loss);
-                ensure!(
-                    event["epoch"] == losses.len()
-                        && event["updates"] == losses.len() * batches
-                        && event["improved"] == (loss < best)
-                        && event["validation"]["rows"] == expected["splits"]["validation"]["rows"]
-                );
-                best = best.min(loss);
-            }
-        }
-        ensure!(
-            p["completed_epochs"] == losses.len()
-                && p["updates"] == batches * losses.len()
-                && p["best"]["metrics"]["log_loss"] == best
-        );
-        Ok(Fit {
-            case,
-            process,
-            settings: p["settings"].clone(),
-            selected: serde_json::from_value(p["best"]["epoch"].clone())?,
-            validation_loss: losses,
-            model_bytes: model.metadata()?.len(),
-            model_sha256: digest(&model)?,
-            content_sha256: Some(serde_json::from_value(selected["content_sha256"].clone())?),
-            exports: BTreeMap::new(),
-        })
-    }
-
-    fn trees(&self, case: Case) -> Result<Fit> {
-        let mut cmd = self.run.tree.as_ref().context("missing XGBoost")?.command();
-        let model = case.model(&self.root);
-        fs::create_dir(case.folder(&self.root))?;
-        cmd.arg("fit")
-            .arg(&self.root)
-            .args([WIDTH.to_string(), K.to_string(), case.seed.to_string()])
-            .arg("--save-only")
-            .arg(&model);
-        if let Some(column) = case.policy.column() {
-            cmd.arg("--weights")
-                .arg(self.root.join(format!("{column}.f32")));
-        }
-        let (process, mut report) = worker(&cmd)?;
-        Ok(Fit {
-            case,
-            process,
-            settings: case.settings(),
-            selected: serde_json::from_value(report["selected"].take())?,
-            validation_loss: serde_json::from_value(report["validation_loss"].take())?,
-            model_bytes: model.metadata()?.len(),
-            model_sha256: digest(&model)?,
-            content_sha256: None,
-            exports: BTreeMap::new(),
-        })
+        Fit::native(&self.run, &self.root, case, &yaml, &check)
     }
 
     fn export(&self, fit: &Fit, split: &str) -> Result<(Export, Vec<u8>)> {
         let case = fit.case;
         let path = case.folder(&self.root).join(format!("{split}.csv"));
-        let model = case.model(&self.root);
-        ensure!(digest(&model)? == fit.model_sha256);
-        let (process, report) = match case.engine {
-            Engine::TabRivet => worker(
-                self.run
-                    .cli
-                    .command()
-                    .arg("predict")
-                    .arg(model)
-                    .arg(self.root.join(format!("{split}.csv")))
-                    .args(["--threads", "1", "--batch-size", "512", "-o"])
-                    .arg(&path),
-            )?,
-            Engine::XGBoost => worker(
-                self.run
-                    .tree
-                    .as_ref()
-                    .context("missing XGBoost")?
-                    .command()
-                    .arg("predict")
-                    .arg(model)
-                    .arg(matrix_path(&self.root, split))
-                    .args([WIDTH.to_string(), K.to_string()])
-                    .arg(&path),
-            )?,
+        let input = match case.engine {
+            Engine::TabRivet => self.root.join(format!("{split}.csv")),
+            Engine::XGBoost => matrix_path(&self.root, split),
         };
-        if let Some(id) = &fit.content_sha256 {
-            ensure!(report["model_content_sha256"] == *id && report["threads"] == 1);
-        }
         let rows = &self.data.splits[split].rows;
-        ensure!(report["rows"] == rows.len());
+        let process = fit.predict(&self.run, &self.root, &input, &path, rows.len())?;
         let bytes = trace::encode(&path, rows)?;
         let score = Score::read(&bytes, rows)?;
         Ok((
@@ -240,7 +123,7 @@ pub(super) fn run(library: Option<&Path>, test: bool) -> Result<PathBuf> {
         );
         let fit = match case.engine {
             Engine::TabRivet => ex.native(case)?,
-            Engine::XGBoost => ex.trees(case)?,
+            Engine::XGBoost => Fit::trees(&ex.run, root, case, root)?,
         };
         fit.check_selection(Some(root))?;
         fit.check_control(&fits)?;

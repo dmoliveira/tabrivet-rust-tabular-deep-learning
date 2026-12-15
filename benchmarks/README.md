@@ -334,6 +334,95 @@ the current reader or accepts `--candidate PATH`. Allow about 90 MiB of
 extra temporary space. The last command checks a local run, including
 the saved reports.
 
+## Hashing shopper and product keys
+
+[Frozen plan](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/4f363ad/benchmarks/hash-buckets-protocol.md)
+· [Run one model](../examples/README.md#predict-a-repeat-purchase)
+· [24 fits, hashes, scores and process costs](results/native-hash-buckets.json)
+· [Predictions](results/hash-buckets.csv.gz)
+· [Encoded requests](results/hash-buckets-calls.jsonl.gz)
+
+```sh
+cargo xtask hash-buckets --archive
+cargo xtask hash-buckets
+cargo xtask hash-buckets --xgboost PATH --include-test
+cargo xtask hash-buckets --archive runs/hash-buckets.EXAMPLE
+```
+
+1. Check the published results offline. Rust rebuilds every split from the
+   event log and recomputes metrics, selection and serving statistics.
+2. Train 15 TabRivet models on the bundled data. Stop at validation.
+3. Pass the official XGBoost 3.4.1 CPU **shared library** as `PATH` to add
+   nine tree models. `--include-test` creates the last window after saving
+   `selected.json`. For the legacy controls, also pass `--previous` and
+   the path to a release CLI built from `991529f`. This checks exact
+   profiles, input identities, buffer sizes and dictionary rejection.
+4. Replace `EXAMPLE` with the printed suffix to check local model files,
+   recipes, matrix bytes, labels, prediction CSVs and the selection lock.
+
+**Question.** Did a shopper buy an earlier product again within 61 days?
+At days 121, 182, 243 and 304 of [Online Retail](../examples/README.md#predict-a-repeat-purchase)
+we used **every previous pair** in the frozen 128-product catalog, including
+shoppers who never returned. This is binary classification. Each pair gets
+one vote at each cutoff. Train: 8,049 positives in 44,884 rows. Validation:
+5,739/30,946. Test: 6,779/37,060. The same pairs can appear in later months.
+These historical months have been used for other comparisons.
+
+**Inputs.** Base standardizes purchase-day count and days since last
+purchase from training only, then adds their missing flags. Add the raw
+`shopper:item` key with 256 or 1,024 hash buckets. All buckets were
+occupied; including missing and rare slots gives widths of **4, 262 and
+1,030**. An exact dictionary rejected 25,844 keys at both `min_frequency`
+1 and 3. Pooling occurs after the vocabulary limit. With 256 buckets
+there were 25,588 additional distinct keys sharing buckets, up to 127
+keys per bucket; at 1,024 there were 24,820, up to 44 per bucket.
+
+**Selection.** Each learner chose the lowest mean validation log loss
+across seeds 42, 7 and 123. [Settings and timing boundaries](hash-buckets-protocol.md#models).
+All test scores below are means of metrics computed on separate prediction
+files. AP includes whole ties; ROC AUC gives half credit for ties.
+
+| Learner | Input | Validation loss ↓ | Test loss ↓ | Test AP ↑ | Test ROC AUC ↑ | Test Brier ↓ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| TabRivet | Base | 0.430029 | 0.451841 | 0.419983 | 0.706095 | 0.133031 |
+| TabRivet | **Hash 256** | **0.424038** | 0.429211 | 0.421462 | 0.711196 | 0.132198 |
+| TabRivet | Hash 1,024 | 0.425419 | 0.430613 | 0.420407 | 0.708998 | 0.132419 |
+| XGBoost | Base | 0.425231 | 0.427026 | 0.404138 | 0.705039 | 0.132047 |
+| XGBoost | Hash 256 | 0.424205 | 0.426598 | 0.406289 | 0.707393 | 0.131889 |
+| XGBoost | **Hash 1,024** | **0.424084** | 0.426816 | 0.404412 | 0.706429 | 0.131993 |
+
+Both selected designs lowered test log loss at all three seeds and
+improved mean AP. XGBoost gave identical predictions across seeds for
+each width, so those are repetitions of one result. Hash 256 scored
+better on test for XGBoost, but stayed unselected. This comparison
+changes the width and initialization along with the key. It cannot
+isolate how much useful information the key contains.
+
+**Controls.** The [external preprocessor](native/retail_key.rs) writes a
+zero-padded bucket name for an ordinary categorical model. Its transformed
+f32 inputs and both prediction CSVs matched native hashing at both widths.
+The selected epochs and full validation histories matched on all six pairs.
+The audit checks the seed-42 dense and CSR matrices against a separate
+reconstruction and verifies each seed’s fitted profile. XGBoost reads the
+same dense f32 matrices, including explicit zeros.
+
+**Costs.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, one CPU thread.
+TabRivet Base → Hash 256 median fit wall time was 213.40 → 274.56 ms,
+peak 10.48 → 12.89 MiB. XGBoost Base → Hash 1,024 took 147.54 →
+6,688.39 ms, peak 16.27 → 1,219.83 MiB. Compare changes **within**
+each learner: TabRivet includes CSV preprocessing and recovery checkpoints;
+the tree worker starts with exported matrices. Exit peak is resident
+memory for the whole process. No compilation or common row generation.
+
+The serving archive contains 24 JSON lines in one gzip member. Each
+includes warm timings in integer nanoseconds and one output check on
+each of the first 4,096 validation rows. All matched the saved CSVs.
+The prediction archive concatenates exact CSV bytes, once per distinct
+SHA-256, walking fits in collection order and validation before test.
+Use `csv_bytes` to delimit each file. The manifest pins both archives
+and the validation lock. [Source data](https://doi.org/10.24432/C5BW33):
+D. Chen (2015), UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Balancing news sections
 
 [Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sections.html) · [Plan recorded before fitting](sections-protocol.md)

@@ -1,6 +1,8 @@
 //! Paired quality runs. Only validation selects checkpoints; replay needs
 //! the example files and prediction trace, not either training executable.
 pub(super) mod binary;
+pub(crate) mod buckets;
+mod classifier;
 pub(crate) mod folds;
 pub(crate) mod grid;
 pub(crate) mod noise;

@@ -44,11 +44,14 @@ impl Args {
             calls,
             ..
         } = *self;
+        // Wider one-hot inputs may use fewer rows; keep the original
+        // 100,000-row × 256-column allocation ceiling including the tail.
         ensure!(
-            (1..=256).contains(&features)
+            (1..=4096).contains(&features)
                 && (1..=100_000).contains(&rows)
                 && matches!(classes, 0 | 2..=256)
                 && (1..=1024).contains(&batch)
+                && (rows + batch - 1) * features <= 101_023 * 256
                 && warmup <= 10_000
                 && (1..=1_000_000).contains(&calls),
             "invalid benchmark dimensions"

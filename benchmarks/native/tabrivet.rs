@@ -29,6 +29,32 @@ impl Reply {
     }
 }
 
+fn export(
+    rows: &[Prediction],
+    take: usize,
+    classes: usize,
+    predictions: &mut Vec<f64>,
+) -> Result<()> {
+    for row in rows.iter().take(take) {
+        match row {
+            Prediction::Ranking { .. } => anyhow::bail!("ranking requires a grouped benchmark"),
+            Prediction::Regression { prediction } => {
+                ensure!(classes == 0, "expected classification");
+                predictions.push(*prediction);
+            }
+            Prediction::Classification {
+                prediction,
+                probabilities,
+            } => {
+                ensure!(classes == probabilities.len(), "class count mismatch");
+                predictions.push(*prediction as f64);
+                predictions.extend(probabilities);
+            }
+        }
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let Options {
         request: args,
@@ -42,23 +68,21 @@ fn main() -> Result<()> {
     } = args;
     let values = args.input()?;
     if transformed {
-        ensure!(classes == 0 && batch == 1, "expected single-row regression");
+        ensure!(batch == 1, "expected a single transformed row");
         let rows = values
             .chunks_exact(features)
             .map(|x| tabrivet::matrix::DenseMatrix::from_flat(features, x.to_vec()))
             .collect::<Result<Vec<_>>>()?;
+        drop(values);
         let start = Instant::now();
         let model = Predictor::load(&args.model, Backend::Cpu)?;
         let load = start.elapsed();
         return args.measure(
             load,
             |i| model.predict_transformed(&rows[i]),
-            |reply, _, output| {
-                let [Prediction::Regression { prediction }] = reply.as_slice() else {
-                    anyhow::bail!("expected one regression prediction")
-                };
-                output.push(*prediction);
-                Ok(())
+            |reply, take, output| {
+                ensure!(reply.len() == batch, "unexpected output rows");
+                export(&reply, take, classes, output)
             },
         );
     }
@@ -85,23 +109,6 @@ fn main() -> Result<()> {
     };
     args.measure(load, score, |reply, take, predictions| {
         ensure!(reply.rows().len() == batch, "unexpected output rows");
-        for row in reply.rows().iter().take(take) {
-            match row {
-                Prediction::Ranking { .. } => anyhow::bail!("ranking requires a grouped benchmark"),
-                Prediction::Regression { prediction } => {
-                    ensure!(classes == 0, "expected classification");
-                    predictions.push(*prediction);
-                }
-                Prediction::Classification {
-                    prediction,
-                    probabilities,
-                } => {
-                    ensure!(classes == probabilities.len(), "class count mismatch");
-                    predictions.push(*prediction as f64);
-                    predictions.extend(probabilities);
-                }
-            }
-        }
-        Ok(())
+        export(reply.rows(), take, classes, predictions)
     })
 }

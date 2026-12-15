@@ -203,6 +203,8 @@ enum Action {
     Folds(compare::paired::folds::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(compare::paired::sections::Args),
+    /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
+    HashBuckets(compare::paired::buckets::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
     GroupCosts(compare::group_costs::Args),
     /// Compare two evaluation CLIs just below and above the binary sort limit.
@@ -495,6 +497,7 @@ fn main() -> Result<()> {
                 | Action::Signals(_)
                 | Action::Folds(_)
                 | Action::Sections(_)
+                | Action::HashBuckets(_)
                 | Action::GroupCosts(_)
                 | Action::ReportSpeed(_)
                 | Action::CsvSpeed(_)
@@ -584,6 +587,7 @@ fn main() -> Result<()> {
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Folds(args) => compare::paired::folds::run(args),
         Action::Sections(args) => compare::paired::sections::run(args),
+        Action::HashBuckets(args) => compare::paired::buckets::run(args),
         Action::GroupCosts(args) => compare::group_costs::run(args),
         Action::ReportSpeed(args) => compare::group_costs::speed::run(args),
         Action::CsvSpeed(args) => compare::group_costs::speed::csv::run(args),

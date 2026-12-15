@@ -56,7 +56,7 @@ enum Action {
         #[arg(long, requires = "save_only")]
         weights: Option<PathBuf>,
     },
-    /// Score a prepared multiclass matrix in a fresh, independently timed process.
+    /// Score a prepared classification matrix in a fresh, independently timed process.
     Predict {
         model: PathBuf,
         input: PathBuf,
@@ -217,7 +217,7 @@ fn predict(
     classes: usize,
     output: &Path,
 ) -> Result<()> {
-    ensure!(features > 0 && (3..=256).contains(&classes));
+    ensure!(features > 0 && (2..=256).contains(&classes));
     let mut model = Booster::load(model)?;
     model.set_param("device", "cpu")?;
     model.set_param("nthread", "1")?;
@@ -227,17 +227,20 @@ fn predict(
     let matrix = DMatrix::from_dense(&x, rows)?;
     drop(x);
     let scores = model.predict(&matrix)?;
-    ensure!(
-        scores.len() == rows * classes,
-        "unexpected prediction shape"
-    );
+    let width = if classes == 2 { 1 } else { classes };
+    ensure!(scores.len() == rows * width, "unexpected prediction shape");
     let mut out = csv::Writer::from_writer(fs::File::create_new(output)?);
     out.write_record(
         std::iter::once("prediction".to_owned())
             .chain((0..classes).map(|i| format!("probability_{i}"))),
     )?;
     let mut p = Vec::with_capacity(classes);
-    for row in scores.chunks_exact(classes) {
+    for row in scores.chunks_exact(width) {
+        if classes == 2 {
+            let p = f64::from(row[0]);
+            out.serialize((u8::from(p > 0.5), 1. - p, p))?;
+            continue;
+        }
         p.clear();
         p.extend(row.iter().copied().map(f64::from));
         out.serialize((best_class(row), &p))?;
