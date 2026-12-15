@@ -175,6 +175,8 @@ enum Action {
     Dining(compare::dining::Args),
     /// Compare similar-shopper RankNet features across paired seeds and serving pools.
     Shoppers(compare::shoppers::Args),
+    /// Time two release rerankers with the same similar-shopper model.
+    ShopperSpeed(compare::shoppers::speed::Args),
     /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
@@ -444,6 +446,7 @@ fn main() -> Result<()> {
                 | Action::RankPairs(_)
                 | Action::Dining(_)
                 | Action::Shoppers(_)
+                | Action::ShopperSpeed(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
                 | Action::Noise(_)
@@ -504,6 +507,7 @@ fn main() -> Result<()> {
         Action::RankPairs(args) => compare::rank_pairs::run(args),
         Action::Dining(args) => compare::dining::run(args),
         Action::Shoppers(args) => compare::shoppers::run(args),
+        Action::ShopperSpeed(args) => compare::shoppers::speed::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Noise(args) => compare::paired::run(args, compare::paired::noise::PAIRED),

@@ -1,0 +1,2837 @@
+{
+  "cases": [
+    {
+      "csv": [
+        {
+          "batch_size": 128,
+          "csv_bytes": 31169080,
+          "first_shopper": [
+            {
+              "item": 82,
+              "score": 4.488921642303467
+            },
+            {
+              "item": 83,
+              "score": 4.224016189575195
+            },
+            {
+              "item": 20,
+              "score": 3.461637020111084
+            },
+            {
+              "item": 51,
+              "score": 3.236551523208618
+            },
+            {
+              "item": 84,
+              "score": 2.891663074493408
+            },
+            {
+              "item": 102,
+              "score": 2.74965500831604
+            },
+            {
+              "item": 2,
+              "score": 2.702174425125122
+            },
+            {
+              "item": 78,
+              "score": 2.671412467956543
+            },
+            {
+              "item": 117,
+              "score": 2.6197614669799805
+            },
+            {
+              "item": 79,
+              "score": 2.514932632446289
+            }
+          ],
+          "method": "csv",
+          "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+          "network_rows": 373760,
+          "peak_rss_bytes": 7716864,
+          "peak_rss_mib": 7.36,
+          "pool": null,
+          "products": 128,
+          "rank_seconds": 0.636187834,
+          "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+          "total_seconds": 0.653144875,
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1030,
+                "hit_rate": 0.8871662360034454,
+                "hits": 3765,
+                "k": 10,
+                "mrr": 0.6502081538903249,
+                "ndcg": 0.5173166593078128,
+                "precision": 0.3242894056847552,
+                "recall": 0.5030951886000032,
+                "returned": 11610
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6502081538903249,
+            "ndcg_at_10": 0.5173166593078128,
+            "positive_rows": 9215,
+            "rows": 29200,
+            "skipped_zero_gain": 1759
+          },
+          "validation_days": [
+            243,
+            304
+          ]
+        },
+        {
+          "batch_size": 128,
+          "csv_bytes": 31169080,
+          "first_shopper": [
+            {
+              "item": 82,
+              "score": 4.488921642303467
+            },
+            {
+              "item": 83,
+              "score": 4.224016189575195
+            },
+            {
+              "item": 20,
+              "score": 3.461637020111084
+            },
+            {
+              "item": 51,
+              "score": 3.236551523208618
+            },
+            {
+              "item": 84,
+              "score": 2.891663074493408
+            },
+            {
+              "item": 102,
+              "score": 2.74965500831604
+            },
+            {
+              "item": 2,
+              "score": 2.702174425125122
+            },
+            {
+              "item": 78,
+              "score": 2.671412467956543
+            },
+            {
+              "item": 117,
+              "score": 2.6197614669799805
+            },
+            {
+              "item": 79,
+              "score": 2.514932632446289
+            }
+          ],
+          "method": "csv",
+          "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+          "network_rows": 373760,
+          "peak_rss_bytes": 8978432,
+          "peak_rss_mib": 8.56,
+          "pool": null,
+          "products": 128,
+          "rank_seconds": 0.518293125,
+          "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+          "total_seconds": 0.531241375,
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1030,
+                "hit_rate": 0.8871662360034454,
+                "hits": 3765,
+                "k": 10,
+                "mrr": 0.6502081538903249,
+                "ndcg": 0.5173166593078128,
+                "precision": 0.3242894056847552,
+                "recall": 0.5030951886000032,
+                "returned": 11610
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6502081538903249,
+            "ndcg_at_10": 0.5173166593078128,
+            "positive_rows": 9215,
+            "rows": 29200,
+            "skipped_zero_gain": 1759
+          },
+          "validation_days": [
+            243,
+            304
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 8290304,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 8192000,
+            "peak_rss_mib": 7.81,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.249108875,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.261929166,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 0,
+          "wall_seconds": 0.265605416
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7503872,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7438336,
+            "peak_rss_mib": 7.09,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.132963958,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.144856041,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 0,
+          "wall_seconds": 0.148928917
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7766016,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7684096,
+            "peak_rss_mib": 7.33,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.207267208,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.219866709,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 1,
+          "wall_seconds": 0.2235835
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7536640,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7454720,
+            "peak_rss_mib": 7.11,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.132422083,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.144306833,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 1,
+          "wall_seconds": 0.148452416
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7454720,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7389184,
+            "peak_rss_mib": 7.05,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.13462275,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.146816084,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 2,
+          "wall_seconds": 0.150751834
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7503872,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7421952,
+            "peak_rss_mib": 7.08,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.2031905,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.215235458,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 2,
+          "wall_seconds": 0.21879025
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7372800,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7307264,
+            "peak_rss_mib": 6.97,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.193231083,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.205539709,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 3,
+          "wall_seconds": 0.209288292
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7405568,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7340032,
+            "peak_rss_mib": 7.0,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.116633,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.127313792,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 3,
+          "wall_seconds": 0.130479416
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7421952,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7356416,
+            "peak_rss_mib": 7.02,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.1162945,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.127003167,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 4,
+          "wall_seconds": 0.130346459
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7372800,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7307264,
+            "peak_rss_mib": 6.97,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.184824791,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.195470708,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 4,
+          "wall_seconds": 0.198775
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7471104,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7405568,
+            "peak_rss_mib": 7.06,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.186285041,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.197099875,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 5,
+          "wall_seconds": 0.200607959
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7733248,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7651328,
+            "peak_rss_mib": 7.3,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.117707208,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.12848625,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 5,
+          "wall_seconds": 0.131751792
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7503872,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7438336,
+            "peak_rss_mib": 7.09,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.121595,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.132183459,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 6,
+          "wall_seconds": 0.1357785
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7405568,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 373760,
+            "peak_rss_bytes": 7340032,
+            "peak_rss_mib": 7.0,
+            "pool": null,
+            "products": 128,
+            "rank_seconds": 0.182676417,
+            "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+            "total_seconds": 0.193587125,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1030,
+                  "hit_rate": 0.8871662360034454,
+                  "hits": 3765,
+                  "k": 10,
+                  "mrr": 0.6502081538903249,
+                  "ndcg": 0.5173166593078128,
+                  "precision": 0.3242894056847552,
+                  "recall": 0.5030951886000032,
+                  "returned": 11610
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6502081538903249,
+              "ndcg_at_10": 0.5173166593078128,
+              "positive_rows": 9215,
+              "rows": 29200,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 6,
+          "wall_seconds": 0.197326917
+        }
+      ]
+    },
+    {
+      "csv": [
+        {
+          "batch_size": 128,
+          "csv_bytes": 11535249,
+          "first_shopper": [
+            {
+              "item": 82,
+              "score": 4.488921642303467
+            },
+            {
+              "item": 83,
+              "score": 4.224016189575195
+            },
+            {
+              "item": 20,
+              "score": 3.461637020111084
+            },
+            {
+              "item": 51,
+              "score": 3.236551523208618
+            },
+            {
+              "item": 84,
+              "score": 2.891663074493408
+            },
+            {
+              "item": 102,
+              "score": 2.74965500831604
+            },
+            {
+              "item": 2,
+              "score": 2.702174425125122
+            },
+            {
+              "item": 78,
+              "score": 2.671412467956543
+            },
+            {
+              "item": 117,
+              "score": 2.6197614669799805
+            },
+            {
+              "item": 79,
+              "score": 2.514932632446289
+            }
+          ],
+          "method": "csv",
+          "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+          "network_rows": 119852,
+          "peak_rss_bytes": 9469952,
+          "peak_rss_mib": 9.03,
+          "pool": 50,
+          "products": 128,
+          "rank_seconds": 0.26574575,
+          "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+          "total_seconds": 0.282814208,
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1026,
+                "hit_rate": 0.8837209302325582,
+                "hits": 3748,
+                "k": 10,
+                "mrr": 0.6496202644135466,
+                "ndcg": 0.515348902497754,
+                "precision": 0.32429350723924427,
+                "recall": 0.49850247275949733,
+                "returned": 11474
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6496202644135466,
+            "ndcg_at_10": 0.515348902497754,
+            "positive_rows": 9215,
+            "rows": 28475,
+            "skipped_zero_gain": 1759
+          },
+          "validation_days": [
+            243,
+            304
+          ]
+        },
+        {
+          "batch_size": 128,
+          "csv_bytes": 11535249,
+          "first_shopper": [
+            {
+              "item": 82,
+              "score": 4.488921642303467
+            },
+            {
+              "item": 83,
+              "score": 4.224016189575195
+            },
+            {
+              "item": 20,
+              "score": 3.461637020111084
+            },
+            {
+              "item": 51,
+              "score": 3.236551523208618
+            },
+            {
+              "item": 84,
+              "score": 2.891663074493408
+            },
+            {
+              "item": 102,
+              "score": 2.74965500831604
+            },
+            {
+              "item": 2,
+              "score": 2.702174425125122
+            },
+            {
+              "item": 78,
+              "score": 2.671412467956543
+            },
+            {
+              "item": 117,
+              "score": 2.6197614669799805
+            },
+            {
+              "item": 79,
+              "score": 2.514932632446289
+            }
+          ],
+          "method": "csv",
+          "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+          "network_rows": 119852,
+          "peak_rss_bytes": 9568256,
+          "peak_rss_mib": 9.12,
+          "pool": 50,
+          "products": 128,
+          "rank_seconds": 0.188891583,
+          "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+          "total_seconds": 0.20525575,
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1026,
+                "hit_rate": 0.8837209302325582,
+                "hits": 3748,
+                "k": 10,
+                "mrr": 0.6496202644135466,
+                "ndcg": 0.515348902497754,
+                "precision": 0.32429350723924427,
+                "recall": 0.49850247275949733,
+                "returned": 11474
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6496202644135466,
+            "ndcg_at_10": 0.515348902497754,
+            "positive_rows": 9215,
+            "rows": 28475,
+            "skipped_zero_gain": 1759
+          },
+          "validation_days": [
+            243,
+            304
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9797632,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9732096,
+            "peak_rss_mib": 9.28,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.125308708,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.141474333,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 0,
+          "wall_seconds": 0.145331334
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9895936,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9814016,
+            "peak_rss_mib": 9.36,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.068587792,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.08363125,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 0,
+          "wall_seconds": 0.087713792
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 10665984,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 10600448,
+            "peak_rss_mib": 10.11,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.146019792,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.163365709,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 1,
+          "wall_seconds": 0.167106583
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9584640,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9502720,
+            "peak_rss_mib": 9.06,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.088320625,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.107764666,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 1,
+          "wall_seconds": 0.112337167
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 10731520,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 10649600,
+            "peak_rss_mib": 10.16,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.079712125,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.096633917,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 2,
+          "wall_seconds": 0.101311166
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9420800,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9338880,
+            "peak_rss_mib": 8.91,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.17282925,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.192764334,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 2,
+          "wall_seconds": 0.204362542
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9338880,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9273344,
+            "peak_rss_mib": 8.84,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.732748084,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.780445,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 3,
+          "wall_seconds": 0.78565825
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9830400,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9764864,
+            "peak_rss_mib": 9.31,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.53068325,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.556250833,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 3,
+          "wall_seconds": 0.56288375
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9371648,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9306112,
+            "peak_rss_mib": 8.88,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.574676,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.601004417,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 4,
+          "wall_seconds": 0.608407709
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9306112,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9224192,
+            "peak_rss_mib": 8.8,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.547667834,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.574924958,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 4,
+          "wall_seconds": 0.586362875
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9158656,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9076736,
+            "peak_rss_mib": 8.66,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.289784292,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.314974417,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 5,
+          "wall_seconds": 0.32080525
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 8798208,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 8732672,
+            "peak_rss_mib": 8.33,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.146281417,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.182319083,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 5,
+          "wall_seconds": 0.192199167
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 10665984,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 10584064,
+            "peak_rss_mib": 10.09,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.111779584,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.134088542,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 6,
+          "wall_seconds": 0.140395042
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9109504,
+          "result": {
+            "batch_size": 128,
+            "csv_bytes": 0,
+            "first_shopper": [
+              {
+                "item": 82,
+                "score": 4.488921642303467
+              },
+              {
+                "item": 83,
+                "score": 4.224016189575195
+              },
+              {
+                "item": 20,
+                "score": 3.461637020111084
+              },
+              {
+                "item": 51,
+                "score": 3.236551523208618
+              },
+              {
+                "item": 84,
+                "score": 2.891663074493408
+              },
+              {
+                "item": 102,
+                "score": 2.74965500831604
+              },
+              {
+                "item": 2,
+                "score": 2.702174425125122
+              },
+              {
+                "item": 78,
+                "score": 2.671412467956543
+              },
+              {
+                "item": 117,
+                "score": 2.6197614669799805
+              },
+              {
+                "item": 79,
+                "score": 2.514932632446289
+              }
+            ],
+            "method": "sparse",
+            "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+            "network_rows": 119852,
+            "peak_rss_bytes": 9027584,
+            "peak_rss_mib": 8.61,
+            "pool": 50,
+            "products": 128,
+            "rank_seconds": 0.181355417,
+            "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+            "total_seconds": 0.203450625,
+            "validation": {
+              "at_k": [
+                {
+                  "groups_with_hit": 1026,
+                  "hit_rate": 0.8837209302325582,
+                  "hits": 3748,
+                  "k": 10,
+                  "mrr": 0.6496202644135466,
+                  "ndcg": 0.515348902497754,
+                  "precision": 0.32429350723924427,
+                  "recall": 0.49850247275949733,
+                  "returned": 11474
+                }
+              ],
+              "groups": 2920,
+              "kind": "ranking",
+              "mrr_at_10": 0.6496202644135466,
+              "ndcg_at_10": 0.515348902497754,
+              "positive_rows": 9215,
+              "rows": 28475,
+              "skipped_zero_gain": 1759
+            },
+            "validation_days": [
+              243,
+              304
+            ]
+          },
+          "round": 6,
+          "wall_seconds": 0.208206417
+        }
+      ]
+    }
+  ],
+  "current_sha256": "8461b53e869d3e8694a0b8d0491e3d5a38175e3699d767f0cb4079049082cba2",
+  "model_file_sha256": "0ac4a86aaebd6cb4540e11bd9462da9ff84cb2c03ad1ec44aa85e3424e881a6f",
+  "previous_sha256": "e973018b15319cc2d1fc8f2490e9b7db919610cf4852965ffdf28e0c1953a30b",
+  "refit": {
+    "best_epoch": 3,
+    "design": "k200",
+    "epochs": 6,
+    "fit_seconds": 2.527847917,
+    "identity": {
+      "checkpoint_content_sha256": "fdd63aaf1f48f0f7f09f876afabb79b58ec1cb61f5b06b96f57f4360da504176",
+      "epochs_sha256": "3dcbd81764944aab078e5255db02857a1a92ef126b0aeda3bbea0654e532d8c3",
+      "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+      "validation_csv_sha256": "1d8ca5bfcfc37893315a8702d5863a2f1087f390cbfde65b774fc64c21a7d365"
+    },
+    "process": {
+      "peak_rss_bytes": 10715136,
+      "wall_seconds": 3.255329
+    },
+    "recipe_sha256": "7f1c6f3d56948b34342f587e651e026213efa90f009e9930d1fa1631f9a483db",
+    "seed": 42,
+    "validation": {
+      "groups": 2920,
+      "kind": "ranking",
+      "mrr_at_10": 0.6502081538903249,
+      "ndcg_at_10": 0.5173166593078128,
+      "rows": 373760,
+      "skipped_zero_gain": 1759
+    }
+  }
+}

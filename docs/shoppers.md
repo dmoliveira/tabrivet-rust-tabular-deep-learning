@@ -161,8 +161,14 @@ exactly one row per split. Positive changes favor the vote.
 
 ## What does it cost?
 
+Two experiments answer different questions. The first adds the vote to
+the model. The second [speeds up the same vote](#same-votes-less-time).
+Each reports medians from its own six paired rounds.
+
+### Add a vote to the base model
+
 For seed 42, rerank the **2,920 validation lists** directly from sparse
-histories and product text. Then try restricting the network to at most
+histories and product text using the original search. Then try restricting the network to at most
 50 positive text matches. Products missed by search still count against
 the score. Read each cell **Base → Vote 200**.
 
@@ -185,6 +191,69 @@ and result checks. **Peak** is process-wide RSS at exit. The validation
 buyer index itself holds **130,656 bytes** in three arrays on a 64-bit
 host. It stores earlier purchases by item, without a square matrix of
 shopper scores. [Measurement protocol and hashes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#similar-shoppers).
+
+### Same votes, less time
+
+Keep the **same seed-42 Vote 200 model**. Change only how we find the
+neighbors. Both versions returned the same products, in the same order,
+with identical scores. The faster one reranked the full catalog in
+**76.40 ms** and the smaller pool in **42.64 ms**. Those are totals
+for 2,920 shoppers, including the work of building the buyer index.
+
+<div class="tr-figures">
+<img src="assets/benchmark-shopper-speed.svg" alt="Median reranking time, lower is better. Full catalog fell from 118.38 to 76.40 ms. Up to 50 text matches fell from 84.38 to 42.64 ms.">
+<img src="assets/benchmark-shopper-peak.svg" alt="Median process peak RAM, lower is better. Full catalog went from 7.09 to 7.05 MiB. Text matches went from 8.67 to 8.68 MiB.">
+</div>
+
+**All** scores 373,760 candidates. **Text** scores 119,852. **Paired Δ**
+is the median change within a round, after minus before. **Lower in**
+counts rounds where the new search used less time or RAM.
+
+{{#include ../design/shopper-speed.md}}
+
+Time fell in every pair. Peak RAM moved little, with three lower readings
+in each pool. A run that builds the full snapshot still has to keep the
+same histories, products and model in memory.
+
+<details>
+<summary>Repeat with a fresh fit on a busier machine</summary>
+
+We retrained once. The model, training history and validation predictions
+matched exactly. On the same computer with other jobs running, the
+buffer won **11 of 12** timing pairs. The smaller pool had one slowdown
+and used **0.27 MiB more** peak RAM by median paired change. The table
+shows before → after. These measurements are separate from the charts.
+
+{{#include ../design/shopper-refit.md}}
+
+</details>
+
+<details>
+<summary>How can we skip work without losing a neighbor?</summary>
+
+Imagine you want two neighbors. Once four matches are in the buffer,
+keep the best two. Suppose their scores are 0.9 and 0.7. A new match
+at 0.6 already has two better rivals. It can never catch up, even if we
+have thousands more shoppers to check.
+
+At 0.7, the smaller shopper ID wins. If we visit shoppers in ascending
+order, a later tie always loses. With other arrival orders, we compare
+IDs explicitly. The code compares exact integer products before rounding
+any weights. It sorts the final matches before summing their votes.
+
+For 200 neighbors, the buffer holds up to **400 matches**. The search
+also adapts to how many buyers each product has. A single product needs
+just one list. For several widely scattered products we track only the
+shoppers we reach. When many lists overlap, it can be cheaper to scan
+the counts between the first and last buyer.
+
+</details>
+
+```sh
+cargo xtask shopper-speed --archive
+```
+
+[Reproduce the two-build comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#same-shopper-model-two-builds).
 
 ## Use the feature
 

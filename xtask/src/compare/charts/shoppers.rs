@@ -1,6 +1,6 @@
 //! Keep the validation choice, later purchases and serving costs separate.
 use super::{Group, generated, grouped, number, panel};
-use crate::compare::shoppers::{Study, archived};
+use crate::compare::shoppers::{Study, archived, speed};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{fmt::Write, path::Path};
@@ -253,7 +253,79 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         )?;
     }
     generated("design/shoppers-serving.md", &table, write)?;
+    let mut costs = String::from(
+        "| Pool | Metric ↓ | Heap | Bounded buffer | Paired Δ | Lower in |\n| --- | --- | ---: | ---: | ---: | ---: |\n",
+    );
+    let (mut rank, mut peak) = (vec![], vec![]);
+    let [saved, repeat] = speed::archived(data, &s)?;
+    for (case, comparison) in s.serving.iter().zip(saved) {
+        let (title, pool) = if case.pool.is_none() {
+            ("All 128 products", "All")
+        } else {
+            ("Up to 50 text matches", "Text")
+        };
+        let (a, b) = (comparison.previous, comparison.current);
+        let left = a.peak_mib.context("missing previous peak")?;
+        let right = b.peak_mib.context("missing current peak")?;
+        let delta = comparison.paired_peak_mib.context("missing paired peak")?;
+        let group = |x, y| Group {
+            title,
+            bars: vec![("Before", x), ("After", y)],
+        };
+        rank.push(group(a.operation_ms, b.operation_ms));
+        peak.push(group(left, right));
+        for (name, old, new, diff, wins) in [
+            (
+                "Rank ms",
+                a.operation_ms,
+                b.operation_ms,
+                comparison.paired_ms,
+                comparison.faster,
+            ),
+            (
+                "Wall ms",
+                a.wall_ms,
+                b.wall_ms,
+                comparison.paired_wall_ms,
+                comparison.wall_faster,
+            ),
+            (
+                "Peak MiB",
+                left,
+                right,
+                delta,
+                comparison.lower_peak.context("missing paired RAM")?,
+            ),
+        ] {
+            writeln!(
+                costs,
+                "| {pool} | {name} | {old:.2} | {new:.2} | {diff:+.2} | {wins}/6 |"
+            )?;
+        }
+    }
+    generated("design/shopper-speed.md", &costs, write)?;
+    let mut check = String::from(
+        "| Pool | Rank ms ↓ | Paired Δ ms | Faster in | Wall ms ↓ | Peak MiB ↓ | Paired Δ MiB |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n",
+    );
+    for (pool, c) in ["All", "Text"].into_iter().zip(repeat) {
+        let (a, b) = (c.previous, c.current);
+        writeln!(
+            check,
+            "| {pool} | {:.2} → {:.2} | {:+.2} | {}/6 | {:.2} → {:.2} | {:.2} → {:.2} | {:+.2} |",
+            a.operation_ms,
+            b.operation_ms,
+            c.paired_ms,
+            c.faster,
+            a.wall_ms,
+            b.wall_ms,
+            a.peak_mib.context("missing refit peak")?,
+            b.peak_mib.context("missing refit peak")?,
+            c.paired_peak_mib.context("missing refit delta")?
+        )?;
+    }
+    generated("design/shopper-refit.md", &check, write)?;
     let scope = "2,920 validation lists · six timed rounds";
+    let same = "Same vote200 model · 2,920 validation lists";
     Ok(vec![
         ("shoppers-change", intervals(&s)?),
         (
@@ -263,6 +335,14 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         (
             "shoppers-ram",
             panel("Peak RSS (MiB)", scope, false, 2, &peaks)?,
+        ),
+        (
+            "shopper-speed",
+            panel("Rerank (ms)", same, false, 2, &rank)?,
+        ),
+        (
+            "shopper-peak",
+            panel("Peak RSS (MiB)", same, false, 2, &peak)?,
         ),
     ])
 }

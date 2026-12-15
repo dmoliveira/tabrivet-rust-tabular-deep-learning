@@ -47,6 +47,58 @@ theorem fitsU64 (hs : a.shared ≤ 4096) (hl : b.length ≤ 4096) :
     cross a b ≤ 4096 ^ 3 ∧ 4096 ^ 3 < 2 ^ 64 := by
   exact ⟨Nat.mul_le_mul (Nat.pow_le_pow_left hs 2) hl, by decide⟩
 
+namespace Compact
+
+-- Rank in the original stream, before any buffer compactions.
+def inTop (k : Nat) (xs : List Peer) (x : Peer) : Prop :=
+  x ∈ xs ∧ (xs.filter fun y => cmp y x == .lt).length < k
+
+variable {w x : Peer} {kept seen rest : List Peer} {k : Nat}
+
+theorem loses (fresh : x.row ≠ w.row) (reject : cmp x w ≠ .lt) :
+    cmp w x = .lt := by
+  simp only [Ne, cmp, Ordering.then_eq_lt, Nat.compare_eq_lt, Nat.compare_eq_eq] at *
+  omega
+
+-- With ascending IDs, the later row loses any score tie.
+theorem ordered (later : w.row < x.row) :
+    cmp x w = .lt ↔ cross w x < cross x w := by
+  simp only [cmp, Ordering.then_eq_lt, Nat.compare_eq_lt, Nat.compare_eq_eq]
+  omega
+
+-- Contract of partitioning at k-1; the retained k need not be sorted.
+def Bound (k : Nat) (kept : List Peer) (w : Peer) : Prop :=
+  kept.length = k ∧ w ∈ kept ∧ ∀ y ∈ kept, 0 < y.length ∧ (y = w ∨ cmp y w = .lt)
+
+-- A rejected row cannot enter the final top k, whatever comes next.
+theorem excluded (bound : Bound k kept w) (history : seen.Perm (kept ++ rest))
+    (hx : 0 < x.length) (fresh : x.row ≠ w.row) (reject : cmp x w ≠ .lt)
+    (between future : List Peer) :
+    ¬ inTop k (seen ++ between ++ x :: future) x := by
+  obtain ⟨size, hw, best⟩ := bound
+  have loss := loses fresh reject
+  let beats := fun y => cmp y x == .lt
+  have all : kept.filter beats = kept := by
+    apply List.filter_eq_self.mpr
+    intro y hy
+    apply beq_iff_eq.mpr
+    obtain ⟨pos, rfl | better⟩ := best y hy
+    · exact loss
+    · exact cmpTrans pos (best w hw).1 hx better loss
+  rintro ⟨_, rank⟩
+  change ((seen ++ between ++ x :: future).filter beats).length < k at rank
+  simp only [List.filter_append, List.length_append] at rank
+  rw [(history.filter beats).length_eq, List.filter_append, all, List.length_append] at rank
+  omega
+
+theorem noWorse (bound : Bound k kept w) {batch : List Peer}
+    (admit : ∀ y ∈ batch, cmp y w = .lt) (pivot : x ∈ kept ++ batch) :
+    x = w ∨ cmp x w = .lt := by
+  rcases List.mem_append.mp pivot with h | h
+  · exact (bound.2.2 x h).2
+  · exact Or.inr (admit x h)
+
+end Compact
 end TabRivet.Shoppers
 
 open TabRivet.Shoppers
@@ -65,3 +117,10 @@ def main : IO Unit := do
       else if score q a < score q b then .gt else compare a.row b.row
     let code := match order with | .lt => 0 | .eq => 1 | .gt => 2
     IO.println s!"{a.row} {a.shared} {a.length} {b.row} {b.shared} {b.length} {code}"
+  -- Independent full sort for ascending and out-of-order arrivals.
+  let rows : List Peer := [⟨0,0,1⟩, ⟨1,1,1⟩, ⟨2,1,2⟩, ⟨3,1,4⟩, ⟨4,1,3⟩,
+    ⟨5,2,8⟩, ⟨6,2,4⟩, ⟨7,2,3⟩, ⟨8,2,4⟩, ⟨9,2,2⟩]
+  let shuffled := [0,8,7,3,4,1,6,5,2].filterMap fun i => rows[i]?
+  for xs in [rows, shuffled] do
+    let sorted := (xs.filter fun p => p.shared > 0).mergeSort fun a b => cmp a b != .gt
+    IO.println (String.intercalate " " ((sorted.take 2).map fun p => toString p.row))

@@ -91,6 +91,7 @@ pub(super) struct Comparison {
     pub paired_wall_ms: f64,
     pub wall_faster: usize,
     pub paired_peak_mib: Option<f64>,
+    pub lower_peak: Option<usize>,
 }
 
 impl Comparison {
@@ -145,6 +146,7 @@ pub(super) fn compare<'a>(
     };
     let [a, b] = SIDES;
     let (paired_wall_ms, wall_faster) = paired_ms(timed, a, b)?;
+    let peaks = peak_changes(timed, a, b)?;
     Ok(Comparison {
         previous: summary(a, &mut before)?,
         current: summary(b, &mut after)?,
@@ -152,7 +154,10 @@ pub(super) fn compare<'a>(
         faster: changes.iter().filter(|&&v| v < 0.).count(),
         paired_wall_ms,
         wall_faster,
-        paired_peak_mib: paired_peak_mib(timed, a, b)?,
+        lower_peak: peaks
+            .as_ref()
+            .map(|v| v.iter().filter(|&&x| x < 0.).count()),
+        paired_peak_mib: peaks.map(|mut v| median(&mut v)),
     })
 }
 
@@ -204,13 +209,16 @@ pub(super) fn paired_ms(trials: &[Trial], before: &str, after: &str) -> Result<(
 
 /// Keep unavailable RSS readings distinct from a measured zero change.
 pub(super) fn paired_peak_mib(trials: &[Trial], before: &str, after: &str) -> Result<Option<f64>> {
-    let deltas = pairs(trials, before, after)?
+    Ok(peak_changes(trials, before, after)?.map(|mut v| median(&mut v)))
+}
+
+fn peak_changes(trials: &[Trial], before: &str, after: &str) -> Result<Option<Vec<f64>>> {
+    Ok(pairs(trials, before, after)?
         .into_iter()
         .map(|[a, b]| {
             Some((b.peak_at_exit_bytes? as f64 - a.peak_at_exit_bytes? as f64) / 1_048_576.)
         })
-        .collect::<Option<Vec<_>>>();
-    Ok(deltas.map(|mut values| median(&mut values)))
+        .collect())
 }
 
 /// Median wall ms and peak MiB. Don't take the median of partial RAM data.

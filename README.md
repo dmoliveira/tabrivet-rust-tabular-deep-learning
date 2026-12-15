@@ -202,13 +202,15 @@ matched **34 more**. [Try different list sizes and metrics](https://dmoliveira.g
 ```sh
 cargo notebooks shoppers
 cargo xtask shoppers --archive
+cargo xtask shopper-speed --archive
 ```
 
 [Follow a tea glass across rank ten](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shoppers.html#follow-the-purchase).
 With one extra input from up to 200 similar baskets, mean test
 **NDCG@10 ↑** rose **0.45724 → 0.46429** over three paired seeds.
-Reranking all 2,920 validation lists took **50.73 → 117.74 ms** at
-**7.05 MiB** median peak RAM for both. [Check the tradeoff](docs/shoppers.md#what-does-it-cost).
+With the same saved voting model, [faster neighbor search](docs/shoppers.md#same-votes-less-time)
+cut median ranking time for all 2,920 validation lists from **118.38 to
+76.40 ms**. Peak RAM was **7.09 → 7.05 MiB**.
 
 ### How many products should reach the ranker?
 

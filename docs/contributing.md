@@ -120,8 +120,11 @@ which events the caller includes.
 `proofs/Shoppers.lean` proves that integer cross-products order
 [similar shoppers](shoppers.md) by squared cosine, with ties resolved by
 row ID. The order is transitive and the products fit in `u64` for
-4,096 items. Rust checks six fixtures in both directions. This covers
-neighbor selection, before the floating-point weights are summed.
+4,096 items. After partitioning, a rejected match already has at least
+`k` better matches, even if the retained buffer is unsorted. This assumes
+unique positive matches and the partition contract. Rust checks six
+comparisons in both directions and two arrival orders against a full
+Lean sort. The proof stops before the floating-point weights are summed.
 
 `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the

@@ -2,6 +2,7 @@
 //! Only validation selects a checkpoint or a neighborhood size. All designs
 //! train on the same file, including the same unselected vote columns.
 mod serving;
+pub(crate) mod speed;
 mod stats;
 
 use super::{

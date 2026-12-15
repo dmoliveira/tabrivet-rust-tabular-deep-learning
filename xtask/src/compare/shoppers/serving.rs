@@ -29,16 +29,18 @@ pub(in crate::compare) struct Serving {
     samples: Vec<Sample>,
 }
 
+pub(super) fn command(bin: &Path, model: &Path, pool: Option<usize>, method: &str) -> Command {
+    let mut cmd = Command::new(bin);
+    cmd.arg(model).args(["--method", method]);
+    if let Some(n) = pool {
+        cmd.arg("--pool").arg(n.to_string());
+    }
+    cmd
+}
+
 impl Serving {
     pub fn measure(bin: &Path, root: &Path, pool: Option<usize>, fits: &[Fit]) -> Result<Self> {
-        let cmd = |i: usize, method: &str| {
-            let mut cmd = Command::new(bin);
-            cmd.arg(model(root, &fits[i])).args(["--method", method]);
-            if let Some(n) = pool {
-                cmd.args(["--pool", &n.to_string()]);
-            }
-            cmd
-        };
+        let cmd = |i: usize, method: &str| command(bin, &model(root, &fits[i]), pool, method);
         let reference = |i| -> Result<Value> {
             let result = invoke(&mut cmd(i, "csv"))?;
             Ok(serde_json::json!({

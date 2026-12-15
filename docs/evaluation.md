@@ -168,9 +168,10 @@ RankNet led on both. The bars span 0–100%.
 Add one feature to that same recipe: the share of neighbor weight behind
 each product. In a [three-seed comparison](shoppers.md#test-on-later-purchases)
 on the **428,928 test candidates**, mean NDCG@10 ↑ rose from **0.45724 to
-0.46429**. The extra work mattered: reranking all 2,920 validation lists
-took a median **50.73 → 117.74 ms**. [Compare time and peak RAM](shoppers.md#what-does-it-cost)
-with a smaller pool too.
+0.46429**. In a separate timing study, [changing how we find the same
+neighbors](shoppers.md#same-votes-less-time) cut median reranking time
+for 2,920 validation lists from **118.38 to 76.40 ms** with all products
+and **84.38 to 42.64 ms** with up to 50 text matches.
 
 ### Search a larger catalog
 

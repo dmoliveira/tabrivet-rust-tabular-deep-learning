@@ -1316,6 +1316,69 @@ paired Δ rank +68.26 ms, Δ wall +68.56 ms, Δ peak +0.02 MiB. Up to 50
 text matches: +69.32 ms, +68.90 ms, +0.18 MiB. Both were slower in all
 six rounds. These are total times for 2,920 shoppers, not request latency.
 
+## Same shopper model, two builds
+
+[Charts and method](../docs/shoppers.md#same-votes-less-time) · [Raw samples](results/native-shopper-speed.json)
+
+```sh
+cargo xtask shopper-speed --archive
+cargo xtask shopper-speed --previous /path/to/old/release/examples/rerank
+```
+
+The first verifies both pinned studies offline. To collect fresh timings,
+build the former worker with `cargo build --locked --release --example rerank`
+in a separate checkout of `85a3564`. Pass its path to the second command
+in the current checkout. Use the same Rust toolchain, target and release
+flags. This fits `k200` once from the bundled Retail data. Alternatively,
+add `--model PATH` for the matching `run-k200-42/best.safetensors` from
+`cargo xtask shoppers`. A supplied file must match the archived model
+content. A local refit with a different identity is labeled separately
+and must still match its own CSV reference in both workers.
+
+**Scope.** Same Retail [validation split](#similar-shoppers), one
+seed-42 model, no change to training. Compare the original heap worker
+from the shopper study and a bounded buffer built on `5e6af42`. Model
+content `d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a`.
+Both workers first export CSV shortlists outside the timings. Check
+each sparse run against both exports and the original scored-list hashes,
+including item IDs, order and f32 score bits. All 3,131,520 vote values
+across the three regenerated split files also matched byte for byte.
+
+**What changed.** Keep up to `2k` candidates, partition at `k−1`, then
+admit only matches that beat the weakest survivor. Compare squared
+cosines as integer ratios and break ties by ascending shopper ID.
+Coincident buyer lists need one traversal. For two different lists, mark
+the shorter and walk both when the combined length plus the shorter
+length fits within the span of IDs; otherwise count over that span.
+With three or more products, record only the first touch of each buyer
+when visits are at most a sixth of the shopper count, or at most half
+with `k ≤ visits / 128`. These are work estimates. Nearly identical
+lists can still favor the heap.
+
+**Timings.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, stock release
+profile, shared machine. Per pool: two excluded warm-ups then six
+alternating AB/BA rounds, fresh processes and 128-row batches. Rank
+time includes indexing, neighbor search, scores and top ten. Wall adds
+startup, inputs, snapshot, pool construction, validation and exit. RSS
+is the maximum resident size through exit. A [paired Δ](../design/shopper-speed.md)
+is the median within-round difference, new minus old, independent of
+execution order. Do not subtract medians from the earlier model comparison.
+
+| Pool | Rows | NDCG@10 ↑, both | Rank ms ↓ | Paired Δ ms | Wall Δ ms | Peak RSS Δ MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 373,760 | 0.517317 | 118.38 → 76.40 | -42.09 | -42.73 | -0.04 |
+| Text top 50 | 119,852 | 0.515349 | 84.38 → 42.64 | -41.68 | -42.34 | +0.00 |
+
+The new worker was faster in all 12 pairs. Peak RSS was lower in six.
+
+**Separate refit check.** The [second run](results/native-shopper-refit.json)
+retrained one model and used the same two binaries on a busier machine.
+The checkpoint, epoch log excluding timings, selected model content and
+validation predictions all matched. The buffer was faster in 6/6 full
+and 5/6 text pairs. Median paired rank changes were **−68.57 ms**
+and **−81.35 ms**. Peak RSS increased by **0.04** and **0.27 MiB**
+respectively. [See all medians](../design/shopper-refit.md).
+
 ## RankNet pairs
 
 [Follow a diner’s 17 comparisons](../docs/rank-pairs.md) ·
