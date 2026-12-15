@@ -3,7 +3,7 @@ use super::{Raw, Study, Trial};
 use crate::{
     artifact,
     compare::{
-        digest,
+        digest, document,
         trials::{self, Metric, SIDES, metric},
         valid_hash,
     },
@@ -179,7 +179,7 @@ pub(crate) struct Summary {
 }
 
 fn summary(dir: &Path, full: &Study) -> Result<Vec<Summary>> {
-    let e: Evidence = serde_json::from_reader(BufReader::new(File::open(dir.join(FILE))?))?;
+    let e: Evidence = document(dir.join(FILE))?;
     let path = dir.join(TRACE);
     ensure!(
         valid_hash(&e.previous_sha256)

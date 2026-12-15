@@ -1,5 +1,7 @@
 //! End-to-end comparison driver. Only the optional `trees` executable loads
 //! the external reference library; every timing process handles one trial.
+#[path = "../../benchmarks/native/archive.rs"]
+mod archive;
 pub(crate) mod atlas;
 pub(crate) mod bundles;
 pub(crate) mod charts;
@@ -41,6 +43,7 @@ mod trials;
 pub(crate) mod votes;
 
 use anyhow::{Context, Result, ensure};
+use archive::document;
 use fixtures::Pair;
 use flate2::{Compression, write::GzEncoder};
 use serde_json::{Value, json};
@@ -163,9 +166,7 @@ fn invoke(cmd: &mut Command) -> Result<Value> {
 }
 
 fn read_json(path: &Path) -> Result<Value> {
-    Ok(serde_json::from_reader(
-        fs::File::open(path).with_context(|| path.display().to_string())?,
-    )?)
+    document(path)
 }
 
 fn save(path: &Path, data: &Value) -> Result<()> {

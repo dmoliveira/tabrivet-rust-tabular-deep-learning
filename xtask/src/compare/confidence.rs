@@ -5,13 +5,10 @@ pub(super) mod diagrams;
 pub(super) mod lesson;
 mod measure;
 
-use super::{digest, orders, report::median, valid_hash};
+use super::{digest, document, orders, report::median, valid_hash};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::{
-    fs::File,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -305,7 +302,7 @@ impl Study {
     }
 
     fn read(path: &Path) -> Result<Self> {
-        let study: Self = serde_json::from_reader(File::open(path)?)?;
+        let study: Self = document(path)?;
         let previous = study.previous_sha256.is_some();
         ensure!(
             valid_hash(&study.worker_sha256)

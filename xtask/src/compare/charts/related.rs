@@ -217,11 +217,9 @@ pub(super) fn figures(
     text: [&Study; 2],
     write: bool,
 ) -> Result<Vec<(&'static str, String)>> {
-    let graphs: Evidence =
-        serde_json::from_reader(fs::File::open(data.join("native-related.json"))?)?;
-    let windows: Value = serde_json::from_reader(fs::File::open(data.join("native-window.json"))?)?;
-    let model: Value =
-        serde_json::from_reader(fs::File::open(data.join("native-retail-604eb12.json"))?)?;
+    let graphs: Evidence = super::document(data.join("native-related.json"))?;
+    let windows: Value = super::document(data.join("native-window.json"))?;
+    let model: Value = super::document(data.join("native-retail-604eb12.json"))?;
     ensure!(
         graphs.revision == "853cff3"
             && graphs.threads == 1

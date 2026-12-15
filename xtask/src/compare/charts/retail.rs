@@ -114,8 +114,7 @@ fn verify_timings(data: &Value) -> Result<()> {
 }
 
 pub(super) fn figures(data: &Path) -> Result<Vec<(&'static str, String)>> {
-    let study: Value =
-        serde_json::from_reader(File::open(data.join("native-retail-604eb12.json"))?)?;
+    let study: Value = super::document(data.join("native-retail-604eb12.json"))?;
     for file in ["catalog.csv", "events.csv", "ranking.yaml", "ablation.yaml"] {
         let actual = crate::install::sha256(File::open(Path::new("examples/retail").join(file))?)?;
         ensure!(
@@ -172,8 +171,7 @@ pub(super) fn figures(data: &Path) -> Result<Vec<(&'static str, String)>> {
         }
         figures.push((name, panel(title, subtitle, true, 4, &groups)?));
     }
-    let shortlists: Value =
-        serde_json::from_reader(File::open(data.join("native-retail-shortlists.json"))?)?;
+    let shortlists: Value = super::document(data.join("native-retail-shortlists.json"))?;
     verify_shortlists(&study, &shortlists)?;
     verify_timings(&shortlists)?;
     let test = &shortlists["test"];

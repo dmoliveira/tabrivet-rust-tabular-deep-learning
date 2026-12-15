@@ -1,6 +1,6 @@
 //! Prepare immutable validation pairs and score both sets of predictions
 //! through the same metric definitions. Holdout labels never select a fit.
-use super::{Args, Worker, digest, invoke, save};
+use super::{Args, Worker, digest, document, invoke, save};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
@@ -342,9 +342,7 @@ pub fn prepare(args: &Args, out: &Path, tree: Option<&Worker>) -> Result<Vec<Pai
             let mut meta: Value = if let Some(bin) = &trainer {
                 fit(&dir, task, seed, bin, tree, args.include_test)?
             } else {
-                let mut saved: Value = serde_json::from_reader(
-                    fs::File::open(&path).with_context(|| path.display().to_string())?,
-                )?;
+                let mut saved: Value = document(&path)?;
                 // The original training process isn't part of this run.
                 if let Some(pair) = saved.as_object_mut() {
                     pair.remove("fit_peak_rss_bytes");
@@ -409,7 +407,7 @@ pub fn prepare(args: &Args, out: &Path, tree: Option<&Worker>) -> Result<Vec<Pai
                 Some(if legacy {
                     historical(&dir.join(tree_file), rows, classes)?
                 } else {
-                    serde_json::from_reader(fs::File::open(dir.join(tree_file))?)?
+                    document(dir.join(tree_file))?
                 })
             } else {
                 ensure!(

@@ -38,7 +38,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         revision,
         threads,
         studies: [small, large],
-    } = serde_json::from_reader(File::open(data.join("native-candidates.json"))?)?;
+    } = super::document(data.join("native-candidates.json"))?;
     ensure!(
         revision == "ece3157"
             && threads == 1

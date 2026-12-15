@@ -9,7 +9,7 @@ use crate::candidates::Study;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::Value;
-use std::{fs::File, path::Path};
+use std::path::Path;
 
 #[derive(Deserialize)]
 struct Evidence {
@@ -108,10 +108,8 @@ pub(super) fn figures(
     sources: [&Study; 2],
     write: bool,
 ) -> Result<Vec<(&'static str, String)>> {
-    let run: Evidence = serde_json::from_reader(File::open(data.join("native-hybrid.json"))?)?;
-    let read = |name: &str| -> Result<Value> {
-        Ok(serde_json::from_reader(File::open(data.join(name))?)?)
-    };
+    let run: Evidence = super::document(data.join("native-hybrid.json"))?;
+    let read = |name: &str| -> Result<Value> { super::document(data.join(name)) };
     let graphs = read("native-related.json")?;
     let windows = read("native-window.json")?;
     let model = read("native-retail-604eb12.json")?;

@@ -56,7 +56,7 @@ fn speed(
         revision,
         threads,
         study,
-    } = serde_json::from_reader(File::open(data.join("native-rerank-speed.json"))?)?;
+    } = super::document(data.join("native-rerank-speed.json"))?;
     ensure!(
         revision == "b0660df"
             && threads == 1
@@ -217,9 +217,8 @@ pub(super) fn figures(data: &Path, compact: &Study) -> Result<Vec<(&'static str,
     let [text, ten, fifty, full] = rows.as_slice() else {
         anyhow::bail!("expected four ranking methods")
     };
-    let pairs: Pairs = serde_json::from_reader(File::open(data.join("native-rerank-pairs.json"))?)?;
-    let reference: Value =
-        serde_json::from_reader(File::open(data.join("native-retail-604eb12.json"))?)?;
+    let pairs: Pairs = super::document(data.join("native-rerank-pairs.json"))?;
+    let reference: Value = super::document(data.join("native-retail-604eb12.json"))?;
     ensure!(
         pairs.model_content_sha256 == reference["content_sha256"]
             && pairs.validation_sha256 == reference["training"]["inputs"]["validation"]["sha256"]
@@ -234,8 +233,7 @@ pub(super) fn figures(data: &Path, compact: &Study) -> Result<Vec<(&'static str,
             && text.recall == ten.recall,
         "mismatched two-stage study"
     );
-    let baseline: Value =
-        serde_json::from_reader(File::open(data.join("native-retail-shortlists.json"))?)?;
+    let baseline: Value = super::document(data.join("native-retail-shortlists.json"))?;
     for (row, method) in [(text, "content"), (full, "ranknet")] {
         let scores = &baseline["validation"][method]["at_k"][3];
         ensure!(

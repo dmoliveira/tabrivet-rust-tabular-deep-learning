@@ -135,7 +135,7 @@ fn check_examples(examples: &Value) -> Result<()> {
 }
 
 pub(super) fn figures(dir: &Path) -> Result<Vec<(&'static str, String)>> {
-    let data: Value = serde_json::from_reader(File::open(dir.join("native-msnbc-be2e577.json"))?)?;
+    let data: Value = super::document(dir.join("native-msnbc-be2e577.json"))?;
     for file in [
         "train.csv",
         "validation.csv",

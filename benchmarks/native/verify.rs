@@ -1,6 +1,8 @@
 //! Recompute the checked-in paired summaries or a local raw run.
+mod archive;
 mod stats;
 use anyhow::{Context, Result, ensure};
+use archive::document;
 use serde::Deserialize;
 use serde_json::Value;
 use stats::MEASURES;
@@ -352,8 +354,7 @@ fn check_samples(path: &Path, rows: &[Row]) -> Result<()> {
 // CSV for Bookshelf is unlabeled. Other recipes use validation.
 fn check_category_shifts(dir: &Path) -> Result<()> {
     let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
-    let archive: Value =
-        serde_json::from_reader(File::open(dir.join("native-category-shift.json"))?)?;
+    let archive: Value = document(dir.join("native-category-shift.json"))?;
     let runs = archive["runs"]
         .as_array()
         .context("missing category scans")?;
@@ -419,7 +420,7 @@ struct Args {
 fn main() -> Result<()> {
     use clap::Parser;
     if let Some(dir) = Args::parse().directory {
-        let meta = serde_json::from_reader(File::open(dir.join("manifest.json"))?)?;
+        let meta = document(dir.join("manifest.json"))?;
         let rows = read(&dir.join("timings.csv"))?;
         let (calls, examples) = check_processes(&meta, &rows)?;
         check_summary(&rows, read(&dir.join("summary.csv"))?)?;
@@ -434,14 +435,15 @@ fn main() -> Result<()> {
     check_category_shifts(&dir)?;
     for prefix in ["response", "native-response"] {
         let stem = format!("{prefix}-2026-12-13");
-        let meta: Manifest =
-            serde_json::from_reader(File::open(dir.join(format!("{stem}.json")))?)?;
+        let meta: Manifest = document(dir.join(format!("{stem}.json")))?;
         let rows = read(&dir.join(format!("{stem}.csv")))?;
         let (calls, examples) = check_processes(&meta, &rows)?;
         check_summary(&rows, read(&dir.join(format!("{stem}-summary.csv")))?)?;
         if prefix == "response" {
-            let file = File::open(dir.join("limited-inference-2026-12-13.json"))?;
-            check_memory(&meta, serde_json::from_reader(file)?)?;
+            check_memory(
+                &meta,
+                document(dir.join("limited-inference-2026-12-13.json"))?,
+            )?;
         }
         println!(
             "{stem}: verified {} processes, {calls} requests and {examples} rows",

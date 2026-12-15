@@ -9,7 +9,7 @@ use crate::candidates::Study;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::Value;
-use std::{fs::File, path::Path};
+use std::path::Path;
 
 #[derive(Deserialize)]
 struct Evidence {
@@ -23,7 +23,7 @@ pub(super) fn figures(
     text: [&Study; 2],
     graphs: &Value,
 ) -> Result<Vec<(&'static str, String)>> {
-    let run: Evidence = serde_json::from_reader(File::open(data.join("native-index.json"))?)?;
+    let run: Evidence = super::document(data.join("native-index.json"))?;
     ensure!(
         run.revision == "e69a303"
             && run.studies.iter().all(|s| s.worker_sha256

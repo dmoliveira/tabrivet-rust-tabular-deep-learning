@@ -1,6 +1,7 @@
 //! Standalone figures for GitHub, mdBook and the offline comparison report.
 //! Only fixed labels and finite numbers enter the SVG. Each panel shares one
 //! linear scale with a visible zero; printed values don't depend on color.
+use super::document;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::Value;
@@ -428,8 +429,7 @@ pub(super) fn check_peer_rule(report: &Value, visitors: u64) -> Result<()> {
 
 pub(crate) fn published(write: bool) -> Result<()> {
     let data = Path::new("benchmarks/results");
-    let manifest: Value =
-        serde_json::from_reader(fs::File::open(data.join("native-quality-2026-12-14.json"))?)?;
+    let manifest: Value = document(data.join("native-quality-2026-12-14.json"))?;
     let pairs = manifest["pairs"]
         .as_array()
         .context("missing paired scores")?;

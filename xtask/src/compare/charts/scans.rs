@@ -4,7 +4,7 @@ use crate::compare::report::median;
 use crate::scan::{Trial, medians};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
-use std::{fmt::Write, fs::File, path::Path};
+use std::{fmt::Write, path::Path};
 
 #[derive(Deserialize)]
 struct Evidence {
@@ -57,8 +57,7 @@ pub(super) fn category_times(data: &Path, write: bool) -> Result<()> {
     struct Archive {
         runs: Vec<CategoryScan>,
     }
-    let archive: Archive =
-        serde_json::from_reader(File::open(data.join("native-category-shift.json"))?)?;
+    let archive: Archive = super::document(data.join("native-category-shift.json"))?;
     let mut table = String::from(
         "| Measurement ↓ | Before | With TV | Paired change |\n| --- | ---: | ---: | ---: |\n",
     );
@@ -125,8 +124,7 @@ pub(super) fn category_times(data: &Path, write: bool) -> Result<()> {
 }
 
 pub(super) fn figures(data: &Path, runs: &[Replay]) -> Result<Vec<(&'static str, String)>> {
-    let evidence: Evidence =
-        serde_json::from_reader(File::open(data.join("native-describe.json"))?)?;
+    let evidence: Evidence = super::document(data.join("native-describe.json"))?;
     let mut rates = Vec::new();
     let mut memory = Vec::new();
     let columns = ["a", "b", "h", "y"];

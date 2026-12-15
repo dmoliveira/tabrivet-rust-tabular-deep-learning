@@ -424,8 +424,7 @@ fn timings(data: &Value) -> Result<[Vec<Group>; 2]> {
 }
 
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let data: Value =
-        serde_json::from_reader(fs::File::open(dir.join("native-msweb-c91c05c.json"))?)?;
+    let data: Value = super::document(dir.join("native-msweb-c91c05c.json"))?;
     ensure!(
         data["revision"] == "c91c05cb64f02f4e9e944b0f5ced44d7c11fbd3a"
             && data["schema"]["examples"] == json!(METHODS.map(|m| m.0))

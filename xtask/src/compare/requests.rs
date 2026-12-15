@@ -2,7 +2,7 @@
 //! All timings cover complete requests; aggregate rates use search time.
 pub(crate) mod speed;
 
-use super::{digest, report::median, stats};
+use super::{digest, document, report::median, stats};
 use crate::{artifact, output_dir, replay::timed};
 use anyhow::{Context, Result, ensure};
 use flate2::{Compression, read::MultiGzDecoder, write::GzEncoder};
@@ -72,7 +72,7 @@ pub(super) fn archived(data: &Path) -> Result<[Study; 2]> {
         revision: String,
         studies: [Study; 2],
     }
-    let evidence: Evidence = serde_json::from_reader(File::open(data.join(ARCHIVE))?)?;
+    let evidence: Evidence = document(data.join(ARCHIVE))?;
     ensure!(
         evidence.revision == "6c70879",
         "unexpected request revision"
@@ -328,7 +328,7 @@ pub fn run(args: Args) -> Result<()> {
             None => measure(&args.directory)?,
         };
         let path = out.join("study.json");
-        let study = serde_json::from_reader(File::open(&path)?)?;
+        let study = document(&path)?;
         (study, path, out.join("samples.jsonl.gz"))
     };
     let summaries = study.verify(&samples, args.deadline_us.as_slice())?;
