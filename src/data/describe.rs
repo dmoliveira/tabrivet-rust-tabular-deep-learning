@@ -11,17 +11,66 @@ mod shift;
 use shift::CategoryColumn;
 pub use shift::{CategoryBucket, CategoryChange, CategoryShift};
 
-/// Per-column diagnostics on raw inputs, including the effect of pooling
+/// Row and column diagnostics on raw inputs, including the effect of pooling
 /// rare categories. Training rows define every reference statistic.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Description {
     pub train: Dataset,
     /// Only features are required here. The digest covers the entire file.
     pub comparison: Dataset,
+    /// Comparison rows counted once per condition, even if several features match.
+    pub row_shift: RowShift,
     pub target: TargetSummary,
     pub numeric: Vec<ColumnSummary>,
     pub categorical: Vec<CategorySummary>,
     pub correlations: Vec<Correlation>,
+}
+
+/// Counts of comparison rows, before normalization or category pooling.
+///
+/// A row can contribute to multiple counts. Use `novel_input` instead of
+/// adding the per-condition counts. This checks individual feature values,
+/// not new combinations of previously observed values.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct RowShift {
+    /// At least one observed number strictly below or above its training range.
+    pub outside_numeric_range: u64,
+    /// An observed number in a column with no observed training numbers.
+    pub no_numeric_reference: u64,
+    /// At least one nonmissing category absent from training. Rare levels are known.
+    pub unseen_category: u64,
+    /// Union of the preceding three conditions. Missing values alone do not qualify.
+    pub novel_input: u64,
+    /// At least one missing input, numeric or categorical.
+    pub missing_input: u64,
+}
+
+enum Observation {
+    Known,
+    Missing,
+    Outside,
+    NoReference,
+    Unseen,
+}
+
+impl RowShift {
+    fn add(&mut self, cells: impl Iterator<Item = Observation>) {
+        let (mut outside, mut no_ref, mut unseen, mut missing) = (false, false, false, false);
+        for cell in cells {
+            match cell {
+                Observation::Known => {}
+                Observation::Missing => missing = true,
+                Observation::Outside => outside = true,
+                Observation::NoReference => no_ref = true,
+                Observation::Unseen => unseen = true,
+            }
+        }
+        self.outside_numeric_range += u64::from(outside);
+        self.no_numeric_reference += u64::from(no_ref);
+        self.unseen_category += u64::from(unseen);
+        self.novel_input += u64::from(outside || no_ref || unseen);
+        self.missing_input += u64::from(missing);
+    }
 }
 
 /// Labels in one split. Classification and ranking counts are indexed by
@@ -181,11 +230,22 @@ struct Column {
 }
 
 impl Column {
-    fn compare(&mut self, x: f32) {
+    fn compare(&mut self, x: f32) -> Observation {
+        if x.is_nan() {
+            return Observation::Missing;
+        }
         self.comparison.add(x);
-        // NaN compares false on both sides. Discard counts for empty references.
-        self.below += u64::from(x < self.train.min);
-        self.above += u64::from(x > self.train.max);
+        if self.train.moments.n == 0 {
+            return Observation::NoReference;
+        }
+        if x < self.train.min {
+            self.below += 1;
+        } else if x > self.train.max {
+            self.above += 1;
+        } else {
+            return Observation::Known;
+        }
+        Observation::Outside
     }
 
     fn summary(self, name: &str, n: u64, m: u64) -> ColumnSummary {
@@ -289,6 +349,8 @@ impl Pair {
 /// let report = tabrivet::data::describe(&config, &["weight", "mpg"])?;
 /// assert_eq!(report.correlations[0].pairs, 280);
 /// assert_eq!(report.numeric[5].above_train_max, Some(58)); // later model years
+/// assert_eq!(report.row_shift.outside_numeric_range, 58);
+/// assert_eq!(report.row_shift.missing_input, 2); // also among those 58
 /// # Ok::<(), anyhow::Error>(())
 /// ```
 pub fn describe(config: &Config, correlate: &[&str]) -> Result<Description> {
@@ -336,13 +398,17 @@ pub fn describe_csv(
         .collect::<Vec<_>>();
     let mut rows =
         Rows::create(comparison, schema, false, true, None).context("comparison header")?;
+    let mut row_shift = RowShift::default();
     while let Some(row) = rows.next().context("comparison CSV")? {
-        for (c, &x) in columns.iter_mut().zip(row.values) {
-            c.compare(x);
-        }
-        for (c, value) in categorical.iter_mut().zip(row.categories()) {
-            c.compare(value);
-        }
+        let numbers = columns
+            .iter_mut()
+            .zip(row.values)
+            .map(|(c, &x)| c.compare(x));
+        let levels = categorical
+            .iter_mut()
+            .zip(row.categories())
+            .map(|(c, s)| c.compare(s));
+        row_shift.add(numbers.chain(levels));
     }
     ensure!(rows.count > 0, "empty comparison data");
     let comparison = rows.fingerprint()?;
@@ -361,5 +427,6 @@ pub fn describe_csv(
         correlations: pairs.into_iter().map(|p| p.finish(schema)).collect(),
         train,
         comparison,
+        row_shift,
     })
 }

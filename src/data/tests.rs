@@ -122,6 +122,16 @@ fn describe_distinguishes_missing_constant_and_shifted_columns() -> Result<()> {
         "empty,x,flat\n9,-1,NA\n,2,5\n,5,6\n,,\n",
     )?;
     let report = describe(&c, &["y", "x", "flat", "empty"])?;
+    assert_eq!(
+        report.row_shift,
+        RowShift {
+            outside_numeric_range: 2, // x and flat are both above range on the third row
+            no_numeric_reference: 1,
+            unseen_category: 0,
+            novel_input: 2,
+            missing_input: 4,
+        }
+    );
     let x = &report.numeric[0];
     assert_eq!(
         (x.train.zeros, x.train.missing, x.train.observed),
@@ -150,6 +160,33 @@ fn describe_distinguishes_missing_constant_and_shifted_columns() -> Result<()> {
 }
 
 #[test]
+fn describe_counts_overlapping_input_changes_once_per_row() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,a,b,z,y\n1,k,r,,0\n2,k,s,,1\n");
+    c.schema.features.push("z".into());
+    c.schema.categorical = vec!["a".into(), "b".into()];
+    c.schema.min_frequency = Some(2);
+    fs::write(
+        &c.data.validation,
+        "a,b,x,z\nk,r,1,\nnew,new,3,5\nk,new,2,\nNA,k,,\n,null,,\nk,s,1,0\n",
+    )?;
+    let report = describe(&c, &[])?;
+    assert_eq!(report.comparison.rows, 6);
+    assert_eq!(report.categorical[1].comparison_rare, 2);
+    assert_eq!(
+        report.row_shift,
+        RowShift {
+            outside_numeric_range: 1,
+            no_numeric_reference: 2,
+            unseen_category: 3,
+            novel_input: 4, // rows 1, 2, 3 and 5, zero-based
+            missing_input: 4,
+        }
+    );
+    Ok(())
+}
+
+#[test]
 fn describe_counts_unseen_levels_without_extending_the_training_vocabulary() -> Result<()> {
     use std::fmt::Write;
     let dir = tempfile::tempdir()?;
@@ -168,6 +205,9 @@ fn describe_counts_unseen_levels_without_extending_the_training_vocabulary() -> 
     fs::write(&c.data.validation, incoming)?;
     let report = describe(&c, &[])?;
     assert_eq!(report.train.groups, Some(2));
+    assert_eq!(report.row_shift.novel_input, 5000);
+    assert_eq!(report.row_shift.unseen_category, 5000);
+    assert_eq!(report.row_shift.missing_input, 1);
     assert_eq!(report.target.counts[0], 8);
     assert!(report.target.numeric.is_none());
     let city = &report.categorical[0];

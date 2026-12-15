@@ -24,7 +24,7 @@ pub use csv::infer_features;
 use csv::{Record, Rows};
 pub use describe::{
     CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
-    Correlation, Description, NumericSummary, TargetSummary, describe, describe_csv,
+    Correlation, Description, NumericSummary, RowShift, TargetSummary, describe, describe_csv,
 };
 pub use order::BatchPreview;
 pub use quartiles::TargetQuartiles;

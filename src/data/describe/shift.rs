@@ -1,5 +1,5 @@
 //! Compare categorical shares using the bounded training vocabulary.
-use super::{CategoryCounts, CategorySummary, categories};
+use super::{CategoryCounts, CategorySummary, Observation, categories};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -73,16 +73,19 @@ impl CategoryColumn {
         }
     }
 
-    pub fn compare(&mut self, value: &str) {
+    pub fn compare(&mut self, value: &str) -> Observation {
         if categories::missing(value) {
             self.missing += 1;
+            Observation::Missing
         } else if let Ok(i) = self
             .levels
             .binary_search_by(|l| l.value.as_str().cmp(value))
         {
             self.levels[i].comparison += 1;
+            Observation::Known
         } else {
             self.unseen += 1;
+            Observation::Unseen
         }
     }
 

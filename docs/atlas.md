@@ -42,8 +42,8 @@ reference rows appear in the relevant sections.
 
 1. **Start with the split.** Training defines numerical scales, missing
    value handling and category vocabularies. Each numeric input has a
-   value and a missing flag. Categories expand to one-hot channels with
-   reserved positions for missing and unseen or pooled levels.
+   value and a missing flag. Categories reserve positions for missing and
+   rare levels. An unseen category activates no position in its group.
 2. **Compare across the row.** The first two scores use the metric at
    the left: **↓ lower is better**, **↑ higher is better**. The first
    score is a [reference with no input features](analysis.md#set-a-baseline-before-fitting).

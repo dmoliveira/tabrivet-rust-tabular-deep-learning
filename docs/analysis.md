@@ -122,6 +122,37 @@ standard deviation. A constant has zero deviation. An empty column has
 no bounds or mean. The shift is `null` when either mean is absent or
 the training deviation is zero.
 
+## Count affected rows once
+
+A home gets warmer. Are the kitchen and living room unusually warm at
+the **same times**? Compare the new meter inputs with training. You can
+do this before you have any new labels.
+
+```sh
+cargo tabrivet describe examples/energy/forecast.yaml
+cargo tabrivet describe examples/energy/forecast.yaml --compare examples/energy/test.csv
+```
+
+On validation, **229 of 3,024** rows had a number outside its training
+range. On test, the kitchen exceeded its maximum on **1,673** rows and
+the living room on **789**. Those counts overlap. Across all ten numeric
+inputs, `row_shift.outside_numeric_range` counts **1,861 distinct rows**.
+The two scans took 7.9 and 7.3 ms and peaked at 8.59 and 8.23 MiB in one
+release run on an Apple M5 Pro.
+
+| `row_shift` field | A row counts if it contains… |
+| --- | --- |
+| `outside_numeric_range` | A number strictly below the training minimum or above the maximum |
+| `no_numeric_reference` | A number where the training column was entirely missing |
+| `unseen_category` | A level absent from training, excluding blanks and known rare levels |
+| `novel_input` | Any of the three conditions above, counted once |
+| `missing_input` | Any missing value, even if the row also has a novel input |
+
+In Rust, read `data::describe(&config, &[])?.row_shift` or supply an
+incoming CSV with `data::describe_csv`. The scan uses one set of flags
+per row and keeps no row IDs. It checks one feature at a time. A new
+**combination** of familiar values can pass every check.
+
 ## Check classes and categories
 
 ```sh

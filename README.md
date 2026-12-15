@@ -79,6 +79,8 @@ distribution changed by [83.18% total variation](docs/analysis.md#plot-category-
 even though every validation month appeared in training. The JSON includes
 runtime and peak RAM. Both commands accept `--compare incoming.csv`:
 `baseline` needs labels, while `describe` needs only the inputs.
+Read [`row_shift.novel_input`](docs/analysis.md#count-affected-rows-once)
+to count affected rows once, even when several features change together.
 
 | Open a Rust notebook | What you’ll learn | Run from the checkout |
 | --- | --- | --- |

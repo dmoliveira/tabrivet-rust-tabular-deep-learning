@@ -193,6 +193,8 @@ fn describe_keeps_training_references_when_comparing_unlabeled_inputs() -> Resul
     assert_eq!(other["comparison"]["rows"], 2);
     assert_eq!(other["numeric"][0]["above_train_max"], 2);
     assert_eq!(other["numeric"][1]["comparison"]["missing"], 1);
+    assert_eq!(other["row_shift"]["novel_input"], 2);
+    assert_eq!(other["row_shift"]["missing_input"], 1);
     let svg = fs::read_to_string(p.join("pairs.svg"))?;
     assert!(svg.contains("x and y:") && svg.contains("(40 pairs)"));
     reject(
