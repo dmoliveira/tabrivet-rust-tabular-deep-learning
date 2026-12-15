@@ -1,5 +1,8 @@
 //! Sorted, in-memory reference for the frozen UCI designs. Only train is fitted.
-use super::{super::matrix_path, Dataset, Encoding};
+use super::{
+    super::{Scale, matrix_path, scale},
+    Dataset, Encoding,
+};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -160,27 +163,6 @@ impl Split {
             categories,
             labels,
         })
-    }
-}
-
-#[derive(Serialize)]
-struct Scale {
-    mean: f64,
-    std: f64,
-}
-
-fn scale(values: &[f32]) -> Scale {
-    let (mut mean, mut squares) = (0., 0.);
-    for (i, &value) in values.iter().enumerate() {
-        let x = f64::from(value);
-        let delta = x - mean;
-        mean += delta / (i + 1) as f64;
-        squares += delta * (x - mean);
-    }
-    let std = (squares / values.len() as f64).sqrt();
-    Scale {
-        mean,
-        std: if std == 0. { 1. } else { std },
     }
 }
 

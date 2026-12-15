@@ -7,9 +7,9 @@ mod trace;
 
 pub(in crate::compare) use super::fit::Engine;
 use super::{
-    SEEDS, digest,
+    SEEDS, digest, engines,
     fit::{self, Objective, Plan},
-    hash, matrix_path, read_json,
+    hash, matrix_path, read_json, scoring_splits,
 };
 use crate::compare::atlas::Timing;
 use anyhow::{Context, Result, ensure};
@@ -126,10 +126,6 @@ impl Plan for Case {
     fn folder(self, root: &Path) -> PathBuf {
         root.join(self.name())
     }
-}
-
-fn engines(trees: bool) -> impl Iterator<Item = Engine> {
-    std::iter::once(Engine::TabRivet).chain(trees.then_some(Engine::XGBoost))
 }
 
 fn cases(trees: bool) -> Vec<Case> {
@@ -322,10 +318,6 @@ impl Study {
             .all(|(after, before)| after.log_loss < before.log_loss)
             && ap(chosen) >= ap(base))
     }
-}
-
-fn scoring_splits(test: bool) -> impl Iterator<Item = &'static str> {
-    std::iter::once("validation").chain(test.then_some("test"))
 }
 
 fn check_files(root: &Path, design: &Design, fits: &[Fit]) -> Result<()> {

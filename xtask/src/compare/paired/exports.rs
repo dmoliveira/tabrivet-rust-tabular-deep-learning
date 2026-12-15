@@ -67,11 +67,23 @@ impl Reader {
         rows: usize,
         classes: usize,
     ) -> Result<Vec<f64>> {
-        ensure!(valid_hash(id) && len <= 128 + 96 * rows);
+        predictions(&self.bytes(id, len, rows, classes)?, rows, classes)
+    }
+
+    /// Retain original decimal spellings for byte-level export checks.
+    pub(super) fn bytes(
+        &mut self,
+        id: &str,
+        len: usize,
+        rows: usize,
+        classes: usize,
+    ) -> Result<Vec<u8>> {
+        // Header, then the prediction and up to 256 shortest f64 decimals per row.
+        ensure!(valid_hash(id) && classes <= 256 && len <= (rows + 1) * (classes + 1) * 32);
         let mut bytes = vec![0; len];
         self.0.read_exact(&mut bytes)?;
         ensure!(sha256(&bytes[..])? == id, "prediction trace mismatch");
-        predictions(&bytes, rows, classes)
+        Ok(bytes)
     }
 
     pub(super) fn finish(mut self) -> Result<()> {

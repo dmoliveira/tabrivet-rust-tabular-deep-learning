@@ -108,15 +108,19 @@ pub(super) fn compact_inputs(name: &str, test: bool) -> Result<BTreeMap<String, 
 }
 
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Timing {
     pub wall_seconds: f64,
+    // Explicit null means an unavailable counter. A missing or misspelled
+    // field would silently remove a peak from every downstream comparison.
+    #[serde(deserialize_with = "Option::deserialize")]
     pub peak_rss_bytes: Option<u64>,
 }
 
 impl Timing {
     pub(super) fn check(&self) -> Result<()> {
         ensure!(
-            self.wall_seconds.is_finite()
+            std::time::Duration::try_from_secs_f64(self.wall_seconds).is_ok()
                 && self.wall_seconds > 0.
                 && self.peak_rss_bytes != Some(0)
         );
@@ -334,7 +338,10 @@ impl Fit {
 
 pub(super) fn worker(command: &Command) -> Result<(Timing, Value)> {
     let mut report = timed(command, None, 0)?;
-    let result = report["result"].take();
+    let result = report
+        .as_object_mut()
+        .and_then(|m| m.remove("result"))
+        .context("missing worker result")?;
     Ok((serde_json::from_value(report)?, result))
 }
 

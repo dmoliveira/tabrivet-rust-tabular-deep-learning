@@ -8,9 +8,9 @@ mod spill;
 mod trace;
 
 use super::{
-    SEEDS, digest,
+    SEEDS, digest, engines,
     fit::{self, Engine, Objective, Plan},
-    hash, matrix_path, serve, width,
+    hash, matrix_path, scoring_splits, serve, width,
 };
 use crate::compare::{atlas::Timing, document};
 use anyhow::{Context, Result, ensure};
@@ -314,10 +314,6 @@ struct Experiment {
     choices: BTreeMap<Engine, Encoding>,
 }
 
-fn engines(trees: bool) -> impl Iterator<Item = Engine> {
-    std::iter::once(Engine::TabRivet).chain(trees.then_some(Engine::XGBoost))
-}
-
 impl Experiment {
     fn fit(&self, case: Case) -> Result<&Fit> {
         self.fits
@@ -401,10 +397,6 @@ impl Experiment {
         }
         Ok(())
     }
-}
-
-fn scoring_splits(test: bool) -> impl Iterator<Item = &'static str> {
-    std::iter::once("validation").chain(test.then_some("test"))
 }
 
 fn selection(experiments: &[Experiment], workers: &Value) -> Value {

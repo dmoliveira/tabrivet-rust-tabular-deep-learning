@@ -215,6 +215,8 @@ enum Action {
     HashBuckets(compare::paired::buckets::Args),
     /// Test training-quantile ramps against scalars and equal-width controls on three UCI splits.
     Piecewise(compare::paired::piecewise::Args),
+    /// Compare a single fit and a three-seed prediction mean, including RAM and CSV times.
+    Ensemble(compare::paired::ensemble::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
     GroupCosts(compare::group_costs::Args),
     /// Compare two evaluation CLIs just below and above the binary sort limit.
@@ -513,6 +515,7 @@ fn main() -> Result<()> {
                 | Action::Sections(_)
                 | Action::HashBuckets(_)
                 | Action::Piecewise(_)
+                | Action::Ensemble(_)
                 | Action::GroupCosts(_)
                 | Action::ReportSpeed(_)
                 | Action::CsvSpeed(_)
@@ -608,6 +611,7 @@ fn main() -> Result<()> {
         Action::Sections(args) => compare::paired::sections::run(args),
         Action::HashBuckets(args) => compare::paired::buckets::run(args),
         Action::Piecewise(args) => compare::paired::piecewise::run(args),
+        Action::Ensemble(args) => compare::paired::ensemble::run(args),
         Action::GroupCosts(args) => compare::group_costs::run(args),
         Action::ReportSpeed(args) => compare::group_costs::speed::run(args),
         Action::CsvSpeed(args) => compare::group_costs::speed::csv::run(args),

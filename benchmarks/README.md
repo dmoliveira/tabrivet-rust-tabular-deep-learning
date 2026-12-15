@@ -1204,6 +1204,85 @@ matrix, fitting, saving the best rounds and exporting predictions.
 Both measure peak resident bytes through the fit, before export.
 For logged seed 42, that was **10.14 MiB** and **13.27 MiB** respectively.
 
+## Average three predictions
+
+[Frozen protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/a5b4e06/benchmarks/ensemble-protocol.md)
+· [18 fits and process measurements](results/native-ensemble.json)
+· [Exact CSV exports](results/ensemble.csv.gz)
+· [Walk through a prediction](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble.html)
+
+```sh
+cargo xtask ensemble --archive
+cargo xtask ensemble --archive --json
+cargo xtask ensemble
+cargo xtask ensemble --xgboost PATH --include-test
+cargo xtask ensemble --archive runs/ensemble.YOUR_RUN
+```
+
+The first two commands check the published run offline. The third runs
+TabRivet on training and validation only. Add `--include-test` for held-out
+exports and `--xgboost` with the [3.4.1 shared library](#live-xgboost)
+for trees. The final command checks local models, histories, matrix
+bytes, predictions, `selected.json` and a separate `processes.json`
+record that catches accidental timing swaps. The published run pins
+the whole manifest by SHA-256.
+
+**What changes?** Starting from `11e0aa8`, fit seeds **42, 7, 123**
+independently. Keep each seed's earliest best validation epoch. The
+single model is always seed 42. For each row, sum the three predictions
+in order in `f64`, then divide by three. Use original units for regression
+and every class probability for classification. Report the mean of the
+three individual scores separately. These UCI splits have been studied
+before. See the [sources, licenses and split rules](../examples/README.md).
+
+| Inputs before missing flags | Train / validation / test | Width × blocks | Batch · max epochs / patience · threads |
+| --- | ---: | ---: | ---: |
+| [Airfoil](../examples/airfoil/regression.yaml) · 5 including log ratios | 887 / 307 / 309 | 32 × 2 | 32 · 200 / 25 · 1 |
+| [Spambase](../examples/spam/classifier.yaml) · 57 message statistics | 2,871 / 875 / 855 | 48 × 1 | 64 · 30 / 5 · 1 |
+| [Digits](../examples/digits/classifier.yaml) · 64 pixel counts | 3,054 / 769 / 1,797 | 96 × 2 | 128 · 40 / 6 · 2 |
+
+Both engines get the same 10, 114 or 128 float32 channels, including
+one missing flag per input. Replay independently rebuilds the training
+means and population scales, matrices and labels. Official XGBoost
+3.4.1 uses one CPU thread, `gbtree`, `hist`, eta 0.05, 2,000 rounds
+maximum, patience 50. Its three exports were byte-identical within
+each split and task. Their mean is a repeat, not extra evidence.
+
+| Test loss ↓ | TabRivet 42 | Mean of losses | Loss of mean | XGBoost 42 or mean | Use three TabRivet fits for quality? |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Airfoil RMSE (dB) | 2.264313 | 2.271541 | 2.081424 | 4.110770 | No · validation MAE rose |
+| Spambase log loss | 0.202066 | 0.219855 | 0.198387 | 0.155135 | Yes · accuracy fell by 4/855 |
+| Digits log loss | 0.144611 | 0.155046 | 0.124228 | 0.133183 | Yes · 14 more correct |
+
+**Decision.** Require ≥1% lower primary loss and no higher MAE or
+Brier than seed 42, first on validation and again on test. Lock all
+six validation choices, histories, selected epochs/rounds, model and
+export hashes before preparing test data. Keep seed 42 for Airfoil:
+validation MAE went from **1.665983 to 1.699997 dB**. See the
+[scoring rules](ensemble-protocol.md#compare-predictions). An independent
+Rust check matched all 34,032 numeric fields of the native mean CSVs,
+including class IDs. The validation-only run reproduced all 18 selected
+epochs/rounds and all 21 validation exports. A separate TabRivet-only
+run reproduced the nine native content digests, complete validation
+histories, 12 validation exports and all three native decisions.
+
+**Cost.** Rust 1.100.1, Apple M5 Pro, macOS 26.4.1. The fit clock covers
+one fresh process through model save, including the native CSV scan and
+checkpoints. Trees start from prepared matrices. Each export has a
+separate clock. Tree averaging is offline and untimed. Sum three fit
+times and saved file sizes; take the maximum of the three process peaks.
+For Digits the native fits took 1.664 s in total, peaked at 17.80 MiB
+and produced 398,880 model bytes.
+
+For each validation file and its 32-fold repetition, compare a single
+model, three resident models and reloading each model once per batch
+of up to 512. One thread, six paired rounds after excluded warm-ups,
+126 fresh processes. All outputs match the corresponding CSV byte for
+byte. For 24,608 Digits rows, median wall time was **108.89 / 226.82 /
+260.69 ms**; peak RSS was **9.305 / 9.812 / 10.594 MiB**. The streamed
+mode never lowered peak RSS versus resident in 36 pairs. These are
+small models. [Timing boundaries and order](ensemble-protocol.md#measure-the-extra-work).
+
 ## Numeric ramps
 
 [Try 500 Hz](../docs/piecewise.md#try-500-hz) · [Frozen protocol](piecewise-protocol.md)

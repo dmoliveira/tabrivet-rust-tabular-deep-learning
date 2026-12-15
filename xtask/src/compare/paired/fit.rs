@@ -1,4 +1,4 @@
-//! One-thread fits with strict early stopping and independent CSV exports.
+//! CPU fits with strict early stopping and independent CSV exports.
 //! Keep dataset construction, controls and held-out scoring in each study.
 use super::{Run, digest, invoke, tree_config, valid_hash};
 use crate::compare::atlas::{Timing, worker};
@@ -159,9 +159,19 @@ impl<C: Plan, E> Fit<C, E> {
     /// Re-read the original epoch records, including epochs that didn't
     /// improve. Checking the selected model alone cannot validate those.
     pub(super) fn history(case: C, dir: &Path, updates: u64, rows: u64) -> Result<Vec<f64>> {
+        let log = fs::read_to_string(dir.join("metrics.jsonl"))?;
+        Self::epoch_losses(case, log.lines(), updates, rows)
+    }
+
+    pub(super) fn epoch_losses<'a>(
+        case: C,
+        lines: impl Iterator<Item = &'a str>,
+        updates: u64,
+        rows: u64,
+    ) -> Result<Vec<f64>> {
         let mut losses = Vec::new();
         let mut best = f64::INFINITY;
-        for line in fs::read_to_string(dir.join("metrics.jsonl"))?.lines() {
+        for line in lines {
             let event: Value = serde_json::from_str(line)?;
             if event["event"] == "epoch" {
                 let loss = case.objective().loss(&event["validation"])?;

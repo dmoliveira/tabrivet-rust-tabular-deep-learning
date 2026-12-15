@@ -2,6 +2,7 @@
 //! the example files and prediction trace, not either training executable.
 pub(super) mod binary;
 pub(crate) mod buckets;
+pub(crate) mod ensemble;
 mod exports;
 mod fit;
 pub(crate) mod folds;
@@ -27,6 +28,37 @@ use std::{
 };
 
 const SEEDS: [u64; 3] = [42, 7, 123];
+
+fn engines(trees: bool) -> impl Iterator<Item = fit::Engine> {
+    std::iter::once(fit::Engine::TabRivet).chain(trees.then_some(fit::Engine::XGBoost))
+}
+
+fn scoring_splits(test: bool) -> impl Iterator<Item = &'static str> {
+    std::iter::once("validation").chain(test.then_some("test"))
+}
+
+/// Independent check of training-only population scales for fully observed columns.
+#[derive(Serialize)]
+struct Scale {
+    mean: f64,
+    std: f64,
+}
+
+fn scale(values: &[f32]) -> Scale {
+    let (mut mean, mut squares) = (0., 0.);
+    for (i, &value) in values.iter().enumerate() {
+        let x = f64::from(value);
+        let delta = x - mean;
+        mean += delta / (i + 1) as f64;
+        squares += delta * (x - mean);
+    }
+    let std = (squares / values.len() as f64).sqrt();
+    Scale {
+        mean,
+        std: if std == 0. { 1. } else { std },
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(crate) struct Suite {
     name: &'static str,

@@ -8,7 +8,7 @@ pub(in crate::compare) use super::fit::Engine;
 use super::{
     SEEDS, digest,
     fit::{self, Objective, Plan},
-    hash, read_json, valid_hash,
+    hash, read_json, scoring_splits, valid_hash,
 };
 use crate::compare::atlas::Timing;
 use anyhow::{Context, Result, ensure};
@@ -231,10 +231,6 @@ impl Study {
         }
         Ok(())
     }
-}
-
-fn scoring_splits(test: bool) -> impl Iterator<Item = &'static str> {
-    std::iter::once("validation").chain(test.then_some("test"))
 }
 
 pub(in crate::compare) fn verified(dir: &Path) -> Result<Study> {

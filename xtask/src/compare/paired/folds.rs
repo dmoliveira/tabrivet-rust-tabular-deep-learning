@@ -4,8 +4,11 @@ mod design;
 mod partition;
 mod score;
 
-use super::{Run, digest, input_bytes, invoke, read_json, replay, save, timed};
-use crate::compare::{atlas::Timing, report::median};
+use super::{Run, digest, input_bytes, invoke, read_json, replay, save};
+use crate::compare::{
+    atlas::{Timing, worker},
+    report::median,
+};
 use anyhow::{Context, Result, ensure};
 use design::Design;
 use flate2::{Compression, write::GzEncoder};
@@ -98,23 +101,19 @@ fn measure(run: &Run, dir: &Path, source: Source, audit: Audit) -> Result<Checke
     let mut splits = Vec::new();
     for (id, expected) in audit.folds.iter().enumerate() {
         let path = dir.join(source.name).join(id.to_string());
-        let job = timed(
+        let (time, r) = worker(
             command()
                 .args(["--holdout", &id.to_string(), "-o"])
                 .arg(&path),
-            None,
-            0,
         )?;
-        let r = &job["result"];
         ensure!(
-            matches(r)
+            matches(&r)
                 && r["holdout"] == id
                 && digest(&path.join("train.csv"))? == expected.train_sha256
                 && digest(&path.join("validation.csv"))? == expected.validation_sha256,
             "{} fold {id}: changed assignment, row order or fields",
             source.name
         );
-        let time: Timing = serde_json::from_value(job)?;
         time.check()?;
         splits.push(time);
     }
