@@ -13,11 +13,13 @@ mod compact;
 mod confidence;
 mod diversity;
 mod embedding_reuse;
+mod energy;
 mod hybrid;
 mod index;
 mod lessons;
 mod letter_neighbors;
 mod links;
+mod motion;
 mod neighbor_votes;
 mod packing;
 mod pools;
@@ -31,6 +33,7 @@ mod robust;
 mod scaling;
 mod scans;
 mod shuffles;
+mod signals;
 mod sparse_inputs;
 mod suffix;
 mod sweep;
@@ -47,6 +50,10 @@ const TASKS: [(&str, &str); 3] = [
 struct Group {
     title: &'static str,
     bars: Vec<(&'static str, f64)>,
+}
+
+fn number(v: &Value) -> Result<f64> {
+    v.as_f64().context("missing benchmark measurement")
 }
 
 fn generated(path: &str, content: &str, write: bool) -> Result<()> {
@@ -406,6 +413,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     }
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(atlas::figures(data, write)?);
+    figures.extend(signals::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);
     figures.extend(scaling::figures(data, write)?);
     figures.extend(quartiles::figures(data, write)?);

@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 22. Each prints settings, timings and
+Run `cargo notebooks` for all 24. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -209,6 +209,24 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks shuffle</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/shuffle.ipynb">Open shuffle blocks ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/energy.webp" width="1200" height="400" loading="lazy" alt="Two peaks connect a kettle to a clock.">
+<div class="tr-eyebrow">23 / Appliance energy · Validation</div>
+<h3>What will the meter read in an hour?</h3>
+<p>Stop six readings before the target. Compare RMSE ↓ for five rules and a neural forecast on 3,024 later readings.</p>
+<div class="tr-reading"><span>Last reading <b>114.12 Wh</b></span><span>Network <b>86.32 Wh</b></span></div>
+<code>cargo notebooks energy</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/energy.ipynb">Open appliance forecasts ↗</a>
+</article>
+<article>
+<img class="tr-cover" src="assets/motion.webp" width="1200" height="400" loading="lazy" alt="A waist-worn phone records motion on the stairs.">
+<div class="tr-eyebrow">24 / Phone activities · Validation</div>
+<h3>Is the wearer sitting or standing?</h3>
+<p>Summarize nine signals and compare accuracy ↑ on 1,390 windows from four people the classifier has never seen.</p>
+<div class="tr-reading"><span>Class prior <b>18.92%</b></span><span>Network <b>81.44%</b></span></div>
+<code>cargo notebooks motion</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/motion.ipynb">Open phone activities ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -266,6 +284,13 @@ In lesson 22, set `preview_seed` to `7` and rerun step 2. Which days
 could appear in the first update? Change four batches to six. Does
 the [first block reach July](packing.md#which-days-can-meet)?
 
+In lesson 23, [follow a spike](energy.md#follow-a-reading). Set `t = 1017`
+in step 2, then rerun the comparison below the fit. What happens if
+your last known reading is the highest in validation?
+
+In lesson 24, set `stride = 4` in step 1. Do the four numbers change?
+In step 5, try `row = 0` and [compare the probabilities with row 173](motion.md#follow-a-window).
+
 ## Time and memory
 
 ```sh
@@ -280,15 +305,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-packed.csv)
-on an Apple M5 Pro, the 22 lessons took **82.15 s** in total.
-**Shuffle blocks** took **4.91 s** and peaked at **6.53 MiB** for nine fits.
-**Robust regression** took the longest: **10.66 s** for 24 fits.
-**Hybrid** used the most RAM: **20.53 MiB**. Other work was running on this machine.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-signals.csv)
+on an Apple M5 Pro, the 24 lessons took **98.32 s** in total.
+**Appliance forecasts** and **Phone activities** each took under one
+second and peaked below 9 MiB. **Microsoft Web** took the longest:
+**17.86 s**. **Links** used the most RAM: **18.84 MiB**.
+Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Shuffle blocks took 4.91 s, Click history 10.64 s and Robust regression 10.66 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Shuffle blocks used 6.53 MiB, Similar letters 20.23 MiB and Hybrid 20.53 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Appliance forecasts took 0.62 s, Phone activities 0.73 s and Microsoft Web 17.86 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Appliance forecasts used 8.92 MiB, Phone activities 8.70 MiB and Links 18.84 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

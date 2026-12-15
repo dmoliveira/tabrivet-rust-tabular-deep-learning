@@ -295,7 +295,7 @@ fn hash(v: &Value) -> bool {
 
 /// Rebuild every score from the original labels and archived predictions.
 /// The charts can consume the checked predictions as the trace streams by.
-pub(super) fn verify(dir: &Path, mut observe: impl FnMut(&Trace) -> Result<()>) -> Result<Value> {
+pub(super) fn verify(dir: &Path, mut observe: impl FnMut(Trace) -> Result<()>) -> Result<Value> {
     let manifest = dir.join(FILE);
     if dir == Path::new("benchmarks/results") {
         ensure!(
@@ -421,7 +421,7 @@ pub(super) fn verify(dir: &Path, mut observe: impl FnMut(&Trace) -> Result<()>) 
                         && scores_match(&m["scores"], &r.score(&labels, classes)?),
                     "{name} {method} seed {seed}: invalid result"
                 );
-                observe(&r)?;
+                observe(r)?;
             }
         }
     }

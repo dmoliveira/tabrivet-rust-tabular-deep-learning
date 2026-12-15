@@ -106,11 +106,18 @@ to count affected rows once, even when several features change together.
 | [20 · Handwritten digits](notebooks/digits.ipynb) | See when three votes fix a mistake and when they cause one | `cargo notebooks digits` |
 | [21 · Click history](notebooks/suffix.ipynb) | Give shorter paths a vote when only one reader matches | `cargo notebooks suffix` |
 | [22 · Shuffle blocks](notebooks/shuffle.ipynb) | Can the first update include July if the file starts in January? | `cargo notebooks shuffle` |
+| [23 · Appliance forecasts](notebooks/energy.ipynb) | Predict one reading an hour ahead and see why RMSE and MAE disagree | `cargo notebooks energy` |
+| [24 · Phone activities](notebooks/motion.ipynb) | Summarize nine signals and trace sitting versus standing errors by person | `cargo notebooks motion` |
 
-Run all 22 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 24 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
+
+Try the [meter](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/energy.html#follow-a-reading)
+and [phone](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/motion.html#follow-a-window)
+in the browser. Run `cargo xtask signals --archive` to replay the
+[three-seed network and XGBoost comparisons](benchmarks/README.md#appliance-forecasts-and-smartphone-activities) offline.
 
 <details>
 <summary><strong>Run 22 recipes on 17 datasets</strong> · model files, CSVs and reports</summary>

@@ -141,4 +141,16 @@
 `cargo notebooks classification`을 실행하면 품종별 분류 오류를 확인할 수 있습니다.
 [Rust 노트북](notebooks.md)에서는 테스트 데이터를 사용하지 않고 같은 난수 시드로 [설정을 비교](tuning.md)할 수도 있습니다.
 
+## 6. Rust로 예측을 따라가고 벤치마크 결과 확인하기
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+[23과에서 전력 사용량을 살펴보세요](energy.md#follow-a-reading). 검증 데이터의 `t=1011`과 `t=1017`을 비교하면 실제 사용량이 870 Wh에서 110 Wh로 줄어듭니다. 두 경우 모두 예측 기준 시점은 `t-6`입니다. 예측 오차 ↓는 작을수록 좋습니다.
+
+[24과에서 두 동작 구간을 비교해 보세요](motion.md#follow-a-window). `row = 173`을 `row = 0`으로 바꿔 보세요. 두 구간 모두 같은 사람이 서 있었지만 모델은 173번 행에서 앉아 있다고 잘못 판단했습니다. 정확도 ↑는 높을수록 좋습니다.
+
+[벤치마크 아틀라스에서 Online Retail 테스트 결과를 확인하세요](atlas-ranking.md#online-retail). 후보 428,928건을 구매자별로 나눈 3,351개 그룹 중 실제 구매 상품이 있는 1,521개 그룹만 NDCG@10 ↑ 계산에 포함됩니다. 이 값은 높을수록 좋습니다.
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

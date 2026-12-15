@@ -189,4 +189,24 @@ Türlere göre sınıflandırma hatalarını görmek için `cargo notebooks clas
 [Rust not defterlerinde](notebooks.md) aynı rastgele sayı tohumlarıyla test verilerini kullanmadan
 [ayarları karşılaştırabilirsiniz](tuning.md).
 
+## 6. Sinyalleri ve sıralamaları karşılaştır
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+[23. Rust dersinde](energy.md#follow-a-reading) doğrulama kümesindeki iki
+ölçümü karşılaştır: `t=1011` (870 Wh) ve `t=1017` (110 Wh). İkinci değer
+ne zaman tahmin ediliyor? İlk ölçümün yapıldığı `t-6` anında.
+RMSE ↓ ne kadar düşükse o kadar iyi.
+
+[24. derste](motion.md#follow-a-window) doğrulama kümesinde `row = 173`
+yerine `row = 0` seç. Her iki zaman penceresinde de aynı kişi ayakta.
+Model 173. satırda kişinin oturduğunu sanıyor. Doğruluk oranı ↑ ne kadar
+yüksekse o kadar iyi.
+
+[Kıyaslama atlasında Online Retail’i bul](atlas-ranking.md#online-retail).
+Test kümesinde 428.928 aday ve 3.351 liste var. Yalnızca satın alınan
+ürün içeren 1.521 liste NDCG@10 ↑ hesabına giriyor. Puan ne kadar yüksekse o kadar iyi.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

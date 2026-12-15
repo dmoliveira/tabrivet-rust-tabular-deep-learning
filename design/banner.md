@@ -135,3 +135,13 @@ the 1920 × 640 screenprint via the subscription (`--provider codex`).
 Rust resized it to 1200 × 400 with Lanczos3, rounded channels to multiples
 of four and verified every decoded WebP pixel. The interactive grids and
 notebook figures use the actual UCI counts in [the examples](../examples/README.md#handwritten-digits).
+
+## Dataset atlas and signals
+
+The [map](../docs/assets/atlas.webp) links three tables in the benchmark
+atlas. A [kettle and clock](../docs/assets/energy.webp) illustrate a forecast
+and a [waist-worn phone](../docs/assets/motion.webp) illustrates a motion
+window. Codex Image generated the originals through the Codex subscription
+(`--provider codex`). Rust resized them to 1200 × 400 and verified each
+decoded WebP pixel. The lines in the covers are illustrative; the interactive
+charts use the archived readings and predictions.

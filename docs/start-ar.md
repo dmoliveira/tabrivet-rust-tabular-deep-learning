@@ -145,6 +145,22 @@
 شغّل `cargo notebooks classification` لعرض أخطاء التصنيف لكل نوع من الزهور.
 تتيح لك [دفاتر Rust](notebooks.md) أيضًا [مقارنة الإعدادات](tuning.md) باستخدام البذور العشوائية نفسها من دون استخدام بيانات الاختبار.
 
+## ٦. تتبّع التنبؤات في <span dir="ltr">Rust</span> واقرأ نتائج المقارنة
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+</div>
+
+[تتبّع قراءة استهلاك الطاقة في الدرس ٢٣](energy.md#follow-a-reading). قارن بين <span dir="ltr">`t=1011`</span> و<span dir="ltr">`t=1017`</span> في بيانات التحقّق. انخفض الاستهلاك الفعلي من <span dir="ltr">٨٧٠ Wh</span> إلى <span dir="ltr">١١٠ Wh</span>. يبدأ كلّ تنبؤ عند <span dir="ltr">`t-6`</span>. كلما قلّ خطأ التنبؤ ↓ كان ذلك أفضل.
+
+[قارن بين فترتين في الدرس ٢٤](motion.md#follow-a-window). غيّر <span dir="ltr">`row = 173`</span> إلى <span dir="ltr">`row = 0`</span>. كان الشخص نفسه واقفًا في الفترتين، لكنّ النموذج أخطأ في الصف ١٧٣ فصنّفه جالسًا. كلما ارتفعت دقّة التصنيف ↑ كان ذلك أفضل.
+
+[راجع نتائج اختبار <span dir="ltr">Online Retail</span> في أطلس المقارنات](atlas-ranking.md#online-retail). يضمّ الاختبار ٤٢٨٬٩٢٨ مرشّحًا موزّعين على ٣٬٣٥١ مجموعة، واحدة لكلّ متسوّق. لم تدخل في حساب <span dir="ltr">NDCG@10 ↑</span> سوى المجموعات التي تضمّ منتجًا اشتراه المتسوّق، وعددها ١٬٥٢١. القيمة الأعلى أفضل.
+
 [نطاقات التنبؤ ومجموعات الفئات](calibration.md) · [أمثلة أخرى](recipes.md) · [الإعدادات](config.md) · [اللغات](languages.md)
 
 </div>

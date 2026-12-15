@@ -200,4 +200,24 @@ Mit `cargo notebooks classification` siehst du die Fehler je Art.
 In den [Rust-Notebooks](notebooks.md) kannst du auch [Einstellungen vergleichen](tuning.md).
 Verwende dieselben Startwerte für den Zufallsgenerator und lass die Testdaten außen vor.
 
+## 6. Signale und Rangfolgen vergleichen
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+Vergleiche in [Rust-Lektion 23](energy.md#follow-a-reading) zwei Messwerte
+aus den Validierungsdaten: `t=1011` (870 Wh) und `t=1017` (110 Wh).
+Wann wird der zweite Wert vorhergesagt? Zum Zeitpunkt `t-6`, also genau
+bei der ersten Messung. Je kleiner der RMSE ↓, desto besser.
+
+Wechsle in [Lektion 24](motion.md#follow-a-window) in den Validierungsdaten
+von `row = 173` zu `row = 0`. In beiden Zeitfenstern steht dieselbe Person.
+In Zeile 173 sagt das Modell fälschlich „Sitzen“ voraus. Je höher der
+Anteil richtiger Vorhersagen ↑, desto besser.
+
+Suche [Online Retail im Benchmark-Atlas](atlas-ranking.md#online-retail).
+Die 428.928 Kandidaten im Testsatz bilden 3.351 Listen. Nur die 1.521
+Listen mit einem Kauf zählen für den NDCG@10 ↑. Je höher der Wert, desto besser.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

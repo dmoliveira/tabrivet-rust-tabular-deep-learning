@@ -196,4 +196,25 @@ Jalankan `cargo notebooks classification` untuk melihat kesalahan per spesies.
 Di [notebook Rust](notebooks.md), Anda juga dapat [membandingkan pengaturan](tuning.md)
 dengan nilai awal acak yang sama tanpa menggunakan data uji.
 
+## 6. Periksa prediksi di Rust dan hasil tolok ukur
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+[Telusuri pembacaan meter listrik di pelajaran 23](energy.md#follow-a-reading).
+Bandingkan `t=1011` dan `t=1017` pada data validasi. Konsumsi terukur
+turun dari 870 Wh menjadi 110 Wh. Setiap prediksi dibuat
+pada `t-6`. Makin kecil galat prediksi ↓, makin baik.
+
+[Bandingkan dua jendela waktu di pelajaran 24](motion.md#follow-a-window).
+Ubah `row = 173` menjadi `row = 0`. Orang yang sama berdiri di kedua
+jendela, tetapi model salah mengenali posturnya sebagai duduk pada
+baris 173. Makin tinggi akurasi ↑, makin baik.
+
+[Periksa hasil uji Online Retail di atlas tolok ukur](atlas-ranking.md#online-retail).
+Data uji memuat 428.928 kandidat yang dikelompokkan menurut pembeli.
+Dari 3.351 kelompok, hanya 1.521 yang berisi produk yang dibeli dan
+ikut dihitung dalam NDCG@10 ↑. Makin tinggi nilainya, makin baik.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

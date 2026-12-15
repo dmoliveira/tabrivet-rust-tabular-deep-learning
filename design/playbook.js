@@ -146,6 +146,8 @@
     msnbc: "Top 3 accuracy on 37,053 validation visitors: 87.26% for TabRivet vs 85.32% for a rule using the last two sections. Higher is better.",
     suffix: "Visitor 91 has just one exact training match. Raise strength from 1 to 100. The first choice changes from misc (83.92%) to local (58.74%).",
     shuffle: "Only the 18-batch block reaches July. It also gave the lowest mean validation deviance, 92.11, though four batches won on two of the three seeds.",
+    energy: "On 3,024 validation readings, RMSE fell from 114.12 Wh for the last reading to 86.32 Wh for the network. Lower is better.",
+    motion: "The network got 1,132 of 1,390 validation windows right. Confusing sitting and standing accounted for 128 of its 258 mistakes.",
     atlas: "Of 3,351 shoppers, 1,521 bought a catalog product. On those lists, random order scores 0.07458 and the network scores 0.45583.",
     sparse: "At 8,192 rows per batch on one thread, peak RAM fell from 10.33 to 7.24 MiB. Every probability and embedding matched.",
     vectors: "On one thread with CSR inputs, embedding plus prediction fell from 21.91 to 14.40 ms. Peak RAM was 8.07 vs 8.03 MiB.",
@@ -196,6 +198,12 @@
     ["Mix rows", "Bike Sharing · Can the first update include July?",
       "Start in January and mix 1, 4 or 18 batches. Compare the calendar, memory budget and validation errors for three seeds.",
       "packing.html#which-days-can-meet", "shuffle", "shuffle", "notebooks"],
+    ["Energy", "Appliances · Forecast one reading an hour ahead",
+      "Stop at the last known meter reading. Predict the sixth reading ahead, then check when a spike makes a simple rule hard to beat.",
+      "energy.html#follow-a-reading", "energy", "energy", "notebooks"],
+    ["Motion", "Phone activities · Is the wearer standing?",
+      "Summarize 2.56 seconds from nine phone sensors. Compare six probabilities, then look for patterns in the mistakes by person.",
+      "motion.html#follow-a-window", "motion", "motion", "notebooks"],
   ]);
   addGroup("Features", [
     ["Similar letters", "Letters · Find a D among 12,136 letters",

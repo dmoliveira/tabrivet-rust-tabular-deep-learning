@@ -22,7 +22,7 @@ boundary. All sensor readings stop at the forecast origin.
 Test RMSE improved by **7.14 Wh** over the training mean, but test MAE
 improved by just **0.75 Wh**. Averaging the last six readings beat the
 network on MAE (**42.41 Wh**) but lost on RMSE (**87.50 Wh**).
-[Try the rolling forecast](recipes.md#forecast-a-meter-reading).
+[Step through the rolling forecast](energy.md#follow-a-reading).
 
 ## Auto MPG
 

@@ -129,6 +129,8 @@ float64 references from the December runs as well as new CSV and JSON files.
 
 ## Appliance forecasts and smartphone activities
 
+[Study the one-hour forecasts](../docs/energy.md) · [Explore activity mistakes](../docs/motion.md)
+
 ```sh
 cargo xtask signals --archive
 cargo xtask signals --dataset energy
@@ -162,6 +164,16 @@ those binaries. Peak RSS covers each worker through saving its selected
 model, before prediction export. The Rust wall timer covers training
 from CSV. The tree timer starts from prepared matrices and includes
 prediction export. **Do not use these times to rank training speed.**
+
+`cargo xtask charts` also compares each tree prediction across seeds,
+checks all 3,024 [lesson 23 predictions](results/energy-validation.csv)
+against seed 42 and recomputes the [18 validation scores](results/energy-slices.csv)
+from the source features. The weekly comparisons average absolute errors
+over seeds. Numeric range checks use float32 training bounds. The
+phone study matches [11 epoch records](results/motion-epochs.jsonl)
+to the training and validation inputs, then recomputes the confusion
+counts, per-person results and paired losses from the trace. Browser
+examples use zero-based validation CSV row indices.
 
 ## Read the evidence
 
@@ -2370,16 +2382,16 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-packed.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-signals.csv)
 
-The 22 lessons run sequentially in fresh processes, each using its
+The 24 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **73 best neural models and 67 lesson SVGs**.
+On the Apple M5 Pro we counted **75 best neural models and 75 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -2387,8 +2399,13 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The first 64 neural content digests matched the [click history suite](results/notebooks-suffix.csv).
-  This run took **82.148 s**. Shuffle blocks took **4.91 s** with
+- The 24 lessons took **98.320 s**. Appliance forecasts took **0.62 s**
+  with **9,355,264 bytes (8.92 MiB)** peak RSS. Phone activities took
+  **0.73 s** with **9,125,888 bytes (8.70 MiB)**. Evcxr reproduced both
+  prediction CSVs, the 18 slice scores and all eight SVGs. We tried four
+  edits in lesson 23 and six in lesson 24, then restored the defaults.
+- In the [shuffle suite](results/notebooks-packed.csv), the first 64 neural content digests matched the [click history suite](results/notebooks-suffix.csv).
+  That run took **82.148 s**. Shuffle blocks took **4.91 s** with
   **6,848,512 bytes (6.53 MiB)** peak RSS. All nine model digests and
   the full `fits.csv` matched an independent run of the same grid.
   Evcxr ran all eight code cells, reproduced the three SVGs and CSV

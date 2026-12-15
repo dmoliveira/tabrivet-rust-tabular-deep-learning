@@ -238,3 +238,20 @@ directory before editing it for additional experiments.
 
 Look at **RMSE ↓** and **MAE ↓** in rentals per hour. Lower is better.
 MAE is the average absolute miss; RMSE gives large errors more weight.
+
+## Follow a prediction and read a benchmark
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+1. [Forecast a reading in lesson 23](energy.md#follow-a-reading). Compare
+   validation `t=1011` (870 Wh) with `t=1017` (110 Wh). The second
+   forecast starts at `t-6`, just as the first reading arrives. Lower
+   RMSE ↓ is better.
+2. [Inspect two windows in lesson 24](motion.md#follow-a-window). Change
+   `row = 173` to `row = 0`. The same person is standing in both. Which
+   one does the model call sitting? Higher accuracy ↑ is better.
+3. [Find Online Retail in the atlas](atlas-ranking.md#online-retail).
+   The 428,928 test candidates form 3,351 shopping lists. Only the 1,521
+   lists with a purchase count toward NDCG@10 ↑. Higher is better.

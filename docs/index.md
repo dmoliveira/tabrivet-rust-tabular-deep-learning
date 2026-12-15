@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>22</b> Rust notebooks</a>
+<a href="notebooks.html"><b>24</b> Rust notebooks</a>
 <a href="atlas.html"><b>17</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>22</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -44,6 +44,14 @@ and `cargo playbook --peer-votes` for the alternative Web ranker.
 <a class="tr-study" href="atlas.html">
 <img width="1200" height="400" src="assets/atlas.webp" alt="">
 <span><span class="tr-eyebrow">Benchmark atlas / 24 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count flowers, phone windows or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+</a>
+<a class="tr-study" href="energy.html">
+<img width="1200" height="400" src="assets/energy.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Forecasts</span><strong>What will the meter read in an hour? →</strong>Make a forecast, reveal the reading and step forward. See why averaging the last six readings beats the network on one measure and loses on another.</span>
+</a>
+<a class="tr-study" href="motion.html">
+<img width="1200" height="400" src="assets/motion.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Phone sensors</span><strong>Sitting or standing? →</strong>Choose a person and inspect six guesses for each window. Find the confident mistakes that change which model wins.</span>
 </a>
 <a class="tr-study" href="packing.html">
 <img width="1200" height="400" src="assets/packing.webp" alt="">

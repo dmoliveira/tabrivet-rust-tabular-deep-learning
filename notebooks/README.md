@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-22 with `cargo notebooks`. Each lesson trains on the included CSVs,
+24 with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -32,6 +32,8 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [20 · Handwritten digits](digits.ipynb) | Can three neighbors help a network tell a 1 from an 8? | `digits` |
 | [21 · Click history](suffix.ipynb) | How much should a single matching path influence the next prediction? | `suffix` |
 | [22 · Shuffle blocks](shuffle.ipynb) | How many days should we mix before each update? | `shuffle` |
+| [23 · Appliance forecasts](energy.ipynb) | Should we repeat the latest meter reading or average the last six? | `energy` |
+| [24 · Phone activities](motion.ipynb) | Can 2.56 seconds of motion distinguish sitting from standing? | `motion` |
 
 ## Read the output
 
@@ -180,6 +182,16 @@ In [Click history](suffix.ipynb), [follow visitor 91](../docs/suffix.md#follow-f
 Set `depth = 1` in step 6 and run to the end. Compare the `Switch` rows
 of `validation.csv` with the defaults. At `weight = 0.25`, does log loss ↓
 improve even when fewer first guesses are correct? Try `weight = 0.5`.
+
+In [Appliance forecasts](energy.ipynb), [advance the clock](../docs/energy.md#follow-a-reading)
+from validation row `1011` to `1017`. Use `predictions.csv` to check
+both forecasts. In step 5, raise `spike_wh` to `300` and compare
+`scores.csv` for all six methods. Which misses affect RMSE ↓ the most?
+
+In [Phone activities](motion.ipynb), set `stride = 4` in step 1. Which
+of the four summaries changes? In step 5, switch `focus` from `4` to `3`.
+Then [inspect the six probabilities](../docs/motion.md#follow-a-window)
+for rows `173` and `0`. Both show person 7 standing.
 
 ## Work cell by cell
 

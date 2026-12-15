@@ -117,6 +117,244 @@
     draw();
     root.hidden = false;
   }
+  function action(text, click) {
+    const button = element("button", text);
+    button.type = "button";
+    button.addEventListener("click", click);
+    return button;
+  }
+  // Each forecast only sees readings t−11 through t−6. Show the outcome on request.
+  function energyView(root, { first, readings, network }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, () => move(0));
+    const target = choose("Validation target · 22 April 2016",
+      readings.slice(11).map(([time], n) => [n + 11, `${time} · t = ${first + n + 11}`]));
+    const back = action("−10 min", () => move(-1)), next = action("+10 min", () => move(1));
+    const hour = action("+1 hour", () => move(6));
+    const reset = action("Rewind", () => { target.value = 1011 - first; move(0); });
+    reset.setAttribute("aria-label", "Rewind to row 1011");
+    target.parentElement.after(back, next, hour, reset);
+    const heading = element("div", undefined, "tr-plot-heading"), mean = element("span");
+    heading.append(element("strong", "Last six readings · Wh"), mean);
+    const history = element("div", undefined, "tr-energy-history");
+    const columns = Array.from({ length: 6 }, () => {
+      const box = element("div"), time = element("time"), value = element("b"), fill = element("span");
+      box.append(time, value, fill);
+      history.append(box);
+      return ([clock, wh]) => {
+        time.textContent = clock;
+        value.textContent = wh;
+        fill.style.height = `${wh / 10}%`;
+      };
+    });
+    const timeline = element("div", undefined, "tr-energy-time");
+    const origin = element("strong"), future = element("strong");
+    timeline.append(origin, element("span", "6 × 10 min →"), future);
+    const table = element("table");
+    const header = table.createTHead().insertRow();
+    for (const text of ["Method", "Forecast (Wh)", "Absolute miss (Wh)"]) {
+      const th = element("th", text);
+      th.scope = "col";
+      header.append(th);
+    }
+    const body = table.createTBody();
+    const forecasts = ["Persistence", "Trailing hour", "Network"].map(name => {
+      const row = body.insertRow(), th = element("th", name);
+      th.scope = "row";
+      row.append(th);
+      const prediction = row.insertCell(), error = row.insertCell();
+      return (value, actual) => {
+        prediction.textContent = number(value, 1);
+        error.textContent = actual == null ? "—" : number(Math.abs(value - actual), 1);
+      };
+    });
+    let shown = false;
+    const result = element("div", undefined, "tr-energy-result"), answer = element("strong");
+    const reveal = action("Reveal reading", () => { shown = !shown; draw(); });
+    result.append(reveal, answer);
+    plot.append(heading, history, timeline, table, result);
+    function draw() {
+      const i = +target.value;
+      const past = readings.slice(i - 11, i - 5);
+      const [now, last] = past[5], [time, truth] = readings[i];
+      const average = past.reduce((sum, [, wh]) => sum + wh, 0) / 6;
+      mean.textContent = `Dashed line · mean ${number(average, 1)} Wh`;
+      history.style.setProperty("--tr-energy-mean", `${average / 10}%`);
+      columns.forEach((update, j) => update(past[j]));
+      origin.textContent = `Origin ${now}`;
+      future.textContent = `Target ${time}`;
+      table.setAttribute("aria-label", `Forecasts for the ten-minute reading at ${time}`);
+      const values = [last, average, network[i - 11]];
+      forecasts.forEach((update, j) => update(values[j], shown ? truth : null));
+      reveal.textContent = shown ? "Hide reading" : "Reveal reading";
+      answer.textContent = `${time} · ${shown ? truth + " Wh" : "unknown at origin"}`;
+    }
+    function move(delta) {
+      const i = +target.value + delta;
+      if (i < 11 || i >= readings.length) return;
+      target.value = i;
+      // Retain keyboard focus even when a step reaches the end of the record.
+      back.setAttribute("aria-disabled", String(i === 11));
+      next.setAttribute("aria-disabled", String(i + 1 >= readings.length));
+      hour.setAttribute("aria-disabled", String(i + 6 >= readings.length));
+      shown = false;
+      draw();
+    }
+    reset.click();
+    root.hidden = false;
+  }
+  // Index row IDs once. The selected subject, cell and probability bars always
+  // refer to the same validation windows, even after a jump to another person.
+  function motionView(root, data) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const names = ["Walking", "Upstairs", "Downstairs", "Sitting", "Standing", "Lying down"];
+    const short = ["Walk", "Up", "Down", "Sit", "Stand", "Lie"];
+    const ids = [0, ...new Set(data.map(row => row[0]))];
+    const groups = new Map(ids.map(id => [id, {
+      rows: [], cells: Array.from({ length: 36 }, () => []), correct: 0,
+    }]));
+    data.forEach(([id, actual, guess], i) => {
+      for (const group of [groups.get(0), groups.get(id)]) {
+        group.rows.push(i);
+        group.cells[6 * actual + guess].push(i);
+        if (actual === guess) group.correct++;
+      }
+    });
+    const { choose, plot } = panel(root, draw);
+    // Announce the two summaries rather than the whole interactive table.
+    plot.removeAttribute("aria-live");
+    plot.removeAttribute("aria-atomic");
+    const subject = choose("Subject", ids.map(id => [id, id || "All subjects"]));
+    const summary = element("div"), score = element("strong"), mistake = element("div");
+    summary.setAttribute("role", "status");
+    summary.append(score, mistake);
+    subject.parentElement.after(summary);
+    const matrix = element("div");
+    const table = element("table", undefined, "tr-motion-grid");
+    table.createCaption().textContent = "Actual activity down the side · Guess across the top. Up and Down mean stairs.";
+    const header = table.createTHead().insertRow();
+    header.append(element("th", "Actual"));
+    const body = table.createTBody(), cells = [];
+    short.forEach((label, a) => {
+      const col = element("th", label), side = element("th", label);
+      col.scope = "col";
+      side.scope = "row";
+      col.setAttribute("aria-label", `Guessed ${names[a]}`);
+      side.setAttribute("aria-label", `Actual ${names[a]}`);
+      header.append(col);
+      const row = body.insertRow();
+      row.append(side);
+      short.forEach((_, g) => {
+        const key = 6 * a + g;
+        const button = action("", () => {
+          filter = filter === key ? -1 : key;
+          show(Math.max(0, selection().indexOf(current)));
+        });
+        button.className = a === g ? "hit" : "miss";
+        button.setAttribute("aria-pressed", "false");
+        row.insertCell().append(button);
+        cells.push(button);
+      });
+    });
+    matrix.append(table, element("p", "The diagonal shows correct guesses. Choose a count to browse those rows. Choose it again to clear."));
+    const inspector = element("div"), jump = element("form"), input = element("input");
+    Object.assign(input, { type: "number", inputMode: "numeric", required: true,
+      min: "0", max: String(data.length - 1), step: "1" });
+    const label = element("label", `Go to any row (0–${input.max})`);
+    label.append(input);
+    const go = element("button", "Go");
+    go.type = "submit";
+    jump.append(label, go);
+    jump.addEventListener("submit", event => {
+      event.preventDefault();
+      if (input.checkValidity()) visit(input.valueAsNumber);
+    });
+    const quick = element("div", undefined, "tr-motion-quick");
+    quick.append(element("span", "Compare"));
+    const examples = [173, 0, 189, 520].map(i => {
+      const button = action(`Row ${i}`, () => visit(i));
+      quick.append(button);
+      return () => button.setAttribute("aria-current", String(current === i));
+    });
+    const browse = element("div", undefined, "tr-motion-browse");
+    const back = action("Previous", () => step(-1)), next = action("Next", () => step(1));
+    const position = element("span");
+    browse.append(back, position, next);
+    const status = element("div"), title = element("strong"), result = element("div");
+    status.setAttribute("role", "status");
+    status.append(title, result);
+    inspector.append(jump, quick, browse, status);
+    function percent(p) {
+      if (p > 0 && p < .0001) return "<0.01%";
+      if (p < 1 && p > .9999) return ">99.99%";
+      return `${number(100 * p, 2)}%`;
+    }
+    const bars = names.map((name, i) => {
+      const update = bar(inspector, "other", name);
+      const fill = inspector.lastElementChild.querySelector(".tr-track span");
+      return (p, actual, guess) => {
+        fill.dataset.model = i === actual ? "match" : i === guess ? "guess" : "other";
+        update(p, percent(p));
+      };
+    });
+    inspector.append(element("p", "Each full bar is 100% probability."));
+    plot.append(matrix, inspector);
+    let current = 173, group, filter = -1, index = 0, pressed;
+    function selection() {
+      return filter < 0 ? group.rows : group.cells[filter];
+    }
+    function step(delta) {
+      const n = selection().length;
+      show((index + delta + n) % n);
+    }
+    function visit(i) {
+      current = i;
+      if (+subject.value) subject.value = data[i][0];
+      draw();
+    }
+    function draw() {
+      const chosen = groups.get(+subject.value);
+      if (group !== chosen) {
+        group = chosen;
+        const n = group.rows.length;
+        score.textContent = `${percent(group.correct / n)} accuracy · ${number(group.correct)} of ${number(n)} correct`;
+        let top = 0;
+        mistake.textContent = "No mistakes.";
+        cells.forEach((b, k) => {
+          const a = Math.floor(k / 6), g = k % 6, count = group.cells[k].length;
+          b.textContent = count;
+          b.disabled = !count;
+          b.setAttribute("aria-label", `${count} · Actual ${names[a]}, guessed ${names[g]}`);
+          if (a !== g && count > top) {
+            top = count;
+            mistake.textContent = `Most common mistake: ${names[a]} guessed as ${names[g]} (${count}).`;
+          }
+        });
+      }
+      filter = -1;
+      show(Math.max(0, group.rows.indexOf(current)));
+    }
+    function show(i) {
+      index = i;
+      const rows = selection();
+      current = rows[i];
+      const [id, actual, guess, ...p] = data[current];
+      input.value = current;
+      position.textContent = `${filter < 0 ? "All" : "Cell"} · ${number(i + 1)} of ${number(rows.length)}`;
+      back.disabled = next.disabled = rows.length === 1;
+      if (pressed !== cells[filter]) {
+        if (pressed) pressed.setAttribute("aria-pressed", "false");
+        pressed = cells[filter];
+        if (pressed) pressed.setAttribute("aria-pressed", "true");
+      }
+      examples.forEach(update => update());
+      title.textContent = `Row ${current} · Subject ${id} · ${actual === guess ? "Correct" : "Miss"}`;
+      result.textContent = `Actual: ${names[actual]} · Guess: ${names[guess]} (${percent(p[guess])})`;
+      bars.forEach((update, k) => update(p[k], actual, guess));
+    }
+    draw();
+    root.hidden = false;
+  }
   // Test letter 12: use all 26 probabilities, including the ones off the list.
   function thermostat(root, { probabilities, temperature }) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -2209,6 +2447,8 @@
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
+    if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
+    if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-batches")) return sparseBatches(root, JSON.parse(source));
     if (root.hasAttribute("data-learned-vector")) return learnedVector(root, JSON.parse(source));

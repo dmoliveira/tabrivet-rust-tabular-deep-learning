@@ -125,7 +125,8 @@ Every ten minutes, predict the single reading **one hour later**.
 Only calendar information comes from the target time. Train on earlier
 dates and leave five targets out between splits. Compare **RMSE ↓**
 with the **94.08 Wh** training-mean baseline on the same 3,024 validation
-readings. This tests rolling forecasts for one home.
+readings. [Follow a reading](energy.md#follow-a-reading) to see why
+the best rule for this home depends on the cost of a large miss.
 
 ## Read a phone sensor
 
@@ -138,7 +139,8 @@ One 2.56-second window gives [four statistics per channel](features.md#summarize
 on nine channels. The 17 training, four validation and nine test people
 are all different. Compare **log loss ↓** with the training class
 proportions (**1.7854** on validation). Open `motion/classifier/classification.json`
-to see which activities the model confuses.
+to see which activities the model confuses. [Choose a cell](motion.md#follow-a-window)
+to see the six probabilities for each of its windows.
 
 ## Read handwritten digits
 

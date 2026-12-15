@@ -65,6 +65,31 @@ gives each class equal weight.
 
 </details>
 
+### One-hour appliance forecasts
+
+[One home, 18,717 targets](energy.md#what-goes-into-one-row). On the
+final 3,024 readings, test RMSE ↓ ranged from **80.70 to 83.02 Wh**
+for three networks, compared with **105.49 Wh** for XGBoost. But
+the average of the last six readings beat every fitted model on
+MAE ↓ (**42.41 Wh**). [Step through a spike](energy.md#follow-a-reading)
+or [compare all three weeks](energy.md#what-changed-between-weeks).
+
+### Phone motion on new people
+
+[Thirty people, 10,299 windows](motion.md#keep-each-person-in-one-split).
+On 2,947 windows from nine test people, all three networks gave lower
+log loss ↓ than XGBoost (**0.464–0.522 vs 0.581**). The networks won
+two of three on accuracy ↑. [How can more correct guesses cost more?](motion.md#how-can-more-correct-guesses-cost-more)
+
+```sh
+cargo xtask signals --archive
+```
+
+These two studies use seeds 42, 7 and 123 and the same training-fitted
+inputs for each pair. Replay the frozen predictions offline or inspect
+[forecast costs](energy.md#time-and-peak-ram) and
+[classifier costs](motion.md#time-and-peak-ram) separately.
+
 ### Calibrating a frozen classifier
 
 On 3,010 held-out letters, [temperature scaling](confidence.md) lowered

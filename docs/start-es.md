@@ -193,4 +193,23 @@ Ejecuta `cargo notebooks classification` para ver los errores por especie.
 En los [cuadernos de Rust](notebooks.md) también puedes [comparar ajustes](tuning.md)
 con las mismas semillas y sin usar los datos de prueba.
 
+## 6. Compara señales y resultados de clasificación
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+En la [lección 23 de Rust](energy.md#follow-a-reading), compara dos lecturas
+de validación: `t=1011` (870 Wh) y `t=1017` (110 Wh). ¿Cuándo se predice
+la segunda? En `t-6`, el instante de la primera. Cuanto menor sea el RMSE ↓, mejor.
+
+En la [lección 24](motion.md#follow-a-window), cambia de `row = 173` a
+`row = 0` en validación. En ambas ventanas la misma persona está de pie.
+En la fila 173, el modelo dice que está sentada. Cuanto mayor sea el
+porcentaje de aciertos ↑, mejor.
+
+Busca [Online Retail en el atlas de resultados](atlas-ranking.md#online-retail).
+Los 428 928 candidatos de prueba forman 3351 listas. Solo las 1521 con
+compras cuentan para el NDCG@10 ↑. Cuanto más alto, mejor.
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

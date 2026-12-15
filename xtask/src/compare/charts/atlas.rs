@@ -1,5 +1,5 @@
 //! One record per supervised table; alternate objectives share the split profile.
-use super::{Group, generated, panel};
+use super::{Group, generated, number, panel};
 use crate::compare::atlas::{self, Evaluation, Fit, Timing};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
@@ -64,10 +64,6 @@ fn count(value: &Value) -> Result<String> {
     } else {
         n.to_string()
     })
-}
-
-fn number(v: &Value) -> Result<f64> {
-    v.as_f64().context("missing atlas measurement")
 }
 
 fn mib(t: &Timing) -> Result<f64> {

@@ -138,7 +138,7 @@ range. On test, the kitchen exceeded its maximum on **1,673** rows and
 the living room on **789**. Those counts overlap. Across all ten numeric
 inputs, `row_shift.outside_numeric_range` counts **1,861 distinct rows**.
 The two scans took 7.9 and 7.3 ms and peaked at 8.59 and 8.23 MiB in one
-release run on an Apple M5 Pro.
+release run on an Apple M5 Pro. [Compare the errors on those rows](energy.md#what-changed-between-weeks).
 
 | `row_shift` field | A row counts if it contains… |
 | --- | --- |

@@ -45,3 +45,9 @@ cargo tabrivet calibrate runs/rings/best.safetensors examples/abalone/calibratio
 cargo tabrivet predict runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json -o runs/rings/regions.csv
 cargo tabrivet evaluate runs/rings/best.safetensors examples/abalone/test.csv --calibration runs/rings/radius.json
 # ANCHOR_END: intervals
+
+# ANCHOR: signals
+cargo notebooks energy
+cargo notebooks motion
+cargo xtask atlas --archive --only retail
+# ANCHOR_END: signals

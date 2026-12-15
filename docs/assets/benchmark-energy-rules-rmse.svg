@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="477" viewBox="0 0 420 477" role="img">
+<title>RMSE (Wh)</title>
+<desc>3,024 targets per split · network seed 42. ↓ Lower is better. Validation: Last 114.12. Day ago 118.74. Week ago 112.12. Train mean 94.08. Last six 97.75. Network 86.32. Test: Last 100.78. Day ago 108.41. Week ago 110.20. Train mean 90.16. Last six 87.50. Network 83.02.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="477" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">RMSE (Wh)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">3,024 targets per split · network seed 42</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Validation</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Last</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="201.83" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">114.12</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Day ago</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">118.74</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Week ago</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="198.29" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">112.12</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">Train mean</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.38" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">94.08</text>
+</g>
+<g transform="translate(20 227)">
+<text fill="var(--dim)">Last six</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="172.88" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">97.75</text>
+</g>
+<g transform="translate(20 253)">
+<text fill="var(--dim)">Network</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="152.66" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">86.32</text>
+</g>
+<path d="M20 268H400" stroke="var(--rail)"/>
+<text x="20" y="292" font-weight="650">Test</text>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">Last</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="178.23" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">100.78</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">Day ago</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="191.72" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">108.41</text>
+</g>
+<g transform="translate(20 370)">
+<text fill="var(--dim)">Week ago</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="194.90" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">110.20</text>
+</g>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">Train mean</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="159.46" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">90.16</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">Last six</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="154.76" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">87.50</text>
+</g>
+<g transform="translate(20 448)">
+<text fill="var(--dim)">Network</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="146.82" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">83.02</text>
+</g>
+</g>
+</svg>

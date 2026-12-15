@@ -140,4 +140,16 @@
 `cargo notebooks classification` を実行すると、品種ごとの誤分類を確認できます。
 [Rust ノートブック](notebooks.md)では、テストデータを使わず、同じ乱数シードで[設定を比較](tuning.md)することもできます。
 
+## 6. Rust で予測を追い、ベンチマークを読む
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+[第23課で電力使用量を追ってみましょう](energy.md#follow-a-reading)。検証データの `t=1011` と `t=1017` を比べると、実測値は 870 Wh から 110 Wh に下がります。どちらも予測の起点は `t-6` です。予測誤差 ↓ は小さいほど良好です。
+
+[第24課で動作の記録を見比べましょう](motion.md#follow-a-window)。`row = 173` と `row = 0` はどちらも同じ人が立っている区間です。モデルは 173 番を「座っている」と誤判定しました。正解率 ↑ は高いほど良好です。
+
+[ベンチマークアトラスで Online Retail のテスト結果を確認しましょう](atlas-ranking.md#online-retail)。候補は 428,928 件です。購入者ごとに分けた 3,351 グループのうち、実際に購入した商品を含む 1,521 グループだけが NDCG@10 ↑（高いほど良い）の評価対象です。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

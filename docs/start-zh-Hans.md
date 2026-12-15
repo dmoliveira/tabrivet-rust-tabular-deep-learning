@@ -139,4 +139,16 @@
 运行 `cargo notebooks classification` 查看每个品种的分类错误。
 在 [Rust 笔记本](notebooks.md)中，你还可以用相同的随机种子[比较不同配置](tuning.md)，无需使用测试数据。
 
+## 6. 用 Rust 追踪预测并查看基准测试结果
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+在[第 23 课中追踪用电量读数](energy.md#follow-a-reading)。比较验证集中的 `t=1011` 和 `t=1017`：实测值从 870 Wh 降到 110 Wh。两次预测都以各自的 `t-6` 为起点。预测误差 ↓ 越小越好。
+
+在[第 24 课中比较两个动作窗口](motion.md#follow-a-window)。把 `row = 173` 改为 `row = 0`。两个窗口里都是同一个人站着，模型却把第 173 行的动作误判为坐着。准确率 ↑ 越高越好。
+
+在[基准测试图集里查看 Online Retail 的测试结果](atlas-ranking.md#online-retail)。测试集共有 428,928 条候选记录。按买家分成的 3,351 组中，只有包含实际购买商品的 1,521 组计入 NDCG@10 ↑。该指标越高越好。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

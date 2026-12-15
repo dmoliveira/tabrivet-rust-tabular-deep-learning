@@ -205,4 +205,24 @@ Lancez `cargo notebooks classification` pour voir les erreurs par espèce.
 Les [carnets Rust](notebooks.md) permettent aussi de [comparer les réglages](tuning.md)
 avec les mêmes graines aléatoires, sans utiliser les données de test.
 
+## 6. Comparer signaux et classements
+
+```sh
+{{#include ../design/start.txt:signals}}
+```
+
+Dans la [leçon 23 en Rust](energy.md#follow-a-reading), comparez deux
+relevés de validation : `t=1011` (870 Wh) et `t=1017` (110 Wh).
+D’où part la seconde prévision ? De `t-6`, l’instant du premier relevé.
+Plus la RMSE ↓ est faible, mieux c’est.
+
+Dans la [leçon 24](motion.md#follow-a-window), passez de `row = 173` à
+`row = 0` en validation. Dans les deux fenêtres, la même personne est
+debout. À la ligne 173, le modèle la croit assise. Un taux de bonnes
+réponses ↑ élevé est préférable.
+
+Retrouvez [Online Retail dans l’atlas des performances](atlas-ranking.md#online-retail).
+Les 428 928 candidats du test forment 3 351 listes. Seules les 1 521 listes
+avec un achat comptent pour le NDCG@10 ↑. Plus il est élevé, mieux c’est.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

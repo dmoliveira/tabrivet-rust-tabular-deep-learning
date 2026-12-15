@@ -72,7 +72,7 @@ downstairs, sit, stand, lie down.
 The best validation loss came after just **one epoch**. That checkpoint
 scored 81.44% accuracy on validation and 77.71% on test. Windows overlap by
 half, so 2,947 test rows still represent just nine new people.
-[Run the phone recipe](recipes.md#read-a-phone-sensor).
+[Explore the mistakes by person](motion.md#follow-a-window).
 
 ## Banknotes
 

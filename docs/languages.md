@@ -2,6 +2,7 @@
 
 Train and resume a classifier, compare two guesses, adjust probabilities,
 recommend books, plot input changes and try robust regression.
+Finish with an appliance forecast, a phone activity and a ranking benchmark.
 Choose a quickstart below. The reference chapters and CLI messages are in English.
 
 <nav class="tr-languages" aria-label="Quickstart languages">
