@@ -123,6 +123,51 @@
     button.addEventListener("click", click);
     return button;
   }
+  // Bit i selects word i. All 64 rows come from the reloaded lesson models.
+  function headlines(root, { words, topics, states }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const model = choose("Reader", [["relu", "ReLU · 32 hidden units"], ["logistic", "Logistic regression"]]);
+    const controls = root.querySelector(".tr-controls");
+    const switches = element("div", undefined, "tr-words");
+    switches.setAttribute("role", "group");
+    switches.setAttribute("aria-label", "Words in this headline");
+    let mask = 7;
+    const buttons = words.map((word, i) => action(word, () => { mask ^= 1 << i; draw(); }));
+    switches.append(...buttons);
+    controls.append(action("Clear words", () => { mask = 0; draw(); }),
+      action("Restore story", () => { mask = 7; draw(); }), switches);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const meaning = element("p", undefined, "tr-meaning");
+    plot.append(heading, meaning);
+    const bars = topics.map(name => bar(plot, "network", name));
+    const embedding = element("div", undefined, "tr-hidden-units");
+    const units = states[0].hidden.map(() => element("span"));
+    const max = Math.max(...states.flatMap(row => row.hidden));
+    embedding.append(element("p", `Embedding · first 6 of 32 · bars from 0 to ${number(max, 2)}`), ...units);
+    plot.append(embedding);
+    function draw() {
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", Boolean(mask & (1 << i))));
+      const row = states[mask], scores = row[model.value];
+      const order = scores.map((_, i) => i).sort((i, j) => scores[j] - scores[i]);
+      const [first, next] = order;
+      const active = words.filter((_, i) => mask & (1 << i));
+      title.textContent = `First choice: ${topics[first]}`;
+      count.textContent = `${active.length} of 12 words active`;
+      meaning.textContent = (mask ? `${active.join(" · ")}. ` : "No known words. Only learned biases remain. ") +
+        `Lead over ${topics[next]}: ${number((scores[first] - scores[next]) * 100, 2)} percentage points.`;
+      bars.forEach((set, i) => set(scores[i], `${number(100 * scores[i], 2)}%`));
+      embedding.hidden = model.value !== "relu";
+      units.forEach((unit, i) => {
+        unit.textContent = number(row.hidden[i], 3);
+        unit.style.setProperty("--height", `${row.hidden[i] / max * 100}%`);
+      });
+    }
+    draw();
+    root.hidden = false;
+  }
   // One point per measured band, ordered by frequency. Keep the axes fixed
   // across models in a sweep, including the three identical tree exports.
   function airfoil(root, sweeps) {
@@ -2927,6 +2972,7 @@
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
+    if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));

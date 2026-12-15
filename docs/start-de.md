@@ -277,4 +277,13 @@ die Messwerte ihr Maximum bei 4.000 Hz: `Raw` oder `Logged`?
 Setze in [Lektion 28](notebooks.md), Schritt 5, `sweep = 12` und führe
 nur diese Zelle erneut aus. Welche Vorhersage liegt bei 200 Hz näher am Messwert?
 
+## 11. Ein Roboter spielt in der Band. In welches Ressort gehört die Meldung?
+
+Führe `cargo notebooks headlines` aus. Alle 16 Schlagzeilen in [Lektion 29](notebooks.md)
+sind erfunden. [Schreib die Schlagzeile um](headlines.md#rewrite-the-headline):
+Streiche `on stage` aus `Robot joins band on stage`. Welches Wort fehlt
+jetzt in der Liste der bekannten Wörter? Welches Thema überholt `entertainment`?
+
+Zum Vergleich: `stage` verschwindet und `technology` geht in Führung.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

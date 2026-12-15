@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-28 with `cargo notebooks`. Each lesson trains on the included CSVs,
+29 with `cargo notebooks`. Each lesson trains on included data,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -38,6 +38,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [26 · Bank Marketing](bank.ipynb) | How can a classifier get 88.93% right and miss every subscription? | `bank` |
 | [27 · Similar shoppers](shoppers.ipynb) | Which purchases move into or out of the top ten when neighbors vote? | `shoppers` |
 | [28 · Airfoil noise](airfoil.ipynb) | Which inputs put the sound peak at the measured frequency? | `airfoil` |
+| [29 · Headlines](headlines.ipynb) | Does a robot on stage belong in entertainment or technology? | `headlines` |
 
 ## Read the output
 
@@ -95,6 +96,13 @@ In [Airfoil noise](airfoil.ipynb), `rmse.svg` compares weighting each
 reading equally with weighting each wind tunnel setting equally. Change
 `sweep` from `15` to `12` in step 5. Check the first band in `sweep.svg`
 against [the interactive curves](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/airfoil.html#follow-a-sweep).
+
+In [Headlines](headlines.ipynb), 12 invented examples teach two classifiers
+which words go with which topic. `validation.svg` compares their probabilities
+on four more examples. Edit `headline` in step 5 and rerun that cell, or
+[switch words on and off](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/headlines.html#rewrite-the-headline)
+in the browser. The Cargo runner exports all 64 combinations to `headlines.json`
+after measuring the lesson.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

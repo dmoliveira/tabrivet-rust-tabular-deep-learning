@@ -187,4 +187,12 @@
 在[第 28 课](notebooks.md)的第 5 步中改用 `sweep = 12`，只重新运行这个单元格。
 在 200 Hz 处，哪个预测值更接近实测值？
 
+## 11. 机器人加入乐队，这条新闻该放在哪个版面？
+
+运行 `cargo notebooks headlines`。[第 29 课](notebooks.md)中的 16 条新闻标题都是虚构的。
+试着[改写标题](headlines.md#rewrite-the-headline)：从 `Robot joins band on stage` 中删去 `on stage`。
+模型认识的词里，哪个词不见了？哪个主题超过了 `entertainment`？
+
+对照一下答案：`stage` 不见了，`technology` 跃居首位。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

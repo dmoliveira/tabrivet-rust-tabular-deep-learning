@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>28</b> Rust notebooks</a>
+<a href="notebooks.html"><b>29</b> Rust notebooks</a>
 <a href="atlas.html"><b>20</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -45,6 +45,10 @@ and `cargo playbook --peer-votes` on Microsoft Web.
 <a class="tr-study" href="atlas.html">
 <img width="1200" height="400" src="assets/atlas.webp" alt="">
 <span><span class="tr-eyebrow">Benchmark atlas / 27 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count messages, phone calls or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+</a>
+<a class="tr-study" href="headlines.html">
+<img width="1200" height="400" src="assets/headlines.webp" alt="">
+<span><span class="tr-eyebrow">Try it / 16 invented headlines</span><strong>Who gets the robot story? →</strong>Remove one word and the story moves from entertainment to technology. Compare the probabilities and watch six hidden units change.</span>
 </a>
 <a class="tr-study" href="airfoil.html">
 <img width="1200" height="400" src="assets/airfoil.webp" alt="">

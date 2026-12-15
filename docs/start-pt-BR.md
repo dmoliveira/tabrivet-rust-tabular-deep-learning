@@ -267,4 +267,13 @@ medições: `Raw` ou `Logged`? No passo 5 da [lição 28](notebooks.md),
 defina `sweep = 12` e execute novamente só essa célula.
 Qual previsão fica mais perto do valor medido a 200 Hz?
 
+## 11. Um robô entra na banda. Em que seção sai a notícia?
+
+Execute `cargo notebooks headlines`. As 16 manchetes da [lição 29](notebooks.md)
+são inventadas. [Reescreva a manchete](headlines.md#rewrite-the-headline):
+retire `on stage` de `Robot joins band on stage`. Que palavra some da
+lista de palavras conhecidas? Que tema ultrapassa `entertainment`?
+
+Confira seu palpite: `stage` some e `technology` assume a liderança.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

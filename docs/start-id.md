@@ -274,4 +274,13 @@ seperti hasil pengukuran, `Raw` atau `Logged`? Pada langkah 5 di
 [pelajaran 28](notebooks.md), atur `sweep = 12` dan jalankan ulang
 sel itu saja. Prediksi mana yang lebih dekat dengan hasil pengukuran pada 200 Hz?
 
+## 11. Robot bergabung dengan band. Beritanya masuk rubrik apa?
+
+Jalankan `cargo notebooks headlines`. Semua 16 judul berita di [pelajaran 29](notebooks.md)
+adalah rekaan. [Coba ubah judulnya](headlines.md#rewrite-the-headline):
+hapus `on stage` dari `Robot joins band on stage`. Kata apa yang hilang
+dari daftar kata yang dikenali model? Topik apa yang menyalip `entertainment`?
+
+Cek tebakanmu: `stage` hilang dan `technology` naik ke posisi teratas.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

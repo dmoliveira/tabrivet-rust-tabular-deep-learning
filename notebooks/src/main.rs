@@ -20,6 +20,7 @@ mod decisions;
 mod digits;
 mod diversity;
 mod energy;
+mod headlines;
 mod hybrid;
 mod intervals;
 mod links;
@@ -36,13 +37,14 @@ mod shuffle;
 mod similar;
 mod spam;
 mod suffix;
+mod switches;
 mod tuning;
 
 #[derive(Parser)]
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank", "shoppers", "airfoil"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank", "shoppers", "airfoil", "headlines"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -288,6 +290,7 @@ fn main() -> Result<()> {
         lesson!(bank),
         lesson!(shoppers),
         lesson!(airfoil),
+        lesson!(headlines),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;
@@ -330,6 +333,9 @@ fn main() -> Result<()> {
         ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");
         if args.check && name == "ranking" {
             check_preferences(root)?;
+        }
+        if name == "headlines" {
+            switches::export(dir, args.check.then(|| root.join("design/headlines.json")))?;
         }
         if args.check && name == "retrieval" {
             ensure!(

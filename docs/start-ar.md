@@ -209,6 +209,14 @@
 في [مسح التردّدات رقم ١٥](airfoil.md#follow-a-sweep) من بيانات التحقّق، أيّ المنحنيين يبلغ ذروته عند التردّد المقاس ٤٠٠٠ هرتز، <span dir="ltr">`Raw`</span> أم <span dir="ltr">`Logged`</span>؟
 في الخطوة ٥ من [الدرس ٢٨](notebooks.md)، اضبط <span dir="ltr">`sweep = 12`</span> وأعد تشغيل هذه الخليّة فقط. أيّ التنبؤين أقرب إلى القياس عند ٢٠٠ هرتز؟
 
+## ١١. روبوت ينضمّ إلى فرقة موسيقية. في أيّ قسم ننشر الخبر؟
+
+شغّل <span dir="ltr">`cargo notebooks headlines`</span>. عناوين الأخبار في [الدرس ٢٩](notebooks.md) وعددها ١٦ كلّها من وحي الخيال.
+[أعد صياغة العنوان](headlines.md#rewrite-the-headline): احذف عبارة <span dir="ltr">`on stage`</span> من <span dir="ltr">`Robot joins band on stage`</span>.
+أيّ كلمة تختفي من قائمة الكلمات التي يعرفها النموذج؟ وأيّ موضوع يتقدّم على <span dir="ltr">`entertainment`</span>؟
+
+تحقّق من إجابتك: تختفي كلمة <span dir="ltr">`stage`</span> ويتصدّر موضوع <span dir="ltr">`technology`</span> القائمة.
+
 [نطاقات التنبؤ ومجموعات الفئات](calibration.md) · [أمثلة أخرى](recipes.md) · [الإعدادات](config.md) · [اللغات](languages.md)
 
 </div>

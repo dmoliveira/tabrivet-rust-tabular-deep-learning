@@ -267,4 +267,15 @@ gibi 4.000 Hz’de tepe noktasına ulaşıyor: `Raw` mı, `Logged` mı?
 [28. dersin](notebooks.md) 5. adımında `sweep = 12` ayarını yap ve yalnızca
 o hücreyi yeniden çalıştır. 200 Hz’de hangi tahmin ölçüme daha yakın?
 
+## 11. Bir robot gruba katıldı. Haber hangi sayfada yer alır?
+
+`cargo notebooks headlines` komutunu çalıştır. [29. dersteki](notebooks.md)
+16 haber başlığının tümü bu alıştırma için uyduruldu.
+[Başlığı yeniden yaz](headlines.md#rewrite-the-headline):
+`Robot joins band on stage` başlığından `on stage` ifadesini çıkar.
+Modelin tanıdığı sözcükler listesinden hangi sözcük kayboluyor?
+Hangi konu `entertainment` konusunu geçiyor?
+
+Tahminini kontrol et: `stage` kayboluyor ve `technology` öne geçiyor.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

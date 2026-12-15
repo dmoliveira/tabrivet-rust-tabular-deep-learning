@@ -112,8 +112,9 @@ to count affected rows once, even when several features change together.
 | [26 · Bank Marketing](notebooks/bank.ipynb) | Predict before each call and compare expected subscriptions with recorded counts | `cargo notebooks bank` |
 | [27 · Similar shoppers](notebooks/shoppers.ipynb) | [Follow two purchases across rank ten](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shoppers.html#follow-the-purchase) with a vote from similar baskets | `cargo notebooks shoppers` |
 | [28 · Airfoil noise](notebooks/airfoil.ipynb) | [Trace a frequency sweep](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/airfoil.html#follow-a-sweep) and compare raw and logged inputs | `cargo notebooks airfoil` |
+| [29 · Headlines](notebooks/headlines.ipynb) | [Edit a headline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/headlines.html#rewrite-the-headline) and watch sparse word inputs change the predicted topic | `cargo notebooks headlines` |
 
-Run all 28 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 29 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.

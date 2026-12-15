@@ -189,4 +189,12 @@
 [第28課](notebooks.md)のステップ 5 で `sweep = 12` に変更し、そのセルだけを再実行しましょう。
 200 Hz ではどちらの予測が実測値に近いですか。
 
+## 11. ロボットがバンドに加入！ どの面に載せる？
+
+`cargo notebooks headlines` を実行します。[第29課](notebooks.md)の見出しは 16 件とも架空のものです。
+`Robot joins band on stage` から `on stage` を削って、[見出しを書き換えてみましょう](headlines.md#rewrite-the-headline)。
+モデルが知っている単語の一覧から、どの単語が消えますか。`entertainment` を追い抜くのはどの分野でしょうか。
+
+答え合わせ：`stage` が消え、`technology` が首位に立ちます。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

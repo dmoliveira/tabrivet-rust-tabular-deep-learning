@@ -274,4 +274,13 @@ i valori misurati, `Raw` o `Logged`? Al passo 5 della [lezione 28](notebooks.md)
 imposta `sweep = 12` ed esegui di nuovo solo quella cella. Quale previsione
 si avvicina di più alla misura a 200 Hz?
 
+## 11. Un robot entra nella band. In quale sezione va la notizia?
+
+Esegui `cargo notebooks headlines`. I 16 titoli della [lezione 29](notebooks.md)
+sono inventati. [Riscrivi il titolo](headlines.md#rewrite-the-headline):
+togli `on stage` da `Robot joins band on stage`. Quale parola scompare
+dall’elenco delle parole note? Quale argomento supera `entertainment`?
+
+Controlla la tua risposta: `stage` scompare e `technology` passa in testa.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

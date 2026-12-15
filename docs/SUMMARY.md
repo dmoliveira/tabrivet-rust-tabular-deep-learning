@@ -15,6 +15,7 @@
 - [CSV, YAML and TOML](config.md)
 - [Compare two CSV files](analysis.md)
 - [Dense and sparse features](features.md)
+- [Rewrite a headline](headlines.md)
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)
 - [Mix rows in a batch](packing.md)

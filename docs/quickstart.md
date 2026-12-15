@@ -302,3 +302,12 @@ Run `cargo notebooks airfoil`. On [validation sweep 15](airfoil.md#follow-a-swee
 which curve, `Raw` or `Logged`, peaks at the measured 4,000 Hz?
 In [lesson 28](notebooks.md), set `sweep = 12` in step 5 and rerun just
 that cell. Which prediction is closer at 200 Hz?
+
+## A robot joins the band. Which desk gets the story?
+
+Run `cargo notebooks headlines`. All 16 headlines in [lesson 29](notebooks.md)
+are invented. [Rewrite the headline](headlines.md#rewrite-the-headline):
+drop `on stage` from `Robot joins band on stage`. Which word disappears
+from the list of known words? Which topic overtakes `entertainment`?
+
+Check your guess: `stage` disappears and `technology` takes the lead.

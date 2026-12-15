@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 28. Each prints settings, timings and
+Run `cargo notebooks` for all 29. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -264,6 +264,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks airfoil</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/airfoil.ipynb">Open airfoil noise ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/headlines.webp" width="1200" height="400" loading="lazy" alt="A robot plays guitar while a printing press turns the music into news.">
+<div class="tr-eyebrow">29 / 16 invented headlines</div>
+<h3>Which desk gets the robot story?</h3>
+<p>Train two readers. Remove a word and watch the entertainment probability fall. Which desk takes the lead?</p>
+<div class="tr-reading"><span>With stage <b>80.88%</b></span><span>Without <b>46.31%</b></span></div>
+<code>cargo notebooks headlines</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/headlines.ipynb">Open headlines ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -342,6 +351,10 @@ In lesson 28, [follow sweep 15](airfoil.md#follow-a-sweep) in step 5.
 Change `sweep` to `12` and rerun that cell. Does the model that found
 the peak on sweep 15 do better at 200 Hz here?
 
+In lesson 29, [rewrite a headline](headlines.md#rewrite-the-headline)
+in step 5. Try `"Robot joins band on stage"` and then `"Robot joins band"`.
+How close are the top two desks after the edit?
+
 ## Time and memory
 
 ```sh
@@ -356,24 +369,26 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-airfoil.csv)
-on an Apple M5 Pro, the 28 lessons took **112.26 s** in total.
-**Airfoil noise** took **4.07 s** and peaked at **6.97 MiB**.
-**Tuning** took the longest: **15.74 s**.
-**Similar letters** used the most RAM: **19.05 MiB**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-headlines.csv)
+on an Apple M5 Pro, the 29 lessons took **88.10 s** in total.
+**Headlines** took **14.90 ms** and peaked at **3.80 MiB**.
+**Microsoft Web** took the longest: **16.53 s**.
+**Hybrid** used the most RAM: **20.02 MiB**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Airfoil took 4.07 s and Tuning 15.74 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Airfoil used 6.97 MiB and Similar letters 19.05 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Headlines took 14.90 ms and Microsoft Web 16.53 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Headlines used 3.80 MiB and Hybrid 20.02 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
 
 `cargo notebooks --check` · macOS · Rust 1.100.1. Each lesson ran in a
 **fresh process**. Seconds include preparation, fitting, evaluation and
-file writes, excluding compilation. Peak RAM covers that whole process.
-Fits count saved neural models. Lesson 21 also saves a count table.
+file writes, excluding compilation and checks. Peak RAM covers the process
+up to that point. The headline editor export happens after measurement.
+Fits count saved models, including the logistic classifier in lesson 29.
+Lesson 21 also saves a separate count table.
 The chart counts exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 

@@ -282,4 +282,13 @@ du jeu de validation, quelle courbe culmine à 4 000 Hz comme les mesures :
 `sweep = 12` et réexécutez uniquement cette cellule. À 200 Hz, quelle
 prédiction est la plus proche de la mesure ?
 
+## 11. Un robot rejoint le groupe. Quelle rubrique choisir ?
+
+Exécutez `cargo notebooks headlines`. Les 16 titres de la [leçon 29](notebooks.md)
+ont été inventés pour l’exercice. [Réécrivez le titre](headlines.md#rewrite-the-headline) :
+retirez `on stage` de `Robot joins band on stage`. Quel mot disparaît
+de la liste des mots connus ? Quel thème passe devant `entertainment` ?
+
+Vérifiez votre réponse : `stage` disparaît et `technology` passe en tête.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

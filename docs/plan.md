@@ -3,7 +3,7 @@
 **Roadmap · 15 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [28 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
+with the [29 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [variety within a list](diversity.md), [hidden visits](msweb.md)
@@ -19,7 +19,7 @@ and [next-section prediction](clicks.md) with [smoothed histories](suffix.md).
 | Retrieval | [Exact batch and item-to-item search](embeddings.md#find-neighbors-for-many-rows), [int8 search](compact-index.md), [learned vs input features](letter-neighbors.md), [two-stage ranking](candidates.md), [shared-buyer graphs](related.md), [hybrid retrieval across time](hybrid.md), [parallel index reuse](indexing.md) and [small batches of new shoppers](requests.md) | Compare exhaustive search to methods that skip candidates. Measure queueing under concurrent requests. |
 | Tuning | [Paired seeds and feature sets](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats and within-query comparisons | Add per-row explanations with stability checks. |
-| Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, CPU threads and [checkpoint replay](scale.md) | Add Parquet projection, direct sparse training and shard-aware resume. Verify CUDA on hardware. |
+| Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, [direct sparse classification](headlines.md), CPU threads and [checkpoint replay](scale.md) | Add Parquet projection and shard-aware resume. Verify CUDA on hardware. |
 | Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), checksummed bundles, unlabeled input comparisons and an inference-only build | Publish a compatibility policy, monitor changes over time and measure service-level tail latency. |
 
 For a first contribution, start with **sample weights** or **validation
@@ -87,7 +87,7 @@ and accelerator changes still need broader testing.
 | [PyTorch Tabular](https://pytorch-tabular.readthedocs.io/en/latest/gs_usage/) | Change an experiment in a file | Version the data, model, task and training settings. Save the resolved settings with each run. |
 | [scikit-learn](https://scikit-learn.org/stable/developers/develop.html) | Plug into familiar workflows | Expose cloneable classifiers and regressors, and give the ranker explicit query groups. |
 
-All production predictors in the proposal are neural networks. Tree libraries
+The library trains neural networks and [sparse logistic regression](features.md#train-directly-on-sparse-rows). Tree libraries
 belong in the comparison suite. Gradient boosting itself would be a different
 algorithm and would add a growing chain of models to inference.
 

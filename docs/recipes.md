@@ -340,6 +340,13 @@ unacceptable, acceptable, good and very good. Car Evaluation labels come
 from a decision rule. Use `ranking.yaml` on the same split when order is
 what matters.
 
+## Classify short messages by their words
+
+Try `cargo notebooks headlines` on 16 invented titles. [Edit one word](headlines.md#rewrite-the-headline)
+and follow the probabilities. Each known word gets its own on/off column,
+unlike the six fixed categories in Car Evaluation. Both logistic regression
+and a small neural net [train directly on the sparse rows](features.md#train-directly-on-sparse-rows).
+
 ## Go larger
 
 Use `cargo xtask bike` to download and verify the [hourly Bike Sharing data](evaluation.md#reproduction-record).

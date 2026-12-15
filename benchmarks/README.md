@@ -2802,16 +2802,16 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-airfoil.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-headlines.csv)
 
-The 28 lessons run sequentially in fresh processes, each using its
+The 29 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
-startup, counting the artifacts and writing the timing report. Peak RAM
+startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **81 best neural models and 85 lesson SVGs**.
+On the Apple M5 Pro we counted **82 best neural models, one logistic classifier and 86 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -2819,7 +2819,11 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 28 lessons took **112.257 s**. Airfoil took **4.07 s** with
+- The 29 lessons took **88.103 s**. [Headlines](../docs/headlines.md)
+  took **14.90 ms** with **3,981,312 bytes (3.80 MiB)** peak RSS. Both
+  models and the validation SVG matched the standalone lesson. Cargo
+  checked 64 word combinations; Evcxr ran ten code cells and four edits.
+- The [28 Airfoil-era lessons](results/notebooks-airfoil.csv) took **112.257 s**. Airfoil took **4.07 s** with
   **7,307,264 bytes (6.97 MiB)** peak RSS. Both models and all 614
   predictions matched the seed 42 validation exports. Evcxr ran eight
   code cells. All 21 sweeps had matching SVG and text values.

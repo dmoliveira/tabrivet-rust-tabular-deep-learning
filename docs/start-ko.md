@@ -190,4 +190,12 @@
 [28과](notebooks.md) 5단계에서 `sweep = 12`로 바꾸고 해당 셀만 다시 실행하세요.
 200 Hz에서는 어느 예측값이 실측값에 더 가까운가요?
 
+## 11. 로봇이 밴드에 합류했어요. 어느 면에 실을까요?
+
+`cargo notebooks headlines`를 실행하세요. [29과](notebooks.md)에 나오는 기사 제목 16개는 모두 연습용으로 지어낸 거예요.
+`Robot joins band on stage`에서 `on stage`를 빼고 [제목을 바꿔 보세요](headlines.md#rewrite-the-headline).
+모델이 아는 단어 목록에서 어떤 단어가 사라지나요? 어떤 주제가 `entertainment`를 앞지르나요?
+
+답을 확인해 보세요. `stage`가 사라지고 `technology`가 선두에 올라요.
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)
