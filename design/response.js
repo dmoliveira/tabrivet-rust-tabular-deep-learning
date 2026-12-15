@@ -1867,6 +1867,20 @@
       measures: { wall_ms: ["Wall time", "ms", 3], peak_mib: ["Peak RAM", "MiB", 3] },
     });
   }
+  function historyCosts(root, studies) {
+    pairedProcesses(root, studies, {
+      task: "Products · Job · History", after: "Packed",
+      name: s => s.name, size: s => `${number(s.rows)} events`,
+      measures: {
+        prepare_ms: ["Preparation", "ms", 3],
+        wall_ms: ["Wall time", "ms", 3],
+        peak_mib: ["Peak RAM", "MiB", 3],
+        build_ms: ["Build log", "ms", 3],
+        snapshot_ms: ["Snapshots", "ms", 3],
+        label_ms: ["Labels", "ms", 3],
+      },
+    });
+  }
   // The Rust replay pairs each round before sorting the differences.
   function pairedProcesses(root, studies, { task, after, name, size, measures }) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -1893,6 +1907,11 @@
         (r ? `round ${r}, ${r % 2 ? "Before" : after} ran first` : "median of six processes per version");
       for (const row of plot.querySelectorAll(".tr-bar")) row.hidden = !m;
       if (!m) {
+        if (id === "label_ms") {
+          delta.textContent = "Serving has no labels.";
+          explanation.textContent = "Choose Late to include the next 61 days of purchases at the same cutoff.";
+          return;
+        }
         delta.textContent = "Too few calls for p99.9.";
         explanation.textContent = "We require 10,000 calls per process. Try p99 or a smaller batch.";
         return;
@@ -3560,6 +3579,7 @@
     if (root.hasAttribute("data-deadlines")) return deadlines(root, JSON.parse(source));
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
+    if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

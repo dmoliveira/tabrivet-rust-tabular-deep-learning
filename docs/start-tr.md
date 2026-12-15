@@ -152,6 +152,10 @@ Her üçüncü sırayı müşterinin daha önce almadığı bir ürüne ayırın
 RankNet ile dene](repeats.md#let-ranknet-fill-the-shelf). İlk 10 öneride
 ilk kez alınan ürünlere yönelik isabet sayısı 366’dan 463’e çıktı.
 
+`cargo run --example history` komutuyla [0 numaralı müşterinin alışverişlerine bak](retail.md#follow-one-shopper-across-windows).
+Bu müşteri 1 Ağustos’tan önceki 30 günde alışveriş geçmişindeki 21 ürünün 10’unu aldı.
+Komutun sonuna `-- --within-days 8` eklersen kaç ürün sayılır?
+
 `cargo xtask decay --archive` komutunu çalıştır ve [yakın tarihli alışverişlere daha fazla ağırlık ver](decay.md#compare-the-same-buyers).
 2.877 ürünle yapılan ekim ve kasım testinde 38 müşterinin ilk 10 önerisinde
 ilk kez alınan ürünlere yönelik isabet sayısı sıfırdan en az bire çıktı.

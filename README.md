@@ -225,6 +225,12 @@ On the final two months, **RankNet scored 0.4558 vs 0.4295 for repeats**.
 With three slots, repeats matched **24 more shoppers**. With ten, RankNet
 matched **34 more**. [Try different list sizes and metrics](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#three-slots-or-ten).
 
+Run `cargo run --example history` to [follow one shopper](examples/history.rs).
+On 2,877 products, [reusing a compact log](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#reuse-one-log)
+cut median preparation time ↓ for four windows from **24.023 to 5.729 ms**
+and peak RAM ↓ from **23.016 to 16.258 MiB**. Replay the six pairs with
+`cargo xtask history-speed --archive`.
+
 [Dense and sparse features](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/features.html) · [Compare feature sets](docs/tuning.md#compare-feature-sets) · [Scores by seed and peak RAM](benchmarks/results/native-retail-604eb12.json)
 
 ### What if similar shoppers vote?

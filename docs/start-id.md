@@ -159,6 +159,10 @@ Untuk 128 produk, jalankan `cargo notebooks repeats` dan [coba aturan
 yang sama dengan RankNet](repeats.md#let-ranknet-fill-the-shelf). Jumlah
 pembelian pertama yang berhasil diprediksi dalam sepuluh saran naik dari 366 menjadi 463.
 
+Jalankan `cargo run --example history` untuk [melihat riwayat belanja pelanggan 0](retail.md#follow-one-shopper-across-windows).
+Dalam 30 hari sebelum 1 Agustus, pelanggan ini membeli 10 dari 21 produk dalam riwayatnya.
+Berapa produk yang terhitung jika kamu menambahkan `-- --within-days 8`?
+
 Jalankan `cargo xtask decay --archive` dan [beri bobot lebih besar pada pembelian terbaru](decay.md#compare-the-same-buyers).
 Dalam pengujian Oktober–November dengan 2.877 produk, untuk 38 pelanggan
 jumlah prediksi pembelian pertama yang tepat di 10 saran teratas naik dari

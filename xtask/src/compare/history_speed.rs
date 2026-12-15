@@ -18,6 +18,12 @@ use std::{
 const RESULTS: &str = "benchmarks/results";
 const FILE: &str = "native-history-speed.json";
 const AUDITED: &str = "edfc788724752f0ca93025a9df8f984d46476839a6b2cc5059251bbeb2631912";
+const PACKED: &str = "native-history-packed.json";
+const PACKED_SHA: &str = "c0a674acd85cef71b671ff6ef02d9207a458a424252063e2b334f1a3968cc21e";
+const FOLLOW_UP: (&str, &str) = (
+    "benchmarks/history-packed-protocol.md",
+    "c568f850aacf0b8c23387d88cfa20aeda71ff6f359604d17d56280074b44e1a6",
+);
 // Ordered identities: the three event orders, TF-IDF, shopper gaps and
 // the exact matrices for every window, independently reconstructed.
 const IDENTITIES: &str = "2e25a1cdabc20d2d25190e178f5dccf57205b14ed7536fe83408f76d81f43624";
@@ -128,10 +134,14 @@ fn fingerprint(data: impl Serialize) -> Result<String> {
 }
 
 fn checked_lock() -> Result<Value> {
-    for (file, expected) in SOURCES {
+    for (file, expected) in SOURCES.into_iter().chain([FOLLOW_UP]) {
         ensure!(digest(Path::new(file))? == expected, "changed {file}");
     }
     read_json(Path::new(SOURCES[4].0))
+}
+
+fn follow_up_sources() -> Value {
+    json!(SOURCES.into_iter().chain([FOLLOW_UP]).collect::<Vec<_>>())
 }
 
 fn measure(previous: &Path) -> Result<PathBuf> {
@@ -205,7 +215,7 @@ fn measure(previous: &Path) -> Result<PathBuf> {
     let study = Study {
         previous_sha256,
         current_sha256,
-        sources: json!(SOURCES),
+        sources: follow_up_sources(),
         inputs,
         threads: 1,
         jobs,
@@ -299,21 +309,13 @@ fn summarize(case: Case, job: &Job) -> Result<Row> {
     })
 }
 
-pub(super) fn archived(dir: &Path) -> Result<Vec<Row>> {
-    let path = dir.join(FILE);
-    if dir == Path::new(RESULTS) {
-        ensure!(
-            digest(&path)? == AUDITED,
-            "changed published history timings"
-        );
-    }
-    let lock = checked_lock()?;
-    let raw = read_json(&path)?;
+fn read(path: &Path, inputs: &Value) -> Result<Study> {
+    let raw = read_json(path)?;
     let study: Study = serde_json::from_value(raw.clone())?;
     ensure!(
         json!(study) == raw
-            && study.sources == json!(SOURCES)
-            && study.inputs == lock["inputs"]
+            && (study.sources == json!(SOURCES) || study.sources == follow_up_sources())
+            && study.inputs == *inputs
             && study.threads == 1
             && valid_hash(&study.previous_sha256)
             && valid_hash(&study.current_sha256)
@@ -325,7 +327,10 @@ pub(super) fn archived(dir: &Path) -> Result<Vec<Row>> {
         study.jobs.len() == cases().count() && fingerprint(&identities)? == IDENTITIES,
         "changed inputs, windows or history scores"
     );
-    let final_run = read_json(Path::new(SOURCES[5].0))?;
+    Ok(study)
+}
+
+fn replay(study: Study, lock: &Value, final_run: &Value) -> Result<Vec<Row>> {
     cases()
         .zip(study.jobs)
         .map(|(case, job)| {
@@ -363,16 +368,35 @@ pub(super) fn archived(dir: &Path) -> Result<Vec<Row>> {
         .collect()
 }
 
-pub fn run(args: Args) -> Result<()> {
-    let dir = match args.archive {
-        Some(dir) => dir,
-        None => measure(&args.previous.context("missing control worker")?)?,
+pub(super) fn published(dir: &Path) -> Result<(Vec<Row>, Vec<Row>)> {
+    let lock = checked_lock()?;
+    let final_run = read_json(Path::new(SOURCES[5].0))?;
+    let checked = |name, hash: &str| -> Result<Study> {
+        let path = dir.join(name);
+        ensure!(digest(&path)? == hash, "changed published {name}");
+        read(&path, &lock["inputs"])
     };
-    let rows = archived(&dir)?;
+    let initial = checked(FILE, AUDITED)?;
+    let packed = checked(PACKED, PACKED_SHA)?;
+    ensure!(
+        initial.sources == json!(SOURCES)
+            && packed.sources == follow_up_sources()
+            && initial.previous_sha256 == packed.previous_sha256
+            && initial.current_sha256 != packed.current_sha256,
+        "wrong plans or different control workers"
+    );
+    // Never pair across studies, even though the controls used the same executable.
+    Ok((
+        replay(initial, &lock, &final_run)?,
+        replay(packed, &lock, &final_run)?,
+    ))
+}
+
+fn print(rows: &[Row], follow_up: bool) -> Result<()> {
     println!(
         "Preparation, build, snapshots, labels and wall in ms ↓ · peak in MiB ↓ · paired Δ and lower counts"
     );
-    for r in &rows {
+    for r in rows {
         println!(
             "{} · {} · {} · {} events{}",
             r.case.products(),
@@ -403,10 +427,34 @@ pub fn run(args: Args) -> Result<()> {
         .iter()
         .find(|r| r.case.primary())
         .context("missing primary job")?;
+    let flagged = rows.iter().filter(|r| r.flagged()).count();
     println!(
         "Rolling · 2,877 · Count · primary criteria passed: {} · {} flagged workloads",
         primary.passed(),
-        rows.iter().filter(|r| r.flagged()).count()
+        flagged
     );
+    if follow_up {
+        let recommended = primary.passed() && flagged == 0 && rows.iter().all(|r| r.peak.is_some());
+        println!("Recommend compact records: {recommended}");
+    }
     Ok(())
+}
+
+pub fn run(args: Args) -> Result<()> {
+    let dir = match args.archive {
+        Some(dir) => dir,
+        None => measure(&args.previous.context("missing control worker")?)?,
+    };
+    if dir == Path::new(RESULTS) {
+        let (initial, packed) = published(&dir)?;
+        println!("First comparison · eight-byte records");
+        print(&initial, false)?;
+        println!("Follow-up · four-byte records, fresh control pairs");
+        return print(&packed, true);
+    }
+    let lock = checked_lock()?;
+    let study = read(&dir.join(FILE), &lock["inputs"])?;
+    let follow_up = study.sources == follow_up_sources();
+    let rows = replay(study, &lock, &read_json(Path::new(SOURCES[5].0))?)?;
+    print(&rows, follow_up)
 }

@@ -110,6 +110,10 @@
 `cargo notebooks repeats` を実行し、128 商品で[同じルールを RankNet と組み合わせてみましょう](repeats.md#let-ranknet-fill-the-shelf)。
 上位 10 件での初回購入の的中数は 366 件から 463 件に増えました。
 
+`cargo run --example history` で[購入者 0 の履歴を見てみましょう](retail.md#follow-one-shopper-across-windows)。
+8 月 1 日時点で、履歴にある 21 商品のうち 10 商品は直前の 30 日間に購入したものです。
+`-- --within-days 8` を追加すると、何商品が該当しますか。
+
 `cargo xtask decay --archive` を実行し、[最近の購入を重視してみましょう](decay.md#compare-the-same-buyers)。
 2,877 商品を対象に 10〜11 月の購入を予測すると、38 人の買い物客で上位 10 件の初回購入の的中数が 0 件から 1 件以上に増えました。
 **Over 30 days ago** を選ぶと、そのうち 36 人は前回の購入から 30 日を超えていたと分かります。なぜ NDCG@10 ↑ は下がったのでしょうか。

@@ -133,7 +133,8 @@ bought **four** again in June or July. Run the example with
 `--within-days 8`. How many of the 21 products in their 1 August
 history still count as recent?
 
-`PurchaseLog::window` gives you two sparse matrices in the same order.
+`PurchaseLog::window` returns a snapshot and a sparse label matrix.
+Row `i` refers to the same shopper in both.
 Look up the shopper **by ID** at each cutoff: row numbers can change as
 new shoppers arrive. `item_ages(row)` borrows one age in days per entry
 of `history().row(row)`. Keep the future labels separate until you count
@@ -146,6 +147,7 @@ which products sold again.
 For prediction without labels, use `log.before(day)?`. The log groups
 orders by shopper once. Each cutoff reads earlier purchases and builds
 its own snapshot. You can visit dates in any order.
+[Compare the time and memory for one cutoff or four](#reuse-one-log).
 
 ## Build the six inputs
 
@@ -280,6 +282,79 @@ shoppers × products rows. To score a subset or stream scores, see
 `PurchaseLog` accepts 2–4,096 products. To make an old purchase count
 less, try a [half-life in days](features.md#give-recent-purchases-more-weight).
 [Compare counts and decay](decay.md) on the same later purchases.
+
+## Reuse one log
+
+For a backtest, build one `PurchaseLog` and call `window` for each date.
+On **302,614 purchases** across **2,877 products**, preparing four
+windows took **24.023 → 5.729 ms**. Peak process RAM fell from
+**23.016 to 16.258 MiB**. Every shopper, purchase count and label matched.
+
+```sh
+cargo xtask history-speed --archive
+```
+
+**Before**, each cutoff copied and sorted earlier purchases. **Packed**
+groups purchases by shopper once, in date order. A day and product together
+take four bytes for this catalog. If any day exceeds 1,048,575, the log
+uses eight bytes per purchase to keep every date exact.
+
+<div class="tr-figures">
+<img src="assets/benchmark-history-time.svg" loading="lazy" alt="Median preparation time in ms ↓. Four windows: 24.023 to 5.729. One early window on sorted input: 3.181 to 2.882.">
+<img src="assets/benchmark-history-peak.svg" loading="lazy" alt="Median peak RAM in MiB ↓. Four windows: 23.016 to 16.258. One early window on sorted input: 13.445 to 13.258.">
+</div>
+
+**Rolling** prepares April, June, August and October in turn. **Early**
+prepares only April. **Ordered** repeats Early with the input sorted by
+day, shopper and product. **Late** prepares October. **Serving** uses
+only purchases before October and needs no labels. Switch from **Count**
+to **Decay** to also compute [weights with a 60-day half-life](features.md#give-recent-purchases-more-weight).
+
+<div class="tr-response" data-history-costs hidden role="region" aria-label="Compare purchase history preparation, wall time and peak RAM over six rounds">
+<template><!--
+{{#include ../design/history-costs.json}}
+--></template>
+</div>
+
+**Try Ordered · Count on 2,877 products.** Select **Build log**.
+With sorted input, the old log took only **0.567 ms** to build. Grouping
+by shopper took **2.171 ms**. Switch to **Snapshots** and **Labels**:
+the savings there just outweighed the extra setup. The full process
+finished sooner in only three of six rounds.
+
+Preparation ↓ includes building the log, snapshots and any labels.
+Wall time ↓ and peak RAM ↓ cover the whole process, including CSV input,
+text features, any sorting of the input and output checks. These runs
+stop before fitting or scoring a model.
+
+<details>
+<summary>All 20 jobs, including the time spent in each step</summary>
+
+Each arrow compares medians from six rounds on one Apple M5 Pro CPU
+thread. Δ is the median of **Packed minus Before within each round**.
+“Lower” counts rounds where Packed used less time or memory.
+
+{{#include ../design/history-costs.md}}
+
+Compute preparation for each process before taking the median. Adding
+the three medians below can give a different number. A dash means no
+labels were requested.
+
+{{#include ../design/history-stages.md}}
+
+</details>
+
+### Why use four bytes?
+
+The first index used eight bytes per purchase. Even for April, it
+held all 302,614 purchases, where the old code copied just the 91,195
+earlier ones. Three jobs used over 1 MiB more peak RAM. With smaller
+records, all three used less than their controls.
+
+{{#include ../design/history-flags.md}}
+
+Each column compares against its own six fresh control runs.
+[Read the method and replay both comparisons](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#preparing-purchase-histories).
 
 ## Runtime and RAM
 

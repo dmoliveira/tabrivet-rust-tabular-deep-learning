@@ -1588,6 +1588,78 @@ excludes input preflight; the RAM peak includes it. Latencies time encoded
 128-row batches, throughput includes CSV parsing, and neither times top-k
 selection. These are single runs on one Apple M5 Pro thread.
 
+### Preparing purchase histories
+
+```sh
+cargo xtask history-speed --archive
+```
+
+The offline replay checks two comparisons against the same control
+executable (`6f9bae7`). In both, the primary job prepares four complete
+windows of purchase counts and labels on 2,877 products. We kept the
+compact log (`991529f`). Across all 20 jobs, it cut preparation time in
+**120/120** pairs, wall time in **111/120** and peak RAM in **115/120**.
+
+| Rolling · Count | Before ↓ | Packed ↓ | Paired Δ ↓ | Lower |
+| --- | ---: | ---: | ---: | ---: |
+| Prepare (ms) | 24.023 | 5.729 | −18.238 | 6/6 |
+| Launch to exit (ms) | 42.093 | 23.615 | −18.433 | 6/6 |
+| Peak RSS (bytes) | 24,133,632 | 17,047,552 | −7,102,464 | 6/6 |
+| Peak RSS (MiB) | 23.016 | 16.258 | −6.773 | 6/6 |
+
+[Interactive rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#reuse-one-log)
+· [All jobs](../design/history-costs.md) · [Build, snapshots and labels](../design/history-stages.md)
+· [First and follow-up peak changes](../design/history-flags.md)
+
+**Data and clock.** The [UCI Online Retail extracts](decay-protocol.md#data-and-clock)
+(CC BY 4.0) have 79,150 and 302,614 distinct shopper–product–day events
+for 128 and 2,877 products. Each cutoff uses strictly earlier purchases,
+then the following 61 days for labels. We varied the input order, dates,
+label availability and whether to add a 60-day decay matrix. The
+[common worker](native/history_speed.rs) times construction plus all
+snapshots and labels in each process. Wall and peak also cover parsing,
+TF-IDF, input ordering or truncation, hashing and exit. No training or
+retrieval. Rust 1.100.1, release, no default features, one Apple M5 Pro
+CPU caller, macOS 26.4.1.
+
+**First comparison.** The [plan](history-speed-protocol.md) required a
+lower paired median preparation time with at least five wins and a lower
+paired median peak. The [eight-byte index](results/native-history-speed.json)
+(`bd2b24e`) passed: 23.851 → 5.289 ms, six wins, peak 22.984 → 17.461 MiB.
+But three April jobs exceeded the 1 MiB peak increase threshold. Only
+91,195 events preceded April, while the index stored all 302,614.
+
+**Follow-up.** The [second plan](history-packed-protocol.md) required
+no flags. The [four-byte index](results/native-history-packed.json) met
+that rule. The date and item payload shrank from 2,420,912 to 1,210,456
+bytes. Logs beyond the 20-bit date range retain the eight-byte format.
+The three flagged peak changes turned negative. The two full-catalog
+Ordered jobs did have small paired wall increases: +0.052 ms for Count
+and +0.093 ms for Decay. Each won three rounds. With the input already
+sorted, the control built a log faster in all four Ordered jobs.
+
+Each comparison kept 280 process records. Exclude one warm-up per
+version and job, then alternate which runs first across six pairs.
+The table shows separate medians and the median change **within pairs**.
+Never subtract or pair runs across the two comparisons. An independent
+Rust reconstruction from the CSVs matched the 20 job identities, including
+shopper gaps, history, affinities and labels. The replay checks each
+process against those identities and the earlier hybrid inputs.
+
+To measure locally, prepare both extracts and build the control in
+a separate checkout of `6f9bae7`. Save its executable outside the
+current build directory. From this checkout:
+
+```sh
+cargo xtask retail --all-items
+cargo xtask history-speed --previous /path/to/control/history_speed
+cargo xtask history-speed --archive runs/history-speed.EXAMPLE
+```
+
+Use the printed run folder in place of `runs/history-speed.EXAMPLE`.
+Build the control with `cargo build --locked --release --no-default-features
+--example history_speed`. An unavailable peak stays missing.
+
 ### Shortlist length
 
 <p align="center">

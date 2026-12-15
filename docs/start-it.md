@@ -159,6 +159,10 @@ Con 128 prodotti, esegui `cargo notebooks repeats` e [prova la stessa
 regola con RankNet](repeats.md#let-ranknet-fill-the-shelf). I primi
 acquisti previsti nei dieci suggerimenti passano da 366 a 463.
 
+[Segui il cliente 0](retail.md#follow-one-shopper-across-windows) con `cargo run --example history`.
+Nei 30 giorni prima del 1º agosto ha comprato 10 dei 21 prodotti nella sua cronologia.
+Quanti ne conti se aggiungi `-- --within-days 8`?
+
 Esegui `cargo xtask decay --archive` e [dai più peso agli acquisti recenti](decay.md#compare-the-same-buyers).
 A ottobre e novembre, su 2.877 prodotti, per 38 clienti i dieci suggerimenti
 hanno previsto almeno un primo acquisto invece di nessuno.

@@ -110,6 +110,10 @@
 运行 `cargo notebooks repeats`，在 128 件商品中[用 RankNet 试试同一规则](repeats.md#let-ranknet-fill-the-shelf)。
 前 10 个推荐位的首次购买命中数从 366 次增至 463 次。
 
+运行 `cargo run --example history`，[查看买家 0 的购买记录](retail.md#follow-one-shopper-across-windows)。
+截至 8 月 1 日，记录中的 21 种商品有 10 种是在此前 30 天内买过的。
+加上 `-- --within-days 8` 后，还有几种符合条件？
+
 运行 `cargo xtask decay --archive`，[提高近期购买记录的权重](decay.md#compare-the-same-buyers)。
 用 2,877 件商品预测 10 月和 11 月的购买行为时，38 位买家在前 10 个推荐位中的首次购买命中数从 0 次增至至少 1 次。
 选择 **Over 30 days ago**：其中 36 位买家距离上次购买已超过 30 天。为什么 NDCG@10 ↑ 反而下降了？

@@ -161,6 +161,10 @@ Starte `cargo notebooks repeats` für 128 Produkte und [teste dieselbe
 Regel mit RankNet](repeats.md#let-ranknet-fill-the-shelf). Die Zahl der
 Treffer bei Erstkäufen unter den ersten zehn Vorschlägen stieg von 366 auf 463.
 
+[Verfolge die Einkäufe von Kunde 0](retail.md#follow-one-shopper-across-windows) mit `cargo run --example history`.
+In den 30 Tagen vor dem 1. August kaufte er 10 der 21 Produkte aus seiner Kaufhistorie.
+Wie viele zählen noch, wenn du `-- --within-days 8` anhängst?
+
 Starte `cargo xtask decay --archive` und [gewichte jüngere Käufe stärker](decay.md#compare-the-same-buyers).
 Bei 2.877 Produkten hatten im Oktober und November 38 Käufer in den ersten
 zehn Vorschlägen nun mindestens einen Treffer bei Erstkäufen statt zuvor

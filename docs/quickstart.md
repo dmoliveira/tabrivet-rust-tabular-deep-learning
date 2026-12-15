@@ -237,6 +237,10 @@ On 128 products, run `cargo notebooks repeats` and [try the same rule
 with RankNet](repeats.md#let-ranknet-fill-the-shelf). First-time hits
 in the first ten rose from 366 to 463.
 
+[Follow shopper 0](retail.md#follow-one-shopper-across-windows) with `cargo run --example history`.
+On 1 August, 10 of 21 products were bought in the previous 30 days.
+How many qualify if you add `-- --within-days 8`?
+
 Run `cargo xtask decay --archive`. [Give recent purchases more weight](decay.md#compare-the-same-buyers).
 In October–November, 38 buyers gained a first-time hit in the top ten
 on 2,877 products. Select **Over 30 days ago**: 36 of them were in this

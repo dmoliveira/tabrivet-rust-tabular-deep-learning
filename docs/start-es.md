@@ -154,6 +154,10 @@ Con 128 productos, ejecuta `cargo notebooks repeats` y [prueba la misma
 regla con RankNet](repeats.md#let-ranknet-fill-the-shelf). Los aciertos
 en primeras compras entre las diez sugerencias subieron de 366 a 463.
 
+[Sigue al cliente 0](retail.md#follow-one-shopper-across-windows) con `cargo run --example history`.
+El 1 de agosto había comprado 10 de los 21 productos en los 30 días anteriores.
+¿Cuántos quedan si añades `-- --within-days 8`?
+
 Ejecuta `cargo xtask decay --archive` y [da más peso a las compras recientes](decay.md#compare-the-same-buyers).
 En octubre y noviembre, con 2.877 productos, 38 compradores pasaron de cero
 aciertos en primeras compras a uno o más entre las diez sugerencias.

@@ -172,6 +172,10 @@ prédit au moins un premier achat pour 38 clients chez qui elles n’en
 prédisaient aucun. Sélectionnez **Over 30 days ago** : 36 d’entre eux
 n’avaient rien acheté depuis plus de 30 jours. Pourquoi le NDCG@10 ↑ a-t-il baissé ?
 
+[Suivez le client 0](retail.md#follow-one-shopper-across-windows) avec `cargo run --example history`.
+Dans les 30 jours précédant le 1er août, il a acheté 10 des 21 produits de son historique.
+Combien en reste-t-il si vous ajoutez `-- --within-days 8` ?
+
 Lancez `cargo xtask hybrid-age --archive` et [modifiez uniquement la recherche textuelle](hybrid-age.md#change-one-search).
 Avec 2 877 produits, sélectionnez **Text** et **Recall@50** ↑.
 En donnant plus de poids aux achats récents dans la recherche textuelle uniquement, le rappel passe de 30,35 % à 31,23 %.

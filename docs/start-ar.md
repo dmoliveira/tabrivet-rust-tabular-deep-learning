@@ -115,6 +115,10 @@
 شغّل `cargo notebooks repeats` و[جرّب القاعدة نفسها مع RankNet](repeats.md#let-ranknet-fill-the-shelf) على ١٢٨ منتجًا.
 ارتفع عدد التنبؤات الصحيحة بالشراء لأول مرة في التوصيات العشر الأولى من ٣٦٦ إلى ٤٦٣.
 
+شغّل <span dir="ltr">`cargo run --example history`</span> و[تتبّع مشتريات العميل ٠](retail.md#follow-one-shopper-across-windows).
+في الثلاثين يومًا السابقة للأول من أغسطس، اشترى ١٠ منتجات من أصل ٢١ منتجًا في سجلّه.
+كم منتجًا يُحتسب إذا أضفت <span dir="ltr">`-- --within-days 8`</span>؟
+
 شغّل <span dir="ltr">`cargo xtask decay --archive`</span> و[أعطِ المشتريات الحديثة وزنًا أكبر](decay.md#compare-the-same-buyers).
 في اختبار أكتوبر ونوفمبر على ٢٬٨٧٧ منتجًا، نجحت التوصيات العشر الأولى في توقّع شراء منتج لأول مرة لدى ٣٨ مشتريًا لم تكن تصيب في توقّع أيّ شراء من هذا النوع لديهم.
 اختر <span dir="ltr">**Over 30 days ago**</span>: كان قد مرّ أكثر من ٣٠ يومًا على آخر عملية شراء لدى ٣٦ منهم. فلماذا انخفض <span dir="ltr">NDCG@10 ↑</span>؟

@@ -112,6 +112,10 @@
 `cargo notebooks repeats`를 실행하고 상품 128개에 [같은 규칙과 RankNet을 함께 적용해 보세요](repeats.md#let-ranknet-fill-the-shelf).
 상위 10개 추천에서 첫 구매 적중 수가 366건에서 463건으로 늘었습니다.
 
+`cargo run --example history`로 [고객 0의 구매 기록을 살펴보세요](retail.md#follow-one-shopper-across-windows).
+8월 1일 직전 30일 동안 구매한 상품은 기록에 있는 21개 중 10개입니다.
+명령 끝에 `-- --within-days 8`을 추가하면 몇 개가 해당할까요?
+
 `cargo xtask decay --archive`를 실행하고 [최근 구매에 더 높은 가중치를 주세요](decay.md#compare-the-same-buyers).
 상품 2,877개를 대상으로 10~11월 구매를 예측하니, 고객 38명의 상위 10개 추천에서 첫 구매 적중 수가 0건에서 1건 이상으로 늘었습니다.
 **Over 30 days ago**를 선택해 보세요. 이 중 36명은 마지막 구매 후 30일이 넘었습니다. 그런데 왜 NDCG@10 ↑는 낮아졌을까요?

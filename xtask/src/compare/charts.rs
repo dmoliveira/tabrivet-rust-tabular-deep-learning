@@ -21,6 +21,7 @@ mod embedding_reuse;
 mod energy;
 mod folds;
 mod group_costs;
+mod history_speed;
 mod hybrid;
 mod hybrid_age;
 mod index;
@@ -486,6 +487,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(repeats::figures(data, write)?);
     figures.extend(decay::figures(data, write)?);
     figures.extend(hybrid_age::figures(data, write)?);
+    figures.extend(history_speed::figures(data, write)?);
     figures.extend(pools::figures(data, write)?);
     figures.extend(diversity::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);
