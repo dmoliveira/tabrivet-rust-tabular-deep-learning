@@ -81,6 +81,14 @@ name = "row_alloc"
 path = "benchmarks/native/row_alloc.rs"
 
 [[example]]
+name = "ensemble_calls"
+path = "benchmarks/native/ensemble_calls.rs"
+
+[[example]]
+name = "ensemble_alloc"
+path = "benchmarks/native/ensemble_alloc.rs"
+
+[[example]]
 name = "bundle"
 path = "benchmarks/native/bundle.rs"
 
