@@ -27,6 +27,12 @@ In a [follow-up with the API held fixed](rank-projection.md#compare-the-same-cal
 the new CPU loop cut dense Retail session time **42.86%**. Paired
 p99 fell **6.979 µs** and peak RAM rose **16 KiB**.
 
+**Default width · [Score one row or a batch](row-projection.md).**
+On a single dense Abalone row, warm scoring time fell **10.31%**,
+p99 fell **42 ns** and the paired peak RAM change was zero. Across
+all 24 dense and sparse workloads, [six had a p99 increase above 5%](row-projection.md#check-the-slow-calls)
+despite faster throughput.
+
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
 words-only logistic regression averaged **0.51425 log loss ↓**. Adding

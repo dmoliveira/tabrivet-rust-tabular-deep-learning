@@ -46,6 +46,8 @@ The CLI uses one CPU thread by default. Pass `--threads N` (1–256) to
 change this. Native Rust batches keep input order across worker threads.
 To reproduce validation scores match the build, device, thread count and
 batch size. Parallel float32 reductions can change the last digits.
+For a runnable Rust example, [score two shells from dense inputs, sparse
+inputs and cached vectors](row-projection.md#predict-two-ring-counts).
 
 ## Interpret the scores
 

@@ -242,6 +242,9 @@ comparisons with care because the input work differs.
 
 ### Score one encoded row
 
+These timings predate the [width-32 CPU update](row-projection.md).
+That comparison holds each of six models fixed and also measures batches.
+
 <div class="tr-figures">
 <img src="assets/benchmark-ramps-p95.svg" alt="Abalone encoded p95 latency in microseconds, lower is better. XGBoost Scalar 5.750, Ramp 5 6.083. TabRivet 0.292 throughout.">
 <img src="assets/benchmark-ramps-ram.svg" alt="Abalone serving peak RAM, lower is better. XGBoost Scalar 7.281 MiB, Ramp 5 7.422. TabRivet Scalar and Ramp 5 were both 2.734 MiB.">

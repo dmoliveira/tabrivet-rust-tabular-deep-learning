@@ -52,6 +52,18 @@ Read the first eight digest bytes as a big-endian integer modulo 100:
 inputs stay together, even when labels differ. These are demonstrations
 of [intervals and class sets](../docs/calibration.md) on small tables.
 
+To compare three CPU input formats, [score the first two Abalone
+validation rows](score_rows.rs) without training support in the application:
+
+```sh
+cargo tabrivet train examples/abalone/regression.yaml --run runs/shells
+cargo run --locked --release --no-default-features --example score_rows -- runs/shells/best.safetensors
+```
+
+The example checks feature order, compares predictions and prints the
+payload size of each matrix. [Compare warm requests, p99 and process
+RAM](../docs/row-projection.md) for all 453 validation rows.
+
 ## Recognize a letter
 
 D. Slate, [Letter Recognition](https://doi.org/10.24432/C5ZP40) (1991),

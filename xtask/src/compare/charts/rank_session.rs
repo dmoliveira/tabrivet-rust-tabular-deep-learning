@@ -1,11 +1,10 @@
 //! Paired query clocks shared by the SDK and projection comparisons.
-use super::{Group, call_tables::Tables, generated, grouped, panel};
-use crate::compare::{
-    calls::{Reading, Summary},
-    paired::ranking::Dataset,
-    rank_session,
-    trials::metric,
+use super::{
+    Group,
+    call_tables::{Tables, measurements},
+    generated, grouped, panel,
 };
+use crate::compare::{calls::Summary, paired::ranking::Dataset, rank_session};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use std::{fmt::Write, path::Path};
@@ -56,19 +55,9 @@ impl Queries {
             "| {label} | {x} → {y} | {lo:+.1} to {hi:+.1} | {} |",
             grouped(s.calls as u64)
         )?;
-        let column = |f: fn(Reading) -> f64| metric(s.rounds.map(|pair| pair.map(f)), false);
-        let mut record = json!({
-            "name": name, "calls": s.calls, "primary": primary,
-            "warm_ns": metric(s.rounds.map(|pair| pair.map(|r| r.elapsed_ns as f64 / s.calls as f64)), false),
-            "queries_per_second": metric(s.rounds.map(|pair| pair.map(|r| s.calls as f64 * 1e9 / r.elapsed_ns as f64)), true),
-            "p50_ns": column(|r| r.latency_ns[0] as f64),
-            "p95_ns": column(|r| r.latency_ns[1] as f64),
-            "p99_ns": column(|r| r.latency_ns[2] as f64),
-            "wall_ms": column(|r| r.wall_ms),
-            "peak_mib": column(|r| r.peak_bytes.expect("all peaks checked by Tables") as f64 / 1_048_576.),
-            "load_us": column(|r| r.load_ns as f64 / 1e3),
-            "first_ns": column(|r| r.first_ns as f64),
-        });
+        let mut record = measurements(s, "queries_per_second");
+        record["name"] = name.into();
+        record["primary"] = primary.into();
         if let Some(api) = api {
             record["api"] = api.into();
         }

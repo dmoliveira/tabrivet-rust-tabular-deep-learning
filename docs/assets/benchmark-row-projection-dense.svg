@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="633" viewBox="0 0 420 633" role="img">
+<title>Warm request (ns)</title>
+<desc>One dense row · median of six processes. ↓ Lower is better. Airfoil · Scalar: Before 402.6. Fixed 32 342.3. Airfoil · Ramp 9: Before 417.7. Fixed 32 369.9. Abalone · Scalar: Before 386.5. Fixed 32 347.6. Abalone · Ramp 9: Before 296.5. Fixed 32 267.3. Bank · Scalar: Before 381.6. Fixed 32 339.5. Bank · Ramp 9: Before 430.3. Fixed 32 385.5.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="633" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Warm request (ns)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">One dense row · median of six processes</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Airfoil · Scalar</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="196.45" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">402.6</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Fixed 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="167.02" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">342.3</text>
+</g>
+<path d="M20 164H400" stroke="var(--rail)"/>
+<text x="20" y="188" font-weight="650">Airfoil · Ramp 9</text>
+<g transform="translate(20 214)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="203.85" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">417.7</text>
+</g>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Fixed 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="180.50" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">369.9</text>
+</g>
+<path d="M20 255H400" stroke="var(--rail)"/>
+<text x="20" y="279" font-weight="650">Abalone · Scalar</text>
+<g transform="translate(20 305)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="188.58" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">386.5</text>
+</g>
+<g transform="translate(20 331)">
+<text fill="var(--dim)">Fixed 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="169.61" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">347.6</text>
+</g>
+<path d="M20 346H400" stroke="var(--rail)"/>
+<text x="20" y="370" font-weight="650">Abalone · Ramp 9</text>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="144.67" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">296.5</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">Fixed 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="130.43" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">267.3</text>
+</g>
+<path d="M20 437H400" stroke="var(--rail)"/>
+<text x="20" y="461" font-weight="650">Bank · Scalar</text>
+<g transform="translate(20 487)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="186.21" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">381.6</text>
+</g>
+<g transform="translate(20 513)">
+<text fill="var(--dim)">Fixed 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="165.69" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">339.5</text>
+</g>
+<path d="M20 528H400" stroke="var(--rail)"/>
+<text x="20" y="552" font-weight="650">Bank · Ramp 9</text>
+<g transform="translate(20 578)">
+<text fill="var(--dim)">Before</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">430.3</text>
+</g>
+<g transform="translate(20 604)">
+<text fill="var(--dim)">Fixed 32</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="188.14" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">385.5</text>
+</g>
+</g>
+</svg>

@@ -481,6 +481,7 @@ body, .menu-title, .sidebar, .content {
 .tr-response.tr-paired .tr-plot { margin-bottom: 0; }
 .tr-response.tr-paired .tr-bar[hidden] { display: none; }
 .tr-response[data-rank-projection] .tr-controls { grid-template-columns: minmax(218px, 1.7fr) .85fr 1.1fr .85fr; }
+.tr-response[data-row-projection] .tr-controls { grid-template-columns: minmax(175px, 1.5fr) .95fr 1.16fr 1.2fr .86fr; }
 .tr-response[data-piecewise] .tr-controls { grid-template-columns: 1fr minmax(222px, 1.7fr) 1fr 1.12fr; }
 .tr-response:is([data-piecewise],[data-ramps]) { font-variant-numeric: tabular-nums; }
 .tr-response[data-ramps] > label { margin-block: 16px 0; }
@@ -490,7 +491,8 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-ramps] input:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
 .tr-response[data-ramps] .tr-plot { margin-top: 8px; }
 @container (max-width: 675px) {
-  .tr-response[data-piecewise] .tr-controls { grid-template-columns: 1fr 1fr; }
+  .tr-response:is([data-piecewise],[data-row-projection]) .tr-controls { grid-template-columns: 1fr 1fr; }
+  .tr-response[data-row-projection] .tr-controls label:first-child { grid-column: 1/-1; }
   .tr-response[data-piecewise] .tr-controls label:nth-child(-n+2) { grid-column: 1/-1; }
 }
 @container (max-width: 620px) {

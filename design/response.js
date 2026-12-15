@@ -2186,32 +2186,41 @@
       },
     });
   }
-  function rankBuilds(choose, studies) {
-    const names = [...new Set(studies.map(s => s.name))];
-    const input = choose("Dataset and input", names.map(n => [n, n]));
-    const api = choose("API", [["Batch", "Batch"], ["Session", "Session"]]);
+  function buildMenus(choose, studies) {
+    const rows = studies[0].batch !== undefined;
+    const fields = rows ? [["name", "Model"], ["input", "Input"], ["batch", "Rows per request"]]
+      : [["name", "Dataset and input"], ["api", "API"]];
     const primary = studies.find(s => s.primary);
-    input.value = primary.name;
-    api.value = primary.api;
-    return () => studies.find(s => s.name === input.value && s.api === api.value);
+    const menus = fields.map(([key, title]) => {
+      const values = [...new Set(studies.map(s => s[key]))];
+      const menu = choose(title, values.map(v => [v, v]));
+      menu.value = primary[key];
+      return [key, menu];
+    });
+    return () => studies.find(s => menus.every(([key, menu]) => s[key] === menu.value));
   }
-  function rankQueries(root, studies) {
-    const builds = root.hasAttribute("data-rank-projection");
+  function inferenceCalls(root, studies) {
+    const rows = root.hasAttribute("data-row-projection");
+    const builds = rows || root.hasAttribute("data-rank-projection");
+    const unit = rows ? "request" : "query";
     pairedProcesses(root, studies, {
-      task: "Dataset and input", pick: builds ? rankBuilds : undefined,
-      control: builds ? "Before" : "Batch", after: builds ? "Fixed 16" : "Session",
-      name: s => builds ? `${s.name} · ${s.api}` : s.name,
-      size: s => `${number(s.calls)} queries per process`,
+      task: "Dataset and input", pick: builds ? buildMenus : undefined,
+      control: builds ? "Before" : "Batch", after: rows ? "Fixed 32" : builds ? "Fixed 16" : "Session",
+      name: s => rows ? `${s.name} · ${s.input} · ${s.batch}` : builds ? `${s.name} · ${s.api}` : s.name,
+      size: s => rows ? `${number(s.calls)} requests · ${number(s.rows)} rows per process` : `${number(s.calls)} queries per process`,
       measures: {
-        warm_ns: ["Warm query", "ns", 1],
-        queries_per_second: ["Throughput", "queries/s", 0, true],
+        warm_ns: [`Warm ${unit}`, "ns", 1],
+        ...rows ? {
+          requests_per_second: ["Request rate", "requests/s", 0, true],
+          rows_per_second: ["Row rate", "rows/s", 0, true],
+        } : { queries_per_second: ["Throughput", "queries/s", 0, true] },
         p50_ns: ["Typical · p50", "ns", 1],
         p95_ns: ["p95", "ns", 1],
         p99_ns: ["p99", "ns", 1],
         wall_ms: ["Wall time", "ms", 3],
         peak_mib: ["Peak RAM", "MiB", 3],
         load_us: ["Model load", "µs", 3],
-        first_ns: ["First query", "ns", 1],
+        first_ns: [`First ${unit}`, "ns", 1],
       },
     });
   }
@@ -3922,7 +3931,7 @@
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
-    if (root.matches("[data-rank-session],[data-rank-projection]")) return rankQueries(root, JSON.parse(source));
+    if (root.matches("[data-rank-session],[data-rank-projection],[data-row-projection]")) return inferenceCalls(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

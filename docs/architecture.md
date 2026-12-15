@@ -44,7 +44,7 @@ CLI or Rust caller
 | `baskets/rerank.rs` | Generate dense or sparse catalog features, score batches and stream ordered products by shopper |
 | `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |
 | `model/torch.rs` | Optional backend using LibTorch operators and autograd |
-| `model/row.rs` | Pack validated weights for CPU inference and evaluate the frozen residual network in Rust |
+| `model/row.rs` | Pack CPU weights by input column. Dense and CSR loops use fixed sums for [16](rank-projection.md) and [32 outputs](row-projection.md#how-the-loop-works), and a slice for other widths |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `memory.rs` | Read peak resident RAM for the process from the operating system |
 | `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |

@@ -185,6 +185,12 @@ ranking 128 products from dense inputs took **14.08 → 8.00 µs** per
 session call. Peak RAM rose **16 KiB**. Replay the paired measurements
 with `cargo xtask rank-projection --archive`.
 
+At the [default width of 32](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/row-projection.html),
+the same idea cut warm time by **8.89–16.19%** across 24 dense and
+sparse workloads. Six had **higher p99 by more than 5%**. Try the
+[inference-only Rust example](examples/score_rows.rs) or replay
+`cargo xtask row-projection --archive` for all six models and peak RAM.
+
 <details>
 <summary><strong>Run 26 recipes on 20 datasets</strong> · model files, CSVs and reports</summary>
 

@@ -3,13 +3,13 @@ use super::{
     Group, generated, panel,
     rank_session::{Queries, name},
 };
-use crate::compare::rank_session::projection::{self, Decision};
+use crate::compare::rank_session::projection;
 use anyhow::{Result, ensure};
 use std::{fmt::Write, path::Path};
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let rows = projection::summaries(data)?;
-    let decision = Decision::from(&rows);
+    let decision = projection::decision(&rows);
     ensure!(
         decision.adopt() && decision.improved == 18 && decision.tail_misses == 0,
         "projection results disagree with the manual"

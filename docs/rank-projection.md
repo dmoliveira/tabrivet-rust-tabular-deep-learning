@@ -10,6 +10,7 @@ The change works automatically for packed CPU layers with **16 outputs**.
 If you already use one of these models, rebuild the app and load the
 same weights. Choosing a different width changes the model itself.
 Use validation scores to make that decision.
+For the default width of 32, [see the separate row and batch measurements](row-projection.md).
 
 ## Try it on a short list
 

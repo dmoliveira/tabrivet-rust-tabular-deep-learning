@@ -54,6 +54,7 @@ mod rerank;
 mod retail;
 mod review;
 mod robust;
+mod row_projection;
 mod scaling;
 mod scans;
 mod sections;
@@ -489,6 +490,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(rank_weighting::figures(data, write)?);
     figures.extend(rank_session::figures(data, write)?);
     figures.extend(rank_projection::figures(data, write)?);
+    figures.extend(row_projection::figures(data, write)?);
     figures.extend(dining::figures(data, write)?);
     figures.extend(shoppers::figures(data, write)?);
     figures.extend(sparse_inputs::figures(data, write)?);
