@@ -276,6 +276,13 @@ numaralarıdır. 1 puan alan 71. satır, 0 puan alan 74. satırı geçer.
 [05. derste](rank-pairs.md#follow-one-update) `update = 72` yazıp
 yalnızca sekiz müşteriden oluşan kısa bloğu incele.
 
+`cargo xtask rank-weighting --archive` komutunu çalıştır ve [iki yöntemi de aynı çiftlerde dene](rank-weighting.md#try-the-same-pairs).
+Listenin üst sıralarındaki yer değişimlerine daha fazla ağırlık vermek
+sıralamayı her zaman iyileştirmez. Online Retail’de doğrulama sonuçlarına
+göre Swap seçildi, ancak üç farklı tohumla yapılan testlerde ortalama
+NDCG@10 ↑ puanı 0,45724’ten (Uniform) 0,45666’ya (Swap) geriledi.
+Puan ne kadar yüksekse o kadar iyi.
+
 ## 9. Hangi ürün ilk ona giriyor?
 
 ```sh

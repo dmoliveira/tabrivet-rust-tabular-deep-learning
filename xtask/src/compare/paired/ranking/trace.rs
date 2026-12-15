@@ -1,7 +1,7 @@
 //! Keep the complete grades and the score-tie blocks through rank ten,
 //! including every candidate tied at the boundary. Both orderings can
 //! then be replayed without shipping millions of tail scores.
-use super::{Case, Dataset, Export, Fit, Input, Plan, Study, TRACE, atlas, digest, splits};
+use super::{Case, Dataset, Export, Fit, Input, Method, Plan, Study, TRACE, atlas, digest, splits};
 use crate::install::sha256;
 use anyhow::{Context, Result, ensure};
 use flate2::{Compression, bufread::GzDecoder, write::GzEncoder};
@@ -216,6 +216,23 @@ struct Metrics {
     reversed: Score,
     ndcg: Vec<f64>,
     reply: Vec<f64>,
+    examples: Vec<Ranking>,
+}
+
+// Keep a short, unfiltered validation prefix for the manual. This includes
+// zero-gain queries and every member of a tie crossing position ten.
+const EXAMPLES: usize = 28;
+
+#[derive(Serialize)]
+pub(in crate::compare) struct Ranking {
+    method: Method,
+    pub blocks: Order,
+    ndcg: Option<[f64; 2]>,
+}
+
+pub(in crate::compare) struct Query {
+    pub grades: Vec<u8>,
+    pub rankings: Vec<Ranking>,
 }
 
 impl Lists {
@@ -254,6 +271,7 @@ impl Lists {
         let mut stable = Vec::new();
         let mut reversed = Vec::new();
         let mut reply = Vec::new();
+        let mut examples = Vec::new();
         let mut prefix = self.prefix.as_slice();
         for (i, (blocks, y)) in self.orders.iter().zip(&labels.grades).enumerate() {
             let mut seen = [false; 294];
@@ -282,13 +300,23 @@ impl Lists {
             let mut sorted = y.clone();
             sorted.sort_unstable_by(|a, b| b.cmp(a));
             let ideal = dcg(sorted.into_iter());
-            if ideal > 0. {
-                stable.push(quality(y, ideal, forward));
-                reversed.push(quality(
+            let ndcg = (ideal > 0.).then(|| {
+                let a = quality(y, ideal, forward);
+                let b = quality(
                     y,
                     ideal,
                     blocks.iter().flat_map(|b| b.iter().rev().copied()),
-                ));
+                );
+                stable.push(a);
+                reversed.push(b);
+                [a.ndcg, b.ndcg]
+            });
+            if self.case.seed == 42 && labels.split == "validation" && i < EXAMPLES {
+                examples.push(Ranking {
+                    method: self.case.method,
+                    blocks: blocks.clone(),
+                    ndcg,
+                });
             }
         }
         ensure!(prefix.is_empty() && !stable.is_empty());
@@ -297,6 +325,7 @@ impl Lists {
             reversed: Score::mean(reversed.into_iter()),
             ndcg: stable.into_iter().map(|s| s.ndcg).collect(),
             reply,
+            examples,
         })
     }
 }
@@ -378,6 +407,7 @@ impl Reader {
 pub(super) struct Scores {
     pub test: BTreeMap<String, Vec<f64>>,
     pub replies: BTreeMap<String, Vec<f64>>,
+    pub queries: Vec<Query>,
 }
 
 pub(super) fn verify(root: &Path, study: &Study, local: bool) -> Result<Vec<Scores>> {
@@ -392,6 +422,17 @@ pub(super) fn verify(root: &Path, study: &Study, local: bool) -> Result<Vec<Scor
             let labels: Labels = stream.next(None)?;
             ensure!(labels.dataset == ex.dataset && labels.split == split);
             labels.match_input(&ex.inputs[split])?;
+            if split == "validation" {
+                scores.queries = labels
+                    .grades
+                    .iter()
+                    .take(EXAMPLES)
+                    .map(|grades| Query {
+                        grades: grades.clone(),
+                        rankings: vec![],
+                    })
+                    .collect();
+            }
             for f in &ex.fits {
                 let e = &f.exports[split];
                 let lists: Lists = stream.next(Some(&e.record_sha256))?;
@@ -419,6 +460,10 @@ pub(super) fn verify(root: &Path, study: &Study, local: bool) -> Result<Vec<Scor
                     scores.test.insert(f.case.name(), m.ndcg);
                 } else if f.case.seed == 42 {
                     scores.replies.insert(f.case.name(), m.reply);
+                    ensure!(m.examples.len() == scores.queries.len());
+                    for (query, ranking) in scores.queries.iter_mut().zip(m.examples) {
+                        query.rankings.push(ranking);
+                    }
                 }
             }
         }

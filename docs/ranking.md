@@ -154,6 +154,8 @@ A high weight cannot distinguish candidates with identical inputs.
 See [the same diner with 17 different weights](rank-pairs.md#inspect-the-weights).
 Compare quality on full validation lists: a change to the training
 objective does not guarantee a better order.
+In the [three-seed comparison](rank-weighting.md#did-the-improvement-repeat),
+Swap won validation on Retail, but only one seed improved on test.
 
 ### Sample training alternatives
 

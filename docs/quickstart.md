@@ -102,6 +102,11 @@ pairs, **11 tie**. Row 71 beats row 74 in the first of the other 17.
 [Step through those pairs](rank-pairs.md#follow-one-update), then change
 `update` to 72 in lesson 05 to see the last block.
 
+Run `cargo xtask rank-weighting --archive` and [try both methods on the same pairs](rank-weighting.md#try-the-same-pairs).
+Giving swaps near the top more weight doesn’t always improve the ranking.
+On Online Retail, validation favored Swap, but mean test NDCG@10 ↑ across
+three seeds slipped from 0.45724 (Uniform) to 0.45666 (Swap). Higher is better.
+
 ## Try a prediction interval
 
 The [Abalone walkthrough](calibration.md) adds one step after training:

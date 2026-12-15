@@ -416,13 +416,13 @@
     root.hidden = false;
   }
   const bucketEngines = [["TabRivet", "TabRivet"], ["XGBoost", "XGBoost"]];
-  const bucketSeeds = [[42, "Seed 42"], [7, "Seed 7"], [123, "Seed 123"]];
+  const pairedSeeds = [[42, "Seed 42"], [7, "Seed 7"], [123, "Seed 123"]];
   function collision(root, examples) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
     const width = choose("Inputs", [[0, "Base"], [256, "Hash 256"], [1024, "Hash 1,024"]]);
     const model = choose("Learner", bucketEngines);
-    const seed = choose("Training run", bucketSeeds);
+    const seed = choose("Training run", pairedSeeds);
     width.value = "256";
     const heading = element("div", undefined, "tr-plot-heading");
     heading.append(element("strong", "Chance of buying again"), element("span", "Validation · 0–100%"));
@@ -448,35 +448,47 @@
     draw();
     root.hidden = false;
   }
-  function buckets(root, { choices, rows }) {
+  // A fit is paired by seed. A serving measurement is paired by round,
+  // always on the first seed's checkpoint. Share both rules across studies.
+  function pairedFits(root, { choices, rows }) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
-    const scores = [
+    const ranking = root.hasAttribute("data-rank-weighting");
+    const scores = ranking ? [
+      ["ndcg", "NDCG@10 ↑", "", 6],
+      ["mrr", "MRR@10 ↑", "", 6],
+      ["hit_rate", "Hit rate@10 ↑", "", 6],
+    ] : [
       ["log_loss", "Log loss ↓", "nats", 6],
       ["average_precision", "Average precision ↑", "", 6],
       ["roc_auc", "ROC AUC ↑", "", 6],
       ["brier_score", "Brier score ↓", "", 6],
     ];
+    const splits = ranking ? ["Test", "Validation", "Reversed"] : ["Test", "Validation"];
+    const ramDigits = ranking ? 3 : 2;
     const measures = [
-      ...["Test", "Validation"].flatMap(split => scores.map(([field, name, unit, digits]) =>
+      ...splits.flatMap(split => scores.map(([field, name, unit, digits]) =>
         [field, `${split} · ${name}`, unit, digits, split.toLowerCase()])),
-      ["fit", "Fit time ↓", "ms", 2], ["fit_peak", "Fit peak RAM ↓", "MiB", 2],
-      ["export", "Test export time ↓", "ms", 2], ["export_peak", "Export peak RAM ↓", "MiB", 2],
+      ["fit", "Fit time ↓", "ms", 2], ["fit_peak", "Fit peak RAM ↓", "MiB", ramDigits],
+      ["export", "Test export time ↓", "ms", 2], ["export_peak", "Export peak RAM ↓", "MiB", ramDigits],
       ["model", "Model size ↓", "bytes", 0],
       ...[50, 95, 99].map(p => [`p${p}`, `Warm p${p} ↓`, "µs", 3, "requests"]),
       ["rate", "Warm calls/s ↑", "calls/s", 0, "requests"],
-      ["peak", "Serving peak RAM ↓", "MiB", 2, "requests"],
+      ["peak", "Serving peak RAM ↓", "MiB", ramDigits, "requests"],
     ];
     const metric = choose("Measure", measures.map((m, i) => [i, m[1]]));
-    const model = choose("Learner", bucketEngines);
-    const sample = choose("Show", [["all", "Mean of 3"], ...bucketSeeds]);
+    const model = ranking ? choose("Dataset", [...new Set(rows.map(r => r.dataset))].map(d => [d, d])) :
+      choose("Learner", bucketEngines);
+    const sample = choose("Show", [["all", "Mean of 3"], ...pairedSeeds]);
     const heading = element("div", undefined, "tr-plot-heading");
     const title = element("strong"), direction = element("span");
     heading.append(title, direction);
     const context = element("p", undefined, "tr-meaning");
     plot.append(heading, context);
-    const bars = ["Base", "Hash 256", "Hash 1,024", "Manual 256", "Manual 1,024"]
-      .map((label, i) => bar(plot, i === 0 ? "text" : i < 3 ? "network" : "manual", label));
+    const bars = ranking ? ["Uniform", "Swap", "XGBoost"].map((label, i) =>
+      bar(plot, ["network", "swap", "XGBoost"][i], label)) :
+      ["Base", "Hash 256", "Hash 1,024", "Manual 256", "Manual 1,024"]
+        .map((label, i) => bar(plot, i === 0 ? "text" : i < 3 ? "network" : "manual", label));
     const lines = plot.querySelectorAll(".tr-bar");
     const delta = element("strong", undefined, "tr-size");
     const bytes = element("p");
@@ -487,35 +499,106 @@
       const ram = unit === "MiB", divisor = ram ? 1048576 : 1;
       const selected = choices[model.value];
       sample.options[0].text = quality ? "Mean of 3" : "Median of 3";
-      bucketSeeds.forEach(([, text], i) => {
+      pairedSeeds.forEach(([, text], i) => {
         sample.options[i + 1].text = serving ? `Round ${i + 1}` : text;
       });
       const take = values => {
         if (sample.selectedIndex) return values[sample.selectedIndex - 1];
         return quality ? values.reduce((a, b) => a + b) / values.length : [...values].sort((a, b) => a - b)[1];
       };
-      const fits = rows.filter(r => r.engine === model.value && !(quality && r.manual));
+      const fits = rows.filter(r => ranking ? r.dataset === model.value :
+        r.engine === model.value && !(quality && r.manual));
       const values = fits.map(r => group ? r[group].map(x => x[field]) : r[field]);
       // Fix the zero-based scale across all seeds or rounds for this metric.
-      const max = Math.max(...values.flat());
+      const max = ranking && quality ? 1 : Math.max(...values.flat());
       const display = n => `${number(n / divisor, digits)}${unit ? ` ${unit}` : ""}`;
       title.textContent = name;
       direction.textContent = `${name.endsWith("↑") ? "Higher" : "Lower"} is better · 0–${display(max)}`;
-      context.textContent = serving ? "One encoded row per request · seed 42 · 16,384 timed calls per process." :
+      if (ranking) {
+        context.textContent = serving ? "One complete encoded query · seed 42 · 4,096 calls per process." :
+          group === "reversed" ? "Test queries. Only exact score ties change order; later rows go first." :
+          quality ? "Each query with a positive grade counts equally. Earlier rows win exact ties." :
+          "TabRivet reads CSV. XGBoost starts from encoded files. Fit time includes early stopping.";
+      } else {
+        context.textContent = serving ? "One encoded row per request · seed 42 · 16,384 timed calls per process." :
         quality ? `${group === "test" ? "37,060 test" : "30,946 validation"} pairs. The two manual controls match the corresponding hashed predictions.` :
         model.value === "TabRivet" ? "Native CSV workers. Manual starts with bucket names already written to disk." :
         "Tree workers start with prepared dense matrices. Preparation is excluded.";
+      }
       const shown = values.map(take);
       bars.forEach((update, i) => {
         lines[i].hidden = i >= shown.length;
         if (!lines[i].hidden) update(shown[i] / max, number(shown[i] / divisor, digits));
       });
-      const chosen = values[fits.findIndex(f => f.buckets === selected && !f.manual)];
-      const change = take(chosen.map((x, i) => x - values[0][i]));
+      const compare = ranking ? values[1] : values[fits.findIndex(f => f.buckets === selected && !f.manual)];
+      const change = take(compare.map((x, i) => x - values[0][i]));
       const which = sample.selectedIndex ? "Change" : quality ? "Mean change" : "Median paired change";
-      delta.textContent = `Validation chose Hash ${number(selected)}. ${which} from Base: ${change > 0 ? "+" : ""}${display(change)}.`;
+      const choice = ranking ? `${selected}. ${which}, Swap − Uniform` : `Hash ${number(selected)}. ${which} from Base`;
+      delta.textContent = `Validation chose ${choice}: ${change > 0 ? "+" : ""}${display(change)}.`;
       bytes.hidden = !ram;
       bytes.textContent = ram ? `Peak bytes in bar order: ${shown.map(v => number(v)).join(" · ")}.` : "";
+    }
+    draw();
+    root.hidden = false;
+  }
+  function rankedLists(root, examples) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const datasets = [...new Set(examples.map(q => q.dataset))];
+    const dataset = choose("Dataset", datasets.map(d => [d, d]));
+    const query = choose("Validation query", []);
+    const method = choose("Rank with", examples[0].rankings.map(r => [r.method, r.method]));
+    const priority = choose("Exact ties", [[0, "Earlier first"], [1, "Later first"]]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), baseline = element("span");
+    heading.append(title, baseline);
+    const context = element("p", undefined, "tr-meaning");
+    const list = element("ol", undefined, "tr-order");
+    list.setAttribute("aria-label", "First ten results and their original Uniform positions");
+    plot.append(heading, context, list);
+    let previous;
+    function draw() {
+      const queries = examples.filter(q => q.dataset === dataset.value);
+      if (previous?.dataset !== dataset.value) {
+        query.replaceChildren(...queries.map((q, i) => new Option(q.title, i)));
+      }
+      const q = queries[query.selectedIndex];
+      const current = q.rankings[method.selectedIndex], original = q.rankings[0];
+      const reverse = priority.selectedIndex === 1;
+      const before = original.blocks.flat().slice(0, 10);
+      // Reverse inside each score block *before* truncating at ten.
+      const top = current.blocks.flatMap(block => reverse ? [...block].reverse() : block).slice(0, 10);
+      const move = q === previous && matchMedia("(prefers-reduced-motion: no-preference)").matches;
+      const offsets = new Map();
+      if (move) for (const row of list.children) offsets.set(row.dataset.item, row.offsetTop);
+      previous = q;
+      const count = top.filter(i => q.items[i][1] > 0).length;
+      const score = current.ndcg ? number(current.ndcg[priority.selectedIndex], 5) : "excluded";
+      title.textContent = `${current.method} · NDCG@10 ↑ ${score}`;
+      baseline.textContent = original.ndcg ? `Uniform · earlier first: ${number(original.ndcg[0], 5)}` : "No positive grades";
+      context.textContent = `${q.positive} of ${q.total} candidates have a positive grade. ${count} in the first ${top.length}. ` +
+        "Previous positions use Uniform with earlier rows first.";
+      list.replaceChildren(...top.map((i, rank) => {
+        const [name, grade] = q.items[i], from = before.indexOf(i);
+        const row = element("li");
+        row.dataset.item = i;
+        const tied = current.blocks.some(block => block.length > 1 && block.includes(i));
+        const detail = q.dataset === "Retail" ? (grade ? "Bought" : "Not bought") :
+          q.dataset === "Microsoft Web" ? (grade ? "Hidden visit" : "Other area") : `Grade ${grade}`;
+        const item = element("span", name);
+        item.append(element("small", `${detail}${tied ? " · tied score" : ""}`));
+        row.dataset.hit = grade > 0;
+        row.append(element("b", `${rank + 1}.`), item,
+          element("span", from < 0 ? "Outside 10" : `Was ${from + 1}`));
+        return row;
+      }));
+      if (move) for (const row of list.children) {
+        const y = offsets.get(row.dataset.item);
+        if (y !== undefined && y !== row.offsetTop) {
+          row.animate([{transform: `translateY(${y - row.offsetTop}px)`}, {transform: "none"}],
+            {duration: 260, easing: "ease-out"});
+        }
+      }
     }
     draw();
     root.hidden = false;
@@ -3655,7 +3738,8 @@
     if (root.hasAttribute("data-folds")) return folds(root, JSON.parse(source));
     if (root.hasAttribute("data-sections")) return sections(root, JSON.parse(source));
     if (root.hasAttribute("data-collision")) return collision(root, JSON.parse(source));
-    if (root.hasAttribute("data-buckets")) return buckets(root, JSON.parse(source));
+    if (root.matches("[data-buckets],[data-rank-weighting]")) return pairedFits(root, JSON.parse(source));
+    if (root.hasAttribute("data-ranked-lists")) return rankedLists(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));

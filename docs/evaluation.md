@@ -12,6 +12,13 @@ Jump to [classification](atlas-classes.md), [forecasts and counts](atlas-numbers
 or [ranking and recommendations](atlas-ranking.md). The atlas runs each
 listed recipe once; the comparisons below use repeated seeds or timings.
 
+**Ranking · [What goes on the first page?](rank-weighting.md)** On
+1,521 eligible Retail shoppers, Uniform RankNet reached **0.45724**
+mean test NDCG@10 ↑, Swap **0.45666** and XGBoost **0.44389**.
+On Microsoft Web, XGBoost led at **0.57141**. Its median serving peak
+was **14.66 MiB** versus **7.88 MiB** for Uniform.
+[Compare whole-query timings](rank-weighting.md#time-one-query).
+
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
 words-only logistic regression averaged **0.51425 log loss ↓**. Adding

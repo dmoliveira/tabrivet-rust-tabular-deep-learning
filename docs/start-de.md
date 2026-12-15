@@ -287,6 +287,12 @@ nummeriert sind. Zeile 71 (1 Punkt) gewinnt gegen Zeile 74 (0 Punkte).
 Setze in [Lektion 05](rank-pairs.md#follow-one-update) `update = 72`
 und sieh dir den kurzen Block mit nur acht Gästen an.
 
+Führe `cargo xtask rank-weighting --archive` aus und [probiere beide Methoden mit denselben Paaren aus](rank-weighting.md#try-the-same-pairs).
+Wenn du Platzwechsel weit oben stärker gewichtest, wird die Rangfolge
+nicht immer besser. Bei Online Retail lag Swap in der Validierung vorn.
+Im Test sank der mittlere NDCG@10 ↑ über drei Seeds jedoch leicht
+von 0,45724 (Uniform) auf 0,45666 (Swap). Höher ist besser.
+
 ## 9. Was kommt unter die ersten zehn?
 
 ```sh

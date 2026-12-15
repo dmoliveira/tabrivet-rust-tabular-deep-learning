@@ -286,6 +286,13 @@ Baris 71 (nilai 1) mengalahkan baris 74 (nilai 0). Di
 [pelajaran 05](rank-pairs.md#follow-one-update), coba ubah nilai `update`
 menjadi 72 untuk melihat blok yang hanya berisi delapan pelanggan.
 
+Jalankan `cargo xtask rank-weighting --archive` dan [coba kedua metode pada pasangan yang sama](rank-weighting.md#try-the-same-pairs).
+Memberi bobot lebih besar pada pertukaran posisi di bagian atas daftar
+tidak selalu memperbaiki urutan. Pada Online Retail, Swap terpilih
+saat validasi, tetapi rata-rata NDCG@10 ↑ pada data uji untuk tiga seed
+turun sedikit dari 0,45724 (Uniform) menjadi 0,45666 (Swap).
+Makin tinggi nilainya, makin baik.
+
 ## 9. Produk mana yang masuk sepuluh besar?
 
 ```sh

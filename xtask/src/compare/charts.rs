@@ -40,6 +40,7 @@ mod pools;
 mod purchase_tables;
 mod quartiles;
 mod rank_pairs;
+mod rank_weighting;
 mod reads;
 mod related;
 mod repeats;
@@ -201,6 +202,7 @@ fn labeled_panel(
                 | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
                 "Confidence" | "1 row" | "Base" | "Serial" | "3,010 rows" => "trees",
                 "Parallel" | "Base net" | "MSE" | "Standard" | "CSR · 1" => "dim",
+                "Swap" if group.bars[0].0 == "Uniform" => "dim",
                 "Old robust" | "General 1" | "General 2" => "trees",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
@@ -475,6 +477,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(suffix::figures(data, write)?);
     figures.extend(packing::figures(data, write)?);
     figures.extend(rank_pairs::figures(data, write)?);
+    figures.extend(rank_weighting::figures(data, write)?);
     figures.extend(dining::figures(data, write)?);
     figures.extend(shoppers::figures(data, write)?);
     figures.extend(sparse_inputs::figures(data, write)?);

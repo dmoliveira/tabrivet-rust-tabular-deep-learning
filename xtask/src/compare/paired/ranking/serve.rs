@@ -127,7 +127,9 @@ pub(super) fn run(
     writer.finish(&file)
 }
 
+#[derive(Clone, Copy, Serialize)]
 pub(in crate::compare) struct Trial {
+    #[serde(skip)]
     pub case: Case,
     pub peak: Option<u64>,
     pub p50: f64,

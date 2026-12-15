@@ -55,7 +55,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <img class="tr-cover" src="assets/rank-pairs.webp" width="1200" height="400" loading="lazy" alt="Two neighboring restaurants with a pizza and a bowl of noodles above their doors.">
 <div class="tr-eyebrow">05 / Restaurants · Test</div>
 <h3>What will a new diner like?</h3>
-<p><a href="rank-pairs.html#follow-one-update">Inspect one diner’s pairs</a>, then compare RankNet with venue averages and input order. NDCG@10 ↑ rewards highly rated venues near the top.</p>
+<p><a href="rank-pairs.html#follow-one-update">Inspect one diner’s pairs</a>, then compare <a href="rank-weighting.html#try-the-same-pairs">two ways to weight them</a> over three seeds. Can either beat ranking by venue ID?</p>
 <div class="tr-reading"><span>Input order <b>0.8479</b></span><span>RankNet <b>0.8481</b></span></div>
 <code>cargo notebooks ranking</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/ranking.ipynb">Open ranking ↗</a>
@@ -305,6 +305,10 @@ To [read a reliability diagram](classification.md#plot-reliability),
 start with 30 flowers in lesson 1. In lesson 14, see how **the same 3,010
 letters** move between confidence bands without changing class.
 
+In lesson 5, change `last_score` to `1.0` in step 3. Which of the
+17 comparisons now has the most weight? Compare `shares.svg` with
+`weighting.svg` and [check whether the improvement repeated](rank-weighting.md#did-the-improvement-repeat).
+
 In lesson 10, change `batch` in step 6 to `8192`. How much space do
 the inputs need? In step 7, switch `visitor` to `2`. Compare
 `channels.csv` with the [animated feature grid](sparse-inputs.md#follow-one-visitor).
@@ -396,15 +400,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-buckets.csv)
-on an Apple M5 Pro, the 31 lessons took **94.28 s** in total.
-**Hash buckets** took **1.23 s** and had the highest peak RAM at **22.56 MiB**.
-**Tuning** took the longest: **12.71 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-ranking.csv)
+on an Apple M5 Pro, the 31 lessons took **82.01 s** in total.
+**Ranking** fit six networks in **0.98 s**, using **6.52 MiB** at peak.
+**Hash buckets** had the highest peak RAM at **20.61 MiB**.
+**Microsoft Web** took the longest: **11.19 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Hash buckets took 1.23 s and Tuning 12.71 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Hash buckets used 22.56 MiB and Similar letters 21.88 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.98 s and Microsoft Web 11.19 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Ranking used 6.52 MiB and Hash buckets 20.61 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -413,9 +418,9 @@ Other work was running on this machine.
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
-The **88 fits** include three logistic models in lessons 29 and 30.
+The **93 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table.
-The **90 charts** exclude the two summary plots. For the cost of
+The **92 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

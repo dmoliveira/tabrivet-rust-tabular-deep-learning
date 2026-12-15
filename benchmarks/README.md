@@ -2691,6 +2691,7 @@ in each record. The traversal-only build was an intermediate experiment.
 
 ## NDCG-weighted RankNet
 
+[Explore 84 lists and the measured costs](../docs/rank-weighting.md) ·
 [Frozen comparison](rank-weighting-protocol.md) ·
 [Rust training kernel](../src/ranking/swap.rs) ·
 [Grouped tree worker](native/rank_trees.rs) ·
@@ -4298,7 +4299,7 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-buckets.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-ranking.csv)
 
 The 31 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
@@ -4307,8 +4308,8 @@ lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **88 fits** (85 best neural models and
-three logistic classifiers) and **90 lesson SVGs**.
+On the Apple M5 Pro we counted **93 fits** (90 best neural models and
+three logistic classifiers) and **92 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -4316,7 +4317,14 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 31 lessons took **94.284 s**. [Hash buckets](../docs/hash-buckets.md)
+- The 31 lessons took **82.007 s**. [Ranking](../docs/rank-weighting.md)
+  took **0.98 s** with **6,832,128 bytes (6.52 MiB)** peak RSS. All six
+  selected epochs, model content digests and 1,428 validation predictions
+  matched the paired study. Evcxr ran 11 code cells, changed the last
+  venue’s score and matched Cargo’s ranked CSV and three SVGs. All 58
+  CSVs and 257 tensor files shared with the previous suite agreed after
+  accounting for metadata ordering and the new grid paths.
+- The [earlier 31 lessons](results/notebooks-buckets.csv) took **94.284 s**. [Hash buckets](../docs/hash-buckets.md)
   took **1.23 s** with **23,658,496 bytes (22.56 MiB)** peak RSS. All
   three model content digests and 92,838 validation predictions matched
   the seed-42 benchmarks. Evcxr ran ten code cells and the 512-bucket

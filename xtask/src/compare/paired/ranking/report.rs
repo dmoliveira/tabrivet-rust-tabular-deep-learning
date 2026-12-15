@@ -1,9 +1,9 @@
 //! Report the two native modes separately regardless of validation choice.
 //! The bootstrap resamples complete queries, never seeds or individual rows.
 use super::{
-    Dataset, Experiment, Method, SEEDS, methods,
+    Experiment, Method, SEEDS, methods,
     serve::Trial,
-    trace::{Score, Scores},
+    trace::{Query, Score, Scores},
 };
 use crate::compare::{atlas::Timing, report::median, resample};
 use anyhow::{Context, Result, ensure};
@@ -35,6 +35,7 @@ pub(in crate::compare) struct Arm {
     pub validation_cost: Cost,
     pub test_cost: Option<Cost>,
     pub requests: Trial,
+    pub rounds: [Trial; 3],
 }
 
 pub(in crate::compare) struct Difference {
@@ -54,8 +55,8 @@ pub(in crate::compare) struct Comparison {
 }
 
 pub(in crate::compare) struct Summary {
-    pub dataset: Dataset,
-    pub selected: Method,
+    pub experiment: Experiment,
+    pub queries: Vec<Query>,
     pub arms: Vec<Arm>,
     pub comparison: Option<Comparison>,
 }
@@ -117,15 +118,15 @@ pub(super) fn summary(
 ) -> Result<Summary> {
     let mut arms = Vec::new();
     for method in methods(trees) {
-        let [a, b, c] = SEEDS.map(|seed| ex.fit(method, seed));
-        let fits = [a?, b?, c?];
-        let selected = trials
+        let fits = ex.paired(method)?;
+        let selected: [Trial; 3] = trials
             .iter()
             .filter(|t| t.case == fits[0].case)
-            .collect::<Vec<_>>();
-        ensure!(selected.len() == 3);
-        let middle =
-            |f: fn(&Trial) -> f64| median(&mut selected.iter().map(|t| f(t)).collect::<Vec<_>>());
+            .copied()
+            .collect::<Vec<_>>()
+            .try_into()
+            .map_err(|_| anyhow::anyhow!("expected three serving rounds"))?;
+        let middle = |f: fn(Trial) -> f64| median(&mut selected.map(f));
         arms.push(Arm {
             method,
             validation: Score::mean(fits.iter().map(|f| f.exports["validation"].stable)),
@@ -134,6 +135,7 @@ pub(super) fn summary(
             fit: cost(fits.map(|f| &f.process)),
             validation_cost: cost(fits.map(|f| &f.exports["validation"].process)),
             test_cost: test.then(|| cost(fits.map(|f| &f.exports["test"].process))),
+            rounds: selected,
             requests: Trial {
                 case: fits[0].case,
                 peak: peak(selected.iter().map(|t| t.peak)),
@@ -146,8 +148,8 @@ pub(super) fn summary(
     }
     let comparison = test.then(|| compare(&ex, &scores, &arms)).transpose()?;
     Ok(Summary {
-        dataset: ex.dataset,
-        selected: ex.selected,
+        experiment: ex,
+        queries: scores.queries,
         arms,
         comparison,
     })
@@ -162,8 +164,8 @@ impl Summary {
         let timing = |c: &Cost| format!("{:.2} ms · {} MiB", c.ms, mib(c.peak));
         println!(
             "\n{} · validation selected {:?} · NDCG / MRR / hit rate @10 ↑",
-            self.dataset.title(),
-            self.selected
+            self.experiment.dataset.title(),
+            self.experiment.selected
         );
         for a in &self.arms {
             println!("  {:?} · validation {}", a.method, quality(a.validation));

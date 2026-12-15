@@ -200,6 +200,8 @@
 
 첫 번째 쌍 `[71, 74]`의 두 숫자는 0부터 세는 데이터 행 번호입니다. 71번 행(1점)이 74번 행(0점)을 이깁니다. [05과](rank-pairs.md#follow-one-update)에서 `update = 72`로 바꾸고 고객이 8명뿐인 작은 블록을 확인해 보세요.
 
+`cargo xtask rank-weighting --archive`를 실행하고 [같은 쌍에 두 방법을 적용해 보세요](rank-weighting.md#try-the-same-pairs). 상위권에서 순위를 맞바꿀 때 더 큰 가중치를 줘도 순위가 항상 더 정확해지는 건 아닙니다. Online Retail 검증에서는 Swap이 선택됐지만, 시드 3개로 테스트한 결과 NDCG@10 ↑ 평균은 0.45724(Uniform)에서 0.45666(Swap)으로 조금 낮아졌습니다. 점수가 높을수록 좋습니다.
+
 ## 9. 상위 10위 안에 드는 상품 확인하기
 
 ```sh

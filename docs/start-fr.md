@@ -294,6 +294,13 @@ La première paire, `[71, 74]`, désigne deux lignes de données numérotées
 (note de 0). Dans la [leçon 05](rank-pairs.md#follow-one-update),
 essayez `update = 72` pour voir un bloc de huit clients seulement.
 
+Exécutez `cargo xtask rank-weighting --archive` et [essayez les deux méthodes sur les mêmes paires](rank-weighting.md#try-the-same-pairs).
+Donner plus de poids aux échanges de places en tête de liste n’améliore
+pas toujours le classement. Sur Online Retail, la validation a favorisé
+Swap, mais le NDCG@10 ↑ moyen sur le jeu de test pour trois graines
+aléatoires a légèrement baissé, de 0,45724 (Uniform) à 0,45666 (Swap).
+Plus le score est élevé, mieux c’est.
+
 ## 9. Quel produit entre dans les dix premiers ?
 
 ```sh

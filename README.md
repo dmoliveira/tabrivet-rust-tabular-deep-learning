@@ -88,7 +88,7 @@ to count affected rows once, even when several features change together.
 | [02 · Regression](notebooks/regression.ipynb) | Plot correlations and shuffle weight and horsepower separately and together | `cargo notebooks regression` |
 | [03 · Counts](notebooks/counts.ipynb) | Plot calendar shifts and predict daily bike rentals across seasons | `cargo notebooks counts` |
 | [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
-| [05 · Ranking](notebooks/ranking.ipynb) | [Inspect one diner’s 17 preferences](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-pairs.html), then compare two baselines | `cargo notebooks ranking` |
+| [05 · Ranking](notebooks/ranking.ipynb) | [Reweight 17 preferences](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-weighting.html), compare three seeds and check two baselines | `cargo notebooks ranking` |
 | [06 · Retrieval](notebooks/retrieval.ipynb) | Compare candidate formats, recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
 | [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
 | [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
@@ -164,7 +164,11 @@ The diner rated two venues differently, yet all eight inputs match.
 or [compare training time and peak RAM on five workloads](benchmarks/README.md#ranknet-pairs).
 Run `cargo run --example rank_weights` to see how [giving the first ten
 positions more weight](docs/ranking.md#weight-the-first-ten-results) changes each comparison.
-Then [add distance or cuisine](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dining.html#try-a-pair).
+On Retail, Swap won validation but improved test NDCG@10 ↑ on only one
+of three seeds. [Reorder 84 real lists](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-weighting.html#follow-a-lunch-bag)
+or run `cargo xtask rank-weighting --archive` for the comparison with XGBoost.
+
+For restaurants, try [adding distance or cuisine](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dining.html#try-a-pair).
 Distance separated all 69 validation pairs with identical inputs, yet
 only one of three training seeds improved the ranking.
 

@@ -20,7 +20,7 @@ const LESSONS: [(&str, &str, &str, usize, usize); 31] = [
     ("regression", "02 MPG", "🚗 Regression", 1, 3),
     ("counts", "03 Counts", "🚲 Counts", 1, 2),
     ("intervals", "04 Intervals", "🐚 Intervals", 3, 1),
-    ("ranking", "05 Ranking", "🍽️ Ranking", 1, 1),
+    ("ranking", "05 Ranking", "🍽️ Ranking", 6, 3),
     ("retrieval", "06 Retrieval", "📚 Retrieval", 1, 2),
     ("tuning", "07 Tuning", "🎛️ Tuning", 12, 1),
     ("decisions", "08 Alerts", "🔔 Decisions", 6, 1),
@@ -50,10 +50,10 @@ const LESSONS: [(&str, &str, &str, usize, usize); 31] = [
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let path = data.join("notebooks-buckets.csv");
+    let path = data.join("notebooks-ranking.csv");
     ensure!(
         crate::compare::digest(&path)?
-            == "b24fa104894ce3768416afef215fc58c2e6142f517b7cd3ba17ec6e66ff5f21f",
+            == "4282cbc442165dbc81492f89bcb8418fa6a8a921796156336a90e16088c11027",
         "notebook measurements differ from the verified suite"
     );
     let rows = csv::Reader::from_path(path)?
@@ -83,7 +83,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     super::generated("design/lesson-times.md", &table, write)?;
     let groups = |value: fn(&Lesson) -> f64| {
         [
-            ("Foundations · 9 fits", 0..6),
+            ("Foundations · 14 fits", 0..6),
             ("Model selection and alerts · 18 fits", 6..8),
             ("Recommendations · 6 fits", 8..13),
             ("Probability calibration · 1 fit", 13..14),

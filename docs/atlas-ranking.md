@@ -18,6 +18,9 @@ many positives can score well by chance. Compare **within** a dataset.
 [Training time and peak RAM](atlas.md#how-long-did-training-take) exclude
 construction of the candidate CSVs.
 
+[Compare two RankNet objectives with XGBoost](rank-weighting.md#compare-the-models)
+on the same Retail, Microsoft Web and Restaurant inputs over three seeds.
+
 ## Car options
 
 One car configuration with a grade from 0 to 3. A search fixes price,

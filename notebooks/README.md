@@ -14,7 +14,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [02 · Regression](regression.ipynb) | Can we beat a training-mean baseline on newer cars? | `regression` |
 | [03 · Counts](counts.ipynb) | Does daily rental error change with the season? | `counts` |
 | [04 · Intervals](intervals.ipynb) | Can we keep coverage with narrower intervals? | `intervals` |
-| [05 · Ranking](ranking.ipynb) | [Which restaurant pairs look identical](../docs/rank-pairs.md) to RankNet, and can it beat two baselines for new diners? | `ranking` |
+| [05 · Ranking](ranking.ipynb) | [Change the weights on 17 pairs](../docs/rank-weighting.md#try-the-same-pairs). Does RankNet beat two baselines for new diners? | `ranking` |
 | [06 · Retrieval](retrieval.ipynb) | Which books score highest? Which have similar embeddings? | `retrieval` |
 | [07 · Tuning](tuning.ipynb) | Does dropout help across three paired seeds? | `tuning` |
 | [08 · Decisions](decisions.ipynb) | What if one missed failure costs ten false alarms? | `decisions` |
@@ -75,6 +75,11 @@ In [Counts](counts.ipynb), open `calendar.svg`. Although all months are
 familiar, their shares changed by **83.18% total variation**. Compare that
 with `quarters.svg` to distinguish changes in the inputs from prediction
 errors.
+
+In [Ranking](ranking.ipynb), set `last_score` to `1.0` in step 3 to move
+the last venue to the front. Compare the weights in `shares.svg`. The
+six fits in step 4 produce `weighting.svg`. Open `ranking.svg` to compare
+the selected model with two baselines on test diners.
 
 In [Retrieval](retrieval.ipynb), open `candidates.svg` and compare book
 formats before ranking. Step 6 writes `formats.csv` for three batches and

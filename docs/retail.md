@@ -20,6 +20,10 @@ What if you also ask people with similar baskets? [Follow a tea glass
 into the top ten](shoppers.md#follow-the-purchase) and compare the two
 rankers on the same shoppers across three seeds.
 
+What if the network gives more weight to the first few positions?
+[Follow a lunch bag](rank-weighting.md#follow-a-lunch-bag) and compare
+Uniform, Swap and XGBoost over all 1,521 eligible test shoppers.
+
 Do you need to score all 128 products? [Try a smaller candidate pool](candidates.md)
 with the same model, or compare dense and sparse search on 2,877 products.
 

@@ -285,6 +285,12 @@ da zero. La riga 71 (voto 1) batte la riga 74 (voto 0). Nella
 [lezione 05](rank-pairs.md#follow-one-update), prova a impostare
 `update = 72` per vedere un blocco di soli otto clienti.
 
+Esegui `cargo xtask rank-weighting --archive` e [prova entrambi i metodi sulle stesse coppie](rank-weighting.md#try-the-same-pairs).
+Dare più peso agli scambi di posizione in cima alla lista non sempre
+migliora la classifica. Su Online Retail la validazione ha favorito Swap,
+ma sul test il valore medio di NDCG@10 ↑ per tre seed è sceso leggermente
+da 0,45724 (Uniform) a 0,45666 (Swap). Più alto è il valore, meglio è.
+
 ## 9. Quale prodotto entra nei primi dieci?
 
 ```sh

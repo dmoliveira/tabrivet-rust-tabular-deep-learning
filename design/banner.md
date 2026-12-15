@@ -78,6 +78,15 @@ a familiar striped mug with a new teapot. Codex Image generated the
 Rust resized it with Lanczos3, reduced the palette and verified every
 pixel after decoding the 1200 × 400 WebP.
 
+## Ranking the first ten
+
+The [ranking illustration](../docs/assets/rank-weighting.webp) moves a
+red alarm clock ahead of the other items on a shelf. Codex Image generated
+the original 1920 × 640 image through the Codex subscription (`--provider
+codex`). Rust resized it with Lanczos3, rounded the RGB channels and
+checked all 480,000 pixels after decoding the 1200 × 400 WebP. The
+rank changes in the viewer come from the measured validation lists.
+
 ## Hash buckets
 
 The [bucket illustration](../docs/assets/hash-buckets.webp) shows a cup

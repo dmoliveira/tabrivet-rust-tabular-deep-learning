@@ -278,6 +278,12 @@ La fila 71 (1 punto) gana a la 74 (0 puntos). En la
 [lección 05](rank-pairs.md#follow-one-update), prueba con `update = 72`
 para ver un bloque de solo ocho comensales.
 
+Ejecuta `cargo xtask rank-weighting --archive` y [prueba ambos métodos con los mismos pares](rank-weighting.md#try-the-same-pairs).
+Dar más peso a los intercambios de los primeros puestos no siempre mejora
+el orden de la lista. En Online Retail, la validación favoreció a Swap,
+pero en la prueba el NDCG@10 ↑ medio para tres semillas bajó ligeramente
+de 0,45724 (Uniform) a 0,45666 (Swap). Cuanto más alto, mejor.
+
 ## 9. ¿Qué producto entra entre los diez primeros?
 
 ```sh

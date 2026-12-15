@@ -218,6 +218,8 @@
 
 يبدأ ترقيم صفوف البيانات من الصفر. في الزوج الأول <span dir="ltr">`[71, 74]`</span>، يتفوّق الصف ٧١ (تقييمه ١) على الصف ٧٤ (تقييمه ٠). في [الدرس ٠٥](rank-pairs.md#follow-one-update)، جرّب ضبط <span dir="ltr">`update = 72`</span> لترى مجموعة صغيرة تضمّ ثمانية زبائن فقط.
 
+شغّل <span dir="ltr">`cargo xtask rank-weighting --archive`</span> و[جرّب الطريقتين على الأزواج نفسها](rank-weighting.md#try-the-same-pairs). إعطاء وزن أكبر لتبديل المراكز في أعلى القائمة لا يحسّن الترتيب دائمًا. في بيانات <span dir="ltr">Online Retail</span>، رجّحت نتائج التحقّق طريقة <span dir="ltr">Swap</span>، لكنّ متوسط <span dir="ltr">NDCG@10 ↑</span> على بيانات الاختبار لثلاث بذور مختلفة انخفض قليلًا من ٠٫٤٥٧٢٤ (<span dir="ltr">Uniform</span>) إلى ٠٫٤٥٦٦٦ (<span dir="ltr">Swap</span>). القيمة الأعلى أفضل.
+
 ## ٩. أيّ منتج يدخل ضمن العشرة الأوائل؟
 
 <div dir="ltr">

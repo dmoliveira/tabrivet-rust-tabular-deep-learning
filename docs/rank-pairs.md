@@ -77,6 +77,9 @@ training the weights change as scores move. In `examples/rank_weights.rs`
 change `let scores` to `let mut scores`, add `scores[7] = 1.;` and
 compare the same rows again.
 
+Does that help on new lists? [Move a lunch bag between ranks 2, 5 and 7](rank-weighting.md#follow-a-lunch-bag)
+and compare the three models on complete queries.
+
 <details>
 <summary>How to calculate a weight</summary>
 

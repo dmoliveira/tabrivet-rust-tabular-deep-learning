@@ -277,6 +277,12 @@ de zero. A linha 71 (nota 1) vence a linha 74 (nota 0). Na
 [lição 05](rank-pairs.md#follow-one-update), experimente `update = 72`
 para ver um bloco de apenas oito clientes.
 
+Execute `cargo xtask rank-weighting --archive` e [teste os dois métodos com os mesmos pares](rank-weighting.md#try-the-same-pairs).
+Dar mais peso às trocas de posição no topo da lista nem sempre melhora
+a ordenação. No Online Retail, a validação favoreceu o Swap, mas a média
+do NDCG@10 ↑ no teste com três sementes caiu um pouco, de 0,45724 (Uniform)
+para 0,45666 (Swap). Quanto maior a pontuação, melhor.
+
 ## 9. Qual produto entra entre os dez primeiros?
 
 ```sh

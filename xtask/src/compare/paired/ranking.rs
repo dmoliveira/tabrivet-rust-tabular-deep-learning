@@ -5,6 +5,8 @@ mod report;
 mod serve;
 mod trace;
 
+pub(in crate::compare) use report::Summary;
+
 use super::{
     SEEDS, digest,
     fit::{self, Engine, Objective, Plan},
@@ -251,6 +253,11 @@ impl Experiment {
             .context("missing ranking fit")
     }
 
+    pub(in crate::compare) fn paired(&self, method: Method) -> Result<[&Fit; 3]> {
+        let [a, b, c] = SEEDS.map(|seed| self.fit(method, seed));
+        Ok([a?, b?, c?])
+    }
+
     fn choose(&self) -> Result<Method> {
         let sum = |method| -> Result<f64> {
             SEEDS
@@ -369,7 +376,7 @@ impl Study {
     }
 }
 
-pub(in crate::compare) fn verified(root: &Path) -> Result<Vec<report::Summary>> {
+pub(in crate::compare) fn verified(root: &Path) -> Result<Vec<Summary>> {
     let local = (root != Path::new(RESULTS)).then_some(root);
     let file = root.join(FILE);
     if local.is_none() {

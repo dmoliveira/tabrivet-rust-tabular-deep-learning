@@ -87,6 +87,8 @@ alone can be misleading: returning every label covers every answer.
 With [one hidden visit per query](msweb.md#compare-six-methods), recall
 equals hit rate. A match at rank two earns 1 for a hit, 0.631 for NDCG
 and 0.5 for reciprocal rank. Try changing the list length.
+Or [move a purchase from fifth to seventh](rank-weighting.md#follow-a-lunch-bag):
+the hit rate stays the same while NDCG and reciprocal rank fall.
 
 For [two-stage recommendations](candidates.md), measure recall on the
 **retrieved pool** and again on the **displayed list**. Keep the same

@@ -197,6 +197,8 @@
 
 第一对 `[71, 74]` 中的两个数是从 0 开始计数的数据行号。第 71 行（1 分）胜过第 74 行（0 分）。在[第 05 课](rank-pairs.md#follow-one-update)中，试着改成 `update = 72`，看看这个只有 8 位食客的小数据块。
 
+运行 `cargo xtask rank-weighting --archive`，[用同一批配对试试两种方法](rank-weighting.md#try-the-same-pairs)。交换靠前的名次时，即使给这对样本更大的权重，排序也不一定会更好。根据 Online Retail 验证集上的表现，我们选了 Swap。但用 3 个不同的随机种子测试后，平均 NDCG@10 ↑ 从 0.45724（Uniform）略降到 0.45666（Swap）。这个分数越高越好。
+
 ## 9. 看看哪件商品进入了前十名
 
 ```sh

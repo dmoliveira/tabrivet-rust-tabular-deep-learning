@@ -21,6 +21,11 @@ Step 11 [splits each visitor’s vote](peer-votes.md) and compares two
 networks on the same candidates. Change `top` to shorten both lists
 without refitting.
 
+To compare with XGBoost on the same eight inputs, [rank a complete
+query](rank-weighting.md#time-one-query). On test, XGBoost scored
+0.57141 NDCG@10 ↑ versus 0.55690 for Uniform RankNet. Its validation
+p95 latency was higher: 322.1 versus 35.6 µs per query.
+
 ## Reveal a visit
 
 Try the first 12 **validation** visitors. Change the method or the number
