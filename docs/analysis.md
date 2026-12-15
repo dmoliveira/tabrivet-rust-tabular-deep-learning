@@ -180,6 +180,14 @@ is **rare** because `min_frequency` is 2. A new format such as `ebook`
 would count as **unseen**. A blank counts as **missing**. These counts
 are disjoint. [See how the model encodes each case](config.md#categories-and-task-settings).
 
+When a column has [`hash_buckets`](config.md#bound-a-large-category),
+`train_levels` counts occupied buckets. `top` and `shift.largest` use
+labels such as `b0042` for bucket 42. `comparison_unseen` and
+`row_shift.unseen_category` detect **new buckets** in that column.
+A brand-new string in a familiar bucket is invisible to these checks.
+The chart marks hashed columns with `#`. Both shifts use bucket shares,
+before and after rare-level pooling.
+
 **Every candidate format is familiar. Did the mix change?** Look at
 `format` in the report. Audio gained **19.17 percentage points**.
 
@@ -243,7 +251,7 @@ zero unseen months. The working-day mix barely changed. This is an
 expected effect of the chronological split. Check prediction error
 separately with [mean Poisson deviance ↓ and MAE ↓](recipes.md#predict-a-count).
 
-The chart shows up to 12 inputs ordered by raw TV. The JSON covers every
+The chart shows up to 12 inputs ordered by TV before pooling. The JSON covers every
 input in schema order. To save both plots in one scan, add
 `--correlate temp,hum,cnt --heatmap weather.svg` to the command above.
 Use distinct new filenames.

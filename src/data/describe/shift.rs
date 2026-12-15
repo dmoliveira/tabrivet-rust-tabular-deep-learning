@@ -53,11 +53,35 @@ pub struct CategoryChange {
 
 pub(super) struct CategoryColumn {
     levels: Vec<CategoryCounts>,
+    // Bucket → index into `levels` for occupied buckets. Empty for exact
+    // inputs. Comparison rows never need a formatted bucket string.
+    by_bucket: Vec<usize>,
     missing: u64,
     unseen: u64,
 }
 
 impl CategoryColumn {
+    pub fn from_counts(counts: categories::Frequencies) -> Self {
+        match counts {
+            categories::Frequencies::Exact(map) => Self::new(map),
+            categories::Frequencies::Hashed(histogram) => {
+                let mut column = Self::new(BTreeMap::new());
+                column.by_bucket = vec![usize::MAX; histogram.len()];
+                for (bucket, train) in histogram.into_iter().enumerate() {
+                    if train != 0 {
+                        column.by_bucket[bucket] = column.levels.len();
+                        column.levels.push(CategoryCounts {
+                            value: format!("b{bucket:04}"),
+                            train,
+                            comparison: 0,
+                        });
+                    }
+                }
+                column
+            }
+        }
+    }
+
     pub fn new(frequencies: BTreeMap<String, u64>) -> Self {
         Self {
             levels: frequencies
@@ -68,6 +92,7 @@ impl CategoryColumn {
                     comparison: 0,
                 })
                 .collect(),
+            by_bucket: Vec::new(),
             missing: 0,
             unseen: 0,
         }
@@ -76,12 +101,17 @@ impl CategoryColumn {
     pub fn compare(&mut self, value: &str) -> Observation {
         if categories::missing(value) {
             self.missing += 1;
-            Observation::Missing
-        } else if let Ok(i) = self
-            .levels
-            .binary_search_by(|l| l.value.as_str().cmp(value))
-        {
-            self.levels[i].comparison += 1;
+            return Observation::Missing;
+        }
+        let index = if self.by_bucket.is_empty() {
+            self.levels
+                .binary_search_by(|l| l.value.as_str().cmp(value))
+                .ok()
+        } else {
+            Some(self.by_bucket[categories::bucket(value, self.by_bucket.len())])
+        };
+        if let Some(level) = index.and_then(|i| self.levels.get_mut(i)) {
+            level.comparison += 1;
             Observation::Known
         } else {
             self.unseen += 1;
@@ -154,6 +184,7 @@ impl CategoryColumn {
         self.levels.sort_unstable_by(frequent_first);
         CategorySummary {
             name: name.to_owned(),
+            hash_buckets: (!self.by_bucket.is_empty()).then_some(self.by_bucket.len()),
             train_levels,
             min_frequency,
             train_missing,

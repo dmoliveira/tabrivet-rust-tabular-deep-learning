@@ -1409,6 +1409,76 @@ fn regression_grid_freezes_the_selected_scale_and_rejects_a_changed_resume_mode(
 }
 
 #[test]
+fn hash_buckets_override_numeric_inference_and_freeze_across_restarts() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let initialized = run(
+        p,
+        &[
+            "init",
+            "tables/buckets.yaml",
+            "--infer",
+            "--target",
+            "y",
+            "--validation",
+            "val.csv",
+            "--hash-buckets",
+            "x=13",
+            "--hash-buckets",
+            "x2=5",
+        ],
+    )?;
+    assert_eq!(initialized["schema"]["features"], serde_json::json!([]));
+    assert_eq!(
+        initialized["schema"]["categorical"],
+        serde_json::json!(["x", "x2"])
+    );
+    reject(
+        p,
+        &[
+            "init",
+            "dup.yaml",
+            "--hash-buckets",
+            "x=4",
+            "--hash-buckets",
+            "x=5",
+        ],
+        "duplicate hash_buckets",
+    )?;
+    let mut cfg = tabrivet::Config::load(&p.join("tables/buckets.yaml"))?;
+    cfg.training = tabrivet::Config::load(&p.join("tables/reg.toml"))?.training;
+    cfg.training.dropout = 0.2;
+    cfg.write_new(&p.join("buckets.toml"))?;
+    let full = run(p, &["train", "buckets.toml", "--run", "full"])?;
+    let paused = run(
+        p,
+        &["train", "buckets.toml", "--run", "part", "--max-steps", "7"],
+    )?;
+    assert_eq!(paused["status"], "paused");
+    let config = p.join("part/config.toml");
+    let before = fs::read_to_string(&config)?;
+    fs::write(&config, before.replace("x = 13", "x = 12"))?;
+    reject(p, &["resume", "part"], "config differs")?;
+    fs::write(&config, before)?;
+    let end = run(p, &["resume", "part"])?;
+    assert_eq!(full["best"], end["best"]);
+    for file in ["best.safetensors", "latest.safetensors"] {
+        same_tensors(&p.join("full").join(file), &p.join("part").join(file))?;
+    }
+    let model = "full/best.safetensors";
+    let frozen = run(p, &["check", "buckets.toml", "--from", model])?;
+    assert_eq!(frozen["profile"]["schema"], initialized["schema"]);
+    cfg.schema.hash_buckets.insert("x".into(), 12);
+    cfg.write_new(&p.join("changed.yaml"))?;
+    reject(
+        p,
+        &["check", "changed.yaml", "--from", model],
+        "schema or model differs",
+    )
+}
+
+#[test]
 fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
@@ -1417,6 +1487,7 @@ fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Re
     let mut base = tabrivet::Config::load(&recipe)?;
     base.schema.features.pop();
     base.schema.categorical = vec!["x2".into()];
+    base.schema.hash_buckets.insert("x2".into(), 7);
     base.schema.min_frequency = Some(2);
     base.training.epochs = 2;
     let grid = tabrivet::Grid {
@@ -1432,6 +1503,10 @@ fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Re
             let schema = &model.profile().schema;
             assert_eq!(schema.features.is_empty(), trial.number == 1);
             assert_eq!(schema.categorical.is_empty(), trial.number == 2);
+            assert_eq!(
+                schema.hash_buckets.get("x2").copied(),
+                (trial.number != 2).then_some(7)
+            );
             assert_eq!(schema.min_frequency, (trial.number != 2).then_some(2));
             assert_eq!(
                 model.evaluate(&base.data.validation, 8)?.score(),

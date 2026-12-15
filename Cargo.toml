@@ -90,6 +90,10 @@ required-features = ["train"]
 name = "row_weights"
 required-features = ["train"]
 
+[[example]]
+name = "hash_buckets"
+required-features = ["train"]
+
 [dependencies]
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }

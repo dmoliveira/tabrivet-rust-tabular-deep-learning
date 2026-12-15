@@ -24,6 +24,7 @@ CLI or Rust caller
 | `report_cli.rs` | Shared chart options, output checks and binary review defaults for tabular and text classifiers |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/csv.rs`, `data/epoch.rs` | [Borrow validated CSV fields](#read-a-csv-row), verify training inputs and reconstruct shuffled batches |
+| `data/categories.rs`, `data/categories/hash.rs` | Fit exact levels or [bounded hash buckets](config.md#bound-a-large-category), then share slot lookup across dense, packed and CSR inputs |
 | `data/ranking_pairs.rs` | Count training comparisons and preview one shuffled query, including differences after preprocessing |
 | `data/describe.rs`, `data/describe/heatmap.rs` | Compare inputs without reading comparison labels, accumulate pairwise correlations and render SVG |
 | `matrix.rs`, `features.rs` | Dense and CSR matrices, sparse projections, co-occurrence and TF-IDF |

@@ -26,7 +26,13 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
     };
     let scale = Scale { mean: 0., std: 1. };
     for (group, n, c, rows) in [(0, 2, 0, 4), (1, 0, 2, 20), (2, 2, 2, 80)] {
-        let mut counts = categories::Counts::new(c);
+        let mut schema = Schema::new(
+            Task::Regression,
+            "y",
+            vec!["x".into(), "z".into()][..n].to_vec(),
+        );
+        schema.categorical = vec!["first".into(), "second".into()][..c].to_vec();
+        let mut counts = categories::Counts::new(&schema);
         if c != 0 {
             for row in [
                 ["rare", "rare"],
@@ -38,12 +44,6 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
                 counts.observe(row.into_iter())?;
             }
         }
-        let mut schema = Schema::new(
-            Task::Regression,
-            "y",
-            vec!["x".into(), "z".into()][..n].to_vec(),
-        );
-        schema.categorical = vec!["first".into(), "second".into()][..c].to_vec();
         let profile = Profile {
             schema,
             model: Default::default(),

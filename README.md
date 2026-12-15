@@ -566,6 +566,11 @@ Choose the target, features and separate training and validation files.
 Use [YAML or TOML](docs/config.md). Only training rows determine numeric
 scales and category IDs. Keep calibration and test rows separate.
 
+Too many distinct codes? Try [hashing one column](docs/config.md#bound-a-large-category)
+with `--hash-buckets sku=256` during `init`. Codes can share a bucket.
+Run `cargo run --locked --example hash_buckets` to see how a collision
+affects two recommendations.
+
 <details>
 <summary><strong>Pause, resume and deploy</strong> · try an Iris checkpoint</summary>
 

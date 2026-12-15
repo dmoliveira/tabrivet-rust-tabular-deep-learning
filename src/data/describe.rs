@@ -37,7 +37,8 @@ pub struct RowShift {
     pub outside_numeric_range: u64,
     /// An observed number in a column with no observed training numbers.
     pub no_numeric_reference: u64,
-    /// At least one nonmissing category absent from training. Rare levels are known.
+    /// At least one nonmissing level absent from training. For hashed
+    /// columns this detects new buckets, not new strings. Rare levels are known.
     pub unseen_category: u64,
     /// Union of the preceding three conditions. Missing values alone do not qualify.
     pub novel_input: u64,
@@ -111,7 +112,8 @@ pub struct ColumnSummary {
     pub mean_shift_std: Option<f64>,
 }
 
-/// Counts for the same exact level in each file, before rare-level pooling.
+/// Counts before pooling. On hashed columns, `value` is a zero-based
+/// bucket label such as `b0042`, not the source string.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CategoryCounts {
     pub value: String,
@@ -124,6 +126,10 @@ pub struct CategoryCounts {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CategorySummary {
     pub name: String,
+    /// For hashed inputs all level counts and shifts describe buckets,
+    /// including `train_levels` (occupied buckets) and `comparison_unseen`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hash_buckets: Option<usize>,
     pub train_levels: usize,
     pub min_frequency: u32,
     pub train_missing: u64,
@@ -386,7 +392,7 @@ pub fn describe_csv(
     schema.validate()?;
     let mut pairs = Pair::columns(schema, correlate)?;
     let mut columns = vec![Column::default(); schema.features.len()];
-    let mut counts = categories::Counts::new(schema.categorical.len());
+    let mut counts = categories::Counts::new(schema);
     let mut target = TargetStats::new(schema);
     let mut rows = Rows::scan(train, schema).context("training header")?;
     while let Some(row) = rows.next().context("training CSV")? {
@@ -405,7 +411,7 @@ pub fn describe_csv(
     let mut categorical = counts
         .into_columns()
         .into_iter()
-        .map(CategoryColumn::new)
+        .map(CategoryColumn::from_counts)
         .collect::<Vec<_>>();
     let mut rows =
         Rows::create(comparison, schema, false, true, None).context("comparison header")?;

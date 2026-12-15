@@ -12,16 +12,24 @@ pub(super) fn valid_label(name: &str) -> bool {
 }
 
 impl Description {
-    /// Plot the 12 largest categorical shifts in decreasing order of raw
-    /// total variation, breaking ties in schema order. Unseen is the share
-    /// of comparison rows with values absent from training.
+    /// Plot the 12 largest categorical shifts before rare-level pooling,
+    /// breaking ties in schema order. For hashed columns, all three
+    /// measures refer to bucket IDs rather than the original strings.
     pub fn category_shift_svg(&self) -> Result<String> {
         let mut rows = self.categorical.iter().collect::<Vec<_>>();
         let n = rows.len();
         ensure!(n > 0, "category shift chart needs a categorical input");
         let (train, comparison) = (self.train.rows, self.comparison.rows);
         ensure!(train > 0 && comparison > 0, "expected two nonempty files");
+        let mut buckets = crate::config::MAX_HASH_BUCKETS;
         for row in &rows {
+            if let Some(n) = row.hash_buckets {
+                ensure!(
+                    (1..=buckets).contains(&n) && row.train_levels <= n,
+                    "invalid hash bucket count"
+                );
+                buckets -= n;
+            }
             let shift = &row.shift;
             ensure!(
                 valid_label(&row.name)
@@ -34,8 +42,18 @@ impl Description {
         rows.sort_by(|a, b| b.shift.total_variation.total_cmp(&a.shift.total_variation));
         rows.truncate(12);
         let shown = rows.len();
-        let height = 154 + 40 * shown;
+        let hashed = rows.iter().any(|row| row.hash_buckets.is_some());
+        let height = 154 + 40 * shown + if hashed { 24 } else { 0 };
         let legend_y = height - 20;
+        let (heading, meaning, key) = if hashed {
+            (
+                "Before",
+                "Before and after pooling; # marks hashed inputs measured by bucket",
+                r#"<text x="0" y="-24"># Bucket shares before and after pooling; unseen means a new bucket.</text>"#,
+            )
+        } else {
+            ("Raw", "Raw and encoded total variation", "")
+        };
         let scope =
             format!("{train} training rows · {comparison} comparison rows · {shown} of {n} inputs");
         let mut description = String::new();
@@ -46,13 +64,20 @@ impl Description {
             let unseen = percent(row.comparison_unseen as f64 / comparison as f64);
             let tv = percent(raw);
             let pooled = percent(encoded);
+            let (name, short, kind) = if let Some(n) = row.hash_buckets {
+                (
+                    format!("{} ({n} buckets)", escape(&row.name)),
+                    label(&format!("#{}", row.name), i),
+                    "bucket",
+                )
+            } else {
+                (escape(&row.name), label(&row.name, i), "raw")
+            };
             let text = format!(
-                "{}: raw {tv}, encoded {pooled}, unseen {unseen} ({} rows).",
-                escape(&row.name),
+                "{name}: {kind} {tv}, encoded {pooled}, unseen {unseen} ({} rows).",
                 row.comparison_unseen
             );
             writeln!(description, "{text}")?;
-            let short = label(&row.name, i);
             let y = 132 + 40 * i;
             let width = 218. * raw;
             let kept = 218. * encoded;
@@ -72,7 +97,7 @@ impl Description {
         Ok(format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="664" height="{height}" viewBox="0 0 664 {height}" class="tr-shift" role="img">
 <title>Category shift · total variation</title>
-<desc>{scope}. Raw and encoded total variation, then share of comparison rows unseen in training.
+<desc>{scope}. {meaning}, then share of comparison rows unseen in training.
 {description}</desc>
 <style>
 .tr-shift {{ --paper:#f2f8f5; --ink:#163b3a; --muted:#446761; --rail:#d8e8e2; --kept:#087367; --pooled:#b74919; }}
@@ -89,11 +114,11 @@ impl Description {
 <text x="150" y="93">0% same</text>
 <g text-anchor="end">
 <text x="368" y="93">100% no overlap</text>
-<text x="456" y="93">Raw</text><text x="550" y="93">Encoded</text><text x="644" y="93">Unseen</text>
+<text x="456" y="93">{heading}</text><text x="550" y="93">Encoded</text><text x="644" y="93">Unseen</text>
 </g></g>
 <path d="M20 105H644" stroke="var(--rail)"/>
 {bars}<g transform="translate(20 {legend_y})" font-size="14" fill="var(--muted)">
-<rect y="-11" width="12" height="12" rx="2" fill="var(--kept)"/>
+{key}<rect y="-11" width="12" height="12" rx="2" fill="var(--kept)"/>
 <text x="19">Shift after encoding</text>
 <rect x="187" y="-11" width="12" height="12" rx="2" fill="var(--pooled)"/>
 <text x="206">Shift hidden by pooling rare levels</text>

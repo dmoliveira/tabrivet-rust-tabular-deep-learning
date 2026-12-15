@@ -137,6 +137,7 @@ pub(super) struct Rows<'a> {
     width: usize,
     columns: Vec<usize>,
     categorical: Vec<usize>,
+    hashed: Vec<usize>,
     group: Option<usize>,
     item: Option<usize>,
     last_group: String,
@@ -346,6 +347,11 @@ impl<'a> Rows<'a> {
             .iter()
             .map(|s| lookup(s))
             .collect::<Result<_>>()?;
+        let hashed = schema
+            .hash_buckets
+            .keys()
+            .map(|s| lookup(s))
+            .collect::<Result<_>>()?;
         let (group, item) = if let Some(Keys { group, item }) = keys {
             ensure!(
                 group != Some(item),
@@ -373,6 +379,7 @@ impl<'a> Rows<'a> {
             weight,
             columns,
             categorical,
+            hashed,
             group,
             item,
             last_group: String::new(),
@@ -440,6 +447,12 @@ impl<'a> Rows<'a> {
         };
         self.count += 1;
         let row = self.count;
+        // A malformed raw value could collide with a supported bucket.
+        // Validate before hashing on every path, including frozen profiles.
+        for &index in &self.hashed {
+            super::validate_category(fields.field(index))
+                .with_context(|| format!("data row {row}: invalid hashed input"))?;
+        }
         let mut new_group = deferred;
         if let Some(i) = self.group {
             let group = key(fields.field(i), row)?;

@@ -120,6 +120,7 @@ fn subset(base: &Schema, sorted: &[String]) -> Result<Schema> {
     let keep = |name: &String| sorted.binary_search(name).is_err();
     schema.features.retain(keep);
     schema.categorical.retain(keep);
+    schema.hash_buckets.retain(|name, _| keep(name));
     ensure!(
         schema.features.len() + schema.categorical.len() + sorted.len()
             == base.features.len() + base.categorical.len(),

@@ -113,6 +113,7 @@ fn suffix_csv_keeps_raw_event_ids_and_publishes_only_complete_results() -> Resul
     let p = dir.path();
     let mut schema = Schema::new(Task::Binary, "next", vec!["numeric".into()]);
     schema.categorical = vec!["earlier".into(), "last".into()];
+    schema.hash_buckets.insert("last".into(), 1);
     schema.min_frequency = Some(10);
     let training = p.join("train.csv");
     fs::write(&training, "next,last,earlier\n1,0,1\n1,0,1\n0,1,0\n")?;
@@ -122,6 +123,7 @@ fn suffix_csv_keeps_raw_event_ids_and_publishes_only_complete_results() -> Resul
     counts.save(&path)?;
     let model = SuffixModel::load(&path, 512)?.with_threads(2)?;
     assert_eq!(model.source(), counts.source());
+    assert!(model.source().unwrap().schema.hash_buckets.is_empty());
     let input = p.join("queries.csv");
     let output = p.join("predictions.csv");
     for invalid in ["", "2", "01", "+1", "1.0", "-1", "??"] {
@@ -539,6 +541,81 @@ fn mixed_features_round_trip_through_csv_and_score_like_raw_rows() -> Result<()>
         .deserialize::<[f32; 5]>()
         .collect::<csv::Result<Vec<_>>>()?;
     assert_eq!(records.as_flattened(), inputs.as_flat());
+    Ok(())
+}
+
+#[test]
+fn hash_slots_match_across_dense_sparse_and_csv_and_reject_malformed_bundles() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("hashed.safetensors");
+    let header = r#"{"version":1,"profile":{
+        "schema":{"task":"regression","target":"y","categorical":["code"],"hash_buckets":{"code":4},"min_frequency":2},
+        "model":{"width":2,"blocks":1},"columns":[],
+        "vocabularies":[{"levels":{},"width":4,"hash_ids":[0,2,3,1]}],
+        "target":{"mean":10.0,"std":2.0}},"progress":null}"#;
+    let write = |h: &str| write_fixture(&path, h, vec![1., 2., 3., 4., 4., 3., 2., 1.], None);
+    write(header)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let rows = [
+        Row::new(&[], &[Some("foo")]),
+        Row::new(&[], &[Some("ab")]),
+        Row::new(&[], &[Some("abc")]),
+        Row::new(&[], &[Some(" a ")]),
+        Row::new(&[], &[Some("hello")]),
+        Row::new(&[], &[Some(" nA ")]),
+        Row::new(&[], &[None]),
+    ];
+    let dense = model.transform_batch(&rows)?;
+    for (i, expected) in [None, Some(2), Some(3), Some(3), Some(1), Some(0), Some(0)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut want = [0.; 4];
+        if let Some(j) = expected {
+            want[j] = 1.;
+        }
+        assert_eq!(dense.row(i)?, want);
+    }
+    let sparse = model.transform_sparse(&rows, 512)?;
+    assert_eq!(sparse.to_dense(512)?, dense);
+    assert_eq!(
+        model.predict_sparse(&sparse)?,
+        model.predict_mixed_batch(&rows)?
+    );
+    let input = dir.path().join("input.csv");
+    let output = dir.path().join("output.csv");
+    fs::write(&input, "code\nfoo\nab\nabc\n a \nhello\n nA \nnull\n")?;
+    model.transform_csv(&input, &output, 2)?;
+    let csv = csv::Reader::from_path(&output)?
+        .deserialize::<[f32; 4]>()
+        .collect::<csv::Result<Vec<_>>>()?;
+    assert_eq!(csv.as_flattened(), dense.as_flat());
+    for bad in ["a\tb", &"é".repeat(129)] {
+        let values = [Some(bad)];
+        assert!(model.predict_mixed(&[], &values).is_err());
+        assert!(
+            model
+                .transform_sparse(&[Row::new(&[], &values)], 512)
+                .is_err()
+        );
+        assert!(tabrivet::data::category_bucket(bad, 4).is_err());
+        assert_eq!(model.profile().vocabularies[0].id(Some(bad)), None);
+    }
+    // Each mutated file has a fresh valid content digest.
+    for (old, new) in [
+        (r#""code":4"#, r#""code":3"#),
+        (r#""code":4"#, r#""code":4,"code":4"#),
+        (r#""levels":{}"#, r#""levels":{"leak":1}"#),
+        (r#""min_frequency":2"#, r#""min_frequency":1"#),
+        ("[0,2,3,1]", "[]"),
+        ("[0,2,3,1]", "[0,3,2,1]"),
+        ("[0,2,3,1]", "[0,2,2,1]"),
+        ("[0,2,3,1]", "[0,2,3,65535]"),
+        ("[0,2,3,1]", "[0,2,3,4]"),
+    ] {
+        write(&header.replace(old, new))?;
+        assert!(Predictor::load(&path, Backend::Cpu).is_err(), "{new}");
+    }
     Ok(())
 }
 

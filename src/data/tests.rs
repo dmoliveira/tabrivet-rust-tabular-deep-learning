@@ -266,6 +266,11 @@ fn ranking_preview_compares_fitted_inputs_including_pooled_and_missing_values() 
     // city has a dedicated slot. Two different one-hot bits are one input.
     let warm = inspect_from(&c, &scan.profile)?;
     assert_eq!(warm.preview_query(&c, 1, 1)?.input_differences, [0, 1, 2]);
+    // A forced collision makes U and V indistinguishable even without pooling.
+    c.schema.min_frequency = None;
+    c.schema.hash_buckets.insert("city".into(), 1);
+    let hashed = inspect(&c)?;
+    assert_eq!(hashed.preview_query(&c, 1, 1)?.input_differences, [0, 1, 1]);
     Ok(())
 }
 
@@ -673,6 +678,93 @@ fn categorical_levels_are_training_only_and_encoded_as_one_projection() -> Resul
 }
 
 #[test]
+fn bucket_counts_precede_pooling_and_report_only_observable_shift() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(
+        dir.path(),
+        "key,blank,y\na,,1\nabc,null,2\nhello,NA,3\n, ,4\n",
+    );
+    c.schema.features.clear();
+    c.schema.categorical = vec!["key".into(), "blank".into()];
+    c.schema.hash_buckets = [("key".into(), 4), ("blank".into(), 7)].into();
+    c.schema.min_frequency = Some(2);
+    fs::write(
+        &c.data.validation,
+        "blank,key,y\n, abcd ,1\n,foo,2\n,hello,3\nnew, NULL ,4\n",
+    )?;
+    let p = inspect(&c)?.profile;
+    let a = &p.vocabularies[0];
+    assert_eq!(a.levels().len(), 0);
+    assert_eq!(a.hash_buckets(), Some(4));
+    // a and abc together clear the threshold; abcd was never observed.
+    for token in ["a", "abc", " abcd "] {
+        assert_eq!(a.bucket(token), Some(2));
+        assert_eq!(a.id(Some(token)), Some(2));
+    }
+    assert_eq!(a.id(Some("hello")), Some(1));
+    assert_eq!(a.id(Some("foo")), None);
+    assert_eq!(a.id(Some("\u{3000}nUlL ")), Some(0));
+    assert_eq!(p.vocabularies[1].id(Some("new")), None);
+    assert_eq!(p.inputs(), 5);
+    let report = describe(&c, &[])?;
+    assert_eq!(report.row_shift.unseen_category, 2);
+    let key = &report.categorical[0];
+    assert_eq!(key.top[0].value, "b0002");
+    assert_eq!((key.train_levels, key.train_rare), (2, 1));
+    assert_eq!((key.comparison_rare, key.comparison_unseen), (1, 1));
+    assert_eq!(key.shift.total_variation, 0.25);
+    assert_eq!(report.categorical[1].train_missing, 4);
+    let svg = report.category_shift_svg()?;
+    assert!(svg.contains("key (4 buckets): bucket 25.00%"));
+    assert!(svg.contains("unseen means a new bucket"));
+    assert!(!serde_json::to_string(&report)?.contains("hello"));
+    fs::write(&c.data.validation, "key,blank,y\na\tb,,1\n")?;
+    assert!(describe(&c, &[]).is_err());
+    assert!(inspect_from(&c, &p).is_err());
+    Ok(())
+}
+
+#[test]
+fn hash_and_exact_budgets_are_separate_but_share_the_projection_limit() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let mut train = String::from("code,key,y\n");
+    for i in 0..8192 {
+        writeln!(train, "{},東京-{i},{i}", i % 4096)?;
+    }
+    let mut c = example(dir.path(), train);
+    c.schema.features.clear();
+    c.schema.categorical = vec!["code".into(), "key".into()];
+    fs::write(&c.data.validation, "key,code,y\nnew,0,5\n")?;
+    c.schema.min_frequency = Some(3);
+    assert!(inspect(&c).unwrap_err().to_string().contains("4096 levels"));
+    c.schema.min_frequency = None;
+    c.schema.hash_buckets.insert("key".into(), 4096);
+    let p = inspect(&c)?.profile;
+    assert_eq!(p.vocabularies[0].levels().len(), 4096);
+    assert_eq!(p.vocabularies[1].levels().len(), 0);
+    assert!(!serde_json::to_string(&p)?.contains("東京-"));
+    assert!((4096 + 4..=8192 + 4).contains(&p.inputs()));
+    c.model.width = 384;
+    c.validate()?;
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("parameter limit")
+    );
+    c.model = p.model;
+    c.training.batch_size = 4096;
+    assert!(
+        p.training_buffers(&c.training)
+            .unwrap_err()
+            .to_string()
+            .contains("encoded batch")
+    );
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires the pinned Lean toolchain"]
 fn lean_one_hot_columns_match_the_fitted_encoder() -> Result<()> {
     let out = std::process::Command::new("lean")
@@ -689,7 +781,9 @@ fn lean_one_hot_columns_match_the_fitted_encoder() -> Result<()> {
     // Level 1 occurs once; the others occur twice and get their own IDs.
     let names = ["rare", "a", "b", "c", "d"];
     let vocab = |width: usize| -> Result<Vocabulary> {
-        let mut counts = categories::Counts::new(1);
+        let mut schema = Schema::new(Task::Regression, "y", vec![]);
+        schema.categorical.push("a".into());
+        let mut counts = categories::Counts::new(&schema);
         counts.observe(["rare"].into_iter())?;
         for &name in &names[1..width - 1] {
             counts.observe([name].into_iter())?;

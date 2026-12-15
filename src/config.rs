@@ -1,7 +1,7 @@
 //! Versioned YAML and TOML experiments. Unknown fields are errors.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -10,6 +10,8 @@ use crate::device::Backend;
 
 pub const FORMAT: u32 = 1;
 pub const MAX_FEATURES: usize = 1024;
+/// Total requested hash buckets across all categorical inputs in one schema.
+pub const MAX_HASH_BUCKETS: usize = 4096;
 pub(crate) const MAX_PARAMETERS: usize = 2_000_000;
 pub(crate) const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
 
@@ -60,7 +62,17 @@ pub struct Schema {
     /// Text columns whose vocabularies are fitted on the training split only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub categorical: Vec<String>,
-    /// Pool categories seen fewer times than this threshold (default 1).
+    /// Bound selected categorical vocabularies by hashing before counting.
+    /// Keys must be in `categorical`. Each column uses its own bucket space.
+    /// Counts must be positive and sum to at most [`MAX_HASH_BUCKETS`].
+    /// See [`crate::data::category_bucket`] for the stable mapping.
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "bucket_map"
+    )]
+    pub hash_buckets: BTreeMap<String, usize>,
+    /// Pool levels (or buckets) seen fewer times than this threshold (default 1).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min_frequency: Option<u32>,
     /// Sorted query identifier. Never fed into the model.
@@ -74,6 +86,34 @@ pub struct Schema {
     pub target_scaling: TargetScaling,
 }
 
+// Duplicate names must not silently change the fitted encoding on reload.
+fn bucket_map<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<BTreeMap<String, usize>, D::Error> {
+    struct Buckets;
+    impl<'de> serde::de::Visitor<'de> for Buckets {
+        type Value = BTreeMap<String, usize>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a map of categorical columns to bucket counts")
+        }
+
+        fn visit_map<A: serde::de::MapAccess<'de>>(
+            self,
+            mut fields: A,
+        ) -> Result<Self::Value, A::Error> {
+            let mut out = BTreeMap::new();
+            while let Some((key, value)) = fields.next_entry()? {
+                if out.insert(key, value).is_some() {
+                    return Err(serde::de::Error::custom("duplicate hash_buckets column"));
+                }
+            }
+            Ok(out)
+        }
+    }
+    deserializer.deserialize_map(Buckets)
+}
+
 impl Schema {
     /// Start with named numeric columns. Add categorical columns or task options
     /// before passing this schema to [`Config::new`].
@@ -84,6 +124,7 @@ impl Schema {
             features,
             classes: None,
             categorical: Vec::new(),
+            hash_buckets: BTreeMap::new(),
             min_frequency: None,
             group: None,
             quantile: None,
@@ -158,6 +199,18 @@ impl Schema {
                 seen.insert(name),
                 "duplicate feature or target leakage: {name}"
             );
+        }
+        let mut remaining = MAX_HASH_BUCKETS;
+        for (name, &count) in &self.hash_buckets {
+            ensure!(
+                self.categorical.contains(name),
+                "hash_buckets needs a categorical input: {name}"
+            );
+            ensure!(
+                (1..=remaining).contains(&count),
+                "hash_buckets requires positive counts totaling at most {MAX_HASH_BUCKETS}"
+            );
+            remaining -= count;
         }
         Ok(())
     }
@@ -608,6 +661,34 @@ features = ["x"]
         assert!(config.validate().is_ok());
         config.schema.features.push("y".into());
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn hash_buckets_require_unique_categorical_names_and_a_shared_budget() -> Result<()> {
+        let mut schema = Schema::new(Task::Binary, "y", vec!["price".into()]);
+        schema.categorical = vec!["sku".into(), "store".into()];
+        schema.hash_buckets.insert("sku".into(), 4095);
+        schema.hash_buckets.insert("store".into(), 1);
+        schema.validate()?;
+        for (name, n) in [
+            ("sku", 4096),
+            ("sku", usize::MAX),
+            ("store", 0),
+            ("price", 1),
+            ("y", 1),
+            ("unknown", 1),
+        ] {
+            let mut invalid = schema.clone();
+            if name != "sku" {
+                invalid.hash_buckets.remove("sku");
+            }
+            invalid.hash_buckets.insert(name.into(), n);
+            assert!(invalid.validate().is_err(), "{name}={n}");
+        }
+        let duplicate = r#"{"task":"binary","target":"y","categorical":["sku"],"hash_buckets":{"sku":3,"sku":4}}"#;
+        assert!(serde_json::from_str::<Schema>(duplicate).is_err());
+        assert!(serde_saphyr::from_str::<Schema>(duplicate).is_err());
+        Ok(())
     }
 
     #[test]

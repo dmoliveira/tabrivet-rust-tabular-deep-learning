@@ -329,7 +329,7 @@ enum Command {
         /// Write a new standalone SVG of the training correlations.
         #[arg(long, requires = "correlate", value_name = "FILE.svg")]
         heatmap: Option<PathBuf>,
-        /// Plot raw and encoded categorical shifts and unseen shares in a new SVG.
+        /// Plot categorical shifts before/after pooling and unseen shares (by bucket for hashed inputs).
         #[arg(long, value_name = "FILE.svg")]
         category_shift: Option<PathBuf>,
     },

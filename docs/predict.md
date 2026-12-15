@@ -237,6 +237,14 @@ all zero. Auto MPG produces **17 columns**: 6 values, 6 flags and 5
 channels for `origin`. The 58 × 17 matrix takes **3,944 bytes** as
 float32 values in memory, excluding allocation overhead.
 
+For a [hashed column](config.md#bound-a-large-category), pass raw strings
+to `predict_mixed` and `Row::new`. `Vocabulary::bucket` gives the bucket
+before pooling. `Vocabulary::id` gives the fitted channel within that
+column. Frequent buckets get IDs from 2 in ascending bucket order. A
+bucket absent from training leaves its block all zero. `levels()` is
+empty for this column; `observed_levels()` counts occupied buckets and
+`width()` counts output channels, including the two reserved slots.
+
 In either Rust build, reuse a batch without preprocessing it again:
 
 ```rust,ignore

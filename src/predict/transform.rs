@@ -23,7 +23,7 @@ impl Predictor {
     /// Apply the same fitted preprocessing as [`Self::transform_batch`],
     /// writing only nonzeros directly into compressed sparse rows (CSR).
     /// A missing number sets a flag; a number at the fitted mean sets no
-    /// flag. An unseen category contributes no entry, unlike a missing one.
+    /// flag. An unseen level or bucket contributes no entry, unlike a missing one.
     ///
     /// `max_bytes` bounds the pairs and offsets, excluding spare capacity.
     /// A batch must also fit the 64 MiB CSR and activation limits separately.

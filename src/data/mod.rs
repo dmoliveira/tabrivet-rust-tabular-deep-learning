@@ -33,7 +33,8 @@ use anyhow::{Context, Result, ensure};
 pub use baseline::{
     BaselineReport, BaselineScore, QuerySummary, SplitSummary, baseline, baseline_csv,
 };
-pub use categories::Vocabulary;
+pub(crate) use categories::validate_value as validate_category;
+pub use categories::{Vocabulary, category_bucket};
 pub(crate) use csv::Decoder;
 pub use csv::infer_features;
 use csv::{Record, Rows};
@@ -211,7 +212,7 @@ impl Profile {
             .iter()
             .zip(values)
             .map(move |(vocab, value)| {
-                let column = vocab.id(value).map(|id| offset + id);
+                let column = vocab.slot(value).map(|id| offset + id);
                 offset += vocab.width;
                 column
             })
@@ -245,7 +246,7 @@ impl Profile {
             self.vocabularies.len() == self.schema.categorical.len(),
             "mismatched categorical schema"
         );
-        Vocabulary::validate_all(&self.vocabularies)?;
+        Vocabulary::validate_all(&self.vocabularies, &self.schema)?;
         self.model.validate_inputs(&self.schema, self.inputs())?;
         for s in self.columns.iter().chain([&self.target]) {
             ensure!(
@@ -393,7 +394,7 @@ pub(crate) fn inspect_with(
     progress("training", 0)?;
     let schema = &config.schema;
     let mut stats = vec![Moments::default(); schema.features.len()];
-    let mut counts = categories::Counts::new(schema.categorical.len());
+    let mut counts = categories::Counts::new(schema);
     let mut target = Moments::default();
     let mut labels: Option<quartiles::Labels> = (frozen.is_none()
         && schema.target_scaling == TargetScaling::Robust)

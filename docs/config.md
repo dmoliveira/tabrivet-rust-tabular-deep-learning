@@ -104,10 +104,11 @@ width,length,height,price
 - Put text or code columns in `categorical`. Omit `features` for an all-text
   table. The two lists, group and target must be disjoint. Use
   `--categorical reader,topic,format` with `init`.
-- Values are trimmed and case-sensitive. Empty, `NA` and `null` are missing.
+- Values are trimmed and case-sensitive. Empty, `NA` and `null` are missing
+  (the two markers ignore case).
   Only training rows create levels. With `min_frequency: 2`, singletons
   share the rare channel. The default is 1. Missing has its own channel;
-  an unseen value activates none. Each active channel selects one learned
+  an unseen level activates none. Each active channel selects one learned
   vector in the input layer. [Compare category shares before and after
   pooling](analysis.md#check-classes-and-categories) with `describe`.
 - `task: ranking` requires `group` and sorted rows. Use `--group visit`
@@ -119,6 +120,67 @@ width,length,height,price
   window or exposure for each row. See [daily rentals](recipes.md#predict-a-count).
 - `task: multiclass` requires `classes`. For example, `classes: 4`
   accepts 0, 1, 2 and 3. Use `--task multiclass --classes 4` with `init`.
+
+## Bound a large category
+
+Have more product codes than you can keep in a vocabulary? Give one
+column a fixed number of **buckets**. Each code always goes to the same
+bucket. Two codes that land together share one learned vector. Leave
+smaller categories exact so that you can still distinguish their values.
+
+```yaml
+schema:
+  task: binary
+  target: bought
+  features: [price]
+  categorical: [sku, department]
+  hash_buckets: {sku: 256}
+  min_frequency: 2
+```
+
+Here `min_frequency` counts **buckets** for `sku` and **strings** for
+`department`. Two different codes seen once each can together reach the
+threshold of two. A new code can land in a familiar bucket. A bucket
+absent from training activates no channel. Missing values bypass hashing.
+
+Try a deliberately small example with three readers and two buckets:
+
+```sh
+cargo tabrivet init readers.yaml --task ranking --group visit --target relevance \
+  --train examples/shelf/train.csv --validation examples/shelf/validation.csv \
+  --categorical reader,topic,format --hash-buckets reader=2 --min-frequency 2
+cargo tabrivet check readers.yaml
+cargo tabrivet describe readers.yaml --category-shift readers.svg
+cargo run --locked --example hash_buckets
+```
+
+`init` adds the named column to `categorical` if needed, even for numeric
+codes with `--infer`. Repeat `--hash-buckets COLUMN=COUNT` for other
+columns. Each has its own block. Choose positive counts totaling at most
+4,096. In TOML use `hash_buckets = { sku = 256 }` under `[schema]`.
+
+**In Rust**, send the original strings to the fitted model. Ada and Mei
+both land in bucket 1 and get the same score for a printed science book.
+Kai lands in bucket 0. The two occupied buckets plus missing and rare
+use four channels.
+
+```rust,ignore
+{{#include ../examples/hash_buckets.rs:2:}}
+```
+
+`data::category_bucket("foo", 100)?` returns `Some(12)` before fitting.
+The rule for a nonmissing token matches the index of scikit-learn’s
+[`FeatureHasher`](https://github.com/scikit-learn/scikit-learn/blob/1.8.0/sklearn/feature_extraction/_hashing_fast.pyx)
+with `alternate_sign=false`: MurmurHash3 x86 32 on trimmed UTF-8 bytes,
+seed zero, unsigned magnitude of the signed result modulo the bucket count.
+No Unicode normalization is applied. TabRivet then assigns [model slots](predict.md#export-and-reuse-network-inputs)
+using training counts. A bucket number and a slot are different.
+
+Hashing bounds the vocabulary, but collisions can hide [changes in the
+incoming data](analysis.md#check-classes-and-categories). Compare validation
+scores against leaving the column out. A saved hashed vocabulary contains
+slot numbers instead of the raw codes. Hashing is deterministic and does
+not anonymize the input.
 
 ## Tuning defaults
 
@@ -302,7 +364,8 @@ and 1 MiB of decoded data per record. Feature names are trimmed and limited
 to 256 bytes. Models support 1–1,024 hidden units, 0–8 residual blocks and up
 to two million parameters. Configuration validation checks the shuffle and
 activation sizes before starting training. The [scaling notes](scale.md)
-explain what contributes to process memory. The combined vocabulary accepts
-4,096 distinct levels and 256 KiB of text before pooling, with up to 256
-bytes per value. `check` validates the dense input size again after fitting.
-Avoid raw high-cardinality IDs. The saved model contains category names.
+explain what contributes to process memory. Exact vocabularies together accept
+4,096 distinct levels and 256 KiB of text **before** pooling. The model
+retains those strings. [Hash buckets](#bound-a-large-category) have a separate
+budget. Use at most 256 UTF-8 bytes per trimmed value, with no control
+characters. `check` validates the dense input size again after fitting.

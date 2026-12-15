@@ -42,7 +42,10 @@ pub struct Init {
     /// Comma-separated text or code features. Overrides numeric inference.
     #[arg(long, default_value = "")]
     categorical: String,
-    /// Pool categories below this observation count into one rare level.
+    /// Hash a categorical input before counting, e.g. --hash-buckets sku=256. Repeat per column.
+    #[arg(long, value_name = "COLUMN=COUNT")]
+    hash_buckets: Vec<String>,
+    /// Pool levels or hash buckets below this observation count into one rare level.
     #[arg(long)]
     min_frequency: Option<u32>,
     /// Query column for ranking.
@@ -101,7 +104,7 @@ impl Init {
         let features = if self.infer {
             vec![]
         } else {
-            let default = if self.categorical.is_empty() {
+            let default = if self.categorical.is_empty() && self.hash_buckets.is_empty() {
                 "feature_a,feature_b"
             } else {
                 ""
@@ -143,6 +146,20 @@ impl Init {
             min_frequency: self.min_frequency,
             ..Schema::new(task, target, features)
         };
+        for spec in self.hash_buckets {
+            let Some((name, count)) = spec.rsplit_once('=') else {
+                anyhow::bail!("use --hash-buckets COLUMN=COUNT");
+            };
+            let name = name.trim().to_owned();
+            let count = count.trim().parse::<usize>()?;
+            ensure!(
+                schema.hash_buckets.insert(name.clone(), count).is_none(),
+                "duplicate hash_buckets column: {name}"
+            );
+            if !schema.categorical.contains(&name) {
+                schema.categorical.push(name);
+            }
+        }
         if self.infer {
             let base = self
                 .path

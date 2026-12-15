@@ -60,6 +60,16 @@ impl<'a> Row<'a> {
             self.categorical.len() == profile.vocabularies.len(),
             "row {number} category count differs from model; use predict_mixed for text columns"
         );
+        if !profile.schema.hash_buckets.is_empty() {
+            for (vocab, value) in profile.vocabularies.iter().zip(self.categorical) {
+                if vocab.hash_buckets().is_some()
+                    && let Some(value) = value
+                {
+                    data::validate_category(value.trim())
+                        .with_context(|| format!("row {number}: invalid hashed input"))?;
+                }
+            }
+        }
         Ok(())
     }
 }
@@ -201,6 +211,8 @@ impl Predictor {
     }
 
     /// Score numeric and text columns in their respective schema order.
+    /// Pass the original strings even for [`crate::Schema::hash_buckets`].
+    /// The model applies the same hash and pooling as it did in training.
     pub fn predict_mixed(
         &self,
         values: &[Option<f32>],

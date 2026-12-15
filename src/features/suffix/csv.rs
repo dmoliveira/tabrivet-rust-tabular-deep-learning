@@ -25,6 +25,7 @@ impl SuffixSource {
             self.schema.task.is_classification()
                 && self.schema.classes.unwrap_or(2) == states
                 && self.schema.features.is_empty()
+                && self.schema.hash_buckets.is_empty()
                 && self.schema.min_frequency.is_none()
                 && (order..=MAX_ORDER).contains(&self.schema.categorical.len())
                 && self.training.rows == total
@@ -43,7 +44,7 @@ impl SuffixModel {
     /// Fit on one target per labeled training row. All 1–16 categorical
     /// columns must be event IDs, oldest first in schema order. Use the
     /// same zero-based IDs for events and target classes. Numeric features
-    /// and category pooling only apply to the neural network. To learn
+    /// and category hashing or pooling only apply to the neural network. To learn
     /// from variable-length histories, use [`SuffixBuilder`] directly.
     ///
     /// ```no_run
@@ -63,6 +64,7 @@ impl SuffixModel {
         );
         let mut schema = schema.clone();
         schema.features.clear();
+        schema.hash_buckets.clear();
         schema.min_frequency = None;
         let mut builder = SuffixBuilder::new(schema.classes.unwrap_or(2), order, max_bytes)?;
         let training = events::fit(input, &schema, &mut builder)?;
