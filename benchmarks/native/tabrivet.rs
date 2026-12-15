@@ -66,6 +66,23 @@ fn main() -> Result<()> {
         batch,
         ..
     } = args;
+    if args.groups.is_some() {
+        ensure!(transformed, "ranking needs transformed queries");
+        let queries = args.queries(|x| tabrivet::matrix::DenseMatrix::from_flat(features, x))?;
+        let start = Instant::now();
+        let model = Predictor::load(&args.model, Backend::Cpu)?;
+        ensure!(model.profile().schema.task == tabrivet::Task::Ranking);
+        return args.rank(start.elapsed(), |i| {
+            model
+                .predict_transformed(&queries[i])?
+                .into_iter()
+                .map(|p| match p {
+                    Prediction::Ranking { score } => Ok(score as f32),
+                    _ => anyhow::bail!("expected ranking scores"),
+                })
+                .collect()
+        });
+    }
     let values = args.input()?;
     if transformed {
         ensure!(batch == 1, "expected a single transformed row");

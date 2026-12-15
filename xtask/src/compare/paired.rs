@@ -2,10 +2,11 @@
 //! the example files and prediction trace, not either training executable.
 pub(super) mod binary;
 pub(crate) mod buckets;
-mod classifier;
+mod fit;
 pub(crate) mod folds;
 pub(crate) mod grid;
 pub(crate) mod noise;
+pub(crate) mod ranking;
 pub(crate) mod sections;
 
 use super::{Worker, digest, fixtures, invoke, read_json, save, seeded_text, valid_hash};

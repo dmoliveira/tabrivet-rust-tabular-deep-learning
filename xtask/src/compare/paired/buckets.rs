@@ -5,11 +5,11 @@ mod design;
 pub(in crate::compare) mod serve;
 mod trace;
 
-pub(in crate::compare) use super::classifier::Engine;
+pub(in crate::compare) use super::fit::Engine;
 use super::{
-    SEEDS,
-    classifier::{self, Plan},
-    digest, hash, matrix_path, read_json, valid_hash,
+    SEEDS, digest,
+    fit::{self, Objective, Plan},
+    hash, matrix_path, read_json, valid_hash,
 };
 use crate::compare::atlas::Timing;
 use anyhow::{Context, Result, ensure};
@@ -107,7 +107,7 @@ impl Case {
 }
 
 impl Plan for Case {
-    const CLASSES: usize = 2;
+    const OBJECTIVE: Objective = Objective::Classification(2);
     fn engine(self) -> Engine {
         self.engine
     }
@@ -191,7 +191,7 @@ pub(in crate::compare) struct Export {
     pub score: Score,
 }
 
-pub(in crate::compare) type Fit = classifier::Fit<Case, Export>;
+pub(in crate::compare) type Fit = fit::Fit<Case, Export>;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

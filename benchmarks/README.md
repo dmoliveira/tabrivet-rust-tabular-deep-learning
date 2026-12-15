@@ -2689,6 +2689,108 @@ paired change within each session, keeping the original control timings
 with their own candidate. Benchmark binaries are identified by SHA-256
 in each record. The traversal-only build was an intermediate experiment.
 
+## NDCG-weighted RankNet
+
+[Frozen comparison](rank-weighting-protocol.md) ·
+[Rust training kernel](../src/ranking/swap.rs) ·
+[Grouped tree worker](native/rank_trees.rs) ·
+[Comparison driver](../xtask/src/compare/paired/ranking.rs)
+
+**Uniform remains the default.** Swap won validation on Retail, but
+only seed 42 improved on test. Each interval below includes zero.
+The table shows three-seed means on historical test splits.
+
+| Test NDCG@10 ↑ | Uniform | Swap | XGBoost | Swap − Uniform · 95% paired interval |
+| --- | ---: | ---: | ---: | ---: |
+| Retail | 0.457244 | 0.456660 | 0.443890 | −0.000585 [−0.002771, +0.001675] |
+| Microsoft Web | 0.556897 | 0.556745 | 0.571412 | −0.000152 [−0.001413, +0.001093] |
+| Restaurants | 0.842497 | 0.832132 | 0.845882 | −0.010366 [−0.028971, +0.006407] |
+
+Replay the [manifest](results/native-rank-weighting.json),
+[ordered lists](results/rank-weighting.jsonl.gz) and
+[request times](results/rank-weighting-calls.jsonl.gz) offline:
+
+```sh
+cargo xtask rank-weighting --archive
+```
+
+The 27 fits produced 54 exports containing 25,176,951 scores. An independent
+Rust check sorted each complete CSV query in both tie orders. It matched
+every individual score summary, query count and adoption decision; the
+largest absolute difference across 582 metrics, differences and interval
+endpoints was below 2 × 10⁻¹⁵. All three tree seeds produced identical
+model and prediction digests within each dataset.
+
+Run just the six restaurant networks first. Then use the official
+[XGBoost 3.4.1 library](#live-xgboost) for all three datasets.
+
+```sh
+cargo xtask rank-weighting --dataset restaurants
+cargo xtask rank-weighting --xgboost PATH --include-test
+cargo xtask rank-weighting --archive runs/rank-weighting.EXAMPLE
+```
+
+Each fresh run prints the path to a new directory. Omit `--include-test`
+to stop at validation and request timing. Omit `--xgboost` for a native
+comparison. The runner builds release workers. A single fit, CSV export
+or serving trial runs in its own process with one CPU thread.
+The published run used Rust 1.100.1, an Apple M5 Pro and macOS 26.4.1.
+
+| Source | Training rows / queries | Validation eligible / total | Test eligible / total | Encoded columns |
+| --- | ---: | ---: | ---: | ---: |
+| [Retail](../examples/retail/ranking.yaml) | 241,152 / 1,884 | 1,161 / 2,920 | 1,521 / 3,351 | 12 |
+| [Microsoft Web](../examples/msweb/ranking.yaml) | 184,928 / 5,779 | 3,398 / 3,398 | 3,453 / 3,453 | 16 |
+| [Restaurants](../examples/restaurants/ranking.yaml) | 610 / 72 | 23 / 28 | 26 / 28 | 38 |
+
+Prepare the two larger datasets with the Rust playbook, without peer
+votes. Each numeric feature has a value and a missing flag. Restaurants
+uses eight categorical columns. Check each network against the same
+training-fitted profile, then export the float32 design once per split.
+The tree worker reads those values and verifies the cumulative group
+boundaries returned by XGBoost. Files ending in `.groups` store a
+little-endian `u32` **count** per query. `.labels` stores one little-endian
+`f32` per candidate. Validation features are in `input.f32`.
+
+All three learners keep the earliest minimum of **1 − NDCG@10 ↓**.
+The tree worker computes that loss from the complete validation scores
+after every round. It uses `rank:ndcg`, exponential gain, CPU histogram,
+`eta=0.05`, up to 500 rounds and patience 25. The native recipes differ
+only in seed and `training.rank_weighting`. Choose the native mode by
+mean validation NDCG@10 ↑ over seeds 42, 7 and 123. Write `selected.json`
+before preparing any test table. Verify its digest again after export.
+All test sets have appeared in earlier studies.
+
+**Read the records.** The manifest holds every validation loss, selected
+step, process wall time in seconds, peak RSS in bytes, model and CSV
+digests. The ordered-list trace keeps every relevance grade and all
+score-tie blocks through position ten, including ties across the cutoff.
+Within each block, indices start at zero in the original query. Reverse
+only these blocks to check the effect of input order. Omit zero-gain
+queries from relevance averages, retain them in timing. The paired
+interval uses 10,000 resamples of complete test queries after averaging
+the three seed differences within each query. It holds the fits fixed.
+
+**Time and RAM ↓.** Fit and export wall time includes startup through exit.
+Native workers read CSV and fit or apply preprocessing. Tree workers
+start from encoded files and construct matrices. Neither includes the
+playbook, compilation or separate verification. Serving starts from
+identical encoded queries, including the first 128 validation queries
+or all 28 diners. Time one complete query, result allocation and stable
+top-ten selection per request. Tree calls construct a fresh `DMatrix`.
+Exclude loading, the first call, 256 warm-ups and the full prefix check.
+Rotate order over three processes per method, each timing 4,096 calls.
+Use nearest-rank p50, p95 and p99 per process, then report their medians
+and median requests/s ↑. The calls archive retains every nanosecond
+sample and each prefix replay. RSS covers the entire worker through
+exit, including verification. A missing counter is unavailable.
+
+[Default compatibility](results/native-rank-uniform.json) uses the
+[five-workload procedure](#ranknet-pairs) with `801793f` as control and
+`8c3a1be` as candidate. All five cross-version resumes and 70 full fits
+(including warm-ups) matched on best and latest tensor identities, epoch
+metrics and ordered validation CSVs. The generated long lists exercise
+sampling and recovery only. Their features encode the answer.
+
 ## Restaurant features
 
 [Inspect a validation pair](../docs/dining.md#try-a-pair) ·

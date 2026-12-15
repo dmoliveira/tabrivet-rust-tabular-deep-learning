@@ -2,6 +2,7 @@
 //! opened only in this process, never by the TabRivet CLI or library.
 mod news_data;
 mod news_trees;
+mod rank_trees;
 mod worker;
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
@@ -24,6 +25,18 @@ struct Args {
 #[derive(Subcommand)]
 enum Action {
     Version,
+    RankFit {
+        dir: PathBuf,
+        features: usize,
+        seed: u64,
+        model: PathBuf,
+    },
+    RankPredict {
+        model: PathBuf,
+        input: PathBuf,
+        features: usize,
+        output: PathBuf,
+    },
     NewsFit {
         data: PathBuf,
         dir: PathBuf,
@@ -257,6 +270,18 @@ fn main() -> Result<()> {
     let args = Args::parse();
     xgb::load_library(args.library).map_err(anyhow::Error::msg)?;
     match args.action {
+        Action::RankFit {
+            dir,
+            features,
+            seed,
+            model,
+        } => rank_trees::fit(&dir, features, seed, &model),
+        Action::RankPredict {
+            model,
+            input,
+            features,
+            output,
+        } => rank_trees::predict(&model, &input, features, &output),
         Action::NewsFit { data, dir, seed } => news_trees::fit(News, &data, &dir, seed),
         Action::NewsPredict { data, dir, split } => news_trees::predict(News, &data, &dir, &split),
         Action::SentimentFit { data, dir, seed } => news_trees::fit(Sentiment, &data, &dir, seed),
@@ -294,6 +319,7 @@ fn main() -> Result<()> {
             classes,
             output,
         } => predict(&model, &input, features, classes, &output),
+        Action::Time(args) if args.groups.is_some() => rank_trees::time(args),
         Action::Time(args) => {
             let input = args.input()?;
             let start = Instant::now();

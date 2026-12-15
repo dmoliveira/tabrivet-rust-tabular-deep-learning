@@ -449,6 +449,19 @@ fn summaries(study: &Study) -> Result<Vec<Summary>> {
         .collect()
 }
 
+/// Regression guard for the default objective, including the 65,536-row
+/// sampled case and a paused checkpoint from the pre-weighting binary.
+pub(super) fn uniform() -> Result<()> {
+    let path = Path::new("benchmarks/results/native-rank-uniform.json");
+    ensure!(digest(path)? == "d6bc4d42ad3aa1c1b273fc0be173134688aeab1167d90c7371af5f62c1df630b");
+    let study: Study = super::document(path)?;
+    ensure!(
+        study.previous_sha256 == "28e4c13167c3fdec39a36a717d20f6714013de41f8bcb659e617fb01f2339dab"
+    );
+    summaries(&study)?;
+    Ok(())
+}
+
 pub(super) fn archived(dir: &Path) -> Result<[Vec<Summary>; 2]> {
     let read = |file: &str, hash: &str| -> Result<Study> {
         let path = dir.join(file);

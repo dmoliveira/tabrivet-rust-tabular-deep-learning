@@ -1,5 +1,5 @@
-//! Common one-thread classifier fits for the section and repeat-purchase
-//! protocols. Keep dataset construction, controls and scoring in each study.
+//! One-thread fits with strict early stopping and independent CSV exports.
+//! Keep dataset construction, controls and held-out scoring in each study.
 use super::{Run, digest, invoke, tree_config, valid_hash};
 use crate::compare::atlas::{Timing, worker};
 use anyhow::{Context, Result, ensure};
@@ -17,8 +17,32 @@ pub(in crate::compare) enum Engine {
     XGBoost,
 }
 
+#[derive(Clone, Copy)]
+pub(in crate::compare) enum Objective {
+    Classification(usize),
+    Ranking,
+}
+
+impl Objective {
+    fn loss(self, metrics: &Value) -> Result<f64> {
+        Ok(match self {
+            Self::Classification(_) => metrics["log_loss"].as_f64().context("missing log loss")?,
+            Self::Ranking => 1. - metrics["ndcg_at_10"].as_f64().context("missing NDCG")?,
+        })
+    }
+
+    fn tree_settings(self) -> Value {
+        match self {
+            Self::Classification(n) => tree_config(n),
+            Self::Ranking => json!({"version":"3.4.1","booster":"gbtree","tree_method":"hist",
+                "device":"cpu","objective":"rank:ndcg","ndcg_exp_gain":1,"nthread":1,"eta":0.05,
+                "selection":"1 - stable NDCG@10","max_rounds":500,"patience":25}),
+        }
+    }
+}
+
 pub(in crate::compare) trait Plan: Copy {
-    const CLASSES: usize;
+    const OBJECTIVE: Objective;
     fn engine(self) -> Engine;
     fn seed(self) -> u64;
     fn features(self) -> usize;
@@ -34,14 +58,16 @@ pub(in crate::compare) trait Plan: Copy {
         })
     }
 
-    fn settings(self) -> Value {
-        let mut settings = match self.engine() {
-            Engine::TabRivet => {
-                json!({"batch_size":512, "shuffle_batches":16, "checkpoint_steps":1000,
+    fn native_settings(self) -> Value {
+        json!({"batch_size":512, "shuffle_batches":16, "checkpoint_steps":1000,
                 "device":"cpu", "epochs":16, "learning_rate":0.003, "patience":3,
                 "threads":1, "weight_decay":0.01})
-            }
-            Engine::XGBoost => tree_config(Self::CLASSES),
+    }
+
+    fn settings(self) -> Value {
+        let mut settings = match self.engine() {
+            Engine::TabRivet => self.native_settings(),
+            Engine::XGBoost => Self::OBJECTIVE.tree_settings(),
         };
         settings["seed"] = json!(self.seed());
         if let Some(name) = self.weight_column() {
@@ -69,19 +95,25 @@ impl<C: Plan, E> Fit<C, E> {
     pub(super) fn check_selection(&self, local: Option<&Path>) -> Result<()> {
         self.process.check()?;
         let native = self.case.engine() == Engine::TabRivet;
-        let (max, patience) = if native { (16, 3) } else { (2000, 50) };
+        let settings = self.case.settings();
+        let max: usize =
+            serde_json::from_value(settings[if native { "epochs" } else { "max_rounds" }].clone())?;
+        let patience: usize = serde_json::from_value(settings["patience"].clone())?;
         ensure!(
             self.model_bytes > 0
                 && valid_hash(&self.model_sha256)
                 && self.content_sha256.is_some() == native
                 && self.content_sha256.as_deref().is_none_or(valid_hash)
-                && self.settings == self.case.settings()
+                && self.settings == settings
                 && (1..=max).contains(&self.validation_loss.len()),
             "changed model or settings"
         );
         let mut best = 0;
         for (i, &loss) in self.validation_loss.iter().enumerate() {
             ensure!(loss.is_finite() && loss >= 0. && i - best <= patience);
+            if matches!(C::OBJECTIVE, Objective::Ranking) {
+                ensure!(loss <= 1., "invalid ranking loss");
+            }
             if loss < self.validation_loss[best] {
                 best = i;
             }
@@ -112,6 +144,28 @@ impl<C: Plan, E> Fit<C, E> {
             "exported validation loss {loss} differs from selected {selected}"
         );
         Ok(())
+    }
+
+    /// Re-read the original epoch records, including epochs that didn't
+    /// improve. Checking the selected model alone cannot validate those.
+    pub(super) fn history(dir: &Path, updates: u64, rows: u64) -> Result<Vec<f64>> {
+        let mut losses = Vec::new();
+        let mut best = f64::INFINITY;
+        for line in fs::read_to_string(dir.join("metrics.jsonl"))?.lines() {
+            let event: Value = serde_json::from_str(line)?;
+            if event["event"] == "epoch" {
+                let loss = C::OBJECTIVE.loss(&event["validation"])?;
+                losses.push(loss);
+                ensure!(
+                    event["epoch"] == losses.len()
+                        && event["updates"] == losses.len() as u64 * updates
+                        && event["improved"] == (loss < best)
+                        && event["validation"]["rows"] == rows
+                );
+                best = best.min(loss);
+            }
+        }
+        Ok(losses)
     }
 
     pub(super) fn native(
@@ -152,32 +206,23 @@ impl<C: Plan, E> Fit<C, E> {
                 && report.get("skipped_zero_batches").is_none(),
             "unexpected native checkpoint"
         );
-        let mut losses = Vec::new();
-        let mut best = f64::INFINITY;
-        let batches = check["inputs"]["train"]["rows"]
+        let train = &check["inputs"]["train"];
+        let batches = match C::OBJECTIVE {
+            Objective::Classification(_) => train["rows"]
+                .as_u64()
+                .context("training rows")?
+                .div_ceil(p["settings"]["batch_size"].as_u64().context("batch size")?),
+            Objective::Ranking => train["groups"].as_u64().context("training queries")?,
+        };
+        let rows = check["inputs"]["validation"]["rows"]
             .as_u64()
-            .context("training rows")?
-            .div_ceil(512);
-        for line in fs::read_to_string(dir.join("metrics.jsonl"))?.lines() {
-            let event: Value = serde_json::from_str(line)?;
-            if event["event"] == "epoch" {
-                let loss = event["validation"]["log_loss"]
-                    .as_f64()
-                    .context("missing log loss")?;
-                losses.push(loss);
-                ensure!(
-                    event["epoch"] == losses.len()
-                        && event["updates"] == losses.len() as u64 * batches
-                        && event["improved"] == (loss < best)
-                        && event["validation"]["rows"] == check["inputs"]["validation"]["rows"]
-                );
-                best = best.min(loss);
-            }
-        }
+            .context("validation rows")?;
+        let losses = Self::history(&dir, batches, rows)?;
+        let best = losses.iter().copied().fold(f64::INFINITY, f64::min);
         ensure!(
             p["completed_epochs"] == losses.len()
                 && p["updates"] == batches * losses.len() as u64
-                && p["best"]["metrics"]["log_loss"] == best
+                && C::OBJECTIVE.loss(&p["best"]["metrics"])? == best
         );
         Ok(Self {
             case,
@@ -197,15 +242,24 @@ impl<C: Plan, E> Fit<C, E> {
         let mut cmd = run.tree.as_ref().context("missing XGBoost")?.command();
         let model = case.model(root);
         fs::create_dir(case.folder(root))?;
-        cmd.arg("fit")
-            .arg(data)
-            .args([
-                case.features().to_string(),
-                C::CLASSES.to_string(),
-                case.seed().to_string(),
-            ])
-            .arg("--save-only")
-            .arg(&model);
+        match C::OBJECTIVE {
+            Objective::Classification(n) => {
+                cmd.arg("fit")
+                    .arg(data)
+                    .args([
+                        case.features().to_string(),
+                        n.to_string(),
+                        case.seed().to_string(),
+                    ])
+                    .arg("--save-only");
+            }
+            Objective::Ranking => {
+                cmd.arg("rank-fit")
+                    .arg(data)
+                    .args([case.features().to_string(), case.seed().to_string()]);
+            }
+        }
+        cmd.arg(&model);
         if let Some(column) = case.weight_column() {
             cmd.arg("--weights").arg(data.join(format!("{column}.f32")));
         }
@@ -243,17 +297,20 @@ impl<C: Plan, E> Fit<C, E> {
                     .args(["--threads", "1", "--batch-size", "512", "-o"])
                     .arg(output),
             )?,
-            Engine::XGBoost => worker(
-                run.tree
-                    .as_ref()
-                    .context("missing XGBoost")?
-                    .command()
-                    .arg("predict")
-                    .arg(model)
-                    .arg(input)
-                    .args([self.case.features().to_string(), C::CLASSES.to_string()])
-                    .arg(output),
-            )?,
+            Engine::XGBoost => {
+                let mut cmd = run.tree.as_ref().context("missing XGBoost")?.command();
+                cmd.arg(match C::OBJECTIVE {
+                    Objective::Classification(_) => "predict",
+                    Objective::Ranking => "rank-predict",
+                })
+                .arg(model)
+                .arg(input)
+                .arg(self.case.features().to_string());
+                if let Objective::Classification(n) = C::OBJECTIVE {
+                    cmd.arg(n.to_string());
+                }
+                worker(cmd.arg(output))?
+            }
         };
         if let Some(id) = &self.content_sha256 {
             ensure!(report["model_content_sha256"] == *id && report["threads"] == 1);
