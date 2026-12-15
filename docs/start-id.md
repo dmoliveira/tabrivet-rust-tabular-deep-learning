@@ -314,6 +314,16 @@ di data latih.
 **349 kelompok tiga karakter**. Dalam `labels`, `positive` ada di urutan kedua.
 Buka `runs/soup.csv` dan periksa dua nilai pertama di kolom `p_positive`.
 
+[Coba tiga pesan](messages.md#try-three-messages) dalam satu sesi Rust.
+Pesan pertama muncul lagi di akhir. Apakah nilai `p_positive` untuk
+pesan pertama dan ketiga sama?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+Ya, keduanya **94,01%**. Nilai untuk pesan kedua **3,14%**.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

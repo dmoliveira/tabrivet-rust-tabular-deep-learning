@@ -12,8 +12,8 @@ fn subtracting_a_rounded_away_term_changes_the_logit() -> Result<()> {
     let big = (1_u64 << 54) as f32;
     let row = [(0, big), (1, 1.), (2, -big)];
     let (mut full, mut masked) = ([0.; 2], [0.; 2]);
-    model.project(&row, &mut full)?;
-    model.project(&[row[0], row[2]], &mut masked)?;
+    model.project(row.into_iter(), &mut full)?;
+    model.project([row[0], row[2]].into_iter(), &mut masked)?;
     assert_eq!(full[0] - 1., -1.);
     assert_eq!(masked[0], 0.);
 

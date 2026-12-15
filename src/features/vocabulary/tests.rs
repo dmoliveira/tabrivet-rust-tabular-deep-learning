@@ -35,6 +35,19 @@ fn indexed_unicode_and_extended_token_limits_round_trip() -> Result<()> {
 
 proptest! {
     #[test]
+    fn reusable_lowercase_matches_the_standard_library(
+        prefix in ".{0,50}",
+        marker in prop_oneof![Just("İ"), Just("Σ"), Just("ΟΣ\u{301}"), Just("𐐀"), Just("ASCII")],
+        suffix in ".{0,50}",
+    ) {
+        let mut scratch = String::new();
+        let text = format!("{prefix}{marker}{suffix}");
+        for input in [text.as_str(), "", "aΣ", "Σ", &prefix, &suffix] {
+            prop_assert_eq!(lowercase(input, &mut scratch).unwrap(), input.to_lowercase());
+        }
+    }
+
+    #[test]
     fn frozen_index_matches_sorted_search_for_hits_misses_and_complete_rows(
         train in prop::collection::vec(0..500u16, 16..200),
         query in prop::collection::vec(0..600u16, 0..64),

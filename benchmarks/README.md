@@ -538,8 +538,9 @@ anonymous bag numbers. Sentences and fitted models stay local.
 
 [Timing and memory charts](../docs/latency.md#how-much-does-word-lookup-cost) · [Index only](results/native-text-speed-index.json) · [Index and loader](results/native-text-speed.json) · [Rust worker](native/encode.rs)
 
-`cargo xtask text-speed --archive` checks both published experiments
-offline. Each compares the same seed-42 logistic models on the same
+`cargo xtask text-speed --archive` checks the two lookup experiments and
+the later [batch regression check](#one-message-at-a-time) offline.
+Each compares the same seed-42 logistic models on the same
 **raw** CSVs. The [News](#news-aggregator) and [sentiment](#sentiment-transfer)
 studies above time exports from already encoded rows on different splits.
 
@@ -615,6 +616,87 @@ cargo xtask text-speed --previous /path/to/reference/target/release \
   --topics runs/topics.YOUR_ID
 cargo xtask text-speed --archive runs/text-speed.YOUR_ID
 ```
+
+## One message at a time
+
+[Try a deadline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/messages.html#try-a-deadline) · [Frozen protocol](text-calls-protocol.md) · [Timings and counts](results/native-text-calls.json.gz) · [Worker](native/text_calls.rs) · [Allocator probe](native/text_alloc.rs)
+
+`cargo xtask text-calls --archive` replays six comparisons without
+downloading data. Both methods keep the verified model open.
+`Predictor::predict_one` returns a fresh vector. `Session::predict_one`
+reuses the lowercase, triple, column, network and output buffers and
+returns a borrowed slice. Each call consumes the output; the owned
+result is freed inside the timer. No result is copied by the caller.
+
+**Owned → session**, one caller on Apple M5 Pro, macOS 26.4.1,
+Rust 1.100.1, `--release --no-default-features`. Lower is better.
+
+| Validation input | Model | Warm ns/call ↓ | p99 ns ↓ | Peak MiB ↓ |
+| --- | --- | ---: | ---: | ---: |
+| 412 reviews · 1,168 words | Logistic | 461.3 → 197.6 | 1,042 → 646 | 3.031 → 2.766 |
+| Same | ReLU 32 | 565.4 → 279.7 | 1,229.5 → 812.5 | 3.266 → 2.984 |
+| 412 reviews · 3,477 words and triples | Logistic | 1,545.8 → 994.5 | 4,854.5 → 3,791.5 | 3.328 → 2.953 |
+| Same | ReLU 32 | 1,754.1 → 1,251.9 | 5,333 → 4,583 | 3.766 → 3.406 |
+| 67,257 titles · 23,104 words | Logistic | 520.6 → 295.7 | 1,042 → 583.5 | 10.445 → 10.234 |
+| Same | ReLU 32 | 679.3 → 443.2 | 1,146 → 854 | 13.352 → 13.109 |
+
+The [sentiment](#sentiment-transfer) and [news](#news-aggregator)
+studies supply the original, ordered validation CSVs and binary feature
+mappings. We used the seed-42 checkpoint for each design, including
+the ones that lost model selection. No new fitting. Each worker measured
+the first call, verified all outputs in one pass and then timed 256 review
+passes (105,472 calls) or two news passes (134,514 calls). One fresh
+process per mode warmed up each experiment. The next six pairs alternated
+order. The table reports medians of six per-process statistics.
+
+- **Warm:** one clock covers the complete loop, from raw strings in memory
+  through scoring. This is the primary comparison. The session was faster
+  in 36/36 pairs. The median paired saving ranged from 224.8 to 555.6 ns
+  per call across inputs. Peak RSS is measured at exit in these processes.
+- **Latency:** separate processes time each call, keeping exact integer
+  nanosecond frequencies. Take the first time that reaches rank
+  `ceil(0.99 × calls)` per process. No clock overhead subtraction.
+  The manual's illustrative deadlines use these same histograms.
+  [Rates and paired changes](../design/message-time.md) · [p50/p95/p99](../design/message-latency.md) · [Startup](../design/message-startup.md) · [Wall and RAM](../design/message-process.md).
+- **Allocations:** a separate `stats_alloc` 0.1.10 binary counted one
+  warmed pass per input, with positive allocation/growth/free controls
+  and a quiet traversal. Across 136,162 calls per method, Rust reported
+  1,022,031 allocations, 559,108 resizes and 1,022,031 frees for owned
+  results, zero of each for sessions. [Retained buffers](../design/message-allocations.md)
+  were 320–2,785 bytes per session. ASCII and non-ASCII subsets are
+  separate diagnostics. Future inputs may grow buffers; strings with
+  `Σ` use a temporary string for contextual casing.
+
+Collection checks input SHA-256, verified model content, classes, shape
+and probability export against the earlier studies, then compares each
+worker’s verification pass with batched CSR. The archive stores one
+common output fingerprint per workload. An independent Rust audit
+parsed **541,352** original `f32` probabilities and matched all six
+ordered little-endian bit digests. It also reconstructed the model
+digests and checked the schedules, counters and **16,581,984** retained
+calls (8,290,992 per timer). Offline replay checks the pinned archive
+and protocol and recomputes the tables. It does not rerun prediction.
+
+**Batch regression check.** [Five matched input pairs](../design/text-batch.md)
+use the [frozen lookup method](#frozen-text-lookup) with indexed dictionaries
+in both builds. The baseline `tabrivet` is from `5c3d7ec`; the `encode`
+example is from `ac71008`, before the row changes, with the same release
+settings. All 70 CSVs and all 70 CSR digests matched. On six examples,
+encoding increased by a paired 1.10 µs for words and 1.08 µs with triples
+(slower in all pairs). On news, export fell by a paired 2.22 ms (6/6
+faster). [Raw batch results](results/native-text-batch.json).
+
+To measure locally, reuse the source study runs or collect them with
+`cargo xtask sentiment` and `cargo xtask topics`. Substitute their actual
+output paths. Local archive replay reads the newly saved timings.
+
+```sh
+cargo xtask text-calls --sentiment runs/sentiment.YOUR_ID --topics runs/topics.YOUR_ID
+cargo xtask text-calls --archive runs/text-calls.YOUR_ID
+```
+
+For the batch check, [build a separate reference pair](#measure-the-two-builds-locally)
+at `ac71008` and run the same `text-speed` commands.
 
 ## Sparse model files
 

@@ -10,6 +10,7 @@ on the same rows with one or four scoring threads.
 When you also need embeddings, [time both outputs together](embedding-reuse.md#time-both-outputs).
 For the cost of reading and writing a whole file, [compare two CSV writers](suffix.md#export-the-same-predictions).
 For a file of short texts, [time word lookup and CSV export](#how-much-does-word-lookup-cost).
+For one text at a time, [count how many calls meet a deadline](messages.md#try-a-deadline).
 For model startup, [compare loading with checking the file](bundles.md#measure-save-and-load).
 
 ## Native Rust and XGBoost
@@ -158,7 +159,8 @@ separate runs. Small differences can vary with other work on the machine.
 
 </details>
 
-Replay the measurements offline with `cargo xtask text-speed --archive`.
+Replay these two comparisons and the later [batch regression check](messages.md#what-about-a-whole-file)
+offline with `cargo xtask text-speed --archive`.
 [See the inputs, commands and raw measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#frozen-text-lookup).
 
 ## Timing millions of calls

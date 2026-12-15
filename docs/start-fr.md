@@ -322,6 +322,16 @@ et dans `delights`, un mot vu à l’entraînement.
 deuxième position. Ouvrez `runs/soup.csv` et vérifiez les deux premières
 valeurs de `p_positive`.
 
+[Testez trois messages](messages.md#try-three-messages) dans la même session Rust.
+Le premier message revient à la fin. Les valeurs de `p_positive` du premier
+et du troisième message sont-elles identiques ?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+Oui, toutes deux valent **94,01 %**, contre **3,14 %** pour le deuxième message.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

@@ -308,6 +308,16 @@ gördüğü `delights` sözcüğünde de var.
 karakter grubu** kullanıyor. `labels` listesinde `positive` ikinci sırada.
 `runs/soup.csv` dosyasını açıp `p_positive` sütunundaki ilk iki değeri kontrol et.
 
+Aynı Rust oturumunda [üç mesajı dene](messages.md#try-three-messages).
+İlk mesaj en sonda tekrarlanıyor. Birinci ve üçüncü mesajın `p_positive`
+değerleri aynı mı?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+Evet, ikisi de **%94,01**. İkinci mesajın değeri ise **%3,14**.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

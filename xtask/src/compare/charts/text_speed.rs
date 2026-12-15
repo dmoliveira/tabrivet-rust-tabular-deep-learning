@@ -13,7 +13,10 @@ const LABELS: [&str; 5] = [
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let [first, final_run] = text_speed::archived(data)?;
+    let [first, final_run, batch] = text_speed::archived(data)?;
+    let mut control = String::from(
+        "| Input | Encode µs ↓ | Faster | Export ms ↓ | Faster | CLI peak MiB ↓ |\n| --- | ---: | ---: | ---: | ---: | ---: |\n",
+    );
     let mut sdk = String::from(
         "| Input | Index bytes | Load µs ↓ | Encode µs ↓ | Peak MiB ↓ |\n| --- | ---: | ---: | ---: | ---: |\n",
     );
@@ -27,6 +30,22 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         "| Input | Load µs ↓ | Encode µs ↓ | Export ms ↓ | CLI peak MiB ↓ |\n| --- | ---: | ---: | ---: | ---: |\n",
     );
     let peak = |v: Option<f64>| v.context("missing text process peak");
+    for (title, result) in LABELS.into_iter().zip(batch) {
+        let e = result.encode;
+        let t = result.export;
+        writeln!(
+            control,
+            "| {title} | {:.2} → {:.2} | {}/6 | {:.2} → {:.2} | {}/6 | {:.2} → {:.2} |",
+            e.previous.operation_ms * 1000.,
+            e.current.operation_ms * 1000.,
+            e.faster,
+            t.previous.operation_ms,
+            t.current.operation_ms,
+            t.faster,
+            peak(t.previous.peak_mib)?,
+            peak(t.current.peak_mib)?
+        )?;
+    }
     let mut times = Vec::new();
     let mut ram = Vec::new();
     for ((title, s), early) in LABELS.into_iter().zip(final_run).zip(first) {
@@ -89,6 +108,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     generated("design/text-speed-cli.md", &cli, write)?;
     generated("design/text-speed-pairs.md", &paired, write)?;
     generated("design/text-speed-index.md", &initial, write)?;
+    generated("design/text-batch.md", &control, write)?;
     Ok(vec![
         (
             "text-encode",

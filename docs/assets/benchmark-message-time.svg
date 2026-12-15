@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="633" viewBox="0 0 420 633" role="img">
+<title>Warm call (ns)</title>
+<desc>One message · median of six runs. ↓ Lower is better. Reviews · words · logistic: Owned 461.3. Session 197.6. Reviews · words · ReLU 32: Owned 565.4. Session 279.7. Reviews · words + triples · logistic: Owned 1545.8. Session 994.5. Reviews · words + triples · ReLU 32: Owned 1754.1. Session 1251.9. News · words · logistic: Owned 520.6. Session 295.7. News · words · ReLU 32: Owned 679.3. Session 443.2.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="633" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Warm call (ns)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">One message · median of six runs</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Reviews · words · logistic</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Owned</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="55.23" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">461.3</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Session</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="23.66" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">197.6</text>
+</g>
+<path d="M20 164H400" stroke="var(--rail)"/>
+<text x="20" y="188" font-weight="650">Reviews · words · ReLU 32</text>
+<g transform="translate(20 214)">
+<text fill="var(--dim)">Owned</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="67.70" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">565.4</text>
+</g>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Session</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="33.48" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">279.7</text>
+</g>
+<path d="M20 255H400" stroke="var(--rail)"/>
+<text x="20" y="279" font-weight="650">Reviews · words + triples · logistic</text>
+<g transform="translate(20 305)">
+<text fill="var(--dim)">Owned</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="185.07" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1545.8</text>
+</g>
+<g transform="translate(20 331)">
+<text fill="var(--dim)">Session</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="119.07" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">994.5</text>
+</g>
+<path d="M20 346H400" stroke="var(--rail)"/>
+<text x="20" y="370" font-weight="650">Reviews · words + triples · ReLU 32</text>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">Owned</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1754.1</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">Session</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="149.88" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1251.9</text>
+</g>
+<path d="M20 437H400" stroke="var(--rail)"/>
+<text x="20" y="461" font-weight="650">News · words · logistic</text>
+<g transform="translate(20 487)">
+<text fill="var(--dim)">Owned</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="62.32" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">520.6</text>
+</g>
+<g transform="translate(20 513)">
+<text fill="var(--dim)">Session</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="35.41" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">295.7</text>
+</g>
+<path d="M20 528H400" stroke="var(--rail)"/>
+<text x="20" y="552" font-weight="650">News · words · ReLU 32</text>
+<g transform="translate(20 578)">
+<text fill="var(--dim)">Owned</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="81.33" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">679.3</text>
+</g>
+<g transform="translate(20 604)">
+<text fill="var(--dim)">Session</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="53.06" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">443.2</text>
+</g>
+</g>
+</svg>

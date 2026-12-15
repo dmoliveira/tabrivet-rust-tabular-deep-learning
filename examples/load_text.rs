@@ -27,8 +27,9 @@ fn predict(path: &Path, expected: Option<&str>, messages: &[String]) -> Result<(
     if let Some(id) = expected {
         ensure!(model.content_sha256() == id, "unexpected text model");
     }
+    let mut session = model.session()?;
     for message in messages {
-        let scores = model.predict_one(message)?;
+        let scores = session.predict_one(message)?;
         println!("{message}");
         for (label, p) in model.labels().iter().zip(scores) {
             println!("  {label}: {:.2}%", p * 100.);

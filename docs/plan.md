@@ -1,6 +1,6 @@
 # TabRivet development plan
 
-**Roadmap · 15 December 2026**
+**Roadmap · 16 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
 with the [30 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
@@ -20,7 +20,7 @@ or [section weights](sections.md).
 | Retrieval | [Exact batch and item-to-item search](embeddings.md#find-neighbors-for-many-rows), [int8 search](compact-index.md), [learned vs input features](letter-neighbors.md), [two-stage ranking](candidates.md), [shared-buyer graphs](related.md), [hybrid retrieval across time](hybrid.md), [parallel index reuse](indexing.md) and [small batches of new shoppers](requests.md) | Compare exhaustive search to methods that skip candidates. Measure queueing under concurrent requests. |
 | Tuning | [Paired seeds and feature sets](tuning.md), [whole-group folds](tuning.md#keep-each-person-together), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add cross-fold fit reports, budgeted random search and search-level restart. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats, within-query comparisons and [exact sparse column deletions](reviews.md#what-tipped-the-balance) | Check explanation stability across seeds and extend per-row effects to mixed tables. |
-| Text | [Word and character features](reviews.md), direct sparse logistic and ReLU models, [exported probability reports](classification.md#score-another-classifier), [cross-site evaluation](sentiment.md), [lookup and RAM measurements](latency.md#how-much-does-word-lookup-cost) | Measure repeated single-message latency and reuse encoding scratch across requests. |
+| Text | [Word and character features](reviews.md), direct sparse logistic and ReLU models, [exported probability reports](classification.md#score-another-classifier), [cross-site evaluation](sentiment.md), [CSV timings](latency.md#how-much-does-word-lookup-cost) and [reusable Rust sessions](messages.md) | Compare embeddings and probabilities from a single pass. Check latency under concurrent requests. |
 | Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, [direct sparse classification](headlines.md), CPU threads and [checkpoint replay](scale.md) | Add Parquet projection and shard-aware resume. Verify CUDA on hardware. |
 | Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), [streamed sparse files and v1 checks](bundles.md), unlabeled input comparisons and an inference-only build | Test upgrades across releases, monitor changes over time and measure service-level tail latency. |
 

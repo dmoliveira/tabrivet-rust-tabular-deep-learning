@@ -217,6 +217,15 @@
 [查看保存的模型](bundles.md)。它用到了 **84 个单词**和 **349 个三字符片段**。
 `labels` 的第二项是 `positive`。打开 `runs/soup.csv`，核对 `p_positive` 列的前两个值。
 
+在同一个 Rust 会话中[试发三条消息](messages.md#try-three-messages)，最后一条重复第一条的内容。
+第一条和第三条消息的 `p_positive` 值相同吗？
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+相同，都是 **94.01%**。第二条消息的值是 **3.14%**。
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

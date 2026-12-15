@@ -49,6 +49,7 @@ mod signals;
 mod sparse_inputs;
 mod suffix;
 mod sweep;
+mod text_calls;
 mod text_speed;
 mod timings;
 mod topics;
@@ -172,7 +173,7 @@ fn labeled_panel(
                     "dim"
                 }
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
-                "Separate" | "Inputs" | "Single" | "All rows" | "Float32" => "trees",
+                "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" => "trees",
                 "Batch · 1" | "Network" | "Prior CLI" => "dim",
                 "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
                 "History" if group.bars[0].0 == "Network" && group.title == "37,053 visitors" => {
@@ -444,6 +445,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);
     figures.extend(text_speed::figures(data, write)?);
+    figures.extend(text_calls::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     figures.extend(folds::figures(data, write)?);

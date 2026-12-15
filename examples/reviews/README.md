@@ -13,7 +13,11 @@ cargo tabrivet text evaluate triples.safetensors examples/reviews/validation.csv
 cargo tabrivet text evaluate triples.safetensors examples/reviews/grouped.csv --group-by focus --group-chart focus.svg
 cargo tabrivet text predict triples.safetensors examples/reviews/new.csv -o dishes.csv
 cargo tabrivet text embed triples.safetensors examples/reviews/new.csv -o vectors.csv
+cargo run --locked --no-default-features --example load_text -- triples.safetensors "Delightful soup" "Disappointing soup" "Delightful soup"
 ```
+
+The last command scores three messages in a [reusable Rust session](../../docs/messages.md).
+The first and last predictions agree. The middle message gets its own score.
 
 The first two rows are `Delightful soup` and `Disappointing soup`.
 Look at `p_positive`: **94.01%** vs **3.14%**. Both adjectives are new,

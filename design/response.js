@@ -565,6 +565,47 @@
     draw();
     root.hidden = false;
   }
+  // Keep the two measured processes together, even when the session went
+  // first. Each entry counts a whole histogram up to and including a limit.
+  function messageDeadlines(root, { ns, workloads }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const input = choose("Input", [[0, "Reviews · words"], [2, "Reviews · both"], [4, "News · words"]]);
+    const model = choose("Model", [[0, "Logistic"], [1, "ReLU 32"]]);
+    const deadline = choose("Deadline", ns.map((t, i) => [i, `${number(t)} ns`]));
+    const round = choose("Pair", workloads[0].on_time[0].map((_, i) => [i, `${i + 1} of 6`]));
+    input.value = "4";
+    model.value = "1";
+    deadline.value = String(ns.indexOf(1000));
+    const heading = element("div", undefined, "tr-plot-heading");
+    const count = element("span");
+    heading.append(element("strong", "On time ↑ · 0 to 100%"), count);
+    const scope = element("p", undefined, "tr-meaning");
+    plot.append(heading, scope);
+    const bars = [bar(plot, "dense", "Owned"), bar(plot, "network", "Session")];
+    const late = element("p", undefined, "tr-meaning");
+    const range = element("p", undefined, "tr-meaning");
+    plot.append(late, range);
+    function draw() {
+      const w = workloads[+input.value + +model.value], d = +deadline.value;
+      count.textContent = `${number(w.calls)} calls per process`;
+      scope.textContent = `${w.title}. How many calls finished in ${number(ns[d])} ns or less?`;
+      const missed = w.on_time.map((pairs, i) => {
+        const done = pairs[round.value][d], share = done / w.calls;
+        const value = done && share < .0001 ? "<0.01%" :
+          done < w.calls && share > .9999 ? ">99.99%" : `${number(100 * share, 2)}%`;
+        bars[i](share, value);
+        return pairs.map(pair => w.calls - pair[d]);
+      });
+      const [a, b] = missed.map(values => number(values[round.value]));
+      late.textContent = `Late calls in pair ${+round.value + 1}: ${a} owned, ${b} with a session.`;
+      const [x, y] = missed.map(v => `${number(Math.min(...v))} to ${number(Math.max(...v))}`);
+      range.textContent = `Late calls across the six pairs: ${x} owned, ${y} with a session.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+
   // Each weekday ranks its own rows. A global budget instead ranks all
   // contacts together. Sum the counts before dividing for the five queues.
   function weekdayQueues(root, data) {
@@ -3419,6 +3460,7 @@
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
+    if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));
     if (root.hasAttribute("data-calls-view")) return callsView(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));

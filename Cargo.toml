@@ -41,6 +41,14 @@ name = "encode"
 path = "benchmarks/native/encode.rs"
 
 [[example]]
+name = "text_calls"
+path = "benchmarks/native/text_calls.rs"
+
+[[example]]
+name = "text_alloc"
+path = "benchmarks/native/text_alloc.rs"
+
+[[example]]
 name = "bundle"
 path = "benchmarks/native/bundle.rs"
 
@@ -97,6 +105,7 @@ toml = "1"
 flate2 = "1"
 lab = { package = "tabrivet-lab", path = "notebooks/lab" }
 proptest = "1"
+stats_alloc = "=0.1.10"
 
 [profile.dev]
 debug = 1

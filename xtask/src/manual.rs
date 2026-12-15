@@ -473,7 +473,28 @@ pub fn guide() -> Result<()> {
         ensure!(count == rows, "wrong row count in {file}");
         println!("{file}: {rows} rows × {columns} columns");
     }
-    println!("Checked {steps} quickstart commands.");
+    // Exercise the borrowed SDK result against the same file and expected
+    // identity as the CSV example. Only the formatting rounds the outputs.
+    let replay = Command::new(super::artifact("load_text", &["--no-default-features"])?)
+        .arg(dir.join("soup.safetensors"))
+        .arg("--expected")
+        .arg(review_model.context("missing review model")?)
+        .args(["Delightful soup", "Disappointing soup", "Delightful soup"])
+        .output()?;
+    ensure!(
+        replay.status.success(),
+        "{}",
+        String::from_utf8_lossy(&replay.stderr)
+    );
+    let display = std::str::from_utf8(&replay.stdout)?;
+    ensure!(
+        display
+            .lines()
+            .filter_map(|line| line.strip_prefix("  positive: "))
+            .eq(["94.01%", "3.14%", "94.01%"]),
+        "unexpected session predictions: {display}"
+    );
+    println!("Checked {steps} quickstart commands and three messages through one Rust session.");
     Ok(())
 }
 

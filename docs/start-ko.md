@@ -221,6 +221,15 @@
 [저장한 모델을 확인해 보세요](bundles.md). **단어 84개**와 **세 글자 묶음 349개**를 사용해요.
 `labels`에서 `positive`는 두 번째예요. `runs/soup.csv`를 열고 `p_positive` 열의 처음 두 값을 확인하세요.
 
+같은 Rust 세션에서 [메시지 세 개를 테스트해 보세요](messages.md#try-three-messages).
+첫 번째 메시지를 마지막에 한 번 더 보내요. 첫 번째와 세 번째 메시지의 `p_positive` 값이 같을까요?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+네, 둘 다 **94.01%**예요. 두 번째 메시지는 **3.14%**예요.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

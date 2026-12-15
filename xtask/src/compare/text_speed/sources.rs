@@ -1,4 +1,4 @@
-//! Ground the five workloads in earlier, independently checked predictions.
+//! Ground encoding and request workloads in independently checked predictions.
 //! A CLI export adds a winning label and `p_` prefixes to the study CSV.
 use super::{Args, RESULTS};
 use crate::{
@@ -20,7 +20,7 @@ pub(super) struct Case {
     pub input_sha256: String,
     pub content_sha256: String,
     pub csr_sha256: String,
-    probabilities_sha256: String,
+    pub probabilities_sha256: String,
 }
 
 fn study(
@@ -31,7 +31,7 @@ fn study(
     csr: &str,
     fit: &Fit,
 ) -> Result<Case> {
-    ensure!(fit.method == "logistic" && fit.seed == 42);
+    ensure!(fit.seed == 42 && matches!(fit.method.as_str(), "logistic" | "relu32"));
     Ok(Case {
         name: name.into(),
         rows: serde_json::from_value(matrix["rows"].clone())?,
@@ -96,6 +96,17 @@ pub(super) fn cases() -> Result<Vec<Case>> {
             probabilities_sha256: sha256(csv.into_inner()?.as_slice())?,
         });
     }
+    cases.extend(studies("logistic")?);
+    Ok(cases)
+}
+
+pub(super) fn studies(method: &str) -> Result<Vec<Case>> {
+    fn select<'a>(fits: &'a [Fit], method: &str) -> Result<&'a Fit> {
+        fits.iter()
+            .find(|f| f.method == method && f.seed == 42)
+            .with_context(|| format!("missing {method} seed 42"))
+    }
+    let mut cases = Vec::new();
     let reviews = sentiment::manifest(Path::new(RESULTS))?;
     let data = &reviews.inputs["validation"];
     for (i, name) in ["words", "triples"].into_iter().enumerate() {
@@ -108,7 +119,7 @@ pub(super) fn cases() -> Result<Vec<Case>> {
                 .as_str()
                 .context("missing sentence digest")?,
             &e.csr_sha256,
-            &reviews.fits[name][0],
+            select(&reviews.fits[name], method)?,
         )?);
     }
     let topics = topics::manifest(Path::new(RESULTS))?;
@@ -119,7 +130,7 @@ pub(super) fn cases() -> Result<Vec<Case>> {
         data.active_histogram[0],
         &data.hashes["csv"],
         &data.hashes["csr"],
-        &topics.fits[0],
+        select(&topics.fits, method)?,
     )?);
     Ok(cases)
 }
@@ -133,29 +144,47 @@ impl Case {
                 DINNER.into(),
                 "text",
             ))
-        } else if self.name == "news" {
-            let dir = args.topics.as_ref().context("missing --topics")?;
-            Ok((
-                dir.join("logistic-42/best.safetensors"),
-                dir.join("news/validation.csv"),
-                "title",
-            ))
         } else {
-            let dir = args.sentiment.as_ref().context("missing --sentiment")?;
-            Ok((
-                dir.join(&self.name).join("logistic-42/best.safetensors"),
-                dir.join("sentences/validation.csv"),
-                "text",
+            Ok(self.validation_paths(
+                "logistic",
+                args.sentiment.as_deref().context("missing --sentiment")?,
+                args.topics.as_deref().context("missing --topics")?,
             ))
         }
     }
 
-    pub fn check_predictions(&self, path: &Path) -> Result<()> {
-        let labels: &[&str] = if self.name == "news" {
+    pub fn validation_paths(
+        &self,
+        method: &str,
+        sentiment: &Path,
+        topics: &Path,
+    ) -> (PathBuf, PathBuf, &'static str) {
+        let model = format!("{method}-42/best.safetensors");
+        if self.name == "news" {
+            (
+                topics.join(model),
+                topics.join("news/validation.csv"),
+                "title",
+            )
+        } else {
+            (
+                sentiment.join(&self.name).join(model),
+                sentiment.join("sentences/validation.csv"),
+                "text",
+            )
+        }
+    }
+
+    pub fn labels(&self) -> &'static [&'static str] {
+        if self.name == "news" {
             &["business", "entertainment", "health", "technology"]
         } else {
             &SENTIMENT
-        };
+        }
+    }
+
+    pub fn check_predictions(&self, path: &Path) -> Result<()> {
+        let labels = self.labels();
         let mut input = csv::Reader::from_path(path)?;
         let mut canonical = csv::Writer::from_writer(Vec::new());
         canonical.write_record(labels)?;

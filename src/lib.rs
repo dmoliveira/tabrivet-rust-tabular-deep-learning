@@ -52,6 +52,7 @@
 //! - [`Predictor::fit_temperature`] adjusts classifier confidence on a separate split.
 //! - [`artifact::inspect`] verifies a tabular bundle and returns its identity.
 //!   [`text::inspect`] checks a text model without retaining its weights.
+//! - [`text::Session`] reuses encoding and prediction buffers across messages.
 //! - [`matrix`] combines sparse interactions with text or embeddings and retrieves
 //!   the [top positive scores](matrix::CsrMatrix::mul_sparse_top_k) per row.
 //! - [`matrix::CsrMatrix::presence_neighbors`] finds items with similar buyers.

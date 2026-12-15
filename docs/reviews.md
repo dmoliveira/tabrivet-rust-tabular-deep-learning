@@ -40,6 +40,9 @@ It can also recognize three consecutive characters, called a **triple**.
 `$` mean the start and end of a word. Each matching column switches on
 once, however many times the letters occur.
 
+Serving reviews as they arrive? [Score three in a row](messages.md#try-three-messages)
+with one saved model and one Rust session.
+
 ## What tipped the balance?
 
 Both models get **Fast service but awful dumplings** wrong. Remove

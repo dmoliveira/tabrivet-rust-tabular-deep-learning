@@ -4,7 +4,7 @@ mod lookup;
 use crate::matrix::{CsrBuilder, CsrMatrix};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap};
 
 /// Text units to count once per document. Character windows never cross a
 /// word boundary. `~` distinguishes triples from ordinary words; `^` and
@@ -50,6 +50,35 @@ impl Default for VocabularyLimits {
     }
 }
 
+#[derive(Default)]
+struct Tokens {
+    lower: String,
+    triple: String,
+}
+
+// Keep the whole-string behavior of str::to_lowercase. Capital sigma is
+// Unicode's only language-independent contextual lowercase mapping. Delegate
+// that case to Rust, including combining marks on either side of the sigma.
+fn lowercase<'a>(text: &str, buffer: &'a mut String) -> Result<Cow<'a, str>> {
+    let ascii = text.is_ascii();
+    if !ascii && text.contains('Σ') {
+        return Ok(Cow::Owned(text.to_lowercase()));
+    }
+    buffer.clear();
+    buffer.try_reserve(text.len())?;
+    if ascii {
+        buffer.push_str(text);
+        buffer.make_ascii_lowercase();
+    } else {
+        // A mapping can expand, e.g. İX becomes i + U+0307 + x.
+        for c in text.chars().flat_map(char::to_lowercase) {
+            buffer.try_reserve(c.len_utf8())?;
+            buffer.push(c);
+        }
+    }
+    Ok(Cow::Borrowed(buffer))
+}
+
 impl VocabularyLimits {
     fn validate(self) -> Result<()> {
         ensure!(self.max_terms > 0, "max_terms must be positive");
@@ -74,6 +103,7 @@ impl VocabularyLimits {
         self,
         text: &str,
         features: TextFeatures,
+        tokens: &mut Tokens,
         mut accept: impl FnMut(&str) -> Result<()>,
     ) -> Result<()> {
         ensure!(
@@ -81,9 +111,12 @@ impl VocabularyLimits {
             "document exceeds {} bytes",
             self.max_document_bytes
         );
-        // Lowercasing can introduce separators, e.g. İX becomes i + U+0307 + x.
-        let lower = text.to_lowercase();
-        let mut triple = String::new();
+        let lower = lowercase(text, &mut tokens.lower)?;
+        let triple = &mut tokens.triple;
+        if features == TextFeatures::WordsAndTrigrams && triple.capacity() < 13 {
+            triple.clear();
+            triple.try_reserve_exact(13)?; // ~ and three UTF-8 scalars
+        }
         for word in lower
             .split(|c: char| !c.is_alphanumeric())
             .filter(|s| !s.is_empty())
@@ -96,8 +129,8 @@ impl VocabularyLimits {
                 for c in chars.chain(['$']) {
                     triple.clear();
                     triple.extend(['~', a, b, c]);
-                    self.check_token(&triple)?;
-                    accept(&triple)?;
+                    self.check_token(triple)?;
+                    accept(triple)?;
                     (a, b) = (b, c);
                 }
             }
@@ -126,6 +159,39 @@ pub struct BinaryVocabulary {
     limits: VocabularyLimits,
     features: TextFeatures,
     index: Option<lookup::Index>,
+}
+
+/// Reusable binary row, including the temporary hits before deduplication.
+/// The frozen vocabulary fits i32, so we need only four bytes per hit.
+#[derive(Default)]
+pub(crate) struct BinaryRow {
+    tokens: Tokens,
+    columns: Vec<u32>,
+}
+
+impl BinaryRow {
+    pub(crate) fn encode(&mut self, vocab: &BinaryVocabulary, text: &str) -> Result<&[u32]> {
+        self.columns.clear();
+        vocab
+            .limits
+            .visit(text, vocab.features, &mut self.tokens, |term| {
+                if let Some(column) = vocab.column(term) {
+                    self.columns.try_reserve(1)?;
+                    self.columns.push(column as u32);
+                }
+                Ok(())
+            })?;
+        // Accumulation order is observable when weights nearly cancel.
+        self.columns.sort_unstable();
+        self.columns.dedup();
+        Ok(&self.columns)
+    }
+
+    pub(crate) fn buffer_bytes(&self) -> usize {
+        self.tokens.lower.capacity()
+            + self.tokens.triple.capacity()
+            + self.columns.capacity() * size_of::<u32>()
+    }
 }
 
 impl BinaryVocabulary {
@@ -172,6 +238,7 @@ impl TextFeatures {
         limits.validate()?;
         ensure!(min_df > 0, "min_df must be positive");
         let mut counts = HashMap::<String, (usize, usize)>::new();
+        let mut tokens = Tokens::default();
         let mut row = 0usize;
         for doc in documents {
             row = row
@@ -179,7 +246,7 @@ impl TextFeatures {
                 .context("training document count overflow")?;
             let doc = doc.with_context(|| format!("reading training document {row}"))?;
             limits
-                .visit(doc.as_ref(), self, |word| {
+                .visit(doc.as_ref(), self, &mut tokens, |word| {
                     if let Some((last, df)) = counts.get_mut(word) {
                         if *last != row {
                             *last = row;
@@ -322,23 +389,15 @@ impl BinaryVocabulary {
         max_csr_bytes: usize,
     ) -> Result<CsrMatrix> {
         let mut builder = CsrBuilder::new(self.terms.len(), max_csr_bytes)?;
-        let mut columns = Vec::new();
+        let mut encoded = BinaryRow::default();
         for doc in documents {
             let row = builder.rows() + 1;
             let doc = doc.with_context(|| format!("reading document {row}"))?;
-            columns.clear();
-            self.limits
-                .visit(doc.as_ref(), self.features, |word| {
-                    if let Some(column) = self.column(word) {
-                        columns.push(column);
-                    }
-                    Ok(())
-                })
+            let columns = encoded
+                .encode(self, doc.as_ref())
                 .with_context(|| format!("encoding document {row}"))?;
-            columns.sort_unstable();
-            columns.dedup();
             builder
-                .push_row(columns.iter().map(|&column| (column, 1.)))
+                .push_row(columns.iter().map(|&column| (column as usize, 1.)))
                 .with_context(|| {
                     format!("writing document {row} with {max_csr_bytes} CSR bytes")
                 })?;

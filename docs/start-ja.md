@@ -220,6 +220,15 @@
 [保存したモデルを確認しましょう](bundles.md)。**84 個の単語**と**349 種類の連続する 3 文字の組**を使っています。
 `labels` の 2 番目は `positive` です。`runs/soup.csv` を開き、`p_positive` 列の最初の 2 件を確認してください。
 
+同じ Rust セッションで [3 件のメッセージを試しましょう](messages.md#try-three-messages)。
+最後に最初のメッセージをもう一度送ります。1 件目と 3 件目の `p_positive` は同じ値になるでしょうか。
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+はい、どちらも **94.01%** です。2 件目は **3.14%** です。
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

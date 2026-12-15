@@ -313,6 +313,16 @@ incontrata durante l’addestramento.
 di caratteri**. In `labels`, `positive` è al secondo posto. Apri
 `runs/soup.csv` e controlla i primi due valori di `p_positive`.
 
+[Prova tre messaggi](messages.md#try-three-messages) nella stessa sessione Rust.
+Il primo messaggio si ripete alla fine. I valori di `p_positive` del primo
+e del terzo messaggio coincidono?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+Sì, entrambi sono pari al **94,01%**. Il secondo messaggio ottiene il **3,14%**.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

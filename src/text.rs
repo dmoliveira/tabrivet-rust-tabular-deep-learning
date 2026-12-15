@@ -3,6 +3,7 @@
 //! SafeTensors file contains the ordered terms, labels and weights.
 //! [Inspection](inspect), prediction, evaluation, embeddings and single-column
 //! deletions run on CPU with `--no-default-features`.
+//! For a stream of individual messages, create one [`Session`] per caller.
 //!
 //! ```
 //! # fn example() -> anyhow::Result<()> {
@@ -14,6 +15,8 @@
 //! # Ok(()) }
 //! ```
 mod rows;
+mod session;
+pub use session::Session;
 #[cfg(feature = "train")]
 mod train;
 #[cfg(feature = "train")]
@@ -198,7 +201,8 @@ impl Predictor {
         &self.model
     }
 
-    /// Class probabilities for one document, in [`Self::labels`] order.
+    /// Owned class probabilities for one document, in [`Self::labels`] order.
+    /// To reuse buffers between calls, use [`Self::session`] instead.
     pub fn predict_one(&self, text: &str) -> Result<Vec<f32>> {
         let x = self.vocabulary.transform([text], MATRIX_BYTES)?;
         Ok(self.model.predict_proba(&x, OUTPUT_BYTES)?.into_flat())

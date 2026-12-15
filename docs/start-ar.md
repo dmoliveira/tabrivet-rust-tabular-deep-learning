@@ -245,6 +245,19 @@
 تأتي <span dir="ltr">`positive`</span> في المرتبة الثانية في قائمة <span dir="ltr">`labels`</span>.
 افتح <span dir="ltr">`runs/soup.csv`</span> وتحقّق من أول قيمتين في عمود <span dir="ltr">`p_positive`</span>.
 
+[جرّب ثلاث رسائل](messages.md#try-three-messages) في جلسة <span dir="ltr">Rust</span> واحدة.
+تتكرّر الرسالة الأولى في النهاية. هل تتطابق قيمتا <span dir="ltr">`p_positive`</span> للرسالتين الأولى والثالثة؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+</div>
+
+نعم، النتيجة **٩٤٫٠١٪** لكلّ منهما، مقابل **٣٫١٤٪** للرسالة الثانية.
+
 <div dir="ltr">
 
 ```sh

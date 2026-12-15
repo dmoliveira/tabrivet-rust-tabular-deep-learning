@@ -26,6 +26,7 @@
 //! Budgets cover new logical numeric buffers, excluding inputs, allocator
 //! overhead, stack, and any memory retained by a streaming callback.
 mod ablation;
+mod scoring;
 mod storage;
 use super::{CsrMatrix, DenseMatrix};
 pub use ablation::{AblationBudget, FeatureEffect};
@@ -34,6 +35,7 @@ use anyhow::{Context, Result, ensure};
 use rand::{RngExt, SeedableRng, seq::SliceRandom};
 #[cfg(feature = "train")]
 use rand_chacha::ChaCha8Rng;
+pub(crate) use scoring::Scorer;
 pub use storage::{Inference, Inspection};
 
 /// Both designs end with a softmax over all classes.
@@ -245,7 +247,7 @@ impl Config {
             let mut online_loss = 0.;
             for &i in &order {
                 let row = x.row(i)?;
-                model.forward(row, &mut work)?;
+                model.forward(row.iter().copied(), &mut work)?;
                 online_loss += loss_gradient(&mut work.output, y[i]);
                 model.backward(row, &mut work, |j, w, g| {
                     let s = &mut squares[j];
@@ -258,7 +260,7 @@ impl Config {
             }
             let mut validation_loss = 0.;
             for (i, &label) in labels.iter().enumerate() {
-                model.forward(valid.row(i)?, &mut work)?;
+                model.forward(valid.row(i)?.iter().copied(), &mut work)?;
                 validation_loss += softmax(&mut work.output, label);
             }
             online_loss /= rows as f64;
@@ -376,13 +378,13 @@ impl Classifier {
         Ok(Self { shape, weights })
     }
 
-    fn project(&self, row: &[(u32, f32)], first: &mut [f64]) -> Result<()> {
+    fn project(&self, row: impl Iterator<Item = (u32, f32)>, first: &mut [f64]) -> Result<()> {
         let d = self.shape.embedding_width();
         let bias = self.shape.features * d;
         for (v, &b) in first.iter_mut().zip(&self.weights[bias..]) {
             *v = f64::from(b);
         }
-        for &(i, x) in row {
+        for (i, x) in row {
             let offset = i as usize * d;
             for (v, &w) in first.iter_mut().zip(&self.weights[offset..offset + d]) {
                 *v += f64::from(x) * f64::from(w);
@@ -397,7 +399,7 @@ impl Classifier {
         Ok(())
     }
 
-    fn forward(&self, row: &[(u32, f32)], work: &mut Scratch) -> Result<()> {
+    fn forward(&self, row: impl Iterator<Item = (u32, f32)>, work: &mut Scratch) -> Result<()> {
         if work.hidden.is_empty() {
             return self.project(row, &mut work.output);
         }
@@ -490,33 +492,14 @@ impl Classifier {
 
     fn collect(&self, x: &CsrMatrix, output: Output, max_bytes: usize) -> Result<DenseMatrix> {
         let width = self.width(output);
-        let len = product(x.shape().0, width)?;
-        let remaining = max_bytes
-            .checked_sub(product(len, size_of::<f32>())?)
-            .context("output exceeds budget")?;
-        self.check_stream(x, output, remaining)?;
+        let mut scorer = Scorer::new(self, x.shape(), output, max_bytes, true)?;
         let mut values = Vec::new();
-        values.try_reserve_exact(len)?;
-        self.stream(x, output, remaining, |_, row| {
+        values.try_reserve_exact(product(x.shape().0, width)?)?;
+        scorer.stream(x, |_, row| {
             values.extend_from_slice(row);
             Ok(())
         })?;
         DenseMatrix::from_flat(width, values)
-    }
-
-    fn check_stream(&self, x: &CsrMatrix, output: Output, max_bytes: usize) -> Result<()> {
-        ensure!(
-            x.shape().0 > 0 && x.shape().1 == self.shape.features,
-            "invalid prediction shape"
-        );
-        let width = self.width(output);
-        let scratch = match output {
-            Output::Probabilities => self.shape.scratch_bytes()?,
-            Output::Embedding => product(width, size_of::<f64>())?,
-        };
-        let bytes = sum(scratch, product(width, size_of::<f32>())?)?;
-        ensure!(bytes <= max_bytes, "stream requires {bytes} bytes");
-        Ok(())
     }
 
     /// Emit one borrowed vector per input row, in order. Stops on first error.
@@ -525,34 +508,9 @@ impl Classifier {
         x: &CsrMatrix,
         output: Output,
         max_bytes: usize,
-        mut emit: impl FnMut(usize, &[f32]) -> Result<()>,
+        emit: impl FnMut(usize, &[f32]) -> Result<()>,
     ) -> Result<()> {
-        let width = self.width(output);
-        self.check_stream(x, output, max_bytes)?;
-        let mut work = match output {
-            Output::Probabilities => Scratch::new(self.shape)?,
-            Output::Embedding => Scratch {
-                hidden: Vec::new(),
-                output: buffer(width, 0.)?,
-            },
-        };
-        let mut out = buffer(width, 0f32)?;
-        for i in 0..x.shape().0 {
-            let row = x.row(i)?;
-            match output {
-                Output::Probabilities => {
-                    self.forward(row, &mut work)?;
-                    softmax(&mut work.output, 0);
-                }
-                Output::Embedding => self.project(row, &mut work.output)?,
-            }
-            for (dst, &v) in out.iter_mut().zip(&work.output) {
-                *dst = v as f32;
-                ensure!(dst.is_finite(), "output exceeds f32 range");
-            }
-            emit(i, &out)?;
-        }
-        Ok(())
+        Scorer::new(self, x.shape(), output, max_bytes, false)?.stream(x, emit)
     }
 }
 

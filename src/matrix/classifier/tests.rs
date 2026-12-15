@@ -25,7 +25,7 @@ fn finite_differences_include_biases_absent_features_and_inactive_relu() -> Resu
     for architecture in [Logistic, Relu { hidden: 3 }] {
         let mut m = known(architecture)?;
         let mut work = Scratch::new(m.shape())?;
-        m.forward(&row, &mut work)?;
+        m.forward(row.into_iter(), &mut work)?;
         loss_gradient(&mut work.output, 1);
         let original = m.weights.clone();
         let mut gradient = vec![0.; original.len()];
@@ -38,7 +38,7 @@ fn finite_differences_include_biases_absent_features_and_inactive_relu() -> Resu
         for (i, &w) in original.iter().enumerate() {
             let mut loss = |v| -> Result<f64> {
                 m.weights[i] = v;
-                m.forward(&row, &mut work)?;
+                m.forward(row.into_iter(), &mut work)?;
                 Ok(softmax(&mut work.output, 1))
             };
             let (a, b) = (w - 0.001, w + 0.001);

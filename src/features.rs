@@ -29,6 +29,7 @@ use std::collections::BTreeMap;
 pub(crate) use suffix::MAX_ORDER;
 pub use suffix::{SuffixBuilder, SuffixMatch, SuffixModel, SuffixSource};
 pub use transitions::Transitions;
+pub(crate) use vocabulary::BinaryRow;
 pub use vocabulary::{BinaryVocabulary, TextFeatures, VocabularyLimits};
 
 /// A bounded, deterministic term frequency × inverse document frequency encoder.

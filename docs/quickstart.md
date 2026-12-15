@@ -365,6 +365,16 @@ Check your guess: `Delightful soup` wins, **94.01%** to **3.14%**.
 **349 triples**. Under `labels`, `positive` comes second. Open
 `runs/soup.csv` and check the first two values in `p_positive`.
 
+[Try three messages](messages.md#try-three-messages) in one Rust session.
+The first message comes up again at the end. Do the first and third
+`p_positive` scores match?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+Yes. Both score **94.01%**. The middle message scores **3.14%**.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

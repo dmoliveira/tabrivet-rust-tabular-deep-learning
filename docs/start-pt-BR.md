@@ -306,6 +306,16 @@ As sequências `del`, `eli` e `lig` de `Delightful` também aparecem em
 de três caracteres**. Em `labels`, `positive` vem em segundo lugar. Abra
 `runs/soup.csv` e confira os dois primeiros valores de `p_positive`.
 
+[Teste três mensagens](messages.md#try-three-messages) na mesma sessão do Rust.
+A primeira mensagem se repete no fim. O valor de `p_positive` é o mesmo
+para a primeira e a terceira mensagem?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+Sim, o valor é **94,01%** para as duas e **3,14%** para a segunda.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

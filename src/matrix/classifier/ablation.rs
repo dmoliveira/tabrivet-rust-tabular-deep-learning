@@ -87,7 +87,7 @@ impl Classifier {
 
         let mut scratch = Scratch::new(self.shape)?;
         let mut probability = |input: &[(u32, f32)]| -> Result<f32> {
-            self.forward(input, &mut scratch)?;
+            self.forward(input.iter().copied(), &mut scratch)?;
             softmax(&mut scratch.output, 0);
             let p = scratch.output[class] as f32;
             ensure!(p.is_finite(), "non-finite probability");

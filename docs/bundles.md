@@ -61,6 +61,10 @@ use tabrivet::text::Predictor;
 {{#include ../examples/load_text.rs:predict}}
 ```
 
+Each call borrows the session’s probability buffer. To keep a result,
+copy it with `scores.to_vec()`. [Try three messages](messages.md#try-three-messages)
+and see how much memory one caller retains.
+
 If you just need a report, call `tabrivet::text::inspect(path)?`.
 It reads and verifies every weight, then discards it. For a custom
 [sparse classifier](features.md#train-directly-on-sparse-rows),

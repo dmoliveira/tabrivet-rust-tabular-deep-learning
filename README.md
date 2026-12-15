@@ -135,6 +135,12 @@ as sparse rows versus **21.81 GiB** for dense floats.
 `cargo xtask text-speed --archive` compares [word lookup, CSV export and RAM](docs/latency.md#how-much-does-word-lookup-cost)
 using the same saved models in both builds.
 
+For individual messages, [reuse a Rust text session](docs/messages.md).
+On the news ReLU model, median warm time fell from **679 to 443 ns/call**
+and peak RAM from **13.35 to 13.11 MiB**. All six models matched the saved
+probabilities bit for bit. [Try a deadline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/messages.html#try-a-deadline)
+or replay the measurements with `cargo xtask text-calls --archive`.
+
 [Which file should my application load?](docs/bundles.md) See how to
 distinguish a predictor from a training checkpoint and [check a text model’s
 identity in Rust](examples/load_text.rs). In a paired storage test with

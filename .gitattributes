@@ -1,6 +1,7 @@
 # Preserve line endings for hashed CSV inputs and cross-platform shell recipes.
 * text=auto eol=lf
 *.webp binary
+*.json.gz binary
 *.jsonl.gz binary
 *.bin.gz binary
 *.safetensors binary

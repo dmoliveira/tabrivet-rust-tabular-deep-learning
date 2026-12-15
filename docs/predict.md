@@ -205,6 +205,11 @@ fn main() -> anyhow::Result<()> {
 Keep the predictor alive to [reuse the word dictionary](features.md#reuse-a-word-dictionary).
 Use [`model.content_sha256()`](bundles.md#load-once-in-rust) to check its
 identity before the first call.
+For a stream of individual messages, call `let mut session = model.session()?;`
+once per caller. `session.predict_one(text)?` returns `&[f32]` and
+`session.buffer_bytes()` reports the retained buffer capacity.
+[Compare the two APIs on the same messages](messages.md).
+
 For a whole file, use `text::Predictor::export_csv` or
 `text::Predictor::evaluate_csv`. To score predictions you already have,
 pass each labeled row to

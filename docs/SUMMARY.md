@@ -31,6 +31,7 @@
 - [Choose a target scale](scaling.md)
 - [Inspect a saved model](bundles.md)
 - [Predict in Rust or CLI](predict.md)
+- [Score one message at a time](messages.md)
 - [Score sparse inputs](sparse-inputs.md)
 - [Reuse learned vectors](embedding-reuse.md)
 - [Find similar letters](letter-neighbors.md)

@@ -30,6 +30,7 @@ CLI or Rust caller
 | `features/vocabulary.rs`, `text/rows.rs` | Count training documents per word or character triple, then encode CSV batches against frozen columns |
 | `matrix/classifier.rs`, `matrix/classifier/` | Sparse logistic and ReLU training, inference, exact feature deletion and SafeTensors storage |
 | `text.rs`, `text/train.rs`, `text_cli.rs` | Connect the sparse encoder, classifier, CSV exports and reports to Rust and the CLI |
+| `text/session.rs`, `matrix/classifier/scoring.rs` | Reuse a binary feature row and the classifier’s working memory for individual messages |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `matrix/sparse_product/fusion.rs` | Combine aligned lists with weighted reciprocal rank fusion before truncating |
 | `matrix/sparse_product/hybrid.rs` | Reuse the item graph and text index, compute scores per shopper and emit parallel results in query order |
@@ -73,6 +74,11 @@ Start at the narrowest interface you need:
   and checkpoint selection. `text::Predictor` reloads the vocabulary,
   class order and weights together. `evaluate_csv` and `export_csv` use
   one batch reader, so both count unmatched texts in the same way.
+  [For one document at a time](messages.md), start a session per worker.
+  The encoder sorts and deduplicates matching column IDs before scoring.
+  The session pairs each ID with `1.0` as it feeds the same forward pass
+  as the CSR reader. This preserves the order of floating-point additions
+  without building an intermediate matrix.
 
 Run `cargo doc --no-deps --lib --open` for signatures and Rust examples.
 The `train` feature is optional when loading and evaluating saved models.

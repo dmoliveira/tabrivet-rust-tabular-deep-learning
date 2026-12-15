@@ -316,6 +316,16 @@ in `delights`, einem Wort aus den Trainingsdaten.
 **349 Dreiergruppen von Zeichen**. In `labels` steht `positive` an zweiter
 Stelle. Öffne `runs/soup.csv` und prüfe die ersten beiden Werte in `p_positive`.
 
+[Teste drei Nachrichten](messages.md#try-three-messages) in derselben Rust-Sitzung.
+Die erste Nachricht kommt am Ende noch einmal. Stimmen der erste und der
+dritte Wert für `p_positive` überein?
+
+```sh
+{{#include ../design/start.txt:messages}}
+```
+
+Ja, beide liegen bei **94,01 %**, der mittlere bei **3,14 %**.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

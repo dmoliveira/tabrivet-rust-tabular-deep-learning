@@ -772,11 +772,11 @@ body, .menu-title, .sidebar, .content {
 }
 @media print { .tr-response[data-bundles] { display: none; } }
 
-.tr-response:is([data-folds],[data-sections],[data-weekday-queues]) { font-variant-numeric: tabular-nums; }
-.tr-response:is([data-folds],[data-sections]) .tr-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.tr-response:is([data-folds],[data-sections]) label:first-child { grid-column: auto; }
-.tr-response:is([data-folds],[data-sections],[data-weekday-queues]) .tr-plot,
-.tr-response:is([data-folds],[data-weekday-queues]) .tr-meaning:last-child { margin-bottom: 0; }
+.tr-response:is([data-folds],[data-sections],[data-weekday-queues],[data-message-deadlines]) { font-variant-numeric: tabular-nums; }
+.tr-response:is([data-folds],[data-sections],[data-message-deadlines]) .tr-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tr-response:is([data-folds],[data-sections],[data-message-deadlines]) label:first-child { grid-column: auto; }
+.tr-response:is([data-folds],[data-sections],[data-weekday-queues],[data-message-deadlines]) .tr-plot,
+.tr-response:is([data-folds],[data-weekday-queues],[data-message-deadlines]) .tr-meaning:last-child { margin-bottom: 0; }
 .tr-response[data-sections] .tr-plot > .tr-meaning:first-child { margin: 0; }
 /* The two rows of counts always refer to the same participant. */
 .tr-response .tr-fold-map { display: table; table-layout: fixed; margin: 14px 0; }
@@ -790,18 +790,18 @@ body, .menu-title, .sidebar, .content {
 .tr-fold-map td { background: linear-gradient(var(--tr-copper) 0 0) left bottom / var(--share) 4px no-repeat var(--bg); }
 .tr-fold-map tbody tr + tr td { background-image: linear-gradient(var(--tr-accent) 0 0); }
 @container (max-width: 620px) {
-  .tr-response:is([data-folds],[data-sections]) .tr-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-response:is([data-folds],[data-sections],[data-message-deadlines]) .tr-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 330px) {
-  .tr-response:is([data-folds],[data-sections]) .tr-controls { grid-template-columns: 1fr; }
+  .tr-response:is([data-folds],[data-sections],[data-message-deadlines]) .tr-controls { grid-template-columns: 1fr; }
   .tr-response .tr-fold-map { font-size: 12px; }
   .tr-fold-map th:first-child { width: 25%; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is([data-folds],[data-sections],[data-weekday-queues]) .tr-track span { transition: width .24s ease-out; }
+  :is([data-folds],[data-sections],[data-weekday-queues],[data-message-deadlines]) .tr-track span { transition: width .24s ease-out; }
   .tr-fold-map td { transition: background-size .24s ease-out; }
 }
-@media print { .tr-response:is([data-folds],[data-sections],[data-weekday-queues]) { display: none; } }
+@media print { .tr-response:is([data-folds],[data-sections],[data-weekday-queues],[data-message-deadlines]) { display: none; } }
 
 /* Text editors replay a complete prediction for each combination. */
 .tr-response:is([data-headlines],[data-reviews],[data-sentiment]) { font-variant-numeric: tabular-nums; }

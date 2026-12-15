@@ -211,6 +211,8 @@ enum Action {
     Sentiment(compare::sentiment::Args),
     /// Compare model loading, frozen text encoding and streaming prediction in two builds.
     TextSpeed(compare::text_speed::Args),
+    /// Time individual messages, check prediction bits and count warmed allocations.
+    TextCalls(compare::text_speed::calls::Args),
     /// Compare sparse model saves and loads across two builds, then verify streaming inspection.
     Bundles(compare::bundles::Args),
     /// Compare raw and logged airfoil inputs on complete frequency sweeps.
@@ -483,9 +485,11 @@ fn main() -> Result<()> {
                 | Action::Signals(_)
                 | Action::Folds(_)
                 | Action::Sections(_)
+                | Action::GroupCosts(_)
                 | Action::Topics(_)
                 | Action::Sentiment(_)
                 | Action::TextSpeed(_)
+                | Action::TextCalls(_)
                 | Action::Bundles(_)
                 | Action::Noise(_)
                 | Action::NoiseGrid { .. }
@@ -572,6 +576,7 @@ fn main() -> Result<()> {
         Action::Topics(args) => compare::topics::run(args),
         Action::Sentiment(args) => compare::sentiment::run(args),
         Action::TextSpeed(args) => compare::text_speed::run(args),
+        Action::TextCalls(args) => compare::text_speed::calls::run(args),
         Action::Bundles(args) => compare::bundles::run(args),
         Action::Noise(args) => compare::paired::run(args, compare::paired::noise::PAIRED),
         Action::NoiseGrid { archive } => {

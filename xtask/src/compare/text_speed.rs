@@ -1,5 +1,6 @@
 //! Compare frozen text lookups on the same model files, documents and rows.
 //! The in-memory encoder and streaming exporter run in separate processes.
+pub(crate) mod calls;
 mod sources;
 
 use super::{
@@ -20,7 +21,7 @@ use std::{
 const RESULTS: &str = "benchmarks/results";
 const FILE: &str = "native-text-speed.json";
 const BATCH: usize = 128;
-const AUDITED: [(&str, &str); 2] = [
+const AUDITED: [(&str, &str); 3] = [
     (
         "native-text-speed-index.json",
         "256ca09c83f22ff51fa865651f70ca4ff3139ae340da1fa4f8bd80d6ab989d4a",
@@ -28,6 +29,10 @@ const AUDITED: [(&str, &str); 2] = [
     (
         FILE,
         "9844976288280190289a26aacd45a44ecc62dc054a5bfee033049576c9cd3d9c",
+    ),
+    (
+        "native-text-batch.json",
+        "e776de203b46f673e6db46d9aa751bbd6d5384d433ad9befc67742c70a725c89",
     ),
 ];
 
@@ -129,9 +134,12 @@ impl Group {
         ensure!(
             first.csv_bytes > 0
                 && valid_hash(&first.csv_sha256)
+                // The historical control predates indexing. For subsequent
+                // changes the two binaries can both have the same index.
+                && (first.lookup_bytes == 0 || first.lookup_bytes == lookup_bytes)
                 && self.exports.iter().all(|e| {
                     let expected = if e.trial.mode() == SIDES[0] {
-                        0
+                        first.lookup_bytes
                     } else {
                         lookup_bytes
                     };
@@ -165,7 +173,7 @@ fn verify(record: &Record) -> Result<Vec<Summary>> {
             && a.encode_sha256 != b.encode_sha256,
         "invalid builds, workloads or batch size"
     );
-    record
+    let summaries = record
         .groups
         .iter()
         .zip(expected)
@@ -173,25 +181,46 @@ fn verify(record: &Record) -> Result<Vec<Summary>> {
             ensure!(group.case == expected, "changed {} workload", expected.name);
             group.summary().with_context(|| expected.name)
         })
-        .collect()
+        .collect::<Result<Vec<_>>>()?;
+    ensure!(
+        record
+            .groups
+            .iter()
+            .all(|g| (g.exports[0].lookup_bytes == 0)
+                == (record.groups[0].exports[0].lookup_bytes == 0)),
+        "inconsistent baseline index policy"
+    );
+    Ok(summaries)
 }
 
-pub(super) fn archived(dir: &Path) -> Result<[Vec<Summary>; 2]> {
-    let [index, combined] = AUDITED.map(|(name, sha)| -> Result<Record> {
+pub(super) fn archived(dir: &Path) -> Result<[Vec<Summary>; 3]> {
+    let [index, combined, batch] = AUDITED.map(|(name, sha)| -> Result<Record> {
         let path = dir.join(name);
         ensure!(digest(&path)? == sha, "changed text speed archive: {name}");
         Ok(serde_json::from_value(read_json(&path)?)?)
     });
-    let (index, combined) = (index?, combined?);
-    let summaries = [verify(&index)?, verify(&combined)?];
+    let (index, combined, batch) = (index?, combined?, batch?);
+    let summaries = [verify(&index)?, verify(&combined)?, verify(&batch)?];
+    // News was saved again. Its verified content (in Case) and predictions
+    // must still match, even if the order of SafeTensors metadata changed.
     ensure!(
         index.previous == combined.previous
             && index.current != combined.current
-            && index.groups.iter().zip(&combined.groups).all(|(a, b)| {
-                a.model_file_sha256 == b.model_file_sha256
-                    && a.exports[0].csv_sha256 == b.exports[0].csv_sha256
-                    && a.exports[0].csv_bytes == b.exports[0].csv_bytes
-            }),
+            && index
+                .groups
+                .iter()
+                .zip(&combined.groups)
+                .zip(&batch.groups)
+                .all(|((a, b), c)| {
+                    a.model_file_sha256 == b.model_file_sha256
+                        && a.exports[0].lookup_bytes == 0
+                        && b.exports[0].lookup_bytes == 0
+                        && c.exports[0].lookup_bytes == 8 * c.case.features
+                        && [b, c].iter().all(|other| {
+                            a.exports[0].csv_sha256 == other.exports[0].csv_sha256
+                                && a.exports[0].csv_bytes == other.exports[0].csv_bytes
+                        })
+                }),
         "changed baseline, model files or predictions across comparisons"
     );
     Ok(summaries)
@@ -357,11 +386,13 @@ pub fn run(args: Args) -> Result<()> {
     println!("Six pairs after warm-ups · lower time and peak RAM are better");
     match args.archive {
         Some(dir) if dir == Path::new(RESULTS) => {
-            let [index, combined] = archived(&dir)?;
+            let [index, combined, batch] = archived(&dir)?;
             println!("Index only");
             print(&index);
             println!("Index and faster loading");
             print(&combined);
+            println!("Reusable row encoder · indexed baseline");
+            print(&batch);
         }
         Some(dir) => print(&local(&dir)?),
         None => print(&verify(&collect(&args)?)?),
