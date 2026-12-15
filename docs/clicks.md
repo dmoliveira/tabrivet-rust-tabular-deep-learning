@@ -62,6 +62,42 @@ and pass them with the five IDs to `model.top_classes`.
 For many visitors, [pack the same inputs into nine pairs per row](sparse-inputs.md#follow-one-visitor).
 Lesson 10 turns those pairs into [one vector for prediction and search](embedding-reuse.md).
 
+## Fit and reuse history counts
+
+Try the last five requests. If the full path is new, the
+[suffix model](features.md#use-more-than-one-click) uses the last four,
+then three, down to overall popularity. Rare paths borrow information
+from shorter ones.
+
+```sh
+cargo tabrivet fit-history examples/msnbc/next.yaml --max-index-mib 1 -o runs/history.safetensors
+cargo tabrivet predict-history runs/history.safetensors examples/msnbc/validation.csv --strength 100 -o runs/history.csv
+```
+
+`fit-history` reads only `data.train`. List event columns **oldest to
+newest** in `schema.categorical`. Use decimal IDs `0` to `classes − 1`,
+without blanks or leading zeros. Each row contributes one target.
+`--order 2` would use up to the last two events. The default uses all five.
+The 172,530 training rows produce **36,108** paths including the empty
+one, **76,030** nonzero counts and **705,129 bytes** of packed tables.
+That excludes the file header, training workspace and prediction buffers.
+
+To give counts a quarter of the probability and the neural network the
+remaining three quarters:
+
+```sh
+cargo tabrivet train examples/msnbc/next.yaml --run runs/news-network --quiet
+cargo tabrivet predict-history runs/history.safetensors examples/msnbc/validation.csv \
+  --network runs/news-network/best.safetensors --strength 100 --weight 0.25 \
+  --threads 4 -o runs/news-blend.csv
+```
+
+Read `prediction` and `probability_0` to `probability_16` in input order.
+The target is optional. Only the network needs the numeric features.
+Keep the same section IDs in both models. The commands report elapsed
+seconds and peak process RAM in MiB; prediction also reports load time.
+Use new output paths. Pick depth, strength and weight on validation data.
+
 ## Compare the same visitors
 
 **Top-k accuracy ↑** counts visitors whose next section appears in the

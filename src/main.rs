@@ -1,3 +1,4 @@
+mod history_cli;
 mod wizard;
 use anyhow::{Context, Result, ensure};
 use clap::{Args, Parser, Subcommand};
@@ -356,6 +357,10 @@ enum Command {
     },
     /// Blend class probabilities with labels from the closest training embeddings.
     ClassifyNeighbors(ClassifyNeighbors),
+    /// Fit sparse next-event counts using a classifier recipe's training CSV.
+    FitHistory(history_cli::Fit),
+    /// Predict next events from saved counts, optionally mixed with a network.
+    PredictHistory(history_cli::Predict),
     /// Fit a classifier temperature on a separate labeled calibration CSV.
     Temperature {
         #[command(flatten)]
@@ -812,7 +817,10 @@ fn main() -> Result<()> {
             threshold,
             temperature,
         } => {
+            let start = std::time::Instant::now();
             let predictor = s.predictor()?;
+            let load = start.elapsed().as_secs_f64();
+            let begin = std::time::Instant::now();
             let rows = if let Some(path) = threshold {
                 let rule = BinaryThreshold::load(&path)?;
                 predictor
@@ -835,7 +843,15 @@ fn main() -> Result<()> {
             } else {
                 predictor.predict_csv(&s.input, &output, s.batch_size)?
             };
-            json!({"rows":rows,"output":output})
+            let predict = begin.elapsed().as_secs_f64();
+            return print_measured(
+                json!({
+                    "rows": rows, "output": output, "load_seconds": load, "predict_seconds": predict,
+                    "model_content_sha256": predictor.content_sha256(),
+                    "batch_size": s.batch_size, "threads": s.threads,
+                }),
+                start,
+            );
         }
         Command::Transform { scoring: s, output } => {
             let predictor = s.predictor()?;
@@ -874,6 +890,8 @@ fn main() -> Result<()> {
         }
         Command::Related(retrieval) => return retrieval.run(None),
         Command::ClassifyNeighbors(options) => return options.run(),
+        Command::FitHistory(options) => return options.run(),
+        Command::PredictHistory(options) => return options.run(),
         Command::Recommend {
             scoring: s,
             group,

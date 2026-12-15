@@ -108,6 +108,14 @@ One ±127 code guarantees a positive squared length. Rust checks 55 pairs
 of vectors against Lean. The proof assumes the packed codes; it does not
 establish floating-point rounding or preservation of the original ranking.
 
+`proofs/Smoothing.lean` checks [next-event smoothing](features.md#use-more-than-one-click)
+over exact integer counts and rational probabilities. An update preserves
+total probability, assigns positive mass given a positive prior, and keeps
+the shorter prediction when a suffix has no observations. Equal counts
+preserve the prior order. Rust checks six examples, including the empty
+case. The proof covers the arithmetic, not floating-point rounding or
+which events the caller includes.
+
 `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.

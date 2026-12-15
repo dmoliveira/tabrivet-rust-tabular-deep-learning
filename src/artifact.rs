@@ -337,17 +337,7 @@ pub(crate) fn with_verified<T>(
     path: &Path,
     read: impl FnOnce(Verified<'_>) -> Result<T>,
 ) -> Result<T> {
-    let file = File::open(path).with_context(|| format!("cannot open model {}", path.display()))?;
-    let stat = file.metadata()?;
-    ensure!(
-        stat.is_file() && (8..=MAX_BYTES).contains(&stat.len()),
-        "invalid artifact size"
-    );
-    let mut bytes = Vec::with_capacity(stat.len() as usize);
-    file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
-    ensure!(bytes.len() as u64 == stat.len(), "file changed during read");
-    let header_len = u64::from_le_bytes(bytes[..8].try_into()?);
-    ensure!(header_len <= MAX_HEADER, "SafeTensors header too large");
+    let bytes = read_bounded(path, MAX_BYTES, MAX_HEADER)?;
     let (_, metadata) = SafeTensors::read_metadata(&bytes).context("invalid SafeTensors header")?;
     let info = metadata
         .metadata()
@@ -392,6 +382,22 @@ pub(crate) fn with_verified<T>(
         content_sha256,
         groups,
     })
+}
+
+/// Bound both the file read and the metadata parser before deserializing.
+pub(crate) fn read_bounded(path: &Path, max_bytes: u64, max_header: u64) -> Result<Vec<u8>> {
+    let file = File::open(path).with_context(|| format!("cannot open model {}", path.display()))?;
+    let stat = file.metadata()?;
+    ensure!(
+        stat.is_file() && (8..=max_bytes).contains(&stat.len()),
+        "invalid artifact size"
+    );
+    let mut bytes = Vec::with_capacity(stat.len() as usize);
+    file.take(stat.len() + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 == stat.len(), "file changed during read");
+    let header_len = u64::from_le_bytes(bytes[..8].try_into()?);
+    ensure!(header_len <= max_header, "SafeTensors header too large");
+    Ok(bytes)
 }
 
 #[cfg(feature = "torch")]

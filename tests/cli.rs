@@ -1158,6 +1158,104 @@ fn regularized_updates_resume_with_the_same_masks_and_schedule() -> Result<()> {
 }
 
 #[test]
+fn history_cli_uses_schema_order_and_blends_unlabeled_batches() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fs::write(
+        p.join("next.yaml"),
+        r#"version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: multiclass
+  target: next
+  classes: 3
+  categorical: [lag2, lag1]
+  features: [x]
+training: {epochs: 1, batch_size: 3, threads: 1}
+"#,
+    )?;
+    fs::write(
+        p.join("train.csv"),
+        "lag1,x,lag2,next\n1,1,0,0\n1,2,0,0\n1,3,1,2\n0,4,1,1\n2,5,2,0\n2,6,2,1\n",
+    )?;
+    fs::write(
+        p.join("validation.csv"),
+        "lag2,x,lag1,next\n0,0,1,1\n2,1,1,2\n2,4,2,0\n",
+    )?;
+    fs::write(p.join("queries.csv"), "x,lag1,lag2\n0,1,0\n1,1,2\n4,2,2\n")?;
+    let history = "history.safetensors";
+    let report = run(p, &["fit-history", "next.yaml", "-o", history])?;
+    check_peak_ram(&report);
+    assert_eq!(report["order"], 2);
+    assert_eq!(report["source"]["training"]["rows"], 6);
+    assert_eq!(
+        report["source"]["schema"]["categorical"],
+        serde_json::json!(["lag2", "lag1"])
+    );
+    let fit = run(p, &["train", "next.yaml", "--run", "net", "--quiet"])?;
+    assert_eq!(
+        report["source"]["training"]["sha256"],
+        fit["inputs"]["train"]["sha256"]
+    );
+    let net = fit["best_model"].as_str().unwrap();
+    let batch = ["--batch-size", "2", "--threads", "2"];
+    let score = |file: &str, extra: &[&str]| -> Result<Vec<(usize, [f64; 3])>> {
+        let mut cmd = vec!["predict-history", history, "queries.csv", "--strength", "3"];
+        cmd.extend(batch);
+        cmd.extend(["-o", file]);
+        cmd.extend(extra);
+        let summary = run(p, &cmd)?;
+        check_peak_ram(&summary);
+        assert_eq!(summary["rows"], 3);
+        assert_eq!(summary["history_content_sha256"], report["content_sha256"]);
+        let mut reader = csv::Reader::from_path(p.join(file))?;
+        Ok(reader.deserialize().collect::<csv::Result<_>>()?)
+    };
+    let counts = score("counts.csv", &[])?;
+    assert!((counts[0].1[0] - 11. / 15.).abs() < 1e-15);
+    assert!((counts[1].1[0] - 5. / 9.).abs() < 1e-15); // unseen pair
+    let neural = score("zero.csv", &["--network", net, "--weight", "0"])?;
+    let mut args = vec!["predict", net, "queries.csv", "-o", "direct.csv"];
+    args.extend(batch);
+    run(p, &args)?;
+    assert_eq!(
+        fs::read(p.join("zero.csv"))?,
+        fs::read(p.join("direct.csv"))?
+    );
+    let mixed = score("blend.csv", &["--network", net])?;
+    for i in 0..3 {
+        for j in 0..3 {
+            let expected = 0.75 * neural[i].1[j] + 0.25 * counts[i].1[j];
+            assert!((mixed[i].1[j] - expected).abs() < 1e-14);
+        }
+        assert_eq!(mixed[i].0, tabrivet::ranking::top_k(&mixed[i].1, 1)?[0]);
+    }
+    let reversed = fs::read_to_string(p.join("next.yaml"))?.replace("[lag2, lag1]", "[lag1, lag2]");
+    fs::write(p.join("reverse.yaml"), reversed)?;
+    run(
+        p,
+        &["fit-history", "reverse.yaml", "-o", "reverse.safetensors"],
+    )?;
+    reject(
+        p,
+        &[
+            "predict-history",
+            "reverse.safetensors",
+            "queries.csv",
+            "--network",
+            net,
+            "--strength",
+            "3",
+            "-o",
+            "invalid.csv",
+        ],
+        "ordered categorical",
+    )?;
+    assert!(!p.join("invalid.csv").exists());
+    Ok(())
+}
+
+#[test]
 fn neighbor_classifier_reports_the_same_multiclass_scores_it_exports() -> Result<()> {
     use sha2::{Digest, Sha256};
     let dir = tempfile::tempdir()?;

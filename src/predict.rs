@@ -2,6 +2,7 @@
 mod benchmark;
 mod blend;
 mod calibration;
+mod history;
 mod retrieval;
 mod shortlist;
 mod temperature;

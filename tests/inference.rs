@@ -76,6 +76,38 @@ fn binary_fixture(path: &Path) -> Result<()> {
 }
 
 #[test]
+fn suffix_csv_keeps_raw_event_ids_and_publishes_only_complete_results() -> Result<()> {
+    use tabrivet::{Schema, Task, features::SuffixModel};
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let mut schema = Schema::new(Task::Binary, "next", vec!["numeric".into()]);
+    schema.categorical = vec!["earlier".into(), "last".into()];
+    schema.min_frequency = Some(10);
+    let training = p.join("train.csv");
+    fs::write(&training, "next,last,earlier\n1,0,1\n1,0,1\n0,1,0\n")?;
+    let counts = SuffixModel::fit_csv(&training, &schema, 2, 512)?;
+    assert_eq!(counts.counts(&[1, 0])?, [0, 2]);
+    let path = p.join("history.safetensors");
+    counts.save(&path)?;
+    let model = SuffixModel::load(&path, 512)?.with_threads(2)?;
+    assert_eq!(model.source(), counts.source());
+    let input = p.join("queries.csv");
+    let output = p.join("predictions.csv");
+    for invalid in ["", "2", "01", "+1", "1.0", "-1", "??"] {
+        fs::write(&input, format!("last,earlier\n0,1\n{invalid},0\n"))?;
+        let e = model.predict_csv(&input, &output, 4, 1, None).unwrap_err();
+        assert!(e.to_string().contains("data row 2"), "{e}");
+        assert!(!output.exists());
+    }
+    fs::write(&input, "last,earlier\n0,1\n1,0\n")?;
+    assert_eq!(model.predict_csv(&input, &output, 4, 1, None)?, 2);
+    let before = fs::read(&output)?;
+    assert!(model.predict_csv(&input, &output, 2, 1, None).is_err());
+    assert_eq!(fs::read(&output)?, before);
+    Ok(())
+}
+
+#[test]
 fn neighbor_votes_blend_and_obey_compact_index_budget() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("binary.safetensors");

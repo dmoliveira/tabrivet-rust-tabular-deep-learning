@@ -2,6 +2,7 @@
 mod categories;
 mod csv;
 mod describe;
+pub(crate) mod events;
 mod quartiles;
 #[cfg(test)]
 mod tests;

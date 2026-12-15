@@ -32,6 +32,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Repeated hybrid searches | `HybridIndex::new(text, graph, budget)?` [reuses both indexes](#7-reuse-the-catalog-across-batches) across batches. |
 | A single shopper | `index.session()` [reuses one caller’s buffers](indexing.md#one-shopper-at-a-time). |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
+| Recent history | `SuffixBuilder` [counts next events](#use-more-than-one-click) after paths of different lengths, storing only observed combinations. |
 | Unordered baskets | `Associations::fit(&history, budget)?` estimates [support, confidence and lift](#is-a-pair-more-common-than-chance). |
 
 **Dense** stores every cell as a 32-bit float. **CSR** (compressed sparse
@@ -516,3 +517,45 @@ In the [MSNBC study](clicks.md), each visitor supplies just the fifth
 and sixth requests to the training table. The classifier gets the first
 five as categories, plus four numeric counts. [Run the notebook](notebooks.md)
 to compare both on the same visitors.
+
+## Use more than one click
+
+Suppose two histories end in **sports**. One visitor just switched
+from news; the other has been reading sports all morning. Should they
+get the same suggestion?
+
+`SuffixBuilder` counts what follows the last event, the last two,
+and so on. A **suffix** is just the end of a path. Keep each training
+target separate from its history. Here, `0` means news and `1` sports.
+
+```rust,ignore
+use tabrivet::features::SuffixBuilder;
+
+let mut training = SuffixBuilder::new(2, 2, 4096)?; // states, depth, byte budget
+training.observe(&[0, 1], 0)?;
+training.observe(&[0, 1], 0)?;
+training.observe(&[1, 1], 1)?;
+let model = training.finish()?;
+assert_eq!(model.counts(&[1])?, [2, 1]);
+assert_eq!(model.counts(&[1, 1])?, [0, 1]);
+let choices = model.top_k(&[1, 1], 2, 1)?; // strength 2, one suggestion
+assert_eq!(choices[0].class, 1);
+```
+
+The full path occurred once. Predicting sports with 100% confidence
+would be risky. Start with overall target counts plus one per class.
+At each longer suffix, add **strength** observations distributed like
+the shorter prediction, then divide by total count plus strength.
+An unseen suffix keeps the previous probabilities. Here sports goes
+from **40%** overall to **36%** after one sports visit, then to
+**57.33%** after two. Choose strength using validation log loss ↓.
+
+The builder accepts 2–256 event types and depths 0–16. The byte budget
+covers the frozen tables. A rejected observation leaves all counts intact.
+For a stream, reuse a `&mut [f64]` with `probabilities_into` and check
+the returned `depth` and `support`. For batches, `probabilities_batch_into`
+writes one row per history. `with_threads(4)` sets a private CPU pool.
+`blend_batch` can update a network's predictions in place. Keep class IDs
+and row order aligned.
+
+For files, [fit the counts and mix them with a network](clicks.md#fit-and-reuse-history-counts).
