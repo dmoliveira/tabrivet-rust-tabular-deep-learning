@@ -539,6 +539,15 @@ peaks. Run each comparison in a fresh process.
 
 ## Tune with evidence
 
+If customers or participants have multiple rows, [keep each person in
+one fold](docs/tuning.md#keep-each-person-together). Preview the five
+splits, then save one as a new YAML recipe:
+
+```sh
+cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
+cargo tabrivet group-folds examples/motion/classifier.yaml --group subject --holdout 0 -o runs/people-0
+```
+
 Start with [AdamW weight decay and early stopping](docs/config.md#regularization-and-optimization).
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.

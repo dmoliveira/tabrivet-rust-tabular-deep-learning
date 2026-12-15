@@ -89,8 +89,9 @@ width,length,height,price
   or another count from 3 through 256 under `[schema]`. Every class must
   occur in the training split. Labels cannot be missing during evaluation.
 - Keep the two input files immutable. Identical training and validation files
-  fail validation. Partial row overlap, entity leakage and time leakage
-  require your own split checks.
+  fail validation. For repeated customers, subjects or queries, use
+  [whole-group folds](tuning.md#keep-each-person-together). Check other
+  sources of overlap and keep time-based holdouts in chronological order.
 - Keep [calibration](calibration.md) and test files out of the training
   config. Pass them to `calibrate` and `evaluate` after model selection.
 

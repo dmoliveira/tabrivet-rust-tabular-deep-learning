@@ -49,6 +49,53 @@ fn reject(path: &Path, args: &[&str], expected: &str) -> Result<()> {
 }
 
 #[test]
+fn group_folds_preview_and_portable_ranking_split() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path();
+    let base = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/cars/ranking.yaml");
+    let preview = run(path, &["group-folds", base])?;
+    assert_eq!(preview["input"]["groups"], 32);
+    assert_eq!(preview["folds"][0]["rows"], 252);
+    assert!(preview.get("output").is_none());
+    assert_eq!(fs::read_dir(path)?.count(), 0);
+    reject(
+        path,
+        &["group-folds", base, "--group", "option"],
+        "configured query",
+    )?;
+    reject(path, &["group-folds", base, "--holdout", "1"], "--output")?;
+    let args = ["group-folds", base, "--holdout", "2", "-o", "part"];
+    let split = run(path, &args)?;
+    check_peak_ram(&split);
+    assert_eq!(split["input"], preview["input"]);
+    assert_eq!(split["folds"], preview["folds"]);
+    assert_eq!(split["holdout"], 2);
+    reject(path, &args, "choose a new directory")?;
+    fs::rename(path.join("part"), path.join("moved"))?;
+    let check = run(path, &["check", "moved/config.yaml"])?;
+    assert_eq!(check["inputs"]["train"]["groups"], 26);
+    assert_eq!(check["inputs"]["validation"]["groups"], 6);
+    assert_eq!(check["inputs"]["validation"]["rows"], 216);
+    let raw = run(
+        path,
+        &[
+            "group-folds",
+            "--input",
+            "moved/validation.csv",
+            "--group",
+            "query",
+            "--folds",
+            "3",
+            "--seed",
+            "7",
+        ],
+    )?;
+    assert_eq!(raw["input"], check["inputs"]["validation"]);
+    assert_eq!(raw["folds"][0]["rows"], 72);
+    Ok(())
+}
+
+#[test]
 fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let root = dir.path();

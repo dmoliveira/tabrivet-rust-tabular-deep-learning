@@ -95,6 +95,13 @@ uses the same partition. Lean bounds its staging area to 64 lists and
 `max(k, 8192)` result pairs per worker. Rust checks 9,576 cases, including
 partial blocks and `k = 65,536`.
 
+`proofs/FoldBalance.lean` checks the rule for assigning a whole group to
+the lightest validation fold. It preserves the total row count and the
+number of folds. After at least one group per fold, no fold is empty.
+The gap between any two folds cannot exceed the largest group seen so far.
+Rust compares all placements and final loads on 323 small cases with Lean.
+Separate CSV tests check ID identity, disjointness and row order.
+
 `proofs/Tile.lean` proves that each of eight parallel dot products
 accumulates its terms in the same order as a single query. It needs no
 associativity assumption. Rust checks 192 integer results across six

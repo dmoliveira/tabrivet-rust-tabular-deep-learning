@@ -271,6 +271,30 @@ impl Regions {
 enum Command {
     /// Create a YAML or TOML template, optionally with guided prompts.
     Init(wizard::Init),
+    /// Plan whole-group validation folds or write one training/validation split.
+    GroupFolds {
+        /// YAML or TOML recipe. Only its training file is split.
+        #[arg(required_unless_present = "input", conflicts_with = "input")]
+        config: Option<PathBuf>,
+        /// Alternatively, split a raw CSV without a recipe.
+        #[arg(long, requires = "group")]
+        input: Option<PathBuf>,
+        /// Customer, subject or query ID. Defaults to the configured ranking group.
+        #[arg(long)]
+        group: Option<String>,
+        /// Number of disjoint validation folds (2–1024).
+        #[arg(long, default_value_t = 5)]
+        folds: usize,
+        /// Break ties among equal-size groups.
+        #[arg(long, default_value_t = 42)]
+        seed: u64,
+        /// Zero-based validation fold. Omit to preview all fold sizes.
+        #[arg(long, requires = "output")]
+        holdout: Option<usize>,
+        /// New directory for train.csv, validation.csv and, for a recipe, config.yaml.
+        #[arg(short, long, requires = "holdout")]
+        output: Option<PathBuf>,
+    },
     /// Probe the selected runtime with a forward and backward pass.
     #[cfg(feature = "train")]
     Doctor {
@@ -579,6 +603,34 @@ fn print_measured(report: impl serde::Serialize, start: std::time::Instant) -> R
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Init(options) => options.write()?,
+        Command::GroupFolds {
+            config,
+            input,
+            group,
+            folds,
+            seed,
+            holdout,
+            output,
+        } => {
+            let start = std::time::Instant::now();
+            let plan = if let Some(path) = config {
+                data::CsvFolds::from_config(&Config::load(&path)?, group.as_deref(), folds, seed)?
+            } else {
+                data::CsvFolds::from_csv(
+                    &input.context("missing --input")?,
+                    &group.context("missing --group")?,
+                    folds,
+                    seed,
+                )?
+            };
+            let mut report = serde_json::to_value(plan.summary())?;
+            if let (Some(id), Some(dir)) = (holdout, output) {
+                plan.write(id, &dir)?;
+                report["holdout"] = json!(id);
+                report["output"] = json!(dir);
+            }
+            return print_measured(report, start);
+        }
         #[cfg(feature = "train")]
         Command::Doctor { device } => device::doctor(device)?,
         Command::Check {

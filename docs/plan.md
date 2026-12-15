@@ -17,16 +17,15 @@ and [next-section prediction](clicks.md) with [smoothed histories](suffix.md).
 | Regression | Continuous values, [Huber loss and label errors](robust.md), [robust target scaling](scaling.md), [cutoffs in original units](tuning.md#keep-the-cutoff-at-one-ring), quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add Poisson exposure offsets and rolling time splits. |
 | Ranking | [RankNet and shortlist metrics](ranking.md#compare-shortlist-lengths), [catalog coverage](ranking.md#how-much-of-the-catalog-appeared), [sampled alternatives](ranking.md#sample-training-alternatives), diner ratings, [purchases](retail.md), [similar shoppers](shoppers.md) and [web visits](msweb.md) | Test larger search logs, new-item splits and position-weighted losses. |
 | Retrieval | [Exact batch and item-to-item search](embeddings.md#find-neighbors-for-many-rows), [int8 search](compact-index.md), [learned vs input features](letter-neighbors.md), [two-stage ranking](candidates.md), [shared-buyer graphs](related.md), [hybrid retrieval across time](hybrid.md), [parallel index reuse](indexing.md) and [small batches of new shoppers](requests.md) | Compare exhaustive search to methods that skip candidates. Measure queueing under concurrent requests. |
-| Tuning | [Paired seeds and feature sets](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
+| Tuning | [Paired seeds and feature sets](tuning.md), [whole-group folds](tuning.md#keep-each-person-together), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add cross-fold fit reports, budgeted random search and search-level restart. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats, within-query comparisons and [exact sparse column deletions](reviews.md#what-tipped-the-balance) | Check explanation stability across seeds and extend per-row effects to mixed tables. |
 | Text | [Word and character features](reviews.md), direct sparse logistic and ReLU models, [exported probability reports](classification.md#score-another-classifier), [cross-site evaluation](sentiment.md), [lookup and RAM measurements](latency.md#how-much-does-word-lookup-cost) | Measure repeated single-message latency and reuse encoding scratch across requests. |
 | Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, [direct sparse classification](headlines.md), CPU threads and [checkpoint replay](scale.md) | Add Parquet projection and shard-aware resume. Verify CUDA on hardware. |
 | Deployment | [Rust batch and single-row inference](predict.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), checksummed bundles, unlabeled input comparisons and an inference-only build | Publish a compatibility policy, monitor changes over time and measure service-level tail latency. |
 
-For a first contribution, start with **sample weights** or **validation
-splits**. Both affect many tasks. Specify how weighted means and missing
-classes behave before adding optimizer or CLI options. For splits, test
-that neither a customer nor a query crosses folds.
+For a first contribution, start with **sample weights** or **cross-fold
+reports**. Specify how weighted means and missing classes behave. For
+uneven folds, report whether a row, a person or a fold gets one vote.
 
 Keep XGBoost boosted decision trees in each model comparison. Use the
 same inputs and seeds, then report quality, p50, p95, p99, throughput and

@@ -4,6 +4,7 @@ mod categories;
 mod csv;
 mod describe;
 pub(crate) mod events;
+mod folds;
 mod order;
 mod quartiles;
 mod ranking_pairs;
@@ -28,6 +29,7 @@ pub use describe::{
     CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
     Correlation, Description, NumericSummary, RowShift, TargetSummary, describe, describe_csv,
 };
+pub use folds::{CsvFolds, FoldSize, FoldSummary, GroupFolds};
 pub use order::BatchPreview;
 pub use quartiles::TargetQuartiles;
 pub use ranking_pairs::{QueryPreview, RankingPairs};

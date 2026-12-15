@@ -472,7 +472,7 @@ impl<'a> Rows<'a> {
     }
 }
 
-fn key(value: &str, row: u64) -> Result<&str> {
+pub(super) fn key(value: &str, row: u64) -> Result<&str> {
     ensure!(
         !value.is_empty() && value.len() <= 256 && !value.contains(char::is_control),
         "data row {row}: group and item IDs must be nonempty and at most 256 bytes"

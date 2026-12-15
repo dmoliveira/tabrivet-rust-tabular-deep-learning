@@ -38,6 +38,8 @@
 //! - [`config::Config::load`] resolves CSV paths against the YAML or TOML file.
 //! - [`data::describe`] compares incoming features with the training distribution.
 //! - [`data::baseline`] scores a constant prediction or a random ordering before training.
+//! - [`data::CsvFolds`] splits a training CSV by customer, subject or query.
+//!   Use [`data::GroupFolds`] for your own group IDs and row counts.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.

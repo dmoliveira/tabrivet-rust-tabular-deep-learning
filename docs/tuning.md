@@ -67,6 +67,68 @@ cargo tabrivet train runs/grades-grid/selected.yaml --run runs/grades-final
 cargo tabrivet evaluate runs/grades-final/best.safetensors examples/cars/test.csv --detailed
 ```
 
+## Keep each person together
+
+On [phone motion](motion.md#keep-each-person-in-one-split), consecutive
+windows can share half their sensor readings. To measure performance on
+**new people**, put every window from one person in the same fold.
+Each fold takes a turn as validation while the other folds supply training
+rows. Start with just the training file in the recipe.
+
+```sh
+cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
+cargo tabrivet group-folds examples/motion/classifier.yaml --group subject --holdout 0 -o runs/people-0
+cargo tabrivet train runs/people-0/config.yaml --run runs/fit-0
+```
+
+The preview lists all five validation sizes. Fold 0 holds out **1,078
+windows from three people**. The other 14 people supply 4,884 training
+windows. Repeat with `--holdout 1` through `4` and new directories.
+Fit preprocessing from scratch on each training file. Using the same
+fold for early stopping and scoring gives a **validation** score. Keep
+separate data for a final evaluation.
+
+The command writes `train.csv`, `validation.csv` and a checked
+`config.yaml` with relative paths. If a fold loses a training class,
+the check fails before publishing the directory. For ranking the recipe
+already names the group. Here is a split by diner:
+
+```sh
+cargo tabrivet group-folds examples/restaurants/ranking.yaml --folds 5 --seed 42 --holdout 0 -o runs/diners-0
+```
+
+For a CSV without a recipe, use `--input data.csv --group customer`.
+With `--holdout` and `-o`, this writes just the two CSVs. Leave IDs out
+of the model inputs. Use exact, nonempty IDs of up to 256 UTF-8 bytes
+with no surrounding spaces or control characters. `01` and `1` are different.
+The CSV planner accepts 2–1,024 folds and up to 262,144 IDs or 16 MiB
+of distinct ID text, whichever limit comes first.
+
+### Reuse a plan in Rust
+
+```rust
+use tabrivet::{Config, data::CsvFolds};
+
+let config = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
+let folds = CsvFolds::from_config(&config, None, 5, 42)?;
+for (id, size) in folds.plan().sizes().iter().enumerate() {
+    println!("Fold {id}: {} diners, {} ratings", size.groups, size.rows);
+}
+folds.write(0, "runs/diners-sdk-0".as_ref())?;
+```
+
+`CsvFolds::from_csv` accepts an ordinary table. Already have the counts?
+Use `data::GroupFolds::from_counts` and look up each ID with `fold`.
+The plan stores one entry per ID. It puts the largest group first, then
+keeps giving whole groups to the fold with the fewest rows. Equal loads
+favor the lowest fold number. `--seed` orders equal-sized groups only.
+Reordering source rows preserves assignments. It can still change the
+order seen by the trainer. Ranking inputs must be sorted by query.
+
+This rule balances **row counts**, not labels. The gap between folds
+is at most the size of the largest group. For forecasting, choose a
+[later time period](energy.md) instead of mixing dates.
+
 ## Design your own grid
 
 Start with two or three values for **one** parameter and the same seeds.
