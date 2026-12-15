@@ -43,7 +43,7 @@ pub struct Args {
         conflicts_with_all=["xgboost", "include_test"])]
     archive: Option<PathBuf>,
     /// Print exact scores, validation decisions and paired costs.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with_all = ["include_test", "xgboost"])]
     json: bool,
 }
 

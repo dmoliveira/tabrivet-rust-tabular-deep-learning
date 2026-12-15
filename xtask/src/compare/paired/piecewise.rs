@@ -51,7 +51,7 @@ pub struct Args {
         conflicts_with_all = ["include_test", "xgboost"])]
     archive: Option<PathBuf>,
     /// Emit the verified per-seed scores, paired deltas, decisions and costs as JSON.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with_all = ["include_test", "xgboost"])]
     json: bool,
 }
 

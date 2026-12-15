@@ -355,6 +355,7 @@ impl Writer {
 /// and all candidate scores without fitting or decoding the test split.
 pub(in crate::compare) struct UniformPrefix {
     pub dataset: Dataset,
+    pub train_sha256: String,
     pub content_sha256: String,
     pub validation_sha256: String,
     pub prefix_sha256: String,
@@ -394,6 +395,7 @@ pub(in crate::compare) fn uniform_prefixes() -> Result<Vec<UniformPrefix>> {
             ensure!(scores.is_empty(), "unexpected prefix scores");
             result.push(UniformPrefix {
                 dataset: ex.dataset,
+                train_sha256: ex.inputs["train"].csv_sha256.clone(),
                 content_sha256: f.content_sha256.clone().context("missing native model")?,
                 validation_sha256: ex.inputs["validation"].csv_sha256.clone(),
                 prefix_sha256: ex.prefix_sha256.clone(),

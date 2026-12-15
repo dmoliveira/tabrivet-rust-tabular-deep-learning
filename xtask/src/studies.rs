@@ -27,6 +27,8 @@ pub(crate) enum Study {
     RankSession(compare::rank_session::Args),
     /// Compare two CPU projection kernels on matched batch and session queries.
     RankProjection(compare::rank_session::projection::Args),
+    /// Compare ranking sessions on original and wider categorical inputs.
+    RankInputs(compare::rank_session::inputs::Args),
     /// Compare CPU builds on the same 32-wide regression and classification models.
     RowProjection(paired::piecewise::inference::Args),
     /// Compare raw, precomputed and single-fit ensemble requests across CPU builds.
@@ -108,6 +110,7 @@ impl Study {
             Self::RankWeighting(args) => paired::ranking::run(args),
             Self::RankSession(args) => compare::rank_session::run(args),
             Self::RankProjection(args) => compare::rank_session::projection::run(args),
+            Self::RankInputs(args) => compare::rank_session::inputs::run(args),
             Self::RowProjection(args) => paired::piecewise::inference::PROJECTION.run(args),
             Self::EnsembleInputs(args) => paired::piecewise::inference::ENSEMBLE.run(args),
             Self::Dining(args) => compare::dining::run(args),

@@ -4,7 +4,6 @@ use super::{
 };
 use crate::{artifact, compare::invoke, install::sha256, output_dir};
 use anyhow::{Context, Result, ensure};
-use serde_json::json;
 use std::{
     fs::File,
     io::Read,
@@ -13,11 +12,15 @@ use std::{
 };
 
 pub(super) fn check_inputs(dir: &Path, p: &Plan) -> Result<String> {
+    check_width(dir, p, p.dataset.width())
+}
+
+pub(super) fn check_width(dir: &Path, p: &Plan, width: usize) -> Result<String> {
     let groups = File::open(dir.join("prefix.groups"))?;
     let matrix = File::open(dir.join("prefix.f32"))?;
     ensure!(
         groups.metadata()?.len() == (4 * p.queries) as u64
-            && matrix.metadata()?.len() == (4 * p.candidates * p.dataset.width()) as u64
+            && matrix.metadata()?.len() == (4 * p.candidates * width) as u64
             && sha256(groups.chain(matrix))? == p.prefix_sha256
             && digest(&dir.join("validation.csv"))? == p.validation_sha256,
         "validation rows or fitted prefix changed"
@@ -40,8 +43,7 @@ fn experiment(root: &Path, plan: Plan, worker: &Path, counter: &Path) -> Result<
         };
         let allocations: Allocation = serde_json::from_value(invoke(&mut command(counter))?)?;
         allocations.check(&plan, format)?;
-        let output = json!({"content_sha256": plan.content_sha256, "format":format,
-            "top_sha256": plan.top_sha256});
+        let output = plan.output(format);
         let [throughput, latency] =
             calls::measure(|_| command(worker), &MODES, MODES, plan.passes, &output)?;
         workloads.push(Workload {

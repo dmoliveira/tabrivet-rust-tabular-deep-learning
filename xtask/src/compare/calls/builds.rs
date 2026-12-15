@@ -1,12 +1,17 @@
 //! One fixed inference API, two binaries, separate allocator probes.
-use super::{Summary, criteria};
+use super::{Sample, Summary, Timing, criteria};
 use crate::{
     artifact,
-    compare::{digest, valid_hash},
+    compare::{
+        digest,
+        trials::{SIDES, Trial},
+        valid_hash,
+    },
 };
 use anyhow::{Result, ensure};
 use flate2::{Compression, bufread::GzDecoder, write::GzEncoder};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::Value;
 use std::{
     collections::BTreeSet,
     fs::File,
@@ -22,6 +27,14 @@ pub(in crate::compare) struct Workers<T> {
 }
 
 impl Workers<String> {
+    // Several formats share the same lengths and predictions. Bind each
+    // observation (including warm-ups) to the verified request, not just
+    // its position in the file.
+    fn identity(&self, model: &str, output: &Value) -> Result<String> {
+        let key = (&self.calls, &self.alloc, model, output);
+        crate::install::sha256(serde_json::to_vec(&key)?.as_slice())
+    }
+
     pub fn check(&self) -> Result<()> {
         let hashes: BTreeSet<_> = self
             .calls
@@ -34,6 +47,79 @@ impl Workers<String> {
             "expected four distinct worker digests"
         );
         Ok(())
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Observation {
+    trial: Trial,
+    timing: Timing,
+    request_sha256: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(in crate::compare) struct Workload<P> {
+    pub probes: [P; 2],
+    throughput: Vec<Observation>,
+    latency: Vec<Observation>,
+}
+
+impl<P> Workload<P> {
+    pub fn new(
+        probes: [P; 2],
+        clocks: [Vec<Sample>; 2],
+        workers: &Workers<String>,
+        model: &str,
+        output: &Value,
+    ) -> Result<Self> {
+        let id = workers.identity(model, output)?;
+        let [throughput, latency] = clocks.map(|samples| {
+            samples
+                .into_iter()
+                .map(|s| Observation {
+                    trial: s.trial,
+                    timing: s.timing,
+                    request_sha256: id.clone(),
+                })
+                .collect()
+        });
+        Ok(Self {
+            probes,
+            throughput,
+            latency,
+        })
+    }
+
+    pub fn analyze(
+        self,
+        workers: &Workers<String>,
+        model: &str,
+        output: &Value,
+        calls: usize,
+        capacities: [Option<usize>; 2],
+    ) -> Result<Summary> {
+        let id = workers.identity(model, output)?;
+        let checked = |observations: Vec<Observation>| -> Result<Vec<Sample>> {
+            observations
+                .into_iter()
+                .map(|s| {
+                    ensure!(s.request_sha256 == id, "mismatched timing request");
+                    Ok(Sample {
+                        trial: s.trial,
+                        timing: s.timing,
+                    })
+                })
+                .collect()
+        };
+        super::analyze(
+            &checked(self.throughput)?,
+            &checked(self.latency)?,
+            &SIDES,
+            calls,
+            capacities,
+        )
     }
 }
 

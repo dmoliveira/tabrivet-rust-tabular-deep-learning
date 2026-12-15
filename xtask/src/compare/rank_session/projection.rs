@@ -33,7 +33,7 @@ pub struct Args {
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with_all=["previous","ranking"])]
     archive: Option<PathBuf>,
     /// Print paired measurements, heap counters and the adoption decision as JSON.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with_all = ["previous", "ranking"])]
     json: bool,
 }
 
@@ -81,8 +81,7 @@ fn experiment(programs: &Workers<PathBuf>, root: &Path, plan: Plan) -> Result<Ex
             allocations[0] == allocations[1],
             "allocation or response change"
         );
-        let expected = json!({"content_sha256": plan.content_sha256, "format":format,
-                "top_sha256": plan.top_sha256});
+        let expected = plan.output(format);
         let mut timers = vec![];
         for api in MODES {
             println!("{} · {format} · {api}", plan.dataset.title());

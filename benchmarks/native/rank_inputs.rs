@@ -124,7 +124,9 @@ impl Input {
     ) -> Result<T> {
         let p = model.profile();
         ensure!(
-            p.schema.task == Task::Ranking && (1..=312).contains(&p.inputs()) && p.model.width == 16
+            p.schema.task == Task::Ranking
+                && (1..=312).contains(&p.inputs())
+                && p.model.width == 16
         );
         let groups = self.dir.join("prefix.groups");
         ensure!(groups.metadata()?.len() <= 128 * 4);

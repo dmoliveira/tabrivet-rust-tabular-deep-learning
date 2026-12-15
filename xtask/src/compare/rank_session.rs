@@ -1,5 +1,6 @@
 //! One validation query at a time: public batch SDK + top_k vs RankSession.
 mod collect;
+pub(crate) mod inputs;
 pub(crate) mod projection;
 
 use super::{
@@ -31,7 +32,7 @@ pub struct Args {
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with="ranking")]
     archive: Option<PathBuf>,
     /// Print paired measurements, heap counters and recommendations as JSON.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with = "ranking")]
     json: bool,
 }
 
@@ -51,6 +52,17 @@ struct Plan {
 }
 
 impl Plan {
+    fn numeric_width(&self) -> usize {
+        match self.dataset {
+            Dataset::Retail | Dataset::Msweb => self.dataset.width(),
+            Dataset::Restaurants => 0,
+        }
+    }
+
+    fn output(&self, format: &str) -> serde_json::Value {
+        json!({"content_sha256": self.content_sha256, "format": format, "top_sha256": self.top_sha256})
+    }
+
     /// Independent of both SDK heap selectors. Use the validation export's
     /// finite f32 values, preserving row order for ties, including ±0.
     fn new(input: UniformPrefix) -> Self {
@@ -104,6 +116,12 @@ struct Allocation {
 
 impl Allocation {
     fn check(&self, plan: &Plan, format: &str) -> Result<()> {
+        // The original studies used dense scratch. A fresh session can
+        // skip categorical slots even when replaying the same model.
+        self.check_widths(plan, format, &[plan.dataset.width(), plan.numeric_width()])
+    }
+
+    fn check_widths(&self, plan: &Plan, format: &str, widths: &[usize]) -> Result<()> {
         let a = &self.batch;
         ensure!(
             self.format == format
@@ -116,11 +134,13 @@ impl Allocation {
         // v1 reserves one input and two width-16 f32 rows, plus ten
         // (f64,u64) heap slots and ten (f64,usize) results. A 32-bit
         // target may lay out the latter in 12 rather than 16 bytes.
-        let scratch = 4 * (plan.dataset.width() + 2 * 16);
         ensure!(
-            [12, 16]
-                .map(|n| scratch + 10 * (16 + n))
-                .contains(&self.buffer_bytes),
+            widths.iter().any(|&width| {
+                let scratch = 4 * (width + 2 * 16);
+                [12, 16]
+                    .map(|n| scratch + 10 * (16 + n))
+                    .contains(&self.buffer_bytes)
+            }),
             "unexpected ranking session capacity"
         );
         ensure!(

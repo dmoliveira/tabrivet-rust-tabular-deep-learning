@@ -6,11 +6,11 @@ use super::{
 use crate::{
     compare::{
         calls::{
-            self, Events, Sample, Timing,
-            builds::{self, Decision, Workers},
+            self, Events,
+            builds::{self, Decision, Workers, Workload},
         },
         invoke,
-        trials::{Metric, SIDES, Trial, metric},
+        trials::{Metric, SIDES, metric},
         valid_hash,
     },
     output_dir,
@@ -76,7 +76,7 @@ pub struct Args {
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with_all=["previous","piecewise"])]
     archive: Option<PathBuf>,
     /// Print paired measurements, heap counters and the adoption decision as JSON.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with_all = ["previous", "piecewise"])]
     json: bool,
 }
 
@@ -209,58 +209,10 @@ impl Probe {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Observation {
-    trial: Trial,
-    timing: Timing,
-    request_sha256: String,
-}
-
-// Dense, sparse and cached requests have identical counts and predictions.
-// Keep their validated identities with the samples, including warm-ups, so
-// moving an equal-length series between workloads cannot change a decision.
-fn identity(workers: &Workers<String>, model: &str, output: &Value) -> Result<String> {
-    let key = (&workers.calls, &workers.alloc, model, output);
-    crate::install::sha256(serde_json::to_vec(&key)?.as_slice())
-}
-
-fn label(samples: Vec<Sample>, id: &str) -> Vec<Observation> {
-    samples
-        .into_iter()
-        .map(|s| Observation {
-            trial: s.trial,
-            timing: s.timing,
-            request_sha256: id.to_owned(),
-        })
-        .collect()
-}
-
-fn checked(samples: Vec<Observation>, id: &str) -> Result<Vec<Sample>> {
-    samples
-        .into_iter()
-        .map(|s| {
-            ensure!(s.request_sha256 == id, "mismatched timing request");
-            Ok(Sample {
-                trial: s.trial,
-                timing: s.timing,
-            })
-        })
-        .collect()
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Workload {
-    probes: [Probe; 2],
-    throughput: Vec<Observation>,
-    latency: Vec<Observation>,
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Experiment {
     fixture: Fixture,
     model_file_sha256: String,
-    workloads: Vec<Workload>,
+    workloads: Vec<Workload<Probe>>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -322,19 +274,20 @@ fn measure(suite: &Suite, root: &Path, previous: &Path) -> Result<PathBuf> {
                 suite.ensemble || probes[0] == probes[1],
                 "allocation change"
             );
-            let [throughput, latency] = calls::measure(
+            let clocks = calls::measure(
                 |i| command(&programs.calls[i]),
                 &SIDES,
                 [format; 2],
                 fixture.passes,
                 &output,
             )?;
-            let id = identity(&workers, &model_file_sha256, &output)?;
-            workloads.push(Workload {
+            workloads.push(Workload::new(
                 probes,
-                throughput: label(throughput, &id),
-                latency: label(latency, &id),
-            });
+                clocks,
+                &workers,
+                &model_file_sha256,
+                &output,
+            )?);
         }
         ensure!(fixture.files(root)? == model_file_sha256, "model changed");
         experiments.push(Experiment {
@@ -452,21 +405,22 @@ impl Suite {
                 "wrong model or input"
             );
             for (w, (batch, format)) in ex.workloads.into_iter().zip(self.schedule()) {
-                let [a, b] = w.probes;
+                let [a, b] = &w.probes;
                 let n = f.requests(batch);
                 let expected = f.output(batch, format);
                 a.check(&expected, hidden, n)?;
                 b.check(&expected, hidden, n)?;
                 ensure!(self.ensemble || a == b, "changed heap usage or scores");
-                let id = identity(&study.workers, &ex.model_file_sha256, &a.output)?;
-                let stats = calls::analyze(
-                    &checked(w.throughput, &id)?,
-                    &checked(w.latency, &id)?,
-                    &SIDES,
-                    n * f.passes,
-                    [None; 2],
-                )
-                .with_context(|| format!("{:?} · {batch} · {format}", f.case))?;
+                let events = [a.events, b.events];
+                let stats = w
+                    .analyze(
+                        &study.workers,
+                        &ex.model_file_sha256,
+                        &expected,
+                        n * f.passes,
+                        [None; 2],
+                    )
+                    .with_context(|| format!("{:?} · {batch} · {format}", f.case))?;
                 rows.push(Row {
                     case: f.case,
                     primary: (f.case.dataset, f.case.encoding, batch, format) == self.primary,
@@ -476,7 +430,7 @@ impl Suite {
                     rows_per_process: f.rows * f.passes,
                     format,
                     stats,
-                    events: [a.events, b.events],
+                    events,
                 });
             }
         }

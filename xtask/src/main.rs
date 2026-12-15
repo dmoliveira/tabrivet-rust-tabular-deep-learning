@@ -550,6 +550,41 @@ fn report(command: Reports) -> Result<()> {
 }
 
 #[test]
+fn json_reports_cannot_start_fresh_benchmarks() {
+    // clap waives `requires = "archive"` when another argument excludes
+    // the archive. Test complete fresh commands, not only incomplete ones.
+    for (study, fresh) in [
+        ("rank-session", &["--ranking", "data"][..]),
+        (
+            "rank-projection",
+            &["--ranking", "data", "--previous", "bin"],
+        ),
+        ("rank-inputs", &["--prepare", "data"]),
+        ("rank-inputs", &["--fixtures", "data", "--previous", "bin"]),
+        (
+            "row-projection",
+            &["--piecewise", "data", "--previous", "bin"],
+        ),
+        (
+            "ensemble-inputs",
+            &["--piecewise", "data", "--previous", "bin"],
+        ),
+        ("piecewise", &["--include-test"]),
+        ("piecewise", &["--xgboost", "lib"]),
+        ("ensemble", &["--include-test"]),
+        ("ensemble", &["--xgboost", "lib"]),
+    ] {
+        let parse = |args: &[&str]| {
+            Args::try_parse_from(["xtask", study].into_iter().chain(args.iter().copied()))
+        };
+        parse(fresh).unwrap();
+        parse(&["--archive", "--json"]).unwrap();
+        assert!(parse(&["--json"]).is_err(), "{study}");
+        assert!(parse(&[fresh, &["--json"]].concat()).is_err(), "{study}");
+    }
+}
+
+#[test]
 fn parse_studies_on_a_bounded_stack() {
     std::thread::Builder::new()
         .stack_size(768 * 1024)
