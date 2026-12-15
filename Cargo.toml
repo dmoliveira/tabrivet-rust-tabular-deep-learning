@@ -40,6 +40,10 @@ name = "hybrid_age"
 path = "benchmarks/native/hybrid_age.rs"
 
 [[example]]
+name = "history_speed"
+path = "benchmarks/native/history_speed.rs"
+
+[[example]]
 name = "topics"
 path = "benchmarks/native/topics.rs"
 required-features = ["train"]
