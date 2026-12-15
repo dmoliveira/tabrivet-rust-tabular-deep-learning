@@ -301,6 +301,13 @@ cargo xtask restaurants examples
 This checks the ZIP digest and all three CSVs. Omit `examples` to rebuild
 under `data/dining/restaurants`. Set `RESTAURANTS_ARCHIVE` to use a local ZIP.
 
+**Try two more inputs.** `cargo xtask dining` joins the coordinates and
+the two `Rcuisine` lists (`usercuisine.csv`, `chefmozcuisine.csv`) to
+training and validation only. It writes four versions of the tables,
+seeded YAML recipes and fitted models to a new `runs/dining.*/` directory.
+The [feature comparison](../docs/dining.md) includes a worked example.
+Use `cargo xtask dining --archive` for the recorded results offline.
+
 ## Predict the next news section
 
 D. Heckerman, [MSNBC.com Anonymous Web Data](https://doi.org/10.24432/C5390X)

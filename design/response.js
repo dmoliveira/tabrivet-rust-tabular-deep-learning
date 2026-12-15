@@ -852,6 +852,67 @@
     draw();
     root.hidden = false;
   }
+  // Same features, different grades. Always compare unrounded scores within
+  // a single fit; changing the model can move both scores arbitrarily.
+  function dining(root, { pairs, visits, designs, seeds }) {
+    const { choose, plot } = panel(root, draw);
+    const pair = choose("Validation pair", pairs.map(([a], i) => [i, `${i + 1} · Diner ${visits[a].diner}`]));
+    const recipe = choose("Inputs", designs.map((name, i) => [i, name]));
+    const seed = choose("Seed", seeds.map(s => [s, s]));
+    recipe.value = "1";
+    root.addEventListener("keydown", event => {
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    const head = element("div", undefined, "tr-plot-heading");
+    const outcome = element("strong"), context = element("span");
+    head.append(outcome, context);
+    const cards = element("div", undefined, "tr-rank-cards");
+    const note = element("p", undefined, "tr-rank-note");
+    const track = element("div", undefined, "tr-dining-track");
+    track.setAttribute("aria-hidden", "true");
+    const parts = ["right", "tied", "wrong"].map(name => element("span", undefined, name));
+    track.append(...parts);
+    const summary = element("p");
+    plot.append(head, cards, note, track, summary);
+
+    function draw() {
+      const i = pair.selectedIndex, model = recipe.selectedIndex;
+      const fit = seed.selectedIndex * designs.length + model;
+      const rows = pairs[i].map(id => visits[id]);
+      const [a, b] = rows.map(v => v.scores[fit]);
+      const correct = a > b, tied = a === b;
+      outcome.textContent = tied ? "Scores tied" : correct ? "Preferred venue ahead" : "Lower-rated venue ahead";
+      context.textContent = `Pair ${i + 1} · ${rows[0].diner} · ${designs[model]} · Seed ${seed.value}`;
+      const score = x => !tied && number(a, 6) === number(b, 6) ? String(x) : number(x, 6);
+      cards.replaceChildren(...rows.map((v, side) => {
+        const card = element("div");
+        const cuisine = v.match === null ? "Missing venue tags" : v.match ? "Cuisine match" : "No cuisine match";
+        card.append(element("b", side ? "Lower rated" : "Preferred"),
+          element("strong", `Venue ${v.id}`),
+          element("span", `Grade ${v.grade} · Row ${pairs[i][side]}`),
+          element("span", `${number(v.km, 3)} km`),
+          element("span", cuisine),
+          element("b", `Score ${score(v.scores[fit])}`));
+        return card;
+      }));
+      const sameTag = Boolean(rows[0].match) === Boolean(rows[1].match);
+      const missingVsNo = sameTag && rows[0].match !== rows[1].match;
+      note.textContent = model === 0 ? "The original network sees neither distance nor cuisine. Its eight inputs match exactly."
+        : model === 2 && missingVsNo ? "One venue has missing tags. The other has no match. Both get a zero, so the inputs still tie."
+        : model === 2 && sameTag ? "Both venues get the same cuisine flag. The network still sees identical inputs."
+        : tied ? "The added inputs differ, but the network assigned equal scores."
+        : `The added inputs differ. The higher score ${correct ? "agrees" : "disagrees"} with the diner’s ratings.`;
+      const counts = [0, 0, 0];
+      for (const [high, low] of pairs) {
+        const delta = visits[high].scores[fit] - visits[low].scores[fit];
+        counts[1 - Math.sign(delta)]++;
+      }
+      parts.forEach((part, j) => part.style.width = `${100 * counts[j] / pairs.length}%`);
+      summary.textContent = `All ${pairs.length} original ties · ${counts[0]} right · ${counts[1]} tied · ${counts[2]} wrong`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function shortlists(root, data) {
     const methods = { popularity: "Popularity", repeats: "Repeats", content: "Text cosine", ranknet: "RankNet" };
     const scores = {
@@ -2796,6 +2857,7 @@
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-rank-pairs")) return rankPairs(root, JSON.parse(source));
+    if (root.hasAttribute("data-dining")) return dining(root, JSON.parse(source));
     if (root.hasAttribute("data-shoppers")) return shoppers(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));

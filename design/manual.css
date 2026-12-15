@@ -681,7 +681,7 @@ body, .menu-title, .sidebar, .content {
 @media print { .tr-response[data-atlas] { display: none; } }
 
 /* Follow two actual training rows through one RankNet update. */
-.tr-response[data-rank-pairs] { font-variant-numeric: tabular-nums; break-inside: avoid; }
+.tr-response:is([data-rank-pairs], [data-dining]) { font-variant-numeric: tabular-nums; break-inside: avoid; }
 .tr-response[data-rank-pairs] .tr-controls { grid-template-columns: 1fr 2fr; }
 .tr-response[data-rank-pairs] label:first-child { grid-column: auto; }
 .tr-response[data-rank-pairs] .tr-plot { margin: 10px 0 0; padding-top: 14px; }
@@ -720,6 +720,23 @@ body, .menu-title, .sidebar, .content {
 @media print {
   .tr-rank-nav { display: none; }
 }
+/* Original input ties, ordered from correct to reversed. */
+.tr-response[data-dining] .tr-plot { margin-block-end: 0; }
+.tr-response[data-dining] .tr-controls { grid-template-columns: 1.45fr 1fr .68fr; }
+.tr-dining-track { display: flex; height: 12px; margin-top: 20px; border-radius: 4px; overflow: hidden; }
+.tr-dining-track .right { background: var(--tr-accent); }
+.tr-dining-track .tied { background: var(--tr-muted); }
+.tr-dining-track .wrong { background: var(--tr-copper); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .tr-dining-track span { transition: width .3s ease-out; }
+}
+@container (max-width: 600px) {
+  .tr-response[data-dining] .tr-controls { grid-template-columns: 1.3fr 1fr; }
+}
+@container (max-width: 280px) {
+  .tr-response[data-dining] .tr-controls { grid-template-columns: 1fr; }
+}
+@media print { .tr-dining-track { print-color-adjust: exact; } }
 /* Similar shoppers. The dashed edge sits after the last included rank. */
 .tr-response[data-shoppers] { font-variant-numeric: tabular-nums; break-inside: avoid; }
 .tr-response[data-shoppers] .tr-controls {

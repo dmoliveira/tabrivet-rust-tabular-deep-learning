@@ -3,6 +3,7 @@
 pub(crate) mod atlas;
 pub(crate) mod charts;
 pub(crate) mod confidence;
+pub(crate) mod dining;
 pub(crate) mod diversity;
 mod fit_trials;
 mod fixtures;

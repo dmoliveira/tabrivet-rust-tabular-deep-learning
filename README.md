@@ -130,6 +130,9 @@ or [follow the calls](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-le
 The diner rated two venues differently, yet all eight inputs match.
 [Step through the pairs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-pairs.html#follow-one-update)
 or [compare training time and peak RAM on five workloads](benchmarks/README.md#ranknet-pairs).
+Then [add distance or cuisine](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dining.html#try-a-pair).
+Distance separated all 69 validation pairs with identical inputs, yet
+only one of three training seeds improved the ranking.
 
 <details>
 <summary><strong>Run 25 recipes on 19 datasets</strong> · model files, CSVs and reports</summary>

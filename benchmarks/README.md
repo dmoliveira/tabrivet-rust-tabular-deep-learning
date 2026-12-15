@@ -1295,6 +1295,50 @@ paired change within each session, keeping the original control timings
 with their own candidate. Benchmark binaries are identified by SHA-256
 in each record. The traversal-only build was an intermediate experiment.
 
+## Restaurant features
+
+[Inspect a validation pair](../docs/dining.md#try-a-pair) ·
+[Input preparation and fitting](../xtask/src/compare/dining.rs) ·
+[Measured record](results/native-dining.json)
+
+```sh
+cargo xtask dining --archive
+cargo xtask dining
+```
+
+**Validation only.** For each of 42, 7 and 123, fit the
+[same RankNet recipe](../examples/restaurants/ranking.yaml) with eight
+categorical inputs, then add log distance, a cuisine match flag or both.
+Keep all comparisons within a diner. Training has 610 rows, 72 diners
+and 1,261 unequal-grade pairs. Validation has 238 rows, 28 new diners
+and 381 pairs. Five diners gave only zeros; ranking metrics average the
+other 23. Count input ties by comparing complete `transform` rows from
+the seed-42 models. The preprocessing is independent of the training seed.
+
+| Inputs | Train ties | Validation ties | Mean NDCG@10 ↑ | Mean MRR@10 ↑ | Wall ms ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 369 | 69 | 0.865800 | 0.960145 | 259.42 | 9.88 |
+| Distance | 0 | 0 | 0.871263 | 0.971014 | 210.36 | 9.95 |
+| Cuisine | 277 | 53 | 0.869609 | 0.939614 | 253.13 | 9.95 |
+| Both | 0 | 0 | 0.865724 | 0.968599 | 124.53 | 9.98 |
+
+![Change in NDCG@10 for the three paired seeds. Distance and cuisine each improved only seed 42.](../docs/assets/benchmark-dining-changes.svg)
+
+For a new run, download the pinned [UCI archive](../examples/README.md#rank-restaurants-for-new-diners)
+or set `RESTAURANTS_ARCHIVE` to a local copy. The study reads the two
+bundled splits and four metadata tables. It verifies the input hashes,
+checkpoint progress, best-model evaluation and ordered validation export
+in `runs/dining.*/`. The archive includes all scores, epoch-log digests
+and content hashes for both artifacts. `--archive` checks the published
+digest, recipes and source CSVs without a network request or refit.
+
+15 December 2026 · Apple M5 Pro · macOS 26.4.1 · Rust 1.100.1 · release
+CPU, one thread. Arithmetic means of three fresh training processes.
+Wall time includes startup and artifact writes; peak RAM is process RSS
+at exit. Joining, transforming and scoring afterward are outside both.
+Early stopping changes the work per fit. These timings describe the
+runs, not a controlled speed comparison.
+
 ## Click history
 
 ```sh

@@ -14,6 +14,20 @@ pub(super) struct Identity {
     epochs_sha256: String,
 }
 
+impl Identity {
+    pub fn check(&self) -> Result<()> {
+        for hash in [
+            &self.model_content_sha256,
+            &self.checkpoint_content_sha256,
+            &self.validation_csv_sha256,
+            &self.epochs_sha256,
+        ] {
+            ensure!(valid_hash(hash), "invalid fit identity");
+        }
+        Ok(())
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 pub(super) struct Sample {
     #[serde(flatten)]
@@ -39,14 +53,7 @@ impl Sample {
 pub(super) fn compare(samples: &[Sample]) -> Result<trials::Comparison> {
     let stats = trials::compare(samples.iter().map(|s| (&s.trial, s.fit_seconds)))?;
     let first = &samples[0].identity;
-    for h in [
-        &first.model_content_sha256,
-        &first.checkpoint_content_sha256,
-        &first.validation_csv_sha256,
-        &first.epochs_sha256,
-    ] {
-        ensure!(valid_hash(h));
-    }
+    first.check()?;
     ensure!(
         samples
             .iter()

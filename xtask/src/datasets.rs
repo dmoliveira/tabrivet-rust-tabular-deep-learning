@@ -283,14 +283,21 @@ pub fn maintenance(root: &Path) -> Result<()> {
     )
 }
 
-pub fn restaurants(root: &Path) -> Result<()> {
-    use std::collections::BTreeMap;
+pub(crate) const RESTAURANTS_SHA256: &str =
+    "dc61ec3779db8d3bd2cde8d65abf87dc07e9b22ae94f9b9ad6375d57f627e333";
+
+pub(crate) fn restaurant_archive() -> Result<zip::ZipArchive<fs::File>> {
     let file = super::install::archive(
         "https://archive.ics.uci.edu/static/public/232/restaurant+consumer+data.zip",
         "RESTAURANTS_ARCHIVE",
-        "dc61ec3779db8d3bd2cde8d65abf87dc07e9b22ae94f9b9ad6375d57f627e333",
+        RESTAURANTS_SHA256,
     )?;
-    let mut zip = zip::ZipArchive::new(file)?;
+    Ok(zip::ZipArchive::new(file)?)
+}
+
+pub fn restaurants(root: &Path) -> Result<()> {
+    use std::collections::BTreeMap;
+    let mut zip = restaurant_archive()?;
     // The venue table contains non-UTF-8 names. Decode only selected fields.
     let mut project = |name: &str, columns: &[&str]| -> Result<BTreeMap<String, Vec<String>>> {
         let mut csv = csv::Reader::from_reader(zip.by_name(name)?);

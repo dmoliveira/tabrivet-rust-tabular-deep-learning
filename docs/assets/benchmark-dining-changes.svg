@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="373" viewBox="0 0 420 373" role="img">
+<title>NDCG@10 change by seed</title><desc>Validation NDCG@10 change from the same seed without added inputs. Higher is better. Distance: seed 42: +0.036135. seed 7: -0.007086. seed 123: -0.012662. Cuisine: seed 42: +0.036638. seed 7: -0.011487. seed 123: -0.013725. Both: seed 42: +0.017686. seed 7: +0.009706. seed 123: -0.027621.</desc>
+<style>
+svg { --paper:#f2f8f5; --ink:#163b3a; --gain:#087263; --loss:#b74919; --rail:#d9e9e4 }
+@media (prefers-color-scheme:dark) { svg { --paper:#122d2f; --ink:#edf7f2; --gain:#80e0bd; --loss:#ffac78; --rail:#2c5050 } }
+</style>
+<rect width="420" height="373" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="32" font-size="20" font-weight="700">NDCG@10 change</text>
+<text x="400" y="31" text-anchor="end" font-size="14">↑ Higher is better</text>
+<g text-anchor="middle" font-size="14"><text x="86" y="59">−0.04</text><text x="190" y="59">0</text><text x="294" y="59">+0.04</text></g>
+<text x="20" y="88" font-weight="650">Distance</text>
+<g transform="translate(0 111)">
+<text x="20" font-size="14">Seed 42</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="190.00" y="-11" width="93.95" height="11" rx="2" fill="var(--gain)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">+0.036135</text>
+</g>
+<g transform="translate(0 134)">
+<text x="20" font-size="14">Seed 7</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="171.58" y="-11" width="18.42" height="11" rx="2" fill="var(--loss)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">-0.007086</text>
+</g>
+<g transform="translate(0 157)">
+<text x="20" font-size="14">Seed 123</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="157.08" y="-11" width="32.92" height="11" rx="2" fill="var(--loss)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">-0.012662</text>
+</g>
+<text x="20" y="192" font-weight="650">Cuisine</text>
+<g transform="translate(0 215)">
+<text x="20" font-size="14">Seed 42</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="190.00" y="-11" width="95.26" height="11" rx="2" fill="var(--gain)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">+0.036638</text>
+</g>
+<g transform="translate(0 238)">
+<text x="20" font-size="14">Seed 7</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="160.13" y="-11" width="29.87" height="11" rx="2" fill="var(--loss)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">-0.011487</text>
+</g>
+<g transform="translate(0 261)">
+<text x="20" font-size="14">Seed 123</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="154.32" y="-11" width="35.68" height="11" rx="2" fill="var(--loss)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">-0.013725</text>
+</g>
+<text x="20" y="296" font-weight="650">Both</text>
+<g transform="translate(0 319)">
+<text x="20" font-size="14">Seed 42</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="190.00" y="-11" width="45.98" height="11" rx="2" fill="var(--gain)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">+0.017686</text>
+</g>
+<g transform="translate(0 342)">
+<text x="20" font-size="14">Seed 7</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="190.00" y="-11" width="25.23" height="11" rx="2" fill="var(--gain)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">+0.009706</text>
+</g>
+<g transform="translate(0 365)">
+<text x="20" font-size="14">Seed 123</text>
+<rect x="86" y="-11" width="208" height="11" rx="3" fill="var(--rail)"/>
+<rect x="118.18" y="-11" width="71.82" height="11" rx="2" fill="var(--loss)"/>
+<path d="M190 -14v17" stroke="var(--ink)"/>
+<text x="400" text-anchor="end" font-family="ui-monospace,monospace">-0.027621</text>
+</g>
+</g></svg>

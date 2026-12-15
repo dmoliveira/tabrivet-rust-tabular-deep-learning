@@ -45,6 +45,9 @@ Five validation and two test diners gave no positive ratings. For the
 26 included test diners, random order already reached **0.80639**.
 The network added **0.04174**. Venues can recur, and the model
 [orders only rated venues](ranking.md#rank-restaurants-for-new-diners).
+In a [validation-only comparison](dining.md), distance removed all
+69 pairs with different ratings but identical inputs. Only one of
+three seeds improved on NDCG@10 ↑.
 
 ## Books
 

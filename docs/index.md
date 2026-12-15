@@ -70,6 +70,10 @@ and `cargo playbook --peer-votes` on Microsoft Web.
 <img width="1200" height="400" src="assets/rank-pairs.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Restaurants</span><strong>Which pairs does RankNet compare? →</strong>Eight ratings give 28 possible pairs. Step through the 17 that teach the network what one diner prefers.</span>
 </a>
+<a class="tr-study" href="dining.html">
+<img width="1200" height="400" src="assets/dining.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Feature study / Restaurants</span><strong>Is closer better? →</strong>Two venues look identical to the model. Add distance or cuisine and check which one comes out ahead across three training runs.</span>
+</a>
 <a class="tr-study" href="packing.html">
 <img width="1200" height="400" src="assets/packing.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Training memory</span><strong>Which rows meet in one update? →</strong>Mix more days into a bike rental model. Watch the first batch change, then see how to fit 131,072 visitors into a 4.25 MiB buffer.</span>

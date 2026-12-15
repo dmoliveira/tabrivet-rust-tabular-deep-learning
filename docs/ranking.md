@@ -17,6 +17,7 @@ rated a few venues from 0 to 2. A diner belongs to exactly one split.
 The model sees preferences and venue attributes available before a visit.
 It cannot see the diner ID, venue ID, food rating or service rating.
 Before training, [step through one diner’s 17 comparisons](rank-pairs.md#follow-one-update).
+Then [add distance and cuisine](dining.md#try-a-pair) to see which tied scores move.
 
 ```yaml
 {{#include ../examples/restaurants/ranking.yaml}}

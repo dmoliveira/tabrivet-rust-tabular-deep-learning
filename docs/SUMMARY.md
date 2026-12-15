@@ -36,6 +36,7 @@
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)
 - [Inspect a RankNet update](rank-pairs.md)
+- [Compare restaurant features](dining.md)
 - [Online Retail study](retail.md)
 - [Ask similar shoppers](shoppers.md)
 - [Retrieve, then rerank](candidates.md)

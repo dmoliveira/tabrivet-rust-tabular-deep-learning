@@ -34,7 +34,8 @@ cannot tell us which attribute the diner cared about.
 Before making the network bigger, look for an informative feature
 available **before** a visit. A post-visit service rating would leak
 the outcome. The [dataset atlas](atlas-ranking.md#restaurants) explains
-how we keep diners in separate splits.
+how we keep diners in separate splits. In the [next experiment](dining.md),
+add distance and cuisine and see what happens to those ties.
 
 ## Count the comparisons
 

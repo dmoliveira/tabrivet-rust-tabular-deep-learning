@@ -11,6 +11,7 @@ mod candidates;
 mod clicks;
 mod compact;
 mod confidence;
+mod dining;
 mod diversity;
 mod embedding_reuse;
 mod energy;
@@ -436,6 +437,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(suffix::figures(data, write)?);
     figures.extend(packing::figures(data, write)?);
     figures.extend(rank_pairs::figures(data, write)?);
+    figures.extend(dining::figures(data, write)?);
     figures.extend(shoppers::figures(data, write)?);
     figures.extend(sparse_inputs::figures(data, write)?);
     figures.extend(embedding_reuse::figures(data, write)?);
