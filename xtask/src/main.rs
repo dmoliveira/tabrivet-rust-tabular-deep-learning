@@ -255,6 +255,8 @@ enum Action {
     Decay(compare::decay::Args),
     /// Compare recent purchases in the text and shared-buyer queries of a fixed index.
     HybridAge(compare::hybrid_age::Args),
+    /// Compare two release builds preparing identical purchase histories and labels.
+    HistorySpeed(compare::history_speed::Args),
     /// Compare separate and shared RankNet scoring of three overlapping pools.
     PoolReuse(compare::pools::Args),
     /// Compare variety and relevance with direct, cached and parallel reranking.
@@ -608,6 +610,7 @@ fn main() -> Result<()> {
         Action::Repeats(args) => compare::repeats::run(args),
         Action::Decay(args) => compare::decay::run(args),
         Action::HybridAge(args) => compare::hybrid_age::run(args),
+        Action::HistorySpeed(args) => compare::history_speed::run(args),
         Action::PoolReuse(args) => compare::pools::run(args),
         Action::Diversity(args) => compare::diversity::run(args),
         Action::Rerank { model, data } => candidates::run(&data, candidates::Job::Rank(&model)),
