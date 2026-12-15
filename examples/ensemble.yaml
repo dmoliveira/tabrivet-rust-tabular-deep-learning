@@ -1,0 +1,2 @@
+# Train one recipe three times, in prediction order.
+seeds: [42, 7, 123]

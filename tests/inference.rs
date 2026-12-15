@@ -14,6 +14,8 @@ use tabrivet::{
     ranking,
 };
 
+#[path = "inference/ensemble.rs"]
+mod ensemble;
 #[path = "inference/piecewise.rs"]
 mod piecewise;
 

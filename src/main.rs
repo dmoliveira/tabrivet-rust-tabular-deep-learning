@@ -12,8 +12,9 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{
-    BinaryThreshold, Calibrated, Calibration, ErrorCosts, IndexPrecision, NeighborOptions,
-    Predictor, RetrievalOptions, Temperature, artifact, config::Config, data, device::Backend,
+    BinaryThreshold, Calibrated, Calibration, Ensemble, ErrorCosts, IndexPrecision,
+    NeighborOptions, Predictor, RetrievalOptions, Temperature, artifact, config::Config, data,
+    device::Backend,
 };
 #[cfg(feature = "train")]
 use tabrivet::{
@@ -490,6 +491,22 @@ enum Command {
         /// Output CSV, must not exist.
         #[arg(long, short)]
         output: PathBuf,
+    },
+    /// Average CPU predictions from independent fits. Omit -o to evaluate labeled rows.
+    Ensemble {
+        /// Input CSV, with the target column when evaluating.
+        input: PathBuf,
+        /// Repeat once per distinct model, in the order to average.
+        #[arg(long = "model", required = true, value_name = "FILE")]
+        models: Vec<PathBuf>,
+        /// Keep one model in memory at a time, reloading each for every batch.
+        #[arg(long)]
+        stream: bool,
+        #[arg(long, default_value_t = 512)]
+        batch_size: usize,
+        /// Write predictions to this new CSV instead of evaluating.
+        #[arg(long, short)]
+        output: Option<PathBuf>,
     },
     /// Write fitted input features before the network to a new CSV.
     Transform {
@@ -1044,6 +1061,37 @@ fn main() -> Result<()> {
                 }),
                 start,
             );
+        }
+        Command::Ensemble {
+            input,
+            models,
+            stream,
+            batch_size,
+            output,
+        } => {
+            let start = std::time::Instant::now();
+            #[cfg(feature = "torch")]
+            tch::set_num_threads(1);
+            let mean = if stream {
+                Ensemble::stream(&models)?
+            } else {
+                Ensemble::load(&models)?
+            };
+            let load = start.elapsed().as_secs_f64();
+            let begin = std::time::Instant::now();
+            let mut report = if let Some(path) = output {
+                let rows = mean.predict_csv(&input, &path, batch_size)?;
+                json!({"rows":rows, "output":path, "predict_seconds":begin.elapsed().as_secs_f64()})
+            } else {
+                let metrics = mean.evaluate(&input, batch_size)?;
+                json!({"rows":metrics.rows(), "metrics":metrics, "evaluate_seconds":begin.elapsed().as_secs_f64()})
+            };
+            report["load_seconds"] = json!(load);
+            report["member_sha256"] = json!(mean.member_sha256());
+            report["stream"] = json!(stream);
+            report["batch_size"] = json!(batch_size);
+            report["threads"] = json!(1);
+            return print_measured(report, start);
         }
         Command::Transform { scoring: s, output } => {
             let predictor = s.predictor()?;

@@ -1,7 +1,7 @@
 use super::*;
 use serde_json::{Value, json};
 
-fn mixed() -> Value {
+pub(super) fn mixed() -> Value {
     let scale = json!({"mean":3., "std":2.});
     json!({"version":1,"progress":null,"profile":{
         "schema":{"task":"regression","target":"y","features":["a","b","c"],

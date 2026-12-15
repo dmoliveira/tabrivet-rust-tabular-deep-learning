@@ -1,5 +1,5 @@
 //! Fixed prediction headers and numeric rows only. Use `csv::Writer` for text.
-use crate::{Schema, Task};
+use crate::{Prediction, Schema, Task};
 use anyhow::{Result, ensure};
 use std::io::Write;
 
@@ -52,6 +52,18 @@ impl<W: Write> NumericWriter<W> {
             self.bytes.clear();
         }
         Ok(())
+    }
+
+    pub(super) fn prediction(&mut self, value: &Prediction) -> Result<()> {
+        match value {
+            Prediction::Regression { prediction } | Prediction::Ranking { score: prediction } => {
+                self.scalar(*prediction)
+            }
+            Prediction::Classification {
+                prediction,
+                probabilities,
+            } => self.class(*prediction, probabilities),
+        }
     }
 
     pub(super) fn scalar(&mut self, value: f64) -> Result<()> {

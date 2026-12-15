@@ -129,7 +129,7 @@ pub use metrics::{
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
-    DecisionMetrics, DecisionReport, ErrorCosts, NeighborClassifier, NeighborComparison,
+    DecisionMetrics, DecisionReport, Ensemble, ErrorCosts, NeighborClassifier, NeighborComparison,
     NeighborMetrics, NeighborOptions, Predictor, RankSession, RankedRow, Region, RetrievalOptions,
     RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled, Thresholded,
 };

@@ -342,6 +342,54 @@ checkpoint_steps = 4
 }
 
 #[test]
+fn ensemble_reuses_one_tuning_trial_and_checks_member_order() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    fs::write(p.join("seeds.yaml"), "seeds: [42, 7, 123]\n")?;
+    let search = run(
+        p,
+        &[
+            "tune",
+            "tables/reg.toml",
+            "--grid",
+            "seeds.yaml",
+            "--run",
+            "tuned",
+        ],
+    )?;
+    let fits = search["leaderboard"][0]["runs"].as_array().unwrap();
+    let mut args = vec!["ensemble", "tables/val.csv", "--batch-size", "5"];
+    let mut hashes = vec![];
+    for fit in fits {
+        let model = fit["model"].as_str().unwrap();
+        args.extend(["--model", model]);
+        hashes.push(run(p, &["inspect", model])?["content_sha256"].clone());
+    }
+    assert_eq!(search["selected_model"], fits[0]["model"]);
+    let report = run(p, &args)?;
+    check_peak_ram(&report);
+    assert_eq!(report["member_sha256"], Value::Array(hashes));
+    assert_eq!(report["metrics"]["rows"], 14);
+    args.extend(["--stream", "-o", "mean.csv"]);
+    let export = run(p, &args)?;
+    assert_eq!(export["member_sha256"], report["member_sha256"]);
+    assert_eq!(export["stream"], true);
+    let mut predictions = csv::Reader::from_path(p.join("mean.csv"))?;
+    let mut squared = 0.;
+    for (i, value) in predictions.deserialize::<[f64; 1]>().enumerate() {
+        let x = (3 * i) as f64 + 0.5;
+        squared += (value?[0] - (3. * x - 2. * (x % 3.) + 1.)).powi(2);
+    }
+    let rmse = report["metrics"]["rmse"].as_f64().unwrap();
+    assert!((rmse - (squared / 14.).sqrt()).abs() < 1e-12);
+    reject(p, &args, "exists")?;
+    args.extend(["--model", fits[0]["model"].as_str().unwrap()]);
+    reject(p, &args, "duplicate model content")?;
+    Ok(())
+}
+
+#[test]
 fn preview_addresses_the_last_block_without_training() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

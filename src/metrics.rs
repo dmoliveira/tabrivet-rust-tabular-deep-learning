@@ -172,7 +172,7 @@ pub(crate) fn class_rank(logits: &[f32], best: usize, actual: usize) -> usize {
 }
 
 /// First maximum in a nonempty slice of finite class scores.
-pub(crate) fn best_class(scores: &[f32]) -> usize {
+pub(crate) fn best_class<T: PartialOrd>(scores: &[T]) -> usize {
     let mut best = 0;
     for i in 1..scores.len() {
         if scores[i] > scores[best] {
@@ -287,6 +287,24 @@ impl Reducer {
         Self {
             classes: (0..classes).map(|_| Class::default()).collect(),
             ..Default::default()
+        }
+    }
+
+    /// Already decoded means have no single set of logits. Keep the f64
+    /// probabilities and use the exported-score floor only for log loss.
+    pub(crate) fn add_mean(&mut self, actual: f32, mean: &Prediction) {
+        match mean {
+            Prediction::Regression { prediction } => {
+                self.add_regression(actual.into(), *prediction)
+            }
+            Prediction::Classification {
+                prediction,
+                probabilities,
+            } => {
+                let label = actual as usize;
+                self.record_class(label, *prediction, -probabilities[label].max(1e-15).ln());
+            }
+            Prediction::Ranking { .. } => unreachable!("ranking ensembles are not supported"),
         }
     }
 

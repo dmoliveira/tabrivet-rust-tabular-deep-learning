@@ -2,6 +2,7 @@
 mod benchmark;
 mod blend;
 mod calibration;
+mod ensemble;
 mod history;
 mod numeric;
 mod rank;
@@ -13,6 +14,7 @@ mod transform;
 pub use benchmark::Benchmark;
 pub use blend::{NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions};
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
+pub use ensemble::Ensemble;
 pub use rank::{RankSession, RankedRow};
 pub use retrieval::{RetrievalOptions, RetrievalReport};
 pub use shortlist::ClassScore;
@@ -788,14 +790,7 @@ impl Predictor {
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 let raw = self.net.logits(batch)?;
                 for logits in raw.chunks_exact(self.profile.schema.outputs()) {
-                    match metrics::decode_at(&self.profile, logits, scale) {
-                        Prediction::Regression { prediction }
-                        | Prediction::Ranking { score: prediction } => writer.scalar(prediction)?,
-                        Prediction::Classification {
-                            prediction,
-                            probabilities,
-                        } => writer.class(prediction, &probabilities)?,
-                    }
+                    writer.prediction(&metrics::decode_at(&self.profile, logits, scale))?;
                 }
                 Ok(())
             })?;
