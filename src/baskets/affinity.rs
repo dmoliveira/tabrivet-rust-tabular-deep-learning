@@ -73,7 +73,7 @@ impl PurchaseLog {
         // the same shopper, item, day order even with interleaved purchases.
         let mut days = vec![Vec::new(); width];
         let snapshot = self.snapshot(cutoff, |seen, past| {
-            for &(day, item) in past {
+            for (day, item) in past {
                 days[item as usize].push(day);
             }
             affinity.try_push_row(seen.iter().map(|item| {

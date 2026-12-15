@@ -143,6 +143,55 @@ fn shopper_gaps_and_catalog_word_boundaries_preserve_callback_and_label_order() 
     Ok(())
 }
 
+#[test]
+fn first_wide_day_does_not_wrap_or_change_earlier_rows() -> Result<()> {
+    let limit = 1 << 20;
+    let catalog = DenseMatrix::from_flat(1, vec![1.; 4096])?;
+    for second in [1, u64::MAX] {
+        let events = [
+            (limit - 1, 0, 4095),
+            (0, second, 0),
+            (limit - 1, 0, 4095),
+            (limit - 2, 0, 4095),
+            (limit - 1, second, 4095),
+        ];
+        let packed = PurchaseLog::new(catalog.clone(), events)?;
+        let wide = PurchaseLog::new(
+            catalog.clone(),
+            events
+                .into_iter()
+                .chain([(limit, 0, 0), (u32::MAX, second, 1)]),
+        )?;
+        for cutoff in [limit - 1, limit] {
+            let (a, wa) = packed.before_with_decay(cutoff, 1, 128)?;
+            let (b, wb) = wide.before_with_decay(cutoff, 1, 128)?;
+            assert_eq!(a.history(), b.history());
+            assert_eq!(a.ages, b.ages);
+            assert_eq!(wa, wb);
+            if cutoff < limit {
+                assert_eq!(
+                    packed.labels_until(&a, limit)?,
+                    wide.labels_until(&b, limit)?
+                );
+            }
+        }
+        let (past, y) = wide.window(limit..limit + 1)?;
+        assert_eq!(past.history().row(0)?, [(4095, 2.)]);
+        assert_eq!(past.item_ages(0)?, [1]);
+        assert_eq!(y.row(0)?, [(0, 1.)]);
+        assert!(y.row(1)?.is_empty());
+        assert_eq!(
+            packed.before(u32::MAX)?.item_ages(0)?,
+            [u32::MAX - (limit - 1)]
+        );
+        assert_eq!(
+            wide.before(u32::MAX)?.history().row(1)?,
+            [(0, 1.), (4095, 1.)]
+        );
+    }
+    Ok(())
+}
+
 proptest! {
     #[test]
     fn sparse_rows_match_deduplicated_day_sets(

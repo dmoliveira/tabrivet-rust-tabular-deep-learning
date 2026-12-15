@@ -31,7 +31,7 @@ mod peers;
 mod purchases;
 mod rerank;
 pub use peers::{ShopperMatch, ShopperVotes};
-use purchases::{Items, Purchase, Purchases};
+use purchases::{Items, Purchases, Visits};
 pub use rerank::ProductScore;
 
 /// One event is a `(day, shopper ID, zero-based item index)` triple.
@@ -179,7 +179,7 @@ impl PurchaseLog {
     fn snapshot(
         &self,
         cutoff: u32,
-        mut observe: impl FnMut(&Items, &[Purchase]) -> Result<()>,
+        mut observe: impl FnMut(&Items, Visits<'_>) -> Result<()>,
     ) -> Result<Snapshot<'_>> {
         let mut shoppers = Vec::new();
         let mut ages = Vec::new();
@@ -190,7 +190,7 @@ impl PurchaseLog {
         let mut history = CsrBuilder::new(n, usize::MAX)?;
         for (shopper, past, _) in self.events.split(cutoff) {
             let mut seen = Items::new();
-            for &(day, item) in past {
+            for (day, item) in past.clone() {
                 let item = item as usize;
                 seen.insert(item);
                 let (count, last) = &mut stats[item];
@@ -248,7 +248,7 @@ impl PurchaseLog {
         let mut labels = CsrBuilder::new(self.items.shape().0, usize::MAX)?;
         for (_, _, future) in self.events.split(snapshot.cutoff) {
             let mut bought = Items::new();
-            for &(day, item) in future {
+            for (day, item) in future {
                 if day >= end {
                     break;
                 }
