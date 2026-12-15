@@ -268,10 +268,25 @@ impl Regions {
     }
 }
 
+// Clap builds each derived enum in one stack frame in debug builds. Keep
+// these groups separate for Windows' 1 MiB main stack, but expose flat names.
 #[derive(Subcommand)]
 enum Command {
     /// Create a YAML or TOML template, optionally with guided prompts.
     Init(wizard::Init),
+    #[command(flatten)]
+    Preparation(Preparation),
+    #[cfg(feature = "train")]
+    #[command(flatten)]
+    Training(Training),
+    #[command(flatten)]
+    Assessment(Assessment),
+    #[command(flatten)]
+    Serving(Serving),
+}
+
+#[derive(Subcommand)]
+enum Preparation {
     /// Plan whole-group validation folds or write one training/validation split.
     GroupFolds {
         /// YAML or TOML recipe. Only its training file is split.
@@ -341,8 +356,12 @@ enum Command {
         #[arg(long)]
         compare: Option<PathBuf>,
     },
+}
+
+#[cfg(feature = "train")]
+#[derive(Subcommand)]
+enum Training {
     /// Start a new run with a YAML or TOML config.
-    #[cfg(feature = "train")]
     Train {
         config: PathBuf,
         /// New output directory for model, checkpoints and logs.
@@ -355,7 +374,6 @@ enum Command {
         options: RunArgs,
     },
     /// Compare a bounded grid on validation data using the same seeds for every trial.
-    #[cfg(feature = "train")]
     Tune {
         /// Base training recipe. The grid cannot change the splits or objective.
         config: PathBuf,
@@ -367,7 +385,6 @@ enum Command {
         run: PathBuf,
     },
     /// Continue a run using its saved optimizer, data order and counters.
-    #[cfg(feature = "train")]
     Resume {
         run: PathBuf,
         /// Extend the total epoch limit.
@@ -376,6 +393,10 @@ enum Command {
         #[command(flatten)]
         options: RunArgs,
     },
+}
+
+#[derive(Subcommand)]
+enum Assessment {
     /// Score a labeled CSV in bounded batches. Classifier charts and --group-by imply --detailed.
     #[command(group(clap::ArgGroup::new("other_metrics")
         .args(["calibration", "threshold", "top_k"])
@@ -473,6 +494,10 @@ enum Command {
         #[arg(long, requires = "permutations")]
         sample_rows: Option<usize>,
     },
+}
+
+#[derive(Subcommand)]
+enum Serving {
     /// Write a new CSV of predictions in input order.
     Predict {
         #[command(flatten)]
@@ -644,9 +669,19 @@ fn piecewise_layout(profile: &data::Profile) -> Option<serde_json::Value> {
 }
 
 fn main() -> Result<()> {
-    let result = match Cli::parse().command {
-        Command::Init(options) => options.write()?,
-        Command::GroupFolds {
+    match Cli::parse().command {
+        Command::Init(options) => print_json(&options.write()?),
+        Command::Preparation(command) => prepare(command),
+        #[cfg(feature = "train")]
+        Command::Training(command) => fit(command),
+        Command::Assessment(command) => assess(command),
+        Command::Serving(command) => serve(command),
+    }
+}
+
+fn prepare(command: Preparation) -> Result<()> {
+    match command {
+        Preparation::GroupFolds {
             config,
             input,
             group,
@@ -672,11 +707,11 @@ fn main() -> Result<()> {
                 report["holdout"] = json!(id);
                 report["output"] = json!(dir);
             }
-            return print_measured(report, start);
+            print_measured(report, start)
         }
         #[cfg(feature = "train")]
-        Command::Doctor { device } => device::doctor(device)?,
-        Command::Check {
+        Preparation::Doctor { device } => print_json(&device::doctor(device)?),
+        Preparation::Check {
             config,
             from,
             preview_batch,
@@ -719,16 +754,16 @@ fn main() -> Result<()> {
                     })
                     .transpose()?
             };
-            return print_measured(
+            print_measured(
                 Check {
                     piecewise_layout: piecewise_layout(&inspection.profile),
                     inspection,
                     preview,
                 },
                 start,
-            );
+            )
         }
-        Command::Describe {
+        Preparation::Describe {
             config,
             compare,
             correlate,
@@ -760,56 +795,54 @@ fn main() -> Result<()> {
             if let Some(path) = category_shift {
                 report.save_category_shift(&path)?;
             }
-            return print_measured(report, start);
+            print_measured(report, start)
         }
-        Command::Baseline { config, compare } => {
+        Preparation::Baseline { config, compare } => {
             let mut config = Config::load(&config)?;
             if let Some(path) = compare {
                 config.data.validation = path;
             }
             let start = std::time::Instant::now();
-            return print_measured(data::baseline(&config)?, start);
+            print_measured(data::baseline(&config)?, start)
         }
-        #[cfg(feature = "train")]
-        Command::Train {
+    }
+}
+
+#[cfg(feature = "train")]
+fn fit(command: Training) -> Result<()> {
+    let stop = interrupt_flag()?;
+    let result = match command {
+        Training::Train {
             config,
             run,
             from,
             options,
-        } => {
-            let stop = interrupt_flag()?;
-            serde_json::to_value(train::train(
-                &Config::load(&config)?,
-                &run,
-                from.as_deref(),
-                options.options(&stop),
-            )?)?
-        }
-        #[cfg(feature = "train")]
-        Command::Tune { config, grid, run } => {
-            let stop = interrupt_flag()?;
+        } => serde_json::to_value(train::train(
+            &Config::load(&config)?,
+            &run,
+            from.as_deref(),
+            options.options(&stop),
+        )?)?,
+        Training::Tune { config, grid, run } => {
             let grid = tabrivet::Grid::load(&grid)?;
             serde_json::to_value(grid.run(&Config::load(&config)?, &run, Some(&stop))?)?
         }
-        #[cfg(feature = "train")]
-        Command::Resume {
+        Training::Resume {
             run,
             epochs,
             options,
-        } => {
-            let stop = interrupt_flag()?;
-            serde_json::to_value(train::resume(&run, epochs, options.options(&stop))?)?
-        }
-        Command::Inspect { model } => {
-            let info = artifact::inspect(&model)?;
-            let layout = piecewise_layout(&info.header.profile);
-            let mut report = serde_json::to_value(info)?;
-            if let Some(layout) = layout {
-                report["piecewise_layout"] = layout;
-            }
-            report
-        }
-        Command::Evaluate {
+        } => serde_json::to_value(train::resume(&run, epochs, options.options(&stop))?)?,
+    };
+    print_json(&result)
+}
+
+fn assess(command: Assessment) -> Result<()> {
+    let result = match command {
+        Assessment::ClassifyNeighbors(options) => return options.run(),
+        Assessment::Text(options) => return options.run(),
+        Assessment::FitHistory(options) => return options.run(),
+        Assessment::PredictHistory(options) => return options.run(),
+        Assessment::Evaluate {
             scoring: s,
             regions,
             detailed,
@@ -895,7 +928,7 @@ fn main() -> Result<()> {
                 serde_json::to_value(predictor.evaluate(&s.input, s.batch_size)?)?
             }
         }
-        Command::Temperature { scoring: s, output } => {
+        Assessment::Temperature { scoring: s, output } => {
             let model = s.predictor()?;
             let start = std::time::Instant::now();
             let (temperature, fit) = model.fit_temperature(&s.input, s.batch_size)?;
@@ -908,7 +941,7 @@ fn main() -> Result<()> {
                 "peak_rss_mib": memory.peak_rss_mib,
             })
         }
-        Command::Threshold {
+        Assessment::Threshold {
             scoring: s,
             false_positive_cost,
             false_negative_cost,
@@ -935,7 +968,7 @@ fn main() -> Result<()> {
                 selection,
             });
         }
-        Command::Calibrate {
+        Assessment::Calibrate {
             scoring: s,
             coverage,
             upper_model,
@@ -951,7 +984,7 @@ fn main() -> Result<()> {
             calibration.save(&output)?;
             json!({"output":output, "calibration":calibration})
         }
-        Command::Benchmark {
+        Assessment::Benchmark {
             scoring: s,
             passes,
             temperature,
@@ -981,7 +1014,7 @@ fn main() -> Result<()> {
             }
             result
         }
-        Command::Importance {
+        Assessment::Importance {
             scoring: s,
             permutations,
             shuffle_group,
@@ -1018,7 +1051,22 @@ fn main() -> Result<()> {
                 serde_json::to_value(model.importance(&s.input, s.batch_size)?)?
             }
         }
-        Command::Predict {
+    };
+    print_json(&result)
+}
+
+fn serve(command: Serving) -> Result<()> {
+    let result = match command {
+        Serving::Inspect { model } => {
+            let info = artifact::inspect(&model)?;
+            let layout = piecewise_layout(&info.header.profile);
+            let mut report = serde_json::to_value(info)?;
+            if let Some(layout) = layout {
+                report["piecewise_layout"] = layout;
+            }
+            report
+        }
+        Serving::Predict {
             scoring: s,
             output,
             regions,
@@ -1062,7 +1110,7 @@ fn main() -> Result<()> {
                 start,
             );
         }
-        Command::Ensemble {
+        Serving::Ensemble {
             input,
             models,
             stream,
@@ -1093,7 +1141,7 @@ fn main() -> Result<()> {
             report["threads"] = json!(1);
             return print_measured(report, start);
         }
-        Command::Transform { scoring: s, output } => {
+        Serving::Transform { scoring: s, output } => {
             let predictor = s.predictor()?;
             let start = std::time::Instant::now();
             let rows = predictor.transform_csv(&s.input, &output, s.batch_size)?;
@@ -1105,12 +1153,12 @@ fn main() -> Result<()> {
                 "peak_rss_bytes": memory.peak_rss_bytes, "peak_rss_mib": memory.peak_rss_mib,
             })
         }
-        Command::Embed { scoring: s, output } => {
+        Serving::Embed { scoring: s, output } => {
             let predictor = s.predictor()?;
             let rows = predictor.embed_csv(&s.input, &output, s.batch_size)?;
             json!({"rows":rows,"dimensions":predictor.profile().model.width,"output":output})
         }
-        Command::Neighbors {
+        Serving::Neighbors {
             scoring: s,
             query,
             item,
@@ -1121,19 +1169,15 @@ fn main() -> Result<()> {
                     .neighbors_csv(&query, &s.input, &item, top_k, s.batch_size)?;
             json!({"neighbors": hits})
         }
-        Command::NeighborsBatch {
+        Serving::NeighborsBatch {
             retrieval,
             query,
             query_id,
         } => {
             return retrieval.run(Some((&query, query_id.as_deref())));
         }
-        Command::Related(retrieval) => return retrieval.run(None),
-        Command::ClassifyNeighbors(options) => return options.run(),
-        Command::Text(options) => return options.run(),
-        Command::FitHistory(options) => return options.run(),
-        Command::PredictHistory(options) => return options.run(),
-        Command::Recommend {
+        Serving::Related(retrieval) => return retrieval.run(None),
+        Serving::Recommend {
             scoring: s,
             group,
             item,
@@ -1151,4 +1195,18 @@ fn main() -> Result<()> {
         }
     };
     print_json(&result)
+}
+
+#[test]
+fn debug_parser_leaves_room_on_a_windows_main_stack() {
+    // Leave headroom for the runtime and main. Parsing any subcommand
+    // constructs the entire tree, including the nested text commands.
+    std::thread::Builder::new()
+        .stack_size(768 * 1024)
+        .spawn(|| {
+            Cli::try_parse_from(["tabrivet", "inspect", "model.safetensors"]).unwrap();
+        })
+        .unwrap()
+        .join()
+        .unwrap();
 }
