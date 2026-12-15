@@ -204,6 +204,7 @@ pub(super) fn check_files(root: &Path, ex: &Experiment) -> Result<()> {
             );
             ensure!(
                 Fit::history(
+                    f.case,
                     &f.case.folder(root),
                     ex.inputs["train"].groups as u64,
                     ex.inputs["validation"].rows as u64,

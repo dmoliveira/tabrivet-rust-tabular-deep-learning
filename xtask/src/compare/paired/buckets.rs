@@ -9,7 +9,7 @@ pub(in crate::compare) use super::fit::Engine;
 use super::{
     SEEDS, digest,
     fit::{self, Objective, Plan},
-    hash, matrix_path, read_json, valid_hash,
+    hash, matrix_path, read_json,
 };
 use crate::compare::atlas::Timing;
 use anyhow::{Context, Result, ensure};
@@ -107,7 +107,9 @@ impl Case {
 }
 
 impl Plan for Case {
-    const OBJECTIVE: Objective = Objective::Classification(2);
+    fn objective(self) -> Objective {
+        Objective::Classification(2)
+    }
     fn engine(self) -> Engine {
         self.engine
     }

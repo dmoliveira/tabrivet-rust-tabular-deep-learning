@@ -175,7 +175,9 @@ impl Case {
 }
 
 impl Plan for Case {
-    const OBJECTIVE: Objective = Objective::Ranking;
+    fn objective(self) -> Objective {
+        Objective::Ranking
+    }
     fn engine(self) -> Engine {
         if self.method == Method::XGBoost {
             Engine::XGBoost

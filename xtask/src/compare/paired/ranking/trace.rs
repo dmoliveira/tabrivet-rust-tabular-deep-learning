@@ -1,17 +1,14 @@
 //! Keep the complete grades and the score-tie blocks through rank ten,
 //! including every candidate tied at the boundary. Both orderings can
 //! then be replayed without shipping millions of tail scores.
+pub(super) use super::super::records::Writer;
 use super::{Case, Dataset, Export, Fit, Input, Method, Plan, Study, TRACE, atlas, digest, splits};
 use crate::install::sha256;
 use anyhow::{Context, Result, ensure};
-use flate2::{Compression, bufread::GzDecoder, write::GzEncoder};
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use std::{
-    collections::BTreeMap,
-    fs,
-    io::{BufRead, BufReader, BufWriter, Read, Write},
-    path::Path,
-};
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, path::Path};
+
+pub(super) type Reader = super::super::records::Reader;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -330,25 +327,7 @@ impl Lists {
     }
 }
 
-pub(super) struct Writer(GzEncoder<BufWriter<fs::File>>);
-
 impl Writer {
-    pub(super) fn new(file: &Path) -> Result<Self> {
-        Ok(Self(GzEncoder::new(
-            BufWriter::new(fs::File::create_new(file)?),
-            Compression::fast(),
-        )))
-    }
-    pub(super) fn line(&mut self, value: &impl Serialize) -> Result<String> {
-        let bytes = serde_json::to_vec(value)?;
-        self.0.write_all(&bytes)?;
-        self.0.write_all(b"\n")?;
-        sha256(&bytes[..])
-    }
-    pub(super) fn finish(self, path: &Path) -> Result<String> {
-        self.0.finish()?.flush()?;
-        digest(path)
-    }
     pub(super) fn export(
         &mut self,
         path: &Path,
@@ -368,40 +347,6 @@ impl Writer {
             record_sha256,
         };
         ensure!(fit.exports.insert(labels.split.clone(), entry).is_none());
-        Ok(())
-    }
-}
-
-pub(super) struct Reader(BufReader<GzDecoder<BufReader<fs::File>>>);
-
-impl Reader {
-    pub(super) fn open(path: &Path, hash: &str) -> Result<Self> {
-        ensure!(digest(path)? == hash, "changed {}", path.display());
-        Ok(Self(BufReader::new(GzDecoder::new(BufReader::new(
-            fs::File::open(path)?,
-        )))))
-    }
-    fn record(&mut self, hash: Option<&str>) -> Result<Vec<u8>> {
-        let mut bytes = Vec::new();
-        (&mut self.0).take(12 << 20).read_until(b'\n', &mut bytes)?;
-        ensure!(
-            bytes.pop() == Some(b'\n'),
-            "truncated or oversized archive record"
-        );
-        if let Some(hash) = hash {
-            ensure!(sha256(&bytes[..])? == hash, "changed ordered lists");
-        }
-        Ok(bytes)
-    }
-    pub(super) fn next<T: DeserializeOwned>(&mut self, hash: Option<&str>) -> Result<T> {
-        Ok(serde_json::from_slice(&self.record(hash)?)?)
-    }
-    pub(super) fn finish(mut self) -> Result<()> {
-        ensure!(
-            self.0.fill_buf()?.is_empty()
-                && self.0.into_inner().into_inner().fill_buf()?.is_empty(),
-            "extra records or trailing data"
-        );
         Ok(())
     }
 }

@@ -138,6 +138,25 @@ pub(super) fn matrix(
     width: usize,
     y: &[f32],
 ) -> Result<String> {
+    let hash = encoded_matrix(cli, model, input, output, width, y.len())?;
+    let mut labels = BufWriter::new(fs::File::create_new(input.with_extension("labels"))?);
+    for value in y {
+        labels.write_all(&value.to_le_bytes())?;
+    }
+    labels.flush()?;
+    Ok(hash)
+}
+
+/// Reconstruct only the network inputs, leaving independently prepared
+/// original-unit labels beside the dataset untouched.
+pub(super) fn encoded_matrix(
+    cli: &Path,
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    width: usize,
+    rows: usize,
+) -> Result<String> {
     let table = output.with_extension("features.csv");
     let report = invoke(
         Command::new(cli)
@@ -148,7 +167,7 @@ pub(super) fn matrix(
             .arg(&table),
     )?;
     ensure!(
-        report["rows"] == y.len() && report["dimensions"] == width,
+        report["rows"] == rows && report["dimensions"] == width,
         "unexpected transform dimensions"
     );
     let mut file = BufWriter::new(fs::File::create_new(output)?);
@@ -162,12 +181,7 @@ pub(super) fn matrix(
         count += 1;
     }
     file.flush()?;
-    ensure!(count == y.len(), "incomplete matrix");
-    let mut labels = BufWriter::new(fs::File::create_new(input.with_extension("labels"))?);
-    for value in y {
-        labels.write_all(&value.to_le_bytes())?;
-    }
-    labels.flush()?;
+    ensure!(count == rows, "incomplete matrix");
     digest(output)
 }
 

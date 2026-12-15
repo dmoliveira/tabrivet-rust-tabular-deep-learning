@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub(in crate::compare) enum Engine {
     TabRivet,
     XGBoost,
@@ -19,22 +19,32 @@ pub(in crate::compare) enum Engine {
 
 #[derive(Clone, Copy)]
 pub(in crate::compare) enum Objective {
+    Regression,
     Classification(usize),
     Ranking,
 }
 
 impl Objective {
+    pub(super) fn classes(self) -> Option<usize> {
+        match self {
+            Self::Regression => Some(0),
+            Self::Classification(n) => Some(n),
+            Self::Ranking => None,
+        }
+    }
+
     fn loss(self, metrics: &Value) -> Result<f64> {
         Ok(match self {
+            Self::Regression => metrics["rmse"].as_f64().context("missing RMSE")?,
             Self::Classification(_) => metrics["log_loss"].as_f64().context("missing log loss")?,
             Self::Ranking => 1. - metrics["ndcg_at_10"].as_f64().context("missing NDCG")?,
         })
     }
 
     fn tree_settings(self) -> Value {
-        match self {
-            Self::Classification(n) => tree_config(n),
-            Self::Ranking => json!({"version":"3.4.1","booster":"gbtree","tree_method":"hist",
+        match self.classes() {
+            Some(n) => tree_config(n),
+            None => json!({"version":"3.4.1","booster":"gbtree","tree_method":"hist",
                 "device":"cpu","objective":"rank:ndcg","ndcg_exp_gain":1,"nthread":1,"eta":0.05,
                 "selection":"1 - stable NDCG@10","max_rounds":500,"patience":25}),
         }
@@ -42,7 +52,7 @@ impl Objective {
 }
 
 pub(in crate::compare) trait Plan: Copy {
-    const OBJECTIVE: Objective;
+    fn objective(self) -> Objective;
     fn engine(self) -> Engine;
     fn seed(self) -> u64;
     fn features(self) -> usize;
@@ -67,7 +77,7 @@ pub(in crate::compare) trait Plan: Copy {
     fn settings(self) -> Value {
         let mut settings = match self.engine() {
             Engine::TabRivet => self.native_settings(),
-            Engine::XGBoost => Self::OBJECTIVE.tree_settings(),
+            Engine::XGBoost => self.objective().tree_settings(),
         };
         settings["seed"] = json!(self.seed());
         if let Some(name) = self.weight_column() {
@@ -111,7 +121,7 @@ impl<C: Plan, E> Fit<C, E> {
         let mut best = 0;
         for (i, &loss) in self.validation_loss.iter().enumerate() {
             ensure!(loss.is_finite() && loss >= 0. && i - best <= patience);
-            if matches!(C::OBJECTIVE, Objective::Ranking) {
+            if matches!(self.case.objective(), Objective::Ranking) {
                 ensure!(loss <= 1., "invalid ranking loss");
             }
             if loss < self.validation_loss[best] {
@@ -148,13 +158,13 @@ impl<C: Plan, E> Fit<C, E> {
 
     /// Re-read the original epoch records, including epochs that didn't
     /// improve. Checking the selected model alone cannot validate those.
-    pub(super) fn history(dir: &Path, updates: u64, rows: u64) -> Result<Vec<f64>> {
+    pub(super) fn history(case: C, dir: &Path, updates: u64, rows: u64) -> Result<Vec<f64>> {
         let mut losses = Vec::new();
         let mut best = f64::INFINITY;
         for line in fs::read_to_string(dir.join("metrics.jsonl"))?.lines() {
             let event: Value = serde_json::from_str(line)?;
             if event["event"] == "epoch" {
-                let loss = C::OBJECTIVE.loss(&event["validation"])?;
+                let loss = case.objective().loss(&event["validation"])?;
                 losses.push(loss);
                 ensure!(
                     event["epoch"] == losses.len()
@@ -207,8 +217,8 @@ impl<C: Plan, E> Fit<C, E> {
             "unexpected native checkpoint"
         );
         let train = &check["inputs"]["train"];
-        let batches = match C::OBJECTIVE {
-            Objective::Classification(_) => train["rows"]
+        let batches = match case.objective() {
+            Objective::Regression | Objective::Classification(_) => train["rows"]
                 .as_u64()
                 .context("training rows")?
                 .div_ceil(p["settings"]["batch_size"].as_u64().context("batch size")?),
@@ -217,12 +227,12 @@ impl<C: Plan, E> Fit<C, E> {
         let rows = check["inputs"]["validation"]["rows"]
             .as_u64()
             .context("validation rows")?;
-        let losses = Self::history(&dir, batches, rows)?;
+        let losses = Self::history(case, &dir, batches, rows)?;
         let best = losses.iter().copied().fold(f64::INFINITY, f64::min);
         ensure!(
             p["completed_epochs"] == losses.len()
                 && p["updates"] == batches * losses.len() as u64
-                && C::OBJECTIVE.loss(&p["best"]["metrics"])? == best
+                && case.objective().loss(&p["best"]["metrics"])? == best
         );
         Ok(Self {
             case,
@@ -242,8 +252,8 @@ impl<C: Plan, E> Fit<C, E> {
         let mut cmd = run.tree.as_ref().context("missing XGBoost")?.command();
         let model = case.model(root);
         fs::create_dir(case.folder(root))?;
-        match C::OBJECTIVE {
-            Objective::Classification(n) => {
+        match case.objective().classes() {
+            Some(n) => {
                 cmd.arg("fit")
                     .arg(data)
                     .args([
@@ -253,7 +263,7 @@ impl<C: Plan, E> Fit<C, E> {
                     ])
                     .arg("--save-only");
             }
-            Objective::Ranking => {
+            None => {
                 cmd.arg("rank-fit")
                     .arg(data)
                     .args([case.features().to_string(), case.seed().to_string()]);
@@ -299,14 +309,16 @@ impl<C: Plan, E> Fit<C, E> {
             )?,
             Engine::XGBoost => {
                 let mut cmd = run.tree.as_ref().context("missing XGBoost")?.command();
-                cmd.arg(match C::OBJECTIVE {
-                    Objective::Classification(_) => "predict",
-                    Objective::Ranking => "rank-predict",
+                let classes = self.case.objective().classes();
+                cmd.arg(if classes.is_some() {
+                    "predict"
+                } else {
+                    "rank-predict"
                 })
                 .arg(model)
                 .arg(input)
                 .arg(self.case.features().to_string());
-                if let Objective::Classification(n) = C::OBJECTIVE {
+                if let Some(n) = classes {
                     cmd.arg(n.to_string());
                 }
                 worker(cmd.arg(output))?

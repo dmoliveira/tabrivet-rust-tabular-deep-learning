@@ -211,6 +211,8 @@ enum Action {
     Sections(compare::paired::sections::Args),
     /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
     HashBuckets(compare::paired::buckets::Args),
+    /// Test training-quantile ramps against scalars and equal-width controls on three UCI splits.
+    Piecewise(compare::paired::piecewise::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
     GroupCosts(compare::group_costs::Args),
     /// Compare two evaluation CLIs just below and above the binary sort limit.
@@ -507,6 +509,7 @@ fn main() -> Result<()> {
                 | Action::Folds(_)
                 | Action::Sections(_)
                 | Action::HashBuckets(_)
+                | Action::Piecewise(_)
                 | Action::GroupCosts(_)
                 | Action::ReportSpeed(_)
                 | Action::CsvSpeed(_)
@@ -600,6 +603,7 @@ fn main() -> Result<()> {
         Action::Folds(args) => compare::paired::folds::run(args),
         Action::Sections(args) => compare::paired::sections::run(args),
         Action::HashBuckets(args) => compare::paired::buckets::run(args),
+        Action::Piecewise(args) => compare::paired::piecewise::run(args),
         Action::GroupCosts(args) => compare::group_costs::run(args),
         Action::ReportSpeed(args) => compare::group_costs::speed::run(args),
         Action::CsvSpeed(args) => compare::group_costs::speed::csv::run(args),

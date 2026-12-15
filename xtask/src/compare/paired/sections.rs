@@ -80,7 +80,9 @@ impl Case {
 }
 
 impl Plan for Case {
-    const OBJECTIVE: Objective = Objective::Classification(K);
+    fn objective(self) -> Objective {
+        Objective::Classification(K)
+    }
 
     fn engine(self) -> Engine {
         self.engine
