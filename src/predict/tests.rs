@@ -18,6 +18,7 @@ fn predictor(
             ..Schema::new(task, "y", (0..features).map(|i| format!("x{i}")).collect())
         },
         vocabularies: vec![],
+        piecewise_edges: vec![],
         columns: (0..features)
             .map(|i| Scale {
                 mean: i as f64 * 0.1,

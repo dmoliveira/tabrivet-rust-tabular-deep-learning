@@ -169,6 +169,7 @@ impl<'a> Engines<'a> {
             ensure!(
                 schema == b.schema
                     && a.columns == b.columns
+                    && a.piecewise_edges == b.piecewise_edges
                     && a.vocabularies == b.vocabularies
                     && a.target == b.target,
                 "quantile pair requires matching features, target and fitted preprocessing"

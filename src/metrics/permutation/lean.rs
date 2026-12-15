@@ -28,7 +28,8 @@ fn lean_restoring_changed_rows_matches_full_scoring() -> Result<()> {
     assert!(scores.windows(2).all(|p| p[0] < p[1]));
     let columns = [
         Channels::Number {
-            value: 0,
+            start: 0,
+            end: 1,
             missing: 1,
         },
         Channels::Category { start: 2, end: 4 },

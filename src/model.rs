@@ -108,6 +108,7 @@ fn huber_uses_the_training_scale_and_normalizes_over_the_whole_batch() -> Result
         columns: vec![Scale { mean: 0., std: 1. }],
         target: Scale { mean: 20., std: 4. },
         vocabularies: vec![],
+        piecewise_edges: vec![],
         model: Default::default(),
     };
     let mut batch = Batch::default();
@@ -149,6 +150,7 @@ fn weighting_smoothed_examples_matches_repeating_rows() -> Result<()> {
             columns: vec![scale],
             target: scale,
             vocabularies: vec![],
+            piecewise_edges: vec![],
             model: Default::default(),
         };
         let mut original = Batch::default();

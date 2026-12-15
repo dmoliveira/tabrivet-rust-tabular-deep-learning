@@ -198,8 +198,8 @@ row ID would cost **424 bytes**. A new category in the fitted vocabulary
 can widen the network input without increasing the packed row.
 
 Each numeric field keeps its original float32 value, including a marker
-for missing data. When a row is selected, the reader normalizes it and
-adds missing flags. Each category sets one channel to 1. Missing and
+for missing data. When a row is selected, the reader standardizes it or
+expands it into ramps and adds missing flags. Each category sets one channel to 1. Missing and
 rare values have their own channels. A previously unseen value during
 [fine-tuning](training.md) leaves its channels at zero.
 
@@ -213,8 +213,9 @@ numeric and categorical source columns, and `F` count encoded channels.
 - Ranking: `S × (B × (4N + 2C + 4) + 8)` bytes. Shuffle whole
   queries by their start and end positions. A query can be shorter than `B`.
 - The separate dense minibatch takes at most `B × (F + 1) × 4` bytes.
-  Each numeric column contributes two channels. Each category contributes
-  its frequent levels plus two reserved channels.
+  Each numeric column contributes one value or its fitted ramp width,
+  plus one missing flag. Each category contributes its frequent levels
+  plus two reserved channels.
 - A [weight column](row-weights.md) adds `4 × B × S` bytes to the
   ordinary shuffle and `4 × B` bytes to the minibatch. For MSNBC that
   gives **311,296** and **215,040 bytes** respectively. The weights
@@ -233,6 +234,12 @@ budget without rereading the files. `scan` is the result of
   buffer, 1 MiB for a decoded record and space for 4,096 field ends.
   Normalization statistics grow with column count. Predictions and
   evaluation consume bounded batches.
+- For [numeric ramps](config.md#give-a-number-several-slopes), each selected
+  column holds up to 32,768 observed float32 keys (128 KiB). Beyond that,
+  an anonymous temporary file holds four bytes per observed value in
+  that column, including the first 32,768. Four passes over each file
+  recover the exact ranks. `check` reports file payload as
+  `piecewise_spill_bytes`, separately from peak resident RAM.
 - A float32 AdamW step needs weights, gradients and two moment arrays. Those
   four arrays alone cost 16 bytes per parameter. Best-weight snapshots,
   transient operations and serialization require additional headroom.

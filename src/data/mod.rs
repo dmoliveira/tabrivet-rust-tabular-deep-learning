@@ -17,6 +17,7 @@ pub(crate) mod events;
 mod folds;
 mod groups;
 mod order;
+mod piecewise;
 mod quartiles;
 mod ranking_pairs;
 #[cfg(test)]
@@ -45,6 +46,7 @@ pub use describe::{
 pub use folds::{CsvFolds, FoldSize, FoldSummary, GroupFolds};
 pub(crate) use groups::{GroupBatch, GroupIndex, grouped_batches};
 pub use order::BatchPreview;
+pub use piecewise::{NumericInput, PiecewiseEdges};
 pub use quartiles::TargetQuartiles;
 pub use ranking_pairs::{QueryPreview, RankingPairs};
 use serde::{Deserialize, Serialize};
@@ -120,6 +122,10 @@ pub struct Profile {
     pub schema: Schema,
     pub model: Model,
     pub columns: Vec<Scale>,
+    /// Only columns selected in [`Schema::piecewise_bins`], in feature order.
+    /// Their raw moments in `columns` remain available for diagnostics.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub piecewise_edges: Vec<PiecewiseEdges>,
     pub target: Scale,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vocabularies: Vec<Vocabulary>,
@@ -128,7 +134,13 @@ pub struct Profile {
 impl Profile {
     /// Number of float32 channels after fitting the input transformation.
     pub fn inputs(&self) -> usize {
-        2 * self.columns.len() + self.vocabularies.iter().map(|v| v.width).sum::<usize>()
+        self.numeric_width() + self.vocabularies.iter().map(|v| v.width).sum::<usize>()
+    }
+
+    /// Trainable weights and biases for this fitted input width, excluding
+    /// optimizer state, preprocessing metadata and inference scratch space.
+    pub fn parameter_count(&self) -> usize {
+        self.model.parameter_count(&self.schema, self.inputs())
     }
 
     pub(crate) fn validate_batch(&self, size: usize) -> Result<()> {
@@ -247,6 +259,7 @@ impl Profile {
             "mismatched categorical schema"
         );
         Vocabulary::validate_all(&self.vocabularies, &self.schema)?;
+        self.validate_edges()?;
         self.model.validate_inputs(&self.schema, self.inputs())?;
         for s in self.columns.iter().chain([&self.target]) {
             ensure!(
@@ -314,6 +327,10 @@ pub struct Inspection {
     /// Only present when estimating a new robust regression transform.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_quartiles: Option<TargetQuartiles>,
+    /// Temporary file payload for numeric knots. Zero for in-memory fits;
+    /// omitted when no piecewise inputs were fitted or the profile was frozen.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub piecewise_spill_bytes: Option<u64>,
     /// The Huber transition on the fitted or frozen target scale.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub huber: Option<HuberThreshold>,
@@ -394,6 +411,8 @@ pub(crate) fn inspect_with(
     progress("training", 0)?;
     let schema = &config.schema;
     let mut stats = vec![Moments::default(); schema.features.len()];
+    let mut knots = (frozen.is_none() && !schema.piecewise_bins.is_empty())
+        .then(|| piecewise::fit::Fitter::new(schema));
     let mut counts = categories::Counts::new(schema);
     let mut target = Moments::default();
     let mut labels: Option<quartiles::Labels> = (frozen.is_none()
@@ -438,10 +457,11 @@ pub(crate) fn inspect_with(
         if let Some(profile) = frozen {
             ensure!(
                 profile
-                    .columns
-                    .iter()
+                    .numeric_inputs()
                     .zip(row.values)
-                    .all(|(s, &x)| x.is_nan() || s.normalize(x).is_finite()),
+                    .all(|(input, &x)| x.is_nan()
+                        || input.edges.is_some()
+                        || input.scale.normalize(x).is_finite()),
                 "feature overflow with warm-start normalization"
             );
             ensure!(
@@ -451,6 +471,9 @@ pub(crate) fn inspect_with(
         } else {
             for (moment, &x) in stats.iter_mut().zip(row.values) {
                 moment.add(x);
+            }
+            if let Some(knots) = &mut knots {
+                knots.push(row.values)?;
             }
             counts.observe(row.categories())?;
             if schema.task.is_classification() {
@@ -477,6 +500,7 @@ pub(crate) fn inspect_with(
     let target_quartiles = labels
         .map(|labels| labels.finish(train.rows, |n| progress("target quartiles", n)))
         .transpose()?;
+    let mut piecewise_spill_bytes = None;
     let (profile, huber) = if let Some(profile) = frozen {
         (profile.clone(), frozen_huber)
     } else {
@@ -495,10 +519,18 @@ pub(crate) fn inspect_with(
         } else {
             Scale { mean: 0., std: 1. }
         };
+        let piecewise_edges = if let Some(knots) = knots {
+            let (edges, bytes) = knots.finish(|n| progress("numeric quantiles", n))?;
+            piecewise_spill_bytes = Some(bytes);
+            edges
+        } else {
+            vec![]
+        };
         let profile = Profile {
             schema: schema.clone(),
             model: config.model,
             columns,
+            piecewise_edges,
             target,
             vocabularies: counts.finish(schema.min_frequency.unwrap_or(1)),
         };
@@ -527,6 +559,7 @@ pub(crate) fn inspect_with(
         profile,
         inputs: Inputs { train, validation },
         target_quartiles,
+        piecewise_spill_bytes,
         huber,
     })
 }
@@ -567,10 +600,17 @@ impl Batch {
     }
 
     pub(crate) fn append(&mut self, profile: &Profile, values: &[f32], target: f32) -> Result<()> {
-        for (s, &v) in profile.columns.iter().zip(values) {
-            let value = if v.is_nan() { 0. } else { s.normalize(v) };
-            ensure!(value.is_finite(), "feature overflow after normalization");
-            self.x.push(value);
+        if profile.piecewise_edges.is_empty() {
+            for (s, &v) in profile.columns.iter().zip(values) {
+                let value = if v.is_nan() { 0. } else { s.normalize(v) };
+                ensure!(value.is_finite(), "feature overflow after normalization");
+                self.x.push(value);
+            }
+        } else {
+            let raw = values.iter().map(|&v| (!v.is_nan()).then_some(v));
+            for value in profile.expanded_values(raw) {
+                self.x.push(value?);
+            }
         }
         self.x.extend(values.iter().map(|x| f32::from(x.is_nan())));
         self.y.push(target);
@@ -581,8 +621,8 @@ impl Batch {
         self.append(profile, row.values, row.label)?;
         if !profile.vocabularies.is_empty() {
             let start = self.x.len();
-            self.x
-                .resize(start + profile.inputs() - profile.columns.len() * 2, 0.);
+            let categories = profile.vocabularies.iter().map(|v| v.width).sum::<usize>();
+            self.x.resize(start + categories, 0.);
             profile.encode_categories(row.categories().map(Some), &mut self.x[start..]);
         }
         Ok(())

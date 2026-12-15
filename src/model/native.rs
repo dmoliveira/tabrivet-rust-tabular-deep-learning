@@ -550,6 +550,7 @@ pub(crate) fn gradient_check() -> Result<()> {
         columns: vec![scale],
         target: scale,
         vocabularies: vec![],
+        piecewise_edges: vec![],
         model: Model {
             width: 3,
             blocks: 1,
@@ -611,6 +612,7 @@ mod tests {
             target: scale,
             model: Default::default(),
             vocabularies: vec![],
+            piecewise_edges: vec![],
         };
         let text = std::str::from_utf8(&out.stdout)?;
         assert_eq!(text.lines().count(), 81 * 12);
@@ -656,6 +658,7 @@ mod tests {
                 columns: vec![scale],
                 target: scale,
                 vocabularies: vec![],
+                piecewise_edges: vec![],
                 model: Model {
                     width: 4,
                     blocks: 1,
@@ -748,6 +751,7 @@ mod tests {
             target: scale,
             model: Default::default(),
             vocabularies: vec![],
+            piecewise_edges: vec![],
         };
         let labels = [0., 4., 23., 1., 0.];
         let scores = [-1., 0., 2., -80., 80.];
@@ -785,6 +789,7 @@ mod tests {
             columns: vec![scale],
             target: scale,
             vocabularies: vec![],
+            piecewise_edges: vec![],
             model: Model {
                 width: 13,
                 blocks: 2,
@@ -864,6 +869,7 @@ mod tests {
             columns: vec![scale],
             target: scale,
             vocabularies: vec![],
+            piecewise_edges: vec![],
             model: Model {
                 width: 8,
                 blocks: 1,

@@ -606,6 +606,26 @@ fn print_measured(report: impl serde::Serialize, start: std::time::Instant) -> R
     })
 }
 
+// Derive positions instead of persisting a second copy in the model.
+fn piecewise_layout(profile: &data::Profile) -> Option<serde_json::Value> {
+    if profile.piecewise_edges.is_empty() {
+        return None;
+    }
+    let columns: Vec<_> = profile
+        .numeric_inputs()
+        .filter(|n| n.edges.is_some())
+        .map(|n| {
+            json!({
+                "name": n.name, "requested": profile.schema.piecewise_bins[n.name],
+                "start": n.values.start, "width": n.values.len(), "missing": n.missing
+            })
+        })
+        .collect();
+    Some(json!({
+        "inputs": profile.inputs(), "parameters": profile.parameter_count(), "columns": columns
+    }))
+}
+
 fn main() -> Result<()> {
     let result = match Cli::parse().command {
         Command::Init(options) => options.write()?,
@@ -664,6 +684,8 @@ fn main() -> Result<()> {
                 #[serde(flatten)]
                 inspection: data::Inspection,
                 #[serde(skip_serializing_if = "Option::is_none")]
+                piecewise_layout: Option<serde_json::Value>,
+                #[serde(skip_serializing_if = "Option::is_none")]
                 preview: Option<Preview>,
             }
             let epoch = epoch.unwrap_or(1);
@@ -682,6 +704,7 @@ fn main() -> Result<()> {
             };
             return print_measured(
                 Check {
+                    piecewise_layout: piecewise_layout(&inspection.profile),
                     inspection,
                     preview,
                 },
@@ -760,7 +783,15 @@ fn main() -> Result<()> {
             let stop = interrupt_flag()?;
             serde_json::to_value(train::resume(&run, epochs, options.options(&stop))?)?
         }
-        Command::Inspect { model } => serde_json::to_value(artifact::inspect(&model)?)?,
+        Command::Inspect { model } => {
+            let info = artifact::inspect(&model)?;
+            let layout = piecewise_layout(&info.header.profile);
+            let mut report = serde_json::to_value(info)?;
+            if let Some(layout) = layout {
+                report["piecewise_layout"] = layout;
+            }
+            report
+        }
         Command::Evaluate {
             scoring: s,
             regions,

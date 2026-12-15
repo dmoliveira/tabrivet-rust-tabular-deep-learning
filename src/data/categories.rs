@@ -15,8 +15,13 @@ const RARE: usize = 1;
 const FIRST: usize = 2;
 // Even a maximally occupied mixed schema fits the packed row format,
 // which reserves u16::MAX for unseen inputs.
-const _: () =
-    assert!(MAX_LEVELS + MAX_HASH_BUCKETS + 2 * crate::config::MAX_FEATURES <= u16::MAX as usize);
+const _: () = assert!(
+    MAX_LEVELS
+        + MAX_HASH_BUCKETS
+        + 2 * crate::config::MAX_FEATURES
+        + crate::config::MAX_PIECEWISE_BINS
+        <= u16::MAX as usize
+);
 
 pub(super) fn missing(s: &str) -> bool {
     s.is_empty() || s.eq_ignore_ascii_case("NA") || s.eq_ignore_ascii_case("null")

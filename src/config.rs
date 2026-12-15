@@ -12,6 +12,10 @@ pub const FORMAT: u32 = 1;
 pub const MAX_FEATURES: usize = 1024;
 /// Total requested hash buckets across all categorical inputs in one schema.
 pub const MAX_HASH_BUCKETS: usize = 4096;
+/// Total requested numeric intervals, before merging equal quantiles.
+pub const MAX_PIECEWISE_BINS: usize = 1024;
+/// The limit also bounds the number of open temporary quantile files.
+pub const MAX_PIECEWISE_COLUMNS: usize = 32;
 pub(crate) const MAX_PARAMETERS: usize = 2_000_000;
 pub(crate) const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
 
@@ -72,6 +76,17 @@ pub struct Schema {
     pub target: String,
     #[serde(default)]
     pub features: Vec<String>,
+    /// Replace selected numeric z-scores with clipped linear ramps.
+    /// Request 2–64 intervals per column in `features`, at most
+    /// [`MAX_PIECEWISE_COLUMNS`] columns and [`MAX_PIECEWISE_BINS`] intervals.
+    /// Fit quantile edges on observed training values only. See
+    /// [`crate::data::Profile::numeric_inputs`] for the resulting layout.
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "column_counts"
+    )]
+    pub piecewise_bins: BTreeMap<String, usize>,
     /// Required only for contiguous, zero-based multiclass targets.
     pub classes: Option<usize>,
     /// Text columns whose vocabularies are fitted on the training split only.
@@ -84,7 +99,7 @@ pub struct Schema {
     #[serde(
         default,
         skip_serializing_if = "BTreeMap::is_empty",
-        deserialize_with = "bucket_map"
+        deserialize_with = "column_counts"
     )]
     pub hash_buckets: BTreeMap<String, usize>,
     /// Pool levels (or buckets) seen fewer times than this threshold (default 1).
@@ -102,15 +117,15 @@ pub struct Schema {
 }
 
 // Duplicate names must not silently change the fitted encoding on reload.
-fn bucket_map<'de, D: serde::Deserializer<'de>>(
+fn column_counts<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<BTreeMap<String, usize>, D::Error> {
-    struct Buckets;
-    impl<'de> serde::de::Visitor<'de> for Buckets {
+    struct Counts;
+    impl<'de> serde::de::Visitor<'de> for Counts {
         type Value = BTreeMap<String, usize>;
 
         fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str("a map of categorical columns to bucket counts")
+            f.write_str("a map of column names to integer counts")
         }
 
         fn visit_map<A: serde::de::MapAccess<'de>>(
@@ -120,13 +135,13 @@ fn bucket_map<'de, D: serde::Deserializer<'de>>(
             let mut out = BTreeMap::new();
             while let Some((key, value)) = fields.next_entry()? {
                 if out.insert(key, value).is_some() {
-                    return Err(serde::de::Error::custom("duplicate hash_buckets column"));
+                    return Err(serde::de::Error::custom("duplicate encoding column"));
                 }
             }
             Ok(out)
         }
     }
-    deserializer.deserialize_map(Buckets)
+    deserializer.deserialize_map(Counts)
 }
 
 impl Schema {
@@ -137,6 +152,7 @@ impl Schema {
             task,
             target: target.into(),
             features,
+            piecewise_bins: BTreeMap::new(),
             classes: None,
             categorical: Vec::new(),
             hash_buckets: BTreeMap::new(),
@@ -215,6 +231,22 @@ impl Schema {
                 "duplicate feature or target leakage: {name}"
             );
         }
+        ensure!(
+            self.piecewise_bins.len() <= MAX_PIECEWISE_COLUMNS,
+            "piecewise_bins supports at most {MAX_PIECEWISE_COLUMNS} columns"
+        );
+        let mut remaining = MAX_PIECEWISE_BINS;
+        for (name, &bins) in &self.piecewise_bins {
+            ensure!(
+                self.features.contains(name),
+                "piecewise_bins needs a numeric input: {name}"
+            );
+            ensure!(
+                (2..=64).contains(&bins) && bins <= remaining,
+                "piecewise_bins requires 2..64 intervals per column totaling at most {MAX_PIECEWISE_BINS}"
+            );
+            remaining -= bins;
+        }
         let mut remaining = MAX_HASH_BUCKETS;
         for (name, &count) in &self.hash_buckets {
             ensure!(
@@ -262,14 +294,19 @@ impl Model {
             (1..=1024).contains(&w) && self.blocks <= 8,
             "model width must be 1..1024 and blocks 0..8"
         );
+        // Each number needs at least one value and one flag. Only the
+        // training scan knows how many distinct knots and categories survive.
         self.validate_inputs(schema, 2 * schema.features.len())
     }
 
-    pub(crate) fn validate_inputs(&self, schema: &Schema, inputs: usize) -> Result<()> {
+    pub(crate) fn parameter_count(&self, schema: &Schema, inputs: usize) -> usize {
         let w = self.width;
-        let params = (inputs + 1) * w + self.blocks * (w + 1) * w + (w + 1) * schema.outputs();
+        (inputs + 1) * w + self.blocks * (w + 1) * w + (w + 1) * schema.outputs()
+    }
+
+    pub(crate) fn validate_inputs(&self, schema: &Schema, inputs: usize) -> Result<()> {
         ensure!(
-            params <= MAX_PARAMETERS,
+            self.parameter_count(schema, inputs) <= MAX_PARAMETERS,
             "model exceeds the {MAX_PARAMETERS} parameter limit, reduce width or blocks"
         );
         Ok(())
@@ -710,6 +747,36 @@ features = ["x"]
             assert!(invalid.validate().is_err(), "{name}={n}");
         }
         let duplicate = r#"{"task":"binary","target":"y","categorical":["sku"],"hash_buckets":{"sku":3,"sku":4}}"#;
+        assert!(serde_json::from_str::<Schema>(duplicate).is_err());
+        assert!(serde_saphyr::from_str::<Schema>(duplicate).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn numeric_intervals_have_separate_column_and_width_limits() -> Result<()> {
+        let mut s = Schema::new(
+            Task::Binary,
+            "y",
+            (0..33).map(|i| format!("x{i}")).collect(),
+        );
+        s.categorical.push("c".into());
+        s.hash_buckets.insert("c".into(), MAX_HASH_BUCKETS);
+        s.piecewise_bins = (0..32).map(|i| (format!("x{i}"), 32)).collect();
+        s.validate()?;
+        for (name, count) in [("x0", 33), ("x0", usize::MAX), ("x0", 1), ("x0", 0)] {
+            let mut bad = s.clone();
+            bad.piecewise_bins.insert(name.into(), count);
+            assert!(bad.validate().is_err());
+        }
+        s.piecewise_bins.values_mut().for_each(|n| *n = 2);
+        s.piecewise_bins.insert("x32".into(), 2);
+        assert!(s.validate().is_err());
+        for (name, count) in [("x0", 65), ("c", 3), ("y", 3), ("unknown", 3)] {
+            s.piecewise_bins = [(name.to_owned(), count)].into();
+            assert!(s.validate().is_err());
+        }
+        let duplicate =
+            r#"{"task":"binary","target":"y","features":["x"],"piecewise_bins":{"x":2,"x":3}}"#;
         assert!(serde_json::from_str::<Schema>(duplicate).is_err());
         assert!(serde_saphyr::from_str::<Schema>(duplicate).is_err());
         Ok(())

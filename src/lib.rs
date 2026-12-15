@@ -46,6 +46,11 @@
 //!   per row and inspect the distribution in [`data::RowWeights`].
 //! - [`Schema::hash_buckets`] bounds selected categorical vocabularies.
 //!   [`data::category_bucket`] shows which raw values collide before pooling.
+//! - [`Schema::piecewise_bins`] fits clipped numeric ramps at training quantiles.
+//!   [`data::Profile::numeric_inputs`] maps each number to its channels and flag.
+//!   Prefer [`Schema::new`] and [`data::inspect`] to full struct literals. Existing
+//!   literals need empty `piecewise_bins` (schema) and `piecewise_edges` (profile)
+//!   for scalar models. Older recipes and bundles omit both.
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
 //! - [`features::Associations`] measures support, confidence and lift for item pairs.
 //! - [`ClassificationScores`] accepts [logits](ClassificationScores::push_logits)
@@ -72,7 +77,7 @@
 //! - [`baskets::PurchaseLog::before_with_decay`] discounts older purchase days.
 //! - [`baskets::Snapshot::rerank`] scores retrieved products directly in memory.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
-//! - [`Predictor::transform_batch`] extracts normalized features, missing flags
+//! - [`Predictor::transform_batch`] extracts fitted values, missing flags
 //!   and category channels before the first network layer.
 //! - [`Predictor::transform_sparse`] writes the same channels directly to CSR
 //!   for [`Predictor::predict_sparse`] and [`Predictor::embed_sparse`] on CPU.

@@ -5,7 +5,7 @@ use anyhow::{Result, ensure};
 #[cfg(test)]
 mod tests;
 
-pub(crate) const MAX_FEATURES: usize = 128;
+pub(crate) const MAX_COMPACT_INPUTS: usize = 256;
 pub(crate) const MAX_WIDTH: usize = 128;
 #[cfg(feature = "torch")]
 const MAX_FLOATS: usize = 65_536;
@@ -128,7 +128,7 @@ pub(crate) struct RowNetwork {
 
 impl RowNetwork {
     pub fn compact(profile: &Profile) -> bool {
-        profile.inputs() <= MAX_FEATURES * 2
+        profile.inputs() <= MAX_COMPACT_INPUTS
             && profile.model.width <= MAX_WIDTH
             && profile.schema.outputs() <= MAX_WIDTH
     }

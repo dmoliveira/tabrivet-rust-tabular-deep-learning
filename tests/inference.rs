@@ -14,6 +14,9 @@ use tabrivet::{
     ranking,
 };
 
+#[path = "inference/piecewise.rs"]
+mod piecewise;
+
 fn fixture(path: &Path) -> Result<()> {
     // Fixed bytes and digest keep the loader test independent of the writer.
     let header = r#"{"version":1,"profile":{"schema":{"task":"regression","target":"y","features":["x"],"classes":null},"model":{"width":2,"blocks":1},"columns":[{"mean":3.0,"std":2.0}],"target":{"mean":10.0,"std":2.0}},"progress":null}"#;
@@ -123,6 +126,7 @@ fn suffix_csv_keeps_raw_event_ids_and_publishes_only_complete_results() -> Resul
     let mut schema = Schema::new(Task::Binary, "next", vec!["numeric".into()]);
     schema.categorical = vec!["earlier".into(), "last".into()];
     schema.hash_buckets.insert("last".into(), 1);
+    schema.piecewise_bins.insert("numeric".into(), 4);
     schema.min_frequency = Some(10);
     let training = p.join("train.csv");
     fs::write(&training, "next,last,earlier\n1,0,1\n1,0,1\n0,1,0\n")?;
@@ -133,6 +137,7 @@ fn suffix_csv_keeps_raw_event_ids_and_publishes_only_complete_results() -> Resul
     let model = SuffixModel::load(&path, 512)?.with_threads(2)?;
     assert_eq!(model.source(), counts.source());
     assert!(model.source().unwrap().schema.hash_buckets.is_empty());
+    assert!(model.source().unwrap().schema.piecewise_bins.is_empty());
     let input = p.join("queries.csv");
     let output = p.join("predictions.csv");
     for invalid in ["", "2", "01", "+1", "1.0", "-1", "??"] {

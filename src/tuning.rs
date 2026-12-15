@@ -121,6 +121,7 @@ fn subset(base: &Schema, sorted: &[String]) -> Result<Schema> {
     let mut schema = base.clone();
     let keep = |name: &String| sorted.binary_search(name).is_err();
     schema.features.retain(keep);
+    schema.piecewise_bins.retain(|name, _| keep(name));
     schema.categorical.retain(keep);
     schema.hash_buckets.retain(|name, _| keep(name));
     ensure!(

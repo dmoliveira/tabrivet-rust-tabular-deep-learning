@@ -64,6 +64,7 @@ impl SuffixModel {
         );
         let mut schema = schema.clone();
         schema.features.clear();
+        schema.piecewise_bins.clear();
         schema.hash_buckets.clear();
         schema.min_frequency = None;
         let mut builder = SuffixBuilder::new(schema.classes.unwrap_or(2), order, max_bytes)?;

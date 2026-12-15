@@ -41,6 +41,109 @@ fn training_statistics_ignore_validation_and_keep_missing_indicators() -> Result
 }
 
 #[test]
+fn piecewise_training_only_pools_ties_ignores_weights_and_freezes_knots() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(
+        dir.path(),
+        "x,z,w,y\n0,4,1,0\n0,4,1,1\n2,4,0,2\n6,4,1,3\n10,4,1,4\n,NA,1,5\n",
+    );
+    c.schema.features.push("z".into());
+    c.schema.piecewise_bins = [("z".into(), 8), ("x".into(), 4)].into();
+    c.schema.target_scaling = TargetScaling::Robust;
+    c.training.weight_column = Some("w".into());
+    fs::write(&c.data.validation, "x,z,y\n-9,7,2\n4,,3\n22,4,4\nNA,2,5\n")?;
+    let scan = inspect(&c)?;
+    assert_eq!(scan.piecewise_spill_bytes, Some(0));
+    assert_eq!(scan.target_quartiles.unwrap().median, 2.5);
+    let p = &scan.profile;
+    assert_eq!(p.piecewise_edges[0].edges, [0., 2., 6., 10.]);
+    assert_eq!(p.piecewise_edges[1].edges, [4.]);
+    assert_eq!(p.numeric_width(), 6);
+    assert_eq!(
+        scan.buffers.batch_bytes,
+        4 * (6 + 2) * c.training.batch_size
+    );
+    let mut xs = Vec::new();
+    batches(&c.data.validation, p, true, 3, |batch| {
+        xs.extend_from_slice(&batch.x);
+        Ok(())
+    })?;
+    assert_eq!(
+        xs.as_chunks::<6>().0,
+        [
+            [0., 0., 0., 0., 0., 0.],
+            [1., 0.5, 0., 0., 0., 1.],
+            [1., 1., 1., 0., 0., 0.],
+            [0., 0., 0., 0., 1., 0.],
+        ]
+    );
+    // A window may have no observed x. A fresh fit cannot infer its range.
+    fs::write(&c.data.train, "x,z,w,y\n,4,1,0\nNA,2,2,1\n")?;
+    let warm = inspect_from(&c, p)?;
+    assert_eq!(&warm.profile, p);
+    assert!(warm.piecewise_spill_bytes.is_none());
+    assert!(inspect(&c).unwrap_err().to_string().contains("no observed"));
+    Ok(())
+}
+
+#[test]
+fn piecewise_extremes_clip_before_unused_normalization_can_overflow() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,y\n0,0\n1e-40,1\n");
+    c.schema.piecewise_bins.insert("x".into(), 2);
+    let p = inspect(&c)?.profile;
+    fs::write(&c.data.train, "x,y\n-3e38,0\n3e38,1\n")?;
+    assert!(!p.columns[0].normalize(3e38).is_finite());
+    inspect_from(&c, &p)?;
+    batches(&c.data.train, &p, true, 2, |b| {
+        assert_eq!(b.x, [0., 0., 0., 1., 1., 0.]);
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[test]
+fn piecewise_budgets_follow_fitted_width_but_shuffle_keeps_raw_numbers() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,b,c,d,y,w\n0,0,0,0,0,1\n1,1,1,1,1,2\n");
+    fs::write(&c.data.validation, "x,b,c,d,y\n1,2,3,4,5\n")?;
+    c.schema.features = ["x", "b", "c", "d"].map(String::from).to_vec();
+    c.training.batch_size = 65_536;
+    c.training.shuffle_batches = 1;
+    let scalar = inspect(&c)?;
+    c.schema.piecewise_bins = [
+        ("x".into(), 64),
+        ("b".into(), 64),
+        ("c".into(), 64),
+        ("d".into(), 59),
+    ]
+    .into();
+    let scan = inspect(&c)?;
+    assert_eq!(scan.profile.inputs(), 255);
+    assert_eq!(scan.buffers.batch_bytes, MAX_BATCH_BYTES);
+    assert_eq!(scan.buffers.shuffle_bytes, scalar.buffers.shuffle_bytes);
+    c.training.weight_column = Some("w".into());
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("encoded batch")
+    );
+    c.training.weight_column = None;
+    c.schema.piecewise_bins.insert("d".into(), 64);
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("encoded batch")
+    );
+    // All four requested 64-interval columns now collapse to one channel each.
+    fs::write(&c.data.train, "x,b,c,d,y\n0,0,0,0,0\n0,0,0,0,1\n")?;
+    assert_eq!(inspect(&c)?.buffers, scalar.buffers);
+    Ok(())
+}
+
+#[test]
 fn row_weights_are_training_only_and_keep_physical_statistics() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let mut c = example(dir.path(), "kind,x,w,y\nA,0,1,0\nB,2,3,2\nC,10,0,4\n");
@@ -271,6 +374,16 @@ fn ranking_preview_compares_fitted_inputs_including_pooled_and_missing_values() 
     c.schema.hash_buckets.insert("city".into(), 1);
     let hashed = inspect(&c)?;
     assert_eq!(hashed.preview_query(&c, 1, 1)?.input_differences, [0, 1, 1]);
+    c.schema.piecewise_bins.insert("x".into(), 4);
+    let ramps = inspect(&c)?;
+    // The missing flag is separate from a zero ramp at the observed minimum.
+    // Crossing several intervals still changes only one raw feature.
+    fs::write(
+        &c.data.train,
+        "q,x,city,y\na,0,U,1\na,-1,V,0\na,,S,0\na,1,,0\n",
+    )?;
+    let warm = inspect_from(&c, &ramps.profile)?;
+    assert_eq!(warm.preview_query(&c, 1, 1)?.input_differences, [0, 1, 2]);
     Ok(())
 }
 
@@ -815,6 +928,7 @@ fn lean_one_hot_columns_match_the_fitted_encoder() -> Result<()> {
             target: scale,
             model: Model::default(),
             vocabularies: vec![vocab(a as usize)?, vocab(b as usize)?],
+            piecewise_edges: vec![],
         };
         let ids = p.category_indices(offset as usize, [value(x), value(y)].into_iter());
         assert!(ids.eq(columns.iter().map(|&j| j as usize)), "{line}");

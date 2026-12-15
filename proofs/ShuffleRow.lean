@@ -2,7 +2,7 @@ import Std
 
 namespace TabRivet.ShuffleRow
 
--- IEEE binary32 bits, after normalization. No floating-point arithmetic.
+-- IEEE binary32 bits. No floating-point arithmetic.
 abbrev Bits := UInt32
 def one : Bits := 0x3f800000
 def unseen : UInt16 := 65535
@@ -21,7 +21,7 @@ def localDense (b : Block) : List Bits :=
   | none => zeros
   | some i => zeros.set i.val one
 
--- k starts at 2*n. Advancing even on none keeps subsequent blocks disjoint.
+-- k starts after all value spans and flags. Advance even on none.
 def fits : Nat → List Block → Prop
   | _, [] => True
   | k, b :: bs => (∀ i ∈ b.id, k + i.val < 65535) ∧ fits (k + b.width) bs
@@ -78,38 +78,45 @@ theorem scatter_slots (xs : List Bits) (bs : List Block) (ok : fits xs.length bs
         Nat.add_sub_cancel_left, List.set_append_left _ _ inside]
       simpa [localDense, h] using tail
 
+-- Pair each raw input with its encoded bits; the encoder is opaque to the proof.
+structure Span where
+  raw : Option Bits
+  channels : List Bits
+
 structure Row where
-  nums : List (Bits × Bool)
+  nums : List Span
   cats : List Block
 
+def Row.start (r : Row) :=
+  (r.nums.map fun s => s.channels.length).sum + r.nums.length
+
 structure Packed where
-  values : List Bits
-  missing : List Bool
+  values : List Span
   columns : List UInt16
 
-def flag (b : Bool) : Bits := if b then one else 0
+def flag (s : Span) : Bits := if s.raw.isNone then one else 0
 
 def dense (r : Row) :=
-  (r.nums.map Prod.fst ++ r.nums.map (fun x => flag x.2)) ++ r.cats.flatMap localDense
+  (r.nums.flatMap Span.channels ++ r.nums.map flag) ++ r.cats.flatMap localDense
 
 def pack (r : Row) : Packed :=
-  ⟨r.nums.map Prod.fst, r.nums.map Prod.snd, slots (2 * r.nums.length) r.cats⟩
+  ⟨r.nums, slots r.start r.cats⟩
 
 -- w is the categorical suffix width from the fitted profile.
 def expand (w : Nat) (p : Packed) :=
-  scatter ((p.values ++ p.missing.map flag) ++ List.replicate w 0) p.columns
+  scatter ((p.values.flatMap Span.channels ++ p.values.map flag) ++ List.replicate w 0) p.columns
 
 def valid (w : Nat) (r : Row) :=
-  width r.cats = w ∧ fits (2 * r.nums.length) r.cats
+  width r.cats = w ∧ fits r.start r.cats
 
 theorem roundtrip (w : Nat) (r : Row) (ok : valid w r) :
     expand w (pack r) = dense r := by
   obtain ⟨rfl, bound⟩ := ok
-  let xs := r.nums.map Prod.fst ++ r.nums.map (fun x => flag x.2)
-  have len : xs.length = 2 * r.nums.length := by simp [xs, Nat.two_mul]
+  let xs := r.nums.flatMap Span.channels ++ r.nums.map flag
+  have len : xs.length = r.start := by simp [xs, Row.start, List.length_flatMap]
   have result := scatter_slots xs r.cats (by rw [len]; exact bound)
   rw [len] at result
-  simpa [expand, pack, dense, Function.comp_def, xs] using result
+  exact result
 
 -- Skip a prefix of the shuffled schedule. Invalid lookups emit no row.
 def gather {α : Type} (rows : List α) (order : List Nat) (skip : Nat) :=
@@ -144,9 +151,22 @@ def fixtureId (b : Block) : Int :=
   | none => -1
   | some i => i.val
 
-def numericCases : List (List (Bits × Bool)) :=
-  [[(0, false), (0x80000000, false)], [(0, true), (0xbfc00000, false)],
-   [(0x3f000001, false), (0, true)], [(0, true), (0, true)]]
+def scalar (x : Bits) : Span := ⟨some x, [x]⟩
+def missing (n : Nat) : Span := ⟨none, List.replicate n 0⟩
+
+def numericCases : List (List Span) :=
+  [[scalar 0, scalar 0x80000000], [missing 1, scalar 0xbfc00000],
+   [scalar 0x3f000001, missing 1], [missing 1, missing 1]]
+
+-- Knots [0,2,6], identity scalar, knots [-2,0,2,6].
+def rampCases : List (List Span) :=
+  let half : Bits := 0x3f000000
+  let neg : Bits := 0xbf800000 -- -1
+  let high : Bits := 0x41000000 -- 8
+  [[⟨some one, [half, 0]⟩, scalar neg, ⟨some 0x40400000, [one, one, 0x3e800000]⟩],
+   [⟨some neg, [0, 0]⟩, missing 1, ⟨some high, [one, one, one]⟩],
+   [missing 2, scalar one, ⟨some neg, [half, 0, 0]⟩],
+   [⟨some high, [one, one]⟩, scalar half, missing 3]]
 
 def emit (fields : List Int) : IO Unit :=
   IO.println (String.intercalate " " (fields.map toString))
@@ -158,8 +178,8 @@ def fixture (group w : Nat) (rows : List Row) : IO Unit := do
       throw (IO.userError "row mismatch")
     let head : List Int := [0, group, r.nums.length, r.cats.length]
     emit (head ++ r.cats.map (fun b => Int.ofNat b.width) ++ r.cats.map fixtureId ++
-      p.values.map (fun x => Int.ofNat x.toNat) ++
-      p.missing.map (fun b => if b then 1 else 0) ++
+      p.values.map (fun s => Int.ofNat (s.raw.getD 0).toNat) ++
+      p.values.map (fun s => if s.raw.isNone then 1 else 0) ++
       p.columns.map (fun j => Int.ofNat j.toNat) ++
       (dense r).map (fun x => Int.ofNat x.toNat))
   let order := [1, 0, rows.length - 1, 2, 0]
@@ -180,3 +200,5 @@ def main : IO Unit := do
   fixture 0 0 (numericCases.map fun ns => ⟨ns, []⟩)
   fixture 1 7 (pairs.map fun bs => ⟨[], bs⟩)
   fixture 2 7 (numericCases.flatMap fun ns => pairs.map fun bs => ⟨ns, bs⟩)
+  fixture 3 0 (rampCases.map fun ns => ⟨ns, []⟩)
+  fixture 4 7 (rampCases.flatMap fun ns => pairs.map fun bs => ⟨ns, bs⟩)

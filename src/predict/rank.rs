@@ -109,7 +109,7 @@ impl RankSession<'_> {
 
     /// Rank a dense batch from [`Predictor::transform_batch`]. As with
     /// [`Predictor::predict_transformed`], width cannot verify the fitted
-    /// feature order, scales and category IDs.
+    /// feature order, scales, knots and category IDs.
     pub fn rank_transformed(&mut self, inputs: &DenseMatrix) -> Result<&[RankedRow]> {
         let n = self.model.check_transformed(inputs)?;
         let width = inputs.width();

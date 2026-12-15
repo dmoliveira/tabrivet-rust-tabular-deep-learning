@@ -231,9 +231,11 @@ and appears only after the full export succeeds. Existing files are never
 overwritten. The JSON summary reports rows, dimensions per row, output path,
 model content SHA-256, elapsed seconds and peak process RAM.
 
-Columns follow model order: normalized `value_NAME` columns (zero if missing),
-then `missing_NAME` flags (one if missing), then one `category_ID_NAME` block
-per categorical feature. ID 0 means missing, 1 pools rare training levels,
+Columns follow model order: standardized `value_NAME` columns or
+[fitted ramps](config.md#give-a-number-several-slopes) `ramp_0_NAME`,
+`ramp_1_NAME`, … (all zero if missing), then one `missing_NAME` flag per
+number, then one `category_ID_NAME` block per categorical feature.
+ID 0 means missing, 1 pools rare training levels,
 and IDs from 2 identify retained levels. An unseen level leaves its block
 all zero. Auto MPG produces **17 columns**: 6 values, 6 flags and 5
 channels for `origin`. The 58 × 17 matrix takes **3,944 bytes** as
@@ -256,8 +258,8 @@ let predictions = model.predict_transformed(&inputs)?;
 
 `inputs` is a `tabrivet::matrix::DenseMatrix`; `as_flat()` borrows its
 row-major buffer. **Matching width alone is insufficient.** The caller must
-ensure identical fitted preprocessing, including feature order, scales and
-category IDs. When caching inputs, save `model_content_sha256` alongside them
+ensure identical fitted preprocessing, including feature order, scales,
+ramp edges and category IDs. When caching inputs, save `model_content_sha256` alongside them
 and compare it with `model.content_sha256()` before reuse.
 
 Try step 5 of `cargo notebooks regression` to see the missing horsepower
@@ -295,8 +297,9 @@ Embeddings are dense in either case. For a cached dense input matrix
 use `predict_transformed` and `embed_transformed`.
 
 **A missing value and a zero are different.** Omitted CSR entries are
-zeros *after* preprocessing. A missing number sets its flag. A number
-at the training mean sets neither the value nor the flag. An unseen
+zeros *after* preprocessing. A missing number sets its flag. A scalar
+at its mean or a ramp at its minimum contributes no entry. Larger
+values can activate several ramps, making CSR less economical. An unseen
 category contributes no entry, but a missing category activates ID 0.
 Supply a custom `CsrMatrix` only if it follows the fitted layout exactly.
 

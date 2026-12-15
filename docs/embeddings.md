@@ -259,9 +259,10 @@ tabrivet importance runs/wine/best.safetensors examples/wine/validation.csv
 ```
 
 Start with `baseline`. Each entry in `features` shows what happened when
-one input was hidden across all rows. TabRivet replaces a number with its
-observed training mean and clears its missing flag. It treats a category as
-unseen. It keeps the model fixed.
+one input was hidden across all rows. TabRivet zeros all its channels,
+including the missing flag. That represents the training mean for a scalar,
+the training minimum for [ramps](config.md#give-a-number-several-slopes)
+or an unseen category. The model stays fixed.
 
 **Positive `loss_increase` means the model did worse without that feature.**
 The score is RMSE, mean Poisson deviance, log loss, pinball loss or `1 − NDCG@10`. A negative
@@ -277,7 +278,7 @@ sample. For ranking, sample complete queries.
 
 Masking asks what happens if the input disappears. **Permutation importance**
 asks what happens if each row receives another row’s value instead. The
-model stays fixed. A shuffle moves a numeric value with its missing flag,
+model stays fixed. A shuffle moves all of a number’s channels with its missing flag,
 or a whole category with all its encoded columns.
 
 ```sh

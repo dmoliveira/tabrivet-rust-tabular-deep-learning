@@ -33,12 +33,12 @@ const SIGN: u32 = 1 << 31;
 
 // For finite float32 labels, flip the sign bit on positives and reverse
 // negative magnitudes. Then unsigned integer order is numeric order.
-fn key(y: f32) -> u32 {
+pub(super) fn key(y: f32) -> u32 {
     let bits = if y == 0. { 0 } else { y.to_bits() };
     if bits & SIGN == 0 { bits ^ SIGN } else { !bits }
 }
 
-fn value(k: u32) -> f64 {
+pub(super) fn value(k: u32) -> f64 {
     f64::from(f32::from_bits(if k & SIGN == 0 { !k } else { k ^ SIGN }))
 }
 

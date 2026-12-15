@@ -545,8 +545,15 @@ pub struct Effect {
 /// numeric measurement separately from its missing flag or split a one-hot.
 #[derive(Clone, Copy)]
 enum Channels {
-    Number { value: usize, missing: usize },
-    Category { start: usize, end: usize },
+    Number {
+        start: usize,
+        end: usize,
+        missing: usize,
+    },
+    Category {
+        start: usize,
+        end: usize,
+    },
 }
 
 impl Channels {
@@ -554,17 +561,23 @@ impl Channels {
     /// categorical spans contain only 0 and 1, even for rare or unseen levels.
     fn same(self, a: &[f32], b: &[f32]) -> bool {
         match self {
-            Self::Number { value, missing } => {
-                a[value].to_bits() == b[value].to_bits() && a[missing] == b[missing]
-            }
+            Self::Number {
+                start,
+                end,
+                missing,
+            } => a[missing] == b[missing] && (start..end).all(|j| a[j].to_bits() == b[j].to_bits()),
             Self::Category { start, end } => a[start..end] == b[start..end],
         }
     }
 
     fn replace(self, dest: &mut [f32], source: &[f32]) {
         match self {
-            Self::Number { value, missing } => {
-                dest[value] = source[value];
+            Self::Number {
+                start,
+                end,
+                missing,
+            } => {
+                dest[start..end].copy_from_slice(&source[start..end]);
                 dest[missing] = source[missing];
             }
             Self::Category { start, end } => dest[start..end].copy_from_slice(&source[start..end]),
@@ -573,22 +586,17 @@ impl Channels {
 }
 
 fn channels(profile: &Profile) -> impl Iterator<Item = (&str, Channels)> {
-    let n = profile.columns.len();
-    let numbers = profile
-        .schema
-        .features
-        .iter()
-        .enumerate()
-        .map(move |(i, name)| {
-            (
-                name.as_str(),
-                Channels::Number {
-                    value: i,
-                    missing: i + n,
-                },
-            )
-        });
-    let mut end = n * 2;
+    let numbers = profile.numeric_inputs().map(|input| {
+        (
+            input.name,
+            Channels::Number {
+                start: input.values.start,
+                end: input.values.end,
+                missing: input.missing,
+            },
+        )
+    });
+    let mut end = profile.numeric_width();
     let categories = profile
         .schema
         .categorical

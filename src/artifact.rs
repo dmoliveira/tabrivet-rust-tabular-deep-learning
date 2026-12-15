@@ -623,6 +623,7 @@ mod tests {
             columns: vec![s],
             target: s,
             vocabularies: vec![],
+            piecewise_edges: vec![],
         };
         let net = Network::new(&profile, 10, Device::Cpu)?;
         let header = Header::new(profile, None);

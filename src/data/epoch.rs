@@ -67,7 +67,7 @@ impl Cursor {
     }
 }
 
-// Delay normalization, missing flags and one-hot expansion until a row
+// Delay normalization, ramps, missing flags and one-hot expansion until a row
 // reaches the minibatch. In particular, a missing number is still NaN
 // here, and a category absent from a frozen vocabulary keeps its slot.
 struct Packed {
@@ -96,7 +96,7 @@ impl Packed {
         self.values.extend_from_slice(values);
         self.slots.extend(
             profile
-                .category_slots(2 * values.len(), categories)
+                .category_slots(profile.numeric_width(), categories)
                 .map(|column| column.map_or(u16::MAX, |j| j as u16)),
         );
         self.y.push(label);

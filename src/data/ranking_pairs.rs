@@ -126,7 +126,7 @@ impl Inspection {
                     group.push_str(row.group);
                 }
                 counts.push(row.label, settings.batch_size)?;
-                // The same normalized numbers and missing flags as training,
+                // The same fitted value spans and missing flags as training,
                 // with a single slot per category rather than dense one-hot rows.
                 batch.append(&self.profile, row.values, row.label)?;
                 slots.extend(
@@ -142,15 +142,20 @@ impl Inspection {
             "training data changed since inspection"
         );
         let unequal_pairs = counts.finish()?.unequal_pairs as usize;
-        let n = self.profile.columns.len();
+        let stride = self.profile.numeric_width();
+        let numbers: Vec<_> = self.profile.numeric_inputs().collect();
         let c = self.profile.vocabularies.len();
-        let values = |i: usize| &batch.x[i * 2 * n..(i + 1) * 2 * n];
+        let values = |i: usize| &batch.x[i * stride..(i + 1) * stride];
         let levels = |i: usize| &slots[i * c..(i + 1) * c];
         let (pairs, input_differences) = pairs(&batch.y, pair_seed)?
             .map(|(hi, lo)| {
                 let (a, b) = (values(hi), values(lo));
-                let numeric = (0..n)
-                    .filter(|&j| a[j] != b[j] || a[n + j] != b[n + j])
+                let numeric = numbers
+                    .iter()
+                    .filter(|col| {
+                        a[col.values.clone()] != b[col.values.clone()]
+                            || a[col.missing] != b[col.missing]
+                    })
                     .count();
                 let categorical = levels(hi)
                     .iter()

@@ -207,9 +207,11 @@ fn recipe_preflight_sees_only_fold_training_rows_and_rejects_missing_classes() -
     assert!(format!("{err:#}").contains("every declared class"));
     assert!(!out.exists());
     config.schema.task = Task::Regression;
+    config.schema.piecewise_bins.insert("x".into(), 2);
     CsvFolds::from_config(&config, Some("id"), 2, 7)?.write(held, &out)?;
     let profile = inspect(&Config::load(&out.join("config.yaml"))?)?.profile;
     assert_eq!(profile.columns[0].mean, 2.);
+    assert_eq!(profile.piecewise_edges[0].edges, [1., 2., 3.]);
     assert_eq!(profile.target.mean, 0.);
     Ok(())
 }

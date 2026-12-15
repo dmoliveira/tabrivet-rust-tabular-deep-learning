@@ -81,9 +81,9 @@ width,length,height,price
   computes a mean and population standard deviation over observed values per
   feature. Constant columns use a scale of one. A completely missing training
   column is rejected.
-- A missing feature maps to zero after normalization. A second input channel
-  per column records missingness. Holdout and prediction statistics never
-  change the fitted transform.
+- A missing number maps to zero in all its value channels. A separate
+  flag per number records missingness. Holdout and prediction statistics
+  never change the fitted transform.
 - Use finite numeric labels for regression or quantiles, 0 or 1 for binary and contiguous
   integer IDs from zero for multiclass. Only multiclass needs `classes = 3`
   or another count from 3 through 256 under `[schema]`. Every class must
@@ -94,6 +94,64 @@ width,length,height,price
   sources of overlap and keep time-based holdouts in chronological order.
 - Keep [calibration](calibration.md) and test files out of the training
   config. Pass them to `calibrate` and `evaluate` after model selection.
+
+## Give a number several slopes
+
+By default, each number enters the first layer as one standardized value.
+If a change of 100 Hz matters more at low frequencies than at high ones,
+try giving that layer a different slope in each range. Add `piecewise_bins`
+under `schema` for just the numbers you want to change:
+
+```yaml
+{{#include ../examples/airfoil/ramp5.yaml}}
+```
+
+```sh
+cargo tabrivet check examples/airfoil/ramp5.yaml
+cargo run --locked --release --example piecewise
+```
+
+The five ranges start and end at **200, 630, 1,250, 2,500, 5,000 and
+20,000 Hz**, from the 887 training rows. Each channel measures how far
+through one range you are. At **1,000 Hz** the first range is complete
+and the second is 370 of 620 Hz complete. The row contains
+`[1, 0.597, 0, 0, 0]` after rounding. The model still takes one raw
+frequency. Other numbers keep their usual scaling.
+
+- A value at or below 200 gives five zeros. A missing value also gives
+  five zeros, **with the missing flag set**. Above 20,000 all five
+  channels stay at one. If extrapolation matters, compare the scalar.
+- TabRivet places edges at equally spaced training quantiles. It ignores
+  missing values and includes rows with zero training weight. Repeated
+  edges merge. A constant keeps one zero channel and a flag.
+- `check` and `inspect` show the saved `profile.piecewise_edges` and
+  zero-based `piecewise_layout`. Here `start: 4, width: 5, missing: 13`
+  means positions 4 through 8 and a flag at 13. A fresh fold fits its own
+  edges. `--from` and `resume` use the saved ones.
+- Request 2–64 intervals per numeric column, at most 32 columns and
+  1,024 intervals in total. In TOML, put `piecewise_bins = { frequency_hz = 5 }`
+  under `[schema]`. With `init`, repeat `--piecewise-bins COLUMN=COUNT`.
+  With `--infer`, each named column must be inferred as numeric.
+
+Compare `scalar.yaml`, `ramp5.yaml` and `ramp9.yaml` in `examples/airfoil/`
+using validation RMSE ↓ (lower is better). They put frequency last so
+the other four numbers keep the same positions. Extra channels use
+[more batch memory](scale.md#what-uses-memory) and add model parameters.
+
+<details>
+<summary>Rust: inspect the ranges and encode four readings</summary>
+
+```rust,ignore
+{{#include ../examples/piecewise.rs:2:}}
+```
+
+`Profile::numeric_inputs()` gives the actual positions after merging ties.
+For existing Rust struct literals, add `piecewise_bins: Default::default()`
+to `Schema` and `piecewise_edges: vec![]` to `Profile`, or use `Schema::new`
+and `data::inspect`. Existing YAML, TOML and model files work as before.
+Models with ramps require a reader that understands the new fields.
+
+</details>
 
 ## Categories and task settings
 

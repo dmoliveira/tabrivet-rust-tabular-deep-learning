@@ -149,10 +149,7 @@ impl Case {
         let categories = self.profile["vocabularies"]
             .as_array()
             .map_or(&[][..], Vec::as_slice);
-        let mut width = 2 * numbers;
-        for v in categories {
-            width += v["width"].as_u64().context("missing width")? as usize;
-        }
+        let width = super::paired::width(&self.profile)?;
         // Reconstruct the two configured limits without using the reader.
         let rows = recipe.batch * recipe.blocks;
         let dense_bytes = (4 * width + 12) * rows;

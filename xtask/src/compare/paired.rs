@@ -204,11 +204,18 @@ fn tree_config(classes: usize) -> Value {
         "eval_metric":metric, "max_rounds":2000, "patience":50})
 }
 
-fn width(profile: &Value) -> Result<usize> {
+pub(super) fn width(profile: &Value) -> Result<usize> {
     let mut n = 2 * profile["columns"]
         .as_array()
         .context("missing columns")?
         .len();
+    if let Some(fitted) = profile.get("piecewise_edges") {
+        for column in fitted.as_array().context("invalid piecewise inputs")? {
+            let edges = column["edges"].as_array().context("missing fitted knots")?;
+            ensure!((1..=65).contains(&edges.len()), "invalid knot count");
+            n += edges.len().saturating_sub(2);
+        }
+    }
     if let Some(vocab) = profile["vocabularies"].as_array() {
         for v in vocab {
             let w = v["width"].as_u64().context("missing vocabulary width")?;

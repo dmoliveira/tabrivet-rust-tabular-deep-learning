@@ -1479,6 +1479,92 @@ fn hash_buckets_override_numeric_inference_and_freeze_across_restarts() -> Resul
 }
 
 #[test]
+fn piecewise_init_inspection_and_resume_use_the_saved_numeric_layout() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let init = run(
+        p,
+        &[
+            "init",
+            "tables/ramps.yaml",
+            "--infer",
+            "--target",
+            "y",
+            "--validation",
+            "val.csv",
+            "--piecewise-bins",
+            "x=5",
+            "--hash-buckets",
+            "x2=7",
+        ],
+    )?;
+    assert_eq!(init["schema"]["features"], serde_json::json!(["x"]));
+    assert_eq!(init["schema"]["piecewise_bins"]["x"], 5);
+    reject(
+        p,
+        &[
+            "init",
+            "dup.yaml",
+            "--piecewise-bins",
+            "x=4",
+            "--piecewise-bins",
+            "x=5",
+        ],
+        "duplicate piecewise_bins",
+    )?;
+    let mut c = tabrivet::Config::load(&p.join("tables/ramps.yaml"))?;
+    c.training = tabrivet::Config::load(&p.join("tables/reg.toml"))?.training;
+    c.training.dropout = 0.2;
+    c.write_new(&p.join("ramps.toml"))?;
+    let check = run(p, &["check", "ramps.toml"])?;
+    assert_eq!(check["piecewise_spill_bytes"], 0);
+    let layout = &check["piecewise_layout"];
+    assert_eq!(
+        layout["columns"][0],
+        serde_json::json!({
+            "name":"x", "requested":5, "start":0, "width":5, "missing":5
+        })
+    );
+    let full = run(p, &["train", "ramps.toml", "--run", "all"])?;
+    let model = "all/best.safetensors";
+    let info = run(p, &["inspect", model])?;
+    assert_eq!(info["profile"], check["profile"]);
+    assert_eq!(&info["piecewise_layout"], layout);
+    let paused = run(
+        p,
+        &["train", "ramps.toml", "--run", "part", "--max-steps", "7"],
+    )?;
+    assert_eq!(paused["status"], "paused");
+    let saved = p.join("part/config.toml");
+    let text = fs::read_to_string(&saved)?;
+    fs::write(&saved, text.replace("x = 5", "x = 4"))?;
+    reject(p, &["resume", "part"], "config differs")?;
+    fs::write(&saved, text)?;
+    let continued = run(p, &["resume", "part"])?;
+    assert_eq!(continued["best"], full["best"]);
+    for file in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&p.join("all").join(file), &p.join("part").join(file))?;
+    }
+    fs::write(p.join("tables/train.csv"), "x,x2,y\n90,1,2\n95,0,3\n")?;
+    let fresh = run(p, &["check", "ramps.toml"])?;
+    assert_ne!(
+        fresh["profile"]["piecewise_edges"],
+        info["profile"]["piecewise_edges"]
+    );
+    let frozen = run(p, &["check", "ramps.toml", "--from", model])?;
+    assert!(frozen.get("piecewise_spill_bytes").is_none());
+    assert_eq!(frozen["profile"], info["profile"]);
+    run(
+        p,
+        &["train", "ramps.toml", "--from", model, "--run", "window"],
+    )?;
+    let adapted = run(p, &["inspect", "window/latest.safetensors"])?;
+    assert_eq!(adapted["profile"], info["profile"]);
+    Ok(())
+}
+
+#[test]
 fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
@@ -1488,6 +1574,7 @@ fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Re
     base.schema.features.pop();
     base.schema.categorical = vec!["x2".into()];
     base.schema.hash_buckets.insert("x2".into(), 7);
+    base.schema.piecewise_bins.insert("x".into(), 4);
     base.schema.min_frequency = Some(2);
     base.training.epochs = 2;
     let grid = tabrivet::Grid {
@@ -1502,6 +1589,10 @@ fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Re
             let model = Predictor::load(&seed.model, Backend::Cpu)?;
             let schema = &model.profile().schema;
             assert_eq!(schema.features.is_empty(), trial.number == 1);
+            assert_eq!(
+                schema.piecewise_bins.get("x").copied(),
+                (trial.number != 1).then_some(4)
+            );
             assert_eq!(schema.categorical.is_empty(), trial.number == 2);
             assert_eq!(
                 schema.hash_buckets.get("x2").copied(),

@@ -27,6 +27,9 @@ pub struct Init {
     /// Comma-separated numeric input column names.
     #[arg(long, conflicts_with = "infer")]
     features: Option<String>,
+    /// Fit linear ramps at training quantiles, e.g. --piecewise-bins age=8. Repeat per number.
+    #[arg(long, value_name = "COLUMN=COUNT")]
+    piecewise_bins: Vec<String>,
     /// Infer input types from the training CSV. Review the suggested features.
     #[arg(long)]
     infer: bool,
@@ -76,6 +79,13 @@ fn columns(value: &str) -> Vec<String> {
     }
 }
 
+fn column_count(spec: &str, option: &str) -> Result<(String, usize)> {
+    let Some((name, count)) = spec.rsplit_once('=') else {
+        anyhow::bail!("use --{option} COLUMN=COUNT");
+    };
+    Ok((name.trim().to_owned(), count.trim().parse()?))
+}
+
 impl Init {
     pub fn write(self) -> Result<Value> {
         let mut input = io::stdin().lock();
@@ -107,7 +117,10 @@ impl Init {
         let features = if self.infer {
             vec![]
         } else {
-            let default = if self.categorical.is_empty() && self.hash_buckets.is_empty() {
+            let default = if self.categorical.is_empty()
+                && self.hash_buckets.is_empty()
+                && self.piecewise_bins.is_empty()
+            {
                 "feature_a,feature_b"
             } else {
                 ""
@@ -149,12 +162,18 @@ impl Init {
             min_frequency: self.min_frequency,
             ..Schema::new(task, target, features)
         };
+        for spec in self.piecewise_bins {
+            let (name, count) = column_count(&spec, "piecewise-bins")?;
+            ensure!(
+                schema.piecewise_bins.insert(name.clone(), count).is_none(),
+                "duplicate piecewise_bins column: {name}"
+            );
+            if !self.infer && !schema.features.contains(&name) {
+                schema.features.push(name);
+            }
+        }
         for spec in self.hash_buckets {
-            let Some((name, count)) = spec.rsplit_once('=') else {
-                anyhow::bail!("use --hash-buckets COLUMN=COUNT");
-            };
-            let name = name.trim().to_owned();
-            let count = count.trim().parse::<usize>()?;
+            let (name, count) = column_count(&spec, "hash-buckets")?;
             ensure!(
                 schema.hash_buckets.insert(name.clone(), count).is_none(),
                 "duplicate hash_buckets column: {name}"

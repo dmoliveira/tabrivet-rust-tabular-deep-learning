@@ -1,4 +1,4 @@
-use super::{Kernel, Predictor, Row, normalized};
+use super::{Kernel, Predictor, Row};
 use crate::{
     Embeddings,
     config::MAX_BATCH_BYTES,
@@ -12,7 +12,8 @@ use std::path::Path;
 
 impl Predictor {
     /// Apply fitted preprocessing to a nonempty batch without running the network.
-    /// Rows contain normalized values, missing flags, then categorical one-hot blocks.
+    /// Rows contain standardized values or ramps, missing flags, then categorical
+    /// one-hot blocks. See [`data::Profile::numeric_inputs`] for the fitted positions.
     pub fn transform_batch(&self, rows: &[Row<'_>]) -> Result<DenseMatrix> {
         DenseMatrix::from_flat(
             self.profile.inputs(),
@@ -22,8 +23,9 @@ impl Predictor {
 
     /// Apply the same fitted preprocessing as [`Self::transform_batch`],
     /// writing only nonzeros directly into compressed sparse rows (CSR).
-    /// A missing number sets a flag; a number at the fitted mean sets no
-    /// flag. An unseen level or bucket contributes no entry, unlike a missing one.
+    /// A missing number sets a flag. A scalar at its mean or a ramp at
+    /// its lower endpoint contributes no entry. An unseen category or
+    /// bucket contributes no entry, unlike a missing one.
     ///
     /// `max_bytes` bounds the pairs and offsets, excluding spare capacity.
     /// A batch must also fit the 64 MiB CSR and activation limits separately.
@@ -47,21 +49,23 @@ impl Predictor {
         let p = &self.profile;
         p.model.validate_activations(&p.schema, rows.len())?;
         let mut csr = CsrBuilder::new(p.inputs(), max_bytes.min(MAX_BATCH_BYTES))?;
-        let n = p.columns.len();
+        let flag_start = p.value_width();
+        let category_start = flag_start + p.columns.len();
         for (i, row) in rows.iter().enumerate() {
             row.validate(p, i + 1)?;
             // Emit the three blocks in channel order, without sorting or
             // allocating a temporary one-hot vector for each row.
-            let values = row.numeric.iter().enumerate().filter_map(|(j, &v)| {
-                v.map(|x| normalized(x, p.columns[j], i + 1).map(|x| (j, x)))
-            });
+            let values = p
+                .expanded_values(row.numeric.iter().copied())
+                .enumerate()
+                .map(|(j, v)| v.map(|x| (j, x)));
             let flags = row
                 .numeric
                 .iter()
                 .enumerate()
-                .filter_map(|(j, v)| v.is_none().then_some(Ok((n + j, 1.))));
+                .filter_map(|(j, v)| v.is_none().then_some(Ok((flag_start + j, 1.))));
             let levels = p
-                .category_indices(2 * n, row.categorical.iter().copied())
+                .category_indices(category_start, row.categorical.iter().copied())
                 .map(|j| Ok((j, 1.)));
             csr.try_push_row(values.chain(flags).chain(levels))?;
         }
@@ -78,7 +82,7 @@ impl Predictor {
     }
 
     /// Score inputs already encoded with this model's fitted preprocessing.
-    /// The caller must ensure identical feature order, scales and category IDs.
+    /// The caller must ensure identical feature order, scales, knots and category IDs.
     /// Matching width alone is insufficient; prefer [`Self::transform_batch`].
     pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
         let rows = self.check_transformed(inputs)?;
@@ -106,7 +110,7 @@ impl Predictor {
     /// Score a fitted CSR batch on CPU without expanding it. Omitted cells
     /// mean zero **after** preprocessing, not missing measurements. Use
     /// [`Self::transform_sparse`] or supply exactly the model's channel order,
-    /// scales, missing flags and category IDs. Width alone cannot verify them.
+    /// scales, knots, missing flags and category IDs. Width alone cannot verify them.
     ///
     /// The packed Rust kernel visits stored columns in ascending order.
     /// With `torch`, load on CPU; larger models pack weights per call.
@@ -156,7 +160,15 @@ impl Predictor {
         let width = self.profile.inputs();
         storage::atomic(output, false, |file| {
             let mut writer = csv::Writer::from_writer(file);
-            let values = schema.features.iter().map(|name| format!("value_{name}"));
+            let values = self.profile.numeric_inputs().flat_map(|input| {
+                (0..input.values.len()).map(move |j| {
+                    if input.edges.is_some() {
+                        format!("ramp_{j}_{}", input.name)
+                    } else {
+                        format!("value_{}", input.name)
+                    }
+                })
+            });
             let flags = schema.features.iter().map(|name| format!("missing_{name}"));
             let categories = schema
                 .categorical

@@ -62,6 +62,11 @@ impl<'a> Row<'a> {
             self.categorical.len() == profile.vocabularies.len(),
             "row {number} category count differs from model; use predict_mixed for text columns"
         );
+        // Reject invalid numbers before a clipped ramp could turn ±∞ into an endpoint.
+        ensure!(
+            self.numeric.iter().flatten().all(|x| x.is_finite()),
+            "non-finite input in row {number}, use None for missing values"
+        );
         if !profile.schema.hash_buckets.is_empty() {
             for (vocab, value) in profile.vocabularies.iter().zip(self.categorical) {
                 if vocab.hash_buckets().is_some()
@@ -74,16 +79,6 @@ impl<'a> Row<'a> {
         }
         Ok(())
     }
-}
-
-fn normalized(x: f32, scale: data::Scale, number: usize) -> Result<f32> {
-    ensure!(
-        x.is_finite(),
-        "non-finite input in row {number}, use None for missing values"
-    );
-    let value = scale.normalize(x);
-    ensure!(value.is_finite(), "feature overflow after normalization");
-    Ok(value)
 }
 
 /// A reusable model with fitted normalization and no training state.
@@ -240,7 +235,7 @@ impl Predictor {
         let single = Network::compact(&self.profile).then_some(&self.net);
         if let Some(single) = single {
             let width = self.profile.model.width;
-            let mut encoded = [0.; 2 * row::MAX_FEATURES];
+            let mut encoded = [0.; row::MAX_COMPACT_INPUTS];
             let input = &mut encoded[..self.profile.inputs()];
             self.encode(row, input, 1)?;
             let mut raw = [0.; row::MAX_WIDTH];
@@ -325,23 +320,35 @@ impl Predictor {
         Ok(inputs)
     }
 
-    // Same [normalized values, missing flags] layout as CSV batches. Write
+    // Same [value spans, missing flags] layout as CSV batches. Write
     // straight into a zeroed model input without placeholder targets.
     fn encode(&self, row: Row<'_>, out: &mut [f32], number: usize) -> Result<()> {
         row.validate(&self.profile, number)?;
-        let scales = &self.profile.columns;
-        let (numeric, levels) = out.split_at_mut(2 * scales.len());
-        self.profile
-            .encode_categories(row.categorical.iter().copied(), levels);
-        let (values, missing) = numeric.split_at_mut(scales.len());
+        let p = &self.profile;
+        let (values, rest) = out.split_at_mut(p.value_width());
+        let (missing, levels) = rest.split_at_mut(p.columns.len());
+        p.encode_categories(row.categorical.iter().copied(), levels);
+        if !p.piecewise_edges.is_empty() {
+            for (dest, value) in values
+                .iter_mut()
+                .zip(p.expanded_values(row.numeric.iter().copied()))
+            {
+                *dest = value?;
+            }
+            for (flag, input) in missing.iter_mut().zip(row.numeric) {
+                *flag = f32::from(input.is_none());
+            }
+            return Ok(());
+        }
         for ((&input, scale), (value, flag)) in row
             .numeric
             .iter()
-            .zip(scales)
+            .zip(&p.columns)
             .zip(values.iter_mut().zip(missing))
         {
             if let Some(x) = input {
-                *value = normalized(x, *scale, number)?;
+                *value = scale.normalize(x);
+                ensure!(value.is_finite(), "feature overflow after normalization");
             } else {
                 *flag = 1.;
             }
@@ -473,8 +480,9 @@ impl Predictor {
         stats.report()
     }
 
-    /// Evaluate the change in validation loss when each numeric input is
-    /// replaced by its training mean or each category by an unseen level.
+    /// Evaluate the change in validation loss when one source's fitted
+    /// channels are zeroed together. This represents the training mean for
+    /// a scalar, the training minimum for ramps, or an unseen category.
     pub fn importance(&self, path: &Path, batch_size: usize) -> Result<metrics::Importance> {
         metrics::importance(&self.net, &self.profile, path, batch_size)
     }

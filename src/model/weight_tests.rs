@@ -23,6 +23,7 @@ fn swap_weighted_head_receives_the_frozen_score_derivative() -> Result<()> {
             blocks: 0,
         },
         vocabularies: vec![],
+        piecewise_edges: vec![],
     };
     let mut batch = Batch::default();
     for (x, y) in [(0., 0.), (1., 2.), (2., 1.)] {
@@ -95,6 +96,7 @@ fn check(
         },
         model: Default::default(),
         vocabularies: vec![],
+        piecewise_edges: vec![],
     };
     settings.weight_column = Some("w".into());
     let huber = profile.validate_training(&settings)?;

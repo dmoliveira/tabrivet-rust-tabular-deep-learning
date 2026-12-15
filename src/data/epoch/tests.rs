@@ -1,5 +1,5 @@
 use super::*;
-use crate::data::{Scale, categories};
+use crate::data::{PiecewiseEdges, Scale, categories};
 use crate::{Schema, Task};
 
 #[test]
@@ -25,11 +25,17 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
             .collect::<Result<_, _>>()?)
     };
     let scale = Scale { mean: 0., std: 1. };
-    for (group, n, c, rows) in [(0, 2, 0, 4), (1, 0, 2, 20), (2, 2, 2, 80)] {
+    for (group, n, c, rows) in [
+        (0, 2, 0, 4),
+        (1, 0, 2, 20),
+        (2, 2, 2, 80),
+        (3, 3, 0, 4),
+        (4, 3, 2, 80),
+    ] {
         let mut schema = Schema::new(
             Task::Regression,
             "y",
-            vec!["x".into(), "z".into()][..n].to_vec(),
+            vec!["x".into(), "z".into(), "t".into()][..n].to_vec(),
         );
         schema.categorical = vec!["first".into(), "second".into()][..c].to_vec();
         let mut counts = categories::Counts::new(&schema);
@@ -44,13 +50,25 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
                 counts.observe(row.into_iter())?;
             }
         }
-        let profile = Profile {
+        let mut profile = Profile {
             schema,
             model: Default::default(),
             target: scale,
             columns: vec![scale; n],
+            piecewise_edges: vec![],
             vocabularies: counts.finish(2),
         };
+        if group >= 3 {
+            for (feature, edges) in [(0usize, vec![0., 2., 6.]), (2, vec![-2., 0., 2., 6.])] {
+                profile
+                    .schema
+                    .piecewise_bins
+                    .insert(profile.schema.features[feature].clone(), edges.len() - 1);
+                profile
+                    .piecewise_edges
+                    .push(PiecewiseEdges { feature, edges });
+            }
+        }
         profile.validate()?;
         let Shuffle {
             mut block,
@@ -77,7 +95,7 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
                 _ => panic!("invalid level"),
             });
             let rest = &f[4 + 2 * c..];
-            // Identity scales let the fixture specify the normalized bits directly.
+            // Push raw inputs only; gather must produce the expected spans and flags.
             let numbers: Vec<_> = (0..n)
                 .map(|i| {
                     if rest[n + i] == 1 {
@@ -88,6 +106,7 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
                 })
                 .collect();
             block.push(&profile, &numbers, ids, row as f32, None);
+            assert_eq!(block.values.len(), (row as usize + 1) * n);
             let slots = &block.slots[row as usize * c..];
             assert!(
                 slots
