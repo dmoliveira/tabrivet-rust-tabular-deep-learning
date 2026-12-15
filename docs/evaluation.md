@@ -12,6 +12,14 @@ Jump to [classification](atlas-classes.md), [forecasts and counts](atlas-numbers
 or [ranking and recommendations](atlas-ranking.md). The atlas runs each
 listed recipe once; the comparisons below use repeated seeds or timings.
 
+**New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
+Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
+words-only logistic regression averaged **0.51425 log loss ↓**. Adding
+character triples raised its loss to **0.62148**, but lowered ReLU’s
+from **0.62982** to **0.57817**. XGBoost with triples led at **0.49100**.
+Median fit peaks with triples were **3.84, 6.17 and 18.64 MiB** respectively.
+[Compare confident mistakes](sentiment.md#where-the-loss-comes-from).
+
 **Sparse text · [News Aggregator](news.md#check-july-and-august).** Of
 422,937 headlines, 253,441 were used to fit each model and 80,508 later
 ones to test it. Mean test log loss ↓ over three seeds was **0.444**

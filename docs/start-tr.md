@@ -278,4 +278,17 @@ Hangi konu `entertainment` konusunu geçiyor?
 
 Tahminini kontrol et: `stage` kayboluyor ve `technology` öne geçiyor.
 
+## 12. Çorba hakkında iki yorum. Model farkı anlayabiliyor mu?
+
+`cargo notebooks reviews` komutunu çalıştır. [30. derste](notebooks.md)
+[iki kurmaca restoran yorumunu dene](reviews.md#try-a-review):
+`Delightful soup` ve `Disappointing soup`. İki yorumda da modelin tanıdığı
+tek bir sözcük yok. Bu yüzden yalnızca sözcüklere bakıldığında iki yorumun
+da olumlu olma olasılığı aynı (**%50,37**). Art arda gelen üçer karakterlik
+grupları da eklediğinde hangisinin olasılığı daha yüksek çıkıyor? Neden?
+
+Tahminini kontrol et: `Delightful soup` **%94,01** ile önde, diğeri **%3,14**.
+`Delightful` içindeki `del`, `eli` ve `lig` dizileri, modelin eğitimde
+gördüğü `delights` sözcüğünde de var.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

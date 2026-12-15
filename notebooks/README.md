@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-29 with `cargo notebooks`. Each lesson trains on included data,
+30 with `cargo notebooks`. Each lesson trains on included data,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -39,6 +39,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [27 · Similar shoppers](shoppers.ipynb) | Which purchases move into or out of the top ten when neighbors vote? | `shoppers` |
 | [28 · Airfoil noise](airfoil.ipynb) | Which inputs put the sound peak at the measured frequency? | `airfoil` |
 | [29 · Headlines](headlines.ipynb) | Does a robot on stage belong in entertainment or technology? | `headlines` |
+| [30 · Reviews](reviews.ipynb) | Can a movie review teach us about soup? | `reviews` |
 
 ## Read the output
 
@@ -103,6 +104,13 @@ on four more examples. Edit `headline` in step 5 and rerun that cell, or
 [switch words on and off](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/headlines.html#rewrite-the-headline)
 in the browser. The Cargo runner exports all 64 combinations to `headlines.json`
 after measuring the lesson.
+
+In [Reviews](reviews.ipynb), train two logistic models on the same 32
+invented product and movie reviews. Open `dinner.svg` and compare the
+soups. In step 5, remove `slow` from a review and check the change in
+both probabilities. [Edit all six reviews](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/reviews.html#try-a-review)
+in the browser. The Cargo runner saves 80 combinations in `reviews.json`
+after timing the lesson.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

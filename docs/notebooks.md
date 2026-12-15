@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 29. Each prints settings, timings and
+Run `cargo notebooks` for all 30. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -273,6 +273,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks headlines</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/headlines.ipynb">Open headlines ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/reviews.webp" width="1200" height="400" loading="lazy" alt="Two bowls of soup with opposite expressions, linked by a film reel.">
+<div class="tr-eyebrow">30 / 46 invented reviews</div>
+<h3>Can a movie review teach us about soup?</h3>
+<p>Train two readers. Add character triples to tell two soups apart. Then remove one word from a dumpling review.</p>
+<div class="tr-reading"><span>Delightful <b>94.01%</b></span><span>Disappointing <b>3.14%</b></span></div>
+<code>cargo notebooks reviews</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/reviews.ipynb">Open reviews ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -355,6 +364,10 @@ In lesson 29, [rewrite a headline](headlines.md#rewrite-the-headline)
 in step 5. Try `"Robot joins band on stage"` and then `"Robot joins band"`.
 How close are the top two desks after the edit?
 
+In lesson 30, [try a review](reviews.md#try-a-review). In step 5 change
+`review` to `"Fast service but awful dumplings"`. What happens to the
+positive probability when you remove `Fast`? Try repeating `awful`.
+
 ## Time and memory
 
 ```sh
@@ -369,16 +382,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-headlines.csv)
-on an Apple M5 Pro, the 29 lessons took **88.10 s** in total.
-**Headlines** took **14.90 ms** and peaked at **3.80 MiB**.
-**Microsoft Web** took the longest: **16.53 s**.
-**Hybrid** used the most RAM: **20.02 MiB**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-reviews.csv)
+on an Apple M5 Pro, the 30 lessons took **85.04 s** in total.
+**Reviews** took **17.33 ms** and peaked at **4.22 MiB**.
+**Tuning** took the longest: **12.42 s**.
+**Similar letters** used the most RAM: **18.41 MiB**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Headlines took 14.90 ms and Microsoft Web 16.53 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Headlines used 3.80 MiB and Hybrid 20.02 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Reviews took 17.33 ms and Tuning 12.42 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Reviews used 4.22 MiB and Similar letters 18.41 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -386,10 +399,10 @@ Other work was running on this machine.
 `cargo notebooks --check` · macOS · Rust 1.100.1. Each lesson ran in a
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
-up to that point. The headline editor export happens after measurement.
-Fits count saved models, including the logistic classifier in lesson 29.
+up to that point. Both text editors export their states after measurement.
+The **85 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table.
-The chart counts exclude the two summary plots. For the cost of
+The **87 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

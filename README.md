@@ -113,11 +113,19 @@ to count affected rows once, even when several features change together.
 | [27 · Similar shoppers](notebooks/shoppers.ipynb) | [Follow two purchases across rank ten](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shoppers.html#follow-the-purchase) with a vote from similar baskets | `cargo notebooks shoppers` |
 | [28 · Airfoil noise](notebooks/airfoil.ipynb) | [Trace a frequency sweep](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/airfoil.html#follow-a-sweep) and compare raw and logged inputs | `cargo notebooks airfoil` |
 | [29 · Headlines](notebooks/headlines.ipynb) | [Edit a headline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/headlines.html#rewrite-the-headline) and watch sparse word inputs change the predicted topic | `cargo notebooks headlines` |
+| [30 · Reviews](notebooks/reviews.ipynb) | [Edit a review](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/reviews.html#try-a-review) to see which parts of an unfamiliar word match | `cargo notebooks reviews` |
 
-Run all 29 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 30 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
+
+Try [two YAML recipes](examples/reviews/) for word and character features.
+Train with `cargo tabrivet text train examples/reviews/triples.yaml -o reviews.safetensors`.
+Then [evaluate a labeled CSV](docs/classification.md#evaluate-labeled-text) or
+[predict one sentence in Rust](docs/predict.md#predict-one-document).
+For real reviews, `cargo xtask sentiment --archive` replays the
+[Amazon, IMDb and Yelp comparison](benchmarks/README.md#sentiment-transfer).
 
 For a larger text example, [follow one news desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk).
 Run `cargo xtask topics --archive` to replay [News Aggregator](benchmarks/README.md#news-aggregator)
@@ -690,6 +698,7 @@ The Cars ranker took longer in all six pairs. [See all five workloads](docs/pack
 | [Letter Recognition](docs/classification.md#shortlist-three-letters) | Accuracy ↑ 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
 | [Airfoil Self-Noise](docs/airfoil.md#what-changed-on-test) | Mean test RMSE ↓ **2.27 dB** logged vs 2.46 raw · XGBoost 4.11 vs 3.19 | 309 readings at 21 unseen settings, three seeds; logged won one neural seed |
 | [News Aggregator](docs/news.md#check-july-and-august) | Mean test log loss ↓ **0.444** logistic · 0.556 ReLU · 0.614 XGBoost | 80,508 later headlines across 1,383 stories, three seeds |
+| [Sentiment transfer](docs/sentiment.md#check-both-tests) | Mean Yelp log loss ↓ with triples: 0.621 logistic · 0.578 ReLU · **0.491 XGBoost** | 1,227 Amazon and IMDb training sentences, 999 Yelp test sentences, three seeds |
 | [AI4I rare events](docs/decisions.md) | Cost ↓ 183 → 63; 13 more failures caught, 10 more false alarms | 1,250 synthetic test rows; a miss costs ten false alarms |
 | [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | Mean width ↓ 6.70 → 5.77 rings · coverage 90.81% → 90.36% | 664 test shells, 90% target |
 | [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | NDCG@10 ↑ 0.8479 → 0.8481, nearly tied with input order | 26 eligible test diners; two zero-gain groups skipped |

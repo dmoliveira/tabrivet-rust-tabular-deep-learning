@@ -283,4 +283,17 @@ dall’elenco delle parole note? Quale argomento supera `entertainment`?
 
 Controlla la tua risposta: `stage` scompare e `technology` passa in testa.
 
+## 12. Due pareri sulla zuppa. Il modello li distingue?
+
+Esegui `cargo notebooks reviews`. Nella [lezione 30](notebooks.md),
+[prova due recensioni inventate di un ristorante](reviews.md#try-a-review):
+`Delightful soup` e `Disappointing soup`. Con le sole parole, entrambe
+hanno la stessa probabilità di essere positive (**50,37%**) perché il
+modello non riconosce nessuna parola in nessuna delle due. Quale ottiene
+la probabilità più alta se aggiungi le terne di caratteri? Perché?
+
+Controlla la tua risposta: vince `Delightful soup`, **94,01%** contro **3,14%**.
+`Delightful` ha in comune `del`, `eli` e `lig` con `delights`, una parola
+incontrata durante l’addestramento.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

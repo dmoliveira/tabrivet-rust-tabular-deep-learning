@@ -198,4 +198,14 @@
 
 답을 확인해 보세요. `stage`가 사라지고 `technology`가 선두에 올라요.
 
+## 12. 수프에 대한 두 가지 평가, 모델이 구별할 수 있을까요?
+
+`cargo notebooks reviews`를 실행하세요. [30과](notebooks.md)에서 연습용으로 지어낸 식당 리뷰
+`Delightful soup`와 `Disappointing soup`를 [비교해 보세요](reviews.md#try-a-review).
+두 리뷰 모두 모델이 아는 단어가 하나도 없어서 단어만 보면 긍정적인 리뷰일 확률이 **50.37%**로 같아요.
+연속된 세 글자 묶음도 추가하면 어느 쪽의 확률이 더 높아질까요? 왜 그럴까요?
+
+답을 확인해 보세요. `Delightful soup`가 **94.01%**로 다른 리뷰의 **3.14%**보다 높아요.
+`Delightful`의 `del`, `eli`, `lig`는 학습 때 본 `delights`에도 들어 있어요.
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

@@ -3100,16 +3100,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-headlines.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-reviews.csv)
 
-The 29 lessons run sequentially in fresh processes, each using its
+The 30 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **82 best neural models, one logistic classifier and 86 lesson SVGs**.
+On the Apple M5 Pro we counted **85 fits** (82 best neural models and
+three logistic classifiers) and **87 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -3117,7 +3118,12 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 29 lessons took **88.103 s**. [Headlines](../docs/headlines.md)
+- The 30 lessons took **85.041 s**. [Reviews](../docs/reviews.md)
+  took **17.33 ms** with **4,423,680 bytes (4.22 MiB)** peak RSS. All
+  80 edits matched both reloaded classifiers. Evcxr ran nine code cells
+  and five edits. The earlier 56 CSVs and 246 tensor files agreed with
+  the previous run after accounting for SafeTensors metadata order.
+- The [29 headline-era lessons](results/notebooks-headlines.csv) took **88.103 s**. [Headlines](../docs/headlines.md)
   took **14.90 ms** with **3,981,312 bytes (3.80 MiB)** peak RSS. Both
   models and the validation SVG matched the standalone lesson. Cargo
   checked 64 word combinations; Evcxr ran ten code cells and four edits.

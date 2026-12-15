@@ -123,20 +123,34 @@
     button.addEventListener("click", click);
     return button;
   }
-  // Bit i selects word i. All 64 rows come from the reloaded lesson models.
-  function headlines(root, { words, topics, states }) {
-    if (location.pathname.endsWith("/print.html")) return;
-    const { choose, plot } = panel(root, draw);
-    const model = choose("Reader", [["relu", "ReLU · 32 hidden units"], ["logistic", "Logistic regression"]]);
+  // Bit i keeps word i. These small editors replay complete inputs encoded
+  // by the lesson models; buttons don't add up individual feature effects.
+  function wordEditor(root, label, restore, draw) {
     const controls = root.querySelector(".tr-controls");
     const switches = element("div", undefined, "tr-words");
     switches.setAttribute("role", "group");
-    switches.setAttribute("aria-label", "Words in this headline");
-    let mask = 7;
-    const buttons = words.map((word, i) => action(word, () => { mask ^= 1 << i; draw(); }));
-    switches.append(...buttons);
-    controls.append(action("Clear words", () => { mask = 0; draw(); }),
-      action("Restore story", () => { mask = 7; draw(); }), switches);
+    switches.setAttribute("aria-label", label);
+    let mask, original;
+    function set(bits) {
+      mask = bits;
+      Array.from(switches.children).forEach((b, i) => b.setAttribute("aria-pressed", Boolean(mask & (1 << i))));
+      draw(mask);
+    }
+    controls.append(action("Clear words", () => set(0)), action(restore, () => set(original)), switches);
+    return {
+      load(words, bits = (1 << words.length) - 1) {
+        original = bits;
+        switches.replaceChildren(...words.map((word, i) => action(word, () => set(mask ^ (1 << i)))));
+        set(original);
+      },
+      refresh() { draw(mask); },
+    };
+  }
+  function headlines(root, { words, topics, states }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, () => editor.refresh());
+    const model = choose("Reader", [["relu", "ReLU · 32 hidden units"], ["logistic", "Logistic regression"]]);
+    const editor = wordEditor(root, "Words in this headline", "Restore story", draw);
     const heading = element("div", undefined, "tr-plot-heading");
     const title = element("strong"), count = element("span");
     heading.append(title, count);
@@ -148,8 +162,7 @@
     const max = Math.max(...states.flatMap(row => row.hidden));
     embedding.append(element("p", `Embedding · first 6 of 32 · bars from 0 to ${number(max, 2)}`), ...units);
     plot.append(embedding);
-    function draw() {
-      buttons.forEach((b, i) => b.setAttribute("aria-pressed", Boolean(mask & (1 << i))));
+    function draw(mask) {
       const row = states[mask], scores = row[model.value];
       const order = scores.map((_, i) => i).sort((i, j) => scores[j] - scores[i]);
       const [first, next] = order;
@@ -164,6 +177,85 @@
         unit.textContent = number(row.hidden[i], 3);
         unit.style.setProperty("--height", `${row.hidden[i] / max * 100}%`);
       });
+    }
+    editor.load(words, 7);
+    root.hidden = false;
+  }
+  function reviews(root, rows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, load);
+    const review = choose("Review", rows.map(({ words }, i) =>
+      [i, words.length > 3 ? `${words[0]} … ${words.slice(-2).join(" ")}` : words.join(" ")]));
+    const editor = wordEditor(root, "Words in this review", "Restore review", draw);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    heading.append(title, element("span", "Probability of positive · 0–100%"));
+    plot.append(heading);
+    const bars = [bar(plot, "text", "Words"), bar(plot, "network", "Words + triples")];
+    const note = element("p", undefined, "tr-meaning");
+    const terms = element("p", undefined, "tr-terms");
+    plot.append(note, terms);
+    function load() { editor.load(rows[review.value].words); }
+    function draw(mask) {
+      const { words, features, probabilities } = rows[review.value];
+      const keep = (_, i) => mask & (1 << i);
+      const known = [...new Set(features.filter(keep).flat())];
+      const triples = known.filter(s => s.startsWith("~"));
+      const whole = known.filter(s => !s.startsWith("~"));
+      title.textContent = words.filter(keep).join(" ") || "Empty review";
+      bars.forEach((set, i) => {
+        const [negative, positive] = probabilities[mask][i];
+        set(positive, `${number(100 * positive, 2)}% · ${positive > negative ? "positive" : "negative"}`);
+      });
+      note.textContent = whole.length ? `Known words: ${whole.join(", ")}.` :
+        "No known words. The words-only model uses its starting scores.";
+      terms.replaceChildren(element("b", `${triples.length} known ${triples.length === 1 ? "triple" : "triples"}`),
+        ...triples.map(t => element("code", t.slice(1))));
+    }
+    load();
+    root.hidden = false;
+  }
+  // The loss entries are contributions per sentence in the whole split.
+  // Use one upper bound across both encodings, all splits, models and seeds.
+  function sentiment(root, { seeds, splits }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Reviews", [["target_test", "Yelp test"], ["source_test", "Familiar test"], ["validation", "Validation"]]);
+    const model = choose("Model", [["logistic", "Logistic"], ["relu32", "ReLU 32"], ["trees", "XGBoost"]]);
+    const seed = choose("Seed", seeds.map(s => [s, s]));
+    const scale = choose("Bar length", [["loss", "Log loss ↓"], ["share", "Share of rows"]]);
+    const maxLoss = Math.ceil(10 * Math.max(...Object.values(splits)
+      .flatMap(data => Object.values(data).flatMap(fits => Object.values(fits).flatMap(row => row.loss))))) / 10;
+    const guide = element("p", undefined, "tr-meaning");
+    plot.append(guide);
+    const blocks = [["words", "Words"], ["triples", "Words + triples"]].map(([key, label]) => {
+      const heading = element("div", undefined, "tr-plot-heading");
+      const total = element("span");
+      heading.append(element("strong", label), total);
+      plot.append(heading);
+      const bars = [bar(plot, "match", "Correct"), bar(plot, "other", "Wrong · below 90%"),
+        bar(plot, "text", "Wrong · 90% or more")];
+      return { key, total, bars };
+    });
+    const change = element("p", undefined, "tr-meaning");
+    plot.append(change);
+    function draw() {
+      const lossBars = scale.value === "loss";
+      const sum = values => values.reduce((a, b) => a + b, 0);
+      const results = blocks.map(({ key, total, bars }) => {
+        const { counts, loss } = splits[split.value][`${key}/${model.value}`][seed.value];
+        const rows = sum(counts), accuracy = counts[0] / rows, score = sum(loss);
+        total.textContent = `Accuracy ↑ ${number(100 * accuracy, 2)}% · Log loss ↓ ${number(score, 5)}`;
+        bars.forEach((set, i) => set(lossBars ? loss[i] / maxLoss : counts[i] / rows,
+          `${number(counts[i])} ${counts[i] === 1 ? "row" : "rows"} · ${number(loss[i], 5)}`));
+        return { rows, score, accuracy };
+      });
+      const [words, triples] = results;
+      const range = lossBars ? `0–${number(maxLoss, 1)} nats` : "0–100% of rows";
+      guide.textContent = `Bars: ${range}. Each line shows a count and its contribution to log loss across all ${number(words.rows)} sentences.`;
+      const delta = (x, digits) => `${x > 0 ? "+" : ""}${number(x, digits)}`;
+      change.textContent = `Adding triples: ${delta(100 * (triples.accuracy - words.accuracy), 2)} percentage points of accuracy, ` +
+        `${delta(triples.score - words.score, 5)} log loss.`;
     }
     draw();
     root.hidden = false;
@@ -3073,6 +3165,8 @@
     if (!source) return;
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
+    if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));
+    if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));

@@ -197,4 +197,14 @@
 
 答え合わせ：`stage` が消え、`technology` が首位に立ちます。
 
+## 12. スープの感想が 2 件。モデルは違いを見分けられる？
+
+`cargo notebooks reviews` を実行します。[第30課](notebooks.md)で、架空のレストランの口コミ
+`Delightful soup` と `Disappointing soup` を[試してみましょう](reviews.md#try-a-review)。
+どちらにもモデルが知っている単語がないため、単語だけで判定すると、好意的な口コミである確率はどちらも **50.37%** です。
+連続する 3 文字の組も加えると、どちらの確率が高くなりますか。それはなぜでしょうか。
+
+答え合わせ：`Delightful soup` が **94.01%** で、もう一方は **3.14%** です。
+`Delightful` の `del`、`eli`、`lig` は、学習時に出てきた `delights` にも含まれています。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

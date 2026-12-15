@@ -291,4 +291,17 @@ de la liste des mots connus ? Quel thème passe devant `entertainment` ?
 
 Vérifiez votre réponse : `stage` disparaît et `technology` passe en tête.
 
+## 12. Deux avis sur la soupe. Le modèle fait-il la différence ?
+
+Exécutez `cargo notebooks reviews`. Dans la [leçon 30](notebooks.md),
+[testez deux avis fictifs sur un restaurant](reviews.md#try-a-review) :
+`Delightful soup` et `Disappointing soup`. Avec les mots seuls, les deux
+avis ont la même probabilité d’être positifs (**50,37 %**), car le modèle
+n’y reconnaît aucun mot. Quel avis obtient la probabilité la plus élevée
+quand on ajoute des groupes de trois caractères ? Pourquoi ?
+
+Vérifiez votre réponse : `Delightful soup` arrive en tête avec **94,01 %**
+contre **3,14 %**. On retrouve `del`, `eli` et `lig` dans `Delightful`
+et dans `delights`, un mot vu à l’entraînement.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

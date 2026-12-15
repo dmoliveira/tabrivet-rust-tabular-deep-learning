@@ -129,7 +129,8 @@ to each word and each window. Repeated matches in one row count once.
 
 The [two review recipes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/examples/reviews)
 show both modes. Choose `features: words_and_trigrams` for the richer
-one. [Evaluate the saved model](classification.md#evaluate-labeled-text)
+one. [Edit an example](reviews.md#try-a-review) or
+[evaluate the saved model](classification.md#evaluate-labeled-text)
 before relying on the extra matches: a shared spelling need not mean
 a shared label.
 

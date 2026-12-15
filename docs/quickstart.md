@@ -311,3 +311,14 @@ drop `on stage` from `Robot joins band on stage`. Which word disappears
 from the list of known words? Which topic overtakes `entertainment`?
 
 Check your guess: `stage` disappears and `technology` takes the lead.
+
+## Two reviews of the soup. Can the model tell them apart?
+
+Run `cargo notebooks reviews`. In [lesson 30](notebooks.md),
+[try two invented restaurant reviews](reviews.md#try-a-review): `Delightful soup`
+and `Disappointing soup`. With words alone, both get the same probability
+of a positive review (**50.37%**) because neither contains a known word.
+Which gets the higher probability when you add character triples? Why?
+
+Check your guess: `Delightful soup` wins, **94.01%** to **3.14%**.
+`Delightful` shares `del`, `eli` and `lig` with `delights` from training.

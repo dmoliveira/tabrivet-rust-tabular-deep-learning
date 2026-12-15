@@ -195,4 +195,13 @@
 
 对照一下答案：`stage` 不见了，`technology` 跃居首位。
 
+## 12. 两条关于汤的评价，模型能分辨出差别吗？
+
+运行 `cargo notebooks reviews`。在[第 30 课](notebooks.md)中，[试试两条虚构的餐厅点评](reviews.md#try-a-review)：
+`Delightful soup` 和 `Disappointing soup`。两条点评里都没有模型认识的词，所以只看单词时，
+模型给出的好评概率都是 **50.37%**。再加上连续三个字符组成的片段，哪条的好评概率更高？为什么？
+
+对照一下答案：`Delightful soup` 以 **94.01%** 领先，另一条只有 **3.14%**。
+`Delightful` 里的 `del`、`eli` 和 `lig` 也出现在训练时见过的 `delights` 里。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

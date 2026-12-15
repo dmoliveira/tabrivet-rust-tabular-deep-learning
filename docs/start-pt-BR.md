@@ -276,4 +276,17 @@ lista de palavras conhecidas? Que tema ultrapassa `entertainment`?
 
 Confira seu palpite: `stage` some e `technology` assume a liderança.
 
+## 12. Duas opiniões sobre a sopa. O modelo percebe a diferença?
+
+Execute `cargo notebooks reviews`. Na [lição 30](notebooks.md),
+[teste duas avaliações fictícias de um restaurante](reviews.md#try-a-review):
+`Delightful soup` e `Disappointing soup`. Só com as palavras, as duas têm
+a mesma probabilidade de ser positivas (**50,37%**), pois o modelo não
+reconhece nenhuma palavra em nenhuma delas. Qual fica com a probabilidade
+maior quando você acrescenta grupos de três caracteres? Por quê?
+
+Confira seu palpite: `Delightful soup` ganha por **94,01%** a **3,14%**.
+As sequências `del`, `eli` e `lig` de `Delightful` também aparecem em
+`delights`, palavra que o modelo viu no treino.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

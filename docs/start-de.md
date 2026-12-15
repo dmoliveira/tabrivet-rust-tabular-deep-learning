@@ -286,4 +286,17 @@ jetzt in der Liste der bekannten Wörter? Welches Thema überholt `entertainment
 
 Zum Vergleich: `stage` verschwindet und `technology` geht in Führung.
 
+## 12. Zwei Meinungen zur Suppe. Erkennt das Modell den Unterschied?
+
+Führe `cargo notebooks reviews` aus. In [Lektion 30](notebooks.md)
+kannst du [zwei erfundene Restaurantkritiken testen](reviews.md#try-a-review):
+`Delightful soup` und `Disappointing soup`. Beide enthalten kein einziges
+bekanntes Wort. Mit Wörtern allein ist die Wahrscheinlichkeit für eine
+positive Bewertung daher bei beiden gleich (**50,37 %**). Bei welcher
+ist sie höher, wenn du Dreiergruppen von Zeichen hinzunimmst? Warum?
+
+Zum Vergleich: `Delightful soup` liegt vorn (**94,01 %** gegenüber **3,14 %**).
+Die Zeichenfolgen `del`, `eli` und `lig` aus `Delightful` stecken auch
+in `delights`, einem Wort aus den Trainingsdaten.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

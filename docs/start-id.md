@@ -283,4 +283,17 @@ dari daftar kata yang dikenali model? Topik apa yang menyalip `entertainment`?
 
 Cek tebakanmu: `stage` hilang dan `technology` naik ke posisi teratas.
 
+## 12. Dua pendapat tentang sup. Bisakah model membedakannya?
+
+Jalankan `cargo notebooks reviews`. Di [pelajaran 30](notebooks.md),
+[coba dua ulasan restoran rekaan](reviews.md#try-a-review):
+`Delightful soup` dan `Disappointing soup`. Jika hanya melihat kata,
+model memberi keduanya peluang yang sama untuk dinilai positif (**50,37%**)
+karena tak satu pun katanya dikenali. Setelah kamu menambahkan kelompok
+tiga karakter berurutan, ulasan mana yang peluangnya lebih tinggi? Mengapa?
+
+Cek tebakanmu: `Delightful soup` unggul dengan **94,01%** berbanding **3,14%**.
+Rangkaian `del`, `eli`, dan `lig` pada `Delightful` juga ada pada `delights`
+di data latih.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

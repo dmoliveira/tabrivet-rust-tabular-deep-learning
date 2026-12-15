@@ -217,6 +217,16 @@
 
 تحقّق من إجابتك: تختفي كلمة <span dir="ltr">`stage`</span> ويتصدّر موضوع <span dir="ltr">`technology`</span> القائمة.
 
+## ١٢. رأيان في الحساء نفسه. هل يميّز النموذج بينهما؟
+
+شغّل <span dir="ltr">`cargo notebooks reviews`</span>. في [الدرس ٣٠](notebooks.md)،
+[جرّب تقييمين خياليين لمطعم](reviews.md#try-a-review): <span dir="ltr">`Delightful soup`</span> و<span dir="ltr">`Disappointing soup`</span>.
+عند الاعتماد على الكلمات وحدها، يعطي النموذج التقييمين الاحتمال نفسه لأن يكون كلّ منهما إيجابيًا (**٥٠٫٣٧٪**)، إذ لا يعرف أيّ كلمة فيهما.
+أيّهما يحصل على احتمال أعلى عند إضافة مجموعات من ثلاثة أحرف متتالية؟ ولماذا؟
+
+تحقّق من إجابتك: يتقدّم <span dir="ltr">`Delightful soup`</span> بنسبة **٩٤٫٠١٪** مقابل **٣٫١٤٪**.
+تشترك كلمة <span dir="ltr">`Delightful`</span> مع كلمة <span dir="ltr">`delights`</span> التي ظهرت في التدريب في المقاطع <span dir="ltr">`del`</span> و<span dir="ltr">`eli`</span> و<span dir="ltr">`lig`</span>.
+
 [نطاقات التنبؤ ومجموعات الفئات](calibration.md) · [أمثلة أخرى](recipes.md) · [الإعدادات](config.md) · [اللغات](languages.md)
 
 </div>

@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>29</b> Rust notebooks</a>
+<a href="notebooks.html"><b>30</b> Rust notebooks</a>
 <a href="atlas.html"><b>20</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -45,6 +45,14 @@ and `cargo playbook --peer-votes` on Microsoft Web.
 <a class="tr-study" href="atlas.html">
 <img width="1200" height="400" src="assets/atlas.webp" alt="">
 <span><span class="tr-eyebrow">Benchmark atlas / 27 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count messages, phone calls or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+</a>
+<a class="tr-study" href="reviews.html">
+<img width="1200" height="400" src="assets/reviews.webp" alt="">
+<span><span class="tr-eyebrow">Try it / 46 invented reviews</span><strong>Can a movie review teach us about soup? →</strong>Change one word in a restaurant review. Which model can recognize a word it has never seen?</span>
+</a>
+<a class="tr-study" href="sentiment.html">
+<img width="1200" height="400" src="assets/sentiment.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Amazon, IMDb and Yelp</span><strong>When does better accuracy cost more? →</strong>Follow 999 Yelp sentences. See how a few confident mistakes can outweigh hundreds of small gains.</span>
 </a>
 <a class="tr-study" href="headlines.html">
 <img width="1200" height="400" src="assets/headlines.webp" alt="">

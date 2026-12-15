@@ -17,6 +17,8 @@
 - [Dense and sparse features](features.md)
 - [Rewrite a headline](headlines.md)
 - [Classify later news](news.md)
+- [Edit a restaurant review](reviews.md)
+- [Test sentiment on a new site](sentiment.md)
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)
 - [Mix rows in a batch](packing.md)
