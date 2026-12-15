@@ -230,25 +230,37 @@ impl Predictor {
         self.predict_at(Row::new(values, categories), 1.)
     }
 
-    fn predict_at(&self, row: Row<'_>, scale: f64) -> Result<Prediction> {
+    fn compact(&self) -> Option<&row::RowNetwork> {
         #[cfg(feature = "torch")]
-        let single = self.single.as_ref();
+        return self.single.as_ref();
         #[cfg(not(feature = "torch"))]
-        let single = Network::compact(&self.profile).then_some(&self.net);
-        if let Some(single) = single {
-            let width = self.profile.model.width;
+        Network::compact(&self.profile).then_some(&self.net)
+    }
+
+    fn predict_compact(
+        &self,
+        single: &row::RowNetwork,
+        input: &[f32],
+        scale: f64,
+    ) -> Result<Prediction> {
+        let width = self.profile.model.width;
+        let mut raw = [0.; row::MAX_WIDTH];
+        let logits = &mut raw[..self.profile.schema.outputs()];
+        single.forward(
+            input,
+            &mut [0.; row::MAX_WIDTH][..width],
+            &mut [0.; row::MAX_WIDTH][..width],
+            logits,
+        )?;
+        Ok(metrics::decode_at(&self.profile, logits, scale))
+    }
+
+    fn predict_at(&self, row: Row<'_>, scale: f64) -> Result<Prediction> {
+        if let Some(single) = self.compact() {
             let mut encoded = [0.; row::MAX_COMPACT_INPUTS];
             let input = &mut encoded[..self.profile.inputs()];
             self.encode(row, input, 1)?;
-            let mut raw = [0.; row::MAX_WIDTH];
-            let logits = &mut raw[..self.profile.schema.outputs()];
-            single.forward(
-                input,
-                &mut [0.; row::MAX_WIDTH][..width],
-                &mut [0.; row::MAX_WIDTH][..width],
-                logits,
-            )?;
-            return Ok(metrics::decode_at(&self.profile, logits, scale));
+            return self.predict_compact(single, input, scale);
         }
         let mut input = vec![0.; self.profile.inputs()];
         self.encode(row, &mut input, 1)?;

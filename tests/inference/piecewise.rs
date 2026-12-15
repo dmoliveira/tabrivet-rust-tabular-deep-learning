@@ -218,6 +218,26 @@ fn fitted_ramp_width_crosses_the_compact_kernel_boundary() -> Result<()> {
         assert_eq!(dense.as_flat()[width - 5..], [1., 1., 1., 1., 0.]);
         let raw = model.predict(&numbers)?;
         let batch = model.predict_transformed(&dense)?;
+        let other = dir.path().join("other.safetensors");
+        write_fixture(&other, &h.to_string(), vec![0.; 2 * width], None)?;
+        let second = Predictor::load(&other, Backend::Cpu)?.predict(&numbers)?;
+        let (Prediction::Regression { prediction: x }, Prediction::Regression { prediction: y }) =
+            (&raw, second)
+        else {
+            unreachable!()
+        };
+        let paths = [&path, &other];
+        for mean in [
+            tabrivet::Ensemble::load(&paths)?,
+            tabrivet::Ensemble::stream(&paths)?,
+        ] {
+            assert_eq!(
+                mean.predict_batch(&[numbers])?,
+                [Prediction::Regression {
+                    prediction: (x + y) / 2.
+                }]
+            );
+        }
         // At 256 inputs the packed single-row path can round differently
         // from LibTorch's dense operations. At 257 both calls use LibTorch.
         if cfg!(feature = "torch") && width == 256 {

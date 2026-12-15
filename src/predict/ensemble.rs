@@ -1,6 +1,7 @@
 //! Equal-weight means of decoded predictions from independent CPU fits.
 use super::{
-    Backend, Metrics, Prediction, Predictor, Profile, Row, Task, data, metrics, numeric, storage,
+    Backend, Metrics, Prediction, Predictor, Profile, Row, Task, data, metrics, numeric, row,
+    storage,
 };
 use crate::matrix::{CsrMatrix, DenseMatrix};
 use anyhow::{Context, Result, ensure};
@@ -119,12 +120,52 @@ impl Ensemble {
 
     /// Predict a nonempty batch of numeric rows in feature order.
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
-        self.reduce(|model| model.predict_batch(rows))
+        if self.hashes.len() == 1 {
+            return self.reduce(|model| model.predict_batch(rows));
+        }
+        self.predict_rows(rows.iter().map(|x| Row::new(x.as_ref(), &[])))
     }
 
     /// Predict mixed rows, including missing values and original category strings.
     pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
-        self.reduce(|model| model.predict_mixed_batch(rows))
+        if self.hashes.len() == 1 {
+            return self.reduce(|model| model.predict_mixed_batch(rows));
+        }
+        self.predict_rows(rows.iter().copied())
+    }
+
+    // Encode inside reduce: a streamed member must pass its digest check
+    // before we touch the rows. All members share the fitted input layout.
+    fn predict_rows<'a>(
+        &self,
+        mut rows: impl ExactSizeIterator<Item = Row<'a>>,
+    ) -> Result<Vec<Prediction>> {
+        let count = rows.len();
+        if count == 1 && self.profile().inputs() <= row::MAX_COMPACT_INPUTS {
+            let mut buffer = [0.; row::MAX_COMPACT_INPUTS];
+            let input = &mut buffer[..self.profile().inputs()];
+            return self.reduce(|model| {
+                if let Some(row) = rows.next() {
+                    model.encode(row, input, 1)?;
+                }
+                // Preserve the single-row kernel, including CPU LibTorch's
+                // size-limited cache: rounding can decide a class label.
+                let prediction = if let Some(single) = model.compact() {
+                    model.predict_compact(single, input, 1.)?
+                } else {
+                    metrics::decode_at(model.profile(), &model.net.score(input, 1)?, 1.)
+                };
+                Ok(vec![prediction])
+            });
+        }
+
+        let mut input = Vec::new();
+        self.reduce(|model| {
+            if input.is_empty() {
+                input = model.encode_batch(rows.by_ref())?;
+            }
+            Ok(model.decode_batch(&model.net.score(&input, count)?, 1.))
+        })
     }
 
     /// Score dense rows encoded with the shared [`Self::profile`].

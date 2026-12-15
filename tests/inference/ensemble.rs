@@ -136,6 +136,12 @@ fn ensemble_restores_units_and_checks_streamed_content_before_publication() -> R
         [Prediction::Regression { prediction: -14. }]
     );
     constant(&paths[2], "regression", &[7.])?;
+    for batch in [1, 2] {
+        let x = vec![[Some(3.)]; batch];
+        let err = disk.predict_batch(&x).unwrap_err();
+        assert!(err.to_string().contains("member 3: content changed"));
+        assert_eq!(mean.predict_batch(&x)?.len(), batch);
+    }
     let err = disk.predict_csv(&input, &out, 1).unwrap_err();
     assert!(err.to_string().contains("member 3: content changed"));
     assert!(!out.exists());
@@ -149,6 +155,9 @@ fn ensemble_restores_units_and_checks_streamed_content_before_publication() -> R
     fs::write(&input, "y,x\n5,0\n1,broken\n")?;
     assert!(mean.predict_csv(&input, &p.join("partial.csv"), 1).is_err());
     assert!(!p.join("partial.csv").exists());
+    constant(&paths[0], "regression", &[0.])?;
+    let err = disk.predict_batch(&[[Some(f32::NAN)]]).unwrap_err();
+    assert!(err.to_string().contains("member 1: content changed"));
     Ok(())
 }
 
@@ -186,6 +195,28 @@ fn encoded_means_require_the_same_fitted_layout_not_just_width() -> Result<()> {
         .map(|(x, y)| (raw(x) + raw(y)) / 2.)
         .collect();
     for mean in [Ensemble::load(&paths)?, Ensemble::stream(&paths)?] {
+        for row in rows {
+            let one = [row];
+            let expected = (raw(a.predict_mixed_batch(&one)?.remove(0))
+                + raw(b.predict_mixed_batch(&one)?.remove(0)))
+                / 2.;
+            assert_eq!(raw(mean.predict_mixed_batch(&one)?.remove(0)), expected);
+        }
+        let bad = Row::new(rows[0].numeric, &[Some("bad\nkey")]);
+        for input in [&[bad][..], &[rows[0], bad]] {
+            let error = mean.predict_mixed_batch(input).unwrap_err();
+            let message = format!("{error:#}");
+            assert!(
+                message.contains(&format!(
+                    "scoring member 1: row {}: invalid hashed input",
+                    input.len()
+                )),
+                "{message}"
+            );
+        }
+        let oversized = vec![rows[0]; 65_537];
+        let err = mean.predict_mixed_batch(&oversized).unwrap_err();
+        assert!(format!("{err:#}").contains("batch_size must be"));
         for values in [
             mean.predict_mixed_batch(&rows)?,
             mean.predict_transformed(&dense)?,
