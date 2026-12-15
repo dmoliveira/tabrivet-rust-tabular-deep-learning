@@ -196,3 +196,48 @@ and **1,048,576** confusion cells in total:
 Binary scores share one **8 MiB** sort buffer across all groups. Above
 1,048,576 rows, allow up to 16 bytes per row of temporary disk during
 merges. The model, batches, IDs and reports use additional memory.
+
+## What does grouping cost?
+
+On **8,238 Bank contacts**, adding the five weekday reports took about
+**half a millisecond**. We also repeated those rows 128 times to cross
+the binary sort limit. That run measures disk and memory costs. It
+contains no new contacts.
+
+<div class="tr-figures">
+<img src="assets/benchmark-groups-wall.svg" alt="Wall time ↓ on 1,054,464 rows. Previous CLI 548.60 ms, overall 557.91 ms, overall plus weekdays 581.26 ms.">
+<img src="assets/benchmark-groups-ram.svg" alt="Peak RAM ↓ on the same rows. Previous CLI 14.41 MiB, overall 14.52 MiB, overall plus weekdays 14.62 MiB.">
+</div>
+
+**Overall** asks for one detailed report. **Grouped** asks for that
+same report plus each group. Both read the CSV once. Time includes
+starting the process, loading the model, scoring, sorting binary
+predictions, printing the JSON and exiting. Peak RAM covers the whole
+process. Smaller is better for both.
+
+{{#include ../design/group-costs.md}}
+
+Each column shows a median from six runs. For **Δ**, subtract overall
+from grouped in each round first. The six-review example is so short
+that the 0.016 ms difference tells us little about scoring speed.
+
+<details>
+<summary>Did overall evaluation get slower?</summary>
+
+On the repeated file, yes. Overall scoring took longer in **six of six**
+pairs than in the previous CLI. The paired increase was **12.305 ms**.
+On [Motion](motion.md) and the six reviews, four of six pairs got faster.
+Here the arrows go from the previous CLI to the newer one, **without
+grouping** on either side.
+
+{{#include ../design/group-control.md}}
+
+One CPU thread on an Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. Each
+round ran the previous CLI, overall and grouped once, in a different
+order. We excluded the warm-ups. Other work on the machine can affect
+small differences.
+
+</details>
+
+Replay with `cargo xtask group-costs --archive`.
+[See the recipes, commands and individual runs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#cost-of-a-group-breakdown).

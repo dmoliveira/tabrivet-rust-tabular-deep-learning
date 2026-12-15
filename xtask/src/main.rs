@@ -203,6 +203,8 @@ enum Action {
     Folds(compare::paired::folds::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(compare::paired::sections::Args),
+    /// Compare detailed and grouped evaluation, including a binary external sort.
+    GroupCosts(compare::group_costs::Args),
     /// Compare sparse headline classifiers on chronological UCI News windows.
     Topics(compare::topics::Args),
     /// Compare words and character triples on product, film and restaurant reviews.
@@ -566,6 +568,7 @@ fn main() -> Result<()> {
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Folds(args) => compare::paired::folds::run(args),
         Action::Sections(args) => compare::paired::sections::run(args),
+        Action::GroupCosts(args) => compare::group_costs::run(args),
         Action::Topics(args) => compare::topics::run(args),
         Action::Sentiment(args) => compare::sentiment::run(args),
         Action::TextSpeed(args) => compare::text_speed::run(args),

@@ -132,6 +132,61 @@ Reuse is for inference changes. Retrain to compare learning or selection.
 Use trusted workers and fixtures. The reader accepts the original NPY v1
 float64 references from the December runs as well as new CSV and JSON files.
 
+## Cost of a group breakdown
+
+[Walkthrough and charts](../docs/groups.md#what-does-grouping-cost) ·
+[Raw trials](results/native-group-costs.json) · [Grouped vs overall](../design/group-costs.md) ·
+[Overall-only control](../design/group-control.md)
+
+How much does `--group-by` add to a detailed report? Compare three
+fresh CLI processes: overall at `0c6fc8c`, overall at `5c3d7ec`, then
+overall **and** each group at `5c3d7ec`. After one warm-up per mode,
+run all six permutations of those three jobs. Every mode scores the
+same file with the same frozen seed-42 model.
+
+| Recipe | Evaluation file | Rows | Group | Groups |
+| --- | --- | ---: | --- | ---: |
+| [Bank Marketing](../examples/bank/classifier.yaml) | Validation | 8,238 | `day_of_week` | 5 |
+| [Smartphone HAR](../examples/motion/classifier.yaml) | Validation | 1,390 | `subject` | 4 |
+| [MSNBC](../examples/msnbc/next.yaml) | Reused test | 37,276 | `lag1` | 17 |
+| [Invented reviews](../examples/reviews/triples.yaml) | `grouped.csv` | 6 | `focus` | 2 |
+| Bank × 128 | 128 copies of validation, one header | 1,054,464 | `day_of_week` | 5 |
+
+The [driver](../xtask/src/compare/group_costs/collect.rs) fits training
+CSVs and selects checkpoints on validation before measurement. Both
+inference-only builds use one CPU thread. Tabular evaluation uses
+`--detailed --batch-size 512`; text uses `text evaluate --batch-size 128`.
+Both binary tasks include `--review-percent 10,25,50`. No SVG output.
+All 105 processes must reproduce the same detailed overall scores for
+their input. The seven grouped reports per input must also agree in full.
+As an independent check, filter the four original files by group, keep
+row order and run the previous CLI on each subset. At batch size one, all
+28 groups and four pooled reports matched exactly.
+
+Measure wall time ↓ from launch through JSON output and exit, and peak
+resident RAM ↓ at exit, in bytes (1 MiB = 1,048,576 bytes). Keep missing
+peaks as `null`. Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, other processes
+active, no cache flush. Compare the medians and the median of within-round
+differences separately. On Bank × 128 the extra weekday reports cost
+**+23.809 ms** and **+0.094 MiB** paired. Overall-only evaluation also
+regressed against the prior CLI by **+12.305 ms** and **+0.102 MiB**.
+This repeated input exercises a spill after 1,048,576 binary scores.
+It supplies no independent evidence about predictive quality.
+
+```sh
+cargo xtask group-costs --archive
+cargo xtask group-costs --previous /path/to/0c6fc8c/target/inference/tabrivet
+cargo xtask group-costs --archive runs/group-costs.EXAMPLE
+```
+
+For the second command, build the old executable in a separate checkout
+with `cargo build --locked --profile inference --no-default-features --bin tabrivet`.
+The driver builds the current CLI and writes a new directory with the
+four fits, filtered CSVs, stress input, reports and trials. Allow about
+100 MiB of temporary disk space. The first command checks the published
+manifest, recipes, source inputs and balanced schedule offline. The third
+also verifies the five local reports against their recorded hashes.
+
 ## Balancing news sections
 
 [Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sections.html) · [Plan recorded before fitting](sections-protocol.md)

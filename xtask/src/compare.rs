@@ -8,6 +8,7 @@ pub(crate) mod dining;
 pub(crate) mod diversity;
 mod fit_trials;
 mod fixtures;
+pub(crate) mod group_costs;
 pub(crate) mod letter_neighbors;
 pub(crate) mod links;
 pub(crate) mod neighbor_votes;

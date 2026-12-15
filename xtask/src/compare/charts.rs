@@ -18,6 +18,7 @@ mod diversity;
 mod embedding_reuse;
 mod energy;
 mod folds;
+mod group_costs;
 mod hybrid;
 mod index;
 mod lessons;
@@ -172,7 +173,7 @@ fn labeled_panel(
                 }
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" => "trees",
-                "Batch · 1" | "Network" => "dim",
+                "Batch · 1" | "Network" | "Prior CLI" => "dim",
                 "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
                 "History" if group.bars[0].0 == "Network" && group.title == "37,053 visitors" => {
                     "trees"
@@ -446,6 +447,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     figures.extend(folds::figures(data, write)?);
+    figures.extend(group_costs::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);
     figures.extend(scaling::figures(data, write)?);
