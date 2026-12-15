@@ -1,4 +1,6 @@
 //! Bounded CSV decoder. The decoded record and the field index are reused.
+mod quotes;
+
 use super::{Dataset, Keys, Schema, categories::missing};
 use crate::config::Task;
 use anyhow::{Context, Result, bail, ensure};
@@ -38,7 +40,8 @@ impl Seek for Source {
     }
 }
 
-struct Decoder {
+pub(crate) struct Decoder {
+    strict: bool,
     reader: Reader,
     file: BufReader<Source>,
     data: Vec<u8>,
@@ -47,13 +50,20 @@ struct Decoder {
 }
 
 impl Decoder {
-    fn read(&mut self) -> Result<Option<usize>> {
+    pub(crate) fn read(&mut self) -> Result<Option<usize>> {
+        let mut quotes = quotes::Quotes::Start;
         let (mut bytes, mut fields) = (0, 0);
         loop {
             let input = self.file.fill_buf()?;
             let (result, used, written, nfields) =
                 self.reader
                     .read_record(input, &mut self.data[bytes..], &mut self.ends[fields..]);
+            if self.strict {
+                quotes.check(&input[..used], self.offset)?;
+                if matches!(result, ReadRecordResult::Record | ReadRecordResult::End) {
+                    quotes.finish()?;
+                }
+            }
             self.file.consume(used);
             self.offset += used as u64;
             bytes += written;
@@ -80,11 +90,22 @@ impl Decoder {
     }
 
     fn field(&self, index: usize) -> &str {
+        self.raw_field(index).trim()
+    }
+
+    pub(crate) fn raw_field(&self, index: usize) -> &str {
         let start = if index == 0 { 0 } else { self.ends[index - 1] };
         // All bytes were validated and delimiters are ASCII.
-        std::str::from_utf8(&self.data[start..self.ends[index]])
-            .expect("validated CSV field")
-            .trim()
+        std::str::from_utf8(&self.data[start..self.ends[index]]).expect("validated CSV field")
+    }
+
+    pub(crate) fn into_sha256(self) -> Result<String> {
+        let hash = self
+            .file
+            .into_inner()
+            .digest
+            .context("missing scan digest")?;
+        Ok(hex::encode(hash.finalize()))
     }
 }
 
@@ -123,10 +144,19 @@ impl Record<'_> {
 }
 
 impl Decoder {
+    pub(crate) fn open_strict(path: &Path) -> Result<(Self, HashMap<String, usize>)> {
+        Self::create(path, true, true)
+    }
+
     fn open(path: &Path, hash: bool) -> Result<(Self, HashMap<String, usize>)> {
+        Self::create(path, hash, false)
+    }
+
+    fn create(path: &Path, hash: bool, strict: bool) -> Result<(Self, HashMap<String, usize>)> {
         let file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
         ensure!(file.metadata()?.is_file(), "expected a regular CSV file");
         let mut decoder = Decoder {
+            strict,
             reader: Reader::new(),
             file: BufReader::with_capacity(
                 128 * 1024,
@@ -246,12 +276,10 @@ impl<'a> Rows<'a> {
 
     // Descriptive scans must also be able to diagnose a table with no gains.
     pub(super) fn fingerprint(self) -> Result<Dataset> {
-        let source = self.decoder.file.into_inner();
-        let hash = source.digest.context("missing scan digest")?;
         Ok(Dataset {
             rows: self.count,
             groups: self.group.map(|_| self.groups),
-            sha256: hex::encode(hash.finalize()),
+            sha256: self.decoder.into_sha256()?,
         })
     }
 

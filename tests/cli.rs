@@ -48,6 +48,131 @@ fn reject(path: &Path, args: &[&str], expected: &str) -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let config = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/reviews/words.yaml");
+    let model = "words.safetensors";
+    let preflight = run(root, &["text", "check", config])?;
+    let fit = run(root, &["text", "train", config, "-o", model])?;
+    check_peak_ram(&fit);
+    assert_eq!(preflight["train"], fit["train"]);
+    assert_eq!(fit["train"]["class_counts"], serde_json::json!([16, 16]));
+    let reader = tabrivet::text::Predictor::load(&root.join(model))?;
+    let docs = [
+        "Slow service but excellent dumplings",
+        "Delightful soup",
+        "excellent",
+    ];
+    let input = "reviews.csv";
+    fs::write(root.join(input), format!("body\n{}\n", docs.join("\n")))?;
+    let mut reports = Vec::new();
+    for (mode, batch) in [("predict", "2"), ("embed", "1"), ("explain", "3")] {
+        let file = format!("{mode}.csv");
+        let mut args = vec![
+            "text",
+            mode,
+            model,
+            input,
+            "--text",
+            "body",
+            "--batch-size",
+            batch,
+            "-o",
+            &file,
+        ];
+        if mode == "explain" {
+            args.extend(["--class", "positive"]);
+        }
+        let report = run(root, &args)?;
+        check_peak_ram(&report);
+        assert_eq!(report["content_sha256"], fit["content_sha256"]);
+        assert_eq!(report["empty_rows"], 1);
+        assert_eq!(report["input"]["rows"], 3);
+        reports.push(report);
+        reject(root, &args, "exists")?;
+    }
+    assert_eq!(reports[0]["input"], reports[2]["input"]);
+    let mut out = csv::Reader::from_path(root.join("predict.csv"))?;
+    assert!(
+        out.headers()?
+            .iter()
+            .eq(["prediction", "p_negative", "p_positive"])
+    );
+    let probabilities = out
+        .deserialize::<(String, f32, f32)>()
+        .collect::<csv::Result<Vec<_>>>()?;
+    let logits = csv::Reader::from_path(root.join("embed.csv"))?
+        .deserialize::<[f32; 2]>()
+        .collect::<csv::Result<Vec<_>>>()?;
+    for (i, doc) in docs.iter().enumerate() {
+        let p = reader.predict_one(doc)?;
+        let (label, negative, positive) = &probabilities[i];
+        assert_eq!(p, [*negative, *positive]);
+        assert_eq!(label, &reader.labels()[usize::from(positive > negative)]);
+        let expected = 1. / (1. + (logits[i][0] - logits[i][1]).exp());
+        assert!((expected - positive).abs() < 1e-6);
+    }
+    let mut seen = Vec::new();
+    let mut effects = csv::Reader::from_path(root.join("explain.csv"))?;
+    for record in effects.deserialize::<(usize, String, String, f32, Option<f32>, Option<f32>)>() {
+        let (row, label, term, baseline, masked, difference) = record?;
+        assert_eq!(label, "positive");
+        assert_eq!(baseline, probabilities[row - 1].2);
+        if term.is_empty() {
+            assert_eq!((row, masked, difference), (2, None, None));
+        } else {
+            let edited = docs[row - 1].to_lowercase().replace(&term, "");
+            let expected = reader.predict_one(&edited)?[1];
+            assert_eq!(masked, Some(expected));
+            assert_eq!(difference, Some(baseline - expected));
+        }
+        seen.push(row);
+    }
+    assert_eq!(
+        seen.len() as u64,
+        reports[2]["output_rows"].as_u64().unwrap()
+    );
+    assert!(seen.contains(&1) && seen.ends_with(&[2, 3]));
+    let bad = "partial.csv";
+    reject(
+        root,
+        &[
+            "text",
+            "explain",
+            model,
+            input,
+            "--text",
+            "body",
+            "--class",
+            "positive",
+            "--max-work",
+            "1",
+            "-o",
+            bad,
+        ],
+        "work units",
+    )?;
+    fs::write(root.join(input), "text\nexcellent\n\"truncated")?;
+    reject(
+        root,
+        &[
+            "text",
+            "predict",
+            model,
+            input,
+            "--batch-size",
+            "1",
+            "-o",
+            bad,
+        ],
+        "unterminated",
+    )?;
+    assert!(!root.join(bad).exists());
+    Ok(())
+}
+
 fn fixture(path: &Path) -> Result<()> {
     use std::fmt::Write;
     fs::create_dir(path.join("tables"))?;

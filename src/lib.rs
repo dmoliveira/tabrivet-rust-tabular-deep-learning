@@ -69,6 +69,8 @@
 //!   catalog. Use [`IndexPrecision::Int8`] for CSV search or neighbor voting.
 //! - [`features::BinaryVocabulary`] encodes short texts as sparse rows.
 //!   [`matrix::classifier`] fits a logistic or ReLU model directly on them.
+//! - [`text::Predictor`] streams probabilities, embeddings or feature effects
+//!   from a saved text classifier to CSV.
 //!
 //! Inputs must remain immutable throughout each run. Pass trusted local
 //! paths. The Rust CPU backend keeps a local thread pool. The optional `torch`
@@ -89,6 +91,7 @@ mod predict;
 pub mod ranking;
 mod storage;
 mod svg;
+pub mod text;
 #[cfg(feature = "train")]
 pub mod train;
 #[cfg(feature = "train")]

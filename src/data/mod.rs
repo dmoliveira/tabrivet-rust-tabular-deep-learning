@@ -21,6 +21,7 @@ pub use baseline::{
     BaselineReport, BaselineScore, QuerySummary, SplitSummary, baseline, baseline_csv,
 };
 pub use categories::Vocabulary;
+pub(crate) use csv::Decoder;
 pub use csv::infer_features;
 use csv::{Record, Rows};
 pub use describe::{

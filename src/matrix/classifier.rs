@@ -25,8 +25,10 @@
 //! embeddings also work with `--no-default-features`. All paths use the CPU.
 //! Budgets cover new logical numeric buffers, excluding inputs, allocator
 //! overhead, stack, and any memory retained by a streaming callback.
+mod ablation;
 mod storage;
 use super::{CsrMatrix, DenseMatrix};
+pub use ablation::{AblationBudget, FeatureEffect};
 use anyhow::{Context, Result, ensure};
 #[cfg(feature = "train")]
 use rand::{RngExt, SeedableRng, seq::SliceRandom};

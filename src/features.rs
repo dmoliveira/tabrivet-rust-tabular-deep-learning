@@ -29,7 +29,7 @@ use std::collections::BTreeMap;
 pub(crate) use suffix::MAX_ORDER;
 pub use suffix::{SuffixBuilder, SuffixMatch, SuffixModel, SuffixSource};
 pub use transitions::Transitions;
-pub use vocabulary::{BinaryVocabulary, VocabularyLimits};
+pub use vocabulary::{BinaryVocabulary, TextFeatures, VocabularyLimits};
 
 /// A bounded, deterministic term frequency × inverse document frequency encoder.
 /// Split on non-alphanumeric characters and lowercase each Unicode word.

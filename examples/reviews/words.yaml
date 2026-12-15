@@ -1,0 +1,12 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+text: text
+target: label
+labels: [negative, positive]
+features: words
+min_df: 1
+hidden: 0
+epochs: 12
+learning_rate: 0.10
+active_inputs: 9
+seed: 42

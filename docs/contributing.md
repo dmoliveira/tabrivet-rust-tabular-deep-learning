@@ -225,6 +225,14 @@ plus all previous pairs and offsets fit. Rust checks the product and
 streaming builder on 625 signed inputs at the exact byte budget and one
 byte below. Separate randomized tests
 compare all three float32 retrieval paths with direct dot products.
+
+`proofs/Ablation.lean` shows that disabling a column preserves sparse
+row order. It proves the work bound for all single-column deletions
+and the update that moves from one mask to the next. Rust compares
+both logistic and ReLU probabilities with explicitly masked rows.
+Replaying each row matters: subtracting a feature from a rounded
+sum can give a different result.
+
 `proofs/OneHot.lean` proves that directly emitting the active positions
 of categorical blocks gives the same columns as scanning the dense
 expansion. Positions increase and stay in bounds, including after an

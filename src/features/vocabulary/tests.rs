@@ -7,6 +7,50 @@ const LIMITS: VocabularyLimits = VocabularyLimits {
 };
 
 #[test]
+fn trigrams_are_scalar_windows_with_independent_binary_df() -> Result<()> {
+    let f = TextFeatures::WordsAndTrigrams;
+    let limits = VocabularyLimits::default();
+    let docs = ["É! 即食麵 cat cat", "é 即食麵 CATCH", "cat"];
+    let v = f.fit(docs, 2, limits)?;
+    assert!(v.terms().eq([
+        "cat",
+        "~^ca",
+        "~^é$",
+        "~^即食",
+        "~at$",
+        "~cat",
+        "~即食麵",
+        "~食麵$",
+        "é",
+        "即食麵"
+    ]));
+    let new = ["CATALOG", "é", "食麵", "c at", "CAT cat", ""];
+    let x = v.transform(new, 512)?;
+    assert_eq!(x.row(0)?, [(1, 1.), (5, 1.)]);
+    assert_eq!(x.row(3)?, [(4, 1.)]); // "at" ends here but no "cat" spans the space
+    assert!(x.row_lengths().eq([2, 2, 1, 1, 4, 0]));
+    let restored = BinaryVocabulary::from_terms(v.terms().map(String::from).collect(), limits)?;
+    assert_eq!(restored.transform(new, 512)?, x);
+    assert!(f.fit(["aaaaa", "aa"], 2, limits)?.column("~aaa").is_none());
+    assert!(f.fit(["aaaaa"], 2, limits).is_err());
+    assert!(
+        f.fit(
+            ["abcd abcd"],
+            1,
+            VocabularyLimits {
+                max_terms: 4,
+                ..limits
+            }
+        )
+        .is_err()
+    );
+    for invalid in ["~", "~a", "~abcx", "~~ab", "~^a^", "~a$b", "~^^$", "~Été"] {
+        assert!(BinaryVocabulary::from_terms(vec![invalid.into()], limits).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn training_df_is_binary_and_order_independent() -> Result<()> {
     let docs = ["Z Z z rare RARE rare", "beta z alpha", "", "ALPHA beta"];
     let a = BinaryVocabulary::fit(docs, 2, LIMITS)?;

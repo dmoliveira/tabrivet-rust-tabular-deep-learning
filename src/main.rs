@@ -1,4 +1,5 @@
 mod history_cli;
+mod text_cli;
 mod wizard;
 use anyhow::{Context, Result, ensure};
 use clap::{Args, Parser, Subcommand};
@@ -379,6 +380,9 @@ enum Command {
     },
     /// Blend class probabilities with labels from the closest training embeddings.
     ClassifyNeighbors(ClassifyNeighbors),
+    /// Classify short texts, export embeddings and explain individual predictions.
+    #[command(subcommand)]
+    Text(text_cli::Action),
     /// Fit sparse next-event counts using a classifier recipe's training CSV.
     FitHistory(history_cli::Fit),
     /// Predict next events from saved counts, optionally mixed with a network.
@@ -984,6 +988,7 @@ fn main() -> Result<()> {
         }
         Command::Related(retrieval) => return retrieval.run(None),
         Command::ClassifyNeighbors(options) => return options.run(),
+        Command::Text(options) => return options.run(),
         Command::FitHistory(options) => return options.run(),
         Command::PredictHistory(options) => return options.run(),
         Command::Recommend {

@@ -1,0 +1,51 @@
+# A movie review and two bowls of soup
+
+Run from the checkout with new output paths. All 46 sentences here are
+invented. **32** product and movie reviews teach each classifier; the
+next **8** choose a checkpoint. The **6** restaurant sentences in
+`new.csv` are examples to edit, not a benchmark.
+
+```sh
+cargo tabrivet text check examples/reviews/triples.yaml
+cargo tabrivet text train examples/reviews/triples.yaml -o triples.safetensors
+cargo tabrivet text predict triples.safetensors examples/reviews/new.csv -o dishes.csv
+cargo tabrivet text embed triples.safetensors examples/reviews/new.csv -o vectors.csv
+```
+
+The first two rows are `Delightful soup` and `Disappointing soup`.
+Look at `p_positive`: **94.01%** vs **3.14%**. Both adjectives are new,
+but each shares three-character sequences with a familiar word.
+Class probabilities follow the label order in `triples.yaml`. `vectors.csv`
+contains the two raw class scores. Set `hidden: 32` to export 32
+post-ReLU activations instead.
+
+## Which word changed the prediction?
+
+```sh
+cargo tabrivet text train examples/reviews/words.yaml -o words.safetensors
+cargo tabrivet text explain words.safetensors examples/reviews/new.csv --class positive -o effects.csv
+```
+
+In row 5, removing `slow` raises the probability from **60.73% to
+82.11%**. The effect of keeping it is **−21.38 percentage points**:
+`100 × (baseline − masked)`. Each deletion starts from the complete
+input. In the richer model, deleting a word column leaves its character
+columns active. To change the text itself, edit a copy of `new.csv`
+and predict again.
+
+Neither soup has a known whole word. Both now get **50.37%** from the
+biases alone. An empty `feature` field marks such a row in `effects.csv`.
+
+## Bring your own CSV
+
+Copy a recipe and edit `data.train` and `data.validation`. Relative
+paths start beside the YAML or TOML file. Give each split a header and
+one column of text and one of exact class labels. Put every class in
+training. Keep related documents together when splitting: distinct files
+can still contain the same sentence. The prediction CSV needs only text.
+
+`text check` reports class counts, unmatched rows, matrix sizes and fit
+buffers. `min_df` counts training documents, so repeating a word inside a
+document cannot raise its frequency. Training saves the earliest pass with
+the lowest validation log loss ↓. All commands report elapsed time and
+peak process RAM where supported.
