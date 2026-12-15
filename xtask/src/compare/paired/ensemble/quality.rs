@@ -59,28 +59,6 @@ fn number(scores: &Value, key: &str) -> Result<f64> {
         .with_context(|| format!("missing {key}"))
 }
 
-fn mean_predictions(classes: usize, members: &[Vec<f64>; 3]) -> Vec<f64> {
-    let mut mean = Vec::with_capacity(members[0].len());
-    for i in (0..members[0].len()).step_by(classes + 1) {
-        let average = |j: usize| (members[0][j] + members[1][j] + members[2][j]) / 3.;
-        if classes == 0 {
-            mean.push(average(i));
-        } else {
-            mean.push(0.);
-            let mut best = 0;
-            for j in 0..classes {
-                let p = average(i + 1 + j);
-                mean.push(p);
-                if p > mean[i + 1 + best] {
-                    best = j;
-                }
-            }
-            mean[i] = best as f64;
-        }
-    }
-    mean
-}
-
 fn loss(row: &[f64], actual: f64) -> f64 {
     if row.len() == 1 {
         (row[0] - actual).abs()
@@ -167,7 +145,7 @@ fn comparison(
     for (p, f) in vectors.iter().zip(fits) {
         scores.push(score(d, y, p, (split == "validation").then_some(f))?);
     }
-    let mean = mean_predictions(classes, &vectors);
+    let mean = exports::mean_predictions(classes, &vectors);
     if fits[0].case.engine == Engine::TabRivet {
         let csv = read(&ex.means[split].csv_sha256)?;
         ensure!(

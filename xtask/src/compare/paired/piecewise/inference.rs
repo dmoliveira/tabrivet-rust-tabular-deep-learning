@@ -1,5 +1,8 @@
-//! Hold the fitted model and request API fixed across two native CPU builds.
-use super::{Case, DATASETS, Dataset, Encoding, Engine, Plan, RESULTS, digest, document};
+//! Hold fitted models and the request API fixed across two native CPU builds.
+use super::{
+    Case, DATASETS, Dataset, Encoding, Engine, Plan, RESULTS, digest, document,
+    ensemble_inputs::Trio,
+};
 use crate::{
     compare::{
         calls::{
@@ -20,16 +23,50 @@ use std::{
     process::Command,
 };
 
-const PROTOCOL: &str = "benchmarks/row-projection-protocol.md";
-const PLAN: &str = "e209d8ae667138eba7698438ad37b5b8ce4263bd9dcef764fc1ac9e9dd071048";
-const FILE: &str = "native-row-projection.json.gz";
-const AUDITED: &str = "86c216365ca1bb763ecf510cd015fbe0a7f76be0350e984fedff9a81eaa8eaa7";
-const FORMATS: [&str; 3] = ["dense", "csr", "embeddings"];
 const BATCHES: [usize; 2] = [1, 64];
+
+pub(crate) struct Suite {
+    name: &'static str,
+    protocol: &'static str,
+    audited: &'static str,
+    workers: [&'static str; 2],
+    formats: [&'static str; 3],
+    passes: [usize; 3],
+    primary: (Dataset, Encoding, usize, &'static str),
+    active: usize,
+    required: usize,
+    ensemble: bool,
+}
+
+pub(crate) const PROJECTION: Suite = Suite {
+    name: "row-projection",
+    protocol: "e209d8ae667138eba7698438ad37b5b8ce4263bd9dcef764fc1ac9e9dd071048",
+    audited: "86c216365ca1bb763ecf510cd015fbe0a7f76be0350e984fedff9a81eaa8eaa7",
+    workers: ["row_calls", "row_alloc"],
+    formats: ["dense", "csr", "embeddings"],
+    passes: [512, 384, 20],
+    primary: (Dataset::Abalone, Encoding::Scalar, 1, "dense"),
+    active: 2,
+    required: 20,
+    ensemble: false,
+};
+
+pub(crate) const ENSEMBLE: Suite = Suite {
+    name: "ensemble-inputs",
+    protocol: "14b5704d642ed1fa0633b4b1f782542c73adb3838b03e38ae4169f1f248b0f5b",
+    audited: "",
+    workers: ["ensemble_calls", "ensemble_alloc"],
+    formats: ["raw", "dense", "solo"],
+    passes: [256, 192, 10],
+    primary: (Dataset::Bank, Encoding::Ramp9, 64, "raw"),
+    active: 1,
+    required: 6,
+    ensemble: true,
+};
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// Directory containing row_calls and row_alloc from the previous build.
+    /// Directory with the previous build's *_calls and *_alloc workers.
     #[arg(long, required_unless_present = "archive")]
     previous: Option<PathBuf>,
     /// Complete cargo xtask piecewise run, with or without the external learner.
@@ -49,14 +86,23 @@ struct Fixture {
     matrix_sha256: String,
     content_sha256: String,
     csv_sha256: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trio: Option<Trio>,
 }
 
 impl Fixture {
     fn files(&self, root: &Path) -> Result<String> {
         ensure!(
-            digest(&self.case.inputs(root).join("input.f32"))? == self.matrix_sha256
-                && digest(&self.case.folder(root).join("validation.csv"))? == self.csv_sha256,
-            "different validation data or predictions for {:?}",
+            digest(&self.case.inputs(root).join("input.f32"))? == self.matrix_sha256,
+            "different validation matrix for {:?}",
+            self.case
+        );
+        if let Some(trio) = &self.trio {
+            return trio.files(root, self.case, self.rows);
+        }
+        ensure!(
+            digest(&self.case.folder(root).join("validation.csv"))? == self.csv_sha256,
+            "different validation predictions for {:?}",
             self.case
         );
         // File metadata order can vary; every process checks the content digest.
@@ -64,6 +110,9 @@ impl Fixture {
     }
 
     fn output(&self, batch: usize, format: &str) -> Value {
+        if let Some(trio) = &self.trio {
+            return trio.output(self.rows, batch, format);
+        }
         json!({"format":format, "batch":batch, "rows":self.rows,
                "content_sha256":self.content_sha256, "csv_sha256":self.csv_sha256})
     }
@@ -73,15 +122,16 @@ impl Fixture {
     }
 }
 
-fn fixtures() -> Result<Vec<Fixture>> {
+fn fixtures(suite: &Suite) -> Result<Vec<Fixture>> {
     let file = Path::new(RESULTS).join(super::FILE);
+    let protocol = format!("benchmarks/{}-protocol.md", suite.name);
     ensure!(
-        digest(Path::new(PROTOCOL))? == PLAN && digest(&file)? == super::AUDITED,
-        "changed projection plan or piecewise reference"
+        digest(Path::new(&protocol))? == suite.protocol && digest(&file)? == super::AUDITED,
+        "changed inference plan or piecewise reference"
     );
     let reference: super::Study = document(&file)?;
     let mut fixtures = Vec::new();
-    for (dataset, passes) in DATASETS.into_iter().zip([512, 384, 20]) {
+    for (dataset, passes) in DATASETS.into_iter().zip(suite.passes) {
         let ex = reference
             .experiments
             .iter()
@@ -106,6 +156,10 @@ fn fixtures() -> Result<Vec<Fixture>> {
                     .clone()
                     .context("missing content digest")?,
                 csv_sha256: fit.exports["validation"].csv_sha256.clone(),
+                trio: suite
+                    .ensemble
+                    .then(|| Trio::new(ex, encoding, fixtures.len()))
+                    .transpose()?,
             });
         }
     }
@@ -127,15 +181,16 @@ const HIDDEN: [&str; 6] = [
 #[serde(deny_unknown_fields)]
 struct Probe {
     output: Value,
-    hidden_sha256: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hidden_sha256: Option<String>,
     events: Events,
 }
 
 impl Probe {
-    fn check(&self, expected: &Value, hidden: &str, requests: usize) -> Result<()> {
+    fn check(&self, expected: &Value, hidden: Option<&str>, requests: usize) -> Result<()> {
         let e = &self.events;
         ensure!(
-            self.output == *expected && self.hidden_sha256 == hidden,
+            self.output == *expected && self.hidden_sha256.as_deref() == hidden,
             "prediction or embedding mismatch for {expected}"
         );
         ensure!(
@@ -213,21 +268,37 @@ struct Study {
     experiments: Vec<Experiment>,
 }
 
-fn schedule() -> impl Iterator<Item = (usize, &'static str)> {
-    BATCHES.into_iter().flat_map(|b| FORMATS.map(|f| (b, f)))
+impl Suite {
+    fn schedule(&self) -> impl Iterator<Item = (usize, &'static str)> {
+        BATCHES
+            .into_iter()
+            .flat_map(|b| self.formats.map(|f| (b, f)))
+    }
+
+    fn file(&self) -> String {
+        format!("native-{}.json.gz", self.name)
+    }
+
+    fn hidden(&self) -> [Option<&'static str>; 6] {
+        if self.ensemble {
+            [None; 6]
+        } else {
+            HIDDEN.map(Some)
+        }
+    }
 }
 
-fn measure(root: &Path, previous: &Path) -> Result<PathBuf> {
-    let fixtures = fixtures()?;
-    let (programs, workers) = Workers::prepare(previous, ["row_calls", "row_alloc"])?;
-    let dir = output_dir("row-projection.")?;
+fn measure(suite: &Suite, root: &Path, previous: &Path) -> Result<PathBuf> {
+    let fixtures = fixtures(suite)?;
+    let (programs, workers) = Workers::prepare(previous, suite.workers)?;
+    let dir = output_dir(&format!("{}.", suite.name))?;
     println!("Saving measurements to {}", dir.display());
     let mut experiments = vec![];
-    for (fixture, hidden) in fixtures.into_iter().zip(HIDDEN) {
+    for (fixture, hidden) in fixtures.into_iter().zip(suite.hidden()) {
         let model_file_sha256 = fixture.files(root)?;
         let case = fixture.case;
         let mut workloads = vec![];
-        for (batch, format) in schedule() {
+        for (batch, format) in suite.schedule() {
             println!(
                 "{:?} · {:?} · {batch} · {format}",
                 case.dataset, case.encoding
@@ -244,7 +315,10 @@ fn measure(root: &Path, previous: &Path) -> Result<PathBuf> {
                 Ok(p)
             };
             let probes = [probe(&programs.alloc[0])?, probe(&programs.alloc[1])?];
-            ensure!(probes[0] == probes[1], "allocation change");
+            ensure!(
+                suite.ensemble || probes[0] == probes[1],
+                "allocation change"
+            );
             let [throughput, latency] = calls::measure(
                 |i| command(&programs.calls[i]),
                 &SIDES,
@@ -271,9 +345,9 @@ fn measure(root: &Path, previous: &Path) -> Result<PathBuf> {
         "workers changed during measurement"
     );
     builds::save(
-        &dir.join(FILE),
+        &dir.join(suite.file()),
         &Study {
-            protocol_sha256: PLAN.into(),
+            protocol_sha256: suite.protocol.into(),
             workers,
             experiments,
         },
@@ -283,11 +357,14 @@ fn measure(root: &Path, previous: &Path) -> Result<PathBuf> {
 
 pub(in crate::compare) struct Row {
     case: Case,
+    primary: bool,
+    control: bool,
     pub batch: usize,
+    pub requests: usize,
     pub rows_per_process: usize,
     pub format: &'static str,
     pub stats: calls::Summary,
-    pub events: Events,
+    pub events: [Events; 2],
 }
 
 impl Row {
@@ -304,97 +381,132 @@ impl Row {
     }
 
     pub fn primary(&self) -> bool {
-        self.case.dataset == Dataset::Abalone
-            && self.case.encoding == Encoding::Scalar
-            && self.batch == 1
-            && self.format == "dense"
+        self.primary
     }
 
     pub fn control(&self) -> bool {
-        self.format == "embeddings"
+        self.control
+    }
+
+    fn heap_ok(&self) -> bool {
+        let [a, b] = &self.events;
+        let saved = if self.format == "raw" && self.batch > 1 {
+            2 * self.requests as u64
+        } else {
+            0
+        };
+        a.allocations
+            .checked_sub(b.allocations)
+            .is_some_and(|n| n >= saved)
+            && b.reallocations <= a.reallocations
+            && b.allocated_bytes <= a.allocated_bytes
     }
 }
 
-pub(in crate::compare) fn summaries(dir: &Path) -> Result<Vec<Row>> {
-    let study: Study = builds::read(dir, FILE, AUDITED)?;
-    study.workers.check()?;
-    let fixtures = fixtures()?;
-    ensure!(
-        study.protocol_sha256 == PLAN
-            && study.experiments.len() == fixtures.len()
-            && fixtures.len() == HIDDEN.len(),
-        "wrong projection study"
-    );
-    let mut rows = vec![];
-    for ((ex, f), hidden) in study.experiments.into_iter().zip(fixtures).zip(HIDDEN) {
+impl Suite {
+    pub(in crate::compare) fn summaries(&self, dir: &Path) -> Result<Vec<Row>> {
+        let study: Study = builds::read(dir, &self.file(), self.audited)?;
+        study.workers.check()?;
+        let fixtures = fixtures(self)?;
         ensure!(
-            ex.fixture == f
-                && valid_hash(&ex.model_file_sha256)
-                && ex.workloads.len() == schedule().count(),
-            "wrong model or input"
+            study.protocol_sha256 == self.protocol
+                && study.experiments.len() == fixtures.len()
+                && fixtures.len() == self.hidden().len(),
+            "wrong inference study"
         );
-        for (w, (batch, format)) in ex.workloads.into_iter().zip(schedule()) {
-            let [a, b] = w.probes;
-            let n = f.requests(batch);
-            a.check(&f.output(batch, format), hidden, n)?;
-            ensure!(a == b, "changed heap usage or scores");
-            let id = identity(&study.workers, &ex.model_file_sha256, &a.output)?;
-            let stats = calls::analyze(
-                &checked(w.throughput, &id)?,
-                &checked(w.latency, &id)?,
-                &SIDES,
-                n * f.passes,
-                [None; 2],
-            )
-            .with_context(|| format!("{:?} · {batch} · {format}", f.case))?;
-            rows.push(Row {
-                case: f.case,
-                batch,
-                rows_per_process: f.rows * f.passes,
-                format,
-                stats,
-                events: a.events,
-            });
+        let mut rows = vec![];
+        for ((ex, f), hidden) in study
+            .experiments
+            .into_iter()
+            .zip(fixtures)
+            .zip(self.hidden())
+        {
+            ensure!(
+                ex.fixture == f
+                    && valid_hash(&ex.model_file_sha256)
+                    && ex.workloads.len() == self.schedule().count(),
+                "wrong model or input"
+            );
+            for (w, (batch, format)) in ex.workloads.into_iter().zip(self.schedule()) {
+                let [a, b] = w.probes;
+                let n = f.requests(batch);
+                let expected = f.output(batch, format);
+                a.check(&expected, hidden, n)?;
+                b.check(&expected, hidden, n)?;
+                ensure!(self.ensemble || a == b, "changed heap usage or scores");
+                let id = identity(&study.workers, &ex.model_file_sha256, &a.output)?;
+                let stats = calls::analyze(
+                    &checked(w.throughput, &id)?,
+                    &checked(w.latency, &id)?,
+                    &SIDES,
+                    n * f.passes,
+                    [None; 2],
+                )
+                .with_context(|| format!("{:?} · {batch} · {format}", f.case))?;
+                rows.push(Row {
+                    case: f.case,
+                    primary: (f.case.dataset, f.case.encoding, batch, format) == self.primary,
+                    control: !self.formats[..self.active].contains(&format),
+                    batch,
+                    requests: n,
+                    rows_per_process: f.rows * f.passes,
+                    format,
+                    stats,
+                    events: [a.events, b.events],
+                });
+            }
         }
+        Ok(rows)
     }
-    Ok(rows)
-}
 
-pub(in crate::compare) fn decision(rows: &[Row]) -> Decision {
-    Decision::assess(
-        20,
-        rows.iter()
-            .filter(|r| !r.control())
-            .map(|r| (r.primary(), &r.stats)),
-    )
-}
-
-pub fn run(args: Args) -> Result<()> {
-    let dir = match args.archive {
-        Some(dir) => dir,
-        None => measure(
-            &args.piecewise.context("missing --piecewise")?,
-            &args.previous.context("missing --previous")?,
-        )?,
-    };
-    let rows = summaries(&dir)?;
-    println!("Previous → current · six pairs · time and RAM ↓ · requests/s ↑");
-    for r in &rows {
-        println!(
-            "{} · {} · {} · {}",
-            r.name(),
-            r.batch,
-            r.format,
-            builds::role(&r.stats, r.primary(), r.control())
+    pub(in crate::compare) fn decision(&self, rows: &[Row]) -> Decision {
+        let mut decision = Decision::assess(
+            self.required,
+            rows.iter()
+                .filter(|r| !r.control())
+                .map(|r| (r.primary(), &r.stats)),
         );
-        r.stats.print(SIDES, "request", "requests");
-        let e = &r.events;
-        println!(
-            "  {} calls/process · both passes: {}/{}/{} allocations/resizes/frees · {} bytes",
-            r.stats.calls, e.allocations, e.reallocations, e.frees, e.allocated_bytes
-        );
-        r.stats.print_resolution();
+        decision.heap_misses = rows.iter().filter(|r| !r.heap_ok()).count();
+        decision
     }
-    decision(&rows).print();
-    Ok(())
+
+    pub fn run(&self, args: Args) -> Result<()> {
+        let dir = match args.archive {
+            Some(dir) => dir,
+            None => measure(
+                self,
+                &args.piecewise.context("missing --piecewise")?,
+                &args.previous.context("missing --previous")?,
+            )?,
+        };
+        let rows = self.summaries(&dir)?;
+        println!("Previous → current · six pairs · time and RAM ↓ · requests/s and rows/s ↑");
+        for r in &rows {
+            println!(
+                "{} · {} · {} · {}",
+                r.name(),
+                r.batch,
+                r.format,
+                builds::role(&r.stats, r.primary(), r.control())
+            );
+            r.stats.print(SIDES, "request", "requests");
+            let [x, y] = r
+                .stats
+                .calls_per_second
+                .map(|rate| rate * r.rows_per_process as f64 / r.stats.calls as f64);
+            let [a, b] = r.events.each_ref().map(|e| {
+                format!(
+                    "{}/{}/{} · {} bytes",
+                    e.allocations, e.reallocations, e.frees, e.allocated_bytes
+                )
+            });
+            println!(
+                "  {} calls/process · {x:.0} → {y:.0} rows/s · {} calls/probe: {a} → {b} (allocations/resizes/frees)",
+                r.stats.calls, r.requests
+            );
+            r.stats.print_resolution();
+        }
+        self.decision(&rows).print();
+        Ok(())
+    }
 }

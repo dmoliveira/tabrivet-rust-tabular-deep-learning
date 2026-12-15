@@ -2,7 +2,8 @@
 //! reconstructed from the original samples before trusting any score.
 mod collect;
 mod design;
-pub(crate) mod projection;
+mod ensemble_inputs;
+pub(crate) mod inference;
 mod report;
 mod spill;
 mod trace;

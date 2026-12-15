@@ -4,14 +4,14 @@ use super::{
     call_tables::{Tables, measurements},
     generated, grouped, panel,
 };
-use crate::compare::{calls::criteria, paired::piecewise::projection, trials::metric};
+use crate::compare::{calls::criteria, paired::piecewise::inference::PROJECTION, trials::metric};
 use anyhow::{Result, ensure};
 use serde_json::json;
 use std::{fmt::Write, path::Path};
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let rows = projection::summaries(data)?;
-    let decision = projection::decision(&rows);
+    let rows = PROJECTION.summaries(data)?;
+    let decision = PROJECTION.decision(&rows);
     ensure!(
         decision.adopt() && decision.improved == 24 && decision.tail_misses == 6,
         "width-32 measurements disagree with the manual"
@@ -79,13 +79,14 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             rate(per_second.current),
             grouped(s.calls as u64)
         )?;
-        ensure!(row.events.reallocations == 0, "unexpected buffer resize");
+        let events = &row.events[0];
+        ensure!(events.reallocations == 0, "unexpected buffer resize");
         let [x, y] = s.zero_ticks.map(|n| grouped(n as u64));
         writeln!(
             heap,
             "| {label} | {} | {} | {x} → {y} |",
-            grouped(row.events.allocations),
-            grouped(row.events.allocated_bytes)
+            grouped(events.allocations),
+            grouped(events.allocated_bytes)
         )?;
         let mut record = measurements(s, "requests_per_second");
         record["name"] = title.into();

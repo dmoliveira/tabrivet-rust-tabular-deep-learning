@@ -100,12 +100,13 @@ pub(in crate::compare) struct Decision {
     pub regressions: usize,
     pub peak_misses: usize,
     pub tail_misses: usize,
+    pub heap_misses: usize,
     projected: usize,
     required: usize,
 }
 
 impl Decision {
-    /// Exclude cached-vector controls before counting projected workloads.
+    /// Exclude negative controls before counting affected workloads.
     pub fn assess<'a>(
         required: usize,
         projected: impl Iterator<Item = (bool, &'a Summary)>,
@@ -116,6 +117,7 @@ impl Decision {
             regressions: 0,
             peak_misses: 0,
             tail_misses: 0,
+            heap_misses: 0,
             projected: 0,
             required,
         };
@@ -138,16 +140,18 @@ impl Decision {
             && self.improved >= self.required
             && self.regressions == 0
             && self.peak_misses == 0
+            && self.heap_misses == 0
     }
 
     pub fn print(&self) {
         println!(
-            "Projected workloads: {}/{} improved · {} warm regressions · {} p99 flags · {} peak misses · primary {} · {}",
+            "Affected workloads: {}/{} improved · {} warm regressions · {} p99 flags · {} peak misses · {} heap misses (including controls) · primary {} · {}",
             self.improved,
             self.projected,
             self.regressions,
             self.tail_misses,
             self.peak_misses,
+            self.heap_misses,
             if self.primary { "passed" } else { "missed" },
             if self.adopt() {
                 "adopt"

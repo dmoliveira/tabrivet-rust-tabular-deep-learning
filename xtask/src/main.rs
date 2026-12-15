@@ -196,7 +196,9 @@ enum Action {
     /// Compare two CPU projection kernels on matched batch and session queries.
     RankProjection(compare::rank_session::projection::Args),
     /// Compare CPU builds on the same 32-wide regression and classification models.
-    RowProjection(compare::paired::piecewise::projection::Args),
+    RowProjection(compare::paired::piecewise::inference::Args),
+    /// Compare raw, precomputed and single-fit ensemble requests across CPU builds.
+    EnsembleInputs(compare::paired::piecewise::inference::Args),
     /// Compare distance and cuisine on held-out restaurant validation diners.
     Dining(compare::dining::Args),
     /// Compare similar-shopper RankNet features across paired seeds and serving pools.
@@ -506,6 +508,7 @@ fn main() -> Result<()> {
                 | Action::RankSession(_)
                 | Action::RankProjection(_)
                 | Action::RowProjection(_)
+                | Action::EnsembleInputs(_)
                 | Action::Dining(_)
                 | Action::Shoppers(_)
                 | Action::ShopperSpeed(_)
@@ -601,7 +604,8 @@ fn main() -> Result<()> {
         Action::RankWeighting(args) => compare::paired::ranking::run(args),
         Action::RankSession(args) => compare::rank_session::run(args),
         Action::RankProjection(args) => compare::rank_session::projection::run(args),
-        Action::RowProjection(args) => compare::paired::piecewise::projection::run(args),
+        Action::RowProjection(args) => compare::paired::piecewise::inference::PROJECTION.run(args),
+        Action::EnsembleInputs(args) => compare::paired::piecewise::inference::ENSEMBLE.run(args),
         Action::Dining(args) => compare::dining::run(args),
         Action::Shoppers(args) => compare::shoppers::run(args),
         Action::ShopperSpeed(args) => compare::shoppers::speed::run(args),
