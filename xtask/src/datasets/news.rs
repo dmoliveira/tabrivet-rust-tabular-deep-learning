@@ -16,12 +16,12 @@ pub(crate) const SHA256: &str = "1f5f08691f0ce576cb0b5cfdbcb8c55e0ec14dda8f3e079
 const MEMBER_BYTES: u64 = 102_297_000;
 const JUNE: u64 = 1_401_580_800_000; // 2014-06-01 00:00 UTC, milliseconds
 const JULY: u64 = 1_404_172_800_000;
-const NAMES: [&str; 3] = ["train", "validation", "test"];
-const RAW: [usize; 3] = [266_965, 71_013, 84_959];
-const RAW_STORIES: [usize; 3] = [4_717, 1_126, 1_388];
-const BLOCKED: [usize; 3] = [0, 714, 1_194];
-const KEPT: [usize; 3] = [253_441, 67_257, 80_508];
-const KEPT_STORIES: [usize; 3] = [4_697, 1_125, 1_383];
+pub(crate) const NAMES: [&str; 3] = ["train", "validation", "test"];
+pub(crate) const RAW: [usize; 3] = [266_965, 71_013, 84_959];
+pub(crate) const RAW_STORIES: [usize; 3] = [4_717, 1_126, 1_388];
+pub(crate) const BLOCKED: [usize; 3] = [0, 714, 1_194];
+pub(crate) const KEPT: [usize; 3] = [253_441, 67_257, 80_508];
+pub(crate) const KEPT_STORIES: [usize; 3] = [4_697, 1_125, 1_383];
 
 pub(crate) fn archive() -> Result<File> {
     crate::install::archive(URL, "NEWS_ARCHIVE", SHA256)

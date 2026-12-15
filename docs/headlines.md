@@ -83,3 +83,7 @@ us little about performance on new stories.
 The editor uses predictions from both saved Rust models for all 64
 combinations of six words. `cargo notebooks headlines --check` reloads
 the models and checks every combination. See [lesson time and peak RAM](notebooks.md#time-and-memory).
+
+**What happens on real news?** The [News Aggregator study](news.md)
+uses 253,441 training titles and 23,104 word columns. Find out whether
+the same reader wins when the stories come from later months.

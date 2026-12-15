@@ -5,6 +5,10 @@ same rows. The atlas covers **20 bundled datasets**, plus the hourly
 table from Bike Sharing. Several tables support more than one question.
 That gives **21 tables and 27 fits**.
 
+For short text, open the separate [News Aggregator benchmark](news.md).
+It compares three models across three seeds and follows headlines in
+time order. The command can replay the results without downloading titles.
+
 <img class="tr-cover" src="assets/atlas.webp" width="1200" height="400" alt="A folded map connects an iris, a bicycle and a village along a single route.">
 
 ## Explore one fit

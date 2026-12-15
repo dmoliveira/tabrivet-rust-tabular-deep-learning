@@ -132,6 +132,117 @@ Reuse is for inference changes. Retrain to compare learning or selection.
 Use trusted workers and fixtures. The reader accepts the original NPY v1
 float64 references from the December runs as well as new CSV and JSON files.
 
+## News Aggregator
+
+[Interactive desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk) · [Frozen protocol](news-protocol.md) · [Validation run](results/native-topics-validation.json) · [Full run](results/native-topics.json) · [Prediction trace](results/native-topics.f32.gz)
+
+**Task.** Given a headline, predict business, entertainment, health or
+technology. This optional corpus is separate from the 16 invented titles
+in [lesson 29](../docs/headlines.md) and from the single-fit atlas.
+
+```sh
+cargo xtask topics --archive
+cargo xtask topics
+cargo xtask topics --xgboost .deps/xgboost-3.4.1/libxgboost.dylib --include-test
+```
+
+The first command verifies the published forecasts offline. The second
+downloads a pinned 29,224,203-byte ZIP and fits the Rust classifiers
+through June. The third adds the official 3.4.1 library (use its path on
+your machine) and scores the later months **after** all validation fits,
+reloads and exports. Each collection writes a new `runs/topics.*/`.
+Use `--archive runs/topics.YOUR_ID` to verify your own run. To reuse a
+local ZIP set `NEWS_ARCHIVE` to its path. For preparation alone use
+`cargo xtask news data/headlines` and inspect `data/headlines/news/`.
+
+### Rows and columns
+
+| Period (UTC, 2014) | Raw rows | Earlier matches | Other copies | Kept rows | Stories | Active cells |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Train · March–May | 266,965 | 0 | 13,524 | 253,441 | 4,697 | 2,339,967 |
+| Validation · June | 71,013 | 714 | 3,042 | 67,257 | 1,125 | 605,893 |
+| Test · July–August | 84,959 | 1,194 | 3,257 | 80,508 | 1,383 | 723,195 |
+
+**422,937 headlines, 7,231 stories before filtering.** Reject earlier
+story IDs and Jaccard word-set overlap ≥ 0.80 against **all** earlier
+raw titles. Keep the earliest surviving copy per normalized word sequence
+within each window. No source story ID spanned windows. The earlier
+matches include 536 exact sequences and 178 other near copies in June,
+805 and 389 in July–August. One test title matched only excluded history.
+
+Lowercase each title, split on non-alphanumeric characters and count a
+term once per title. Keep document frequency ≥ 3 on training only. The
+23,104 binary columns occupy **20,747,272 bytes** for the training CSR,
+versus **23,422,003,456** hypothetical dense bytes. Training, validation
+and test have 15, 2 and 7 empty rows respectively, all included. No other
+input features. The tree worker treats absent words as missing.
+
+### Three seeds and a training prior
+
+All designs used seeds 42, 7, 123. The Rust learners ran eight shuffled
+passes with online AdaGrad (accumulator 0.01). Rates: logistic 0.10,
+ReLU(32) 0.03 with fan-in 9. XGBoost used CPU `hist`, depth 6, eta 0.2,
+at most 300 rounds, patience 25. Validation kept the earliest minimum
+loss per seed: pass 1, pass 2 and round 300 respectively. The training
+prior predicts the same topic frequencies for every title.
+
+| Model | June loss ↓ | Test loss ↓ | Test accuracy ↑ | Median fit s ↓ | Median fit peak MiB ↓ | Median export ms ↓ | Median export peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Prior | 1.29914 | 1.32578 | 36.65% | — | — | — | — |
+| Logistic | 0.42186 | 0.44411 | 83.78% | 0.91 | 36.41 | 38.36 | 14.38 |
+| ReLU 32 | 0.52787 | 0.55583 | 80.61% | 3.10 | 45.34 | 61.70 | 17.95 |
+| XGBoost | 0.58229 | 0.61387 | 79.94% | 69.51 | 224.48 | 1,752.69 | 35.08 |
+
+**Quality** averages seed scores. Minimum June headline log loss picked
+logistic regression. All designs went to test without training on June.
+Log loss in nats uses exported f32 probabilities widened to f64 with a
+`1e-15` floor. XGBoost produced identical forecasts across its seeds.
+ReLU minus logistic test loss was **+0.11172** (95% paired story
+interval **[+0.09803, +0.12596]**). Giving each story equal weight
+instead gives **+0.12654**. ReLU improved 402 stories and worsened 981.
+See [per-seed metrics, all intervals and RAM](../docs/news.md#check-july-and-august).
+
+**Cost** is the median across three fresh processes, not a controlled
+latency study. Single CPU thread, Apple M5 Pro, macOS 26.4.1, Rust 1.100.1,
+other work running. Preparing the windows and encoding the vocabulary run
+separately. Fit wall time includes reading matrices, training, selection
+and saving. Export includes model reload, reading 80,508 test rows,
+scoring and CSV writes. Rust streams outputs; the tree library returns
+an array. Process RAM is peak resident bytes at exit, in MiB here.
+Training and export have different peaks. Unknown counters remain null.
+
+### What offline replay checks
+
+The validation manifest records a first run before test. Compare its
+input, artifact, history and validation forecast identities to the full
+run. For SafeTensors the stable identity is `content_sha256`; for trees
+it is the UBJ digest. The full trace also carries the identical June
+probabilities so they need only be stored once.
+
+`native-topics.f32.gz` is gzip in train, validation, test order. For each
+split read one byte per label, then one little-endian u16 per first-seen
+story number. Each scored split then has four little-endian f32s per row
+per distinct CSV digest in manifest fit order. Repeated digests reuse the
+first block in that split. Rebuild every CSV including its header, check
+hashes, then recompute all scores, confusion matrices, story wins and
+20,000 paired whole-story bootstrap draws. Match the two loss estimates
+and their linearly interpolated percentile endpoints. Ties are within
+`1e-12` nats per story.
+
+Before publication, independent Rust checks reproduced every retained
+CSV byte from the ZIP, all three encoded matrix digests, 96 training and
+validation loss values and all 2,495,736 selected Rust weights. They
+matched all **5,319,540** validation and test probabilities, plus 24
+interval endpoints. A separate tree traversal matched the margins;
+the maximum probability difference from its f64 softmax was below
+`9e-8`. Reloaded XGBoost matched the CSV bit for bit.
+
+Source: Fabio Gasparetti, [UCI News Aggregator](https://doi.org/10.24432/C5F61C),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes:
+projection, chronological split, deduplication, numeric topic labels,
+word encoding and anonymous story ordinals. Original titles, story IDs
+and trained artifacts stay local.
+
 ## Appliance forecasts and smartphone activities
 
 [Study the one-hour forecasts](../docs/energy.md) · [Explore activity mistakes](../docs/motion.md)

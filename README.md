@@ -119,6 +119,11 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
+For a larger text example, [follow one news desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk).
+Run `cargo xtask topics --archive` to replay [News Aggregator](benchmarks/README.md#news-aggregator)
+offline. On 253,441 training titles, the word matrix used **19.79 MiB**
+as sparse rows versus **21.81 GiB** for dense floats.
+
 Try the [meter](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/energy.html#follow-a-reading)
 and [phone](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/motion.html#follow-a-window)
 in the browser. Run `cargo xtask signals --archive` to replay the
@@ -677,6 +682,7 @@ The Cars ranker took longer in all six pairs. [See all five workloads](docs/pack
 | --- | --- | --- |
 | [Letter Recognition](docs/classification.md#shortlist-three-letters) | Accuracy ↑ 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
 | [Airfoil Self-Noise](docs/airfoil.md#what-changed-on-test) | Mean test RMSE ↓ **2.27 dB** logged vs 2.46 raw · XGBoost 4.11 vs 3.19 | 309 readings at 21 unseen settings, three seeds; logged won one neural seed |
+| [News Aggregator](docs/news.md#check-july-and-august) | Mean test log loss ↓ **0.444** logistic · 0.556 ReLU · 0.614 XGBoost | 80,508 later headlines across 1,383 stories, three seeds |
 | [AI4I rare events](docs/decisions.md) | Cost ↓ 183 → 63; 13 more failures caught, 10 more false alarms | 1,250 synthetic test rows; a miss costs ten false alarms |
 | [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | Mean width ↓ 6.70 → 5.77 rings · coverage 90.81% → 90.36% | 664 test shells, 90% target |
 | [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | NDCG@10 ↑ 0.8479 → 0.8481, nearly tied with input order | 26 eligible test diners; two zero-gain groups skipped |

@@ -168,6 +168,55 @@
     draw();
     root.hidden = false;
   }
+  // A row answers "where did it go?", a column "what arrived here?".
+  // Raw counts stay visible when precision and recall have different bases.
+  function news(root, { topics, seeds, models, matrices }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const options = names => names.map((name, i) => [i, name]);
+    const split = choose("Window", options(["June · validation", "July–August · test"]));
+    const model = choose("Model", options(models));
+    const seed = choose("Seed", options(seeds));
+    const topic = choose("Desk", options(topics));
+    const axis = choose("Follow", options(["Actual topic → predictions", "Prediction → actual topics"]));
+    topic.value = "2";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), base = element("span");
+    heading.append(title, base);
+    const explain = element("p", undefined, "tr-meaning");
+    const answer = element("p", undefined, "tr-meaning");
+    plot.append(heading, explain);
+    const bars = topics.map(label => bar(plot, "network", label));
+    const fills = plot.querySelectorAll(".tr-track span");
+    plot.append(answer);
+    function draw() {
+      const counts = matrices[split.value][model.value][seed.value];
+      const column = axis.value === "1", k = topic.selectedIndex;
+      const cells = column ? counts.map(row => row[k]) : counts[k];
+      const total = cells.reduce((a, b) => a + b, 0);
+      const name = topics[k], metric = column ? "Precision" : "Recall";
+      const pct = n => `${number(100 * n / total, 2)}%`;
+      title.textContent = `${name} · ${metric} ↑ ${total ? pct(cells[k]) : "undefined"}`;
+      base.textContent = `${number(cells[k])} correct out of ${number(total)}`;
+      explain.textContent = column
+        ? `Of the headlines sent to ${name}, how many belonged to each desk?`
+        : `Of the actual ${name} headlines, how many went to each desk?`;
+      cells.forEach((n, i) => {
+        fills[i].dataset.model = i === k ? "match" : "text";
+        bars[i](total ? n / total : 0, `${number(n)} · ${total ? pct(n) : "—"}`);
+      });
+      const missed = total - cells[k];
+      const other = cells.map((n, i) => i === k ? -1 : n);
+      const largest = Math.max(...other);
+      const where = topics[other.indexOf(largest)];
+      answer.textContent = missed
+        ? `${number(missed)} ${column ? "false positives" : "misses"}. ` +
+          `The largest group ${column ? "came from" : "went to"} ${where}: ${number(largest)}.`
+        : total ? "Every headline in this group was correct." : "No headlines in this group.";
+    }
+    draw();
+    root.hidden = false;
+  }
   // One point per measured band, ordered by frequency. Keep the axes fixed
   // across models in a sweep, including the three identical tree exports.
   function airfoil(root, sweeps) {
@@ -2973,6 +3022,7 @@
     if (!source) return;
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
+    if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));

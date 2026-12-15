@@ -45,6 +45,10 @@ swap places when you change the metric](robust.md#compare-the-same-validation-ro
 19 were caught. That’s **59.4% precision** and **79.2% recall**.
 [Compare the two rules](decisions.md) or [read a confusion matrix](classification.md).
 
+**Try it:** [Follow the health desk](news.md#follow-one-desk) in June.
+Switch from actual topics to predictions. The number correct stays
+at 4,578. Why does the denominator change?
+
 **When metrics disagree:** On [handwritten digits from new writers](digit-votes.md#does-it-work-on-new-writers),
 three votes mixed with the network made fewer mistakes than the tree
 reference. The trees had lower log loss. Check both the winning label

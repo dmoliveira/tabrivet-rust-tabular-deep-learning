@@ -26,6 +26,7 @@ pub(crate) mod sparse_inputs;
 mod stats;
 pub(crate) mod suffix;
 pub(crate) mod sweep;
+pub(crate) mod topics;
 mod trials;
 pub(crate) mod votes;
 

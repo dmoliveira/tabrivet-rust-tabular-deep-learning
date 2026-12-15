@@ -189,6 +189,8 @@ enum Action {
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
     Signals(compare::paired::Args),
+    /// Compare sparse headline classifiers on chronological UCI News windows.
+    Topics(compare::topics::Args),
     /// Compare raw and logged airfoil inputs on complete frequency sweeps.
     Noise(compare::paired::Args),
     /// Compare four airfoil input designs on validation only, three seeds each.
@@ -457,6 +459,7 @@ fn main() -> Result<()> {
                 | Action::ShopperSpeed(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
+                | Action::Topics(_)
                 | Action::Noise(_)
                 | Action::NoiseGrid { .. }
                 | Action::Review(_)
@@ -525,6 +528,7 @@ fn main() -> Result<()> {
         Action::ShopperSpeed(args) => compare::shoppers::speed::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
+        Action::Topics(args) => compare::topics::run(args),
         Action::Noise(args) => compare::paired::run(args, compare::paired::noise::PAIRED),
         Action::NoiseGrid { archive } => {
             compare::paired::grid::compare(archive, compare::paired::noise::GRID)

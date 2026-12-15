@@ -50,6 +50,10 @@ and `cargo playbook --peer-votes` on Microsoft Web.
 <img width="1200" height="400" src="assets/headlines.webp" alt="">
 <span><span class="tr-eyebrow">Try it / 16 invented headlines</span><strong>Who gets the robot story? →</strong>Remove one word and the story moves from entertainment to technology. Compare the probabilities and watch six hidden units change.</span>
 </a>
+<a class="tr-study" href="news.html">
+<img width="1200" height="400" src="assets/news.webp" alt="">
+<span><span class="tr-eyebrow">Field study / News Aggregator</span><strong>Where did the health stories go? →</strong>Follow 422,937 headlines through three time windows. Compare a linear model, a neural network and trees on the same words.</span>
+</a>
 <a class="tr-study" href="airfoil.html">
 <img width="1200" height="400" src="assets/airfoil.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Airfoil Self-Noise</span><strong>Where does the sound peak? →</strong>Trace a frequency sweep. The network finds the peak at 4,000 Hz. At another wind tunnel setting it overshoots by 14.54 dB.</span>

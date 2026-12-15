@@ -12,6 +12,13 @@ Jump to [classification](atlas-classes.md), [forecasts and counts](atlas-numbers
 or [ranking and recommendations](atlas-ranking.md). The atlas runs each
 listed recipe once; the comparisons below use repeated seeds or timings.
 
+**Sparse text · [News Aggregator](news.md#check-july-and-august).** Of
+422,937 headlines, 253,441 were used to fit each model and 80,508 later
+ones to test it. Mean test log loss ↓ over three seeds was **0.444**
+for logistic regression, **0.556** for ReLU and **0.614** for XGBoost.
+Median training peaks were **36.41, 45.34 and 224.48 MiB** respectively.
+[Follow the predictions for one topic](news.md#follow-one-desk).
+
 **New settings, same wind tunnel.** On [Airfoil Self-Noise](airfoil.md#what-changed-on-test),
 logged inputs reduced mean neural test RMSE ↓ from **2.46 to 2.27 dB**
 over 309 readings. One of three seeds drove the improvement. XGBoost

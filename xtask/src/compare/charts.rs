@@ -45,6 +45,7 @@ mod sparse_inputs;
 mod suffix;
 mod sweep;
 mod timings;
+mod topics;
 mod votes;
 mod web;
 
@@ -160,6 +161,7 @@ fn labeled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
+                "Prior" | "ReLU 32" if subtitle.starts_with("News ·") => "dim",
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" => "trees",
                 "Batch · 1" | "Network" => "dim",
@@ -430,6 +432,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(atlas::figures(data, write)?);
     figures.extend(airfoil::figures(data, write)?);
+    figures.extend(topics::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);

@@ -3,6 +3,7 @@ install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
 notebooks	29 runnable Rust notebooks · TabRivet	Run 29 tabular ML lessons in Cargo or Evcxr. Compare classification, forecasts, regression and recommendations with charts, runtime and peak RAM.
 headlines	Which desk gets the headline? · TabRivet	Edit a made-up headline. Follow the probabilities and six hidden units as you turn words on and off. Train two sparse classifiers offline in Rust.
+news	Classify later news in Rust · TabRivet	Follow 422,937 UCI News headlines through a time split. Compare logistic regression, ReLU and XGBoost by story, inspect mistakes by topic and check peak RAM.
 airfoil	Predict airfoil noise in Rust · TabRivet	Trace a frequency sweep, compare raw and logged inputs, and check three neural seeds against XGBoost on 21 new wind tunnel settings. Includes wall time and RAM.
 energy	Forecast a meter reading in Rust · TabRivet	Step through a one-hour appliance forecast. Compare a network, five simple rules and XGBoost on 3,024 test readings, then inspect spikes, input changes and RAM.
 motion	Classify phone motion in Rust · TabRivet	Explore 1,390 validation windows by person. Compare six activity probabilities, confusion counts, accuracy and log loss for networks and XGBoost.

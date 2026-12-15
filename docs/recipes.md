@@ -349,5 +349,10 @@ and a small neural net [train directly on the sparse rows](features.md#train-dir
 
 ## Go larger
 
+Use `cargo xtask topics --archive` for the [News Aggregator study](news.md).
+Compare four topics on 67,257 June headlines and 80,508 later headlines.
+The optional `cargo xtask topics` command downloads the source ZIP and
+fits both Rust models through validation.
+
 Use `cargo xtask bike` to download and verify the [hourly Bike Sharing data](evaluation.md#reproduction-record).
 For a controlled load test, [generate a million rows and verify a restart](scale.md).
