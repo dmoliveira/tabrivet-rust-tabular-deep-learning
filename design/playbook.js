@@ -152,6 +152,8 @@
     shuffle: "Only the 18-batch block reaches July. It also gave the lowest mean validation deviance, 92.11, though four batches won on two of the three seeds.",
     energy: "On 3,024 validation readings, RMSE fell from 114.12 Wh for the last reading to 86.32 Wh for the network. Lower is better.",
     airfoil: "Validation sweep 15 · seed 42. The measured peak is at 4,000 Hz. Raw inputs put it at 3,150 Hz and logged inputs at 4,000 Hz. Now try sweep 12.",
+    ramps: "At 500 Hz, the first of five ramps is 69.77% full. Validation RMSE ↓ was 2.25 dB for Scalar vs 2.85 dB for Ramp 5 at seed 42.",
+    buckets: "With 256 buckets, both keys land in 159. With 1,024, the network gives the harmonica a higher chance of being bought again.",
     headlines: "Robot joins band on stage → entertainment at 80.88%. Switch off stage: technology edges ahead at 47.43%. Try the same edit with logistic regression.",
     news: "June · seed 42. Logistic regression found 4,578 of 5,848 health headlines. Of the 5,501 it sent to the health desk, 923 belonged elsewhere.",
     reviews: "Words alone give both soups 50.37% positive. With character triples, delightful gets 94.01% and disappointing 3.14%. What if you remove the adjective?",
@@ -238,6 +240,12 @@
       "bank.html#follow-the-calls", "bank", "bank", "notebooks"],
   ]);
   addGroup("Features", [
+    ["Ramps", "Airfoil · Give frequency five slopes",
+      "Move from 400 to 500 Hz. Which inputs change? Compare the errors with one, five and nine frequency channels.",
+      "piecewise.html#try-500-hz", "ramps", "ramps", "notebooks"],
+    ["Buckets", "Online Retail · When two keys collide",
+      "Hash shopper 203’s two purchases. Do the predictions change if each key gets its own bucket?",
+      "hash-buckets.html#follow-two-products", "buckets", "buckets", "notebooks"],
     ["Similar letters", "Letters · Find a D among 12,136 letters",
       "Find neighbors by shape measurements, then by the features a classifier learned. Does the same search win for a Y?",
       "letter-neighbors.html#follow-a-letter", "similar", "typeTray", "notebooks"],

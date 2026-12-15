@@ -229,6 +229,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 [第28課](notebooks.md)のステップ 5 で `sweep = 12` に変更し、そのセルだけを再実行しましょう。
 200 Hz ではどちらの予測が実測値に近いですか。
 
+`cargo notebooks ramps` を実行し、第 32 課で [Airfoil の 500 Hz の測定値を追ってみましょう](piecewise.md)。
+`examples/airfoil/ramp5.yaml` の `piecewise_bins` では、周波数を 5 本のランプ関数で表します。
+ステップ 4 で `i = 3`（400 Hz）に変えると、どの関数の値が変わりますか？
+
+ステップ 5 で、訓練データの最低周波数を下回ると 5 つの値がすべて 0 のまま、最高周波数を上回るとすべて 1 のままになることを確認しましょう。
+`examples/piecewise.rs` の `None` でも 5 つの値はすべて 0 ですが、欠損フラグは 0 から 1 に変わります。
+検証データの RMSE ↓（dB）は小さいほど良い値です。
+
 ## 11. ロボットがバンドに加入！ どの面に載せる？
 
 `cargo notebooks headlines` を実行します。[第29課](notebooks.md)の見出しは 16 件とも架空のものです。

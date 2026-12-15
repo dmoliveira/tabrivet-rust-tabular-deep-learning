@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>30</b> Rust notebooks</a>
+<a href="notebooks.html"><b>32</b> Rust notebooks</a>
 <a href="atlas.html"><b>20</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -62,6 +62,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <a class="tr-study" href="news.html">
 <img width="1200" height="400" src="assets/news.webp" alt="">
 <span><span class="tr-eyebrow">Field study / News Aggregator</span><strong>Where did the health stories go? →</strong>Follow 422,937 headlines through three time windows. Compare a linear model, a neural network and trees on the same words.</span>
+</a>
+<a class="tr-study" href="piecewise.html">
+<img width="1200" height="400" src="assets/ramps.webp" alt="">
+<span><span class="tr-eyebrow">Try it / Numerical features</span><strong>How far up the ramp is 500 Hz? →</strong>Move from 400 to 500 Hz and watch the inputs change. Check whether wider models improve predictions on three datasets.</span>
 </a>
 <a class="tr-study" href="airfoil.html">
 <img width="1200" height="400" src="assets/airfoil.webp" alt="">

@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 31. Each prints settings, timings and
+Run `cargo notebooks` for all 32. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -291,6 +291,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks buckets</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/buckets.ipynb">Open hash buckets ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/ramps.webp" width="1200" height="400" loading="lazy" alt="A microphone measures the sound of air passing over an airfoil.">
+<div class="tr-eyebrow">32 / 307 validation readings</div>
+<h3>How far up the ramp is 500 Hz?</h3>
+<p>Turn a frequency into several inputs. Fit three models and check the error in decibels across 21 wind-tunnel sweeps.</p>
+<div class="tr-reading"><span>First ramp <b>200–630 Hz</b></span><span>At 500 Hz <b>69.77%</b></span></div>
+<code>cargo notebooks ramps</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/ramps.ipynb">Open ramps ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -386,6 +395,10 @@ Set `sizes` to `[256, 512, 1024]` in step 3. Which bucket gets each
 product at 512? This edits the collision check. Step 4 still fits the
 original three models for comparison.
 
+In lesson 32, set `i = 3` in step 4 to change 500 Hz to 400 Hz. Which of
+the five ramps moved? Try [the same reading with nine ramps](piecewise.md)
+and check the missing flag in step 5.
+
 ## Time and memory
 
 ```sh
@@ -400,16 +413,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-ranking.csv)
-on an Apple M5 Pro, the 31 lessons took **82.01 s** in total.
-**Ranking** fit six networks in **0.98 s**, using **6.52 MiB** at peak.
-**Hash buckets** had the highest peak RAM at **20.61 MiB**.
-**Microsoft Web** took the longest: **11.19 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-ramps.csv)
+on an Apple M5 Pro, the 32 lessons took **89.73 s** in total.
+**Numeric ramps** fit three networks in **3.71 s**, using **7.22 MiB** at peak.
+**Similar letters** had the highest peak RAM at **20.08 MiB**.
+**Microsoft Web** took the longest: **12.02 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ranking took 0.98 s and Microsoft Web 11.19 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Ranking used 6.52 MiB and Hash buckets 20.61 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Ramps took 3.71 s and Microsoft Web 12.02 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Ramps used 7.22 MiB and Similar letters 20.08 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -418,9 +431,9 @@ Other work was running on this machine.
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
-The **93 fits** include three logistic models in lessons 29 and 30.
+The **96 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table.
-The **92 charts** exclude the two summary plots. For the cost of
+The **93 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

@@ -47,9 +47,13 @@ cargo notebooks airfoil
 ```
 
 [Lesson 28](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/airfoil.ipynb)
-fits both networks in **4.07 s · 6.97 MiB** in the [recorded lesson run](notebooks.md#time-and-memory).
+fits both networks in **3.57 s · 6.64 MiB** in the [recorded lesson run](notebooks.md#time-and-memory).
 Open `sweep.svg` or change `sweep` in step 5. You can explore all
 21 validation sweeps without retraining.
+
+Can the network learn a different slope at low and high frequencies?
+In [lesson 32](piecewise.md), use the same sweeps to compare a single
+frequency with five or nine inputs fitted from the training rows.
 
 ## Hold out whole wind tunnel settings
 

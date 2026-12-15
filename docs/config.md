@@ -137,6 +137,8 @@ Compare `scalar.yaml`, `ramp5.yaml` and `ramp9.yaml` in `examples/airfoil/`
 using validation RMSE ↓ (lower is better). They put frequency last so
 the other four numbers keep the same positions. Extra channels use
 [more batch memory](scale.md#what-uses-memory) and add model parameters.
+See [what each channel contains at 500 Hz](piecewise.md) and compare
+with an equally wide model that still uses one frequency.
 
 <details>
 <summary>Rust: inspect the ranges and encode four readings</summary>

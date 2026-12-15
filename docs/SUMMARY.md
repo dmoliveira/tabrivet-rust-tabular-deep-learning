@@ -26,6 +26,7 @@
 - [Mix rows in a batch](packing.md)
 - [Forecast a meter reading](energy.md)
 - [Predict airfoil noise](airfoil.md)
+- [Give a number several slopes](piecewise.md)
 - [Classify phone motion](motion.md)
 - [Handle large regression errors](robust.md)
 - [Choose a target scale](scaling.md)

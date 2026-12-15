@@ -417,6 +417,78 @@
   }
   const bucketEngines = [["TabRivet", "TabRivet"], ["XGBoost", "XGBoost"]];
   const pairedSeeds = [[42, "Seed 42"], [7, "Seed 7"], [123, "Seed 123"]];
+  // Use the fitted f64 knots, with the same two f32 boundaries as a raw row.
+  // The slider advances by example, not by physical distance.
+  function ramps(root, knots) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const examples = [
+      ["Frequency (Hz)", 500, [100, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
+        2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000, 40000]],
+      ["Shell weight", .25, [0, .0035, .05, .1, .125, .15, .2, .25, .3, .35, .4, .5, .75, 1, 1.005, 1.1]],
+      ["Age (years)", 45, [17, 18, 22, 27, 31, 33, 36, 40, 42, 45, 49, 53, 58, 61, 65, 75]],
+    ];
+    const feature = choose("Input", examples.map(([label], i) => [i, label]));
+    const design = choose("Intervals", [["ramp5", "Five"], ["ramp9", "Nine"]]);
+    const reading = choose("Example", []);
+    const track = element("label", "Step through the examples");
+    const slider = element("input");
+    slider.type = "range";
+    slider.min = 0;
+    slider.addEventListener("input", () => {
+      reading.selectedIndex = +slider.value;
+      draw();
+    });
+    track.append(slider);
+    root.insertBefore(track, plot);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), flag = element("span");
+    heading.append(title, flag);
+    const explanation = element("p", undefined, "tr-meaning");
+    plot.append(heading, explanation);
+    const channels = Array.from({length: 9}, () => bar(plot, "network", ""));
+    const bars = plot.querySelectorAll(".tr-bar");
+    const result = element("strong", undefined, "tr-size");
+    plot.append(result);
+    let previous;
+    function draw() {
+      const i = feature.selectedIndex, [, start, values] = examples[i];
+      const unit = [" Hz", "", " years"][i];
+      const format = x => number(x, i === 1 ? 4 : Number.isInteger(x) ? 0 : 2);
+      if (previous !== i) {
+        previous = i;
+        reading.replaceChildren(...values.map(x => new Option(format(x) + unit, x)), new Option("Missing", ""));
+        reading.value = String(start);
+        slider.max = values.length;
+      }
+      slider.value = reading.selectedIndex;
+      const label = reading.selectedOptions[0].text;
+      slider.setAttribute("aria-valuetext", label);
+      const edges = knots[i][design.value], missing = reading.value === "";
+      const x = Math.fround(+reading.value);
+      const encoded = edges.slice(1).map((b, j) => {
+        const a = edges[j];
+        return missing ? 0 : Math.fround(Math.min(1, Math.max(0, (x - a) / (b - a))));
+      });
+      title.textContent = `${knots[i].name} · ${label}`;
+      flag.textContent = `Missing flag: ${+missing}`;
+      const partial = encoded.findIndex(v => v > 0 && v < 1);
+      const full = encoded.filter(v => v === 1).length;
+      explanation.textContent = missing ? "All ramps are empty. The flag distinguishes this from a low value." :
+        x <= edges[0] ? "At or below the training minimum, every ramp is empty." :
+        x >= edges.at(-1) ? "At or above the training maximum, every ramp is full." :
+        partial < 0 ? `Exactly on a knot. The first ${full} of ${encoded.length} ramps are full.` :
+        `Ramp ${partial + 1} is ${number(100 * encoded[partial], 2)}% full. ` +
+        `The other ramps are either full (${full}) or empty (${encoded.length - full - 1}).`;
+      channels.forEach((update, j) => {
+        bars[j].hidden = j >= encoded.length;
+        if (!bars[j].hidden) update(encoded[j], number(encoded[j], 6), `${format(edges[j])}–${format(edges[j + 1])}`);
+      });
+      result.textContent = `${encoded.length} values on a 0–1 scale. The flag follows the value channels.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function collision(root, examples) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -450,25 +522,33 @@
   }
   // A fit is paired by seed. A serving measurement is paired by round,
   // always on the first seed's checkpoint. Share both rules across studies.
-  function pairedFits(root, { choices, rows }) {
+  function pairedFits(root, data) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
     const ranking = root.hasAttribute("data-rank-weighting");
-    const scores = ranking ? [
-      ["ndcg", "NDCG@10 ↑", "", 6],
-      ["mrr", "MRR@10 ↑", "", 6],
-      ["hit_rate", "Hit rate@10 ↑", "", 6],
-    ] : [
+    const dataset = data.datasets && choose("Dataset", data.datasets.map(d => [d.key, d.name]));
+    const classification = [
       ["log_loss", "Log loss ↓", "nats", 6],
       ["average_precision", "Average precision ↑", "", 6],
       ["roc_auc", "ROC AUC ↑", "", 6],
       ["brier_score", "Brier score ↓", "", 6],
     ];
+    const rankScores = [
+      ["ndcg", "NDCG@10 ↑", "", 6],
+      ["mrr", "MRR@10 ↑", "", 6],
+      ["hit_rate", "Hit rate@10 ↑", "", 6],
+    ];
+    function scoresFor(key) {
+      if (ranking) return rankScores;
+      if (key !== "airfoil" && key !== "abalone") return classification;
+      const unit = key === "airfoil" ? "dB" : "rings";
+      const scores = [["rmse", "RMSE ↓", unit, 6], ["mae", "MAE ↓", unit, 6]];
+      if (key === "airfoil") scores.push(["sweep_rmse", "Sweep RMSE ↓", unit, 6]);
+      return scores;
+    }
     const splits = ranking ? ["Test", "Validation", "Reversed"] : ["Test", "Validation"];
-    const ramDigits = ranking ? 3 : 2;
-    const measures = [
-      ...splits.flatMap(split => scores.map(([field, name, unit, digits]) =>
-        [field, `${split} · ${name}`, unit, digits, split.toLowerCase()])),
+    const ramDigits = ranking || dataset ? 3 : 2;
+    const costs = [
       ["fit", "Fit time ↓", "ms", 2], ["fit_peak", "Fit peak RAM ↓", "MiB", ramDigits],
       ["export", "Test export time ↓", "ms", 2], ["export_peak", "Export peak RAM ↓", "MiB", ramDigits],
       ["model", "Model size ↓", "bytes", 0],
@@ -476,8 +556,8 @@
       ["rate", "Warm calls/s ↑", "calls/s", 0, "requests"],
       ["peak", "Serving peak RAM ↓", "MiB", ramDigits, "requests"],
     ];
-    const metric = choose("Measure", measures.map((m, i) => [i, m[1]]));
-    const model = ranking ? choose("Dataset", [...new Set(rows.map(r => r.dataset))].map(d => [d, d])) :
+    const metric = choose("Measure", []);
+    const model = ranking ? choose("Dataset", [...new Set(data.rows.map(r => r.dataset))].map(d => [d, d])) :
       choose("Learner", bucketEngines);
     const sample = choose("Show", [["all", "Mean of 3"], ...pairedSeeds]);
     const heading = element("div", undefined, "tr-plot-heading");
@@ -485,7 +565,8 @@
     heading.append(title, direction);
     const context = element("p", undefined, "tr-meaning");
     plot.append(heading, context);
-    const bars = ranking ? ["Uniform", "Swap", "XGBoost"].map((label, i) =>
+    const bars = dataset ? ["text", "manual", "network", "manual", "network"].map(id => bar(plot, id, "")) :
+      ranking ? ["Uniform", "Swap", "XGBoost"].map((label, i) =>
       bar(plot, ["network", "swap", "XGBoost"][i], label)) :
       ["Base", "Hash 256", "Hash 1,024", "Manual 256", "Manual 1,024"]
         .map((label, i) => bar(plot, i === 0 ? "text" : i < 3 ? "network" : "manual", label));
@@ -493,7 +574,23 @@
     const delta = element("strong", undefined, "tr-size");
     const bytes = element("p");
     plot.append(delta, bytes);
+    let active, measures;
     function draw() {
+      const source = dataset ? data.datasets[dataset.selectedIndex] : data;
+      const { choices, rows } = source;
+      if (source !== active) {
+        const prior = measures?.[metric.selectedIndex];
+        const scores = scoresFor(source.key);
+        measures = [
+          ...splits.flatMap(split => scores.map(([field, name, unit, digits]) =>
+            [field, `${split} · ${name}`, unit, digits, split.toLowerCase()])),
+          ...costs,
+        ];
+        metric.replaceChildren(...measures.map((m, i) => new Option(m[1], i)));
+        const same = measures.findIndex(m => m[1] === prior?.[1]);
+        metric.selectedIndex = same >= 0 ? same : prior?.[4] === "validation" ? scores.length : 0;
+        active = source;
+      }
       const [field, name, unit, digits, group] = measures[metric.selectedIndex];
       const serving = group === "requests", quality = group && !serving;
       const ram = unit === "MiB", divisor = ram ? 1048576 : 1;
@@ -519,6 +616,13 @@
           group === "reversed" ? "Test queries. Only exact score ties change order; later rows go first." :
           quality ? "Each query with a positive grade counts equally. Earlier rows win exact ties." :
           "TabRivet reads CSV. XGBoost starts from encoded files. Fit time includes early stopping.";
+      } else if (dataset) {
+        context.textContent = serving ? "One encoded row · seed 42 · 16,384 timed calls per process." :
+          quality ? `${number(source[group])} ${group} rows. ` +
+            (model.value === "TabRivet" ? "Pads keep one scalar and match the ramp model’s width." :
+              "The tree fits used the same encoded inputs as TabRivet.") :
+          model.value === "TabRivet" ? "CSV inputs. Fit time includes early stopping and checkpoints." :
+          "Prepared matrices. Time excludes encoding the CSV.";
       } else {
         context.textContent = serving ? "One encoded row per request · seed 42 · 16,384 timed calls per process." :
         quality ? `${group === "test" ? "37,060 test" : "30,946 validation"} pairs. The two manual controls match the corresponding hashed predictions.` :
@@ -528,13 +632,26 @@
       const shown = values.map(take);
       bars.forEach((update, i) => {
         lines[i].hidden = i >= shown.length;
-        if (!lines[i].hidden) update(shown[i] / max, number(shown[i] / divisor, digits));
+        if (!lines[i].hidden) {
+          update(shown[i] / max, number(shown[i] / divisor, digits), dataset ? fits[i].name : undefined);
+          if (dataset) lines[i].querySelector(".tr-track span").dataset.model =
+            i === 0 ? "text" : fits[i].name.startsWith("Pad") ? "manual" : "network";
+        }
       });
-      const compare = ranking ? values[1] : values[fits.findIndex(f => f.buckets === selected && !f.manual)];
-      const change = take(compare.map((x, i) => x - values[0][i]));
       const which = sample.selectedIndex ? "Change" : quality ? "Mean change" : "Median paired change";
-      const choice = ranking ? `${selected}. ${which}, Swap − Uniform` : `Hash ${number(selected)}. ${which} from Base`;
-      delta.textContent = `Validation chose ${choice}: ${change > 0 ? "+" : ""}${display(change)}.`;
+      function difference(index, base = 0) {
+        const change = take(values[index].map((x, i) => x - values[base][i]));
+        return `${change > 0 ? "+" : ""}${display(change)}`;
+      }
+      if (dataset) {
+        const changes = fits.flatMap((f, i) => f.name.startsWith("Ramp") ?
+          [`${f.name}: ${difference(i)}` + (model.value === "TabRivet" ? ` (${difference(i, i - 1)} vs pad)` : "")] : []);
+        delta.textContent = `Validation chose ${selected}. ${which} from Scalar · ${changes.join(" · ")}.`;
+      } else {
+        const index = ranking ? 1 : fits.findIndex(f => f.buckets === selected && !f.manual);
+        const choice = ranking ? `${selected}. ${which}, Swap − Uniform` : `Hash ${number(selected)}. ${which} from Base`;
+        delta.textContent = `Validation chose ${choice}: ${difference(index)}.`;
+      }
       bytes.hidden = !ram;
       bytes.textContent = ram ? `Peak bytes in bar order: ${shown.map(v => number(v)).join(" · ")}.` : "";
     }
@@ -3771,7 +3888,8 @@
     if (root.hasAttribute("data-folds")) return folds(root, JSON.parse(source));
     if (root.hasAttribute("data-sections")) return sections(root, JSON.parse(source));
     if (root.hasAttribute("data-collision")) return collision(root, JSON.parse(source));
-    if (root.matches("[data-buckets],[data-rank-weighting]")) return pairedFits(root, JSON.parse(source));
+    if (root.hasAttribute("data-ramps")) return ramps(root, JSON.parse(source));
+    if (root.matches("[data-buckets],[data-rank-weighting],[data-piecewise]")) return pairedFits(root, JSON.parse(source));
     if (root.hasAttribute("data-ranked-lists")) return rankedLists(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));

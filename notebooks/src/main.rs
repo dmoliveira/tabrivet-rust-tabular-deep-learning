@@ -27,6 +27,7 @@ mod intervals;
 mod links;
 mod motion;
 mod msweb;
+mod ramps;
 mod ranking;
 mod regression;
 mod repeats;
@@ -43,11 +44,60 @@ mod suffix;
 mod switches;
 mod tuning;
 
+// Keep the command's accepted names, notebook sources and full-run order
+// together. Registering a lesson here also adds it to --help.
+type Lesson = (&'static str, &'static str, fn(&Path) -> Result<()>);
+
+macro_rules! lessons {
+    ($($name:ident),+ $(,)?) => {
+        const LESSONS: &[Lesson] = &[$((
+            stringify!($name),
+            include_str!(concat!(stringify!($name), ".rs")),
+            $name::run,
+        )),+];
+    };
+}
+
+lessons!(
+    classification,
+    regression,
+    counts,
+    intervals,
+    ranking,
+    retrieval,
+    tuning,
+    decisions,
+    retail,
+    clicks,
+    candidates,
+    hybrid,
+    msweb,
+    confidence,
+    links,
+    repeats,
+    robust,
+    diversity,
+    similar,
+    digits,
+    suffix,
+    shuffle,
+    energy,
+    motion,
+    spam,
+    bank,
+    shoppers,
+    airfoil,
+    headlines,
+    reviews,
+    buckets,
+    ramps,
+);
+
 #[derive(Parser)]
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank", "shoppers", "airfoil", "headlines", "reviews", "buckets"])]
+    #[arg(value_parser = clap::builder::PossibleValuesParser::new(LESSONS.iter().map(|l| l.0)))]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -255,48 +305,7 @@ fn main() -> Result<()> {
     };
     env::set_current_dir(root.join("notebooks"))?;
     let mut suite = Vec::new();
-    macro_rules! lesson {
-        ($name:ident) => {
-            (
-                stringify!($name),
-                include_str!(concat!(stringify!($name), ".rs")),
-                $name::run as fn(&Path) -> Result<()>,
-            )
-        };
-    }
-    for (name, source, run) in [
-        lesson!(classification),
-        lesson!(regression),
-        lesson!(counts),
-        lesson!(intervals),
-        lesson!(ranking),
-        lesson!(retrieval),
-        lesson!(tuning),
-        lesson!(decisions),
-        lesson!(retail),
-        lesson!(clicks),
-        lesson!(candidates),
-        lesson!(hybrid),
-        lesson!(msweb),
-        lesson!(confidence),
-        lesson!(links),
-        lesson!(repeats),
-        lesson!(robust),
-        lesson!(diversity),
-        lesson!(similar),
-        lesson!(digits),
-        lesson!(suffix),
-        lesson!(shuffle),
-        lesson!(energy),
-        lesson!(motion),
-        lesson!(spam),
-        lesson!(bank),
-        lesson!(shoppers),
-        lesson!(airfoil),
-        lesson!(headlines),
-        lesson!(reviews),
-        lesson!(buckets),
-    ] {
+    for &(name, source, run) in LESSONS {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;
         }

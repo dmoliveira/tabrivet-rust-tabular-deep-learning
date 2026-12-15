@@ -115,8 +115,9 @@ to count affected rows once, even when several features change together.
 | [29 · Headlines](notebooks/headlines.ipynb) | [Edit a headline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/headlines.html#rewrite-the-headline) and watch sparse word inputs change the predicted topic | `cargo notebooks headlines` |
 | [30 · Reviews](notebooks/reviews.ipynb) | [Edit a review](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/reviews.html#try-a-review) to see which parts of an unfamiliar word match | `cargo notebooks reviews` |
 | [31 · Hash buckets](notebooks/buckets.ipynb) | [Follow two purchases](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hash-buckets.html#follow-two-products) that share a bucket and compare three models | `cargo notebooks buckets` |
+| [32 · Ramps](notebooks/ramps.ipynb) | Turn 500 Hz into five numbers and [compare equally wide models](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/piecewise.html) | `cargo notebooks ramps` |
 
-Run all 31 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 32 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -590,6 +591,12 @@ with `--hash-buckets sku=256` during `init`. Codes can share a bucket.
 Run `cargo run --locked --example hash_buckets` to see how a collision
 affects two recommendations.
 
+Should a number have different slopes in different ranges? Try
+`--piecewise-bins frequency_hz=5` with `init`, or run
+`cargo run --locked --release --example piecewise`. [Move the input
+from 400 to 500 Hz](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/piecewise.html#try-500-hz)
+and see how the five channels and missing flag work.
+
 <details>
 <summary><strong>Pause, resume and deploy</strong> · try an Iris checkpoint</summary>
 
@@ -812,6 +819,7 @@ The Cars ranker took longer in all six pairs. [See all five workloads](docs/pack
 | --- | --- | --- |
 | [Letter Recognition](docs/classification.md#shortlist-three-letters) | Accuracy ↑ 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
 | [Airfoil Self-Noise](docs/airfoil.md#what-changed-on-test) | Mean test RMSE ↓ **2.27 dB** logged vs 2.46 raw · XGBoost 4.11 vs 3.19 | 309 readings at 21 unseen settings, three seeds; logged won one neural seed |
+| [Numeric ramps](benchmarks/README.md#numeric-ramps) | Abalone test RMSE ↓ **2.170 → 2.138 rings** for XGBoost · fit peak **14.50 → 15.80 MiB** | Five ramps for shell weight. No TabRivet ramp cleared the quality rule across three seeds on Airfoil, Abalone or Bank |
 | [News Aggregator](docs/news.md#check-july-and-august) | Mean test log loss ↓ **0.444** logistic · 0.556 ReLU · 0.614 XGBoost | 80,508 later headlines across 1,383 stories, three seeds |
 | [Frozen text lookup](benchmarks/README.md#frozen-text-lookup) | CSV export ↓ **112.45 → 60.94 ms** · peak RAM ↓ 6.64 → 6.53 MiB | 67,257 June headlines, six paired runs, identical predictions |
 | [Sentiment transfer](docs/sentiment.md#check-both-tests) | Mean Yelp log loss ↓ with triples: 0.621 logistic · 0.578 ReLU · **0.491 XGBoost** | 1,227 Amazon and IMDb training sentences, 999 Yelp test sentences, three seeds |

@@ -1204,6 +1204,99 @@ matrix, fitting, saving the best rounds and exporting predictions.
 Both measure peak resident bytes through the fit, before export.
 For logged seed 42, that was **10.14 MiB** and **13.27 MiB** respectively.
 
+## Numeric ramps
+
+[Try 500 Hz](../docs/piecewise.md#try-500-hz) · [Frozen protocol](piecewise-protocol.md)
+· [Fit records](results/native-piecewise.json) · [Prediction CSVs](results/piecewise.csv.gz)
+· [Serving calls](results/piecewise-calls.jsonl.gz)
+
+```sh
+cargo xtask piecewise --archive
+cargo xtask piecewise --archive --json
+cargo xtask piecewise
+cargo xtask piecewise --xgboost PATH --include-test
+cargo xtask piecewise --archive runs/piecewise.YOUR_RUN
+```
+
+The first two commands replay published results offline. The third trains
+TabRivet on training and validation only. For both engines, substitute the
+official [XGBoost 3.4.1 library](#live-xgboost). The last command checks a
+local run, including models, histories, input matrices and the selection file.
+
+**Question.** Does replacing one standardized number with five or nine
+clipped linear ramps help? We fit quantile boundaries on training only.
+The network also got two controls: Scalar plus enough all-zero columns
+and flags to match each wider network's input width and initialization.
+These pads could not win selection. All recipes put the chosen number
+last. The [UCI splits](../examples/README.md) have been used before.
+
+| Dataset · input | Train / validation / test | TabRivet batch · blocks · epochs / patience |
+| --- | ---: | ---: |
+| Airfoil · frequency | 887 / 307 / 309 | 32 · 2 · 200 / 25 |
+| Abalone · shell weight | 2,440 / 453 / 664 | 64 · 1 · 40 / 8 |
+| Bank · age | 24,712 / 8,238 / 8,238 | 128 · 1 · 40 / 6 |
+
+Airfoil holds out complete sweeps. Abalone leaves 620 calibration rows
+aside. Bank holds out later calls and excludes duration. Networks use
+width 32 and AdamW at 0.003. Trees use `gbtree`, CPU `hist`, eta 0.05,
+up to 2,000 rounds with patience 50. Both use the same fitted float32
+inputs. Epoch selection uses float32 labels. Airfoil export scores use
+the original decimal dB readings.
+
+We locked the lowest mean validation loss over seeds **42, 7, 123** for
+all six comparisons before exporting test predictions. Ties favor Scalar,
+then Ramp 5. These are mean **test** scores. Lower is better for RMSE
+(dB or rings) and log loss (nats).
+
+| Dataset · metric ↓ | Learner | Scalar | Ramp 5 | Ramp 9 | Validation choice |
+| --- | --- | ---: | ---: | ---: | --- |
+| Airfoil · RMSE | TabRivet | 2.158861 | 2.619986 | 2.567023 | Scalar |
+| | XGBoost | 3.189495 | 3.189495 | 3.189495 | Scalar |
+| Abalone · RMSE | TabRivet | 2.054770 | 2.065547 | 2.053650 | Ramp 9 |
+| | XGBoost | 2.170473 | 2.137611 | 2.137611 | Ramp 5 |
+| Bank · log loss | TabRivet | 0.916664 | 0.968611 | 0.922737 | Ramp 5 |
+| | XGBoost | 0.941908 | 0.941908 | 0.941908 | Scalar |
+
+**Only XGBoost Ramp 5 on Abalone met the rule**: at least 1% lower
+mean primary loss, lower on every seed, with no worse mean MAE or
+Bank AP ↑. TabRivet also had to beat its matched pad. Its Abalone
+Ramp 9 passed that last check but gained only 0.055% against Scalar,
+lost on seed 7 and raised MAE. On Bank the selected ramp increased loss
+by 5.67%. XGBoost repeated predictions across seeds. Its two Abalone
+ramps selected 52 rounds vs 44 for Scalar. See [all paired changes,
+controls and secondary scores](../docs/piecewise.md#compare-equal-widths).
+
+**Cost.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1 in release mode,
+one CPU thread, 16 December 2026 (Sydney). TabRivet `3ec182f` includes
+CSV work and checkpoint I/O; tree fits start from prepared matrices.
+Serving uses the seed-42 model, cycling through encoded validation rows.
+We excluded load, first call and 1,024 warm-ups, then timed 16,384 calls
+in each of three fresh processes. XGBoost builds a fresh `DMatrix` per
+request. Exit peak RSS includes setup and output checks.
+
+| Abalone · XGBoost · medians ↓ | Scalar | Ramp 5 |
+| --- | ---: | ---: |
+| Fit wall time | 50.84 ms | 64.60 ms |
+| Fit peak RSS | 15,204,352 bytes (14.500 MiB) | 16,564,224 bytes (15.797 MiB) |
+| Encoded p95 | 5.750 µs | 6.083 µs |
+| Serving peak RSS | 7,634,944 bytes (7.281 MiB) | 7,782,400 bytes (7.422 MiB) |
+
+A [separate spill check](../docs/piecewise.md#when-the-values-spill-to-disk)
+repeated Airfoil training rows 1,200 times. On 1,064,400 observations
+Ramp 9 wrote 4,257,600 temporary bytes. Median paired `check` costs
+rose by 15.65 ms and 393,216 resident bytes over Scalar across six pairs.
+
+**Verification.** The manifest binds the protocol, worker digests, validation
+lock and two gzip streams. Prediction CSVs are concatenated in first-seen
+order, with lengths and SHA-256 in the manifest (98 distinct exports).
+The JSONL stream records each process, its calls and validation replies.
+An independent Rust reconstruction matched 45 matrices, 72 fits,
+144 exports, 437,016 predictions, all choices, 1,179,648 measured calls
+and full-sort spill knots. An independent native-only rerun reproduced
+all 45 model content digests, validation histories, selected epochs and
+134,970 validation predictions. Replay accepted the original and a control
+with unavailable RAM counters, and rejected 36 altered local archives.
+
 ## Messages and later calls
 
 [Spambase](../examples/README.md#spambase) · [Bank Marketing](../examples/README.md#bank-marketing) · [Test scores](../docs/evaluation.md#messages-and-later-calls)
@@ -4493,17 +4586,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-ranking.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-ramps.csv)
 
-The 31 lessons run sequentially in fresh processes, each using its
+The 32 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **93 fits** (90 best neural models and
-three logistic classifiers) and **92 lesson SVGs**.
+On the Apple M5 Pro we counted **96 fits** (93 best neural models and
+three logistic classifiers) and **93 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -4511,7 +4604,12 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 31 lessons took **82.007 s**. [Ranking](../docs/rank-weighting.md)
+- The 32 lessons took **89.735 s**. [Ramps](../docs/piecewise.md) took
+  **3.71 s** with **7,569,408 bytes (7.22 MiB)** peak RSS. All three
+  seed-42 model content digests and 921 validation predictions matched
+  the paired study. The previous suite's 58 CSVs and 272 tensor files
+  matched after accounting for metadata ordering and generated paths.
+- The [31 ranking-era lessons](results/notebooks-ranking.csv) took **82.007 s**. [Ranking](../docs/rank-weighting.md)
   took **0.98 s** with **6,832,128 bytes (6.52 MiB)** peak RSS. All six
   selected epochs, model content digests and 1,428 validation predictions
   matched the paired study. Evcxr ran 11 code cells, changed the last

@@ -146,8 +146,8 @@ requires seeing the whole batch. [Try the same rule on later calls](bank.md#free
 
 ## Time and peak RAM
 
-[Lesson 25](notebooks.md#time-and-memory) took **0.48 s** and peaked at
-**8.64 MiB** including the vector check, fit, validation predictions
+[Lesson 25](notebooks.md#time-and-memory) took **0.55 s** and peaked at
+**9.88 MiB** including the vector check, fit, validation predictions
 and three SVGs. The separate paired run below used one CPU thread.
 
 {{#include ../design/spam-costs.md}}

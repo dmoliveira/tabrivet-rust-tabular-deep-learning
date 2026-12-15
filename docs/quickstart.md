@@ -377,6 +377,14 @@ which curve, `Raw` or `Logged`, peaks at the measured 4,000 Hz?
 In [lesson 28](notebooks.md), set `sweep = 12` in step 5 and rerun just
 that cell. Which prediction is closer at 200 Hz?
 
+Run `cargo notebooks ramps` and [try 500 Hz](piecewise.md) in lesson 32.
+`piecewise_bins` in `examples/airfoil/ramp5.yaml` gives frequency five
+ramps. Change `i` from `4` to `3` in step 4. Which ramp moves at 400 Hz?
+Below the training range all five read zero. Above it all five read one.
+When frequency is missing (`None` in `examples/piecewise.rs`), you get
+five zeros with a missing flag of one. Which model has the lowest
+validation RMSE ↓ in dB?
+
 ## A robot joins the band. Which desk gets the story?
 
 Run `cargo notebooks headlines`. All 16 headlines in [lesson 29](notebooks.md)

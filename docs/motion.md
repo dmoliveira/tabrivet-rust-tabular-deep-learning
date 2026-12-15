@@ -182,7 +182,7 @@ over five other activities. [Check confidence by probability band](classificatio
 
 ## Time and peak RAM
 
-The validation lesson took **0.40 s** with **7.80 MiB** peak RAM in
+The validation lesson took **0.44 s** with **9.02 MiB** peak RAM in
 [one notebook run](notebooks.md#time-and-memory), including the
 confusion counts, four charts and `predictions.csv`.
 

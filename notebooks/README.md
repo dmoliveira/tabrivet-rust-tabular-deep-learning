@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-31 with `cargo notebooks`. Each lesson trains on included data,
+32 with `cargo notebooks`. Each lesson trains on included data,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -41,6 +41,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [29 · Headlines](headlines.ipynb) | Does a robot on stage belong in entertainment or technology? | `headlines` |
 | [30 · Reviews](reviews.ipynb) | Can a movie review teach us about soup? | `reviews` |
 | [31 · Hash buckets](buckets.ipynb) | When do two products look the same? | `buckets` |
+| [32 · Ramps](ramps.ipynb) | How far up the ramp is 500 Hz? | `ramps` |
 
 ## Read the output
 
@@ -123,6 +124,11 @@ purchases. In step 3, change `sizes` to `[256, 512, 1024]`. At which
 width do shopper 203’s two keys first separate? Compare `products.svg`
 with `loss.svg` and `bytes.svg`. [Try the three training seeds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hash-buckets.html#follow-two-products)
 to see whether the order of the two products changes.
+
+In [Ramps](ramps.ipynb), train three networks on 64 wind-tunnel sweeps.
+In step 4, change `i` from `4` to `3` and rerun that cell. Which channel
+changes when the microphone reading moves from 500 to 400 Hz? Compare
+`rmse.svg` with the [three-seed study](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/piecewise.html).
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

@@ -481,6 +481,18 @@ body, .menu-title, .sidebar, .content {
 .tr-response.tr-paired .tr-plot { margin-bottom: 0; }
 .tr-response.tr-paired .tr-bar[hidden] { display: none; }
 .tr-response[data-rank-projection] .tr-controls { grid-template-columns: minmax(218px, 1.7fr) .85fr 1.1fr .85fr; }
+.tr-response[data-piecewise] .tr-controls { grid-template-columns: 1fr minmax(222px, 1.7fr) 1fr 1.12fr; }
+.tr-response:is([data-piecewise],[data-ramps]) { font-variant-numeric: tabular-nums; }
+.tr-response[data-ramps] > label { margin-block: 16px 0; }
+.tr-response[data-ramps] input[type="range"] {
+  display: block; width: 100%; height: 32px; margin: 3px 0 0; accent-color: var(--tr-accent); cursor: pointer;
+}
+.tr-response[data-ramps] input:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
+.tr-response[data-ramps] .tr-plot { margin-top: 8px; }
+@container (max-width: 675px) {
+  .tr-response[data-piecewise] .tr-controls { grid-template-columns: 1fr 1fr; }
+  .tr-response[data-piecewise] .tr-controls label:nth-child(-n+2) { grid-column: 1/-1; }
+}
 @container (max-width: 620px) {
   .tr-response[data-rank-projection] .tr-controls { grid-template-columns: 1fr 1fr; }
   .tr-response[data-rank-projection] .tr-controls label:first-child { grid-column: 1 / -1; }

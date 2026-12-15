@@ -226,6 +226,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 在[第 28 课](notebooks.md)的第 5 步中改用 `sweep = 12`，只重新运行这个单元格。
 在 200 Hz 处，哪个预测值更接近实测值？
 
+运行 `cargo notebooks ramps`，在第 32 课中[跟踪 Airfoil 的 500 Hz 读数](piecewise.md)。
+`examples/airfoil/ramp5.yaml` 中的 `piecewise_bins` 用 5 个斜坡函数表示频率。
+在第 4 步改用 `i = 3`（400 Hz），哪个函数的值变了？
+
+在第 5 步试试超出训练范围的频率：低于最小值时，5 个输出都保持为 0；高于最大值时，都保持为 1。
+再看 `examples/piecewise.rs` 中的 `None`：频率缺失时，5 个输出也都是 0，但缺失标志从 0 变为 1。
+比较验证集上的 RMSE ↓（单位为 dB），越小越好。
+
 ## 11. 机器人加入乐队，这条新闻该放在哪个版面？
 
 运行 `cargo notebooks headlines`。[第 29 课](notebooks.md)中的 16 条新闻标题都是虚构的。

@@ -329,6 +329,18 @@ die Messwerte ihr Maximum bei 4.000 Hz: `Raw` oder `Logged`?
 Setze in [Lektion 28](notebooks.md), Schritt 5, `sweep = 12` und führe
 nur diese Zelle erneut aus. Welche Vorhersage liegt bei 200 Hz näher am Messwert?
 
+Starte `cargo notebooks ramps` und [verfolge in Lektion 32 den Airfoil-Messwert bei 500 Hz](piecewise.md).
+In `examples/airfoil/ramp5.yaml` legt `piecewise_bins` fünf Rampen für die
+Frequenz fest. Wechsle in Schritt 4 zu `i = 3` (400 Hz). Welche Rampe
+ändert ihren Wert?
+
+Teste die Grenzen in Schritt 5: Unterhalb der kleinsten
+Trainingsfrequenz bleiben alle fünf Rampen bei 0, oberhalb der größten bei 1.
+Fehlt die Frequenz (`None` in `examples/piecewise.rs`), sind ebenfalls
+alle fünf Werte 0, aber das Kennzeichen
+für fehlende Werte wechselt von 0 auf 1. Vergleiche den Validierungs-RMSE ↓
+in dB: je kleiner, desto besser.
+
 ## 11. Ein Roboter spielt in der Band. In welches Ressort gehört die Meldung?
 
 Führe `cargo notebooks headlines` aus. Alle 16 Schlagzeilen in [Lektion 29](notebooks.md)

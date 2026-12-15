@@ -239,7 +239,8 @@ budget without rereading the files. `scan` is the result of
   an anonymous temporary file holds four bytes per observed value in
   that column, including the first 32,768. Four passes over each file
   recover the exact ranks. `check` reports file payload as
-  `piecewise_spill_bytes`, separately from peak resident RAM.
+  `piecewise_spill_bytes`, separately from peak resident RAM. See
+  [the 1,064,400-value check](piecewise.md#when-the-values-spill-to-disk).
 - A float32 AdamW step needs weights, gradients and two moment arrays. Those
   four arrays alone cost 16 bytes per parameter. Best-weight snapshots,
   transient operations and serialization require additional headroom.

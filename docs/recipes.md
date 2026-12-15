@@ -134,6 +134,8 @@ The first command fits the logged inputs. Open `airfoil/regression/scores.json`
 for error in dB on 307 validation readings. The second also fits the raw
 inputs and draws both predictions against the measurements in `sweep.svg`.
 [Move along the curve](airfoil.md#follow-a-sweep) and compare the peaks.
+Run `cargo notebooks ramps` to [encode frequency](piecewise.md) with
+one, five or nine inputs. Compare the errors in `rmse.svg`.
 
 ## Forecast a meter reading
 

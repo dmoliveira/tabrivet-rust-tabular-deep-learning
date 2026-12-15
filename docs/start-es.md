@@ -320,6 +320,17 @@ medición: `Raw` o `Logged`? En el paso 5 de la [lección 28](notebooks.md),
 cambia a `sweep = 12` y vuelve a ejecutar solo esa celda.
 ¿Qué predicción se acerca más al valor medido a 200 Hz?
 
+Ejecuta `cargo notebooks ramps` y [sigue la lectura de 500 Hz de Airfoil](piecewise.md)
+en la lección 32. Con `piecewise_bins` en `examples/airfoil/ramp5.yaml`,
+la frecuencia se representa con cinco rampas. En el paso 4, cambia a `i = 3`
+(400 Hz). ¿Qué rampa cambia?
+
+Comprueba los extremos en el paso 5: por debajo del mínimo
+de entrenamiento salen cinco ceros y por encima del máximo, cinco unos.
+Si falta la frecuencia (`None` en `examples/piecewise.rs`), también salen
+cinco ceros, pero el indicador de ausencia pasa
+de 0 a 1. Compara el RMSE ↓ de validación en dB: cuanto menor, mejor.
+
 ## 11. Un robot se une a la banda. ¿En qué sección va la noticia?
 
 Ejecuta `cargo notebooks headlines`. Los 16 titulares de la [lección 29](notebooks.md)

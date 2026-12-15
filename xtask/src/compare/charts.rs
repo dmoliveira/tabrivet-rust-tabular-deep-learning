@@ -37,6 +37,7 @@ mod neighbor_votes;
 #[path = "../../../src/data/order.rs"]
 mod order;
 mod packing;
+mod piecewise;
 mod pools;
 mod purchase_tables;
 mod quartiles;
@@ -200,6 +201,8 @@ fn labeled_panel(
                 "Count" if group.bars[0].0 == "Count" => "trees",
                 "Votes" | "Scale" if group.bars[0].0 == "Count" => "dim",
                 "Raw" if title == "RMSE (dB)" => "trees",
+                "Scalar" if group.bars[0].0 == "Scalar" => "trees",
+                "Pad 5" | "Pad 9" => "dim",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",
@@ -461,6 +464,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     reads::table(data, write)?;
     figures.extend(atlas::figures(data, write)?);
     figures.extend(airfoil::figures(data, write)?);
+    figures.extend(piecewise::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);
     figures.extend(text_speed::figures(data, write)?);

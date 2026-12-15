@@ -330,6 +330,18 @@ seperti hasil pengukuran, `Raw` atau `Logged`? Pada langkah 5 di
 [pelajaran 28](notebooks.md), atur `sweep = 12` dan jalankan ulang
 sel itu saja. Prediksi mana yang lebih dekat dengan hasil pengukuran pada 200 Hz?
 
+Jalankan `cargo notebooks ramps` dan [telusuri pengukuran 500 Hz pada data Airfoil](piecewise.md)
+di pelajaran 32. Dalam `examples/airfoil/ramp5.yaml`, `piecewise_bins`
+mengubah frekuensi menjadi lima nilai yang masing-masing naik dari 0 ke 1.
+Pada langkah 4, coba `i = 3` (400 Hz). Nilai mana yang berubah?
+
+Uji batasnya pada langkah 5. Di bawah frekuensi terendah
+dalam data latih, kelima nilai tetap 0. Di atas frekuensi tertinggi, semuanya
+tetap 1. Jika frekuensi tidak tersedia (`None` di `examples/piecewise.rs`),
+kelimanya juga 0, tetapi penanda
+data hilang berubah dari 0 menjadi 1. Bandingkan RMSE ↓ validasi dalam dB:
+makin kecil, makin baik.
+
 ## 11. Robot bergabung dengan band. Beritanya masuk rubrik apa?
 
 Jalankan `cargo notebooks headlines`. Semua 16 judul berita di [pelajaran 29](notebooks.md)

@@ -230,6 +230,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 [28과](notebooks.md) 5단계에서 `sweep = 12`로 바꾸고 해당 셀만 다시 실행하세요.
 200 Hz에서는 어느 예측값이 실측값에 더 가까운가요?
 
+`cargo notebooks ramps`를 실행하고 32과에서 [Airfoil의 500 Hz 측정값을 따라가 보세요](piecewise.md).
+`examples/airfoil/ramp5.yaml`의 `piecewise_bins` 설정은 주파수를 램프 함수 다섯 개로 표현합니다.
+4단계에서 `i = 3`(400 Hz)으로 바꾸면 어느 함수의 값이 달라지나요?
+
+5단계에서 학습 범위를 벗어난 주파수를 확인해 보세요. 최솟값보다 낮으면 다섯 값이 모두 0으로, 최댓값보다 높으면 모두 1로 고정됩니다.
+`examples/piecewise.rs`에서 주파수가 `None`일 때도 다섯 값이 모두 0이지만 결측 플래그는 0에서 1로 바뀝니다.
+검증 데이터의 RMSE ↓(dB)는 낮을수록 좋습니다.
+
 ## 11. 로봇이 밴드에 합류했어요. 어느 면에 실을까요?
 
 `cargo notebooks headlines`를 실행하세요. [29과](notebooks.md)에 나오는 기사 제목 16개는 모두 연습용으로 지어낸 거예요.

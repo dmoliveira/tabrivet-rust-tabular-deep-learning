@@ -332,6 +332,13 @@ Use the [selected logged inputs](airfoil/regression.yaml) or
 [curve](airfoil/curve.yaml) alternatives are for the
 [validation-only comparison](../benchmarks/README.md#airfoil-self-noise).
 
+For [lesson 32](../notebooks/ramps.ipynb), put frequency last in all three
+recipes: [Scalar](airfoil/scalar.yaml), [Ramp 5](airfoil/ramp5.yaml) and
+[Ramp 9](airfoil/ramp9.yaml). `cargo notebooks ramps` uses the raw columns,
+fits the knots on training only and compares 307 validation predictions per
+model. The [Rust example](piecewise.rs) prints the fitted channels and
+the missing flag for four inputs.
+
 ## Rank restaurants for new diners
 
 R. Medelln and J. Serna, [Restaurant & consumer data](https://doi.org/10.24432/C5DP41)

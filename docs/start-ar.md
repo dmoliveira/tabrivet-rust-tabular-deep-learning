@@ -255,6 +255,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 في [مسح التردّدات رقم ١٥](airfoil.md#follow-a-sweep) من بيانات التحقّق، أيّ المنحنيين يبلغ ذروته عند التردّد المقاس ٤٠٠٠ هرتز، <span dir="ltr">`Raw`</span> أم <span dir="ltr">`Logged`</span>؟
 في الخطوة ٥ من [الدرس ٢٨](notebooks.md)، اضبط <span dir="ltr">`sweep = 12`</span> وأعد تشغيل هذه الخليّة فقط. أيّ التنبؤين أقرب إلى القياس عند ٢٠٠ هرتز؟
 
+شغّل <span dir="ltr">`cargo notebooks ramps`</span> و[تتبّع قراءة ٥٠٠ هرتز](piecewise.md) في بيانات <span dir="ltr">Airfoil</span> في الدرس ٣٢.
+في الملف <span dir="ltr">`examples/airfoil/ramp5.yaml`</span>، يمثّل الإعداد <span dir="ltr">`piecewise_bins`</span> التردّد بخمس قيم ترتفع كلّ منها تدريجيًا من ٠ إلى ١.
+جرّب <span dir="ltr">`i = 3`</span> (٤٠٠ هرتز) في الخطوة ٤. أيّ القيم تتغيّر؟
+
+في الخطوة ٥، جرّب تردّدًا أقلّ من أدنى تردّد في بيانات التدريب فتبقى القيم الخمس عند ٠، ثم تجاوز أعلى تردّد فتبقى كلّها عند ١.
+عند غياب التردّد (<span dir="ltr">`None`</span> في <span dir="ltr">`examples/piecewise.rs`</span>) تكون القيم الخمس صفرًا أيضًا، لكنّ مؤشّر الغياب يتغيّر من ٠ إلى ١.
+قارن قيم <span dir="ltr">RMSE ↓</span> بالديسيبل على بيانات التحقّق. كلّما انخفضت القيمة كان ذلك أفضل.
+
 ## ١١. روبوت ينضمّ إلى فرقة موسيقية. في أيّ قسم ننشر الخبر؟
 
 شغّل <span dir="ltr">`cargo notebooks headlines`</span>. عناوين الأخبار في [الدرس ٢٩](notebooks.md) وعددها ١٦ كلّها من وحي الخيال.

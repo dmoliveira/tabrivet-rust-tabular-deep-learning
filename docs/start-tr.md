@@ -320,6 +320,18 @@ gibi 4.000 Hz’de tepe noktasına ulaşıyor: `Raw` mı, `Logged` mı?
 [28. dersin](notebooks.md) 5. adımında `sweep = 12` ayarını yap ve yalnızca
 o hücreyi yeniden çalıştır. 200 Hz’de hangi tahmin ölçüme daha yakın?
 
+`cargo notebooks ramps` komutunu çalıştır ve 32. derste [Airfoil verisindeki 500 Hz ölçümünü izle](piecewise.md).
+`examples/airfoil/ramp5.yaml` dosyasındaki `piecewise_bins` ayarı frekans
+için beş rampa tanımlar. 4. adımda `i = 3` (400 Hz) değerini dene.
+Hangi rampanın değeri değişiyor?
+
+Beşinci adımda sınırları dene. Beş rampa da eğitim verisindeki
+en düşük frekansın altında 0’da, en yüksek frekansın üstünde 1’de kalır.
+Frekans eksikse (`examples/piecewise.rs` dosyasında `None`) beşi de yine
+0 olur ama eksik değer işareti 0’dan 1’e çıkar.
+Doğrulama kümesindeki RMSE ↓ değerlerini dB cinsinden karşılaştır:
+ne kadar düşükse o kadar iyi.
+
 ## 11. Bir robot gruba katıldı. Haber hangi sayfada yer alır?
 
 `cargo notebooks headlines` komutunu çalıştır. [29. dersteki](notebooks.md)

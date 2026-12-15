@@ -337,6 +337,18 @@ du jeu de validation, quelle courbe culmine à 4 000 Hz comme les mesures :
 `sweep = 12` et réexécutez uniquement cette cellule. À 200 Hz, quelle
 prédiction est la plus proche de la mesure ?
 
+Lancez `cargo notebooks ramps` et [suivez la mesure de 500 Hz dans Airfoil](piecewise.md)
+à la leçon 32. Dans `examples/airfoil/ramp5.yaml`, `piecewise_bins` définit
+cinq rampes pour la fréquence. À l’étape 4, passez à `i = 3` (400 Hz).
+Quelle rampe change de valeur ?
+
+À l’étape 5, testez les limites : les cinq rampes restent à 0
+sous le minimum observé à l’entraînement et à 1 au-dessus du maximum.
+Si la fréquence manque (`None` dans `examples/piecewise.rs`), elles valent
+aussi 0, mais l’indicateur d’absence
+passe de 0 à 1. Comparez les RMSE ↓ de validation en dB : plus l’erreur
+est faible, mieux c’est.
+
 ## 11. Un robot rejoint le groupe. Quelle rubrique choisir ?
 
 Exécutez `cargo notebooks headlines`. Les 16 titres de la [leçon 29](notebooks.md)
