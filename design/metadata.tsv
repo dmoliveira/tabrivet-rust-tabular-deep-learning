@@ -1,7 +1,7 @@
 index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try offline examples for regression, counts, classification, calibration, ranking, recommendations and embeddings.
 install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo, run the gradient check and choose an optional accelerator or inference-only build.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
-notebooks	Twenty runnable Rust notebooks · TabRivet	Run twenty tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
+notebooks	21 runnable Rust notebooks · TabRivet	Run 21 tabular ML lessons in Cargo or Evcxr. Compare classification, regression and recommendation results with charts, runtime and peak RAM.
 robust	Huber loss for regression in Rust · TabRivet	Compare squared error and Huber loss on Abalone and Auto MPG. Change 5% of training labels, then check validation error, prediction time and peak RAM.
 scaling	Robust regression target scaling in Rust · TabRivet	Compare mean and standard deviation with median and interquartile range. See how a Huber cutoff moves in real units and check validation RMSE, time and RAM.
 config	CSV, YAML and TOML · TabRivet	Configure numeric and categorical features, missing values, labels, quantiles, ranking groups and CPU threads.
@@ -24,6 +24,7 @@ hybrid	Hybrid recommendations in Rust · TabRivet	Combine product descriptions a
 indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product descriptions and purchase histories on one or four threads. Explore all nine rounds of build time, repeat searches and peak RAM for two catalogs.
 requests	Time a recommendation request in Rust · TabRivet	Set a deadline for batches of 1, 4 or 16 shoppers. Compare on-time rates, p50, p99, throughput and peak RAM for a reusable session and one or four threads.
 clicks	Predict the next news section in Rust · TabRivet	Use five recorded requests to predict the sixth. Explore MSNBC click sequences, compare three rules and see how often a network anticipates a switch.
+suffix	Learn from rare click paths in Rust · TabRivet	Try shorter histories when only one visitor matches. Mix next-section probabilities with a neural network and check accuracy, log loss, time and peak RAM.
 sparse-inputs	Sparse CPU inference in Rust · TabRivet	Follow five requests into nine stored values. Compare dense and sparse inputs for prediction and embeddings with measured times and peak RAM at three batch sizes.
 embedding-reuse	Reuse learned embeddings in Rust · TabRivet	Compare cosine similarity and class probabilities as a vector changes length. Measure time and peak RAM when prediction reuses the learned features.
 letter-neighbors	Find similar letters with Rust embeddings · TabRivet	See which letters move closer after training. Compare precision and accuracy across three seeds, then time exact cosine search and measure peak RAM.

@@ -21,6 +21,10 @@ with a vote from labeled training rows](classification.md#ask-three-neighbors-fo
 `classify-neighbors` writes the same columns and can compare the two
 methods on a labeled CSV.
 
+For ordered events, [predict the next click](clicks.md#fit-and-reuse-history-counts)
+with `predict-history`. Use counts alone or add `--network` to
+[blend two sets of probabilities](suffix.md#mix-two-predictions).
+
 If you have the recipe and training CSV, [compare the incoming
 features](analysis.md#check-classes-and-categories) with `describe --compare`
 before scoring. It can flag a change in category shares even when the

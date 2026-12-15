@@ -40,6 +40,7 @@
 - [Reuse a hybrid index](indexing.md)
 - [Time a shopping request](requests.md)
 - [Predict the next section](clicks.md)
+- [Learn from rare click paths](suffix.md)
 - [Recover a hidden web visit](msweb.md)
 - [Split one vote among items](peer-votes.md)
 - [Embeddings and importance](embeddings.md)

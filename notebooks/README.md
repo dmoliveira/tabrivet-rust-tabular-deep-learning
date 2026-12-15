@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-twenty with `cargo notebooks`. Each lesson trains on the included CSVs,
+21 with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -30,6 +30,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [18 · Diversity](diversity.ipynb) | Can we spread similar products apart and still predict purchases? | `diversity` |
 | [19 · Similar letters](similar.ipynb) | Which letters move closer when a network learns their shapes? | `similar` |
 | [20 · Handwritten digits](digits.ipynb) | Can three neighbors help a network tell a 1 from an 8? | `digits` |
+| [21 · Click history](suffix.ipynb) | How much should a single matching path influence the next prediction? | `suffix` |
 
 ## Read the output
 
@@ -173,6 +174,11 @@ validation digit and three nearby training examples. Try `example = 337`
 and compare it with `205`. In step 2 change the vote `weight` from `0.5`
 to `0.25`. Which guess changes? [Try the slider](../docs/digit-votes.md#follow-a-digit)
 or inspect `network.csv` and `matches.csv` in the printed evidence folder.
+
+In [Click history](suffix.ipynb), [follow visitor 91](../docs/suffix.md#follow-five-clicks).
+Set `depth = 1` in step 6 and run to the end. Compare the `Switch` rows
+of `validation.csv` with the defaults. At `weight = 0.25`, does log loss ↓
+improve even when fewer first guesses are correct? Try `weight = 0.5`.
 
 ## Work cell by cell
 

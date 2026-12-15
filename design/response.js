@@ -1996,6 +1996,87 @@
     draw(0);
     root.hidden = false;
   }
+  function suffix(root, { names, examples }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    // Announce the decision once, without rereading every click and bar.
+    plot.removeAttribute("aria-live");
+    plot.removeAttribute("aria-atomic");
+    const visitor = choose("Validation visitor", examples.map(({ row }) => [row, String(row)]));
+    const depth = choose("History depth", [5, 4, 3, 2, 1, 0].map(d => [d,
+      d === 0 ? "0 · popularity" : d === 1 ? "1 · last click" : `${d} · last ${d} clicks`]));
+    const strength = choose("Smoothing strength", [1, 17, 50, 100, 200, 500].map(s => [s, s]));
+    const path = element("ol", undefined, "tr-suffix-path");
+    path.setAttribute("aria-label", "Five clicks, oldest to newest");
+    const cards = Array.from({length: 5}, () => {
+      const li = element("li"), step = element("span"), name = element("b");
+      li.append(step, name);
+      path.append(li);
+      return { li, step, name };
+    });
+    const evidence = element("strong");
+    const mix = element("div", undefined, "tr-suffix-mix");
+    const prior = element("span");
+    mix.setAttribute("aria-hidden", "true");
+    mix.append(prior);
+    const weights = element("p");
+    const heading = element("div", undefined, "tr-plot-heading");
+    heading.append(element("strong", "Next section"), element("span", "Top 3 · full scale 0–100%"));
+    plot.append(path, evidence, mix, weights, heading);
+    const slots = [1, 2, 3].map(rank => {
+      const update = bar(plot, "history", "");
+      const row = plot.lastChild;
+      return (name, p, hit) => {
+        row.firstChild.textContent = `${rank} · ${name}${hit ? " · hit" : ""}`;
+        row.classList.toggle("tr-found", hit);
+        update(p, percent(p));
+      };
+    });
+    const outcome = element("p");
+    outcome.setAttribute("role", "status");
+    outcome.setAttribute("aria-atomic", "true");
+    plot.append(outcome);
+    const percent = p => p > 0 && p < 0.0001 ? "<0.01%" : `${number(100 * p, 2)}%`;
+    function draw() {
+      const { history, truth, levels } = examples[visitor.selectedIndex];
+      const d = Number(depth.value), s = Number(strength.value);
+      cards.forEach(({li, step, name}, i) => {
+        const used = i >= history.length - d;
+        li.classList.toggle("tr-selected", used);
+        step.textContent = `Click ${i + 1}${used ? " · in path" : ""}`;
+        name.textContent = names[history[i]];
+      });
+      const base = levels[0];
+      let p = base.counts.map(n => (n + 1) / (base.support + names.length));
+      let matched = 0;
+      for (let i = 1; i <= d && levels[i].support; i++) {
+        const { counts, support } = levels[i];
+        p = counts.map((n, j) => (n + s * p[j]) / (support + s));
+        matched = i;
+      }
+      const n = levels[d].support;
+      const share = s / (n + s);
+      mix.hidden = d === 0;
+      prior.style.width = `${100 * share}%`;
+      if (!d) {
+        evidence.textContent = `${number(n)} training visitors · no clicks used`;
+        weights.textContent = "Start with one extra count for every section. Strength applies only when we add clicks.";
+      } else if (!n) {
+        evidence.textContent = `No training match at depth ${d}. Use depth ${matched}.`;
+        weights.textContent = `100% from the shorter path · ${number(levels[matched].support)} training matches.`;
+      } else {
+        evidence.textContent = `${number(n)} training ${n === 1 ? "match" : "matches"} at depth ${d}`;
+        weights.textContent = `${percent(share)} from ${d === 1 ? "popularity" : "the shorter path"} · ${percent(1 - share)} from these counts.`;
+      }
+      const ids = p.map((_, id) => id).sort((a, b) => p[b] - p[a] || a - b);
+      slots.forEach((show, i) => show(names[ids[i]], p[ids[i]], ids[i] === truth));
+      const rank = ids.indexOf(truth) + 1;
+      outcome.textContent = `First choice: ${names[ids[0]]} (${percent(p[ids[0]])}). ` +
+        `Actual: ${names[truth]} · rank ${rank} of ${names.length}. ${rank <= 3 ? "Top 3 hit." : "Outside the top 3."}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function letterPrecision(root, { seeds, queries, inputs }) {
     const { choose, plot } = panel(root, draw);
     const seed = choose("Training seed", seeds.map(s => [s.seed, `Seed ${s.seed}`]));
@@ -2034,6 +2115,7 @@
     if (root.hasAttribute("data-type-tray")) return typeTray(root, JSON.parse(source));
     if (root.hasAttribute("data-digit-votes")) return digitVotes(root, JSON.parse(source));
     if (root.hasAttribute("data-compact-index")) return compactIndex(root, JSON.parse(source));
+    if (root.hasAttribute("data-suffix")) return suffix(root, JSON.parse(source));
     if (root.hasAttribute("data-letter-precision")) return letterPrecision(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));

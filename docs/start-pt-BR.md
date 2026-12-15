@@ -118,6 +118,14 @@ em vez de passar os dados duas vezes pelas camadas ocultas. Para os mesmos
 total ↓ para gerar os embeddings e as previsões caiu de 21,91 para
 14,40 ms. As previsões foram idênticas.
 
+No [experimento da MSNBC](suffix.md#follow-five-clicks), escolha o visitante 91 e defina a
+profundidade como 5. A sequência termina em `misc`. No único exemplo de
+treino com a mesma sequência completa, o clique seguinte também foi em
+`misc`. Aumente a intensidade de 1 para 100. A previsão mais provável
+passa de `misc` (83,92%) para `local` (58,74%), o próximo clique observado
+na validação. [As contagens de sequências mais curtas](clicks.md#fit-and-reuse-history-counts)
+podem pesar mais que um único exemplo. Isso ajuda aqui, mas nem sempre.
+
 Execute `cargo notebooks similar` e [acompanhe uma letra na lição 19](letter-neighbors.md#follow-a-letter).
 A linha 9 dos dados de validação representa a letra D. A linha de treino
 mais próxima corresponde a H com as entradas padronizadas e a D com os

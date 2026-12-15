@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="282" viewBox="0 0 420 282" role="img">
+<title>Log loss</title>
+<desc>Validation · strength 100 at every depth. ↓ Lower is better. All visitors: Popularity 2.5312. Last one 1.3335. Last two 1.1979. Last three 1.1545. Last four 1.1346. All five 1.1222.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="282" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Log loss</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Validation · strength 100 at every depth</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">All visitors</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Popularity</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.5312</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Last one</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="110.64" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.3335</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Last two</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="99.39" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1979</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">Last three</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="95.79" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1545</text>
+</g>
+<g transform="translate(20 227)">
+<text fill="var(--dim)">Last four</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="94.13" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1346</text>
+</g>
+<g transform="translate(20 253)">
+<text fill="var(--dim)">All five</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="93.11" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.1222</text>
+</g>
+</g>
+</svg>

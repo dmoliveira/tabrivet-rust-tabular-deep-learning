@@ -559,3 +559,5 @@ writes one row per history. `with_threads(4)` sets a private CPU pool.
 and row order aligned.
 
 For files, [fit the counts and mix them with a network](clicks.md#fit-and-reuse-history-counts).
+[Follow one rare path](suffix.md#follow-five-clicks) to see what changes
+when a shorter path contributes 100 votes instead of one.

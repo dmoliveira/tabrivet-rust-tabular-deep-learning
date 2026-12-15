@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>20</b> Rust notebooks</a>
+<a href="notebooks.html"><b>21</b> Rust notebooks</a>
 <a href="recipes.html"><b>15</b> Datasets</a>
 <a href="recipes.html#try-every-task"><b>20</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -41,6 +41,10 @@ native CPU build. Run `cargo playbook` for the 19 [default recipes](recipes.md)
 and `cargo playbook --peer-votes` for the alternative Web ranker.
 
 <div class="tr-studies">
+<a class="tr-study" href="suffix.html">
+<img width="1200" height="400" src="assets/suffix.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Click history</span><strong>How much should one match count? →</strong>Only one reader took the same five steps. Give shorter paths a vote, then see who gains a correct prediction and who loses one.</span>
+</a>
 <a class="tr-study" href="compact-index.html">
 <img width="1200" height="400" src="assets/compact-index.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Search memory</span><strong>How does an E become an S? →</strong>Fit 12,136 letters into 2 MiB. Watch two close matches swap places, then check how often rounding changes the answer.</span>

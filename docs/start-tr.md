@@ -119,6 +119,14 @@ Yukarıdaki CSR ayarlarıyla aynı 37.053 ziyaretçi için gömme vektörlerini
 oluşturma ve tahmin yapma süreleri toplamının medyanı ↓ 21,91 ms’den
 14,40 ms’ye düştü. Tahminler değişmedi.
 
+[MSNBC deneyinde](suffix.md#follow-five-clicks) 91 numaralı ziyaretçiyi seç ve derinliği 5’e
+ayarla. Son tıklama `misc` bölümünde. Eğitim verilerinde beş tıklamanın
+da aynı sırada olduğu tek örnekte sonraki tıklama yine `misc` bölümünde.
+Gücü 1’den 100’e çıkar. İlk sıradaki tahmin `misc` (%83,92) yerine
+`local` (%58,74) oluyor. Doğrulama verilerinde de sonraki tıklama `local`
+bölümünde. [Daha kısa dizilerin görülme sıklığı](clicks.md#fit-and-reuse-history-counts)
+tek bir örnekten daha etkili olabilir. Bu kez işe yaradı ama her zaman yaramaz.
+
 `cargo notebooks similar` komutunu çalıştır ve [19. derste bir harfin izini sür](letter-neighbors.md#follow-a-letter).
 Doğrulama verisinin 9. satırındaki harf D. Eğitim verisindeki en yakın
 satırda standartlaştırılmış girdilere göre H, öğrenilen gömme vektörlerine

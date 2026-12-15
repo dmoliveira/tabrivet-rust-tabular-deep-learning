@@ -130,6 +130,14 @@ au lieu de traverser deux fois les couches cachées. Pour les mêmes
 total ↓ de calcul des plongements et des prédictions est passée de
 21,91 à 14,40 ms. Les prédictions sont restées identiques.
 
+Dans [l’expérience MSNBC](suffix.md#follow-five-clicks), choisissez le visiteur 91 et une
+profondeur de 5. Le parcours se termine par `misc`. Dans le seul exemple
+d’entraînement où ce parcours apparaît en entier, le clic suivant mène
+encore à `misc`. Passez d’une intensité de 1 à 100. La prédiction la plus
+probable passe de `misc` (83,92 %) à `local` (58,74 %), le clic suivant
+observé en validation. [Les fréquences des parcours plus courts](clicks.md#fit-and-reuse-history-counts)
+peuvent peser plus qu’un seul exemple. C’est utile ici, mais pas toujours.
+
 Lancez `cargo notebooks similar` et [suivez une lettre dans la leçon 19](letter-neighbors.md#follow-a-letter).
 La ligne 9 du jeu de validation représente un D. La ligne d’entraînement
 la plus proche donne un H avec les entrées standardisées et un D avec les

@@ -17,6 +17,7 @@ pub(crate) mod shuffles;
 pub(crate) mod sparse_inputs;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
+pub(crate) mod suffix;
 pub(crate) mod sweep;
 mod trials;
 pub(crate) mod votes;
@@ -100,7 +101,11 @@ fn valid_hash(value: &str) -> bool {
 }
 
 fn classifier_recipe(data: &Path, seed: u64) -> Result<String> {
-    let text = fs::read_to_string(data.join("classifier.yaml"))?;
+    seeded_recipe(&data.join("classifier.yaml"), seed)
+}
+
+fn seeded_recipe(path: &Path, seed: u64) -> Result<String> {
+    let text = fs::read_to_string(path)?;
     ensure!(text.matches("seed: 42").count() == 1, "unexpected recipe");
     Ok(text.replace("seed: 42", &format!("seed: {seed}")))
 }

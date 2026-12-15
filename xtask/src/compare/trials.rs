@@ -114,6 +114,17 @@ pub(super) fn paired_ms(trials: &[Trial], before: &str, after: &str) -> Result<(
     ))
 }
 
+/// Keep unavailable RSS readings distinct from a measured zero change.
+pub(super) fn paired_peak_mib(trials: &[Trial], before: &str, after: &str) -> Result<Option<f64>> {
+    let deltas = pairs(trials, before, after)?
+        .into_iter()
+        .map(|[a, b]| {
+            Some((b.peak_at_exit_bytes? as f64 - a.peak_at_exit_bytes? as f64) / 1_048_576.)
+        })
+        .collect::<Option<Vec<_>>>();
+    Ok(deltas.map(|mut values| median(&mut values)))
+}
+
 /// Median wall ms and peak MiB. Don't take the median of partial RAM data.
 pub(super) fn medians(trials: &[Trial], mode: &str) -> Option<(f64, String)> {
     let (wall, peak) = measurements(trials, mode)?;

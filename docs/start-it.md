@@ -123,6 +123,14 @@ visitatori, con le impostazioni CSR di prima, la mediana del tempo totale ↓
 per calcolare embedding e previsioni è scesa da 21,91 a 14,40 ms.
 Le previsioni sono rimaste identiche.
 
+Nell’[esperimento MSNBC](suffix.md#follow-five-clicks), scegli il visitatore 91 e imposta la
+profondità a 5. Il percorso termina con `misc`. Nell’unico esempio di
+addestramento con lo stesso percorso completo, il clic successivo era
+ancora su `misc`. Aumenta l’intensità da 1 a 100. La previsione più
+probabile passa da `misc` (83,92%) a `local` (58,74%), il clic successivo
+osservato nei dati di validazione. [Le frequenze dei percorsi più brevi](clicks.md#fit-and-reuse-history-counts)
+possono pesare più di un solo esempio. Qui è utile, ma non sempre.
+
 Esegui `cargo notebooks similar` e [segui una lettera nella lezione 19](letter-neighbors.md#follow-a-letter).
 La riga 9 dei dati di validazione rappresenta una D. La riga più vicina
 tra i dati di addestramento è una H con gli input standardizzati e una D

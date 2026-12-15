@@ -30,6 +30,7 @@ mod scaling;
 mod scans;
 mod shuffles;
 mod sparse_inputs;
+mod suffix;
 mod sweep;
 mod timings;
 mod votes;
@@ -139,6 +140,10 @@ fn labeled_panel(
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" => "trees",
                 "Batch · 1" | "Network" => "dim",
                 "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
+                "History" if group.bars[0].0 == "Network" && group.title == "37,053 visitors" => {
+                    "trees"
+                }
+                "Stay" | "Switch" if title == "Lost hits" => "trees",
                 "Both" => "rust",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
@@ -403,6 +408,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(quartiles::figures(data, write)?);
     figures.extend(retail::figures(data)?);
     figures.extend(clicks::figures(data)?);
+    figures.extend(suffix::figures(data, write)?);
     figures.extend(sparse_inputs::figures(data, write)?);
     figures.extend(embedding_reuse::figures(data, write)?);
     figures.extend(letter_neighbors::figures(data, write)?);

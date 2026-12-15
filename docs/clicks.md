@@ -97,6 +97,8 @@ The target is optional. Only the network needs the numeric features.
 Keep the same section IDs in both models. The commands report elapsed
 seconds and peak process RAM in MiB; prediction also reports load time.
 Use new output paths. Pick depth, strength and weight on validation data.
+[Watch a single match change the prediction](suffix.md#follow-five-clicks)
+or run `cargo notebooks suffix` to compare repeats with switches.
 
 ## Compare the same visitors
 

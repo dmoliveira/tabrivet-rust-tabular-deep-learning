@@ -126,6 +126,14 @@ statt die verborgenen Schichten zweimal zu durchlaufen. Für dieselben
 für Embedding und Vorhersage im Median von 21,91 auf 14,40 ms.
 Die Vorhersagen blieben gleich.
 
+Wähle im [MSNBC-Experiment](suffix.md#follow-five-clicks) Besucher 91 und Tiefe 5.
+Der Pfad endet mit `misc`. Im einzigen Trainingsbeispiel mit genau diesem
+Pfad folgte erneut `misc`. Erhöhe die Stärke von 1 auf 100.
+Die wahrscheinlichste Vorhersage wechselt von `misc` (83,92 %) zu
+`local` (58,74 %), dem tatsächlichen nächsten Klick in den Validierungsdaten.
+[Häufigkeiten kürzerer Pfade](clicks.md#fit-and-reuse-history-counts) können
+mehr wiegen als ein einzelnes Beispiel. Hier hilft das, aber nicht immer.
+
 Starte `cargo notebooks similar` und [folge einem Buchstaben in Lektion 19](letter-neighbors.md#follow-a-letter).
 Zeile 9 der Validierungsdaten zeigt ein D. Die nächste Zeile im Trainingssatz
 zeigt bei standardisierten Eingaben ein H, bei gelernten Embeddings ein D.

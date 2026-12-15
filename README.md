@@ -99,8 +99,9 @@ runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labe
 | [18 · Diversity](notebooks/diversity.ipynb) | Spread similar products apart and measure the cost in lost matches | `cargo notebooks diversity` |
 | [19 · Similar letters](notebooks/similar.ipynb) | Find the ten closest letters before and after learning features | `cargo notebooks similar` |
 | [20 · Handwritten digits](notebooks/digits.ipynb) | See when three votes fix a mistake and when they cause one | `cargo notebooks digits` |
+| [21 · Click history](notebooks/suffix.ipynb) | Give shorter paths a vote when only one reader matches | `cargo notebooks suffix` |
 
-Run all twenty with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 21 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -289,6 +290,13 @@ with **85.62%** for the best of three rules. The network gained 628 matches
 when readers switched sections and lost 14 when they stayed.
 [Explore five click paths](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/clicks.html)
 or [inspect the paired results and RAM measurements](benchmarks/results/native-msnbc-be2e577.json).
+
+**What if only one training visitor matches?** [Try visitor 91](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/suffix.html#follow-five-clicks)
+or run `cargo notebooks suffix`. On **validation**, mixing 25% click-history
+counts with 75% network probabilities lowered mean **log loss ↓** across
+three seeds from **1.10117 to 1.09395**. With seed 42, the blend gained
+140 correct first choices on repeats and lost 75 on switches.
+[Compare scores, time and peak RAM](docs/suffix.md).
 
 For inference, [see which nine of 103 channels are active](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-inputs.html#follow-one-visitor).
 At 8,192 rows per batch on one CPU thread, compressed sparse rows reduced

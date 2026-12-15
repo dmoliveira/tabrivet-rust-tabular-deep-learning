@@ -230,6 +230,12 @@ matches when readers changed sections but lost 14 on repeats.
 [Compare one slot with three](clicks.md#who-benefits-from-three-slots)
 or [check inference time and peak RAM](clicks.md#runtime-and-peak-ram).
 
+On **validation**, a [blend with click-history counts](suffix.md)
+lowered mean log loss ↓ from **1.10117 to 1.09395** across three network
+seeds. The blend got more first choices right overall on every seed,
+but fewer on switches for two of the three. The same validation visitors
+guided the choice of history length, smoothing strength and weight.
+
 ### Recover an unordered visit
 
 On [Microsoft Web](msweb.md), RankNet found **2,665 of 3,453** hidden

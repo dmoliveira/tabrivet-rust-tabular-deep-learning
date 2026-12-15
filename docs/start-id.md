@@ -122,6 +122,15 @@ pengunjung yang sama dengan pengaturan CSR di atas, median waktu total ↓
 untuk menghasilkan embedding dan prediksi turun dari 21,91 menjadi
 14,40 ms. Prediksi tetap sama.
 
+Dalam [eksperimen MSNBC](suffix.md#follow-five-clicks), pilih pengunjung 91 dan kedalaman 5.
+Urutan klik berakhir di `misc`. Dalam satu-satunya contoh pelatihan dengan
+urutan lengkap yang sama, klik berikutnya juga di `misc`.
+Naikkan kekuatan dari 1 ke 100. Prediksi teratas berubah dari `misc`
+(83,92%) menjadi `local` (58,74%), sesuai dengan klik berikutnya pada data
+validasi. [Frekuensi urutan yang lebih pendek](clicks.md#fit-and-reuse-history-counts)
+bisa lebih berpengaruh daripada satu contoh. Di sini hasilnya lebih baik,
+tetapi tidak selalu demikian.
+
 Jalankan `cargo notebooks similar` dan [telusuri satu huruf di pelajaran 19](letter-neighbors.md#follow-a-letter).
 Baris 9 pada data validasi memuat huruf D. Baris terdekat pada data latih
 memuat H jika memakai masukan yang sudah distandardisasi dan D jika memakai

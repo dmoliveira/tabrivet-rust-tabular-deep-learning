@@ -964,6 +964,97 @@ executable and includes file exports. Inference alternated batch order
 times. Latency covers scoring and decoding; throughput includes CSV input.
 This original run at `be2e577` stored one timing sample per batch.
 
+## Click history
+
+```sh
+cargo xtask suffix --archive
+cargo xtask suffix
+cargo xtask suffix --xgboost /path/to/libxgboost.dylib
+```
+
+[Interactive guide](../docs/suffix.md) · [Measurements](results/native-suffix.json) ·
+[Ordered prediction evidence](results/suffix.jsonl.gz) · [Lesson 21](../notebooks/suffix.ipynb)
+
+The first command checks the archived run offline. The other two create
+fresh `runs/suffix.*/` directories, with an optional **XGBoost 3.4.1**
+quality reference. The original run used the native release CLI at
+`943729d`, Apple M5 Pro, macOS 26.4.1 and Rust 1.100.1.
+
+### Select the rule on validation
+
+Use one row per visitor. `lag5` through `lag1` are oldest first.
+The 172,530 training rows contribute one `next` each at each depth.
+Count the 17 labels globally, add one to each and divide by 172,547.
+For each matching ending, from shortest to longest, update each probability
+to `(count + strength × previous) / (matches + strength)`. Unseen endings
+keep the shorter prediction. Never join visitors or count validation rows.
+
+- Compare popularity once, then depths 1–5 with strengths 1, 17, 50,
+  100, 200 and 500. Minimize **log loss ↓** on 37,053 validation visitors.
+  Ties favor the first setting. Depth 5, strength 100 won (1.122222).
+- Train the [network](../examples/msnbc/next.yaml) with seeds 42, 7 and
+  123, selecting epochs 16, 16 and 15. Use that same history rule with
+  each seed. Try history shares 0, ⅛, ¼, ½, ¾ and 1. Minimize **mean**
+  validation log loss, breaking ties toward less history. A quarter won:
+  1.093953 versus 1.101170 for the network and 1.094015 for a half.
+- Train the [tree worker](native/trees.rs) on the same fitted 103
+  channels, labels and seeds as the network. The history rule uses
+  only the five event IDs. Trees use `gbtree`, `hist`, `multi:softprob`,
+  one CPU thread, learning rate 0.05, up to 2,000 rounds and patience 50.
+  All three selected 317 rounds and returned the same probabilities.
+  XGBoost had lower loss (1.088527) than the blend. This is a
+  **validation comparison**: the workflow never reads `test.csv`.
+
+Use the raw class probabilities, including the tree worker's float32
+outputs widened to float64. Log loss is mean `−ln(p[actual])`. Brier ↓
+is the mean **sum** of squared errors against the one-hot answer.
+Tied ranks favor the lower ID. For top 1 and 3 ↑, count fixes and
+losses against the same seed's network. The blend gained 65/37/48
+first choices overall but **−75/−46/+4** on switches. Switch Brier
+worsened on all three seeds despite lower switch log loss.
+
+### Replay the evidence
+
+Each gzip JSON line has a seed, a network stream and an optional tree
+stream. `values` holds distinct 17-element distributions keyed by their
+exact bits. Each entry in `rows` is a zero-based index into `values`
+in validation CSV order. Expand it before scoring or hashing. Stream
+SHA-256 covers all 629,901 little-endian float64 probabilities in row
+and then class order. The archive pins the JSON record, which in turn
+pins the compressed trace, recipe, CSVs and binaries.
+
+The verifier reconstructs every history table directly from the
+training CSV, independently of the packed model. It rebuilds all
+31 rules and 18 mixtures, checks every prediction digest and group
+metric, and repeats both selection steps. An independent Rust audit
+also checked all 27 exported CSVs, their first choices, fitted matrices,
+model identities and all three reloaded tree predictions. The history
+tables used **705,129 bytes**; the file used **705,937 bytes**.
+
+### Time the validation CSV
+
+One matched release build, seed 42, four CPU threads, batches of 512.
+After one excluded process per method, run all six permutations of
+network, history and blend, one permutation per round. Check all output
+probabilities and winners outside the clock. Prediction includes reading
+the CSV and writing predictions. Wall time includes startup, loading
+and exit. Peak RAM is whole-process peak RSS at exit (1 MiB = 2²⁰ bytes).
+Fit peaks are measured in each worker after saving, before the tree
+worker generates reference predictions. Its wall time includes those
+predictions. Matrix preparation is separate.
+
+| Method | Median predict ms ↓ | Median wall ms ↓ | Median peak MiB ↓ | Paired predict ms | Paired peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Network | 200.66 | 208.05 | 8.95 | — | — |
+| History | 142.94 | 151.81 | 9.78 | −19.55 | +0.84 |
+| Blend | 201.90 | 210.37 | 10.84 | +18.35 | +1.95 |
+
+Paired changes are medians of six **within-round** differences from
+the network. History was faster in five rounds, the blend in one.
+Other work ran on the machine: the network ranged from 132.89 ms in
+round one to 291.20 ms in round six. The three methods have different
+outputs. Compare [quality and resource costs together](../docs/suffix.md).
+
 ## Sparse CPU inputs
 
 [Feature grid and measurements](../docs/sparse-inputs.md) · [Timing records](results/native-sparse-inputs.json) · [Rust worker](../examples/sparse_inputs.rs)
@@ -2160,23 +2251,31 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-neighbor-votes.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-suffix.csv)
 
-The twenty lessons run sequentially in fresh processes, each using its
+The 21 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **63 best models and 61 lesson SVGs**.
+On the Apple M5 Pro we counted **64 best neural models and 64 lesson SVGs**.
+The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The first 62 model content digests matched the [similar letters suite](results/notebooks-letter-neighbors.csv).
+- The first 63 neural content digests matched the [neighbor votes suite](results/notebooks-neighbor-votes.csv).
+  This run took **87.285 s**. Click history took **3.30 s** with
+  **16,744,448 bytes (15.97 MiB)** peak RSS. Its network and history
+  content digests matched the [study](#click-history). Evcxr ran all
+  14 code cells and reproduced the three SVGs and validation CSV byte
+  for byte. Five edited configurations matched 45 independent
+  group-by-method comparisons, including popularity and pure history.
+- In the neighbor votes suite the first 62 model content digests matched the [similar letters suite](results/notebooks-letter-neighbors.csv).
   The full run took **62.766 s**. Handwritten digits took **0.50 s**
   with **12,222,464 bytes (11.66 MiB)** peak RSS. Its model matched
   the playbook. Evcxr ran all ten code cells and reproduced the four

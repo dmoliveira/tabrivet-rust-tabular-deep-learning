@@ -120,6 +120,14 @@ visitantes y con la configuración CSR anterior, la mediana del tiempo total ↓
 para generar los embeddings y las predicciones bajó de 21,91 a 14,40 ms.
 Las predicciones no cambiaron.
 
+En el [experimento de MSNBC](suffix.md#follow-five-clicks), elige al visitante 91 y fija la
+profundidad en 5. La ruta termina en `misc`. En el único ejemplo de
+entrenamiento con la ruta completa, el siguiente clic también fue en `misc`.
+Sube la intensidad de 1 a 100. La predicción más probable pasa de `misc`
+(83,92 %) a `local` (58,74 %), el siguiente clic real en la validación.
+[Las frecuencias de las rutas más cortas](clicks.md#fit-and-reuse-history-counts)
+pueden pesar más que un solo ejemplo. Aquí ayuda, pero no siempre.
+
 Ejecuta `cargo notebooks similar` y [sigue la pista de una letra en la lección 19](letter-neighbors.md#follow-a-letter).
 La fila 9 de validación corresponde a una D. La fila de entrenamiento más
 cercana es una H con las entradas estandarizadas y una D con los embeddings

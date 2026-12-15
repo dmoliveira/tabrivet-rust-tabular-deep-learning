@@ -28,13 +28,14 @@ mod retail;
 mod retrieval;
 mod robust;
 mod similar;
+mod suffix;
 mod tuning;
 
 #[derive(Parser)]
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -227,6 +228,7 @@ fn main() -> Result<()> {
         lesson!(diversity),
         lesson!(similar),
         lesson!(digits),
+        lesson!(suffix),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;

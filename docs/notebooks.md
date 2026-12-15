@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all twenty. Each prints settings, timings and
+Run `cargo notebooks` for all 21. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -191,6 +191,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks digits</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/digits.ipynb">Open handwritten digits ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/suffix.webp" width="1200" height="400" loading="lazy" alt="A magnifying glass highlights the last two clicks.">
+<div class="tr-eyebrow">21 / MSNBC · Validation · Seed 42</div>
+<h3>How much should one match count?</h3>
+<p>Try shorter click paths. Give history 25% of the vote and the network 75%. Count changes in correct first choices ↑.</p>
+<div class="tr-reading"><span>Stay <b>+140</b></span><span>Switch <b>−75</b></span></div>
+<code>cargo notebooks suffix</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/suffix.ipynb">Open click history ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -239,6 +248,11 @@ In lesson 20, [inspect the ink patterns](digit-votes.md#follow-a-digit)
 in step 6. Try `example = 337`, then `34`. Is the network right?
 What happens if you change the vote weight in step 2 to `0.25`?
 
+In lesson 21, [follow visitor 91](suffix.md#follow-five-clicks) in step 3.
+In step 6, change `depth` from `5` to `1` and rerun the remaining cells.
+How often does the history rule guess a switch? Set `weight` to `0`
+to check your network scores against the blend.
+
 ## Time and memory
 
 ```sh
@@ -253,16 +267,15 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-neighbor-votes.csv)
-on an Apple M5 Pro, the 20 lessons took **62.77 s** in total.
-**Handwritten digits** took **0.50 s** and peaked at **11.66 MiB**, including training.
-**Tuning** took the longest: **10.88 s** for 12 fits. **Hybrid** used
-the most RAM: **18.05 MiB**. This run predates the extra vote comparison
-in lesson 19, step 8.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-suffix.csv)
+on an Apple M5 Pro, the 21 lessons took **87.29 s** in total.
+**Click history** took **3.30 s** and peaked at **15.97 MiB**, including training.
+**Tuning** took the longest: **19.00 s** for 12 fits. **Links** used
+the most RAM: **18.73 MiB**. Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Handwritten digits took 0.50 s, robust regression 10.56 s and Tuning 10.88 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Handwritten digits used 11.66 MiB, Links 17.75 MiB and Hybrid 18.05 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Click history took 3.30 s, robust regression 10.74 s and Tuning 19.00 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Click history used 15.97 MiB, Hybrid 18.42 MiB and Links 18.73 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -270,6 +283,7 @@ in lesson 19, step 8.
 `cargo notebooks --check` · macOS · Rust 1.100.1. Each lesson ran in a
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation. Peak RAM covers that whole process.
+Fits count saved neural models. Lesson 21 also saves a count table.
 The chart counts exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 

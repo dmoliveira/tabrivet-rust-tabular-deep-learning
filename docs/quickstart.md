@@ -158,6 +158,13 @@ Try `cargo xtask embedding-reuse --archive`. With the same CSR settings,
 cut median embedding plus prediction time ↓ from **21.91 to 14.40 ms**.
 All predictions matched.
 
+In the [MSNBC experiment](suffix.md#follow-five-clicks), choose visitor 91 and depth 5.
+The path ends in `misc`. Its only training match led to another `misc`.
+Change strength from 1 to 100. The first choice switches from `misc`
+(83.92%) to `local` (58.74%), the actual next click in validation.
+[Counts from shorter paths](clicks.md#fit-and-reuse-history-counts) can
+outweigh one example. That helps here, but not always.
+
 Run `cargo notebooks similar` and [follow a letter in lesson 19](letter-neighbors.md#follow-a-letter).
 Validation row 9 is a D. Its closest training letter is an H using
 standardized inputs and a D using learned vectors. Try row 12: this

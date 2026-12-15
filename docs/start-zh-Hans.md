@@ -84,6 +84,11 @@
 运行 `cargo xtask embedding-reuse --archive`，[复用未经归一化的原始嵌入向量](embedding-reuse.md#keep-the-original-vector)，这样就不必计算两次隐藏层的输出。
 沿用上面的 CSR 配置，处理同一批 37,053 名访客的数据时，生成嵌入向量和进行预测的总耗时中位数 ↓ 从 21.91 ms 降至 14.40 ms，预测结果不变。
 
+在 [MSNBC 实验](suffix.md#follow-five-clicks)中选择访客 91，将深度设为 5。
+最后一次点击的是 `misc`。训练集中只有一个样本的五次点击顺序完全相同，接下来点击的还是 `misc`。
+把强度从 1 调到 100。排名第一的预测从 `misc`（83.92%）变为 `local`（58.74%），与验证集中实际的下一次点击一致。
+[较短序列的出现次数](clicks.md#fit-and-reuse-history-counts)对预测的影响可能超过单个样本。这次调高强度有帮助，但并非每次都如此。
+
 运行 `cargo notebooks similar`，在[第 19 课中追踪一个字母](letter-neighbors.md#follow-a-letter)。
 验证集第 9 行的字母是 D。用标准化后的输入比较，训练集中最近的一行是 H；用模型学到的嵌入向量比较，最近的一行是 D。
 再试试第 12 行：这次反而是用输入找到了正确的字母。
