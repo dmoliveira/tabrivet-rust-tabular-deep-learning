@@ -199,8 +199,9 @@ merges. The model, batches, IDs and reports use additional memory.
 
 ## What does grouping cost?
 
-On **8,238 Bank contacts**, adding the five weekday reports took about
-**half a millisecond**. We also repeated those rows 128 times to cross
+In the first version with groups, adding the five weekday reports took
+about **half a millisecond** on **8,238 Bank contacts**. We also
+repeated those rows 128 times to cross
 the binary sort limit. That run measures disk and memory costs. It
 contains no new contacts.
 
@@ -241,3 +242,83 @@ small differences.
 
 Replay with `cargo xtask group-costs --archive`.
 [See the recipes, commands and individual runs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#cost-of-a-group-breakdown).
+
+## When does a report need disk?
+
+At **1,048,576** rows the binary score buffer is full. One more row
+makes TabRivet sort those scores and write them to a temporary file.
+The buffer is then free for more scores. Try multiplying 8,238 by
+127 and by 128. Which file needs the extra step?
+
+| Copies | Contacts scored | Where the scores go |
+| ---: | ---: | --- |
+| 127 | 1,046,226 | All in memory |
+| 128 | 1,054,464 | One sorted file and 5,888 scores in memory |
+
+**Before → after** below compares the first build with groups against
+two changes together. Binary scoring now keeps just the numbers it
+needs for each row. When there is one sorted file, TabRivet reads up
+to 8,192 scores at a time and merges them directly with the scores left
+in memory. Equal scores stay together, even across reads and weekdays.
+
+<div class="tr-figures">
+<img src="assets/benchmark-report-time.svg" loading="lazy" alt="Median wall time ↓. With one sorted file, overall went from 548.16 to 537.82 ms and grouped from 580.95 to 564.56 ms.">
+<img src="assets/benchmark-report-ram.svg" loading="lazy" alt="Peak RAM ↓ stayed close to 14.5 MiB with or without a sorted file. All values follow.">
+</div>
+
+With one sorted file, the overall report was faster in **six of six**
+pairs. The median saving was **9.733 ms**. Asking for weekdays too
+saved **17.132 ms** compared with the same request in the earlier
+build. The model, contact order, review budgets and all scores matched.
+
+<details>
+<summary>All six inputs · time and peak RAM</summary>
+
+{{#include ../design/report-speed.md}}
+
+**Δ** is the median of the six paired changes, after minus before.
+A negative value means less time or memory. Small files gave mixed
+results. For example, on MSNBC the overall report took 0.269 ms longer
+per pair at the median, while the grouped report saved 0.675 ms.
+
+</details>
+
+<details>
+<summary>What happened when we tried the changes separately?</summary>
+
+Each comparison here starts from the same later build, just before
+we changed the report code. A **block read** only runs when there’s
+a sorted file. The in-memory rows show how much timing can vary even
+when the changed code never runs.
+
+{{#include ../design/report-stages.md}}
+
+The single change with the most consistent gains was binary scoring.
+Block reads alone gave mixed results. We kept both changes after the
+combination saved time in 22 of 24 pairs on these two large files.
+
+</details>
+
+<details>
+<summary>Did we recover the time lost when grouping first shipped?</summary>
+
+Yes on Bank × 128. In a separate follow-up we ran the CLI from before
+grouping and the revised one side by side. Both produced just the
+overall report. It went from **550.910 to 536.278 ms**, faster in all
+six pairs. The median paired change was **−12.088 ms**. Peak RAM rose
+by **0.078 MiB** per pair at the median.
+
+{{#include ../design/report-history.md}}
+
+The follow-up also ran the grouped request in each round. On this
+file, asking for weekdays now added **29.570 ms** at the median.
+All three requests used the same model. These comparisons come from
+the same rounds, so we don’t have to subtract times from different runs.
+
+</details>
+
+```sh
+cargo xtask report-speed --archive
+```
+
+[Read the plan and replay the comparisons](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#binary-report-speed).

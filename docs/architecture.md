@@ -65,7 +65,11 @@ Start at the narrowest interface you need:
   This reuses the confusion matrix, calibration bins, exact binary ranking
   and review budgets without requiring a training recipe.
   Use [`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
-  when each row also has a group ID.
+  when each row also has a group ID. In a binary report, keep the
+  class-1 probability directly: `1 - p0` can round to zero. All groups
+  share the [same sorted runs](groups.md#when-does-a-report-need-disk).
+  Merge by score, then group, and finish the entire tie before updating
+  the overall ranking.
 - **Already have sparse features?** Supply your own sorted columns to
   [`CsrBuilder`](features.md#read-one-row-at-a-time). Fit
   `matrix::classifier::Config` and use `Classifier::stream` to consume

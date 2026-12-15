@@ -20,13 +20,13 @@ pub(super) fn fingerprint(scores: &Value) -> Result<String> {
     sha256(serde_json::to_vec(scores)?.as_slice())
 }
 
-fn repeated(dir: &Path) -> Result<PathBuf> {
+pub(super) fn repeated(dir: &Path, copies: usize) -> Result<PathBuf> {
     let path = dir.join("repeated.csv");
     let data = fs::read_to_string(BANK.input)?;
     let (header, rows) = data.split_once('\n').context("missing Bank rows")?;
     let mut csv = BufWriter::new(fs::File::create_new(&path)?);
     writeln!(csv, "{header}")?;
-    for _ in 0..128 {
+    for _ in 0..copies {
         writeln!(csv, "{}", rows.trim_end_matches('\n'))?;
     }
     csv.flush()?;
@@ -40,32 +40,47 @@ struct Job<'a> {
     model: PathBuf,
 }
 
-impl Job<'_> {
-    fn score(&self, mode: &str, path: &Path, batch: usize) -> Result<Value> {
-        let mut cmd = Command::new(if mode == "previous" {
-            self.previous
-        } else {
-            self.current
-        });
-        if self.case.text() {
+impl Case {
+    pub(super) fn score(
+        self,
+        cli: &Path,
+        model: &Path,
+        path: &Path,
+        batch: usize,
+        grouped: bool,
+    ) -> Result<Value> {
+        let mut cmd = Command::new(cli);
+        if self.text() {
             cmd.arg("text");
         }
-        cmd.arg("evaluate").arg(&self.model).arg(path);
-        if !self.case.text() {
+        cmd.arg("evaluate").arg(model).arg(path);
+        if !self.text() {
             cmd.arg("--detailed");
         }
-        if self.case.binary {
+        if self.binary {
             cmd.args(["--review-percent", "10,25,50"]);
         }
-        if mode == "grouped" {
-            cmd.args(["--group-by", self.case.key]);
+        if grouped {
+            cmd.args(["--group-by", self.key]);
         }
         cmd.arg("--batch-size").arg(batch.to_string());
         let mut job = timed(&cmd, None, 0)?;
-        if self.case.text() {
+        if self.text() {
             job["result"] = job["result"]["scores"].take();
         }
         Ok(job)
+    }
+}
+
+impl Job<'_> {
+    fn score(&self, mode: &str, path: &Path, batch: usize) -> Result<Value> {
+        let cli = if mode == "previous" {
+            self.previous
+        } else {
+            self.current
+        };
+        self.case
+            .score(cli, &self.model, path, batch, mode == "grouped")
     }
 
     // Row-at-a-time on both sides: filtering must not change batch shape.
@@ -118,7 +133,7 @@ impl Job<'_> {
         let identity = invoke(cmd.arg("inspect").arg(&self.model))?;
         let model = digest(&self.model)?;
         let path = if c.repeated() {
-            repeated(dir)?
+            repeated(dir, c.rows / BANK.rows)?
         } else {
             self.filtered(Path::new(c.input), dir)?;
             c.input.into()

@@ -128,7 +128,11 @@ impl ClassificationScores {
             input: None,
             overall: Totals::new(classes),
             groups: Vec::new(),
-            weights: Vec::with_capacity(classes),
+            weights: if classes == 2 {
+                Vec::new()
+            } else {
+                Vec::with_capacity(classes)
+            },
             scores: (classes == 2).then(curves::Scores::default),
             review_percent: vec![],
         })
@@ -268,6 +272,47 @@ impl ClassificationScores {
         input: Input,
         scale: f64,
     ) -> Result<()> {
+        if let Some(scores) = &mut self.scores {
+            // Binary inputs are [logit] or [p0, p1]. Spill before committing
+            // the row to either population.
+            scores.push_group(values[values.len() - 1], actual, id)?;
+        }
+        self.input = Some(input);
+        // Nonzero IDs are assigned in order of first appearance.
+        let mut group = id.checked_sub(1).map(|i| {
+            let i = usize::from(i);
+            if i == self.groups.len() {
+                self.groups.push(Totals::new(self.overall.ranks.len()));
+            }
+            &mut self.groups[i]
+        });
+        if self.scores.is_some() {
+            let (best, loss, confidence, positive) = match input {
+                Input::Logits => {
+                    // class_loss emits weights for [0, z] in order. Keep the
+                    // last one: subtracting p0 from one can erase a small p1.
+                    let mut w1 = 0.;
+                    let (best, sum, loss) = super::class_loss(actual, values, scale, |w| w1 = w);
+                    (best, loss, 1. / sum, w1 / sum)
+                }
+                Input::Probabilities => {
+                    let best = usize::from(values[1] > values[0]);
+                    let loss = -f64::from(values[actual]).max(1e-15).ln();
+                    (best, loss, f64::from(values[best]), f64::from(values[1]))
+                }
+            };
+            let squared = (positive - actual as f64).powi(2);
+            let add = |totals: &mut Totals| {
+                totals.record(actual, best, usize::from(best != actual), loss, confidence);
+                totals.brier += squared;
+            };
+            add(&mut self.overall);
+            if let Some(g) = group {
+                add(g);
+            }
+            return Ok(());
+        }
+
         self.weights.clear();
         let (best, divisor, loss) = match input {
             Input::Logits => super::class_loss(actual, values, scale, |w| self.weights.push(w)),
@@ -282,25 +327,12 @@ impl ClassificationScores {
         };
         let confidence = self.weights[best] / divisor;
         let rank = super::class_rank(values, best, actual);
-        if let Some(scores) = &mut self.scores {
-            // Binary inputs are [logit] or [p0, p1].
-            scores.push_group(values[values.len() - 1], actual, id)?;
-        }
-        self.input = Some(input);
         self.overall.record(actual, best, rank, loss, confidence);
-        // Nonzero IDs are assigned in order of first appearance.
-        let mut group = id.checked_sub(1).map(|i| {
-            let i = usize::from(i);
-            if i == self.groups.len() {
-                self.groups.push(Totals::new(self.weights.len()));
-            }
-            let group = &mut self.groups[i];
+        if let Some(group) = &mut group {
             group.record(actual, best, rank, loss, confidence);
-            group
-        });
+        }
         // Keep the same class-by-class addition order as independent scans.
-        let start = usize::from(self.weights.len() == 2);
-        for (class, &w) in self.weights.iter().enumerate().skip(start) {
+        for (class, &w) in self.weights.iter().enumerate() {
             let squared = (w / divisor - f64::from(class == actual)).powi(2);
             self.overall.brier += squared;
             if let Some(g) = &mut group {
@@ -548,6 +580,17 @@ mod tests {
         assert_eq!(r.metrics.rows(), 1);
         assert_eq!(r.metrics.score(), -1e-15_f64.ln());
         assert_eq!(r.average_precision, None);
+        Ok(())
+    }
+
+    #[test]
+    fn rare_positive_weight_survives_rounding_at_full_confidence() -> Result<()> {
+        let mut scores = ClassificationScores::new(2)?;
+        scores.add(0, &[-20.], 2.)?;
+        let r = scores.finish()?;
+        assert_eq!(r.confidence_bins[0].mean_confidence, 1.);
+        assert_eq!(r.brier_score, (-40_f64).exp().powi(2));
+        assert!(r.brier_score > 0.);
         Ok(())
     }
 

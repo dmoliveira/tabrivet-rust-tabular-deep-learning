@@ -503,7 +503,8 @@ Call `report.reliability_svg()?` for an SVG string or
 reports built from external logits via `ClassificationScores`.
 
 The report reads the CSV once. Binary ranking uses an 8 MiB score buffer
-and merges sorted temporary files above 1,048,576 rows. Allow up to 16
-bytes of temporary disk space per row during merges. Standard `evaluate`
+and [merges sorted temporary files above 1,048,576 rows](groups.md#when-does-a-report-need-disk).
+Allow up to 16 bytes of temporary disk space per row during merges.
+Standard `evaluate`
 and training use the smaller summary without sorting; validation still
 selects the lowest log loss.

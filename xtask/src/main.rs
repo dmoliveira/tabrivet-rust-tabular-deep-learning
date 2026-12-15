@@ -205,6 +205,8 @@ enum Action {
     Sections(compare::paired::sections::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
     GroupCosts(compare::group_costs::Args),
+    /// Compare two evaluation CLIs just below and above the binary sort limit.
+    ReportSpeed(compare::group_costs::speed::Args),
     /// Compare sparse headline classifiers on chronological UCI News windows.
     Topics(compare::topics::Args),
     /// Compare words and character triples on product, film and restaurant reviews.
@@ -486,6 +488,7 @@ fn main() -> Result<()> {
                 | Action::Folds(_)
                 | Action::Sections(_)
                 | Action::GroupCosts(_)
+                | Action::ReportSpeed(_)
                 | Action::Topics(_)
                 | Action::Sentiment(_)
                 | Action::TextSpeed(_)
@@ -573,6 +576,7 @@ fn main() -> Result<()> {
         Action::Folds(args) => compare::paired::folds::run(args),
         Action::Sections(args) => compare::paired::sections::run(args),
         Action::GroupCosts(args) => compare::group_costs::run(args),
+        Action::ReportSpeed(args) => compare::group_costs::speed::run(args),
         Action::Topics(args) => compare::topics::run(args),
         Action::Sentiment(args) => compare::sentiment::run(args),
         Action::TextSpeed(args) => compare::text_speed::run(args),

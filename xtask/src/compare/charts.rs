@@ -34,6 +34,7 @@ mod quartiles;
 mod rank_pairs;
 mod related;
 mod repeats;
+mod report_speed;
 mod requests;
 mod rerank;
 mod retail;
@@ -450,6 +451,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(signals::figures(data, write)?);
     figures.extend(folds::figures(data, write)?);
     figures.extend(group_costs::figures(data, write)?);
+    figures.extend(report_speed::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);
     figures.extend(scaling::figures(data, write)?);

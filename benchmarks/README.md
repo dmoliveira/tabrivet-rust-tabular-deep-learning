@@ -187,6 +187,89 @@ four fits, filtered CSVs, stress input, reports and trials. Allow about
 manifest, recipes, source inputs and balanced schedule offline. The third
 also verifies the five local reports against their recorded hashes.
 
+## Binary report speed
+
+[Plan before implementation](report-speed-protocol.md) ·
+[Illustrated results](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/groups.html#when-does-a-report-need-disk) ·
+[Complete comparison](../design/report-speed.md) ·
+[Raw trials](results/native-report-speed.json)
+
+The first grouped build (`5c3d7ec`) slowed down overall evaluation
+on Bank × 128. We measured two changes to that workflow:
+
+- **Binary scoring:** keep the positive-class weight and the denominator
+  in scalars. For logits, dividing the positive weight directly preserves
+  small probabilities even if the class-0 probability rounds to one.
+  For probabilities, read both columns as supplied.
+- **Block reads:** if the final merge has only one file, read its
+  descending scores in blocks of up to 64 KiB. Merge the in-memory tail
+  with this stream. The same tie counter spans reads, groups and files.
+  Multiple sorted files still use a heap.
+
+**Primary check: `5c3d7ec` → both changes.** Per-column medians of six
+fresh processes, one caller, Apple M5 Pro, macOS 26.4.1, Rust 1.100.1.
+Wall time includes startup, model loading, CSV parsing, scoring, sorting,
+JSON and exit. Peak RAM is process-wide maximum resident memory at exit.
+Subtract each control from its candidate before taking the median Δ.
+
+| Validation input | Report | Wall ms ↓ | Paired Δ ms | Faster | Peak MiB ↓ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1,054,464 rows · one spill | Overall | 548.162 → 537.822 | −9.733 | 6/6 | 14.50 → 14.45 |
+| Same | With weekdays | 580.946 → 564.563 | −17.132 | 5/6 | 14.58 → 14.48 |
+| 1,046,226 rows · no spill | Overall | 542.041 → 528.941 | −7.777 | 5/6 | 14.46 → 14.44 |
+| Same | With weekdays | 566.883 → 557.083 | −9.799 | 4/6 | 14.53 → 14.45 |
+
+Both files repeat the same 8,238 contacts in order, with one header.
+This stresses equal scores. It measures resource use, not model quality.
+On the smaller original inputs, results were mixed. The largest paired
+slowdown was **+0.269 ms** for MSNBC overall; its grouped call saved
+**0.675 ms**. The two repeated files differ in size, so their difference
+does not isolate disk cost.
+
+**Exploration:** against `042e22a`, which still used the original report
+paths, measure [scoring](results/native-report-scalar.json),
+[block reads](results/native-report-spill.json) and
+[both](results/native-report-both.json) separately. Each comparison
+uses the same [two sizes](../design/report-stages.md) and four original
+inputs. Block reads alone were inconsistent: with a spill, overall saved
+2.632 ms but grouped took 5.450 ms longer per pair at the median. The
+combination won 22 of the 24 pairs on the two repeated files. These
+whole-process results do not attribute the earlier slowdown to one cause.
+
+**Follow-up after selection:** [rerun the original three-way schedule](results/native-report-history.json)
+with `0c6fc8c` and the retained binary. On Bank × 128, the revised
+overall report beat the pre-group CLI in all six pairs, **550.910 →
+536.278 ms**, paired **−12.088 ms** and **+0.078 MiB**. The five
+weekday reports added a paired **29.570 ms** to the revised overall
+request. [All five controls](../design/report-history.md).
+
+The four two-build studies used the same verified `group-costs` directory
+and the [same commands and seeds](#cost-of-a-group-breakdown).
+Each measured six inputs × two report types × two CLIs × seven processes.
+The first pair warmed up each case. The next six alternated order.
+During collection the driver checked all **672** score payloads,
+including every group's review budgets, confidence bins, ROC AUC and
+average precision where applicable. It saved one shared report per file
+per comparison. An independent Rust check matched all 24 saved reports
+by input, verified the schedules and recomputed the paired changes.
+The follow-up refitted the recipes. The verified model content and full
+report hashes matched the original study across its five inputs.
+
+```sh
+cargo xtask report-speed --archive
+cargo xtask report-speed --fixtures runs/group-costs.EXAMPLE --previous /path/to/5c3d7ec/tabrivet
+cargo xtask report-speed --archive runs/report-speed.EXAMPLE
+```
+
+For fresh measurements, use a local `group-costs` directory as above.
+The [driver](../xtask/src/compare/group_costs/speed.rs) builds the
+candidate unless given `--candidate PATH`. To isolate either change,
+build `042e22a` with just the revised `src/metrics/report.rs` or
+`src/metrics/curves.rs`. All CLIs use the same inference profile.
+Allow an extra 90 MiB temporarily for Bank × 127. Local replay checks
+the saved reports, inputs and schedules. Published replay also checks
+the five pinned archives against the original builds, models and scores.
+
 ## Balancing news sections
 
 [Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sections.html) · [Plan recorded before fitting](sections-protocol.md)

@@ -1,6 +1,7 @@
 //! Price a group breakdown against the same build's overall report.
 //! A historical overall-only control also checks for regressions.
 mod collect;
+pub(crate) mod speed;
 
 use super::{
     digest, read_json,
@@ -44,6 +45,11 @@ const BANK: Case = Case {
     rows: 8238,
     groups: 5,
     binary: true,
+};
+const IN_MEMORY: Case = Case {
+    name: "Bank × 127",
+    rows: 127 * BANK.rows,
+    ..BANK
 };
 const CASES: [Case; 5] = [
     BANK,
@@ -91,6 +97,17 @@ impl Case {
     fn batch(self) -> usize {
         if self.text() { 128 } else { 512 }
     }
+    fn input_sha256(self) -> Result<String> {
+        if !self.repeated() {
+            return digest(Path::new(self.input));
+        }
+        Ok(match self.rows / BANK.rows {
+            127 => "f58f76249ec6c653d3c8e9da3ce7b558dfec36bed588b52c748a78489a8d6ad4",
+            128 => "7bd0335e812dc37b28ffcb216bce38bb01fdd2a0b4c4bbc49169903f344d5d66",
+            _ => anyhow::bail!("unknown Bank repetition count"),
+        }
+        .into())
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -122,6 +139,45 @@ pub(super) struct Summary {
     pub breakdown: Comparison,
 }
 
+impl Workload {
+    fn verify(&self, case: Case, local: Option<&Path>, bank: &str) -> Result<()> {
+        ensure!(
+            self.name == case.name
+                && self.group_by == case.key
+                && self.groups == case.groups
+                && self.rows == case.rows
+                && self.batch_size == case.batch()
+                && self.input_sha256 == case.input_sha256()?
+                && (!case.repeated() || self.content_sha256 == bank)
+                && self.recipe_sha256 == digest(Path::new(case.recipe))?
+                && valid_hash(&self.content_sha256)
+                && valid_hash(&self.overall_sha256)
+                && valid_hash(&self.grouped_sha256),
+            "changed {} inputs or report identity",
+            case.name
+        );
+        if let Some(dir) = local {
+            let path = dir.join(format!("{}.json", case.name));
+            let report = read_json(&path)?;
+            ensure!(
+                digest(&path)? == self.grouped_sha256
+                    && collect::fingerprint(&report["overall"])? == self.overall_sha256
+                    && report["overall"]["rows"] == case.rows
+                    && report["groups"].as_array().map(Vec::len) == Some(case.groups),
+                "changed {} report",
+                case.name
+            );
+        }
+        Ok(())
+    }
+
+    fn matches_reports(&self, other: &Self) -> bool {
+        self.content_sha256 == other.content_sha256
+            && self.overall_sha256 == other.overall_sha256
+            && self.grouped_sha256 == other.grouped_sha256
+    }
+}
+
 fn verify(study: &Study, local: Option<&Path>) -> Result<Vec<Summary>> {
     ensure!(
         valid_hash(&study.previous_sha256)
@@ -132,38 +188,7 @@ fn verify(study: &Study, local: Option<&Path>) -> Result<Vec<Summary>> {
     );
     let mut summaries = Vec::new();
     for (w, case) in study.workloads.iter().zip(CASES) {
-        let input = if case.repeated() {
-            ensure!(w.content_sha256 == study.workloads[0].content_sha256);
-            "7bd0335e812dc37b28ffcb216bce38bb01fdd2a0b4c4bbc49169903f344d5d66".into()
-        } else {
-            digest(Path::new(case.input))?
-        };
-        ensure!(
-            w.name == case.name
-                && w.group_by == case.key
-                && w.groups == case.groups
-                && w.rows == case.rows
-                && w.batch_size == case.batch()
-                && w.input_sha256 == input
-                && w.recipe_sha256 == digest(Path::new(case.recipe))?
-                && valid_hash(&w.content_sha256)
-                && valid_hash(&w.overall_sha256)
-                && valid_hash(&w.grouped_sha256),
-            "changed {} inputs or report identity",
-            case.name
-        );
-        if let Some(dir) = local {
-            let path = dir.join(format!("{}.json", case.name));
-            let report = read_json(&path)?;
-            ensure!(
-                digest(&path)? == w.grouped_sha256
-                    && collect::fingerprint(&report["overall"])? == w.overall_sha256
-                    && report["overall"]["rows"] == case.rows
-                    && report["groups"].as_array().map(Vec::len) == Some(case.groups),
-                "changed {} report",
-                case.name
-            );
-        }
+        w.verify(case, local, &study.workloads[0].content_sha256)?;
         let compare = |pair| {
             trials::compare_pair(w.trials.iter().map(|t| (t, t.wall_seconds())), &MODES, pair)
         };
@@ -177,19 +202,19 @@ fn verify(study: &Study, local: Option<&Path>) -> Result<Vec<Summary>> {
     Ok(summaries)
 }
 
-pub(super) fn archived(dir: &Path) -> Result<Vec<Summary>> {
+fn load(dir: &Path) -> Result<Study> {
     let path = dir.join(FILE);
-    let published = dir == Path::new(RESULTS);
-    if published {
+    if dir == Path::new(RESULTS) {
         ensure!(
             digest(&path)? == "72ccbe07a5b478d11f3ce2a43096d3989616434db7580a4a5b34a50490d22522",
             "changed published group measurements"
         );
     }
-    verify(
-        &serde_json::from_value(read_json(&path)?)?,
-        (!published).then_some(dir),
-    )
+    Ok(serde_json::from_value(read_json(&path)?)?)
+}
+
+pub(super) fn archived(dir: &Path) -> Result<Vec<Summary>> {
+    verify(&load(dir)?, (dir != Path::new(RESULTS)).then_some(dir))
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -197,8 +222,13 @@ pub fn run(args: Args) -> Result<()> {
         Some(dir) => dir,
         None => collect::measure(&args.previous.context("missing --previous")?)?,
     };
+    print(archived(&dir)?);
+    Ok(())
+}
+
+fn print(summaries: Vec<Summary>) {
     println!("Wall time and peak RAM ↓ · median of six rounds after warm-up");
-    for s in archived(&dir)? {
+    for s in summaries {
         println!("{} · {} rows", s.name, s.rows);
         for (title, pair) in [
             ("previous → overall", s.control),
@@ -215,5 +245,4 @@ pub fn run(args: Args) -> Result<()> {
             );
         }
     }
-    Ok(())
 }

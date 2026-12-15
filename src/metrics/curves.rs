@@ -195,6 +195,7 @@ fn merge(
     files: impl IntoIterator<Item = File>,
     mut emit: impl FnMut(u64) -> Result<()>,
 ) -> Result<()> {
+    const BLOCK: usize = 64 << 10;
     let mut readers = Vec::new();
     let mut heap = BinaryHeap::new();
     let next = |reader: &mut BufReader<File>| -> Result<u64> {
@@ -202,13 +203,29 @@ fn merge(
         reader.read_exact(&mut key)?;
         Ok(u64::from_le_bytes(key))
     };
-    for file in files {
+    let mut files = files.into_iter().peekable();
+    while let Some(mut file) = files.next() {
         let bytes = file.metadata()?.len();
         anyhow::ensure!(
             bytes > 0 && bytes.is_multiple_of(8),
             "incomplete binary score run"
         );
-        let mut reader = BufReader::with_capacity(64 << 10, file);
+        if readers.is_empty() && files.peek().is_none() {
+            // A single sorted run needs no heap. Keep the same read budget
+            // and feed the tail merge and tie counter across block boundaries.
+            let mut block = vec![0; BLOCK];
+            let mut left = bytes;
+            while left != 0 {
+                let n = left.min(BLOCK as u64) as usize;
+                file.read_exact(&mut block[..n])?;
+                for &key in block[..n].as_chunks::<8>().0 {
+                    emit(u64::from_le_bytes(key))?;
+                }
+                left -= n as u64;
+            }
+            return Ok(());
+        }
+        let mut reader = BufReader::with_capacity(BLOCK, file);
         heap.push((next(&mut reader)?, readers.len()));
         readers.push((reader, bytes / 8 - 1));
     }
@@ -373,6 +390,37 @@ mod tests {
             assert_eq!(b.expected_positives, 2.5);
             assert_eq!(b.tie.unwrap().rows, 6);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn one_spill_keeps_a_tie_across_a_read_boundary_and_the_tail() -> Result<()> {
+        let mut scores = Scores::<8195>::default();
+        let mut groups = Vec::new();
+        // 8191 higher scores, then three tied zeroes straddling 64 KiB.
+        for i in 0..8191 {
+            scores.push(1., i % 2)?;
+        }
+        for (z, y) in [(0., 0), (-0., 1), (0., 1), (-1., 0)] {
+            scores.push(z, y)?;
+        }
+        let next = f32::from_bits(1);
+        for (z, y) in [(0., 0), (next, 1), (-next, 0), (2., 1), (-2., 0)] {
+            scores.push(z, y)?;
+        }
+        scores.groups(|z, counts| groups.push((z, counts)))?;
+        assert_eq!(
+            groups,
+            [
+                (2., [0, 1]),
+                (1., [4096, 4095]),
+                (next, [0, 1]),
+                (0., [2, 2]),
+                (-next, [1, 0]),
+                (-1., [1, 0]),
+                (-2., [1, 0]),
+            ]
+        );
         Ok(())
     }
 
