@@ -34,10 +34,11 @@ use anyhow::{Context, Result, ensure};
 use rand::{RngExt, SeedableRng, seq::SliceRandom};
 #[cfg(feature = "train")]
 use rand_chacha::ChaCha8Rng;
-pub use storage::Inference;
+pub use storage::{Inference, Inspection};
 
 /// Both designs end with a softmax over all classes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Architecture {
     /// One affine map from input columns to class logits.
     Logistic,

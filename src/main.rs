@@ -547,7 +547,7 @@ enum Command {
         #[arg(long, short)]
         output: PathBuf,
     },
-    /// Verify an artifact and display its profile and any training state.
+    /// Verify a tabular model and display its profile and any training state. For text use `text inspect`.
     Inspect { model: PathBuf },
 }
 

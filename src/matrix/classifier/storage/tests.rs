@@ -1,6 +1,22 @@
 use super::*;
 use crate::matrix::CsrMatrix;
+use safetensors::{
+    SafeTensors,
+    tensor::{self, TensorView},
+};
 use std::fs;
+
+// V1 framing used by the original whole-file writer. Also check new files
+// against the reference SafeTensors parser, independent of our stream reader.
+fn digest(header: &str, raw: &[u8]) -> String {
+    let mut hash = Sha256::new();
+    hash.update(b"tabrivet-sparse-classifier-v1\0");
+    for field in [header.as_bytes(), raw] {
+        hash.update((field.len() as u64).to_le_bytes());
+        hash.update(field);
+    }
+    hex::encode(hash.finalize())
+}
 
 fn fixture(architecture: Architecture) -> Result<(Classifier, [String; 2], [String; 2])> {
     let shape = Shape {
@@ -30,6 +46,15 @@ fn round_trip_preserves_inference_order_and_identity() -> Result<()> {
         let id = save("model", &features, &labels)?;
         let size = fs::metadata(&path)?.len() as usize;
         assert!(Classifier::load(&path, size - 1).is_err());
+        assert!(Classifier::inspect(&path, size - 1).is_err());
+        let info = Classifier::inspect(&path, size)?;
+        assert_eq!(info.shape, model.shape());
+        assert_eq!(info.features, features);
+        assert_eq!(info.labels, labels);
+        assert_eq!(info.content_sha256, id);
+        // Arbitrary sparse feature names need not be valid text terms.
+        assert!(crate::text::inspect(&path).is_err());
+        assert!(crate::text::Predictor::load(&path).is_err());
         let loaded = Classifier::load(&path, size)?;
         assert_eq!(loaded.content_sha256, id);
         assert_eq!(loaded.features, features);
@@ -48,6 +73,63 @@ fn round_trip_preserves_inference_order_and_identity() -> Result<()> {
         assert_ne!(save("labels", &features, &labels)?, id);
         assert!(save("model", &features, &labels).is_err());
         assert_eq!(Classifier::load(&path, size)?.content_sha256, id);
+    }
+    Ok(())
+}
+
+#[test]
+fn streaming_blocks_preserve_v1_bits_and_check_the_last_weight() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    for count in [BLOCK / 2 - 1, BLOCK] {
+        let shape = Shape {
+            features: count,
+            classes: 2,
+            architecture: Architecture::Logistic,
+        };
+        let n = shape.parameter_count()?;
+        let mut weights: Vec<_> = (0..n).map(|i| (i as f32 - 128.) / 512.).collect();
+        weights[BLOCK - 2] = -0.;
+        weights[n - 1] = f32::from_bits(1);
+        let raw = weights
+            .iter()
+            .flat_map(|w| w.to_le_bytes())
+            .collect::<Vec<_>>();
+        let model = Classifier::from_parameters(shape, weights)?;
+        let terms: Vec<_> = (0..count).map(|i| format!("t{i:05}")).collect();
+        let path = dir.path().join(count.to_string());
+        let id = model.save(&path, &terms, &["yes".into(), "no".into()])?;
+        let mut bytes = fs::read(&path)?;
+        let (_, parsed) = SafeTensors::read_metadata(&bytes)?;
+        let header = &parsed.metadata().as_ref().unwrap()[KEY];
+        assert_eq!(
+            SafeTensors::deserialize(&bytes)?
+                .tensor("parameters")?
+                .data(),
+            raw
+        );
+        assert_eq!(digest(header, &raw), id);
+        let loaded = crate::text::Predictor::load(&path)?;
+        assert_eq!(loaded.content_sha256(), id);
+        assert!(
+            loaded
+                .classifier()
+                .parameters()
+                .iter()
+                .zip(model.parameters())
+                .all(|(x, y)| x.to_bits() == y.to_bits())
+        );
+        let info = crate::text::inspect(&path)?;
+        assert_eq!(info.parameter_bytes, raw.len());
+        assert_eq!(info.content_sha256, id);
+        *bytes.last_mut().unwrap() ^= 1;
+        fs::write(&path, &bytes)?;
+        assert!(
+            crate::text::inspect(&path)
+                .unwrap_err()
+                .to_string()
+                .contains("checksum")
+        );
+        assert!(Classifier::load(&path, MAX_FILE).is_err());
     }
     Ok(())
 }
@@ -102,6 +184,7 @@ fn rejects_damage_in_header_mappings_or_payload() -> Result<()> {
         let mut bad = bytes.clone();
         bad[offset] ^= 1;
         fs::write(&path, bad)?;
+        assert!(Classifier::inspect(&path, MAX_FILE).is_err());
         assert!(
             Classifier::load(&path, MAX_FILE)
                 .unwrap_err()
@@ -111,6 +194,10 @@ fn rejects_damage_in_header_mappings_or_payload() -> Result<()> {
     }
     fs::write(&path, &bytes[..bytes.len() - 1])?;
     assert!(Classifier::load(&path, MAX_FILE).is_err());
+    assert!(Classifier::inspect(&path, MAX_FILE).is_err());
+    fs::write(&path, [bytes.as_slice(), &[0]].concat())?;
+    assert!(Classifier::load(&path, MAX_FILE).is_err());
+    assert!(Classifier::inspect(&path, MAX_FILE).is_err());
     fs::write(&path, (MAX_HEADER + 1).to_le_bytes())?;
     assert!(Classifier::load(&path, MAX_FILE).is_err());
     Ok(())
@@ -137,9 +224,14 @@ fn valid_checksum_does_not_bypass_validation() -> Result<()> {
             &path,
             tensor::serialize([("parameters", view)], Some(info))?,
         )?;
-        Classifier::load(&path, MAX_FILE)
+        let result = Classifier::load(&path, MAX_FILE);
+        assert_eq!(result.is_ok(), Classifier::inspect(&path, MAX_FILE).is_ok());
+        result
     };
     load(&h, Dtype::F32, vec![6], 0.)?;
+    h.version = 2;
+    assert!(load(&h, Dtype::F32, vec![6], 0.).is_err());
+    h.version = 1;
     assert!(load(&h, Dtype::F32, vec![6], f32::NAN).is_err());
     assert!(load(&h, Dtype::U32, vec![6], 0.).is_err());
     assert!(load(&h, Dtype::F32, vec![2, 3], 0.).is_err());

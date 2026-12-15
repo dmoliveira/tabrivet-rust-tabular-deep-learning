@@ -3,11 +3,9 @@ use anyhow::Result;
 use clap::{Args, Subcommand};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-#[cfg(feature = "train")]
-use tabrivet::text;
 use tabrivet::{
     matrix::classifier::AblationBudget,
-    text::{Export, Predictor},
+    text::{self, Export, Predictor},
 };
 
 #[derive(Subcommand)]
@@ -23,6 +21,8 @@ pub(super) enum Action {
         #[arg(long, short)]
         output: PathBuf,
     },
+    /// Verify a text model and report labels, vocabulary counts, dimensions and SHA-256.
+    Inspect { model: PathBuf },
     /// Predict labels and class probabilities. The input labels are ignored.
     Predict(Input),
     /// Evaluate the exported probabilities against exact CSV labels.
@@ -102,6 +102,7 @@ impl Action {
                 report["artifact_bytes"] = json!(output.metadata()?.len());
                 print_measured(report, start)
             }
+            Self::Inspect { model } => print_measured(text::inspect(&model)?, start),
             Self::Predict(input) => input.export(Export::Probabilities, start),
             Self::Evaluate {
                 data,

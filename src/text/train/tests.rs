@@ -74,6 +74,38 @@ fn check_and_saved_model_share_training_only_columns() -> Result<()> {
 }
 
 #[test]
+fn inspect_reports_the_extractor_needed_by_retained_columns() -> Result<()> {
+    let (dir, mut config) = fixture()?;
+    config.features = TextFeatures::WordsAndTrigrams;
+    config.hidden = 7;
+    let output = dir.path().join("triples.safetensors");
+    let report = config.train(&output)?;
+    let info = crate::text::inspect(&output)?;
+    assert_eq!(info.features, TextFeatures::WordsAndTrigrams);
+    assert_eq!(
+        (info.terms, info.words, info.trigrams, info.term_bytes),
+        (9, 2, 7, 35)
+    );
+    assert_eq!(info.architecture, Architecture::Relu { hidden: 7 });
+    assert_eq!(info.embedding_width, 7);
+    assert_eq!(info.parameters, (9 + 1) * 7 + (7 + 1) * 2);
+    assert_eq!(report.content_sha256, Some(info.content_sha256));
+
+    // Only a shared triple survives: never infer the extractor from whole words.
+    config.min_df = 2;
+    fs::write(
+        &config.data.train,
+        "text,label\ncat,negative\ncar,positive\n",
+    )?;
+    let output = dir.path().join("shared.safetensors");
+    config.train(&output)?;
+    let info = crate::text::inspect(&output)?;
+    assert_eq!((info.words, info.trigrams), (0, 1));
+    assert_eq!(info.features, TextFeatures::WordsAndTrigrams);
+    Ok(())
+}
+
+#[test]
 fn repeated_words_and_validation_documents_do_not_raise_training_df() -> Result<()> {
     let (_dir, mut config) = fixture()?;
     config.min_df = 2;

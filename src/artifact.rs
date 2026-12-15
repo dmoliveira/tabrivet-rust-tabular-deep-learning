@@ -343,7 +343,13 @@ pub(crate) fn with_verified<T>(
         .metadata()
         .as_ref()
         .context("missing model metadata")?;
-    let raw_header = info.get("tabrivet").context("not a TabRivet artifact")?;
+    let raw_header = info.get("tabrivet").with_context(|| {
+        if info.contains_key("tabrivet_sparse_classifier") {
+            "expected a tabular model; for a text classifier use `text inspect`"
+        } else {
+            "not a TabRivet artifact"
+        }
+    })?;
     let expected = info.get("sha256").context("missing artifact checksum")?;
     let header: Header = serde_json::from_str(raw_header).context("invalid model metadata")?;
     header.validate()?;
@@ -384,17 +390,23 @@ pub(crate) fn with_verified<T>(
     })
 }
 
-/// Bound both the file read and the metadata parser before deserializing.
-pub(crate) fn read_bounded(path: &Path, max_bytes: u64, max_header: u64) -> Result<Vec<u8>> {
+/// Check the size on the same handle used to read the payload.
+pub(crate) fn open_bounded(path: &Path, max_bytes: u64) -> Result<(File, u64)> {
     let file = File::open(path).with_context(|| format!("cannot open model {}", path.display()))?;
     let stat = file.metadata()?;
     ensure!(
         stat.is_file() && (8..=max_bytes).contains(&stat.len()),
         "invalid artifact size"
     );
-    let mut bytes = Vec::with_capacity(stat.len() as usize);
-    file.take(stat.len() + 1).read_to_end(&mut bytes)?;
-    ensure!(bytes.len() as u64 == stat.len(), "file changed during read");
+    Ok((file, stat.len()))
+}
+
+/// Bound both the file read and the metadata parser before deserializing.
+pub(crate) fn read_bounded(path: &Path, max_bytes: u64, max_header: u64) -> Result<Vec<u8>> {
+    let (file, size) = open_bounded(path, max_bytes)?;
+    let mut bytes = Vec::with_capacity(size as usize);
+    file.take(size + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 == size, "file changed during read");
     let header_len = u64::from_le_bytes(bytes[..8].try_into()?);
     ensure!(header_len <= max_header, "SafeTensors header too large");
     Ok(bytes)

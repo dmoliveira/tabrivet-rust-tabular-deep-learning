@@ -224,6 +224,20 @@ impl BinaryVocabulary {
     /// Retained `~` columns enable triple extraction. If no triples survived
     /// filtering, word lookup alone produces the same columns.
     pub fn from_terms(terms: Vec<String>, limits: VocabularyLimits) -> Result<Self> {
+        let features = Self::validate_terms(&terms, limits)?;
+        Ok(Self {
+            index: lookup::Index::build(&terms),
+            terms,
+            limits,
+            features,
+        })
+    }
+
+    /// Inspecting a saved vocabulary needs the same checks but no search index.
+    pub(crate) fn validate_terms(
+        terms: &[String],
+        limits: VocabularyLimits,
+    ) -> Result<TextFeatures> {
         limits.validate()?;
         ensure!(!terms.is_empty(), "expected at least one vocabulary term");
         ensure!(
@@ -259,12 +273,7 @@ impl BinaryVocabulary {
                 "expected strictly increasing terms at column {column}"
             );
         }
-        Ok(Self {
-            index: lookup::Index::build(&terms),
-            terms,
-            limits,
-            features,
-        })
+        Ok(features)
     }
 
     /// Borrow the frozen column names in matrix order.

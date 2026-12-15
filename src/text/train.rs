@@ -298,8 +298,7 @@ impl Config {
         );
         let (vocab, first) = self.vocabulary().context("training CSV")?;
         let terms = vocab.terms().len();
-        let term_bytes = vocab.terms().map(str::len).sum::<usize>();
-        let trigrams = vocab.terms().filter(|s| s.starts_with('~')).count();
+        let (term_bytes, trigrams) = super::term_counts(vocab.terms());
         // Reserve space in the 2 MiB SafeTensors header for nested JSON:
         // terms need only escaped delimiters; label quotes/backslashes can expand 4x.
         let label_bytes = self.labels.iter().map(|s| 4 * s.len() + 5).sum::<usize>();

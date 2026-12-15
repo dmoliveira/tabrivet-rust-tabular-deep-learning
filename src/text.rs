@@ -1,8 +1,8 @@
 //! Short-text classification with a frozen binary vocabulary. Learn from
 //! labeled CSVs with `text::Config` in training builds. The saved
 //! SafeTensors file contains the ordered terms, labels and weights.
-//! Prediction, evaluation, embeddings and single-column deletions run on CPU with
-//! `--no-default-features`.
+//! [Inspection](inspect), prediction, evaluation, embeddings and single-column
+//! deletions run on CPU with `--no-default-features`.
 //!
 //! ```
 //! # fn example() -> anyhow::Result<()> {
@@ -22,10 +22,10 @@ pub use train::{Config, Epoch, Report, Split};
 use crate::{
     ClassificationReport, ClassificationScores,
     data::Dataset,
-    features::{BinaryVocabulary, VocabularyLimits},
+    features::{BinaryVocabulary, TextFeatures, VocabularyLimits},
     matrix::{
         CsrMatrix,
-        classifier::{AblationBudget, Classifier, Output},
+        classifier::{AblationBudget, Architecture, Classifier, Output},
     },
     storage,
 };
@@ -35,6 +35,80 @@ use std::path::Path;
 
 const MATRIX_BYTES: usize = 64 << 20;
 const OUTPUT_BYTES: usize = 8 << 20;
+const MODEL_BYTES: usize = 128 << 20;
+
+/// Verified model identity and serving dimensions. The vocabulary and
+/// weights are checked but not included in this report.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct Inspection {
+    /// Sparse model format, currently 1.
+    pub version: u32,
+    /// Ordered feature names, labels, architecture and parameters enter the digest.
+    pub content_sha256: String,
+    /// Total file length, including the SafeTensors envelope.
+    pub artifact_bytes: usize,
+    /// Class names in probability order.
+    pub labels: Vec<String>,
+    /// Effective extractor on load. Only retained triples enable triple lookup.
+    pub features: TextFeatures,
+    /// Total input columns: `words + trigrams`.
+    pub terms: usize,
+    pub words: usize,
+    pub trigrams: usize,
+    /// UTF-8 bytes in retained term names, including triple markers.
+    pub term_bytes: usize,
+    pub architecture: Architecture,
+    /// Logit count for logistic models, hidden width for ReLU.
+    pub embedding_width: usize,
+    /// Number of float32 weights and biases.
+    pub parameters: usize,
+    /// Exact tensor payload size in bytes.
+    pub parameter_bytes: usize,
+}
+
+fn term_counts<'a>(terms: impl Iterator<Item = &'a str>) -> (usize, usize) {
+    terms.fold((0, 0), |(bytes, triples), term| {
+        (
+            bytes + term.len(),
+            triples + usize::from(term.starts_with('~')),
+        )
+    })
+}
+
+/// Verify a saved text model without building a predictor. Checks the
+/// complete file, including the canonical vocabulary and every float32
+/// parameter, with at most 64 KiB of weight scratch. Decoding the header
+/// and names requires additional memory. No CSV or training build required.
+///
+/// ```no_run
+/// let info = tabrivet::text::inspect("reviews.safetensors".as_ref())?;
+/// println!("{} terms, {} bytes of weights", info.terms, info.parameter_bytes);
+/// for (column, label) in info.labels.iter().enumerate() {
+///     println!("{column}: {label}");
+/// }
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub fn inspect(path: &Path) -> Result<Inspection> {
+    let saved = Classifier::inspect(path, MODEL_BYTES)?;
+    let features = BinaryVocabulary::validate_terms(&saved.features, VocabularyLimits::default())?;
+    let (term_bytes, trigrams) = term_counts(saved.features.iter().map(String::as_str));
+    let parameters = saved.shape.parameter_count()?;
+    Ok(Inspection {
+        version: saved.version,
+        content_sha256: saved.content_sha256,
+        artifact_bytes: saved.artifact_bytes,
+        labels: saved.labels,
+        features,
+        terms: saved.shape.features,
+        words: saved.shape.features - trigrams,
+        trigrams,
+        term_bytes,
+        architecture: saved.shape.architecture,
+        embedding_width: saved.shape.embedding_width(),
+        parameters,
+        parameter_bytes: parameters * size_of::<f32>(),
+    })
+}
 
 /// One fitted model and its column mapping. Restore once for repeated calls.
 #[derive(Debug)]
@@ -94,13 +168,18 @@ impl Predictor {
     /// Verify and restore a sparse classifier (128 MiB file limit). Reject
     /// feature names that are not a canonical binary text vocabulary.
     pub fn load(path: &Path) -> Result<Self> {
-        let saved = Classifier::load(path, 128 << 20)?;
+        let saved = Classifier::load(path, MODEL_BYTES)?;
         Ok(Self {
             model: saved.model,
             vocabulary: BinaryVocabulary::from_terms(saved.features, VocabularyLimits::default())?,
             labels: saved.labels,
             digest: saved.content_sha256,
         })
+    }
+
+    /// Verified identity of this model, including its vocabulary and label order.
+    pub fn content_sha256(&self) -> &str {
+        &self.digest
     }
 
     /// Ordered names corresponding to the probability columns.

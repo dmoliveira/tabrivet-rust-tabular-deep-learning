@@ -107,6 +107,23 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
     assert_eq!(preflight["train"], fit["train"]);
     assert_eq!(fit["train"]["class_counts"], serde_json::json!([16, 16]));
     let reader = tabrivet::text::Predictor::load(&root.join(model))?;
+    let info = run(root, &["text", "inspect", model])?;
+    check_peak_ram(&info);
+    for key in [
+        "terms",
+        "labels",
+        "features",
+        "parameters",
+        "artifact_bytes",
+        "content_sha256",
+    ] {
+        assert_eq!(info[key], fit[key], "{key}");
+    }
+    assert_eq!(info["architecture"]["kind"], "logistic");
+    assert_eq!(info["embedding_width"], 2);
+    assert_eq!(info["parameter_bytes"], 680);
+    assert_eq!(info["content_sha256"], reader.content_sha256());
+    reject(root, &["inspect", model], "text inspect")?;
     let lookup_bytes = reader.vocabulary().lookup_bytes();
     assert_eq!(lookup_bytes, 8 * 84);
     assert_eq!(fit["lookup_bytes"], lookup_bytes);
