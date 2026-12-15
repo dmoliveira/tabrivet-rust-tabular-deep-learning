@@ -65,8 +65,9 @@ information about the data.
 ## Reproducibility
 
 For each epoch, the reader fills at most `batch_size × shuffle_batches`
-rows, shuffles the block with a deterministic local generator, then processes
-its minibatches. A saved position describes the block's starting byte, starting
+rows in a [packed block](scale.md#size-a-shuffle-block), shuffles their
+positions with a deterministic local generator, then expands one minibatch
+at a time. A saved position describes the block's starting byte, starting
 row and number of shuffled records consumed. Reopening a run seeks to that
 block and reconstructs the same permutation. This is a bounded shuffle. It
 cannot mix records from different blocks. [Rankers](ranking.md) shuffle

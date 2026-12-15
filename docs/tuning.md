@@ -49,6 +49,7 @@ and the winning model’s probability errors.
   `elapsed_seconds` covers training, validation and checkpoints after the
   input scan. Trials are sorted by the mean of the seeds’ best validation
   scores. Exact ties keep grid order.
+  Each trial’s `buffers` gives its [training input budgets](scale.md#size-a-shuffle-block).
   `peak_rss_mib` measures peak RAM for the **whole search**. Trials share
   a process, so use separate `train` commands to compare their memory use.
 - **`selected.yaml`** contains the winning settings, absolute input paths
@@ -70,7 +71,7 @@ cargo tabrivet evaluate runs/grades-final/best.safetensors examples/cars/test.cs
 
 Start with two or three values for **one** parameter and the same seeds.
 Keep the data, task and validation rule fixed. The grid accepts YAML or
-TOML arrays for `width`, `blocks`, `batch_size`, `learning_rate`,
+TOML arrays for `width`, `blocks`, `batch_size`, `shuffle_batches`, `learning_rate`,
 `weight_decay` and `dropout`. For classifiers, also try `label_smoothing`
 and `class_weights`. Each weight setting is a list in class ID order:
 `class_weights: [[1, 1], [1, 4]]` compares equal weights with extra
@@ -93,6 +94,25 @@ The minimized score is log loss for classifiers, RMSE for regression,
 mean deviance for counts, pinball loss for quantiles and `1 − NDCG@10`
 for ranking. Repeated seeds measure optimizer variability. To measure
 generalization across people, queries or time, repeat with new splits.
+
+## How much data should I shuffle?
+
+```sh
+cargo tabrivet tune examples/msnbc/next.yaml --grid examples/msnbc/shuffle.yaml --run runs/click-order
+```
+
+```yaml
+{{#include ../examples/msnbc/shuffle.yaml}}
+```
+
+Keep the update size at 512 visitors. With 16 batches, one block
+mixes up to 8,192 visitors. With 337 batches, every one of the 172,530
+training visitors can appear in the first update. Either way, a full
+epoch takes 337 updates. Only their order and composition change.
+
+Compare **mean validation log loss ↓** across the three seeds. A bigger
+block needs more memory and delays the first update. For a ranker the
+same setting counts whole queries; it never splits one across updates.
 
 ## Compare regression losses
 

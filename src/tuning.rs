@@ -3,7 +3,7 @@
 use crate::{
     Config, Schema, TargetScaling, Task,
     config::{self, Model, Training},
-    data::{HuberThreshold, Inputs},
+    data::{HuberThreshold, Inputs, TrainingBuffers},
     storage, train,
 };
 use anyhow::{Context, Result, ensure};
@@ -25,6 +25,8 @@ pub struct Grid {
     pub width: Option<Vec<usize>>,
     pub blocks: Option<Vec<usize>>,
     pub batch_size: Option<Vec<usize>>,
+    /// Batches to mix per packed block, or complete queries for ranking.
+    pub shuffle_batches: Option<Vec<usize>>,
     pub learning_rate: Option<Vec<f64>>,
     pub weight_decay: Option<Vec<f64>>,
     pub dropout: Option<Vec<f64>>,
@@ -71,6 +73,8 @@ pub struct Trial {
     pub huber: Option<HuberThreshold>,
     /// Resolved settings using the first declared seed.
     pub training: Training,
+    /// Logical input budgets for this trial. Peak RAM is process-wide.
+    pub buffers: TrainingBuffers,
     pub runs: Vec<SeedResult>,
     pub mean_score: f64,
     /// Population standard deviation over seeds, not a confidence interval.
@@ -206,6 +210,13 @@ impl Grid {
         expand(
             &mut trials,
             n,
+            "shuffle_batches",
+            self.shuffle_batches.as_deref(),
+            |v, x| v.training.shuffle_batches = x,
+        )?;
+        expand(
+            &mut trials,
+            n,
             "learning_rate",
             self.learning_rate.as_deref(),
             |v, x| v.training.learning_rate = x,
@@ -325,6 +336,7 @@ impl Grid {
             config.training.clone_from(&training);
             let mut runs = Vec::with_capacity(seeds.len());
             let mut huber = None;
+            let mut buffers = None;
             for &seed in seeds {
                 config.training.seed = seed;
                 let run = path.join(format!("trial-{number:03}/seed-{seed}"));
@@ -346,6 +358,10 @@ impl Grid {
                 ensure!(
                     *inputs.get_or_insert_with(|| fit.inputs.clone()) == fit.inputs,
                     "tuning inputs changed between fits"
+                );
+                ensure!(
+                    *buffers.get_or_insert(fit.buffers) == fit.buffers,
+                    "training input budgets changed between seeds"
                 );
                 if runs.is_empty() {
                     huber = fit.huber;
@@ -376,6 +392,7 @@ impl Grid {
                 target_scaling: (config.schema.task == Task::Regression).then_some(target_scaling),
                 huber,
                 training,
+                buffers: buffers.context("missing training input budgets")?,
                 runs,
                 mean_score,
                 stddev: variance.sqrt(),

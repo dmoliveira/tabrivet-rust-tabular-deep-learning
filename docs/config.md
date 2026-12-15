@@ -159,6 +159,11 @@ checkpoint_steps = 1000
 | Change `threads` | Large batches run slowly | Wall time and memory per job. Start with 1, then try 2 and 4. |
 | Lower `checkpoint_steps` | Preemption is likely | Write time, storage and maximum replay |
 
+Run `cargo tabrivet check examples/msnbc/next.yaml` to see the
+[input budgets](scale.md#size-a-shuffle-block). `buffers.max_shuffle_batches`
+gives the largest allowed block at this batch size. Larger blocks can
+change the order of training rows, so compare validation scores too.
+
 Use `patience = 0` to disable early stopping. Use `checkpoint_steps = 0`
 to turn off periodic saves within an epoch. Completed epochs and graceful
 pauses still create checkpoints. Change one setting at a time in a **new

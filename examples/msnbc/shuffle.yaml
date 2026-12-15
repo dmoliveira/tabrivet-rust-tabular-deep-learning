@@ -1,0 +1,3 @@
+# Mix 8,192 visitors, 131,072 visitors, or the entire training split.
+shuffle_batches: [16, 256, 337]
+seeds: [42, 7, 123]

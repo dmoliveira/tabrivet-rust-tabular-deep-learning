@@ -733,6 +733,12 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
     ];
     for (spec, expected) in [
         ("width: [8, 8]", "duplicate width"),
+        ("shuffle_batches: [3, 3]", "duplicate shuffle_batches"),
+        ("shuffle_batches: [2, 0]", "shuffle_batches must be"),
+        (
+            "batch_size: [8, 65536]\nshuffle_batches: [64, 65]",
+            "shuffle buffer exceeds 64 MiB",
+        ),
         ("seeds: []", "seeds cannot be empty"),
         ("huber_delta: [null, null]", "duplicate huber_delta"),
         (
@@ -757,7 +763,7 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
     }
     fs::write(
         p.join("grid.yaml"),
-        "width: [8, 16]\ndropout: [0, 0.2]\nseeds: [99, 7]\n",
+        "width: [8, 16]\ndropout: [0, 0.2]\nshuffle_batches: [2, 5]\nseeds: [99, 7]\n",
     )?;
     // Only train and validation exist. The runner cannot depend on a test set.
     let report = run(p, &args)?;
@@ -768,9 +774,13 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
     assert_eq!(report["metric"], "rmse");
     check_peak_ram(&report);
     let trials = report["leaderboard"].as_array().unwrap();
-    assert_eq!(trials.len(), 4);
+    assert_eq!(trials.len(), 8);
     let mut last = 0.;
     for trial in trials {
+        let blocks = trial["training"]["shuffle_batches"].as_u64().unwrap();
+        assert!(matches!(blocks, 2 | 5));
+        assert_eq!(trial["buffers"]["shuffle_bytes"], blocks * 8 * 16);
+        assert_eq!(trial["buffers"]["batch_bytes"], 8 * 5 * 4);
         let mut scores = Vec::new();
         for (i, seed) in [99, 7].into_iter().enumerate() {
             let fit = &trial["runs"][i];
@@ -802,7 +812,12 @@ fn tuning_uses_paired_validation_means_and_protects_the_test_split() -> Result<(
     assert_eq!(report["selected_model"], trials[0]["runs"][0]["model"]);
     let selected = tabrivet::Config::load(&p.join("search/selected.yaml"))?;
     assert_eq!(selected.training.seed, 99);
+    assert_eq!(
+        trials[0]["training"]["shuffle_batches"],
+        selected.training.shuffle_batches
+    );
     let replay = run(p, &["train", "search/selected.yaml", "--run", "repeat"])?;
+    assert_eq!(replay["buffers"], trials[0]["buffers"]);
     assert_eq!(
         replay["best"]["metrics"]["rmse"],
         trials[0]["runs"][0]["score"]

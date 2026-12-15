@@ -243,7 +243,7 @@ pub struct Training {
     pub epochs: u32,
     /// Rows per update, or the maximum size of one ranking query.
     pub batch_size: usize,
-    /// Number of batches to shuffle together per in-memory block.
+    /// Number of batches (whole queries for ranking) per packed shuffle block.
     pub shuffle_batches: usize,
     /// Peak AdamW learning rate. Constant when both schedule lengths are zero.
     pub learning_rate: f64,
@@ -408,16 +408,32 @@ impl Training {
             self.next_learning_rate(0) as f32 > 0. && self.next_learning_rate(u64::MAX) as f32 > 0.,
             "learning rate underflows float32"
         );
-        self.validate_shuffle(2 * schema.features.len())
-    }
-
-    pub(crate) fn validate_shuffle(&self, inputs: usize) -> Result<()> {
-        let bytes = self.batch_size as u64 * self.shuffle_batches as u64 * (inputs as u64 + 3) * 4;
+        let limit = self.max_shuffle_batches(schema);
         ensure!(
-            bytes <= MAX_BATCH_BYTES as u64,
-            "shuffle buffer exceeds 64 MiB, reduce batch_size or shuffle_batches"
+            limit > 0,
+            "shuffle buffer exceeds 64 MiB, reduce batch_size"
+        );
+        ensure!(
+            self.shuffle_batches <= limit,
+            "shuffle buffer exceeds 64 MiB, reduce batch_size or set shuffle_batches to at most {limit}"
         );
         Ok(())
+    }
+
+    // Called with validated column counts and batch size. The packed shape
+    // is independent of the number of levels the training scan will find.
+    pub(crate) fn shuffle_batch_bytes(&self, schema: &Schema) -> usize {
+        let row = 4 * schema.features.len() + 2 * schema.categorical.len() + 4;
+        if schema.group.is_some() {
+            // One pair of u32 endpoints per query, no per-row permutation.
+            self.batch_size * row + 8
+        } else {
+            self.batch_size * (row + 4)
+        }
+    }
+
+    pub(crate) fn max_shuffle_batches(&self, schema: &Schema) -> usize {
+        (MAX_BATCH_BYTES / self.shuffle_batch_bytes(schema)).min(1024)
     }
 }
 

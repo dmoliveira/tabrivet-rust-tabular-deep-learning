@@ -163,20 +163,71 @@ uses 8,192 independently generated rows. The generator writes about 31 bytes
 per row. One billion rows require roughly 31.3 GB of temporary CSV storage.
 Check free space before generating large datasets.
 
+## Size a shuffle block
+
+```sh
+cargo tabrivet check examples/msnbc/next.yaml
+```
+
+Find **`buffers`** in the output. With 512 rows per batch and 16 batches
+per block, the reader can mix **8,192** visitors at a time. Only the
+next **512** need the 103 input channels the network expects.
+
+| Field | MSNBC | What it counts |
+| --- | ---: | --- |
+| `shuffle_rows` | 8,192 | Maximum records to shuffle together |
+| `shuffle_bytes` | 278,528 | Packed inputs, targets and order |
+| `max_shuffle_batches` | 1,024 | Largest allowed block in batches at this batch size |
+| `batch_bytes` | 212,992 | One expanded minibatch, including targets |
+
+These are **logical limits**, even when the file has fewer rows.
+`peak_rss_bytes` in `check` measures the scan. Use the same field in
+`train` for the training process, including the network and workspaces.
+`train` and `resume` also report `buffers`. To compare several sizes
+on the same split, try the [shuffle grid](tuning.md#how-much-data-should-i-shuffle).
+
+### Where the savings come from
+
+For each visitor, store four numbers (16 bytes), five category positions
+(10 bytes), the label (4 bytes) and the shuffled row ID (4 bytes).
+That’s **34 bytes**. Storing all 103 channels, the label and a 64-bit
+row ID would cost **424 bytes**. A new category in the fitted vocabulary
+can widen the network input without increasing the packed row.
+
+Each numeric field keeps its original float32 value, including a marker
+for missing data. When a row is selected, the reader normalizes it and
+adds missing flags. Each category sets one channel to 1. Missing and
+rare values have their own channels. A previously unseen value during
+[fine-tuning](training.md) leaves its channels at zero.
+
+<details>
+<summary>Calculate the limits for your recipe</summary>
+
+Let `B` be `batch_size`, `S` be `shuffle_batches`, `N` and `C` count
+numeric and categorical source columns, and `F` count encoded channels.
+
+- Ordinary training: `B × S × (4N + 2C + 8)` bytes.
+- Ranking: `S × (B × (4N + 2C + 4) + 8)` bytes. Shuffle whole
+  queries by their start and end positions. A query can be shorter than `B`.
+- The separate dense minibatch takes at most `B × (F + 1) × 4` bytes.
+  Each numeric column contributes two channels. Each category contributes
+  its frequent levels plus two reserved channels.
+
+In Rust, change `config.training.shuffle_batches` and call
+`scan.profile.training_buffers(&config.training)?` to try another
+budget without rereading the files. `scan` is the result of
+`tabrivet::data::inspect(&config)?`.
+
+</details>
+
 ## What uses memory?
 
 - The decoder limits a decoded record to 1 MiB. Normalization statistics grow
   with column count. Predictions and evaluation consume bounded batches.
-- Each numeric feature has two float32 channels. Each categorical feature
-  adds one channel per frequent level plus two for missing and rare. For F
-  encoded channels, B rows per batch and S batches per shuffle block, the raw
-  shuffle payload including targets and 64-bit indices is about
-  `B × S × (4F + 12)` bytes. Add vector
-  capacity, one assembled minibatch, model tensors and native workspaces.
 - A float32 AdamW step needs weights, gradients and two moment arrays. Those
   four arrays alone cost 16 bytes per parameter. Best-weight snapshots,
   transient operations and serialization require additional headroom.
-- The configuration caps the estimated shuffle payload and a separate
+- The configuration caps the packed shuffle, dense minibatch and
   activation estimate at 64 MiB each. The native trainer also caps replicated
   gradients at 64 MiB. These estimates exclude derivative buffers, thread
   stacks, allocator headroom and any optional LibTorch runtime.

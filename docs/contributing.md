@@ -206,6 +206,13 @@ of categorical blocks gives the same columns as scanning the dense
 expansion. Positions increase and stay in bounds, including after an
 unseen level. Rust checks 1,875 cases with two fitted vocabularies,
 three prefix offsets and all missing, rare, retained and unseen choices.
+`proofs/ShuffleRow.lean` proves that storing 16-bit positions, then
+expanding them after reordering and skipping a prefix, preserves the
+dense row bit for bit. It takes normalized numbers and missing flags
+as given. Rust checks 104 rows and 12 gathers with identity scales,
+including negative zero, repeated row IDs and empty tails. A separate
+test compares frozen preprocessing and every valid restart of a
+variable-length ranking example with ordinary dense CSV batches.
 `proofs/Exclusion.lean` proves that zeroing excluded columns before
 positive selection preserves the remaining candidates and that no
 excluded ID reaches the shortlist. Rust checks dense and sparse products

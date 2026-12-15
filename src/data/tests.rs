@@ -374,6 +374,104 @@ fn lean_one_hot_columns_match_the_fitted_encoder() -> Result<()> {
 }
 
 #[test]
+fn packed_budget_is_independent_of_levels_but_dense_batch_is_not() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,a,b,y\n1,Lima,NA,1\n,Oslo,a,2\n");
+    c.schema.categorical = vec!["a".into(), "b".into()];
+    fs::write(&c.data.validation, "x,a,b,y\n3,Lima,other,4\n")?;
+    c.training.batch_size = 65_536;
+    c.training.shuffle_batches = 64;
+    let scan = inspect(&c)?;
+    assert_eq!(scan.buffers.shuffle_rows, 4_194_304);
+    assert_eq!(scan.buffers.shuffle_bytes, MAX_BATCH_BYTES);
+    assert_eq!(scan.buffers.max_shuffle_batches, 64);
+    assert_eq!(scan.buffers.batch_bytes, 65_536 * 10 * 4);
+    c.training.shuffle_batches += 1;
+    assert!(scan.profile.training_buffers(&c.training).is_err());
+    c.training.shuffle_batches = 1;
+    let many = (0..260)
+        .map(|i| format!("1,city{i},a,1\n"))
+        .collect::<String>();
+    fs::write(&c.data.train, format!("x,a,b,y\n{many}"))?;
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("encoded batch")
+    );
+    c.training.batch_size /= 2;
+    let wider = inspect(&c)?;
+    assert_eq!(wider.buffers.max_shuffle_batches, 128);
+    assert!(wider.buffers.batch_bytes > scan.buffers.batch_bytes);
+    Ok(())
+}
+
+#[test]
+fn packed_queries_match_frozen_dense_rows_at_every_restart() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "q,x,a,b,y\nz,1,a,x,0\nz,2,b,y,1\nz,3,b,y,2\n");
+    c.schema.task = Task::Ranking;
+    c.schema.group = Some("q".into());
+    c.schema.categorical = vec!["a".into(), "b".into()];
+    c.schema.min_frequency = Some(2);
+    c.training.batch_size = 4;
+    c.training.shuffle_batches = 2;
+    fs::write(&c.data.validation, "q,x,a,b,y\nv,2,a,x,1\nv,3,b,y,0\n")?;
+    let p = inspect(&c)?.profile;
+    let mut csv = String::from("q,x,a,b,y\r\n");
+    let mut ranges = vec![];
+    let mut id = 0;
+    for (q, size) in [2, 4, 3, 2, 3].into_iter().enumerate() {
+        ranges.push(id..id + size);
+        for i in 0..size {
+            let row = ["NA,unseen,y", "-0,a,new", "3,b,x", "4,,"][i];
+            csv.push_str(&format!("{q},{row},{id}\r\n"));
+            id += 1;
+        }
+    }
+    fs::write(&c.data.train, csv)?;
+    let scan = inspect_from(&c, &p)?;
+    assert_eq!(scan.buffers.shuffle_bytes, 2 * (4 * 12 + 8));
+    let mut dense = Vec::new();
+    batches(&c.data.train, &p, true, 3, |b| {
+        dense.extend(
+            b.x.chunks_exact(p.inputs())
+                .map(|row| row.iter().map(|x| x.to_bits()).collect::<Vec<_>>()),
+        );
+        Ok(())
+    })?;
+    let mut shuffle = Shuffle::new(&p, &c.training, scan.inputs.train.rows);
+    let mut collect = |cursor| -> Result<Vec<_>> {
+        let mut epoch = Epoch::new(&c.data.train, &p, &c.training, 3, cursor, &mut shuffle)?;
+        let mut result = vec![];
+        while let Some((batch, cursor)) = epoch.next()? {
+            let ids = batch.y.iter().map(|&x| x as usize).collect::<Vec<_>>();
+            assert!(ranges.iter().any(|r| r.clone().eq(ids.iter().copied())));
+            assert_eq!(batch.x.len(), ids.len() * p.inputs());
+            for (&i, row) in ids.iter().zip(batch.x.chunks_exact(p.inputs())) {
+                assert!(row.iter().map(|x| x.to_bits()).eq(dense[i].iter().copied()));
+            }
+            result.push((ids, cursor));
+        }
+        Ok(result)
+    };
+    let full = collect(Cursor::default())?;
+    assert_eq!(full.len(), ranges.len());
+    for (i, &(_, cursor)) in full.iter().enumerate() {
+        assert_eq!(collect(cursor)?, full[i + 1..]);
+    }
+    let mut split = full[0].1;
+    split.consumed = 1;
+    assert!(
+        collect(split)
+            .unwrap_err()
+            .to_string()
+            .contains("splits a query")
+    );
+    Ok(())
+}
+
+#[test]
 fn sorted_query_merge_rejects_leakage_no_signal_and_oversized_groups() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let mut c = example(dir.path(), "q,x,y\nb,1,0\nb,3,1\nd,4,2\nd,6,3\n");
@@ -413,7 +511,7 @@ proptest! {
         let c = example(dir.path(),csv);
         let scan = inspect(&c).unwrap();
         let settings = Training {batch_size:size,shuffle_batches:blocks,seed,..c.training};
-        let mut shuffle = Batch::default();
+        let mut shuffle = Shuffle::new(&scan.profile, &settings, scan.inputs.train.rows);
         let mut collect = |cursor| {
             let mut epoch = Epoch::new(&c.data.train,&scan.profile,&settings,3,cursor,&mut shuffle).unwrap();
             let mut results = vec![];

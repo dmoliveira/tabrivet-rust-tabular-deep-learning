@@ -50,7 +50,10 @@ CLI or Rust caller
 ## CPU training in Rust
 
 The default `train` feature uses `ndarray` with Rust matrix multiplication.
-The input reader clears and reuses one shuffle buffer across epochs.
+The input reader reuses a [packed shuffle block](scale.md#size-a-shuffle-block)
+and a dense minibatch across epochs. It stores raw float32 values and
+one 16-bit column position per categorical input. Normalization, missing
+flags and one-hot expansion happen when the next batch is gathered.
 Each worker reuses a buffer of layer activations, derivatives and gradients.
 The backward pass adds the incoming derivative along each residual connection.
 `tabrivet doctor` checks every parameter of a tiny model against finite

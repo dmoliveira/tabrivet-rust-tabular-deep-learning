@@ -10,7 +10,7 @@ mod tests;
 #[cfg(any(feature = "train", test))]
 mod epoch;
 #[cfg(any(feature = "train", test))]
-pub(crate) use epoch::Epoch;
+pub(crate) use epoch::{Epoch, Shuffle};
 
 use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, TargetScaling, Task, Training};
 use anyhow::{Context, Result, ensure};
@@ -150,25 +150,51 @@ impl Profile {
     pub(crate) fn validate_training(&self, settings: &Training) -> Result<Option<HuberThreshold>> {
         settings.validate(&self.schema, self.model)?;
         self.validate_batch(settings.batch_size)?;
-        settings.validate_shuffle(self.inputs())?;
         self.huber_threshold(settings)
     }
 
-    // Skip unseen levels but advance by the entire fitted block, including
-    // its missing and rare channels. See proofs/OneHot.lean.
-    pub(crate) fn category_indices<'a>(
+    /// Check another training configuration without scanning the CSV again.
+    /// The two payloads have separate 64 MiB limits. Neither measures peak RAM.
+    ///
+    /// ```
+    /// let mut config = tabrivet::Config::load("examples/msnbc/next.yaml".as_ref())?;
+    /// let scan = tabrivet::data::inspect(&config)?;
+    /// assert_eq!(scan.buffers.shuffle_bytes, 278_528);
+    /// config.training.shuffle_batches = 32;
+    /// let larger = scan.profile.training_buffers(&config.training)?;
+    /// assert_eq!(larger.shuffle_bytes, 557_056);
+    /// assert_eq!(larger.batch_bytes, scan.buffers.batch_bytes);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn training_buffers(&self, settings: &Training) -> Result<TrainingBuffers> {
+        self.validate()?;
+        self.validate_training(settings)?;
+        Ok(TrainingBuffers::new(self, settings))
+    }
+
+    // Advance even on an unseen value. The shuffle needs one slot per
+    // source column; dense and sparse inference need only the active IDs.
+    fn category_slots<'a>(
         &self,
         mut offset: usize,
         values: impl Iterator<Item = Option<&'a str>>,
-    ) -> impl Iterator<Item = usize> {
+    ) -> impl Iterator<Item = Option<usize>> {
         self.vocabularies
             .iter()
             .zip(values)
-            .filter_map(move |(vocab, value)| {
+            .map(move |(vocab, value)| {
                 let column = vocab.id(value).map(|id| offset + id);
                 offset += vocab.width;
                 column
             })
+    }
+
+    pub(crate) fn category_indices<'a>(
+        &self,
+        offset: usize,
+        values: impl Iterator<Item = Option<&'a str>>,
+    ) -> impl Iterator<Item = usize> {
+        self.category_slots(offset, values).flatten()
     }
 
     pub(crate) fn encode_categories<'a>(
@@ -219,10 +245,37 @@ pub struct Inputs {
     pub validation: Dataset,
 }
 
+/// Maximum logical input storage for training, before accounting for short
+/// blocks and batches. Excludes weights, activations, allocator and process costs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct TrainingBuffers {
+    /// Maximum records per block. For ranking each query can fill one batch.
+    pub shuffle_rows: usize,
+    /// Raw numbers, categorical slots, labels and row IDs or query ranges.
+    pub shuffle_bytes: usize,
+    /// Largest valid `shuffle_batches` at this `batch_size` and input schema.
+    pub max_shuffle_batches: usize,
+    /// One expanded float32 minibatch, including labels.
+    pub batch_bytes: usize,
+}
+
+impl TrainingBuffers {
+    pub(crate) fn new(profile: &Profile, settings: &Training) -> Self {
+        Self {
+            shuffle_rows: settings.batch_size * settings.shuffle_batches,
+            shuffle_bytes: settings.shuffle_batch_bytes(&profile.schema) * settings.shuffle_batches,
+            max_shuffle_batches: settings.max_shuffle_batches(&profile.schema),
+            batch_bytes: settings.batch_size * (profile.inputs() + 1) * 4,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Inspection {
     pub profile: Profile,
     pub inputs: Inputs,
+    /// Input budgets for this recipe, separate from measured process memory.
+    pub buffers: TrainingBuffers,
     /// Only present when estimating a new robust regression transform.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_quartiles: Option<TargetQuartiles>,
@@ -390,6 +443,7 @@ pub(crate) fn inspect_with(
         "training and validation have identical contents"
     );
     Ok(Inspection {
+        buffers: TrainingBuffers::new(&profile, &config.training),
         profile,
         inputs: Inputs { train, validation },
         target_quartiles,
