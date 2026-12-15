@@ -17,6 +17,9 @@ A hit is **first-time** if the product was absent from that shopper’s
 earlier purchase history. The records tell us what people bought, not
 whether showing a suggestion would have changed their choices.
 
+For a two-search recommender, you can instead [change the text or
+shared-buyer query](hybrid-age.md) before the two lists are combined.
+
 ## Compare the same buyers
 
 Start with **2,877 products**. Set **Last purchase** to **Over 30 days

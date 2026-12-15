@@ -1,9 +1,11 @@
 //! Paired October–November forecasts. Display actual shoppers, never
 //! treating multiple purchases by one buyer as independent draws.
-use super::{Group, candidates::count, generated, grouped, number, panel};
+use super::{
+    Group, candidates::count, generated, grouped, number, panel, purchase_tables as tables,
+};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
-use std::{fmt::Write, path::Path};
+use std::path::Path;
 
 const RULES: [(&str, &str); 7] = [
     ("count", "Count"),
@@ -14,40 +16,6 @@ const RULES: [(&str, &str); 7] = [
     ("history", "History"),
     ("reserved", "1 in 3"),
 ];
-
-fn quality(w: &Value, width: u64, scores: &mut String, exposure: &mut String) -> Result<()> {
-    for (rule, label) in RULES {
-        let report = &w["methods"][rule]["report"];
-        let q = &report["recommendations"];
-        let at = &q["ranking"]["at_k"];
-        let d = &report["at_k"];
-        let a = &q["exposure"][0];
-        let b = &q["exposure"][1];
-        writeln!(
-            scores,
-            "| {width} | {label} | {:.5} | {:.2}% | {} / {} | {} | {} / {} | {} |",
-            number(&at[0]["ndcg"])?,
-            number(&at[1]["recall"])? * 100.,
-            d[0]["repeat_hits"],
-            d[0]["new_hits"],
-            d[0]["groups_with_new_hit"],
-            d[1]["repeat_hits"],
-            d[1]["new_hits"],
-            d[1]["groups_with_new_hit"]
-        )?;
-        writeln!(
-            exposure,
-            "| {width} | {label} | {} | {} | {} | {} | {} | {} |",
-            a["returned"],
-            a["lists_shorter_than_k"],
-            a["distinct_items"],
-            b["returned"],
-            b["lists_shorter_than_k"],
-            b["distinct_items"]
-        )?;
-    }
-    Ok(())
-}
 
 fn effects(case: &Value, pairs: &mut String, changes: &mut String) -> Result<Value> {
     let width = &case["products"];
@@ -61,21 +29,7 @@ fn effects(case: &Value, pairs: &mut String, changes: &mut String) -> Result<Val
     ] {
         let p = &c[key];
         viewer[key] = p.clone();
-        for (metric, label) in [("ndcg10", "NDCG@10"), ("recall50", "Recall@50")] {
-            let s = &p[metric];
-            writeln!(
-                pairs,
-                "| {width} | {name} | {label} | {:.5} | {:.5} | {:+.5} | [{:+.5}, {:+.5}] | {} / {} / {} |",
-                number(&s["means"][1])?,
-                number(&s["means"][0])?,
-                number(&s["mean_delta"])?,
-                number(&s["ci95"][0])?,
-                number(&s["ci95"][1])?,
-                s["wins"],
-                s["ties"],
-                s["losses"]
-            )?;
-        }
+        tables::paired(pairs, &format!("{width} | {name}"), p)?;
     }
     for (key, label) in [
         ("decay_minus_count", "Decay − count"),
@@ -85,54 +39,9 @@ fn effects(case: &Value, pairs: &mut String, changes: &mut String) -> Result<Val
         ("scale_minus_votes", "Scale − votes"),
     ] {
         let p = &case["pairs"][key]["all"];
-        writeln!(
-            changes,
-            "| {width} | {label} | {} / {} | {} / {} | {} / {} | {} / {} |",
-            p["gained_first_new"][0],
-            p["lost_all_new"][0],
-            p["gained_first_new"][1],
-            p["lost_all_new"][1],
-            p["new_hits_delta"][0],
-            p["new_hits_delta"][1],
-            p["repeat_hits_delta"][0],
-            p["repeat_hits_delta"][1]
-        )?;
+        tables::discovery(changes, &format!("{width} | {label}"), p)?;
     }
     Ok(viewer)
-}
-
-fn costs(case: &Value, table: &mut String) -> Result<()> {
-    for (key, label) in [
-        ("prefix_ms", "Prefix ms"),
-        ("graph_ms", "Graph ms"),
-        ("retrieval_ms", "Batch ms"),
-        ("wall_ms", "Wall ms"),
-        ("peak_mib", "Peak MiB"),
-        ("p50_us", "p50 µs"),
-        ("p95_us", "p95 µs"),
-        ("p99_us", "p99 µs"),
-    ] {
-        let r = &case["costs"][key];
-        let range = |x: &Value| -> Result<String> {
-            Ok(format!(
-                "{:.3} [{:.3}, {:.3}]",
-                number(&x["median"])?,
-                number(&x["min"])?,
-                number(&x["max"])?
-            ))
-        };
-        writeln!(
-            table,
-            "| {} | {label} | {} | {} | {} | {:+.2}% | {}/12 |",
-            case["products"],
-            range(&r["count"])?,
-            range(&r["decay"])?,
-            range(&r["paired"])?,
-            number(&r["paired_pct"]["median"])?,
-            r["lower"]
-        )?;
-    }
-    Ok(())
 }
 
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
@@ -163,9 +72,16 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         let title = ["128 products", "2,877 products"][i];
         ensure!(title == format!("{} products", grouped(width)));
         let w = &reports[i];
-        quality(w, width, &mut scores, &mut shown)?;
+        tables::quality(w, width, &RULES, &mut scores, &mut shown)?;
         data.push(effects(case, &mut pairs, &mut changes)?);
-        costs(case, &mut times)?;
+        tables::costs(
+            &mut times,
+            &width.to_string(),
+            &case["costs"],
+            "decay",
+            12,
+            ("graph_ms", "Graph ms"),
+        )?;
         let mut rank = Group {
             title,
             bars: vec![],

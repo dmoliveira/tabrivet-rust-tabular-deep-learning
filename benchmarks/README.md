@@ -2043,7 +2043,8 @@ also checks the exact output limit against dense products.
 
 ### Which hybrid query should use purchase age?
 
-The [protocol](hybrid-age-protocol.md) changes one input at a time:
+**Keep Count as the starting point.** The [protocol](hybrid-age-protocol.md)
+compares four ways to query one index:
 Count uses distinct purchase days in both searches; Both gives recent
 days more weight in both; Text and Buyers change only the named search.
 The [example](../examples/hybrid_query.rs) uses the bundled data. The
@@ -2053,17 +2054,114 @@ built solely from even IDs. A shopper can have a history without having
 contributed any links.
 
 ```sh
-cargo xtask hybrid-age --check-lock benchmarks/results
+cargo xtask hybrid-age --archive
 ```
 
+This verifies the [lock](results/native-hybrid-age-lock.json),
+[October–November results and process records](results/native-hybrid-age.json)
+and [paired effects](results/native-hybrid-age-effects.json) offline.
+[Explore the changes](../docs/hybrid-age.md#change-one-search) or check
+the [replay code](../xtask/src/compare/hybrid_age/replay.rs).
+
+**Data.** UCI Online Retail, CC BY 4.0. The [fixed extracts](decay-protocol.md#data-and-clock)
+have 302,614 and 79,150 distinct shopper–product–day rows. Use only
+earlier orders for histories, 60-day half-life weights and ten-link
+presence graphs. The pre-April product descriptions yield 1,808 and
+233 TF-IDF terms. Fuse two lists of up to 50 positive results by equal
+reciprocal rank votes with constant 60. Leave repeats eligible. No
+additive bonus, model training or reranking. The catalogs overlap, as
+do the two populations. Product IDs are local to each extract.
+
+| Products | Design | Graph rows | Queries | Buyers | Labels | Scores per rule | Shopper lists | Warm calls |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| 2,877 | All | 3,602 | 3,602 | 1,706 | 47,453 | 179,733 | [JSON](results/native-hybrid-age-2877-all.json.gz) | [ns](results/native-hybrid-age-2877-all.u64.gz) |
+| 2,877 | Incoming | 1,801 | 1,801 | 854 | 23,285 | 89,858 | [JSON](results/native-hybrid-age-2877-incoming.json.gz) | [ns](results/native-hybrid-age-2877-incoming.u64.gz) |
+| 128 | All | 3,351 | 3,351 | 1,521 | 11,327 | 149,465 | [JSON](results/native-hybrid-age-128-all.json.gz) | [ns](results/native-hybrid-age-128-all.u64.gz) |
+| 128 | Incoming | 1,676 | 1,675 | 724 | 5,343 | 75,417 | [JSON](results/native-hybrid-age-128-incoming.json.gz) | [ns](results/native-hybrid-age-128-incoming.u64.gz) |
+
+**Primary result: Both minus Count, all shoppers, 2,877 products.**
+With the 1 October cutoff, use distinct purchases over the next 61
+days. This period had been used for other comparisons. Include every
+buyer’s full set of purchases in recall and the ideal ranking. Average
+over buyers; include non-buyers in exposure and timing. The 95%
+intervals use 10,000 paired buyer bootstrap samples with SplitMix64
+state 42. These intervals condition on the graph and period.
+
+| Metric ↑ | Count | Both | Paired change [95% interval] | Wins / ties / losses |
+| --- | ---: | ---: | ---: | ---: |
+| NDCG@10 | 0.26092 | 0.26039 | −0.00053 [−0.00573, +0.00468] | 445 / 816 / 445 |
+| Recall@50 | 30.35% | 30.71% | +0.36 pp [−0.10, +0.83] | 366 / 1,009 / 331 |
+
+Four of five quality criteria failed: the NDCG change was below +0.003,
+the lower bound was below zero, buyers with a first-time hit@10 fell
+from 280 to 276 (50 gained, 54 lost), and incoming NDCG changed by
+−0.00660. Recall cleared its −0.5 percentage point lower-bound threshold.
+Every pair of lists had the same length under Count and Both. The
+matched-length comparison is identical.
+
+**Diagnostic:** Text gained **0.88 percentage points** of recall@50
+[+0.53, +1.27] with **203 extra repeat hits** and **one fewer new hit**.
+It lost **0.72 points** [−1.18, −0.26] on the smaller catalog. Neither
+mixed rule can replace the primary test after seeing results.
+
+[Scores and hits](../design/hybrid-age-scores.md) ·
+[Paired intervals](../design/hybrid-age-pairs.md) ·
+[Inactivity](../design/hybrid-age-gaps.md) ·
+[First-time matches](../design/hybrid-age-changes.md) ·
+[Exposure](../design/hybrid-age-exposure.md)
+
+**Time and RAM ↓.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, one CPU
+caller. For each population and workload, exclude one fresh process per
+rule and use eight balanced four-rule rounds. Batch wall and peak RSS
+cover launch through exit, including parsing, feature extraction, graph
+and index construction, retrieval and checksums. Exclude label evaluation.
+Time individual requests separately: one untimed pass, then ten passes
+with query rows and index ready. Include copying the top 50. The files
+above store little-endian u64 nanoseconds in process and request order,
+including the excluded workers. Compute nearest ranks per process.
+
+| 2,877 · All | Count median | Both median | Median paired change | Lower with Both |
+| --- | ---: | ---: | ---: | ---: |
+| Wall ms ↓ | 108.530 | 107.816 | −0.515 (−0.47%) | 5/8 |
+| Warm p95 µs ↓ | 22.730 | 23.083 | +0.188 (+0.80%) | 1/8 |
+| Peak bytes ↓ | 21,495,808 | 23,887,872 | +2,392,064 (+2.28125 MiB) | 0/8 |
+
+Both stayed within the paired limits of +10% for wall and p95 and
++3 MiB for peak. The extra sparse matrix held 1,332,488 logical bytes.
+Incoming selects 653,792 bytes from it. The smaller catalog uses 323,296
+and 164,752 bytes respectively. Each matrix has a separate 64 MiB limit.
+Ranges and paired changes: [Both](../design/hybrid-age-times-both.md),
+[Text](../design/hybrid-age-times-text.md), [Buyers](../design/hybrid-age-times-buyers.md).
+
+**Reproduce.** The [plan](hybrid-age-protocol.md) was committed in
+`8e20e7a` and the lock in `15765f5` before final scoring.
 The [lock](results/native-hybrid-age-lock.json) captures all three
 April–September rehearsal windows, two catalogs and both cohorts before
 testing on October–November. No parameter selection. The 48 pools contain
 4,371,204 product scores. All match separately materialized sources.
 Count matches the earlier August window, graph and candidate hashes,
 including all 156,550 full-catalog scores and the 78,267 incoming scores.
-This check works offline. Regenerate the lock with `cargo xtask retail
---all-items` followed by `cargo xtask hybrid-age`.
+An independent dense Rust calculation matched all 64 scored and ordered
+pool hashes across the four cutoffs (6,349,096 product scores), including
+1,977,892 final positions. Independent checks also matched 600 paired
+effect values, 288 process records, 3,754,440 call durations (3,337,280
+in measured workers), 96 cost comparisons and the eight decision checks.
+Replay rejected 16 altered archives and kept missing peak readings null.
+
+```sh
+cargo xtask retail --all-items
+cargo xtask hybrid-age
+```
+
+Use the printed rehearsal directory in place of `runs/hybrid-age.ABC123`.
+The worker hash must stay the same from rehearsal through collection.
+Collection creates fresh files. Replay rechecks them without retiming.
+
+```sh
+cargo xtask hybrid-age --check-lock runs/hybrid-age.ABC123
+cargo xtask hybrid-age --collect runs/hybrid-age.ABC123
+cargo xtask hybrid-age --replay runs/hybrid-age.ABC123
+```
 
 ### Reranking a smaller pool
 

@@ -165,6 +165,11 @@ jumlah prediksi pembelian pertama yang tepat di 10 saran teratas naik dari
 nol menjadi setidaknya satu. Pilih **Over 30 days ago**: 36 di antaranya
 terakhir berbelanja lebih dari 30 hari lalu. Mengapa NDCG@10 ↑ turun?
 
+Jalankan `cargo xtask hybrid-age --archive` dan [ubah hanya pencarian teks](hybrid-age.md#change-one-search).
+Untuk 2.877 produk, pilih **Text** dan **Recall@50** ↑.
+Saat pembelian terbaru diberi bobot lebih besar hanya pada pencarian teks, nilai recall naik dari 30,35% menjadi 31,23%.
+Apakah nilainya juga naik saat kamu beralih ke 128 produk?
+
 Jalankan `cargo notebooks diversity` dan amati jam merah di
 [pelajaran 18](diversity.md#move-the-red-clock). Dengan penalti kemiripan
 teks sebesar 8, jam itu bergeser dari posisi 2 ke 5 untuk satu pelanggan.

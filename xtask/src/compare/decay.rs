@@ -182,6 +182,18 @@ pub(super) fn reports(dir: &Path) -> Result<([Value; 2], Value)> {
     Ok((study.cases.map(|case| case.report), effects))
 }
 
+/// Reuse the original buyer histories, gaps and target IDs as a control
+/// for later retrieval experiments, without running any resampling.
+pub(super) fn population(catalog: usize) -> Result<(Value, Vec<Query<{ METHODS.len() }>>)> {
+    let dir = Path::new(RESULTS);
+    let lock = Lock::read(dir)?;
+    let study = replay::read(dir, &lock)?;
+    let w = &study.cases[catalog].report;
+    let width = WIDTHS[catalog];
+    let rows = read_trace(&trace_path(dir, width), width, w, lock.weights)?;
+    Ok((w.clone(), rows))
+}
+
 pub fn run(args: Args) -> Result<()> {
     if let Some(dir) = args.collect {
         collect(&dir)?;

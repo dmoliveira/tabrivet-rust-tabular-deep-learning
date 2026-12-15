@@ -38,6 +38,7 @@ repeats	Repeat purchases and discovery in Rust · TabRivet	Tune a purchase-histo
 decay	Should recent purchases count more? · TabRivet	Follow a clock and a doormat through two rankings. Compare first-time hits, recall, response time and peak RAM on 2,877 products in Rust.
 diversity	Add variety to ranked recommendations in Rust · TabRivet	Move similar products apart with two kinds of cosine similarity. Compare overlap, ranking quality, discovery, runtime and peak RAM on Online Retail.
 hybrid	Hybrid recommendations in Rust · TabRivet	Combine product descriptions and shared buyers with reciprocal rank fusion. Compare recall at equal list lengths, rerank with RankNet and measure time and peak RAM.
+hybrid-age	Should both searches favor recent purchases? · TabRivet	Change just the text or shared-buyer query in Rust. Compare two catalogs, first-time hits, ranking, warm request time and peak RAM on UCI Online Retail.
 indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product descriptions and purchase histories on one or four threads. Explore all nine rounds of build time, repeat searches and peak RAM for two catalogs.
 requests	Time a recommendation request in Rust · TabRivet	Set a deadline for batches of 1, 4 or 16 shoppers. Compare on-time rates, p50, p99, throughput and peak RAM for a reusable session and one or four threads.
 shelves	Speed up exact hybrid search in Rust · TabRivet	Find the same products with less sorting. Explore 941,400 Online Retail requests in six paired rounds, including slow calls, throughput and peak RAM.

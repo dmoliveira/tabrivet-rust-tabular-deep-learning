@@ -152,63 +152,20 @@ fn movements(s: &Study, write: bool) -> Result<()> {
     generated("design/shoppers-groups.md", &groups, write)
 }
 
-// Plot paired differences about zero. A positional mark shows the estimate,
-// line ends show the two percentiles, and all three numbers are printed.
 fn intervals(s: &Study) -> Result<String> {
-    let mut desc = String::from(
-        "Vote 200 minus base. Higher is better. 95% paired shopper bootstrap intervals.",
-    );
-    let mut marks = String::new();
-    let mut y = 90;
     let test = s.test.as_ref().context("missing held-out shoppers")?;
-    for (key, metric) in [("ndcg", "NDCG@10"), ("mrr", "MRR@10")] {
-        writeln!(
-            marks,
-            r#"<text x="18" y="{y}" font-weight="700">{metric} ↑</text>"#
-        )?;
-        for (split, data, color) in [("Validation", &s.validation, "rust"), ("Test", test, "ink")] {
-            let row = &data["shopper"][key];
-            let (lo, delta, hi) = (
-                number(&row["ci95"][0])?,
-                number(&row["delta"])?,
-                number(&row["ci95"][1])?,
-            );
-            ensure!(-0.012 <= lo && lo <= delta && delta <= hi && hi <= 0.012);
-            let [a, x, b] = [lo, delta, hi].map(|d| 260. + 150. * d / 0.012);
-            let label = format!("{delta:+.6}  [{lo:+.6}, {hi:+.6}]");
-            write!(desc, " {metric} {split}: {label}.")?;
-            y += 24;
-            writeln!(
-                marks,
-                r#"<g transform="translate(0 {y})">
-<text x="18" y="5">{split}</text>
-<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
-<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
-<path stroke="var(--{color})" fill="none" stroke-width="3" d="M{a:.2} -6v12m0 -6H{b:.2}m0 -6v12"/>
-<circle cx="{x:.2}" cy="0" r="6" fill="var(--{color})" stroke="var(--paper)"/>
-<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">{label}</text>
-</g>"#
-            )?;
-            y += 28;
-        }
-        y += 27;
+    super::intervals::Panel {
+        title: "Change in ranking score with 200 neighbors",
+        contrast: "Vote 200 − base",
+        radius: 0.012,
+        estimate: "delta",
+        metrics: [("ndcg", "NDCG@10"), ("mrr", "MRR@10")],
+        samples: [
+            ("Validation", &s.validation["shopper"]),
+            ("Test", &test["shopper"]),
+        ],
     }
-    Ok(format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="430" height="352" viewBox="0 0 430 352" role="img">
-<title>Change in ranking score with 200 neighbors</title>
-<desc>{desc}</desc>
-<style>
-svg {{ --paper:#f2f8f5; --ink:#163b3a; --dim:#678781; --rust:#b74919; }}
-@media (prefers-color-scheme:dark) {{ svg {{ --paper:#122d2f; --ink:#edf7f2; --dim:#74998c; --rust:#ffac78; }} }}
-</style>
-<rect width="430" height="352" rx="15" fill="var(--paper)"/>
-<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
-<text x="18" y="30" font-size="19" font-weight="700">Vote 200 − base · 95% intervals</text>
-<g text-anchor="middle" font-size="14"><text x="110" y="59">−0.012</text><text x="260" y="59">0</text><text x="404" y="59">+0.012</text></g>
-{marks}</g>
-</svg>
-"##
-    ))
+    .render()
 }
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {

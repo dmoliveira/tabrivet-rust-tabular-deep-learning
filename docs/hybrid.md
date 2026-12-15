@@ -37,6 +37,10 @@ Set the constant to **0**. The first choice now gets twice as much
 credit as the second. All three tie at 1 and the mug’s smaller ID wins.
 Try raising the buyer weight. These controls change only the toy example.
 
+What if a shopper just switched from coffee to tea? [Give recent purchases
+more weight in one search](hybrid-age.md#change-one-search) while keeping
+the same rank votes.
+
 ## Compare three windows
 
 Use descriptions known before April 2011. On the first day of April,

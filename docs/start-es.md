@@ -160,6 +160,11 @@ aciertos en primeras compras a uno o más entre las diez sugerencias.
 Elige **Over 30 days ago**: 36 llevaban más de 30 días sin comprar.
 ¿Por qué bajó el NDCG@10 ↑?
 
+Ejecuta `cargo xtask hybrid-age --archive` y [cambia solo la búsqueda por texto](hybrid-age.md#change-one-search).
+Con 2.877 productos, elige **Text** y **Recall@50** ↑.
+Al dar más peso a las compras recientes solo en la búsqueda por texto, el recall subió del 30,35 % al 31,23 %.
+¿También sube cuando pasas a 128 productos?
+
 Ejecuta `cargo notebooks diversity` y sigue el reloj rojo en la
 [lección 18](diversity.md#move-the-red-clock). Con una penalización de 8
 por similitud de textos, el reloj pasa del puesto 2 al 5 para un cliente.

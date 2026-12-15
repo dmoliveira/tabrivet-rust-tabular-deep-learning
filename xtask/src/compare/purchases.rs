@@ -6,7 +6,7 @@ mod pairs;
 mod scores;
 mod trace;
 
-use super::valid_hash;
+use super::{report::median, valid_hash};
 use anyhow::{Context, Result, ensure};
 pub(super) use format::*;
 use serde_json::{Value, json};
@@ -57,4 +57,44 @@ pub(super) fn passes(checks: &Value) -> bool {
     checks
         .as_object()
         .is_some_and(|m| !m.is_empty() && m.values().all(|v| v == true))
+}
+
+fn range(mut v: Vec<f64>) -> Value {
+    let mid = median(&mut v);
+    json!({"median":mid,"min":v[0],"max":v[v.len()-1]})
+}
+
+/// After validating the full schedule, take [count, candidate] in each
+/// measured round. Missing peaks stay unavailable, even in a single pair.
+pub(super) fn cost_ranges(candidate: &str, pairs: impl Iterator<Item = [Option<f64>; 2]>) -> Value {
+    let mut before = vec![];
+    let mut after = vec![];
+    let mut deltas = vec![];
+    let mut changes = vec![];
+    for pair in pairs {
+        let [Some(a), Some(b)] = pair else {
+            return Value::Null;
+        };
+        before.push(a);
+        after.push(b);
+        deltas.push(b - a);
+        changes.push((b - a) * 100. / a);
+    }
+    let lower = deltas.iter().filter(|&&x| x < 0.).count();
+    json!({
+        "count":range(before), (candidate):range(after), "lower":lower,
+        "paired":range(deltas), "paired_pct":range(changes),
+    })
+}
+
+pub(super) fn cost_checks(out: &Value) -> Value {
+    let below = |field: &str| {
+        out[field]["paired_pct"]["median"]
+            .as_f64()
+            .map(|x| x <= 10.)
+    };
+    json!({
+        "wall":below("wall_ms"), "p95":below("p95_us"),
+        "peak":out["peak_mib"]["paired"]["median"].as_f64().map(|x| x <= 3.),
+    })
 }

@@ -62,9 +62,11 @@
     fill.dataset.model = id;
     const value = element("strong");
     track.append(fill);
-    row.append(element("span", label), track, value);
+    const caption = element("span", label);
+    row.append(caption, track, value);
     plot.append(row);
-    return (fraction, text) => {
+    return (fraction, text, nextLabel) => {
+      if (nextLabel !== undefined) caption.textContent = nextLabel;
       fill.style.width = (100 * fraction) + "%";
       value.textContent = text;
     };
@@ -2328,29 +2330,39 @@
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
     const catalog = choose("Catalog", studies.map(s => [s.products, `${number(s.products)} products`]));
-    const gap = choose("Last purchase", [["all", "Any time"], ["recent", "1–30 days ago"], ["older", "Over 30 days ago"]]);
+    const hybrid = root.dataset.purchaseAge === "hybrid";
+    const group = hybrid
+      ? choose("Shoppers", [["all", "All"], ["incoming", "Incoming"]])
+      : choose("Last purchase", [["all", "Any time"], ["recent", "1–30 days ago"], ["older", "Over 30 days ago"]]);
+    const rule = hybrid && choose("Weight recent days in", [["both", "Both"], ["text", "Text"], ["buyers", "Buyers"]]);
     const metric = choose("Score", [["ndcg10", "NDCG@10"], ["recall50", "Recall@50"]]);
     const header = element("div", undefined, "tr-plot-heading");
     const title = element("strong"), population = element("span");
     const scores = element("p", undefined, "tr-meaning"), interval = element("p");
     header.append(title, population);
     plot.append(header, scores);
-    const better = bar(plot, "network", "Higher with decay");
+    const better = bar(plot, "network", "");
     const same = bar(plot, "tie", "Same score");
-    const worse = bar(plot, "dense", "Lower with decay");
+    const worse = bar(plot, "dense", "");
     const discovery = element("p", undefined, "tr-size"), hits = element("p");
     plot.append(interval, discovery, hits);
+    const resources = element("p", undefined, "tr-size"), cost = element("p");
+    if (hybrid) plot.append(resources, cost);
     function draw() {
-      const row = studies[catalog.selectedIndex][gap.value], s = row[metric.value];
+      const sample = studies[catalog.selectedIndex][group.value];
+      const row = hybrid ? sample[rule.value] : sample, s = row[metric.value];
+      const label = hybrid ? rule.selectedOptions[0].text : "Decay";
+      const name = hybrid ? label : "decay";
       const j = metric.selectedIndex, k = [10, 50][j];
       const signed = (v, digits) => (v > 0 ? "+" : "") + number(v, digits);
-      const format = v => j ? `${number(100 * v, 2)}%` : number(v, 5);
-      const difference = v => j ? signed(100 * v, 2) : signed(v, 5);
+      const precision = s.mean_delta !== 0 && Math.abs(s.mean_delta) < 0.00005 ? 3 : 2;
+      const format = v => j ? `${number(100 * v, precision)}%` : number(v, 5);
+      const difference = v => j ? signed(100 * v, precision) : signed(v, 5);
       title.textContent = `${metric.selectedOptions[0].text} ↑ Higher is better`;
       population.textContent = `${number(row.buyers)} buyers · full bar = 100%`;
-      scores.textContent = `Count ${format(s.means[1])} → Decay ${format(s.means[0])}.`;
-      for (const [set, n] of [[better, s.wins], [same, s.ties], [worse, s.losses]]) {
-        set(n / row.buyers, `${number(n)} · ${number(100 * n / row.buyers, 1)}%`);
+      scores.textContent = `Count ${format(s.means[1])} → ${label} ${format(s.means[0])}.`;
+      for (const [set, n, caption] of [[better, s.wins, `Higher with ${name}`], [same, s.ties], [worse, s.losses, `Lower with ${name}`]]) {
+        set(n / row.buyers, `${number(n)} · ${number(100 * n / row.buyers, 1)}%`, caption);
       }
       interval.textContent = `Change${j ? " in percentage points" : ""}: ${difference(s.mean_delta)}. ` +
         `Paired 95% interval: ${difference(s.ci95[0])} to ${difference(s.ci95[1])}.`;
@@ -2358,6 +2370,12 @@
         `${number(row.lost_all_new[j])} lost their last one.`;
       hits.textContent = `Change in purchases found: ${signed(row.new_hits_delta[j], 0)} first-time, ` +
         `${signed(row.repeat_hits_delta[j], 0)} repeat. A buyer can have several hits.`;
+      if (hybrid) {
+        const pair = values => values.join(" → ");
+        resources.textContent = `Count → ${label} · ${number(row.shoppers)} shoppers · median of 8 runs · lower is better`;
+        cost.textContent = `Batch wall time ↓ ${pair(row.wall_ms)} ms · Peak RAM ↓ ${pair(row.peak_mib)} MiB · ` +
+          `Warm p95 ↓ ${pair(row.p95_us)} µs per call.`;
+      }
     }
     draw();
     root.hidden = false;

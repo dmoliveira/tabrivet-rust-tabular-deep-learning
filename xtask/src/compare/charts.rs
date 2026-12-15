@@ -1,6 +1,6 @@
 //! Standalone figures for GitHub, mdBook and the offline comparison report.
 //! Only fixed labels and finite numbers enter the SVG. Each panel shares one
-//! linear scale starting at zero; the printed values don't depend on color.
+//! linear scale with a visible zero; printed values don't depend on color.
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::Value;
@@ -22,7 +22,9 @@ mod energy;
 mod folds;
 mod group_costs;
 mod hybrid;
+mod hybrid_age;
 mod index;
+mod intervals;
 mod lessons;
 mod letter_neighbors;
 mod links;
@@ -32,6 +34,7 @@ mod neighbor_votes;
 mod order;
 mod packing;
 mod pools;
+mod purchase_tables;
 mod quartiles;
 mod rank_pairs;
 mod related;
@@ -482,6 +485,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(sweep::figures(data, write)?);
     figures.extend(repeats::figures(data, write)?);
     figures.extend(decay::figures(data, write)?);
+    figures.extend(hybrid_age::figures(data, write)?);
     figures.extend(pools::figures(data, write)?);
     figures.extend(diversity::figures(data, write)?);
     figures.extend(lessons::figures(data, write)?);

@@ -683,6 +683,8 @@ cargo run --locked --release --no-default-features --example hybrid_query -- --s
 `Count` uses the number of distinct purchase days in both searches.
 `Both`, `Text` and `Buyers` say where to give recent days more weight.
 Pass `--half-life-days 30` to halve the weight every 30 days.
+[Compare the four queries](hybrid-age.md#change-one-search) on the same
+shoppers, including buyers who contributed no links to the graph.
 
 ```rust,ignore
 use tabrivet::matrix::{HybridIndex, HybridQuery};

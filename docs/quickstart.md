@@ -242,6 +242,11 @@ In October–November, 38 buyers gained a first-time hit in the top ten
 on 2,877 products. Select **Over 30 days ago**: 36 of them were in this
 group. Why did NDCG@10 ↑ fall even as first-time hits rose?
 
+Run `cargo xtask hybrid-age --archive` and [change just the text search](hybrid-age.md#change-one-search).
+On 2,877 products, select **Text** and **Recall@50** ↑. Giving recent
+purchases more weight only in the text search raised recall from 30.35%
+to 31.23%. Does it still rise when you switch to 128 products?
+
 Run `cargo notebooks diversity` and [follow the red clock in lesson 18](diversity.md#move-the-red-clock).
 With a text penalty of 8, it moves from slot 2 to slot 5 for one shopper.
 Across all validation shelves, average text overlap ↓ falls from 0.1195

@@ -2,10 +2,7 @@
 //! as well as the output identities of every individual process.
 use super::*;
 use crate::{
-    compare::{
-        report::median,
-        trials::{self, Trial},
-    },
+    compare::trials::{self, Trial},
     replay::timed,
 };
 
@@ -89,33 +86,12 @@ fn check(samples: &[Sample], report: &Value, calls: bool) -> Result<()> {
     Ok(())
 }
 
-fn range(mut v: Vec<f64>) -> Value {
-    let mid = median(&mut v);
-    json!({"median": mid, "min":v[0], "max":v[v.len()-1]})
-}
-
-// Check the entire schedule first, so the two entries of each timed
-// round are known to belong together. Do not impute unavailable peaks.
 fn compare(samples: &[Sample], get: impl Fn(&Sample) -> Option<f64>) -> Value {
-    let mut before = vec![];
-    let mut after = vec![];
-    let mut deltas = vec![];
-    let mut changes = vec![];
-    for pair in samples[2..].as_chunks::<2>().0 {
+    let pairs = samples[2..].as_chunks::<2>().0.iter().map(|pair| {
         let i = usize::from(pair[0].trial.mode() == "decay");
-        let (Some(a), Some(b)) = (get(&pair[i]), get(&pair[1 - i])) else {
-            return Value::Null;
-        };
-        before.push(a);
-        after.push(b);
-        deltas.push(b - a);
-        changes.push((b - a) * 100. / a);
-    }
-    let lower = deltas.iter().filter(|&&x| x < 0.).count();
-    json!({
-        "count":range(before), "decay":range(after), "lower":lower,
-        "paired":range(deltas), "paired_pct":range(changes),
-    })
+        [get(&pair[i]), get(&pair[1 - i])]
+    });
+    purchases::cost_ranges("decay", pairs)
 }
 
 pub(super) fn summarize(case: &Case) -> Result<Value> {
@@ -143,14 +119,6 @@ pub(super) fn summarize(case: &Case) -> Result<Value> {
             Some(s.result["requests"][&key].as_u64()? as f64 / 1e3)
         });
     }
-    let below = |field: &str| {
-        out[field]["paired_pct"]["median"]
-            .as_f64()
-            .map(|x| x <= 10.)
-    };
-    out["checks"] = json!({
-        "wall":below("wall_ms"), "p95":below("p95_us"),
-        "peak":out["peak_mib"]["paired"]["median"].as_f64().map(|x| x <= 3.),
-    });
+    out["checks"] = purchases::cost_checks(&out);
     Ok(out)
 }

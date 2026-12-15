@@ -165,6 +165,11 @@ hanno previsto almeno un primo acquisto invece di nessuno.
 Seleziona **Over 30 days ago**: 36 di loro non compravano da più di 30 giorni.
 Perché l’NDCG@10 ↑ è sceso?
 
+Esegui `cargo xtask hybrid-age --archive` e [modifica solo la ricerca testuale](hybrid-age.md#change-one-search).
+Con 2.877 prodotti, seleziona **Text** e **Recall@50** ↑.
+Dando più peso agli acquisti recenti solo nella ricerca testuale, la recall è salita dal 30,35% al 31,23%.
+Aumenta anche quando passi a 128 prodotti?
+
 Esegui `cargo notebooks diversity` e segui l’orologio rosso nella
 [lezione 18](diversity.md#move-the-red-clock). Con una penalità di 8 per
 testi simili, l’orologio passa dal 2º al 5º posto per un cliente.

@@ -167,6 +167,11 @@ zehn Vorschlägen nun mindestens einen Treffer bei Erstkäufen statt zuvor
 keinen. Wähle **Over 30 days ago**: Bei 36 von ihnen lag der letzte Kauf
 mehr als 30 Tage zurück. Warum sank der NDCG@10 ↑?
 
+Starte `cargo xtask hybrid-age --archive` und [ändere nur die Textsuche](hybrid-age.md#change-one-search).
+Wähle bei 2.877 Produkten **Text** und **Recall@50** ↑.
+Als jüngere Käufe nur bei der Textsuche stärker gewichtet wurden, stieg der Recall von 30,35 % auf 31,23 %.
+Steigt er auch, wenn du auf 128 Produkte wechselst?
+
 Starte `cargo notebooks diversity` und verfolge die rote Uhr in
 [Lektion 18](diversity.md#move-the-red-clock). Setze den Strafwert für
 ähnliche Texte auf 8. Bei einem Kunden rutscht die Uhr von Platz 2 auf 5.

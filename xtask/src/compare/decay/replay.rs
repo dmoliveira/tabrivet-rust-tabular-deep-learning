@@ -4,7 +4,7 @@ use super::*;
 
 const AUDITED: &str = "d1ebdb0bc5ba6fefb311d9fa5f2d7e48a1af90d041e43270d9bfba907c228487";
 
-fn read(dir: &Path, lock: &Lock) -> Result<Study> {
+pub(super) fn read(dir: &Path, lock: &Lock) -> Result<Study> {
     let source = dir.join(RAW);
     let published = Path::new(RESULTS).join(RAW);
     ensure!(

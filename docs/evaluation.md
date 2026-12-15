@@ -267,6 +267,12 @@ Mean NDCG@10 ↑ fell from **0.35468 to 0.34266**. The paired 95% interval
 for the difference was −0.01739 to −0.00670. Peak process RAM ↓ rose by
 a paired median of **3.54 MiB**. Try `cargo xtask decay --archive`.
 
+In a separate [hybrid search](hybrid-age.md), weighting recent days
+only in the text query raised recall@50 ↑ by **0.88 percentage points**
+on 2,877 products but lowered it by **0.72 points** on 128 products.
+Weighting both searches missed the planned NDCG@10 improvement. Check
+the two catalogs with `cargo xtask hybrid-age --archive`.
+
 ### Variety within a list
 
 All 128 products appeared somewhere across the 2,920 validation lists.

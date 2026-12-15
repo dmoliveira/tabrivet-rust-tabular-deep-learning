@@ -158,6 +158,11 @@ ilk kez alınan ürünlere yönelik isabet sayısı sıfırdan en az bire çıkt
 **Over 30 days ago** seçeneğini seç: Bu müşterilerin 36’sı en son 30 günden
 uzun süre önce alışveriş yapmıştı. NDCG@10 ↑ neden düştü?
 
+`cargo xtask hybrid-age --archive` komutunu çalıştır ve [yalnızca metin aramasını değiştir](hybrid-age.md#change-one-search).
+2.877 ürün için **Text** ve **Recall@50** ↑ seçeneklerini seç.
+Yalnızca metin aramasında yakın tarihli alışverişlere daha fazla ağırlık verildiğinde hatırlama oranı %30,35’ten %31,23’e yükseldi.
+128 ürüne geçtiğinde de bu oran yükseliyor mu?
+
 `cargo notebooks diversity` komutunu çalıştır ve [18. derste](diversity.md#move-the-red-clock)
 kırmızı saatin sırasına bak. Metin benzerliği cezasını 8 yapınca bir
 müşterinin rafında kırmızı saat 2. sıradan 5. sıraya geriliyor.

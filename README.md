@@ -367,6 +367,13 @@ with `HybridQuery`. Compare all four combinations on one index:
 cargo run --locked --release --no-default-features --example hybrid_query -- --shopper 0
 ```
 
+In October–November, weighting recent days only in the text search raised
+recall@50 ↑ from **30.35% to 31.23%** on 2,877 products, but lowered it
+from **73.24% to 72.52%** on 128. Weighting both searches missed the
+top-ten target and added **2.28 MiB** of peak RAM per pair at the median
+on the larger catalog. [Change one search](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hybrid-age.html#change-one-search)
+or replay the comparison with `cargo xtask hybrid-age --archive`.
+
 ### How long does one shopper wait?
 
 ```sh
