@@ -32,6 +32,10 @@ name = "requests"
 path = "benchmarks/native/requests.rs"
 
 [[example]]
+name = "decay_study"
+path = "benchmarks/native/decay.rs"
+
+[[example]]
 name = "topics"
 path = "benchmarks/native/topics.rs"
 required-features = ["train"]

@@ -3160,6 +3160,38 @@ It increased peak RAM in **12 of 12 pairs**. On the large catalog, peak
 RSS rose from 23.59 to 30.71 MiB. These times cover a weight search,
 not serving a single request.
 
+## Purchase-day decay
+
+[Plan](decay-protocol.md) · [Frozen selection and rehearsal](results/native-decay-lock.json)
+· [Worker](native/decay.rs) · [Runnable example](../examples/decay.rs)
+
+The earlier [repeat comparison](#repeat-purchases-and-discovery)
+selected on recall@50. This study asks which bonus puts purchases
+near the top. Choose each weight separately by mean buyer **NDCG@10 ↑**
+on the two early windows, using the 2,877-product catalog. For a tie
+keep the smaller weight. The same weights apply to the overlapping
+128 products. The graph always uses unweighted presence and 20 links.
+
+| Bonus per product | 0 | 0.1 | 0.25 | 0.5 | 1 | Selected |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Count distinct purchase days | 0.248832 | 0.352847 | 0.373498 | 0.374947 | 0.374468 | 0.5 |
+| Halve each day’s weight every 60 days | 0.248832 | 0.324443 | 0.358651 | 0.370557 | 0.370575 | 1 |
+| Scale all counts equally within a shopper | 0.248832 | 0.322244 | 0.356585 | 0.372317 | 0.375656 | 1 |
+
+The [scale control](native/decay/quality.rs) gives each shopper the
+same total bonus mass as decay before the chosen multiplier, up to
+float32 rounding. It preserves their relative purchase frequencies.
+The two largest decay weights were close. We used the declared maximum
+without looking at later scores to break the near tie.
+
+We checked 30 grid points and 14 August–September outcomes against an
+independent Rust reconstruction. It rebuilt the graph from purchase
+days, scored the full catalog, sorted before truncation and checked
+the score and ranked ID digests. Reserved slots have only an ID digest.
+The [earlier controls](results/native-repeats.json) also matched.
+The lock records the plan, input and executable hashes, the full grid
+and the rehearsal before any October–November comparison.
+
 ## Share scores across pools
 
 [Guide](../docs/candidates.md#rerank-several-pools-together) · [Raw timings](results/native-pool-reuse.json)
