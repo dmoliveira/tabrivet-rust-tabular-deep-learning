@@ -3,6 +3,7 @@ use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
 
+mod airfoil;
 mod bank;
 mod digits;
 mod energy;
@@ -11,6 +12,7 @@ mod msnbc;
 mod msweb;
 mod retail;
 mod spam;
+pub use airfoil::airfoil;
 pub use bank::bank;
 pub use digits::digits;
 pub use energy::energy;

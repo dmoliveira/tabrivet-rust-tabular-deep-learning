@@ -34,6 +34,7 @@ const CHAPTERS: [Chapter; 3] = [
         title: "Forecasts, counts and percentiles",
         entries: &[
             ("energy", "Appliance energy", &["Energy"]),
+            ("airfoil", "Airfoil noise", &["Airfoil"]),
             ("mpg", "Auto MPG", &["MPG", "MPG · p90"]),
             (
                 "abalone",
@@ -208,6 +209,7 @@ fn scores(md: &mut String, f: &Fit, title: &str, href: &str) -> Result<Value> {
     let (key, metric, higher) = f.metric()?;
     let unit = match f.dataset.as_str() {
         "energy" => "Wh",
+        "airfoil" => "dB",
         "mpg" => "mpg",
         "abalone" => "rings",
         "hourly-bike" => "rentals/hour",

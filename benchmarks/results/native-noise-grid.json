@@ -1,0 +1,545 @@
+{
+  "datasets": [
+    {
+      "classes": 0,
+      "dataset": "airfoil",
+      "features": 10,
+      "fits": [
+        {
+          "TabRivet": {
+            "completed_epochs": 123,
+            "content_sha256": "b13fc39d2f30714356abfe5108b5ee889ceef7003a7762b982e5aa9b4c611d34",
+            "epoch": 98,
+            "fit_peak_rss_bytes": 10715136,
+            "model_bytes": 11364,
+            "scores": {
+              "validation": {
+                "mae": 1.590086736229557,
+                "rmse": 2.039518666816434,
+                "sweep_rmse": 2.065085281915788
+              }
+            },
+            "train_wall_seconds": 2.751297292
+          },
+          "recipe_sha256": "0d4cbb04d6d056a7ffbed6a5a0a6ddcc13be8fb26dcc3f2bf9e588b847e662f7",
+          "seed": 42
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 48,
+            "content_sha256": "6f880585e3c169458bc42296a9c8fcfa180e7fb8bd16400dab924441090945dc",
+            "epoch": 23,
+            "fit_peak_rss_bytes": 10567680,
+            "model_bytes": 11364,
+            "scores": {
+              "validation": {
+                "mae": 2.3915313905489053,
+                "rmse": 3.393100890862159,
+                "sweep_rmse": 3.304110848664802
+              }
+            },
+            "train_wall_seconds": 0.958766
+          },
+          "recipe_sha256": "de3727e976f44b18fa21a0c665701333cad9a593695af8c231d2b78833dae14d",
+          "seed": 7
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 103,
+            "content_sha256": "c15f9766b53e4001a98573cd73a117ea6770c45035c3839f2841dec41b1de7d0",
+            "epoch": 78,
+            "fit_peak_rss_bytes": 10829824,
+            "model_bytes": 11364,
+            "scores": {
+              "validation": {
+                "mae": 1.7688644768121782,
+                "rmse": 2.286063716593691,
+                "sweep_rmse": 2.3080103902206233
+              }
+            },
+            "train_wall_seconds": 1.983853083
+          },
+          "recipe_sha256": "2b1393ff5173a32fc65608238c03b3960278fa92f3f9fb3a85718ea804a5b18e",
+          "seed": 123
+        }
+      ],
+      "inputs": {
+        "train": {
+          "rows": 887,
+          "sha256": "8f45adf2851532c0d60f71a443b0c5dafc59c64cf2ece46f601056afafeea815"
+        },
+        "validation": {
+          "rows": 307,
+          "sha256": "62d4c3fac493c13b49cd1b61e8f95978114ae0fc86fd7aa7186717039d4fcfff"
+        }
+      },
+      "profile": {
+        "columns": [
+          {
+            "mean": 2864.4193912063124,
+            "std": 3223.895356464342
+          },
+          {
+            "mean": 7.208342712653941,
+            "std": 6.03410999336202
+          },
+          {
+            "mean": 0.13252671884862113,
+            "std": 0.09859536098022462
+          },
+          {
+            "mean": 52.11398045777466,
+            "std": 15.717182896044182
+          },
+          {
+            "mean": 0.009778841026967302,
+            "std": 0.010154521312787459
+          }
+        ],
+        "model": {
+          "blocks": 2,
+          "width": 32
+        },
+        "schema": {
+          "classes": null,
+          "features": [
+            "frequency_hz",
+            "angle_deg",
+            "chord_m",
+            "velocity_m_s",
+            "displacement_m"
+          ],
+          "target": "scaled_spl_db",
+          "task": "regression"
+        },
+        "target": {
+          "mean": 125.41008229562111,
+          "std": 6.5282848157061055
+        }
+      },
+      "recipe": "raw.yaml",
+      "recipe_sha256": "0d4cbb04d6d056a7ffbed6a5a0a6ddcc13be8fb26dcc3f2bf9e588b847e662f7",
+      "selection_metric": "rmse",
+      "training": {
+        "batch_size": 32,
+        "checkpoint_steps": 1000,
+        "device": "cpu",
+        "epochs": 200,
+        "learning_rate": 0.003,
+        "patience": 25,
+        "shuffle_batches": 32,
+        "threads": 1,
+        "weight_decay": 0.01
+      }
+    },
+    {
+      "classes": 0,
+      "dataset": "airfoil",
+      "features": 10,
+      "fits": [
+        {
+          "TabRivet": {
+            "completed_epochs": 72,
+            "content_sha256": "bf1bd8e3a665e0c2eb92fac68626419c4f2b1f2c3139e4a6fb69e8422a07c0d7",
+            "epoch": 47,
+            "fit_peak_rss_bytes": 10584064,
+            "model_bytes": 11348,
+            "scores": {
+              "validation": {
+                "mae": 1.665982834113251,
+                "rmse": 2.45481323189641,
+                "sweep_rmse": 2.433374166513261
+              }
+            },
+            "train_wall_seconds": 1.271770125
+          },
+          "recipe_sha256": "644c56dfb0907880e0a4d7e9c85d5f7c301dc3b38577afc011eb7270299378cb",
+          "seed": 42
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 130,
+            "content_sha256": "172cbcc6f50e0aea3c0bd4169fc7e1de2bf88f7aa35792d245f0e5e2a5fb2bad",
+            "epoch": 105,
+            "fit_peak_rss_bytes": 10698752,
+            "model_bytes": 11348,
+            "scores": {
+              "validation": {
+                "mae": 1.7879394289744295,
+                "rmse": 2.416835418659651,
+                "sweep_rmse": 2.4072669735386656
+              }
+            },
+            "train_wall_seconds": 2.448216667
+          },
+          "recipe_sha256": "5615430a1ebbedea79cc73777458286388e3b1f88510dbe2eaeb937cbcc5cc9e",
+          "seed": 7
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 49,
+            "content_sha256": "b6195eabf4241fd0ea881b1952731f95d93ef517a535b21de95d049d54fa3bc5",
+            "epoch": 24,
+            "fit_peak_rss_bytes": 10207232,
+            "model_bytes": 11348,
+            "scores": {
+              "validation": {
+                "mae": 1.848723349678206,
+                "rmse": 2.573022459227635,
+                "sweep_rmse": 2.554870148277605
+              }
+            },
+            "train_wall_seconds": 0.937584458
+          },
+          "recipe_sha256": "2aaed1fa2febefccf775e4591cb9a8eca1c9c590bbb9ed52cdaf6fd30f657634",
+          "seed": 123
+        }
+      ],
+      "inputs": {
+        "train": {
+          "rows": 887,
+          "sha256": "8f45adf2851532c0d60f71a443b0c5dafc59c64cf2ece46f601056afafeea815"
+        },
+        "validation": {
+          "rows": 307,
+          "sha256": "62d4c3fac493c13b49cd1b61e8f95978114ae0fc86fd7aa7186717039d4fcfff"
+        }
+      },
+      "profile": {
+        "columns": [
+          {
+            "mean": 7.414484540128651,
+            "std": 1.0795361422689582
+          },
+          {
+            "mean": 7.208342712653941,
+            "std": 6.03410999336202
+          },
+          {
+            "mean": -2.3708475446486066,
+            "std": 0.893841772105522
+          },
+          {
+            "mean": 3.9056400621085188,
+            "std": 0.3128833174552871
+          },
+          {
+            "mean": -2.80157907433984,
+            "std": 1.4775503527126819
+          }
+        ],
+        "model": {
+          "blocks": 2,
+          "width": 32
+        },
+        "schema": {
+          "classes": null,
+          "features": [
+            "ln_frequency",
+            "angle_deg",
+            "ln_chord",
+            "ln_speed",
+            "ln_relative"
+          ],
+          "target": "scaled_spl_db",
+          "task": "regression"
+        },
+        "target": {
+          "mean": 125.41008229562111,
+          "std": 6.5282848157061055
+        }
+      },
+      "recipe": "regression.yaml",
+      "recipe_sha256": "644c56dfb0907880e0a4d7e9c85d5f7c301dc3b38577afc011eb7270299378cb",
+      "selection_metric": "rmse",
+      "training": {
+        "batch_size": 32,
+        "checkpoint_steps": 1000,
+        "device": "cpu",
+        "epochs": 200,
+        "learning_rate": 0.003,
+        "patience": 25,
+        "shuffle_batches": 32,
+        "threads": 1,
+        "weight_decay": 0.01
+      }
+    },
+    {
+      "classes": 0,
+      "dataset": "airfoil",
+      "features": 10,
+      "fits": [
+        {
+          "TabRivet": {
+            "completed_epochs": 53,
+            "content_sha256": "8f0fc3c7be5c42dd8acb75aeb71938a36a5983c86b37eed1fe2642ad967f6fb5",
+            "epoch": 28,
+            "fit_peak_rss_bytes": 10584064,
+            "model_bytes": 11348,
+            "scores": {
+              "validation": {
+                "mae": 1.6797870820730707,
+                "rmse": 2.380520091927718,
+                "sweep_rmse": 2.3553229264447606
+              }
+            },
+            "train_wall_seconds": 0.997018583
+          },
+          "recipe_sha256": "b27878d582ca6a1c1be968d384ccbe48405fc426641cac3b08e9682f0b75f125",
+          "seed": 42
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 81,
+            "content_sha256": "d1a1c21e51476147fcf5181f9ad7fe4760fcf2a9b616fb4e95d99f04a3e55b0f",
+            "epoch": 56,
+            "fit_peak_rss_bytes": 10977280,
+            "model_bytes": 11348,
+            "scores": {
+              "validation": {
+                "mae": 1.779509657851846,
+                "rmse": 2.5829206465652277,
+                "sweep_rmse": 2.5494136492367145
+              }
+            },
+            "train_wall_seconds": 1.5473920410000002
+          },
+          "recipe_sha256": "d276459a225ff2e8d5d4c6c11df758e79603502acf0fcf51fcee9a10e636d3e2",
+          "seed": 7
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 44,
+            "content_sha256": "6912ac46a5e2f49f0c3efd62a82f56744fe9507c38c6fefec4b295593dd7d95c",
+            "epoch": 19,
+            "fit_peak_rss_bytes": 10829824,
+            "model_bytes": 11348,
+            "scores": {
+              "validation": {
+                "mae": 1.7221552481719307,
+                "rmse": 2.5196185441601484,
+                "sweep_rmse": 2.4912045989197438
+              }
+            },
+            "train_wall_seconds": 0.958006375
+          },
+          "recipe_sha256": "2fada3530bc3b97682500c699b1e7f4001a81ec0f5bbfa6e6716fba4950466a2",
+          "seed": 123
+        }
+      ],
+      "inputs": {
+        "train": {
+          "rows": 887,
+          "sha256": "8f45adf2851532c0d60f71a443b0c5dafc59c64cf2ece46f601056afafeea815"
+        },
+        "validation": {
+          "rows": 307,
+          "sha256": "62d4c3fac493c13b49cd1b61e8f95978114ae0fc86fd7aa7186717039d4fcfff"
+        }
+      },
+      "profile": {
+        "columns": [
+          {
+            "mean": -1.6635821242738016,
+            "std": 1.2135899638226222
+          },
+          {
+            "mean": 7.208342712653941,
+            "std": 6.03410999336202
+          },
+          {
+            "mean": -2.3708475446486066,
+            "std": 0.893841772105522
+          },
+          {
+            "mean": 3.9056400621085188,
+            "std": 0.3128833174552871
+          },
+          {
+            "mean": -2.80157907433984,
+            "std": 1.4775503527126819
+          }
+        ],
+        "model": {
+          "blocks": 2,
+          "width": 32
+        },
+        "schema": {
+          "classes": null,
+          "features": [
+            "ln_band",
+            "angle_deg",
+            "ln_chord",
+            "ln_speed",
+            "ln_relative"
+          ],
+          "target": "scaled_spl_db",
+          "task": "regression"
+        },
+        "target": {
+          "mean": 125.41008229562111,
+          "std": 6.5282848157061055
+        }
+      },
+      "recipe": "scaled.yaml",
+      "recipe_sha256": "b27878d582ca6a1c1be968d384ccbe48405fc426641cac3b08e9682f0b75f125",
+      "selection_metric": "rmse",
+      "training": {
+        "batch_size": 32,
+        "checkpoint_steps": 1000,
+        "device": "cpu",
+        "epochs": 200,
+        "learning_rate": 0.003,
+        "patience": 25,
+        "shuffle_batches": 32,
+        "threads": 1,
+        "weight_decay": 0.01
+      }
+    },
+    {
+      "classes": 0,
+      "dataset": "airfoil",
+      "features": 12,
+      "fits": [
+        {
+          "TabRivet": {
+            "completed_epochs": 61,
+            "content_sha256": "182c330a0d144d27837ef81f1dde6b4373a19eea449fe098e1b4dcaec10205d5",
+            "epoch": 36,
+            "fit_peak_rss_bytes": 10698752,
+            "model_bytes": 11676,
+            "scores": {
+              "validation": {
+                "mae": 1.7402649200181768,
+                "rmse": 2.543100542232516,
+                "sweep_rmse": 2.515830172040339
+              }
+            },
+            "train_wall_seconds": 1.116074458
+          },
+          "recipe_sha256": "1fe797837b1c02f72c8137979bc3e3fa7c06b7d5c35b41babf1d97b13d1eb26f",
+          "seed": 42
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 47,
+            "content_sha256": "60147f75fb7bf71bec49bb02204abf832c9f26502b63bc7f7cc0deaf505345da",
+            "epoch": 22,
+            "fit_peak_rss_bytes": 10207232,
+            "model_bytes": 11676,
+            "scores": {
+              "validation": {
+                "mae": 1.7289095939421026,
+                "rmse": 2.4407091661379297,
+                "sweep_rmse": 2.4246516215252196
+              }
+            },
+            "train_wall_seconds": 0.786289167
+          },
+          "recipe_sha256": "92bc92462bbe9596a80c1c05d7a18cf65ebce7994abd1d463f6b29382f0a67f7",
+          "seed": 7
+        },
+        {
+          "TabRivet": {
+            "completed_epochs": 31,
+            "content_sha256": "de8b40448d317152f2cece19bd3e9ce42dac3244e3ad93264a7285c99d75e068",
+            "epoch": 6,
+            "fit_peak_rss_bytes": 10305536,
+            "model_bytes": 11676,
+            "scores": {
+              "validation": {
+                "mae": 1.7603583198410606,
+                "rmse": 2.5071208255202304,
+                "sweep_rmse": 2.479049418867716
+              }
+            },
+            "train_wall_seconds": 0.481024542
+          },
+          "recipe_sha256": "0117b5d6f4e5cf5fa2b46d9af9d29ef8e036e86f82ba6a50c616d705c16202ed",
+          "seed": 123
+        }
+      ],
+      "inputs": {
+        "train": {
+          "rows": 887,
+          "sha256": "8f45adf2851532c0d60f71a443b0c5dafc59c64cf2ece46f601056afafeea815"
+        },
+        "validation": {
+          "rows": 307,
+          "sha256": "62d4c3fac493c13b49cd1b61e8f95978114ae0fc86fd7aa7186717039d4fcfff"
+        }
+      },
+      "profile": {
+        "columns": [
+          {
+            "mean": -1.6635821242738016,
+            "std": 1.2135899638226222
+          },
+          {
+            "mean": 4.240306082124828,
+            "std": 4.117685259156941
+          },
+          {
+            "mean": 7.208342712653941,
+            "std": 6.03410999336202
+          },
+          {
+            "mean": -2.3708475446486066,
+            "std": 0.893841772105522
+          },
+          {
+            "mean": 3.9056400621085188,
+            "std": 0.3128833174552871
+          },
+          {
+            "mean": -2.80157907433984,
+            "std": 1.4775503527126819
+          }
+        ],
+        "model": {
+          "blocks": 2,
+          "width": 32
+        },
+        "schema": {
+          "classes": null,
+          "features": [
+            "ln_band",
+            "band_sq",
+            "angle_deg",
+            "ln_chord",
+            "ln_speed",
+            "ln_relative"
+          ],
+          "target": "scaled_spl_db",
+          "task": "regression"
+        },
+        "target": {
+          "mean": 125.41008229562111,
+          "std": 6.5282848157061055
+        }
+      },
+      "recipe": "curve.yaml",
+      "recipe_sha256": "1fe797837b1c02f72c8137979bc3e3fa7c06b7d5c35b41babf1d97b13d1eb26f",
+      "selection_metric": "rmse",
+      "training": {
+        "batch_size": 32,
+        "checkpoint_steps": 1000,
+        "device": "cpu",
+        "epochs": 200,
+        "learning_rate": 0.003,
+        "patience": 25,
+        "shuffle_batches": 32,
+        "threads": 1,
+        "weight_decay": 0.01
+      }
+    }
+  ],
+  "include_test": false,
+  "selection_split": "validation",
+  "threads": 1,
+  "trace_sha256": "27167e24da59461e43417a396d5b1d803992360623ba463811c0b643689caee8",
+  "version": 1,
+  "workers_sha256": {
+    "cli": "3b3f7e61a4166d4d34d771aa36eff2ccf3d4fe0b6cfc30012bfe1c80396a176b"
+  }
+}

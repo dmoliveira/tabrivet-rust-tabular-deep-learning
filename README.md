@@ -111,8 +111,9 @@ to count affected rows once, even when several features change together.
 | [25 · Spambase](notebooks/spam.ipynb) | Review one message in ten and see how much spam stays in the inbox | `cargo notebooks spam` |
 | [26 · Bank Marketing](notebooks/bank.ipynb) | Predict before each call and compare expected subscriptions with recorded counts | `cargo notebooks bank` |
 | [27 · Similar shoppers](notebooks/shoppers.ipynb) | [Follow two purchases across rank ten](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shoppers.html#follow-the-purchase) with a vote from similar baskets | `cargo notebooks shoppers` |
+| [28 · Airfoil noise](notebooks/airfoil.ipynb) | [Trace a frequency sweep](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/airfoil.html#follow-a-sweep) and compare raw and logged inputs | `cargo notebooks airfoil` |
 
-Run all 27 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 28 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -135,14 +136,14 @@ Distance separated all 69 validation pairs with identical inputs, yet
 only one of three training seeds improved the ranking.
 
 <details>
-<summary><strong>Run 25 recipes on 19 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run 26 recipes on 20 datasets</strong> · model files, CSVs and reports</summary>
 
 Open the [benchmark atlas](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/atlas.html)
 or run `cargo xtask atlas --archive --only energy` for [recorded scores,
 row counts, runtime and peak RAM](benchmarks/README.md#dataset-atlas).
-Use `--only bank` for later calls, or omit the filter for all 26 fits.
+Use `--only bank` for later calls, or omit the filter for all 27 fits.
 
-`cargo playbook` fits 24 models for the 23 default recipes. Run
+`cargo playbook` fits 25 models for the 24 default recipes. Run
 `cargo playbook --peer-votes` for the alternative Web ranker or
 `cargo playbook --shopper-votes` for [similar shoppers](docs/shoppers.md).
 All report validation scores. Open the new
@@ -153,6 +154,7 @@ All report validation scores. Open the new
 | `spam/classifier/review.svg` | [Find 86 spam messages](docs/recipes.md#review-one-message-in-ten) in 87 places with `cargo playbook --only spam` |
 | `bank/classifier/classification.json` | [Why 88.93% accuracy misses every subscription](docs/recipes.md#score-later-calls) with `cargo playbook --only bank` |
 | `energy/forecast/scores.json` | [Forecast one home’s next-hour reading](docs/recipes.md#forecast-a-meter-reading) with `cargo playbook --only energy` |
+| `airfoil/regression/scores.json` | [Predict a sound level](docs/airfoil.md) in decibels with `cargo playbook --only airfoil` |
 | `motion/classifier/classification.json` | [Recognize six activities](docs/recipes.md#read-a-phone-sensor) on new people with `cargo playbook --only motion` |
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
 | `digits/classifier/neighbors.json` | [Ask for votes only below 95% confidence](docs/recipes.md#read-handwritten-digits) with `cargo playbook --only digits` |
@@ -671,6 +673,7 @@ The Cars ranker took longer in all six pairs. [See all five workloads](docs/pack
 | Experiment | Result | Scope |
 | --- | --- | --- |
 | [Letter Recognition](docs/classification.md#shortlist-three-letters) | Accuracy ↑ 95.85% top-1 · 99.50% top-3 | 3,010 held-out letters, 26 classes |
+| [Airfoil Self-Noise](docs/airfoil.md#what-changed-on-test) | Mean test RMSE ↓ **2.27 dB** logged vs 2.46 raw · XGBoost 4.11 vs 3.19 | 309 readings at 21 unseen settings, three seeds; logged won one neural seed |
 | [AI4I rare events](docs/decisions.md) | Cost ↓ 183 → 63; 13 more failures caught, 10 more false alarms | 1,250 synthetic test rows; a miss costs ten false alarms |
 | [Adaptive intervals](docs/calibration.md#vary-the-width-by-row) | Mean width ↓ 6.70 → 5.77 rings · coverage 90.81% → 90.36% | 664 test shells, 90% target |
 | [Restaurant ranking](docs/ranking.md#does-re-ranking-help) | NDCG@10 ↑ 0.8479 → 0.8481, nearly tied with input order | 26 eligible test diners; two zero-gain groups skipped |

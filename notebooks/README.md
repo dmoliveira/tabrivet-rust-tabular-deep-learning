@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-27 with `cargo notebooks`. Each lesson trains on the included CSVs,
+28 with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -37,6 +37,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [25 · Spambase](spam.ipynb) | How much spam can you find by reviewing one message in ten? | `spam` |
 | [26 · Bank Marketing](bank.ipynb) | How can a classifier get 88.93% right and miss every subscription? | `bank` |
 | [27 · Similar shoppers](shoppers.ipynb) | Which purchases move into or out of the top ten when neighbors vote? | `shoppers` |
+| [28 · Airfoil noise](airfoil.ipynb) | Which inputs put the sound peak at the measured frequency? | `airfoil` |
 
 ## Read the output
 
@@ -89,6 +90,11 @@ In [Similar shoppers](shoppers.ipynb), try `shopper = 1512`,
 `product = 53` and `k = 8` in step 2. Inspect `votes.svg`, then compare
 `base.csv` with `vote200.csv`. Both files keep all 128 ranks so you can
 [follow a product past rank ten](../docs/shoppers.md#follow-the-purchase).
+
+In [Airfoil noise](airfoil.ipynb), `rmse.svg` compares weighting each
+reading equally with weighting each wind tunnel setting equally. Change
+`sweep` from `15` to `12` in step 5. Check the first band in `sweep.svg`
+against [the interactive curves](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/airfoil.html#follow-a-sweep).
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

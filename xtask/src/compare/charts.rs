@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{fmt::Write, fs, path::Path};
 
+mod airfoil;
 mod atlas;
 mod candidates;
 mod clicks;
@@ -168,6 +169,7 @@ fn labeled_panel(
                 }
                 "Stay" | "Switch" if title == "Lost hits" => "trees",
                 "Both" => "rust",
+                "Raw" if title == "RMSE (dB)" => "trees",
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",
@@ -427,6 +429,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     }
     let mut figures = quality(pairs, "test", false)?;
     figures.extend(atlas::figures(data, write)?);
+    figures.extend(airfoil::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);

@@ -18,6 +18,7 @@
 | Dataset | Train | Validation | Test | Fits |
 | --- | ---: | ---: | ---: | ---: |
 | [Appliance energy](atlas-numbers.html#appliance-energy) | 12,669 | 3,024 | 3,024 | 1 |
+| [Airfoil noise](atlas-numbers.html#airfoil-noise) | 887 | 307 | 309 | 1 |
 | [Auto MPG](atlas-numbers.html#auto-mpg) | 280 | 58 | 60 | 2 |
 | [Abalone](atlas-numbers.html#abalone) | 2,440 | 453 | 664 | 3 |
 | [Daily bikes](atlas-numbers.html#daily-bikes) | 547 | 92 | 92 | 1 |

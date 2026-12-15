@@ -24,6 +24,20 @@ improved by just **0.75 Wh**. Averaging the last six readings beat the
 network on MAE (**42.41 Wh**) but lost on RMSE (**87.50 Wh**).
 [Step through the rolling forecast](energy.md#follow-a-reading).
 
+## Airfoil noise
+
+One frequency reading in a wind tunnel. Predict scaled sound pressure
+level in decibels (dB). Keep the entire frequency sweep for each wind
+tunnel setting together: **64 training, 21 validation and 21 test**.
+This tests new settings in the same experiment.
+
+{{#include ../design/atlas-records.md:airfoil}}
+
+Seed 42 cut test RMSE from **7.28 to 2.26 dB** using the logged inputs.
+On the same rows the raw inputs did slightly better at this seed, but
+worse on average across three seeds. [Trace a frequency sweep](airfoil.md#follow-a-sweep)
+and see how far the largest errors reach.
+
 ## Auto MPG
 
 One car and its city fuel economy in miles per gallon. Train on 1970–78

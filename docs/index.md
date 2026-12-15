@@ -13,9 +13,9 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>27</b> Rust notebooks</a>
-<a href="atlas.html"><b>19</b> Bundled datasets</a>
-<a href="recipes.html#try-every-task"><b>25</b> Offline recipes</a>
+<a href="notebooks.html"><b>28</b> Rust notebooks</a>
+<a href="atlas.html"><b>20</b> Bundled datasets</a>
+<a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
 </nav>
 
@@ -37,14 +37,18 @@ cargo tabrivet evaluate runs/iris/best.safetensors examples/iris/validation.csv
 
 Run from the [checkout](install.md) with Rust 1.90 or newer. Use a new
 output folder for each fit. The results here are examples from the
-native CPU build. Run `cargo playbook` for the 23 [default recipes](recipes.md).
+native CPU build. Run `cargo playbook` for the 24 [default recipes](recipes.md).
 Two more rankers use `cargo playbook --shopper-votes` on Online Retail
 and `cargo playbook --peer-votes` on Microsoft Web.
 
 <div class="tr-studies">
 <a class="tr-study" href="atlas.html">
 <img width="1200" height="400" src="assets/atlas.webp" alt="">
-<span><span class="tr-eyebrow">Benchmark atlas / 26 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count messages, phone calls or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+<span><span class="tr-eyebrow">Benchmark atlas / 27 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count messages, phone calls or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+</a>
+<a class="tr-study" href="airfoil.html">
+<img width="1200" height="400" src="assets/airfoil.webp" alt="">
+<span><span class="tr-eyebrow">Field study / Airfoil Self-Noise</span><strong>Where does the sound peak? →</strong>Trace a frequency sweep. The network finds the peak at 4,000 Hz. At another wind tunnel setting it overshoots by 14.54 dB.</span>
 </a>
 <a class="tr-study" href="shoppers.html">
 <img width="1200" height="400" src="assets/shoppers.webp" alt="">

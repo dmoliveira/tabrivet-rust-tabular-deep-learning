@@ -737,6 +737,53 @@ body, .menu-title, .sidebar, .content {
   .tr-response[data-dining] .tr-controls { grid-template-columns: 1fr; }
 }
 @media print { .tr-dining-track { print-color-adjust: exact; } }
+/* Airfoil spectra: a solid trace with dots, long dashes and short dashes. */
+.tr-response[data-airfoil] { font-variant-numeric: tabular-nums; }
+.tr-response[data-airfoil] .tr-controls { grid-template-columns: 1fr 1fr; }
+.tr-response[data-airfoil] label:first-child { grid-column: auto; }
+.tr-response[data-airfoil] .tr-plot { margin: 14px 0 0; padding-top: 12px; }
+.tr-response[data-airfoil] .tr-plot .tr-wind { margin: 0; color: var(--tr-muted); font-size: 14px; }
+.tr-response[data-airfoil] svg {
+  display: block; width: 100%; margin: 12px auto; cursor: crosshair;
+  fill: var(--fg); font: 14px system-ui, sans-serif; overflow: visible;
+}
+.tr-response[data-airfoil] polyline { stroke: var(--fg); stroke-width: 2.6; fill: none; stroke-linejoin: round; }
+.tr-response[data-airfoil] .series-2 { stroke: var(--tr-copper); }
+.tr-response[data-airfoil] .series-3 { stroke: var(--tr-accent); }
+.tr-response[data-airfoil] .tr-band { stroke: var(--tr-blue); stroke-width: 9; opacity: .35; }
+.tr-response[data-airfoil] .tr-rank-nav { grid-template-columns: 1fr auto auto; margin: 0 0 14px; }
+.tr-response[data-airfoil] .tr-rank-nav button { cursor: pointer; }
+.tr-response[data-airfoil] .tr-rank-nav button:hover { text-decoration: underline; }
+.tr-air-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.tr-air-levels > div {
+  display: grid; gap: 3px; padding: 10px; background: var(--bg); border-radius: 6px; font-size: 14px;
+  border-top: 4px solid var(--fg);
+}
+.tr-air-levels > div:nth-child(2) { border-top: 4px dashed var(--tr-copper); }
+.tr-air-levels > div:nth-child(3) { border-top: 4px dotted var(--tr-accent); }
+.tr-air-levels strong { font-size: 18px; }
+@container (max-width: 480px) {
+  .tr-response[data-airfoil] .tr-controls { grid-template-columns: 1fr; }
+  .tr-response[data-airfoil] .tr-rank-nav { grid-template-columns: .75fr 1.25fr; }
+  .tr-response[data-airfoil] input { grid-area: 1 / 1 / 2 / -1; }
+  .tr-response[data-airfoil] svg { font-size: 18px; }
+  .tr-air-levels { grid-template-columns: 1fr; }
+  .tr-air-levels > div { grid-template-columns: auto auto; align-items: center; padding: 6px 8px; }
+  .tr-air-levels > div > :nth-child(even) { text-align: end; }
+}
+@container (max-width: 276px) {
+  .tr-air-levels > div { grid-template-columns: 1fr; }
+  .tr-air-levels > div > :nth-child(even) { text-align: start; }
+  .tr-response[data-airfoil] .tr-rank-nav { grid-template-columns: 1fr; }
+}
+@media screen {
+  [data-airfoil]:not([hidden]) + .tr-air-static { display: none; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .tr-response[data-airfoil] .tr-band { transition: transform .2s ease-out; }
+  .tr-response[data-airfoil] polyline { animation: tr-reveal .24s ease-out; }
+}
+@media print { .tr-response[data-airfoil] { display: none; } }
 /* Similar shoppers. The dashed edge sits after the last included rank. */
 .tr-response[data-shoppers] { font-variant-numeric: tabular-nums; break-inside: avoid; }
 .tr-response[data-shoppers] .tr-controls {

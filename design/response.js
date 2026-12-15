@@ -123,6 +123,109 @@
     button.addEventListener("click", click);
     return button;
   }
+  // One point per measured band, ordered by frequency. Keep the axes fixed
+  // across models in a sweep, including the three identical tree exports.
+  function airfoil(root, sweeps) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const sweep = choose("Validation sweep", sweeps.map((s, i) => [i, `${i + 1} · ${s.rows.length} bands`]));
+    const fit = choose("Model", [[0, "TabRivet · 42"], [1, "TabRivet · 7"], [2, "TabRivet · 123"], [3, "XGBoost · all"]]);
+    sweep.value = "14";
+    const settings = element("p", undefined, "tr-wind");
+    const chart = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chart.setAttribute("aria-hidden", "true");
+    chart.setAttribute("viewBox", "0 0 500 214");
+    function mark(tag, attrs, text) {
+      const shape = document.createElementNS(chart.namespaceURI, tag);
+      for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value);
+      if (text != null) shape.textContent = text;
+      chart.append(shape);
+      return shape;
+    }
+    const nav = element("div", undefined, "tr-rank-nav");
+    const band = element("input");
+    Object.assign(band, { type: "range", min: "0", step: "1" });
+    band.setAttribute("aria-label", "Frequency band");
+    const first = action("First", () => move(0));
+    const peak = action("Measured peak", () => move(peaks[0]));
+    nav.append(band, first, peak);
+    const now = element("strong"), count = element("span");
+    const heading = element("div", undefined, "tr-plot-heading");
+    heading.append(now, count);
+    const cards = element("div", undefined, "tr-air-levels");
+    const labels = ["Measured", "Raw inputs", "Logged inputs"];
+    const outputs = labels.map(label => {
+      const cell = element("div"), value = element("strong"), error = element("span"), high = element("span");
+      cell.append(element("b", label), value, error, high);
+      cards.append(cell);
+      return { value, error, high };
+    });
+    const rmse = element("p", undefined, "tr-wind");
+    plot.removeAttribute("aria-live");
+    plot.removeAttribute("aria-atomic");
+    const readout = element("div");
+    readout.setAttribute("aria-live", "polite");
+    readout.setAttribute("aria-atomic", "true");
+    readout.append(heading, cards, rmse);
+    plot.append(settings, chart, nav, readout);
+    root.addEventListener("keydown", event => {
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    let cursor, points, peaks, xs;
+    function move(i) {
+      band.value = String(i);
+      const [hz, actual] = points[i];
+      now.textContent = `${number(hz)} Hz`;
+      count.textContent = `Band ${i + 1} of ${points.length}`;
+      band.setAttribute("aria-valuetext", `${now.textContent} · ${count.textContent}`);
+      cursor.style.transform = `translateX(${xs[i]}px)`;
+      outputs.forEach(({ value, error, high }, j) => {
+        const level = points[i][j + 1], delta = level - actual;
+        value.textContent = `${number(level, 2)} dB`;
+        error.textContent = j ? `Error ${delta > 0 ? "+" : ""}${number(delta, 2)} dB` : "Reference";
+        high.textContent = `Peak ${number(points[peaks[j]][0])} Hz`;
+      });
+    }
+    band.addEventListener("input", () => move(+band.value));
+    chart.addEventListener("click", event => {
+      const rect = chart.getBoundingClientRect();
+      const x = 500 * (event.clientX - rect.left) / rect.width;
+      move(xs.reduce((a, v, i) => Math.abs(v - x) < Math.abs(xs[a] - x) ? i : a, 0));
+    });
+    function draw(event) {
+      const s = sweeps[sweep.selectedIndex], k = 2 + 2 * fit.selectedIndex;
+      settings.textContent = `${s.angle}° · chord ${s.chord} m · speed ${s.speed} m/s · thickness ${s.thickness} m`;
+      points = s.rows.map(r => [r[0], r[1], r[k], r[k + 1]]);
+      peaks = [1, 2, 3].map(j => points.reduce((a, r, i) => r[j] > points[a][j] ? i : a, 0));
+      const levels = s.rows.flatMap(row => row.slice(1));
+      const low = 5 * Math.floor(Math.min(...levels) / 5);
+      const high = 5 * Math.ceil(Math.max(...levels) / 5);
+      const start = points[0][0], end = points.at(-1)[0];
+      xs = points.map(([hz]) => 48 + 434 * Math.log(hz / start) / Math.log(end / start));
+      const y = db => 168 - 142 * (db - low) / (high - low);
+      chart.replaceChildren();
+      for (const db of [low, (low + high) / 2, high]) {
+        mark("path", { d: `M48 ${y(db)}H482`, stroke: "var(--tr-rule)" });
+        mark("text", { x: 39, y: y(db) + 5, "text-anchor": "end" }, db);
+      }
+      mark("text", { x: 48, y: 201 }, number(start));
+      mark("text", { x: 265, y: 201, "text-anchor": "middle" }, "Hz · log scale");
+      mark("text", { x: 482, y: 201, "text-anchor": "end" }, number(end));
+      mark("text", { x: 265, y: 17, "text-anchor": "middle" }, "Sound level (dB)");
+      cursor = mark("path", { class: "tr-band", d: "M0 24V172" });
+      for (const j of [1, 2, 3]) {
+        const line = points.map((r, i) => `${xs[i]},${y(r[j])}`).join(" ");
+        mark("polyline", { points: line, class: `series-${j}`, "stroke-dasharray": ["none", "10 5", "3 4"][j - 1] });
+      }
+      points.forEach((r, i) => mark("circle", { cx: xs[i], cy: y(r[1]), r: 3.4 }));
+      const score = j => number(Math.sqrt(points.reduce((sum, r) => sum + (r[j] - r[1]) ** 2, 0) / points.length), 2);
+      rmse.textContent = `Whole sweep · RMSE ↓ · Raw ${score(2)} dB · Logged ${score(3)} dB`;
+      band.max = String(points.length - 1);
+      move(!event ? peaks[0] : event.target === fit ? +band.value : 0);
+    }
+    draw();
+    root.hidden = false;
+  }
   // Each budget has exact bounds and a mean computed in Rust. Never use the
   // CSV row order to choose which members of a tied group get the last places.
   function reviewView(root, { dataset, models, series }) {
@@ -2824,6 +2927,7 @@
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
+    if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));

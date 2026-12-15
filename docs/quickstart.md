@@ -295,3 +295,10 @@ In [lesson 27](shoppers.md#follow-the-purchase), compare **Gain** and
 200 similar shoppers, shopper 1754’s tea glass moved from rank 17 to 9.
 Shopper 1512’s lunch bag fell from 10 to 12. Only the first ten count.
 Higher NDCG@10 ↑ is better. Change `k` in step 2 to inspect the vote.
+
+## Which frequency is loudest?
+
+Run `cargo notebooks airfoil`. On [validation sweep 15](airfoil.md#follow-a-sweep),
+which curve, `Raw` or `Logged`, peaks at the measured 4,000 Hz?
+In [lesson 28](notebooks.md), set `sweep = 12` in step 5 and rerun just
+that cell. Which prediction is closer at 200 Hz?

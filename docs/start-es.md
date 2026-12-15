@@ -260,4 +260,12 @@ Solo cuentan los puestos 1–10. Cuanto mayor sea NDCG@10 ↑, mejor.
 Alterna entre `Gain` y `Loss` en el visor o cambia `shopper`, `product`
 y `k` en el paso 2. Solo cambia la vista de los votos.
 
+## 10. ¿A qué frecuencia suena más fuerte el perfil alar?
+
+Ejecuta `cargo notebooks airfoil`. En el [barrido 15](airfoil.md#follow-a-sweep)
+de validación, ¿qué curva alcanza su máximo a 4000 Hz, igual que la
+medición: `Raw` o `Logged`? En el paso 5 de la [lección 28](notebooks.md),
+cambia a `sweep = 12` y vuelve a ejecutar solo esa celda.
+¿Qué predicción se acerca más al valor medido a 200 Hz?
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The eighteen adapted UCI datasets (including [Iris](iris/README.md)) are available under
+on `test.csv`. The nineteen adapted UCI datasets (including [Iris](iris/README.md)) are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -278,6 +278,51 @@ The [preparer](../xtask/src/datasets/energy.rs) checks the ZIP hash,
 every ten-minute timestamp and the bundled splits byte for byte. Omit
 `examples` to rebuild under `data/signals/energy`. Set `ENERGY_ARCHIVE`
 to use a local ZIP.
+
+## Airfoil Self-Noise
+
+T. Brooks, D. Pope and M. Marcolini (1989), [Airfoil Self-Noise](https://doi.org/10.24432/C5VW2C),
+UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+One reading is a scaled sound pressure level in dB at one frequency.
+Assume displacement thickness is available independently of the sound measurement.
+
+```sh
+cargo xtask airfoil
+cargo xtask airfoil examples
+cargo playbook --only airfoil
+cargo notebooks airfoil
+```
+
+The first command rebuilds `data/acoustics/airfoil/` from the verified
+[UCI archive](https://archive.ics.uci.edu/static/public/291/airfoil+self+noise.zip).
+Set `AIRFOIL_ARCHIVE` to a local ZIP to work offline. The second checks
+the bundled splits. The [Rust converter](../xtask/src/datasets/airfoil.rs)
+preserves all six original numeric tokens and source order within each
+split. It adds a header and six derived columns, writing CSV instead of TSV.
+
+| Split | Frequency rows | Settings | Bands per setting |
+| --- | ---: | ---: | ---: |
+| Training | 887 | 64 | 8–18 |
+| Validation | 307 | 21 | 10–18 |
+| Test | 309 | 21 | 8–19 |
+
+All 1,503 five-input vectors are distinct. Keep **all frequencies**
+of a setting together. Encode `(chord_m, angle_deg, velocity_m_s,
+displacement_m)` as four little-endian f64 values, mapping −0 to +0.
+Sort the 106 distinct keys by SHA-256 of their 32 bytes, breaking ties
+by key bytes. Cut at the nearest integers to 60% and 80%: 64 and 85.
+Neither frequency nor target enters the split. No setting crosses a cut.
+
+For frequency `f` (Hz), chord `c` (m), air speed `v` (m/s) and
+displacement thickness `d` (m), append `ln(c)`, `ln(v)`, `ln(d/c)`,
+`b = ln(f × d / v)`, `b²` and `ln(f)` in that order. Calculate in f64;
+verification allows last-bit log library differences only when all
+model inputs still agree in f32. Scales are fitted from training alone.
+
+Use the [selected logged inputs](airfoil/regression.yaml) or
+[raw inputs](airfoil/raw.yaml). The [scaled](airfoil/scaled.yaml) and
+[curve](airfoil/curve.yaml) alternatives are for the
+[validation-only comparison](../benchmarks/README.md#airfoil-self-noise).
 
 ## Rank restaurants for new diners
 

@@ -181,4 +181,10 @@
 
 只有前 10 名计分。NDCG@10 ↑ 越高越好。试着在查看器中切换 `Gain` 和 `Loss`，或在第 2 步修改 `shopper`、`product` 和 `k`。这些操作只会改变显示的投票明细。
 
+## 10. 哪个频率的声音最大？
+
+运行 `cargo notebooks airfoil`。在验证集的[第 15 次扫频](airfoil.md#follow-a-sweep)中，`Raw` 和 `Logged` 哪条曲线与实测曲线一样，在 4,000 Hz 处达到峰值？
+在[第 28 课](notebooks.md)的第 5 步中改用 `sweep = 12`，只重新运行这个单元格。
+在 200 Hz 处，哪个预测值更接近实测值？
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

@@ -34,12 +34,12 @@ cargo xtask atlas
 
 The first command verifies the [published run](results/native-atlas.json)
 offline and prints one dataset. The other two fit just Energy or **all
-19 bundled datasets** and score validation. Each fit uses its recipe's
+20 bundled datasets** and score validation. Each fit uses its recipe's
 seed and CPU settings. No search, calibration, voting at prediction time
 or class threshold selection is part of the atlas. On Microsoft Web,
 `votes.yaml` is a separate training recipe with a peer-vote input.
 
-To reproduce all **26 fits** including the hourly Bike Sharing table and
+To reproduce all **27 fits** including the hourly Bike Sharing table and
 final test scores, run:
 
 ```sh
@@ -59,10 +59,11 @@ scores only the comparison CSV. `fit_seconds` is the inner training
 timer. Build, candidate generation and checkpoint inspection are outside
 the timings. The archived run used Rust 1.100.1 on an Apple M5 Pro with
 macOS 26.4.1. Other processes were active. These are single-run costs.
-All 24 recipes repeated from the [first atlas](results/native-atlas-signals.json)
+All 26 fits repeated from the [previous atlas](results/native-atlas-review.json)
 matched their original model content hashes, split profiles, references
-and scores exactly. Times and memory come from the new run. The two new
-fits match the seed-42 models in [the paired study](#messages-and-later-calls).
+and scores exactly. Times and memory come from the new run. Airfoil matches
+the seed-42 logged network in [the paired study](#airfoil-self-noise).
+The [first atlas](results/native-atlas-signals.json) contains 24 fits.
 
 To inspect generated candidates without fitting, choose new directories:
 
@@ -178,6 +179,75 @@ phone study matches [11 epoch records](results/motion-epochs.jsonl)
 to the training and validation inputs, then recomputes the confusion
 counts, per-person results and paired losses from the trace. Browser
 examples use zero-based validation CSV row indices.
+
+## Airfoil Self-Noise
+
+[Interactive analysis](../docs/airfoil.md) · [Data and split rules](../examples/README.md#airfoil-self-noise)
+· [Validation search](results/native-noise-grid.json) · [Paired comparison](results/native-noise.json)
+
+```sh
+cargo xtask noise-grid --archive
+cargo xtask noise --archive
+cargo xtask noise-grid
+cargo xtask noise --xgboost PATH --include-test
+```
+
+The first two commands replay every saved prediction against the bundled
+labels offline. The last two train new models; replace `PATH` with the
+official [XGBoost 3.4.1 shared library](#live-xgboost). Omit `--xgboost PATH`
+for native Rust alone. Omit `--include-test` for just validation.
+
+**Question.** Can the network predict scaled sound pressure at unseen
+wind tunnel settings? Keep all frequencies of each setting together.
+Use **887 / 307 / 309 readings** in **64 / 21 / 21 sweeps**. The raw
+and logged networks use five numeric features and five missing flags.
+No cells are missing. The logged version uses log frequency, angle,
+log chord, log speed and log thickness relative to chord.
+
+**Selection.** The [grid](results/noise-grid.jsonl.gz) uses only train
+and validation. Compare four input designs at seeds 42, 7 and 123,
+one CPU thread, width 32, two blocks, learning rate 0.003, batch size
+32, shuffle batches 32, at most 200 epochs, patience 25. For each fit
+keep the earliest minimum validation RMSE. Choose the smallest **mean
+row RMSE ↓** over seeds: Logged 2.4816, Scaled 2.4944, Curve 2.4970,
+Raw 2.5729 dB. Scaled replaces log frequency with
+`ln(frequency × thickness / speed)`. Curve adds the square of this
+value. Keep seed 42 for the shipped example.
+
+**Held-out comparison.** Freeze Raw and Logged before scoring test.
+Refit at the same seeds. All six selected neural model digests,
+validation scores and exported predictions matched the search. Run
+XGBoost `gbtree` on the exact same fitted float32 matrix and labels
+for each design. CPU `hist`, squared error, eta 0.05, up to 2,000
+rounds with 50 rounds’ patience on validation RMSE. The two trainers
+see float32 dB labels. The [common scorer](../xtask/src/compare/paired/noise.rs)
+compares the [7,392 exported values](results/noise.jsonl.gz) with the
+original decimal readings parsed as f64. The atlas uses the CLI’s f32
+labels, so its last decimal places can differ.
+
+| Mean test errors · dB ↓ | Row RMSE | MAE | Equal-sweep RMSE |
+| --- | ---: | ---: | ---: |
+| TabRivet raw | 2.4621 | 1.8775 | 2.4478 |
+| TabRivet logged | 2.2715 | 1.7378 | 2.2408 |
+| XGBoost raw | 3.1895 | 2.2170 | 3.1275 |
+| XGBoost logged | 4.1108 | 2.8759 | 3.9908 |
+
+Equal-sweep RMSE takes the square root **after** averaging the 21
+within-sweep mean squared errors. Each metric is averaged over seeds,
+not computed from averaged predictions. Seed 7 drove the neural gain;
+Raw won the other two. Both tree designs gave identical predictions
+across their own seeds. Four test sweeps (64 rows) had thickness outside
+the training range. See [errors by sweep and thickness](../docs/airfoil.md#does-one-unusual-sweep-explain-the-result)
+and [all 12 scores](../design/airfoil-scores.md).
+
+**Cost.** [Paired timings](../design/airfoil-costs.md) and
+[grid timings](../design/airfoil-grid-costs.md) are separate runs.
+Rust 1.100.1, Apple M5 Pro, macOS 26.4.1, other work running. Neural
+wall time includes training from CSV through the last checkpoint;
+prediction runs separately. Tree wall time includes reading the prepared
+matrix, fitting, saving the best rounds and exporting predictions.
+Both measure peak resident bytes through the fit, before export.
+For logged seed 42, that was **10.14 MiB** and **13.27 MiB** respectively.
 
 ## Messages and later calls
 
@@ -2669,16 +2739,16 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-shoppers.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-airfoil.csv)
 
-The 27 lessons run sequentially in fresh processes, each using its
+The 28 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **79 best neural models and 83 lesson SVGs**.
+On the Apple M5 Pro we counted **81 best neural models and 85 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -2686,7 +2756,11 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 27 lessons took **74.802 s**. Similar shoppers took **4.61 s**
+- The 28 lessons took **112.257 s**. Airfoil took **4.07 s** with
+  **7,307,264 bytes (6.97 MiB)** peak RSS. Both models and all 614
+  predictions matched the seed 42 validation exports. Evcxr ran eight
+  code cells. All 21 sweeps had matching SVG and text values.
+- The [27 shopper-era lessons](results/notebooks-shoppers.csv) took **74.802 s**. Similar shoppers took **4.61 s**
   with **10,010,624 bytes (9.55 MiB)** peak RSS. Its two best models and
   all 747,520 ranked scores matched the seed 42 validation comparison.
 - The [26 review-era lessons](results/notebooks-review.csv) took **76.980 s**. Spambase took **0.48 s** with

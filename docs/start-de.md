@@ -269,4 +269,12 @@ Nur die Plätze 1–10 zählen. Je höher NDCG@10 ↑, desto besser. Wechsle im 
 zwischen `Gain` und `Loss` oder ändere in Schritt 2 `shopper`, `product`
 und `k`. Das ändert nur die Stimmenansicht.
 
+## 10. Bei welcher Frequenz ist der Flügel am lautesten?
+
+Führe `cargo notebooks airfoil` aus. Welche Kurve erreicht in der
+[15. Messreihe](airfoil.md#follow-a-sweep) der Validierungsdaten wie
+die Messwerte ihr Maximum bei 4.000 Hz: `Raw` oder `Logged`?
+Setze in [Lektion 28](notebooks.md), Schritt 5, `sweep = 12` und führe
+nur diese Zelle erneut aus. Welche Vorhersage liegt bei 200 Hz näher am Messwert?
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

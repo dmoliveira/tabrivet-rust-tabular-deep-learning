@@ -182,4 +182,11 @@
 
 得点に反映されるのは 1～10 位だけです。NDCG@10 ↑ は高いほど良い指標です。ビューアで `Gain` と `Loss` を切り替えるか、ステップ 2 で `shopper`、`product`、`k` を変えてみましょう。変わるのは票の表示だけです。
 
+## 10. どの周波数で音が最も大きくなる？
+
+`cargo notebooks airfoil` を実行します。
+検証データの [15 番目の周波数掃引](airfoil.md#follow-a-sweep)で、実測値と同じく 4,000 Hz でピークを迎えるのは `Raw` と `Logged` のどちらでしょうか。
+[第28課](notebooks.md)のステップ 5 で `sweep = 12` に変更し、そのセルだけを再実行しましょう。
+200 Hz ではどちらの予測が実測値に近いですか。
+
 [予測区間とクラス集合](calibration.md) · [その他の例](recipes.md) · [設定](config.md) · [言語](languages.md)

@@ -203,6 +203,12 @@
 
 تُحتسب المراتب العشر الأولى فقط. كلّما ارتفعت قيمة <span dir="ltr">NDCG@10 ↑</span> كان ذلك أفضل. بدّل بين <span dir="ltr">`Gain`</span> و<span dir="ltr">`Loss`</span> في العارض أو عدّل <span dir="ltr">`shopper`</span> و<span dir="ltr">`product`</span> و<span dir="ltr">`k`</span> في الخطوة ٢. يتغيّر عرض الأصوات فقط.
 
+## ١٠. عند أيّ تردّد يبلغ الصوت ذروته؟
+
+شغّل <span dir="ltr">`cargo notebooks airfoil`</span>.
+في [مسح التردّدات رقم ١٥](airfoil.md#follow-a-sweep) من بيانات التحقّق، أيّ المنحنيين يبلغ ذروته عند التردّد المقاس ٤٠٠٠ هرتز، <span dir="ltr">`Raw`</span> أم <span dir="ltr">`Logged`</span>؟
+في الخطوة ٥ من [الدرس ٢٨](notebooks.md)، اضبط <span dir="ltr">`sweep = 12`</span> وأعد تشغيل هذه الخليّة فقط. أيّ التنبؤين أقرب إلى القياس عند ٢٠٠ هرتز؟
+
 [نطاقات التنبؤ ومجموعات الفئات](calibration.md) · [أمثلة أخرى](recipes.md) · [الإعدادات](config.md) · [اللغات](languages.md)
 
 </div>

@@ -183,4 +183,11 @@
 
 1~10위만 점수에 반영됩니다. NDCG@10 ↑는 높을수록 좋습니다. 뷰어에서 `Gain`과 `Loss`를 번갈아 선택하거나 2단계에서 `shopper`, `product`, `k`를 바꿔 보세요. 투표 내역 화면만 달라집니다.
 
+## 10. 어느 주파수에서 소리가 가장 클까요?
+
+`cargo notebooks airfoil`을 실행하세요.
+검증 데이터의 [15번째 주파수 스윕](airfoil.md#follow-a-sweep)에서 `Raw`와 `Logged` 중 실측값처럼 4,000 Hz에서 최댓값을 보이는 곡선은 어느 쪽인가요?
+[28과](notebooks.md) 5단계에서 `sweep = 12`로 바꾸고 해당 셀만 다시 실행하세요.
+200 Hz에서는 어느 예측값이 실측값에 더 가까운가요?
+
 [예측 구간과 클래스 집합](calibration.md) · [다른 예제](recipes.md) · [설정](config.md) · [언어](languages.md)

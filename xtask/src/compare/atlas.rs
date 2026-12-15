@@ -28,7 +28,7 @@ pub struct Args {
 }
 
 const FILE: &str = "native-atlas.json";
-const AUDITED: &str = "2cd981edca330ebad3b0b96c4924269922781750ff8ecdaf87a9fefabade7b77";
+const AUDITED: &str = "a4f9d110f3f89f9f54373566dcfab76d86dcc095e8b392cb8c286a5bd4801813";
 
 // Alternate objectives share a dataset section, never a metric scale.
 const DATASETS: &[(&str, &[&str])] = &[
@@ -43,6 +43,7 @@ const DATASETS: &[(&str, &[&str])] = &[
     ("maintenance", &["classifier.yaml"]),
     ("msnbc", &["next.yaml"]),
     ("energy", &["forecast.yaml"]),
+    ("airfoil", &["regression.yaml"]),
     ("mpg", &["regression.yaml", "quantile.yaml"]),
     ("abalone", &["regression.yaml", "lower.yaml", "upper.yaml"]),
     ("bikes", &["poisson.yaml"]),
@@ -166,6 +167,7 @@ impl Fit {
     /// JSON field, display name, direction.
     pub fn metric(&self) -> Result<(&'static str, &'static str, bool)> {
         Ok(match self.schema["task"].as_str() {
+            Some("regression") if self.dataset == "airfoil" => ("rmse", "RMSE (dB) ↓", false),
             Some("regression") => ("rmse", "RMSE ↓", false),
             Some("poisson") => ("mean_deviance", "Poisson deviance ↓", false),
             Some("quantile") => ("pinball", "Pinball loss ↓", false),

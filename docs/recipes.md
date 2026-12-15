@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Nineteen datasets ship with the source. Run these commands from the repository
+Twenty datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -14,7 +14,7 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
-The default run covers 23 recipes, including one interval with two fits.
+The default run covers 24 recipes, including one interval with two fits.
 Two more rankers are optional. Try `cargo playbook --shopper-votes` for
 [similar shoppers](shoppers.md) or `cargo playbook --peer-votes` for
 [Microsoft Web](peer-votes.md).
@@ -30,7 +30,7 @@ have chosen the settings. See the [sources, licenses and split code](https://git
 For one dataset’s [split sizes, baseline, model scores, time and peak
 RAM](atlas.md), try `cargo xtask atlas --archive --only motion`. Replace `motion`
 with any folder below. Omit `--archive` for a fresh validation run. See
-[how the 26 fits were measured](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#dataset-atlas).
+[how the 27 fits were measured](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#dataset-atlas).
 
 | Config under `examples/` | Practice | Train / validation / test |
 | --- | --- | --- |
@@ -42,6 +42,7 @@ with any folder below. Omit `--archive` for a fresh validation run. See
 | `spam/classifier.yaml` | [Review the highest-scoring mail](#review-one-message-in-ten) | 2,871 / 875 / 855 messages |
 | `bank/classifier.yaml` | [Score later calls](#score-later-calls) | 24,712 / 8,238 / 8,238 contacts |
 | `energy/forecast.yaml` | [Forecast electricity one hour ahead](#forecast-a-meter-reading) | 12,669 / 3,024 / 3,024 readings |
+| `airfoil/regression.yaml` | [Predict sound levels at a new wind tunnel setting](airfoil.md) | 887 / 307 / 309 frequencies across 64 / 21 / 21 settings |
 | `mpg/regression.yaml` | Predict city fuel economy | 280 / 58 / 60 |
 | `mpg/quantile.yaml` | Estimate an upper percentile | 280 / 58 / 60 |
 | `bikes/poisson.yaml` | [Estimate daily rental counts](#predict-a-count) | 547 / 92 / 92 days |
@@ -119,6 +120,18 @@ One final recipe, `maintenance/classifier.yaml`, uses 6,000 training,
 [cost-sensitive alert rule](decisions.md) in `threshold.json`. With
 `--test`, compare `alerts.csv` to `predictions.csv` and check the cost
 of mistakes in `decisions.json`.
+
+## Predict airfoil noise
+
+```sh
+cargo playbook --only airfoil
+cargo notebooks airfoil
+```
+
+The first command fits the logged inputs. Open `airfoil/regression/scores.json`
+for error in dB on 307 validation readings. The second also fits the raw
+inputs and draws both predictions against the measurements in `sweep.svg`.
+[Move along the curve](airfoil.md#follow-a-sweep) and compare the peaks.
 
 ## Forecast a meter reading
 

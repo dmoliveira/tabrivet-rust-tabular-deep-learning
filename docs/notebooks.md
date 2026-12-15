@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 27. Each prints settings, timings and
+Run `cargo notebooks` for all 28. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -255,6 +255,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks shoppers</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/shoppers.ipynb">Open shopper votes ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/airfoil.webp" width="1200" height="400" loading="lazy" alt="Air passes over an airfoil as a microphone records the sound.">
+<div class="tr-eyebrow">28 / Airfoil · Validation sweep 15</div>
+<h3>Which frequency is loudest?</h3>
+<p>Compare two networks at seed 42. Find the measured peak at 4,000 Hz and check both predictions at the low end.</p>
+<div class="tr-reading"><span>Raw peak <b>3,150 Hz</b></span><span>Logged peak <b>4,000 Hz</b></span></div>
+<code>cargo notebooks airfoil</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/airfoil.ipynb">Open airfoil noise ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -329,6 +338,10 @@ In lesson 27, set `shopper = 1512`, `product = 53` and `k = 8` in step 2.
 Why does the [weighted vote](shoppers.md#follow-the-purchase) fall at 10
 even though the number of buyers stays the same?
 
+In lesson 28, [follow sweep 15](airfoil.md#follow-a-sweep) in step 5.
+Change `sweep` to `12` and rerun that cell. Does the model that found
+the peak on sweep 15 do better at 200 Hz here?
+
 ## Time and memory
 
 ```sh
@@ -343,16 +356,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-shoppers.csv)
-on an Apple M5 Pro, the 27 lessons took **74.80 s** in total.
-**Similar shoppers** took **4.61 s** and peaked at **9.55 MiB**.
-**Tuning** took the longest: **11.30 s**.
-**Repeats** used the most RAM: **18.09 MiB**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-airfoil.csv)
+on an Apple M5 Pro, the 28 lessons took **112.26 s** in total.
+**Airfoil noise** took **4.07 s** and peaked at **6.97 MiB**.
+**Tuning** took the longest: **15.74 s**.
+**Similar letters** used the most RAM: **19.05 MiB**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Similar shoppers took 4.61 s and tuning 11.30 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Similar shoppers used 9.55 MiB and Repeats 18.09 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Airfoil took 4.07 s and Tuning 15.74 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Airfoil used 6.97 MiB and Similar letters 19.05 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

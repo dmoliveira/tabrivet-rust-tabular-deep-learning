@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="395" viewBox="0 0 740 395" role="img">
+<title>Sweep 15 · 4.8° · chord 0.0254 m · speed 31.7 m/s · thickness 0.000930789 m</title><desc>Sweep 15 · 4.8° · chord 0.0254 m · speed 31.7 m/s · thickness 0.000930789 m
+Scaled sound pressure level (dB)
+     Hz   Measured        Raw     Logged
+    500    116.128    122.349    121.814
+    630    120.078    123.658    122.827
+    800    122.648    125.275    124.103
+   1000    125.348    127.070    125.552
+   1250    127.408    129.136    127.250
+   1600    128.718    131.585    129.333
+   2000    130.148    133.617    131.253
+   2500    132.588    135.054    132.998
+   3150    134.268    135.499    134.296
+   4000    135.328    134.521    134.534
+   5000    135.248    132.281    133.223
+   6300    132.898    128.933    130.366
+   8000    127.008    124.882    126.680
+</desc>
+<rect width="740" height="395" rx="16" fill="#092f32"/>
+<g font-family="system-ui,sans-serif" font-size="15" text-anchor="middle" fill="#f9f5e8">
+<text x="370" y="29" font-weight="bold">Sweep 15 · 4.8° · chord 0.0254 m · speed 31.7 m/s · thickness 0.000930789 m</text>
+<text x="34" y="64">dB</text>
+<text x="370" y="377">Frequency (Hz · log scale)</text>
+<path d="M62 300.00H682" stroke="#426565"/><text x="34" y="300.00" dy="5">115</text>
+<path d="M62 258.00H682" stroke="#426565"/><text x="34" y="258.00" dy="5">120</text>
+<path d="M62 216.00H682" stroke="#426565"/><text x="34" y="216.00" dy="5">125</text>
+<path d="M62 174.00H682" stroke="#426565"/><text x="34" y="174.00" dy="5">130</text>
+<path d="M62 132.00H682" stroke="#426565"/><text x="34" y="132.00" dy="5">135</text>
+<path d="M62 90.00H682" stroke="#426565"/><text x="34" y="90.00" dy="5">140</text>
+<path d="M62.00 300v5" stroke="#f9f5e8"/>
+<text transform="translate(62.00 318) rotate(-45)" text-anchor="end">500</text>
+<path d="M113.68 300v5" stroke="#f9f5e8"/>
+<text transform="translate(113.68 318) rotate(-45)" text-anchor="end">630</text>
+<path d="M167.10 300v5" stroke="#f9f5e8"/>
+<text transform="translate(167.10 318) rotate(-45)" text-anchor="end">800</text>
+<path d="M217.00 300v5" stroke="#f9f5e8"/>
+<text transform="translate(217.00 318) rotate(-45)" text-anchor="end">1000</text>
+<path d="M266.90 300v5" stroke="#f9f5e8"/>
+<text transform="translate(266.90 318) rotate(-45)" text-anchor="end">1250</text>
+<path d="M322.10 300v5" stroke="#f9f5e8"/>
+<text transform="translate(322.10 318) rotate(-45)" text-anchor="end">1600</text>
+<path d="M372.00 300v5" stroke="#f9f5e8"/>
+<text transform="translate(372.00 318) rotate(-45)" text-anchor="end">2000</text>
+<path d="M421.90 300v5" stroke="#f9f5e8"/>
+<text transform="translate(421.90 318) rotate(-45)" text-anchor="end">2500</text>
+<path d="M473.58 300v5" stroke="#f9f5e8"/>
+<text transform="translate(473.58 318) rotate(-45)" text-anchor="end">3150</text>
+<path d="M527.00 300v5" stroke="#f9f5e8"/>
+<text transform="translate(527.00 318) rotate(-45)" text-anchor="end">4000</text>
+<path d="M576.90 300v5" stroke="#f9f5e8"/>
+<text transform="translate(576.90 318) rotate(-45)" text-anchor="end">5000</text>
+<path d="M628.58 300v5" stroke="#f9f5e8"/>
+<text transform="translate(628.58 318) rotate(-45)" text-anchor="end">6300</text>
+<path d="M682.00 300v5" stroke="#f9f5e8"/>
+<text transform="translate(682.00 318) rotate(-45)" text-anchor="end">8000</text>
+<g stroke="#f9f5e8" stroke-width="3" stroke-dasharray="none">
+<path d="M155 59h32"/><polyline fill="none" points="62.00,290.52 113.68,257.34 167.10,235.76 217.00,213.08 266.90,195.77 322.10,184.77 372.00,172.76 421.90,152.26 473.58,138.15 527.00,129.24 576.90,129.92 628.58,149.66 682.00,199.13 "/></g>
+<text x="195" y="64" text-anchor="start">Measured</text>
+<g stroke="#ffc493" stroke-width="3" stroke-dasharray="10 5">
+<path d="M310 59h32"/><polyline fill="none" points="62.00,238.27 113.68,227.27 167.10,213.69 217.00,198.61 266.90,181.26 322.10,160.68 372.00,143.62 421.90,131.54 473.58,127.80 527.00,136.02 576.90,154.84 628.58,182.96 682.00,216.99 "/></g>
+<text x="350" y="64" text-anchor="start">Raw</text>
+<g stroke="#94e2c3" stroke-width="3" stroke-dasharray="3 4">
+<path d="M465 59h32"/><polyline fill="none" points="62.00,242.76 113.68,234.25 167.10,223.53 217.00,211.36 266.90,197.10 322.10,179.60 372.00,163.48 421.90,148.81 473.58,137.91 527.00,135.91 576.90,146.92 628.58,170.92 682.00,201.89 "/></g>
+<text x="505" y="64" text-anchor="start">Logged</text>
+<circle cx="62.00" cy="290.52" r="4"/>
+<circle cx="113.68" cy="257.34" r="4"/>
+<circle cx="167.10" cy="235.76" r="4"/>
+<circle cx="217.00" cy="213.08" r="4"/>
+<circle cx="266.90" cy="195.77" r="4"/>
+<circle cx="322.10" cy="184.77" r="4"/>
+<circle cx="372.00" cy="172.76" r="4"/>
+<circle cx="421.90" cy="152.26" r="4"/>
+<circle cx="473.58" cy="138.15" r="4"/>
+<circle cx="527.00" cy="129.24" r="4"/>
+<circle cx="576.90" cy="129.92" r="4"/>
+<circle cx="628.58" cy="149.66" r="4"/>
+<circle cx="682.00" cy="199.13" r="4"/>
+</g></svg>

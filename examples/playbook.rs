@@ -22,7 +22,7 @@ struct Args {
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
     #[arg(default_value_if("peer_votes", "true", "msweb"))]
     #[arg(default_value_if("shopper_votes", "true", "retail"))]
-    #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "motion", "spam", "bank", "mpg", "bikes", "energy", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
+    #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "motion", "spam", "bank", "mpg", "bikes", "energy", "airfoil", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
     only: Option<String>,
     /// Microsoft Web: replace mean confidence with a vote split among other areas.
     #[arg(long)]
@@ -269,6 +269,7 @@ fn main() -> Result<()> {
         "mpg/quantile.yaml",
         "bikes/poisson.yaml",
         "energy/forecast.yaml",
+        "airfoil/regression.yaml",
         "abalone/regression.yaml",
         "abalone/lower.yaml",
         "abalone/upper.yaml",

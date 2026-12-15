@@ -266,4 +266,12 @@ Contano solo le prime dieci posizioni. Più alto è NDCG@10 ↑, meglio è.
 Passa da `Gain` a `Loss` nel visualizzatore oppure modifica `shopper`,
 `product` e `k` al passo 2. Cambia solo la visualizzazione dei voti.
 
+## 10. A quale frequenza il rumore è più forte?
+
+Esegui `cargo notebooks airfoil`. Nella [scansione di frequenza 15](airfoil.md#follow-a-sweep)
+dei dati di validazione, quale curva raggiunge il massimo a 4.000 Hz come
+i valori misurati, `Raw` o `Logged`? Al passo 5 della [lezione 28](notebooks.md),
+imposta `sweep = 12` ed esegui di nuovo solo quella cella. Quale previsione
+si avvicina di più alla misura a 200 Hz?
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

@@ -10,7 +10,12 @@ For speed, the result depends on how many rows you send at once.
 rows, targets, missing data, settings, scores, runtime and RAM per fit.
 Jump to [classification](atlas-classes.md), [forecasts and counts](atlas-numbers.md)
 or [ranking and recommendations](atlas-ranking.md). The atlas runs each
-shipped recipe once; the comparisons below use repeated seeds or timings.
+listed recipe once; the comparisons below use repeated seeds or timings.
+
+**New settings, same wind tunnel.** On [Airfoil Self-Noise](airfoil.md#what-changed-on-test),
+logged inputs reduced mean neural test RMSE ↓ from **2.46 to 2.27 dB**
+over 309 readings. One of three seeds drove the improvement. XGBoost
+did better with the raw inputs: **3.19 vs 4.11 dB**.
 
 Use [a no-feature baseline](analysis.md#set-a-baseline-before-fitting)
 to check the score a constant prediction or a random ranking can reach

@@ -9,6 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod airfoil;
 mod bank;
 mod candidates;
 mod classification;
@@ -41,7 +42,7 @@ mod tuning;
 #[command(about = "Run Rust notebooks on the bundled data")]
 struct Args {
     /// One lesson, or all lessons if omitted.
-    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank", "shoppers"])]
+    #[arg(value_parser = ["classification", "regression", "counts", "intervals", "ranking", "retrieval", "tuning", "decisions", "retail", "clicks", "candidates", "hybrid", "msweb", "confidence", "links", "repeats", "robust", "diversity", "similar", "digits", "suffix", "shuffle", "energy", "motion", "spam", "bank", "shoppers", "airfoil"])]
     lesson: Option<String>,
     /// Also verify that the checked-in notebooks match their Rust source.
     #[arg(long)]
@@ -286,6 +287,7 @@ fn main() -> Result<()> {
         lesson!(spam),
         lesson!(bank),
         lesson!(shoppers),
+        lesson!(airfoil),
     ] {
         if args.lesson.as_ref().is_some_and(|chosen| chosen != name) {
             continue;

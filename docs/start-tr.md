@@ -259,4 +259,12 @@ Yalnızca ilk 10 sıra sayılır. NDCG@10 ↑ ne kadar yüksekse o kadar iyi.
 Görüntüleyicide `Gain` ile `Loss` arasında geçiş yap veya 2. adımda
 `shopper`, `product` ve `k` değerlerini değiştir. Yalnızca oy görünümü değişir.
 
+## 10. Ses hangi frekansta en yüksek düzeye ulaşır?
+
+`cargo notebooks airfoil` komutunu çalıştır. Doğrulama verilerindeki
+[15. frekans taramasında](airfoil.md#follow-a-sweep) hangi eğri ölçümler
+gibi 4.000 Hz’de tepe noktasına ulaşıyor: `Raw` mı, `Logged` mı?
+[28. dersin](notebooks.md) 5. adımında `sweep = 12` ayarını yap ve yalnızca
+o hücreyi yeniden çalıştır. 200 Hz’de hangi tahmin ölçüme daha yakın?
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

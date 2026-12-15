@@ -64,6 +64,11 @@ enum Action {
         #[arg(default_value = "data/signals")]
         directory: PathBuf,
     },
+    /// Rebuild or verify UCI Airfoil Self-Noise, keeping each frequency sweep intact.
+    Airfoil {
+        #[arg(default_value = "data/acoustics")]
+        directory: PathBuf,
+    },
     /// Summarize UCI smartphone sensor windows and hold out whole people.
     Motion {
         #[arg(default_value = "data/signals")]
@@ -174,6 +179,14 @@ enum Action {
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
     Signals(compare::paired::Args),
+    /// Compare raw and logged airfoil inputs on complete frequency sweeps.
+    Noise(compare::paired::Args),
+    /// Compare four airfoil input designs on validation only, three seeds each.
+    NoiseGrid {
+        /// Verify saved validation predictions instead of fitting.
+        #[arg(long, num_args = 0..=1, default_missing_value = "benchmarks/results")]
+        archive: Option<PathBuf>,
+    },
     /// Compare three paired seeds on Spambase and chronological Bank Marketing.
     Review(compare::paired::Args),
     /// Replay six validation designs per binary dataset, three seeds each.
@@ -433,6 +446,8 @@ fn main() -> Result<()> {
                 | Action::Shoppers(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
+                | Action::Noise(_)
+                | Action::NoiseGrid { .. }
                 | Action::Review(_)
                 | Action::ReviewGrid { .. }
                 | Action::Robust(_)
@@ -458,6 +473,7 @@ fn main() -> Result<()> {
         Action::Letters { directory } => datasets::letters(&directory),
         Action::Digits { directory } => datasets::digits(&directory),
         Action::Energy { directory } => datasets::energy(&directory),
+        Action::Airfoil { directory } => datasets::airfoil(&directory),
         Action::Motion { directory } => datasets::motion(&directory),
         Action::Spam { directory } => datasets::spam(&directory),
         Action::Bank { directory } => datasets::bank(&directory),
@@ -490,8 +506,14 @@ fn main() -> Result<()> {
         Action::Shoppers(args) => compare::shoppers::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
+        Action::Noise(args) => compare::paired::run(args, compare::paired::noise::PAIRED),
+        Action::NoiseGrid { archive } => {
+            compare::paired::grid::compare(archive, compare::paired::noise::GRID)
+        }
         Action::Review(args) => compare::paired::run(args, compare::paired::REVIEW),
-        Action::ReviewGrid { archive } => compare::paired::grid::compare(archive),
+        Action::ReviewGrid { archive } => {
+            compare::paired::grid::compare(archive, compare::paired::grid::GRID)
+        }
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
         Action::Quartiles(args) => compare::quartiles::run(args),

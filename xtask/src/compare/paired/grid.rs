@@ -9,7 +9,7 @@ pub(in crate::compare) const CUES: [&str; 13] = [
     "hp", "hpl", "george", "650", "lab", "labs", "telnet", "857", "415", "85", "1999", "cs", "edu",
 ];
 
-pub(in crate::compare) const GRID: Suite = Suite {
+pub(crate) const GRID: Suite = Suite {
     name: "review-grid",
     audited: "c287103563e7d16aab57d74603e8c3f1373020ced5077afae14ec2357db86b97",
     cases: &[
@@ -28,7 +28,7 @@ pub(in crate::compare) const GRID: Suite = Suite {
     ],
 };
 
-pub fn compare(archive: Option<PathBuf>) -> Result<()> {
+pub fn compare(archive: Option<PathBuf>, suite: Suite) -> Result<()> {
     run(
         Args {
             xgboost: None,
@@ -36,7 +36,7 @@ pub fn compare(archive: Option<PathBuf>) -> Result<()> {
             dataset: None,
             archive,
         },
-        GRID,
+        suite,
     )
 }
 

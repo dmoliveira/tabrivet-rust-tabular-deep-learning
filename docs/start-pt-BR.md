@@ -259,4 +259,12 @@ Só contam as dez primeiras posições. Quanto maior o NDCG@10 ↑, melhor.
 Alterne entre `Gain` e `Loss` no visualizador ou edite `shopper`,
 `product` e `k` no passo 2. Só muda a exibição dos votos.
 
+## 10. Em qual frequência o som é mais forte?
+
+Execute `cargo notebooks airfoil`. Na [varredura de frequência 15](airfoil.md#follow-a-sweep)
+dos dados de validação, qual curva atinge o pico em 4.000 Hz, como nas
+medições: `Raw` ou `Logged`? No passo 5 da [lição 28](notebooks.md),
+defina `sweep = 12` e execute novamente só essa célula.
+Qual previsão fica mais perto do valor medido a 200 Hz?
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

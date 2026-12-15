@@ -266,4 +266,12 @@ Hanya peringkat 1–10 yang dihitung. Makin tinggi NDCG@10 ↑, makin baik.
 Coba beralih dari `Gain` ke `Loss` di penampil atau ubah `shopper`,
 `product`, dan `k` pada langkah 2. Hanya tampilan suara yang berubah.
 
+## 10. Pada frekuensi berapa bunyi paling keras?
+
+Jalankan `cargo notebooks airfoil`. Pada [sapuan frekuensi ke-15](airfoil.md#follow-a-sweep)
+dalam data validasi, kurva mana yang mencapai puncak pada 4.000 Hz
+seperti hasil pengukuran, `Raw` atau `Logged`? Pada langkah 5 di
+[pelajaran 28](notebooks.md), atur `sweep = 12` dan jalankan ulang
+sel itu saja. Prediksi mana yang lebih dekat dengan hasil pengukuran pada 200 Hz?
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

@@ -274,4 +274,12 @@ Seuls les dix premiers comptent. Plus NDCG@10 ↑ est élevé, mieux c’est.
 Dans la visionneuse, alternez entre `Gain` et `Loss` ou modifiez `shopper`,
 `product` et `k` à l’étape 2. Seul l’affichage des votes change.
 
+## 10. À quelle fréquence le bruit est-il le plus fort ?
+
+Exécutez `cargo notebooks airfoil`. Pour le [balayage de fréquences n° 15](airfoil.md#follow-a-sweep)
+du jeu de validation, quelle courbe culmine à 4 000 Hz comme les mesures :
+`Raw` ou `Logged` ? À l’étape 5 de la [leçon 28](notebooks.md), passez à
+`sweep = 12` et réexécutez uniquement cette cellule. À 200 Hz, quelle
+prédiction est la plus proche de la mesure ?
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

@@ -2,6 +2,7 @@
 //! the example files and prediction trace, not either training executable.
 pub(super) mod binary;
 pub(crate) mod grid;
+pub(crate) mod noise;
 
 use super::{Worker, digest, fixtures, invoke, read_json, save, seeded_text, valid_hash};
 use crate::replay::timed;
@@ -43,6 +44,10 @@ pub(crate) const REVIEW: Suite = Suite {
 };
 
 impl Suite {
+    fn validation_grid(self) -> bool {
+        self.name == grid::GRID.name || self.name == noise::GRID.name
+    }
+
     fn manifest(self) -> String {
         format!("native-{}.json", self.name)
     }
@@ -81,7 +86,11 @@ pub(super) struct Trace {
     pub review: BTreeMap<String, binary::Review>,
 }
 
-type Labels = BTreeMap<String, Vec<f32>>;
+struct Targets {
+    values: Vec<f32>,
+    sweeps: Option<noise::Sweeps>,
+}
+type Labels = BTreeMap<String, Targets>;
 
 fn files(test: bool) -> impl Iterator<Item = &'static str> {
     ["train.csv", "validation.csv"]
@@ -95,7 +104,7 @@ fn variant(recipe: &str) -> Option<&str> {
 
 fn config(name: &str, recipe: &str) -> Result<String> {
     let source = Path::new("examples").join(name);
-    if variant(recipe).is_some() {
+    if variant(recipe).is_some() && matches!(name, "spam" | "bank") {
         grid::config(
             name,
             recipe,
@@ -122,9 +131,12 @@ impl Trace {
         for (split, y) in labels {
             if split != "train" {
                 let p = self.predictions.get(split).context("missing predictions")?;
-                scores[split] = fixtures::score(y, p, classes)?;
+                scores[split] = match &y.sweeps {
+                    Some(sweeps) => sweeps.score(p)?,
+                    None => fixtures::score(&y.values, p, classes)?,
+                };
                 if classes == 2 {
-                    let review = binary::diagnostics(y, p, &mut scores[split])?;
+                    let review = binary::diagnostics(&y.values, p, &mut scores[split])?;
                     self.review.insert(split.clone(), review);
                 }
             }
@@ -152,7 +164,16 @@ fn inputs(base: &Path, test: bool, target: &str) -> Result<(Value, Labels)> {
         let y = fixtures::labels(&bytes, target)?;
         ensure!(!y.is_empty() && y.iter().all(|x| x.is_finite()));
         ids[split] = json!({"rows": y.len(), "sha256": crate::install::sha256(&bytes[..])?});
-        labels.insert(split.into(), y);
+        let sweeps = if target == "scaled_spl_db" {
+            let sweeps = noise::Sweeps::read(&bytes, split)?;
+            for previous in labels.values().filter_map(|l| l.sweeps.as_ref()) {
+                ensure!(previous.disjoint(&sweeps), "shared airfoil settings");
+            }
+            Some(sweeps)
+        } else {
+            None
+        };
+        labels.insert(split.into(), Targets { values: y, sweeps });
     }
     Ok((ids, labels))
 }
@@ -217,7 +238,7 @@ impl Run {
             cmd.arg("predict").arg(run.join("best.safetensors"));
             cmd.arg(dir.join(format!("{split}.csv")));
             let reply = invoke(cmd.args(["--threads", "1", "-o"]).arg(&output))?;
-            ensure!(reply["rows"] == y.len() && reply["threads"] == 1);
+            ensure!(reply["rows"] == y.values.len() && reply["threads"] == 1);
             predictions.insert(split.clone(), fixtures::csv_predictions(&output)?);
         }
         Ok(predictions)
@@ -299,7 +320,14 @@ impl Run {
                 for (split, y) in &labels {
                     let csv = dir.join(format!("{split}.csv"));
                     let matrix = matrix_path(dir, split);
-                    let hash = fixtures::matrix(&self.cli.bin, &model, &csv, &matrix, features, y)?;
+                    let hash = fixtures::matrix(
+                        &self.cli.bin,
+                        &model,
+                        &csv,
+                        &matrix,
+                        features,
+                        &y.values,
+                    )?;
                     data["matrices"][split] = json!({"sha256":hash,"labels_sha256":digest(&csv.with_extension("labels"))?});
                 }
             }
@@ -397,10 +425,16 @@ pub(super) fn verify(
     let datasets = study["datasets"].as_array().context("missing datasets")?;
     let mut cases = suite.cases.iter().copied();
     ensure!(!datasets.is_empty());
-    if suite.name == grid::GRID.name {
+    if suite.validation_grid() {
         ensure!(
             !test && !trees && datasets.len() == suite.cases.len(),
             "expected a validation-only grid"
+        );
+    }
+    if suite.name == noise::PAIRED.name {
+        ensure!(
+            datasets.len() == suite.cases.len(),
+            "incomplete airfoil comparison"
         );
     }
     for data in datasets {
@@ -439,7 +473,7 @@ pub(super) fn verify(
             ensure!(matrices.len() == labels.len());
             for (split, y) in &labels {
                 let m = matrices.get(split).context("missing matrix")?;
-                let bytes: Vec<_> = y.iter().flat_map(|v| v.to_le_bytes()).collect();
+                let bytes: Vec<_> = y.values.iter().flat_map(|v| v.to_le_bytes()).collect();
                 ensure!(
                     hash(&m["sha256"]) && m["labels_sha256"] == crate::install::sha256(&bytes[..])?
                 );
@@ -536,9 +570,15 @@ pub fn run(args: Args, suite: Suite) -> Result<()> {
             .collect();
         ensure!(
             !cases.is_empty(),
-            "choose --dataset {} or {}",
-            suite.cases[0].0,
-            suite.cases[1].0
+            "choose --dataset from {}",
+            suite
+                .cases
+                .iter()
+                .map(|c| c.0)
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>()
+                .join(", ")
         );
         for &(name, recipe, _) in &cases {
             config(name, recipe)?;
@@ -562,7 +602,7 @@ pub fn run(args: Args, suite: Suite) -> Result<()> {
         );
         let mut datasets = vec![];
         for case in cases {
-            let folder = if suite.name == grid::GRID.name {
+            let folder = if suite.validation_grid() || suite.name == noise::PAIRED.name {
                 dir.join(format!("{}-{}", case.0, case.1.trim_end_matches(".yaml")))
             } else {
                 dir.join(case.0)
@@ -588,6 +628,11 @@ pub fn run(args: Args, suite: Suite) -> Result<()> {
     })?;
     if suite.name == grid::GRID.name {
         grid::print(&study)?;
+        println!("Verified {}", dir.join(suite.manifest()).display());
+        return Ok(());
+    }
+    if suite.name == noise::GRID.name || suite.name == noise::PAIRED.name {
+        noise::print(&study, suite.validation_grid())?;
         println!("Verified {}", dir.join(suite.manifest()).display());
         return Ok(());
     }
