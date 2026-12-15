@@ -753,7 +753,10 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-folds] label:first-child { grid-column: auto; }
 .tr-response[data-folds] .tr-plot, .tr-response[data-folds] .tr-meaning:last-child { margin-bottom: 0; }
 .tr-response .tr-fold-map { display: table; table-layout: fixed; margin: 14px 0; }
-.tr-fold-map :is(th,td) { padding: 9px 2px; color: var(--fg); text-align: center; border: 1px solid var(--tr-rule); }
+.content .tr-fold-map :is(th,td) {
+  box-sizing: border-box; padding: 9px 2px; font-size: inherit; text-align: center;
+  white-space: nowrap; border: 1px solid var(--tr-rule);
+}
 .tr-fold-map th:first-child { width: 20%; }
 .tr-fold-map tbody th { color: var(--tr-copper); }
 .tr-fold-map tbody tr + tr th { color: var(--tr-accent); }
