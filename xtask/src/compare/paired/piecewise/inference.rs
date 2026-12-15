@@ -54,7 +54,7 @@ pub(crate) const PROJECTION: Suite = Suite {
 pub(crate) const ENSEMBLE: Suite = Suite {
     name: "ensemble-inputs",
     protocol: "14b5704d642ed1fa0633b4b1f782542c73adb3838b03e38ae4169f1f248b0f5b",
-    audited: "",
+    audited: "29cd305294c952d690ad43e578f0183d0f0f786b90ca910196f5d6efe94f766d",
     workers: ["ensemble_calls", "ensemble_alloc"],
     formats: ["raw", "dense", "solo"],
     passes: [256, 192, 10],
