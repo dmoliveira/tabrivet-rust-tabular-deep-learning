@@ -720,6 +720,69 @@ body, .menu-title, .sidebar, .content {
 @media print {
   .tr-rank-nav { display: none; }
 }
+/* Similar shoppers. The dashed edge sits after the last included rank. */
+.tr-response[data-shoppers] { font-variant-numeric: tabular-nums; break-inside: avoid; }
+.tr-response[data-shoppers] .tr-controls {
+  grid-template-columns: minmax(0, 2fr) minmax(94px, 1fr); align-items: end; gap: 10px;
+}
+.tr-shop-cases { display: flex; gap: 6px; }
+.tr-shop-cases button {
+  flex: 1; min-height: 44px; padding: 6px; cursor: pointer;
+  background: var(--bg); color: var(--tr-accent); border: 1px solid currentColor;
+  border-radius: 7px; font: 650 14px/1.4 system-ui, sans-serif;
+}
+.tr-shop-cases button:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
+.tr-shop-cases button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tr-shop-cases button[aria-pressed=true] {
+  background: var(--tr-accent); color: var(--bg); border-color: var(--tr-accent);
+  text-decoration: underline double; text-underline-offset: 4px;
+}
+.tr-response[data-shoppers] .tr-plot { margin: 16px 0 0; padding-top: 14px; overflow-wrap: anywhere; }
+[data-shoppers] [role=status] > div + div { margin-top: 8px; font-weight: 620; }
+.tr-shop-chart {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  gap: 0 10px; margin: 14px 0; font-size: 13px; direction: ltr;
+}
+.tr-shop-axis { grid-column: 2; position: relative; display: flex; justify-content: space-between; padding-bottom: 4px; }
+.tr-shop-axis b { position: absolute; right: calc(100% - var(--cut)); color: var(--tr-accent); }
+.tr-shop-lane {
+  position: relative; height: 34px;
+  background: linear-gradient(to right, var(--tr-rule) 1px, transparent 1px) 0 0 / var(--slot) 100%,
+    linear-gradient(to right, color-mix(in srgb, var(--tr-accent) 12%, var(--bg)) var(--cut), var(--bg) var(--cut));
+}
+.tr-shop-lane::before {
+  content: ""; position: absolute; inset-block: 0; left: var(--cut);
+  border-left: 2px dashed var(--tr-muted); transform: translateX(-1px);
+}
+.tr-shop-lane span {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  width: min(16px, var(--slot) * .7); height: 20px;
+  border-radius: 5px; background: var(--tr-copper); outline: 1px solid transparent;
+}
+.tr-shop-vote {
+  display: grid; gap: 4px; padding: 12px; margin: 10px 0 16px;
+  background: var(--bg); border-radius: 8px; font-size: 14px;
+}
+.tr-shop-vote span { color: var(--tr-muted); }
+.tr-shop-vote strong { color: var(--tr-accent); font-size: 16px; }
+.tr-shop-crossings { font-size: 14px; }
+.tr-shop-crossings ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.tr-shop-crossings li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px;
+  border-top: 1px solid var(--tr-rule); padding-block: 6px;
+}
+@container (max-width: 245px) {
+  .tr-response[data-shoppers] .tr-controls { grid-template-columns: 1fr; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .tr-shop-lane span { transition: left .32s ease-out; }
+}
+@media print {
+  .tr-response[data-shoppers] {
+    --bg: white; --fg: black; --tr-muted: #333; --tr-accent: black; --tr-surface: white;
+  }
+  .tr-shop-chart { display: none; }
+}
 /* Two linked lessons: step through real readings and inspect frozen predictions. */
 :is([data-energy-view], [data-motion-view], .tr-motion-static) { font-variant-numeric: tabular-nums; }
 .tr-response:is([data-energy-view], [data-motion-view]) .tr-plot { margin: 16px 0 0; padding-top: 16px; }

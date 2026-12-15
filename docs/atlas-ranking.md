@@ -74,6 +74,12 @@ for the network. Neither score covers the **1,830** shoppers with no
 recorded catalog purchase during test. [Change the cutoff](retail.md#move-the-cutoff) or
 [measure discovery separately](repeats.md).
 
+What if the model also knows which products similar shoppers bought?
+In a [separate three-seed comparison](shoppers.md#test-on-later-purchases),
+that input raised mean test NDCG@10 ↑ from **0.45724 to 0.46429**.
+It also [more than doubled reranking time](shoppers.md#what-does-it-cost)
+for the full validation catalog.
+
 ## Microsoft Web
 
 One visitor–area pair. Hash development visitors into 60 reference,

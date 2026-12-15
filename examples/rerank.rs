@@ -54,10 +54,16 @@ fn csv_lists(
         .tempdir_in("runs")?;
     let input = dir.path().join("candidates.csv");
     let output = dir.path().join("ranked.csv");
-    match pool {
-        Some(mask) => snapshot.shortlist_csv(&input, mask)?,
-        None => snapshot.candidates_csv(&input)?,
-    }
+    let mut neighbors = model
+        .profile()
+        .schema
+        .features
+        .iter()
+        .filter_map(|s| s.strip_prefix("vote"))
+        .map(str::parse::<usize>)
+        .collect::<Result<Vec<_>, _>>()?;
+    neighbors.sort_unstable();
+    snapshot.candidates_csv_with_votes(&input, pool, &neighbors)?;
     model.recommend_csv(&input, &output, BATCH, "query", "item", SLOTS)?;
     let mut lists = vec![Vec::new(); snapshot.shoppers().len()];
     for record in csv::Reader::from_path(&output)?.deserialize() {

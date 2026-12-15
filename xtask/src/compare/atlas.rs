@@ -113,7 +113,7 @@ pub(super) struct Timing {
 }
 
 impl Timing {
-    fn check(&self) -> Result<()> {
+    pub(super) fn check(&self) -> Result<()> {
         ensure!(
             self.wall_seconds.is_finite()
                 && self.wall_seconds > 0.
@@ -330,7 +330,7 @@ impl Fit {
     }
 }
 
-fn worker(command: &Command) -> Result<(Timing, Value)> {
+pub(super) fn worker(command: &Command) -> Result<(Timing, Value)> {
     let mut report = timed(command, None, 0)?;
     let result = report["result"].take();
     Ok((serde_json::from_value(report)?, result))

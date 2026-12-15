@@ -283,3 +283,15 @@ In [lesson 26](bank.md#follow-the-calls), the Bank model gets 88.93%
 accuracy ↑ without predicting `yes` once. Yet the 8,238 later calls
 include 912 subscriptions. Change `parts = 3` to `parts = 2` and compare
 the expected and observed subscriptions in each half.
+
+## Which purchases made the top ten?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+In [lesson 27](shoppers.md#follow-the-purchase), compare **Gain** and
+**Loss** on Online Retail validation, seed 42. With votes from up to
+200 similar shoppers, shopper 1754’s tea glass moved from rank 17 to 9.
+Shopper 1512’s lunch bag fell from 10 to 12. Only the first ten count.
+Higher NDCG@10 ↑ is better. Change `k` in step 2 to inspect the vote.

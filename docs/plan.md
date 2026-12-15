@@ -3,7 +3,7 @@
 **Roadmap · 15 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [26 Rust notebooks](notebooks.md) or [nineteen datasets](recipes.md).
+with the [27 Rust notebooks](notebooks.md) or [nineteen datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [variety within a list](diversity.md), [hidden visits](msweb.md)
@@ -15,7 +15,7 @@ and [next-section prediction](clicks.md) with [smoothed histories](suffix.md).
 | --- | --- | --- |
 | Classification | [Binary and multiclass reports](classification.md), [review budgets](classification.md#how-many-rows-can-you-review), [selective neighbor votes](classification.md#search-only-when-confidence-is-low), [temperature scaling](confidence.md), class weights, [alert thresholds](decisions.md), top-k, ROC AUC, AP, class sets | Add per-row weights. Validate rare events and calibration on real logs across time windows. |
 | Regression | Continuous values, [Huber loss and label errors](robust.md), [robust target scaling](scaling.md), [cutoffs in original units](tuning.md#keep-the-cutoff-at-one-ring), quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add Poisson exposure offsets and rolling time splits. |
-| Ranking | [RankNet and shortlist metrics](ranking.md#compare-shortlist-lengths), [catalog coverage](ranking.md#how-much-of-the-catalog-appeared), [sampled alternatives](ranking.md#sample-training-alternatives), diner ratings, [purchases](retail.md) and [web visits](msweb.md) | Test larger search logs, new-item splits and position-weighted losses. |
+| Ranking | [RankNet and shortlist metrics](ranking.md#compare-shortlist-lengths), [catalog coverage](ranking.md#how-much-of-the-catalog-appeared), [sampled alternatives](ranking.md#sample-training-alternatives), diner ratings, [purchases](retail.md), [similar shoppers](shoppers.md) and [web visits](msweb.md) | Test larger search logs, new-item splits and position-weighted losses. |
 | Retrieval | [Exact batch and item-to-item search](embeddings.md#find-neighbors-for-many-rows), [int8 search](compact-index.md), [learned vs input features](letter-neighbors.md), [two-stage ranking](candidates.md), [shared-buyer graphs](related.md), [hybrid retrieval across time](hybrid.md), [parallel index reuse](indexing.md) and [small batches of new shoppers](requests.md) | Compare exhaustive search to methods that skip candidates. Measure queueing under concurrent requests. |
 | Tuning | [Paired seeds and feature sets](tuning.md), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Add group-aware folds, budgeted random search and search-level restart. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats and within-query comparisons | Add per-row explanations with stability checks. |

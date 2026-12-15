@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-26 with `cargo notebooks`. Each lesson trains on the included CSVs,
+27 with `cargo notebooks`. Each lesson trains on the included CSVs,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -36,6 +36,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [24 · Phone activities](motion.ipynb) | Can 2.56 seconds of motion distinguish sitting from standing? | `motion` |
 | [25 · Spambase](spam.ipynb) | How much spam can you find by reviewing one message in ten? | `spam` |
 | [26 · Bank Marketing](bank.ipynb) | How can a classifier get 88.93% right and miss every subscription? | `bank` |
+| [27 · Similar shoppers](shoppers.ipynb) | Which purchases move into or out of the top ten when neighbors vote? | `shoppers` |
 
 ## Read the output
 
@@ -83,6 +84,11 @@ relies on product text and shared buyers, separately and together.
 The [notebook](retail.ipynb) also scores the final two months with a fixed
 recipe, compares four shortlist lengths, writes unlabeled candidates and
 times batches of 128 items.
+
+In [Similar shoppers](shoppers.ipynb), try `shopper = 1512`,
+`product = 53` and `k = 8` in step 2. Inspect `votes.svg`, then compare
+`base.csv` with `vote200.csv`. Both files keep all 128 ranks so you can
+[follow a product past rank ten](../docs/shoppers.md#follow-the-purchase).
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

@@ -16,6 +16,10 @@ each shopper’s top ten. Use `cargo notebooks retail`
 for the [guided Rust lesson](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/retail.ipynb)
 including the final test, charts and unlabeled scoring.
 
+What if you also ask people with similar baskets? [Follow a tea glass
+into the top ten](shoppers.md#follow-the-purchase) and compare the two
+rankers on the same shoppers across three seeds.
+
 Do you need to score all 128 products? [Try a smaller candidate pool](candidates.md)
 with the same model, or compare dense and sparse search on 2,877 products.
 

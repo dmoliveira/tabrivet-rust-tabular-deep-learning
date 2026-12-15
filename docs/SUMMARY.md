@@ -37,6 +37,7 @@
 - [Rank and recommend](ranking.md)
 - [Inspect a RankNet update](rank-pairs.md)
 - [Online Retail study](retail.md)
+- [Ask similar shoppers](shoppers.md)
 - [Retrieve, then rerank](candidates.md)
 - [Find products with shared buyers](related.md)
 - [Trim product links](graph-sweep.md)

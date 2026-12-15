@@ -1,5 +1,5 @@
 //! Stream candidates through the same model and stable heap as CSV scoring.
-use super::{COLUMNS, Candidate, CsrMatrix, Scratch, Snapshot};
+use super::{COLUMNS, Candidate, CsrMatrix, Scratch, Snapshot, columns, peers};
 use crate::{Predictor, Row, Task, ranking::TopK};
 use anyhow::{Context, Result, ensure};
 
@@ -33,7 +33,30 @@ struct Pending {
     row: usize,
     item: u32,
     sources: u64,
-    values: [Option<f32>; FEATURES],
+}
+
+// Compute each requested neighborhood once, in increasing order. Gather all
+// features in the artifact's original order, including interleaved vote slots.
+fn feature_order(features: &[String]) -> Result<(Vec<usize>, Vec<usize>)> {
+    let mut neighbors = features
+        .iter()
+        .filter_map(|name| name.strip_prefix("vote"))
+        .map(str::parse::<usize>)
+        .collect::<Result<Vec<_>, _>>()
+        .context("expected a shopper count after vote")?;
+    neighbors.sort_unstable();
+    peers::validate(&neighbors)?;
+    let names = columns(false, &neighbors);
+    let order = features
+        .iter()
+        .map(|name| {
+            names[2..]
+                .iter()
+                .position(|column| column == name)
+                .with_context(|| format!("unknown purchase feature {name}"))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok((neighbors, order))
 }
 
 impl Snapshot<'_> {
@@ -44,7 +67,9 @@ impl Snapshot<'_> {
     ///
     /// The ranking model may use any ordered subset of `buyers`, `recent_buyers`,
     /// `days`, `distinct_items`, `similarity`, `co_purchase` and `days_since`.
-    /// The last feature is missing for products the shopper has never bought.
+    /// `days_since` is missing for products the shopper has never bought.
+    /// It may also include up to eight `vote{k}` features, e.g. `vote200`.
+    /// See [`Self::shopper_votes`]. Omitting these skips the buyer index.
     /// Omitting `co_purchase` skips the dense co-purchase table. Omitting
     /// `similarity` skips the text projection.
     ///
@@ -168,16 +193,7 @@ impl Snapshot<'_> {
         for pool in pools {
             self.check_shape(pool)?;
         }
-        let columns = schema
-            .features
-            .iter()
-            .map(|name| {
-                COLUMNS[2..]
-                    .iter()
-                    .position(|&column| column == name)
-                    .with_context(|| format!("unknown purchase feature {name}"))
-            })
-            .collect::<Result<Vec<_>>>()?;
+        let (neighbors, columns) = feature_order(&schema.features)?;
         let count = pools.len().max(1);
         let mut heaps = (0..count)
             .map(|_| TopK::new(k))
@@ -203,12 +219,12 @@ impl Snapshot<'_> {
             Ok(())
         };
         let mut batch = Vec::with_capacity(batch_size);
+        let mut values = Vec::with_capacity(batch_size * columns.len());
         let mut scored = 0;
-        let mut score = |batch: &mut Vec<Pending>| -> Result<()> {
-            let rows = batch
-                .iter()
-                .map(|p| Row::new(&p.values[..columns.len()], &[]));
+        let mut score = |batch: &mut Vec<Pending>, values: &mut Vec<Option<f32>>| -> Result<()> {
+            let rows = values.chunks_exact(columns.len()).map(|v| Row::new(v, &[]));
             let logits = model.score_rows(rows)?;
+            values.clear();
             scored += logits.len() as u64;
             for (candidate, logit) in batch.drain(..).zip(logits) {
                 finish_before(candidate.row, &mut heaps)?;
@@ -222,6 +238,7 @@ impl Snapshot<'_> {
             Ok(())
         };
         let mut scratch = Scratch {
+            neighbors: &neighbors,
             skip_similarity: !schema.features.iter().any(|name| name == "similarity"),
             skip_co_purchase: !schema.features.iter().any(|name| name == "co_purchase"),
             ..Scratch::default()
@@ -252,12 +269,15 @@ impl Snapshot<'_> {
                     Some(union.as_slice())
                 }
             };
-            self.visit(row, selected, &mut scratch, |candidate| {
+            self.visit(row, selected, &mut scratch, |candidate, votes| {
                 let source = candidate.values();
-                let mut values = [None; FEATURES];
-                for (dst, &col) in values.iter_mut().zip(&columns) {
-                    *dst = source[col];
-                }
+                values.extend(columns.iter().map(|&col| {
+                    if col < FEATURES {
+                        source[col]
+                    } else {
+                        Some(votes[col - FEATURES])
+                    }
+                }));
                 batch.push(Pending {
                     row,
                     item: candidate.item as u32,
@@ -267,17 +287,16 @@ impl Snapshot<'_> {
                     } else {
                         std::mem::take(&mut membership[candidate.item])
                     },
-                    values,
                 });
                 if batch.len() == batch_size {
-                    score(&mut batch)?;
+                    score(&mut batch, &mut values)?;
                 }
                 Ok(())
             })?;
             union.clear();
         }
         if !batch.is_empty() {
-            score(&mut batch)?;
+            score(&mut batch, &mut values)?;
         }
         finish_before(self.shoppers.len(), &mut heaps)?;
         Ok(scored)
@@ -293,6 +312,18 @@ mod tests {
         fit,
         matrix::DenseMatrix,
     };
+
+    #[test]
+    fn vote_names_are_canonical_and_bounded() -> Result<()> {
+        for name in [
+            "vote", "vote-1", "vote+2", "vote0", "vote01", "vote4097", "scores",
+        ] {
+            assert!(feature_order(&[name.into()]).is_err(), "{name}");
+        }
+        let features: Vec<_> = (1..=9).map(|k| format!("vote{k}")).collect();
+        assert!(feature_order(&features).is_err());
+        Ok(())
+    }
 
     #[test]
     fn streaming_matches_csv_with_reordered_inputs_ties_and_empty_shoppers() -> Result<()> {
@@ -325,15 +356,20 @@ mod tests {
         schema.group = Some("query".into());
         let mut config = Config::new(schema, root.join("train.csv"), root.join("valid.csv"));
         config.training.epochs = 1;
-        log.write_csv(
+        let ks = [1, 2, 4];
+        log.write_csv_with_votes(
             &config.data.train,
             std::slice::from_ref(&(5..10)),
             Split::Train,
+            &[10],
+            &ks,
         )?;
-        log.write_csv(
+        log.write_csv_with_votes(
             &config.data.validation,
             std::slice::from_ref(&(10..15)),
             Split::Evaluate,
+            &[10],
+            &ks,
         )?;
         let model = fit(&config, root.join("model"))?;
         let past = log.before(10)?;
@@ -342,6 +378,16 @@ mod tests {
         config.schema.features = vec!["days_since".into(), "buyers".into(), "days".into()];
         let reduced = fit(&config, root.join("reduced"))?;
         let fresh = log.before(10)?;
+        config.schema.features = ["vote4", "days_since", "vote1", "buyers"]
+            .map(String::from)
+            .to_vec();
+        let voter = fit(&config, root.join("voter"))?;
+        let indexed = log.before(10)?;
+        let variants = [
+            ("all", &model, &past),
+            ("reduced", &reduced, &fresh),
+            ("votes", &voter, &indexed),
+        ];
         let mask = CsrMatrix::from_triplets(
             5,
             5,
@@ -349,14 +395,9 @@ mod tests {
         )?;
         for (name, pool) in [("all", None), ("sparse", Some(&mask))] {
             let file = root.join(format!("{name}.csv"));
-            match pool {
-                Some(m) => past.shortlist_csv(&file, m)?,
-                None => past.candidates_csv(&file)?,
-            }
+            past.candidates_csv_with_votes(&file, pool, &ks)?;
             for (batch, k) in [(1, 1), (2, 3), (3, 2), (64, 8)] {
-                for (variant, scorer, view) in
-                    [("all", &model, &past), ("reduced", &reduced, &fresh)]
-                {
+                for (variant, scorer, view) in variants {
                     let output = root.join(format!("{variant}-{name}-{batch}.csv"));
                     scorer.recommend_csv(&file, &output, batch, "query", "item", k)?;
                     let mut expected = vec![Vec::new(); 5];
@@ -410,7 +451,7 @@ mod tests {
         )?;
         // Rows 1 and 3 overlap; row 2 is empty everywhere. The same item
         // can change sources while earlier rows are still in the batch.
-        for (scorer, view) in [(&model, &past), (&reduced, &fresh)] {
+        for (_, scorer, view) in variants {
             for (batch, k) in [(1, 1), (3, 2), (8, 10), (64, 8)] {
                 let pools = [&mask, &other, &empty, &mask];
                 let mut all = Vec::new();
@@ -445,6 +486,9 @@ mod tests {
             }
         }
         assert!(fresh.related.get().is_none());
+        assert!(fresh.postings.get().is_none());
+        assert!(indexed.related.get().is_none());
+        assert!(indexed.postings.get().is_some());
         let mut many = [&empty; 64];
         many[63] = &mask;
         many[0] = &mask;

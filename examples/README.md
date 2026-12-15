@@ -453,6 +453,13 @@ Set `RETAIL_ARCHIVE` to a local ZIP for offline verification. The ordinary
   A returning shopper can appear in several windows. Each query ranks all
   128 products, including repeats. Only training discards constant labels.
 
+To include votes from [similar shoppers](../docs/shoppers.md), use
+`cargo playbook --shopper-votes`. For just the inputs, append
+`--prepare runs/vote-inputs` with a new directory. This writes `vote10`,
+`vote50` and `vote200` after the label. The [seven-input recipe](retail/shoppers.yaml)
+uses only `vote200`; the [original](retail/ranking.yaml) ignores all three.
+`cargo xtask shoppers --archive` checks the paired study offline.
+
 For a paired feature study, run `cargo playbook --only retail` and replace
 `EXAMPLE` with the suffix it prints:
 

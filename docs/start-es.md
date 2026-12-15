@@ -245,4 +245,19 @@ La fila 71 (1 punto) gana a la 74 (0 puntos). En la
 [lección 05](rank-pairs.md#follow-one-update), prueba con `update = 72`
 para ver un bloque de solo ocho comensales.
 
+## 9. ¿Qué producto entra entre los diez primeros?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+[Lección 27](shoppers.md#follow-the-purchase): Online Retail (validación,
+semilla 42). Compara los puestos al sumar votos de hasta 200 clientes
+similares: cliente 1754, producto 115 (vaso de té), 17 → 9; cliente 1512,
+producto 53 (bolsa para el almuerzo), 10 → 12.
+
+Solo cuentan los puestos 1–10. Cuanto mayor sea NDCG@10 ↑, mejor.
+Alterna entre `Gain` y `Loss` en el visor o cambia `shopper`, `product`
+y `k` en el paso 2. Solo cambia la vista de los votos.
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

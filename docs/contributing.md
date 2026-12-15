@@ -117,6 +117,12 @@ preserve the prior order. Rust checks six examples, including the empty
 case. The proof covers the arithmetic, not floating-point rounding or
 which events the caller includes.
 
+`proofs/Shoppers.lean` proves that integer cross-products order
+[similar shoppers](shoppers.md) by squared cosine, with ties resolved by
+row ID. The order is transitive and the products fit in `u64` for
+4,096 items. Rust checks six fixtures in both directions. This covers
+neighbor selection, before the floating-point weights are summed.
+
 `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.

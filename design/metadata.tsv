@@ -1,7 +1,7 @@
 index	TabRivet · A Rust playbook for tabular neural networks	Train on CSV data in Rust. Try offline examples for regression, counts, classification, calibration, ranking, recommendations and embeddings.
 install	Install the native Rust CLI · TabRivet	Build the CPU trainer with Cargo, run the gradient check and choose an optional accelerator or inference-only build.
 quickstart	Train an Iris classifier from CSV · TabRivet	Use the example data to validate a TOML config, pause and resume a neural classifier, evaluate a holdout and export class probabilities from the CLI.
-notebooks	26 runnable Rust notebooks · TabRivet	Run 26 tabular ML lessons in Cargo or Evcxr. Compare classification, forecasts, regression and recommendations with charts, runtime and peak RAM.
+notebooks	27 runnable Rust notebooks · TabRivet	Run 27 tabular ML lessons in Cargo or Evcxr. Compare classification, forecasts, regression and recommendations with charts, runtime and peak RAM.
 energy	Forecast a meter reading in Rust · TabRivet	Step through a one-hour appliance forecast. Compare a network, five simple rules and XGBoost on 3,024 test readings, then inspect spikes, input changes and RAM.
 motion	Classify phone motion in Rust · TabRivet	Explore 1,390 validation windows by person. Compare six activity probabilities, confusion counts, accuracy and log loss for networks and XGBoost.
 spam	Set a spam review budget · TabRivet	Rank 4,601 Spambase messages in three separate splits. Try a review budget, compare precision and recall, and inspect mistakes on unfamiliar inputs.
@@ -21,6 +21,7 @@ decisions	Choose a binary alert threshold in Rust · TabRivet	Compare class weig
 ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compare hit rate, precision, recall, NDCG and reciprocal rank for several shortlist lengths in one pass.
 rank-pairs	Which pairs does RankNet compare? · TabRivet	Inspect one diner’s ratings before fitting. Step through six epochs of preferences and compare native training time and peak RAM on five ranking workloads.
 retail	Recommend products from purchase histories · TabRivet	Rank 128 products on UCI Online Retail. Compare three slots with ten, change the metric and see when repeat purchases beat RankNet.
+shoppers	Can similar shoppers improve a top ten? · TabRivet	Follow two purchases across rank ten. Add a weighted neighbor vote to RankNet and measure quality, time and peak RAM on UCI Online Retail.
 candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse search on 2,877 products and in-memory RankNet scoring on 128 products. Explore recall, ranking time, peak RAM and temporary CSV size.
 related	Find products with shared buyers in Rust · TabRivet	Explore 128 products, compare shared buyers with text search and measure how a sparse co-purchase graph changes runtime and peak RAM on 2,877 products.
 graph-sweep	Trim product links in Rust · TabRivet	Try five limits on two product graphs. Compare recall and ranking quality under a storage budget, rerank with RankNet and measure time and peak RAM.

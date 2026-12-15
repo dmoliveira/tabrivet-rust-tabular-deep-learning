@@ -189,6 +189,20 @@
 
 يبدأ ترقيم صفوف البيانات من الصفر. في الزوج الأول <span dir="ltr">`[71, 74]`</span>، يتفوّق الصف ٧١ (تقييمه ١) على الصف ٧٤ (تقييمه ٠). في [الدرس ٠٥](rank-pairs.md#follow-one-update)، جرّب ضبط <span dir="ltr">`update = 72`</span> لترى مجموعة صغيرة تضمّ ثمانية زبائن فقط.
 
+## ٩. أيّ منتج يدخل ضمن العشرة الأوائل؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+</div>
+
+[الدرس ٢٧](shoppers.md#follow-the-purchase): <span dir="ltr">Online Retail</span> (التحقّق، البذرة ٤٢). قارن الترتيب بعد إضافة أصوات ٢٠٠ متسوّق متشابه على الأكثر: للمتسوّق ١٧٥٤، صعد المنتج ١١٥ (كوب شاي زجاجي) من المرتبة ١٧ إلى ٩. وللمتسوّق ١٥١٢، تراجع المنتج ٥٣ (حقيبة غداء) من ١٠ إلى ١٢.
+
+تُحتسب المراتب العشر الأولى فقط. كلّما ارتفعت قيمة <span dir="ltr">NDCG@10 ↑</span> كان ذلك أفضل. بدّل بين <span dir="ltr">`Gain`</span> و<span dir="ltr">`Loss`</span> في العارض أو عدّل <span dir="ltr">`shopper`</span> و<span dir="ltr">`product`</span> و<span dir="ltr">`k`</span> في الخطوة ٢. يتغيّر عرض الأصوات فقط.
+
 [نطاقات التنبؤ ومجموعات الفئات](calibration.md) · [أمثلة أخرى](recipes.md) · [الإعدادات](config.md) · [اللغات](languages.md)
 
 </div>

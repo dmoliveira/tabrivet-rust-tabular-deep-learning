@@ -640,8 +640,8 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [paired feature shuffles](#paired-feature-shuffles),
 [notebook measurements](#notebook-runtimes) and
 [CLI timing trials](results/native-timing-ram.csv). `cargo xtask charts`
-checks them without writing. Both run offline. Every panel starts at zero
-and uses one linear scale. The [tuning plot](../docs/tuning.md) is a separate
+checks them without writing. Both run offline. Bars start at zero
+and share a linear scale per panel. The [tuning plot](../docs/tuning.md) is a separate
 experiment.
 
 ## Online Retail and notebooks
@@ -1172,6 +1172,79 @@ overlapping seed-42 models to their resource runs. Minimize mean
 validation log loss across seeds 42, 7 and 123; retain the first seed.
 Use the [notebook](../notebooks/shuffle.ipynb) for a smaller grid on
 daily rentals. Neither grid scores the test split.
+
+## Similar shoppers
+
+[Walkthrough](../docs/shoppers.md) · [Measured record](results/native-shoppers.json)
+· [Rust lesson](../notebooks/shoppers.ipynb) · [Source and license](../examples/README.md#recommend-products-from-earlier-purchases)
+
+```sh
+cargo xtask shoppers --archive
+cargo xtask shoppers
+cargo xtask shoppers --include-test
+```
+
+The first verifies published evidence offline. The second creates fresh
+training and validation tables, fits 12 networks and times two serving
+pools. The third also prepares October–November and scores the six frozen
+base and `vote200` fits on it. The commands use the same two bundled
+CSVs. No network service, tree library or downloaded dataset is required.
+
+**UCI Online Retail.** 79,150 daily purchase events, 3,977 shoppers,
+128 products fixed before April. Within each 61-day window, features
+and the set of eligible voters use only earlier purchases. A shopper
+without both labels cannot form a training comparison but can still
+vote. Each retained query includes all 128 products. Training:
+241,152 rows, 1,884 queries from 1,330 distinct shoppers. Validation:
+373,760 rows, 1,161 of 2,920 queries with gain. Test: 428,928 rows,
+1,521 of 3,351 with gain. Only positive-gain queries enter the means.
+
+**Design.** Use the [six-input base](../examples/retail/ranking.yaml)
+and one additional feature at a time: the fraction of the weight of
+the nearest 10, 50 or 200 shoppers who bought each product. Positive
+binary cosine, no self, exact cross-product order then smaller shopper
+ID. Accumulate in `f64`, round the ratio to `f32`. All fits read the
+same CSV, ignoring unselected columns. One CPU thread, seeds 42, 7, 123,
+four designs per seed, no refit after selection. Each fit chooses its
+best validation epoch. Highest three-seed mean validation NDCG@10 ↑
+selects 200 (0.517812 vs 0.514407). Mean MRR@10 ↑ favored 10.
+
+**Held-out test.** Mean NDCG@10 ↑ 0.457244 → 0.464290, MRR@10 ↑
+0.577766 → 0.583324. Scores are averaged, not ensembled. Bootstrap
+20,000 draws of whole shopper samples, keeping each shopper’s paired
+three-seed changes together. Draw with replacement from ascending IDs,
+SplitMix64 state `0x243304200`, rejection before modulo. Interpolate
+percentiles at `(B−1)p`. Restart the generator within each exploratory
+subgroup. Intervals condition on trained models, periods, shared reference
+histories and seeds; they omit selection and retraining variability.
+
+**Reproduction checks.** A separate full sort on pre-cutoff product
+sets matched all 3,131,520 exported `f32` votes bit for bit. Removing
+the three vote columns recovered the original split hashes. Two runs
+agreed on 12 selected model and final checkpoint content digests and
+18 ordered prediction exports. A second Rust analysis checked all 18
+rankings, 22 subgroup summaries and 240 bootstrap endpoints. The two
+walkthroughs use the lowest validation shopper IDs with one purchase
+that entered or exited the top ten at seed 42.
+
+**Costs.** Release builds, Apple M5 Pro, Rust 1.100.1, macOS 26.4.1,
+shared machine. Generating all three tables, recipes and rule reports
+took 0.627 s and 8,683,520 bytes (8.28 MiB) peak RSS. Per-fit wall
+includes preflight, training, validation and saves, excluding preparation,
+inspection and export. Test evaluation from CSV includes model loading
+and reports at 1, 3, 5 and 10. One process per measurement.
+
+**Serving.** Use the two seed-42 checkpoints on validation. Check the
+order, IDs and `f32` scores of the top ten against the CSV path before
+timing sparse in-memory reranking. Each pool uses one excluded warm-up
+per model and six balanced rounds. Batches of 128, both with cached
+product co-purchases; time the buyer index and neighbor search inside
+ranking. Whole-process wall includes loading the catalog and events,
+building the snapshot, text retrieval where applicable, output checks
+and exit. Peak is maximum resident RAM at exit. Full catalog: median
+paired Δ rank +68.26 ms, Δ wall +68.56 ms, Δ peak +0.02 MiB. Up to 50
+text matches: +69.32 ms, +68.90 ms, +0.18 MiB. Both were slower in all
+six rounds. These are total times for 2,920 shoppers, not request latency.
 
 ## RankNet pairs
 
@@ -2552,16 +2625,16 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-review.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-shoppers.csv)
 
-The 26 lessons run sequentially in fresh processes, each using its
+The 27 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **77 best neural models and 82 lesson SVGs**.
+On the Apple M5 Pro we counted **79 best neural models and 83 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -2569,7 +2642,10 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 26 lessons took **76.980 s**. Spambase took **0.48 s** with
+- The 27 lessons took **74.802 s**. Similar shoppers took **4.61 s**
+  with **10,010,624 bytes (9.55 MiB)** peak RSS. Its two best models and
+  all 747,520 ranked scores matched the seed 42 validation comparison.
+- The [26 review-era lessons](results/notebooks-review.csv) took **76.980 s**. Spambase took **0.48 s** with
   **9,060,352 bytes (8.64 MiB)** peak RSS. Bank Marketing took **0.82 s**
   with **7,159,808 bytes (6.83 MiB)**. Both models matched the paired
   seed 42 fits. Evcxr ran nine code cells in each lesson and reproduced

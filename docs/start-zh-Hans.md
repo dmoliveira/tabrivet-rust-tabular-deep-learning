@@ -171,4 +171,14 @@
 
 第一对 `[71, 74]` 中的两个数是从 0 开始计数的数据行号。第 71 行（1 分）胜过第 74 行（0 分）。在[第 05 课](rank-pairs.md#follow-one-update)中，试着改成 `update = 72`，看看这个只有 8 位食客的小数据块。
 
+## 9. 看看哪件商品进入了前十名
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+在[第 27 课](shoppers.md#follow-the-purchase)中，用 Online Retail 验证集（随机种子 42）比较排名。计入最多 200 位偏好相似的顾客的投票后，顾客 1754 的推荐列表中，商品 115（玻璃茶杯）从第 17 名升至第 9 名；顾客 1512 的列表中，商品 53（午餐袋）从第 10 名降至第 12 名。
+
+只有前 10 名计分。NDCG@10 ↑ 越高越好。试着在查看器中切换 `Gain` 和 `Loss`，或在第 2 步修改 `shopper`、`product` 和 `k`。这些操作只会改变显示的投票明细。
+
 [预测区间与类别集合](calibration.md) · [更多示例](recipes.md) · [配置](config.md) · [语言](languages.md)

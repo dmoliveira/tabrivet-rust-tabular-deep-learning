@@ -18,6 +18,7 @@ pub(crate) mod repeats;
 mod report;
 pub(crate) mod requests;
 pub(crate) mod robust;
+pub(crate) mod shoppers;
 pub(crate) mod shuffles;
 pub(crate) mod sparse_inputs;
 #[path = "../../benchmarks/native/stats.rs"]

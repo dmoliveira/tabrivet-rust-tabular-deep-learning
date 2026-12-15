@@ -166,6 +166,8 @@ enum Action {
     PackedTraining(compare::packed_training::Args),
     /// Compare RankNet traversal, including cross-version checkpoint recovery.
     RankPairs(compare::rank_pairs::Args),
+    /// Compare similar-shopper RankNet features across paired seeds and serving pools.
+    Shoppers(compare::shoppers::Args),
     /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
@@ -425,6 +427,7 @@ fn main() -> Result<()> {
                 | Action::Exports(_)
                 | Action::PackedTraining(_)
                 | Action::RankPairs(_)
+                | Action::Shoppers(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
                 | Action::Review(_)
@@ -480,6 +483,7 @@ fn main() -> Result<()> {
         Action::Exports(args) => compare::suffix::exports::run(args),
         Action::PackedTraining(args) => compare::packed_training::run(args),
         Action::RankPairs(args) => compare::rank_pairs::run(args),
+        Action::Shoppers(args) => compare::shoppers::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
         Action::Review(args) => compare::paired::run(args, compare::paired::REVIEW),

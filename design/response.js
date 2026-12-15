@@ -2667,6 +2667,95 @@
     draw();
     root.hidden = false;
   }
+  // Keep the rank scale fixed when changing seed or purchase. A marker
+  // sits in the middle of its slot, with the boundary after slot ten.
+  function shoppers(root, { walkthroughs, names }) {
+    const { choose, plot } = panel(root, draw);
+    const seed = choose("Model seed", [42, 7, 123].map(s => [s, s]));
+    const cases = element("div", undefined, "tr-shop-cases");
+    cases.setAttribute("role", "group");
+    cases.setAttribute("aria-label", "Validation example");
+    seed.parentElement.before(cases);
+    let selected = "gain";
+    const buttons = ["gain", "loss"].map(key => {
+      const button = action(key === "gain" ? "Gain" : "Loss", () => {
+        selected = key;
+        draw();
+      });
+      cases.append(button);
+      return () => button.setAttribute("aria-pressed", String(selected === key));
+    });
+    seed.addEventListener("keydown", event => {
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    const bought = example => example.items.find(row => row.bought);
+    const product = ({ item }) => `${names[item][0]}${names[item].slice(1).toLowerCase()} (ID ${item})`;
+    const vote = row => `${number(100 * row.vote200, 2)}%`;
+    const cutoff = 10;
+    const last = Math.max(...Object.values(walkthroughs).flatMap(w => bought(w).ranks.flat()));
+    const chart = element("div", undefined, "tr-shop-chart");
+    chart.setAttribute("aria-hidden", "true");
+    chart.style.setProperty("--cut", `${100 * cutoff / last}%`);
+    chart.style.setProperty("--slot", `${100 / last}%`);
+    const axis = element("div", undefined, "tr-shop-axis");
+    axis.append(element("span", "1"), element("b", "Top ten"), element("span", last));
+    chart.append(axis);
+    const markers = ["Base", "Vote 200"].map(label => {
+      const lane = element("div", undefined, "tr-shop-lane"), dot = element("span");
+      lane.append(dot);
+      chart.append(element("b", label), lane);
+      return rank => { dot.style.left = `${100 * (rank - .5) / last}%`; };
+    });
+
+    // Announce just the purchase and its result on each change.
+    plot.removeAttribute("aria-live");
+    plot.removeAttribute("aria-atomic");
+    const status = element("div"), heading = element("div", undefined, "tr-plot-heading");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-atomic", "true");
+    const title = element("strong"), context = element("span"), outcome = element("div");
+    heading.append(title, context);
+    status.append(heading, outcome);
+    const history = element("p"), weights = element("div", undefined, "tr-shop-vote");
+    const comparison = element("div", undefined, "tr-shop-crossings"), list = element("ul");
+    const contrast = element("b");
+    comparison.append(contrast, list);
+    plot.append(status, chart, history, weights, comparison);
+
+    function draw() {
+      buttons.forEach(update => update());
+      const w = walkthroughs[selected], row = bought(w), i = seed.selectedIndex;
+      const ranks = row.ranks[i], entered = ranks[1] <= cutoff;
+      title.textContent = `Only catalog purchase: ${product(row)}`;
+      context.textContent = `Validation · Shopper ${w.shopper} · Seed ${seed.value}`;
+      const rank = n => `rank ${n} (${n <= cutoff ? "in" : "outside"} the top ten)`;
+      outcome.textContent = `Base: ${rank(ranks[0])}. Vote 200: ${rank(ranks[1])}.`;
+      markers.forEach((move, j) => move(ranks[j]));
+      history.textContent = `Earlier history: ${w.history} distinct catalog products. ` +
+        (row.days ? "This was a repeat purchase." : "This product wasn’t in that history.");
+      weights.replaceChildren(
+        element("b", `${row.peer_buyers} of ${w.retained} nearest neighbors bought it earlier.`),
+        element("span", "Sum of cosine weights: buyers / all retained neighbors"),
+        element("strong", `${number(row.buyer_mass, 5)} / ${number(w.total_mass, 5)} ≈ ${vote(row)} vote`));
+      contrast.textContent = entered
+        ? "It passed these unbought products, which left the top ten:"
+        : "These unbought products passed it and entered the top ten:";
+      const others = w.items.filter(other => {
+        const [base, vote200] = other.ranks[i];
+        return !other.bought && (base <= cutoff) === entered && (vote200 <= cutoff) !== entered;
+      });
+      const inside = entered ? 0 : 1;
+      others.sort((a, b) => a.ranks[i][inside] - b.ranks[i][inside]);
+      list.replaceChildren(...others.map(other => {
+        const [base, vote200] = other.ranks[i], item = element("li");
+        item.append(element("span", product(other)),
+          element("b", `Rank ${base} → ${vote200} · ${vote(other)} vote`));
+        return item;
+      }));
+    }
+    draw();
+    root.hidden = false;
+  }
   function mount(root) {
     if (root.hasAttribute("data-votes")) return votes(root);
     if (root.hasAttribute("data-slopes")) return slopes(root);
@@ -2707,6 +2796,7 @@
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-ranks")) return peerRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-rank-pairs")) return rankPairs(root, JSON.parse(source));
+    if (root.hasAttribute("data-shoppers")) return shoppers(root, JSON.parse(source));
     if (root.hasAttribute("data-shortlists")) return shortlists(root, JSON.parse(source));
     const [fields, ...data] = source.trim().split(/\r?\n/).map(l => l.split(","));
     const records = data.map(row => Object.fromEntries(fields.map((key, i) => [key, row[i]])));

@@ -3,6 +3,7 @@
 //! [`Snapshot::rerank`] scores retrieved products in memory,
 //! [`Snapshot::rerank_pools`] shares scoring across overlapping pools, and
 //! [`Snapshot::shortlist_csv`] exports the same features for offline use.
+//! Add [`Snapshot::shopper_votes`] to inspect purchases by similar shoppers.
 //!
 //! ```
 //! use tabrivet::{baskets::PurchaseLog, features::Tfidf};
@@ -23,7 +24,9 @@ use crate::{
 use anyhow::{Result, ensure};
 use std::{ops::Range, path::Path, sync::OnceLock};
 
+mod peers;
 mod rerank;
+pub use peers::{ShopperMatch, ShopperVotes};
 pub use rerank::ProductScore;
 
 /// One event is a `(day, shopper ID, zero-based item index)` triple.
@@ -63,11 +66,13 @@ impl Catalog {
 }
 
 #[derive(Default)]
-struct Scratch {
+struct Scratch<'a> {
     profile: Vec<f32>,
     associations: Vec<f32>,
     skip_similarity: bool,
     skip_co_purchase: bool,
+    neighbors: &'a [usize],
+    votes: peers::Votes,
 }
 
 /// A frozen prefix of the event stream. Contains no future outcomes.
@@ -78,6 +83,7 @@ pub struct Snapshot<'a> {
     history: CsrMatrix,
     ages: Vec<Vec<u32>>,
     related: OnceLock<Result<DenseMatrix>>,
+    postings: OnceLock<Result<peers::Buyers>>,
     buyers: Vec<usize>,
     recent: Vec<usize>,
 }
@@ -198,6 +204,7 @@ impl PurchaseLog {
             history,
             ages,
             related: OnceLock::new(),
+            postings: OnceLock::new(),
             buyers,
             recent,
         })
@@ -255,6 +262,25 @@ impl PurchaseLog {
         split: Split,
         cutoffs: &[usize],
     ) -> Result<Baselines<RankingReport>> {
+        self.write_csv_with_votes(path, windows, split, cutoffs, &[])
+    }
+
+    /// Like [`Self::write_csv_with_report`], appending optional `vote{k}`
+    /// columns after `bought`. `cutoffs` sets the baseline list lengths;
+    /// `neighbors` sets the shopper counts (up to eight increasing values
+    /// in 1..=4096). For example, `&[10, 200]` adds `vote10` and `vote200`.
+    ///
+    /// All shoppers with earlier purchases can vote, even if they have
+    /// no labels in this window. See [`Snapshot::shopper_votes`] for weights.
+    pub fn write_csv_with_votes(
+        &self,
+        path: &Path,
+        windows: &[Range<u32>],
+        split: Split,
+        cutoffs: &[usize],
+        neighbors: &[usize],
+    ) -> Result<Baselines<RankingReport>> {
+        peers::validate(neighbors)?;
         ensure!(
             !windows.is_empty()
                 && windows.iter().all(|w| !w.is_empty())
@@ -265,11 +291,14 @@ impl PurchaseLog {
             let mut writer = csv::WriterBuilder::new()
                 .has_headers(false)
                 .from_writer(file);
-            writer.write_record([COLUMNS.as_slice(), &["bought"]].concat())?;
+            writer.write_record(columns(true, neighbors))?;
             let mut popularity = RankMetrics::with_cutoffs(cutoffs)?;
             let mut repeats = RankMetrics::with_cutoffs(cutoffs)?;
             let mut content = RankMetrics::with_cutoffs(cutoffs)?;
-            let mut scratch = Scratch::default();
+            let mut scratch = Scratch {
+                neighbors,
+                ..Scratch::default()
+            };
             for window in windows {
                 let (snapshot, labels) = self.window(window.clone())?;
                 for row in 0..snapshot.shoppers.len() {
@@ -281,10 +310,10 @@ impl PurchaseLog {
                     }
                     let mut hits = bought.iter().peekable();
                     let key = snapshot.key(row);
-                    snapshot.visit(row, None, &mut scratch, |candidate| {
+                    snapshot.visit(row, None, &mut scratch, |candidate, votes| {
                         let label =
                             u8::from(hits.next_if(|e| e.0 as usize == candidate.item).is_some());
-                        writer.serialize((&key, &candidate, label))?;
+                        writer.serialize((&key, &candidate, label, votes))?;
                         let first = candidate.item == 0;
                         popularity.add(first, label.into(), candidate.buyers as f32)?;
                         repeats.add(first, label.into(), candidate.days)?;
@@ -313,6 +342,15 @@ const COLUMNS: [&str; 9] = [
     "co_purchase",
     "days_since",
 ];
+
+fn columns(labeled: bool, neighbors: &[usize]) -> Vec<String> {
+    COLUMNS
+        .into_iter()
+        .chain(labeled.then_some("bought"))
+        .map(str::to_owned)
+        .chain(neighbors.iter().map(|k| format!("vote{k}")))
+        .collect()
+}
 
 #[derive(serde::Serialize)]
 struct Candidate {
@@ -365,7 +403,7 @@ impl Snapshot<'_> {
     /// Write unlabeled rows for `Predictor::recommend_csv`. The same feature
     /// code produces training, evaluation and serving rows.
     pub fn candidates_csv(&self, path: &Path) -> Result<()> {
-        self.write_candidates(path, None)
+        self.candidates_csv_with_votes(path, None, &[])
     }
 
     /// Export only the nonzero locations of a shopper × item matrix, in
@@ -374,8 +412,7 @@ impl Snapshot<'_> {
     /// matrix select membership only; features match [`Self::candidates_csv`].
     /// The same product co-purchase table is shared across all shoppers.
     pub fn shortlist_csv(&self, path: &Path, shortlist: &CsrMatrix) -> Result<()> {
-        self.check_shape(shortlist)?;
-        self.write_candidates(path, Some(shortlist))
+        self.candidates_csv_with_votes(path, Some(shortlist), &[])
     }
 
     fn check_shape(&self, shortlist: &CsrMatrix) -> Result<()> {
@@ -390,18 +427,34 @@ impl Snapshot<'_> {
         format!("{:010}-{:020}", self.cutoff, self.shoppers[row])
     }
 
-    fn write_candidates(&self, path: &Path, shortlist: Option<&CsrMatrix>) -> Result<()> {
+    /// Export unlabeled candidates with the same optional `vote{k}` columns
+    /// as [`PurchaseLog::write_csv_with_votes`]. `None` exports the full
+    /// catalog. A shortlist limits output only: neighbors are always chosen
+    /// from the complete history before the cutoff.
+    pub fn candidates_csv_with_votes(
+        &self,
+        path: &Path,
+        shortlist: Option<&CsrMatrix>,
+        neighbors: &[usize],
+    ) -> Result<()> {
+        peers::validate(neighbors)?;
+        if let Some(pool) = shortlist {
+            self.check_shape(pool)?;
+        }
         storage::atomic(path, false, |file| {
             let mut writer = csv::WriterBuilder::new()
                 .has_headers(false)
                 .from_writer(file);
-            writer.write_record(COLUMNS)?;
-            let mut scratch = Scratch::default();
+            writer.write_record(columns(false, neighbors))?;
+            let mut scratch = Scratch {
+                neighbors,
+                ..Scratch::default()
+            };
             for row in 0..self.shoppers.len() {
                 let selected = shortlist.map(|m| m.row(row)).transpose()?;
                 let key = self.key(row);
-                self.visit(row, selected, &mut scratch, |candidate| {
-                    Ok(writer.serialize((&key, candidate))?)
+                self.visit(row, selected, &mut scratch, |candidate, votes| {
+                    Ok(writer.serialize((&key, candidate, votes))?)
                 })?;
             }
             Ok(writer.flush()?)
@@ -412,8 +465,8 @@ impl Snapshot<'_> {
         &self,
         row: usize,
         selected: Option<&[(u32, f32)]>,
-        scratch: &mut Scratch,
-        mut emit: impl FnMut(Candidate) -> Result<()>,
+        scratch: &mut Scratch<'_>,
+        mut emit: impl FnMut(Candidate, &[f32]) -> Result<()>,
     ) -> Result<()> {
         if selected.is_some_and(<[_]>::is_empty) {
             return Ok(());
@@ -423,7 +476,12 @@ impl Snapshot<'_> {
             associations,
             skip_similarity,
             skip_co_purchase,
+            neighbors,
+            votes,
         } = scratch;
+        if !neighbors.is_empty() {
+            votes.fill(&self.history, self.postings()?, row, neighbors)?;
+        }
         let related = if *skip_co_purchase {
             None
         } else {
@@ -447,21 +505,24 @@ impl Snapshot<'_> {
             let (days, days_since) = iter
                 .next_if(|(p, _)| p.0 as usize == item)
                 .map_or((0., None), |(p, &age)| (p.1, Some(age)));
-            emit(Candidate {
-                item,
-                buyers: self.buyers[item],
-                recent_buyers: self.recent[item],
-                days,
-                distinct_items: purchases.len(),
-                similarity: if *skip_similarity {
-                    0.
-                } else {
-                    self.items.similarity(item, profile)?
+            emit(
+                Candidate {
+                    item,
+                    buyers: self.buyers[item],
+                    recent_buyers: self.recent[item],
+                    days,
+                    distinct_items: purchases.len(),
+                    similarity: if *skip_similarity {
+                        0.
+                    } else {
+                        self.items.similarity(item, profile)?
+                    },
+                    // Exclude the product's perfect similarity to itself.
+                    co_purchase: ((association - days) / total).clamp(0., 1.),
+                    days_since,
                 },
-                // Exclude the product's perfect similarity to itself.
-                co_purchase: ((association - days) / total).clamp(0., 1.),
-                days_since,
-            })
+                votes.item(item),
+            )
         };
         if let Some(list) = selected {
             for &(item, _) in list {
@@ -551,6 +612,60 @@ mod tests {
             }
         ));
         assert_eq!(scores.content.score(), 0.5);
+        Ok(())
+    }
+
+    #[test]
+    fn vote_features_include_unlabeled_neighbors_and_exclude_future_purchases() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let items = DenseMatrix::from_flat(1, vec![1.; 4])?;
+        let prior = [(1, 8, 0), (1, 9, 0), (1, 9, 2), (2, 9, 2), (2, 10, 1)];
+        let log = PurchaseLog::new(
+            items.clone(),
+            prior.into_iter().chain([(3, 8, 3), (4, 9, 3)]),
+        )?;
+        let early = PurchaseLog::new(items, prior)?;
+        let snapshot = early.before(3)?;
+        let output = dir.path().join("labeled.csv");
+        let serving = dir.path().join("candidates.csv");
+        let window = 3..4;
+        let windows = std::slice::from_ref(&window);
+        for bad in [
+            &[2, 1][..],
+            &[1, 1],
+            &[0],
+            &[4097],
+            &[1, 2, 3, 4, 5, 6, 7, 8, 9],
+        ] {
+            assert!(
+                log.write_csv_with_votes(&output, windows, Split::Train, &[10], bad)
+                    .is_err()
+            );
+            assert!(
+                snapshot
+                    .candidates_csv_with_votes(&serving, None, bad)
+                    .is_err()
+            );
+        }
+        assert!(!output.exists() && !serving.exists());
+        log.write_csv_with_votes(&output, windows, Split::Train, &[10], &[1, 10])?;
+        snapshot.candidates_csv_with_votes(&serving, None, &[1, 10])?;
+        let mut train = rows(&output)?;
+        let full = rows(&serving)?;
+        assert_eq!(train.len(), 4);
+        assert_eq!(full.len(), 12);
+        assert_eq!(train[3].remove(9), "1");
+        for row in &mut train[..3] {
+            assert_eq!(row.remove(9), "0");
+        }
+        assert_eq!(train, full[..4]);
+        // Shopper 9 has no training query, but bought item 2 before the cutoff.
+        assert_eq!(train[2][9..], ["1.0", "1.0"]);
+        assert_eq!(train[3][9..], ["0.0", "0.0"]);
+        let pool = CsrMatrix::from_triplets(3, 4, [(0, 2, 1.), (2, 1, 1.)])?;
+        let selected = dir.path().join("selected.csv");
+        snapshot.candidates_csv_with_votes(&selected, Some(&pool), &[1, 10])?;
+        assert_eq!(rows(&selected)?, [full[2].clone(), full[9].clone()]);
         Ok(())
     }
 

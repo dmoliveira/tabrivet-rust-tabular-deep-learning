@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 26. Each prints settings, timings and
+Run `cargo notebooks` for all 27. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -246,6 +246,15 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks bank</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/bank.ipynb">Open later calls ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/shoppers.webp" width="1200" height="400" loading="lazy" alt="Two baskets share a teapot and orange. One also contains a red mug.">
+<div class="tr-eyebrow">27 / Online Retail · Validation</div>
+<h3>Can neighbors get a purchase into the top ten?</h3>
+<p>Change who votes. Fit two networks, then inspect all 128 ranks for a tea glass and a lunch bag.</p>
+<div class="tr-reading"><span>Glass rank ↓ <b>17 → 9</b></span><span>Bag rank ↓ <b>10 → 12</b></span></div>
+<code>cargo notebooks shoppers</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/shoppers.ipynb">Open shopper votes ↗</a>
+</article>
 </div>
 
 These observations come from the bundled native CPU recipes. See the
@@ -316,6 +325,10 @@ How many more messages do you read to [find half the spam](spam.md#choose-a-revi
 In lesson 26, try `parts = 2` in step 3. [Follow the calls](bank.md#follow-the-calls)
 and compare the gaps. Set `percent = 1` in step 4. Does recall improve?
 
+In lesson 27, set `shopper = 1512`, `product = 53` and `k = 8` in step 2.
+Why does the [weighted vote](shoppers.md#follow-the-purchase) fall at 10
+even though the number of buyers stays the same?
+
 ## Time and memory
 
 ```sh
@@ -330,16 +343,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-review.csv)
-on an Apple M5 Pro, the 26 lessons took **76.98 s** in total.
-Lessons 23–26 each took under one second and peaked below 9 MiB.
-**Microsoft Web** took the longest: **13.50 s**.
-**Similar letters** used the most RAM: **18.62 MiB**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-shoppers.csv)
+on an Apple M5 Pro, the 27 lessons took **74.80 s** in total.
+**Similar shoppers** took **4.61 s** and peaked at **9.55 MiB**.
+**Tuning** took the longest: **11.30 s**.
+**Repeats** used the most RAM: **18.09 MiB**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Spambase took 0.48 s, Bank Marketing 0.82 s and Microsoft Web 13.50 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Spambase used 8.64 MiB, Bank Marketing 6.83 MiB and Similar letters 18.62 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Similar shoppers took 4.61 s and tuning 11.30 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Similar shoppers used 9.55 MiB and Repeats 18.09 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}

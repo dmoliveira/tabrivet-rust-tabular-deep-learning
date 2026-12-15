@@ -62,3 +62,8 @@ cargo xtask review --archive
 cargo tabrivet check examples/restaurants/ranking.yaml --preview-query 1 --epoch 1
 cargo notebooks ranking
 # ANCHOR_END: preferences
+
+# ANCHOR: shoppers
+cargo notebooks shoppers
+cargo xtask shoppers --archive
+# ANCHOR_END: shoppers

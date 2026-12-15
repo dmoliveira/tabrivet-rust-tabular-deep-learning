@@ -32,6 +32,7 @@ CLI or Rust caller
 | `matrix/presence.rs` | Find nearest columns by shared rows, with minimum support and no diagonal matches |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |
 | `baskets.rs` | Freeze purchase history, separate future labels, export all products or a CSR shortlist with the same features |
+| `baskets/peers.rs` | Index buyers lazily, order matching shoppers by exact squared cosine and compute [weighted votes](shoppers.md) for multiple neighborhood sizes |
 | `baskets/rerank.rs` | Generate dense or sparse catalog features, score batches and stream ordered products by shopper |
 | `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |
 | `model/torch.rs` | Optional backend using LibTorch operators and autograd |

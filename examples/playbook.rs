@@ -21,19 +21,23 @@ struct Args {
     test: bool,
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
     #[arg(default_value_if("peer_votes", "true", "msweb"))]
+    #[arg(default_value_if("shopper_votes", "true", "retail"))]
     #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "motion", "spam", "bank", "mpg", "bikes", "energy", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
     only: Option<String>,
     /// Microsoft Web: replace mean confidence with a vote split among other areas.
     #[arg(long)]
     peer_votes: bool,
+    /// Online Retail: add a vote from up to 200 similar shoppers.
+    #[arg(long, conflicts_with = "peer_votes")]
+    shopper_votes: bool,
     /// Expand candidate tables without fitting. Use --only retail or --only msweb.
-    #[arg(long, value_name = "NEW_DIR", requires = "only")]
+    #[arg(long, value_name = "NEW_DIR")]
     prepare: Option<PathBuf>,
 }
 
 // Keep the compact event log in Git and stream the expanded candidate
 // tables into this run. See notebooks/src/retail.rs for a guided version.
-fn shopping(out: &Path, test: bool) -> Result<()> {
+fn shopping(out: &Path, test: bool, shopper_votes: bool) -> Result<()> {
     use tabrivet::{
         baskets::{PurchaseLog, Split},
         features::Tfidf,
@@ -44,16 +48,27 @@ fn shopping(out: &Path, test: bool) -> Result<()> {
     let log = PurchaseLog::from_sparse(text, data.events)?;
     fs::create_dir(out)?;
     fs::copy(source.join("ranking.yaml"), out.join("ranking.yaml"))?;
-    log.write_csv(&out.join("train.csv"), &[121..182, 182..243], Split::Train)?;
+    let neighbors: &[usize] = if shopper_votes { &[10, 50, 200] } else { &[] };
+    if shopper_votes {
+        fs::copy(source.join("shoppers.yaml"), out.join("shoppers.yaml"))?;
+    }
+    log.write_csv_with_votes(
+        &out.join("train.csv"),
+        &[121..182, 182..243],
+        Split::Train,
+        &[10],
+        neighbors,
+    )?;
     for (name, window) in [("validation", 243..304), ("test", 304..365)] {
         if name == "test" && !test {
             break;
         }
-        let reports = log.write_csv_with_report(
+        let reports = log.write_csv_with_votes(
             &out.join(format!("{name}.csv")),
             std::slice::from_ref(&window),
             Split::Evaluate,
             RankingReport::DEFAULT_CUTOFFS,
+            neighbors,
         )?;
         fs::write(
             out.join(format!("{name}-top-k.json")),
@@ -64,12 +79,17 @@ fn shopping(out: &Path, test: bool) -> Result<()> {
             out.join(format!("{name}-baselines.json")),
             serde_json::to_vec_pretty(&scores)?,
         )?;
-        println!(
+        let summary = format!(
             "  {name} NDCG@10 ↑ · popularity {:.4} · repeats {:.4} · content {:.4}",
             1. - scores.popularity.score(),
             1. - scores.repeats.score(),
             1. - scores.content.score()
         );
+        if shopper_votes {
+            eprintln!("{summary}");
+        } else {
+            println!("{summary}");
+        }
     }
     // Keep the deployed recipe separate from the optional validation study.
     let mut study = Config::load(&out.join("ranking.yaml"))?;
@@ -154,6 +174,7 @@ fn shuffles(
             &["co_purchase"],
             &["similarity", "co_purchase"],
         ],
+        "retail/shoppers.yaml" => &[&["vote200"], &["co_purchase"], &["vote200", "co_purchase"]],
         "msweb/ranking.yaml" => &[&["text"], &["cosine"], &["text", "cosine"]],
         "msweb/votes.yaml" => &[&["peer_vote"], &["cosine"], &["peer_vote", "cosine"]],
         _ => return Ok(()),
@@ -192,9 +213,14 @@ fn main() -> Result<()> {
         !args.peer_votes || args.only.as_deref() == Some("msweb"),
         "--peer-votes is for --only msweb"
     );
+    ensure!(
+        !args.shopper_votes || args.only.as_deref() == Some("retail"),
+        "--shopper-votes is for --only retail"
+    );
     if let Some(out) = args.prepare {
+        let start = std::time::Instant::now();
         match args.only.as_deref() {
-            Some("retail") => shopping(&out, args.test)?,
+            Some("retail") => shopping(&out, args.test, args.shopper_votes)?,
             Some("msweb") => {
                 let source = Path::new("examples/msweb");
                 msweb::prepare(source, &out, args.test, args.peer_votes)?;
@@ -205,7 +231,18 @@ fn main() -> Result<()> {
             }
             _ => anyhow::bail!("--prepare needs --only retail or --only msweb"),
         }
-        println!("Prepared candidate tables: {}", out.display());
+        if args.shopper_votes {
+            let memory = tabrivet::ProcessMemory::capture();
+            println!(
+                "{}",
+                serde_json::json!({
+                    "directory": out, "elapsed_seconds": start.elapsed().as_secs_f64(),
+                    "peak_rss_bytes": memory.peak_rss_bytes, "peak_rss_mib": memory.peak_rss_mib,
+                })
+            );
+        } else {
+            println!("Prepared candidate tables: {}", out.display());
+        }
         return Ok(());
     }
     let split = if args.test {
@@ -241,7 +278,11 @@ fn main() -> Result<()> {
         "cars/ranking.yaml",
         "restaurants/ranking.yaml",
         "shelf/recommend.yaml",
-        "retail/ranking.yaml",
+        if args.shopper_votes {
+            "retail/shoppers.yaml"
+        } else {
+            "retail/ranking.yaml"
+        },
         "msnbc/next.yaml",
         if args.peer_votes {
             "msweb/votes.yaml"
@@ -258,8 +299,8 @@ fn main() -> Result<()> {
         }
         let start = std::time::Instant::now();
         let mut web = None;
-        let path = if recipe == "retail/ranking.yaml" {
-            shopping(&out.join("retail"), args.test)?;
+        let path = if recipe.starts_with("retail/") {
+            shopping(&out.join("retail"), args.test, args.shopper_votes)?;
             out.join(recipe)
         } else if recipe.starts_with("msweb/") {
             web = Some(msweb::prepare(
@@ -395,7 +436,7 @@ fn main() -> Result<()> {
             "restaurants/ranking.yaml" => {
                 model.recommend_csv(&input, &run.join("ranked.csv"), 256, "diner", "venue", 3)?;
             }
-            "retail/ranking.yaml" => {
+            "retail/ranking.yaml" | "retail/shoppers.yaml" => {
                 model.recommend_csv(&input, &run.join("ranked.csv"), 128, "query", "item", 10)?;
             }
             "shelf/recommend.yaml" => {

@@ -251,4 +251,19 @@ da zero. La riga 71 (voto 1) batte la riga 74 (voto 0). Nella
 [lezione 05](rank-pairs.md#follow-one-update), prova a impostare
 `update = 72` per vedere un blocco di soli otto clienti.
 
+## 9. Quale prodotto entra nei primi dieci?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+[Lezione 27](shoppers.md#follow-the-purchase): Online Retail (validazione,
+seed 42). Confronta le posizioni aggiungendo i voti di al massimo
+200 clienti simili: cliente 1754, prodotto 115 (bicchiere da tè), 17 → 9;
+cliente 1512, prodotto 53 (borsa portapranzo), 10 → 12.
+
+Contano solo le prime dieci posizioni. Più alto è NDCG@10 ↑, meglio è.
+Passa da `Gain` a `Loss` nel visualizzatore oppure modifica `shopper`,
+`product` e `k` al passo 2. Cambia solo la visualizzazione dei voti.
+
 [Intervalli e classi](calibration.md) · [Altri esempi](recipes.md) · [Configurazione](config.md) · [Lingue](languages.md)

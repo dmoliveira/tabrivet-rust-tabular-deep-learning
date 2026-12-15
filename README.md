@@ -110,8 +110,9 @@ to count affected rows once, even when several features change together.
 | [24 · Phone activities](notebooks/motion.ipynb) | Summarize nine signals and trace sitting versus standing errors by person | `cargo notebooks motion` |
 | [25 · Spambase](notebooks/spam.ipynb) | Review one message in ten and see how much spam stays in the inbox | `cargo notebooks spam` |
 | [26 · Bank Marketing](notebooks/bank.ipynb) | Predict before each call and compare expected subscriptions with recorded counts | `cargo notebooks bank` |
+| [27 · Similar shoppers](notebooks/shoppers.ipynb) | [Follow two purchases across rank ten](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shoppers.html#follow-the-purchase) with a vote from similar baskets | `cargo notebooks shoppers` |
 
-Run all 26 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 27 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -131,7 +132,7 @@ The diner rated two venues differently, yet all eight inputs match.
 or [compare training time and peak RAM on five workloads](benchmarks/README.md#ranknet-pairs).
 
 <details>
-<summary><strong>Run 24 recipes on 19 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run 25 recipes on 19 datasets</strong> · model files, CSVs and reports</summary>
 
 Open the [benchmark atlas](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/atlas.html)
 or run `cargo xtask atlas --archive --only energy` for [recorded scores,
@@ -139,8 +140,9 @@ row counts, runtime and peak RAM](benchmarks/README.md#dataset-atlas).
 Use `--only bank` for later calls, or omit the filter for all 26 fits.
 
 `cargo playbook` fits 24 models for the 23 default recipes. Run
-`cargo playbook --peer-votes` for the alternative Web ranker.
-Both report validation scores. Open the new
+`cargo playbook --peer-votes` for the alternative Web ranker or
+`cargo playbook --shopper-votes` for [similar shoppers](docs/shoppers.md).
+All report validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
@@ -189,6 +191,19 @@ With three slots, repeats matched **24 more shoppers**. With ten, RankNet
 matched **34 more**. [Try different list sizes and metrics](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/retail.html#three-slots-or-ten).
 
 [Dense and sparse features](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/features.html) · [Compare feature sets](docs/tuning.md#compare-feature-sets) · [Scores by seed and peak RAM](benchmarks/results/native-retail-604eb12.json)
+
+### What if similar shoppers vote?
+
+```sh
+cargo notebooks shoppers
+cargo xtask shoppers --archive
+```
+
+[Follow a tea glass across rank ten](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shoppers.html#follow-the-purchase).
+With one extra input from up to 200 similar baskets, mean test
+**NDCG@10 ↑** rose **0.45724 → 0.46429** over three paired seeds.
+Reranking all 2,920 validation lists took **50.73 → 117.74 ms** at
+**7.05 MiB** median peak RAM for both. [Check the tradeoff](docs/shoppers.md#what-does-it-cost).
 
 ### How many products should reach the ranker?
 

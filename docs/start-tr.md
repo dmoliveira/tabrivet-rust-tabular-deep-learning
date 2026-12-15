@@ -243,4 +243,20 @@ numaralarıdır. 1 puan alan 71. satır, 0 puan alan 74. satırı geçer.
 [05. derste](rank-pairs.md#follow-one-update) `update = 72` yazıp
 yalnızca sekiz müşteriden oluşan kısa bloğu incele.
 
+## 9. Hangi ürün ilk ona giriyor?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+[27. ders](shoppers.md#follow-the-purchase): Online Retail (doğrulama,
+tohum değeri 42). Benzer tercihlere sahip en fazla 200 müşterinin
+oyları eklenince sıraların nasıl değiştiğini karşılaştır: müşteri 1754,
+ürün 115 (çay bardağı), 17 → 9; müşteri 1512, ürün 53 (beslenme çantası),
+10 → 12.
+
+Yalnızca ilk 10 sıra sayılır. NDCG@10 ↑ ne kadar yüksekse o kadar iyi.
+Görüntüleyicide `Gain` ile `Loss` arasında geçiş yap veya 2. adımda
+`shopper`, `product` ve `k` değerlerini değiştir. Yalnızca oy görünümü değişir.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

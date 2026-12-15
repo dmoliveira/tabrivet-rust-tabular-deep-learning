@@ -244,4 +244,19 @@ de zero. A linha 71 (nota 1) vence a linha 74 (nota 0). Na
 [lição 05](rank-pairs.md#follow-one-update), experimente `update = 72`
 para ver um bloco de apenas oito clientes.
 
+## 9. Qual produto entra entre os dez primeiros?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+[Lição 27](shoppers.md#follow-the-purchase): Online Retail (validação,
+semente 42). Compare as posições ao incluir votos de até 200 clientes
+semelhantes: cliente 1754, produto 115 (copo de chá), 17 → 9; cliente 1512,
+produto 53 (lancheira), 10 → 12.
+
+Só contam as dez primeiras posições. Quanto maior o NDCG@10 ↑, melhor.
+Alterne entre `Gain` e `Loss` no visualizador ou edite `shopper`,
+`product` e `k` no passo 2. Só muda a exibição dos votos.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

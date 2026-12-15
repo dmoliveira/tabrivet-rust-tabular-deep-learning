@@ -251,4 +251,19 @@ Baris 71 (nilai 1) mengalahkan baris 74 (nilai 0). Di
 [pelajaran 05](rank-pairs.md#follow-one-update), coba ubah nilai `update`
 menjadi 72 untuk melihat blok yang hanya berisi delapan pelanggan.
 
+## 9. Produk mana yang masuk sepuluh besar?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+[Pelajaran 27](shoppers.md#follow-the-purchase): Online Retail (validasi,
+seed 42). Bandingkan peringkat setelah menambahkan suara dari maksimal
+200 pembeli dengan selera serupa: pembeli 1754, produk 115 (gelas teh),
+17 → 9; pembeli 1512, produk 53 (tas bekal), 10 → 12.
+
+Hanya peringkat 1–10 yang dihitung. Makin tinggi NDCG@10 ↑, makin baik.
+Coba beralih dari `Gain` ke `Loss` di penampil atau ubah `shopper`,
+`product`, dan `k` pada langkah 2. Hanya tampilan suara yang berubah.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

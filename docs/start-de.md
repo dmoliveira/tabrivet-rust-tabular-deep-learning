@@ -254,4 +254,19 @@ nummeriert sind. Zeile 71 (1 Punkt) gewinnt gegen Zeile 74 (0 Punkte).
 Setze in [Lektion 05](rank-pairs.md#follow-one-update) `update = 72`
 und sieh dir den kurzen Block mit nur acht Gästen an.
 
+## 9. Was kommt unter die ersten zehn?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+[Lektion 27](shoppers.md#follow-the-purchase): Online Retail (Validierung,
+Seed 42). Vergleiche die Platzierungen, wenn bis zu 200 ähnliche Kunden
+mitstimmen: Kunde 1754, Produkt 115 (Teeglas), 17 → 9; Kunde 1512,
+Produkt 53 (Lunchbag), 10 → 12.
+
+Nur die Plätze 1–10 zählen. Je höher NDCG@10 ↑, desto besser. Wechsle im Viewer
+zwischen `Gain` und `Loss` oder ändere in Schritt 2 `shopper`, `product`
+und `k`. Das ändert nur die Stimmenansicht.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

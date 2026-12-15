@@ -1,0 +1,6784 @@
+{
+  "cli_sha256": "3b3f7e61a4166d4d34d771aa36eff2ccf3d4fe0b6cfc30012bfe1c80396a176b",
+  "compact_sha256": {
+    "catalog.csv": "e7930b667a46c1edcc6b210a4565f79f9657bd9c1d76c4b6999a9f8f83fe6b40",
+    "events.csv": "7e90e2226f7b5b04cc965e274f1192e047c581d4158f2deedced6542d9655703"
+  },
+  "fits": [
+    {
+      "best_epoch": 5,
+      "design": "base",
+      "epochs": 8,
+      "fit_seconds": 1.91397525,
+      "identity": {
+        "checkpoint_content_sha256": "721a6b2fabd1eb454f8048101fe41aa8a1c20b7e6039221ac64304acb48c1375",
+        "epochs_sha256": "f9c82a462a3d3c46e81ecd06ccfa168b95f4641c5ddbff7bbdb038d96de74811",
+        "model_content_sha256": "a3f12c98e1b434b31435c4f242bcd2a0a27e33be1a65d4e46d3fdc793efb0440",
+        "validation_csv_sha256": "dd384daefb0396184a768ad0adbfa9f4e9f6864c5dec937cb663a3f2fb032eee"
+      },
+      "process": {
+        "peak_rss_bytes": 10584064,
+        "wall_seconds": 2.07100975
+      },
+      "recipe_sha256": "5ed5c37e7c00a0c29817f225397a7343d57485011e315ac0b77c002196ad8d84",
+      "seed": 42,
+      "test": {
+        "metrics": {
+          "at_k": [
+            {
+              "groups_with_hit": 682,
+              "hit_rate": 0.44838921761998685,
+              "hits": 682,
+              "k": 1,
+              "mrr": 0.44838921761998685,
+              "ndcg": 0.44838921761998685,
+              "precision": 0.44838921761998685,
+              "recall": 0.10110881733142749,
+              "returned": 1521
+            },
+            {
+              "groups_with_hit": 985,
+              "hit_rate": 0.6476002629848784,
+              "hits": 1775,
+              "k": 3,
+              "mrr": 0.5378040762656153,
+              "ndcg": 0.4301505562793179,
+              "precision": 0.3889984659215421,
+              "recall": 0.22747888042293973,
+              "returned": 4563
+            },
+            {
+              "groups_with_hit": 1116,
+              "hit_rate": 0.7337278106508875,
+              "hits": 2663,
+              "k": 5,
+              "mrr": 0.5573964497041434,
+              "ndcg": 0.4333480775036604,
+              "precision": 0.35016436554897923,
+              "recall": 0.31619229872182875,
+              "returned": 7605
+            },
+            {
+              "groups_with_hit": 1268,
+              "hit_rate": 0.8336620644312952,
+              "hits": 4282,
+              "k": 10,
+              "mrr": 0.5708021560585672,
+              "ndcg": 0.45583369692955655,
+              "precision": 0.2815253122945446,
+              "recall": 0.45647879550549497,
+              "returned": 15210
+            }
+          ],
+          "groups": 3351,
+          "kind": "ranking",
+          "mrr_at_10": 0.5708021560585672,
+          "ndcg_at_10": 0.45583369692955655,
+          "positive_rows": 11327,
+          "rows": 428928,
+          "skipped_zero_gain": 1830
+        },
+        "prediction_sha256": "86c6584fc0e03702a230088acfe4ccf735d9db59703819c29da821038801faaf",
+        "process": {
+          "peak_rss_bytes": 8503296,
+          "wall_seconds": 0.138714625
+        }
+      },
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6442513295872476,
+        "ndcg_at_10": 0.5130509088288151,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 4,
+      "design": "k10",
+      "epochs": 7,
+      "fit_seconds": 1.749685209,
+      "identity": {
+        "checkpoint_content_sha256": "28ae741edc929b43c4e86bd4177455b081e1a2dc9ac829c17a2b239c8235f4de",
+        "epochs_sha256": "feea35d8baf3d318d810ed8e1449b174d137bd09f0485ac4342e84aa58828ea5",
+        "model_content_sha256": "e78d8a6fb46cd795315c2cf3712a7b8c58f3bb9c09b81c372d16907898a3501e",
+        "validation_csv_sha256": "b448bd970ac4bd0e11d3f25c7ba0b1e6de4d998a8de0dec35b342b9fea88bcea"
+      },
+      "process": {
+        "peak_rss_bytes": 10633216,
+        "wall_seconds": 1.9089506250000001
+      },
+      "recipe_sha256": "cdc0f2d577d577fc9e90501efd6022f9423dfe8261fa70e9a150b854be902539",
+      "seed": 42,
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6512916478678759,
+        "ndcg_at_10": 0.5167204338743655,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 5,
+      "design": "k50",
+      "epochs": 8,
+      "fit_seconds": 2.022211583,
+      "identity": {
+        "checkpoint_content_sha256": "267ee87f14abc3ccad17a1b6a4d5b8e3c78bdd66332c429c80a6973c94dd13a0",
+        "epochs_sha256": "8e8f1f560c68ffa79106ba19e5afa0df2d76fb7583021b6590651abbcdb5e624",
+        "model_content_sha256": "7ea8ef7787d46c7f33845ccaebe7021ff6d926fd4a15ec07a265306e29e7a82d",
+        "validation_csv_sha256": "a38e909f3692e9f6dc791f9b85641469b8cef4a9fb92066816fff004a0319cd7"
+      },
+      "process": {
+        "peak_rss_bytes": 10633216,
+        "wall_seconds": 2.187665625
+      },
+      "recipe_sha256": "5e81e2f2f0766fa3b796fd9581dc5368160cebe8f767cdd5b6f03c2fdd302ea8",
+      "seed": 42,
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6515845672176426,
+        "ndcg_at_10": 0.5167279528117052,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 3,
+      "design": "k200",
+      "epochs": 6,
+      "fit_seconds": 1.494993,
+      "identity": {
+        "checkpoint_content_sha256": "fdd63aaf1f48f0f7f09f876afabb79b58ec1cb61f5b06b96f57f4360da504176",
+        "epochs_sha256": "3dcbd81764944aab078e5255db02857a1a92ef126b0aeda3bbea0654e532d8c3",
+        "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+        "validation_csv_sha256": "1d8ca5bfcfc37893315a8702d5863a2f1087f390cbfde65b774fc64c21a7d365"
+      },
+      "process": {
+        "peak_rss_bytes": 10534912,
+        "wall_seconds": 1.6561775829999998
+      },
+      "recipe_sha256": "7f1c6f3d56948b34342f587e651e026213efa90f009e9930d1fa1631f9a483db",
+      "seed": 42,
+      "test": {
+        "metrics": {
+          "at_k": [
+            {
+              "groups_with_hit": 698,
+              "hit_rate": 0.4589086127547666,
+              "hits": 698,
+              "k": 1,
+              "mrr": 0.4589086127547666,
+              "ndcg": 0.4589086127547666,
+              "precision": 0.4589086127547666,
+              "recall": 0.10236116005197221,
+              "returned": 1521
+            },
+            {
+              "groups_with_hit": 1011,
+              "hit_rate": 0.6646942800788954,
+              "hits": 1805,
+              "k": 3,
+              "mrr": 0.5523778216085916,
+              "ndcg": 0.43820693502034863,
+              "precision": 0.39557308788077966,
+              "recall": 0.23248716569228636,
+              "returned": 4563
+            },
+            {
+              "groups_with_hit": 1133,
+              "hit_rate": 0.744904667981591,
+              "hits": 2681,
+              "k": 5,
+              "mrr": 0.5705895244356798,
+              "ndcg": 0.439618815601448,
+              "precision": 0.3525312294543044,
+              "recall": 0.3216900186836658,
+              "returned": 7605
+            },
+            {
+              "groups_with_hit": 1277,
+              "hit_rate": 0.8395792241946088,
+              "hits": 4326,
+              "k": 10,
+              "mrr": 0.5832107114158407,
+              "ndcg": 0.4627500271267552,
+              "precision": 0.2844181459566089,
+              "recall": 0.4619807151784276,
+              "returned": 15210
+            }
+          ],
+          "groups": 3351,
+          "kind": "ranking",
+          "mrr_at_10": 0.5832107114158407,
+          "ndcg_at_10": 0.4627500271267552,
+          "positive_rows": 11327,
+          "rows": 428928,
+          "skipped_zero_gain": 1830
+        },
+        "prediction_sha256": "ff6322f7af2e711b38ca9771ced8229b35ce0821a5bbbb0a7b6ad5f04dc2edf1",
+        "process": {
+          "peak_rss_bytes": 8519680,
+          "wall_seconds": 0.148589416
+        }
+      },
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6502081538903249,
+        "ndcg_at_10": 0.5173166593078128,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 7,
+      "design": "base",
+      "epochs": 10,
+      "fit_seconds": 2.392792833,
+      "identity": {
+        "checkpoint_content_sha256": "e20c4b83eb27c54302429cdebc5de44ab1618abf0e2cbc1676aaf7540d159824",
+        "epochs_sha256": "50318c7e598730528d2b158bcaee9f82bd048e5b2db4d1ee32f3be2664c79a57",
+        "model_content_sha256": "e82906598759539435f3d30a842dd1ed94d91b7b1f4342132282cb5af1145dce",
+        "validation_csv_sha256": "b402b26f0940af4cc3dcb12724ccbfd7f520a4fb5068408e5ceef2c8aef3b546"
+      },
+      "process": {
+        "peak_rss_bytes": 10633216,
+        "wall_seconds": 2.5577597499999998
+      },
+      "recipe_sha256": "4d739b2623e493cd4db006efb9db8bf5e123150eb7687cd6e3deead163f7ebe3",
+      "seed": 7,
+      "test": {
+        "metrics": {
+          "at_k": [
+            {
+              "groups_with_hit": 699,
+              "hit_rate": 0.45956607495069035,
+              "hits": 699,
+              "k": 1,
+              "mrr": 0.45956607495069035,
+              "ndcg": 0.45956607495069035,
+              "precision": 0.45956607495069035,
+              "recall": 0.10254668619572638,
+              "returned": 1521
+            },
+            {
+              "groups_with_hit": 1002,
+              "hit_rate": 0.6587771203155819,
+              "hits": 1786,
+              "k": 3,
+              "mrr": 0.5498575498575505,
+              "ndcg": 0.435492441567436,
+              "precision": 0.39140916063992914,
+              "recall": 0.23042810458151275,
+              "returned": 4563
+            },
+            {
+              "groups_with_hit": 1127,
+              "hit_rate": 0.7409598948060486,
+              "hits": 2653,
+              "k": 5,
+              "mrr": 0.5687267148805625,
+              "ndcg": 0.43574285408127733,
+              "precision": 0.34884944115713146,
+              "recall": 0.31718160720497474,
+              "returned": 7605
+            },
+            {
+              "groups_with_hit": 1270,
+              "hit_rate": 0.8349769888231426,
+              "hits": 4260,
+              "k": 10,
+              "mrr": 0.5813267691472829,
+              "ndcg": 0.4567553517471078,
+              "precision": 0.28007889546351245,
+              "recall": 0.45325929664573306,
+              "returned": 15210
+            }
+          ],
+          "groups": 3351,
+          "kind": "ranking",
+          "mrr_at_10": 0.5813267691472829,
+          "ndcg_at_10": 0.4567553517471078,
+          "positive_rows": 11327,
+          "rows": 428928,
+          "skipped_zero_gain": 1830
+        },
+        "prediction_sha256": "ec1ee7c607ba7faa25c88c4a2e7ab8aafa5b8a1c64640fa35617c11094ba4035",
+        "process": {
+          "peak_rss_bytes": 8536064,
+          "wall_seconds": 0.138905958
+        }
+      },
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6416864908466982,
+        "ndcg_at_10": 0.5139722270590665,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 7,
+      "design": "k10",
+      "epochs": 10,
+      "fit_seconds": 2.514883125,
+      "identity": {
+        "checkpoint_content_sha256": "cb6748edb7de270b80051fe768122c6b8cdd89ed22601e10b536bf2d4d73d52b",
+        "epochs_sha256": "ff7e67305654c0ba636167d02dfba88ac027f839f0a0c67f889062561ae700df",
+        "model_content_sha256": "abbba1c7e1503eb11243845ef0b5cb6ce4a7f470b1406cf690532f5337b7815a",
+        "validation_csv_sha256": "ebc8d610c70d47e434da800f7384890a7876664466b7a9e09512c5796f1b5023"
+      },
+      "process": {
+        "peak_rss_bytes": 10649600,
+        "wall_seconds": 2.675051
+      },
+      "recipe_sha256": "6dd8324b34b01f99d16204c55090db77ecf77ebbd73a065fb7de4bfa462e8f4d",
+      "seed": 7,
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6513159153986031,
+        "ndcg_at_10": 0.5172263450817639,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 6,
+      "design": "k50",
+      "epochs": 9,
+      "fit_seconds": 2.303943042,
+      "identity": {
+        "checkpoint_content_sha256": "e402810e0d9c424adb1e712e43bd57b3e6b32d1667e88fb7599991b8e61ae4f7",
+        "epochs_sha256": "68f8838975fa99520ce433fb511dd514da4dca331739132f54a7dfa50a18a441",
+        "model_content_sha256": "68276b72407b6491672c1984893b9c778a4bcb15901f1c09a9fbb01746346648",
+        "validation_csv_sha256": "e9c71cc390a7c85ade71a5420a7802475c192bb53c46e882339b26b313668e79"
+      },
+      "process": {
+        "peak_rss_bytes": 10600448,
+        "wall_seconds": 2.470151375
+      },
+      "recipe_sha256": "cd65379a1d1f7ef0ec064c378c6e7586d6504df6b1c21a0fbbe98a495afc764f",
+      "seed": 7,
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6475793992589863,
+        "ndcg_at_10": 0.518229354758323,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 10,
+      "design": "k200",
+      "epochs": 10,
+      "fit_seconds": 2.600994375,
+      "identity": {
+        "checkpoint_content_sha256": "6928b88939431c5790ce9351fcc820d8f1bca8cbf35f1140e6b67769ece70b28",
+        "epochs_sha256": "3b16c344e40999dfebef157a27d0fe05802d621e6de5dc9683f570af0b7a34c4",
+        "model_content_sha256": "1bdb6003beb049612c27d29a7d8159b71557562e283f2a7261868a0f5d9bd1d9",
+        "validation_csv_sha256": "ef6bd53cdedb9e83e45241f6c5f7775f15fb11ad8eacaa67a879a0e5c146fe72"
+      },
+      "process": {
+        "peak_rss_bytes": 10780672,
+        "wall_seconds": 2.7696052079999998
+      },
+      "recipe_sha256": "d18ce620ed9d699c7cca6feb3919112044c7406ff6524755e5e5d6b605600f81",
+      "seed": 7,
+      "test": {
+        "metrics": {
+          "at_k": [
+            {
+              "groups_with_hit": 708,
+              "hit_rate": 0.46548323471400394,
+              "hits": 708,
+              "k": 1,
+              "mrr": 0.46548323471400394,
+              "ndcg": 0.46548323471400394,
+              "precision": 0.46548323471400394,
+              "recall": 0.10430934906932228,
+              "returned": 1521
+            },
+            {
+              "groups_with_hit": 1009,
+              "hit_rate": 0.663379355687048,
+              "hits": 1831,
+              "k": 3,
+              "mrr": 0.5533640149024773,
+              "ndcg": 0.4441009678341779,
+              "precision": 0.4012710935787851,
+              "recall": 0.2349844460370306,
+              "returned": 4563
+            },
+            {
+              "groups_with_hit": 1131,
+              "hit_rate": 0.7435897435897436,
+              "hits": 2714,
+              "k": 5,
+              "mrr": 0.5718387026079347,
+              "ndcg": 0.4443679587508525,
+              "precision": 0.3568704799474015,
+              "recall": 0.32360722959714594,
+              "returned": 7605
+            },
+            {
+              "groups_with_hit": 1278,
+              "hit_rate": 0.8402366863905325,
+              "hits": 4330,
+              "k": 10,
+              "mrr": 0.5849477682811021,
+              "ndcg": 0.46572944793068033,
+              "precision": 0.2846811308349786,
+              "recall": 0.4644662375473242,
+              "returned": 15210
+            }
+          ],
+          "groups": 3351,
+          "kind": "ranking",
+          "mrr_at_10": 0.5849477682811021,
+          "ndcg_at_10": 0.46572944793068033,
+          "positive_rows": 11327,
+          "rows": 428928,
+          "skipped_zero_gain": 1830
+        },
+        "prediction_sha256": "23e616f7efc37ea48a226b30f9fe351967b9961619c78ab9fde28d98b758c17d",
+        "process": {
+          "peak_rss_bytes": 8519680,
+          "wall_seconds": 0.143479709
+        }
+      },
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6505926746236825,
+        "ndcg_at_10": 0.5198055958110355,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 10,
+      "design": "base",
+      "epochs": 10,
+      "fit_seconds": 2.4067315000000002,
+      "identity": {
+        "checkpoint_content_sha256": "f02c8e628f33a1c416f1e7fec3fa66927daedefe598f533c74445f38f89cf0ab",
+        "epochs_sha256": "9bc37b70e2d639231c4d97d079ef0ac664a6320943666206924517d6c3ee0c87",
+        "model_content_sha256": "04d3d7a384e0005475c7edb1f4c3d35b6f1f8aa6f6c4590c11a56685cf9f7651",
+        "validation_csv_sha256": "be71513162f8d6a1c2a79a2a98a30a2261e754259d394c5eda30e53f1b956a9e"
+      },
+      "process": {
+        "peak_rss_bytes": 10600448,
+        "wall_seconds": 2.557430875
+      },
+      "recipe_sha256": "062255d1c0e7bedcf49fb65b66bf28e14ee1274e337ecd43f13ef516fbc6afbd",
+      "seed": 123,
+      "test": {
+        "metrics": {
+          "at_k": [
+            {
+              "groups_with_hit": 696,
+              "hit_rate": 0.45759368836291914,
+              "hits": 696,
+              "k": 1,
+              "mrr": 0.45759368836291914,
+              "ndcg": 0.45759368836291914,
+              "precision": 0.45759368836291914,
+              "recall": 0.10063811573066436,
+              "returned": 1521
+            },
+            {
+              "groups_with_hit": 1013,
+              "hit_rate": 0.666009204470743,
+              "hits": 1811,
+              "k": 3,
+              "mrr": 0.5512820512820522,
+              "ndcg": 0.43891119567195824,
+              "precision": 0.39688801227262727,
+              "recall": 0.23289358047814973,
+              "returned": 4563
+            },
+            {
+              "groups_with_hit": 1126,
+              "hit_rate": 0.740302432610125,
+              "hits": 2678,
+              "k": 5,
+              "mrr": 0.5686390532544393,
+              "ndcg": 0.4382224516691479,
+              "precision": 0.35213675213675033,
+              "recall": 0.3190168600760457,
+              "returned": 7605
+            },
+            {
+              "groups_with_hit": 1264,
+              "hit_rate": 0.8310322156476002,
+              "hits": 4307,
+              "k": 10,
+              "mrr": 0.5811697087338122,
+              "ndcg": 0.45914439773059645,
+              "precision": 0.2831689677843539,
+              "recall": 0.4553946089688103,
+              "returned": 15210
+            }
+          ],
+          "groups": 3351,
+          "kind": "ranking",
+          "mrr_at_10": 0.5811697087338122,
+          "ndcg_at_10": 0.45914439773059645,
+          "positive_rows": 11327,
+          "rows": 428928,
+          "skipped_zero_gain": 1830
+        },
+        "prediction_sha256": "80569fa61e42e545e7ae60e4c8fc5631ee0ef610fb9a2585144c73fb73bb6410",
+        "process": {
+          "peak_rss_bytes": 8503296,
+          "wall_seconds": 0.132597125
+        }
+      },
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.648789699629494,
+        "ndcg_at_10": 0.5161968008331815,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 10,
+      "design": "k10",
+      "epochs": 10,
+      "fit_seconds": 2.565944625,
+      "identity": {
+        "checkpoint_content_sha256": "71cdeab0db3a60dcb2a5376c2437e3bc78303294dc716897ae61b3113332f893",
+        "epochs_sha256": "7c4841ecefd0c9a9ee58f1afa0fb9d3f5b136e4e28903ca17cbac00178792b1d",
+        "model_content_sha256": "b252382e32bc417bb26cc4d49b729bddc28b8180d42f6cb5ed8050702a2d6a73",
+        "validation_csv_sha256": "2f830bb666d45740ba350a54bf0bc0d418db2eab86b9c82e1dba8f4ee9ce8917"
+      },
+      "process": {
+        "peak_rss_bytes": 10944512,
+        "wall_seconds": 2.727087333
+      },
+      "recipe_sha256": "9517c0ac14f82961a74f3b037896babdd0cbd2a88181ed6c6f7e756b15e63a2a",
+      "seed": 123,
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6507717758363759,
+        "ndcg_at_10": 0.5167766845777878,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 4,
+      "design": "k50",
+      "epochs": 7,
+      "fit_seconds": 1.8131258749999999,
+      "identity": {
+        "checkpoint_content_sha256": "cb99c36ccbd84488176232f48c06cc1a7882c97536cfc155c74e4a85f1393d01",
+        "epochs_sha256": "29db9c79708cd877aabd0ead699e023fef5eb9e999746f8e705323c758986620",
+        "model_content_sha256": "f58a40b62a782fd834411061b1d6f2391db54c1c788c5ce2d4b3d66e484a1ae1",
+        "validation_csv_sha256": "be52e5e5b2b959d6b96460674038c056626f5b3c6309b12ce8ca0e7fffa9482d"
+      },
+      "process": {
+        "peak_rss_bytes": 10829824,
+        "wall_seconds": 1.975666792
+      },
+      "recipe_sha256": "629ab9d7b5b8637f1abf118f3522beddcc6854e0f35212a5c5fab35c892a16b6",
+      "seed": 123,
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6428745744637223,
+        "ndcg_at_10": 0.5155026181137671,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    },
+    {
+      "best_epoch": 4,
+      "design": "k200",
+      "epochs": 7,
+      "fit_seconds": 1.785041583,
+      "identity": {
+        "checkpoint_content_sha256": "0650220cddb61baf4f7d0f61adb9f542b020e203ad64c3f1e8cac984f45c119d",
+        "epochs_sha256": "d314c6e2a415d7954a2aad70d931db2ed656c8ceade0ea169f43b000c6d05724",
+        "model_content_sha256": "3b6bcddf618e6d26a184cc7846d9f48dd705d18e558266343733ffce0d03af6e",
+        "validation_csv_sha256": "f3cddccef7549a3c106f1818c2af33883c4d3ab6c845143b5336d7b2a376e447"
+      },
+      "process": {
+        "peak_rss_bytes": 10551296,
+        "wall_seconds": 1.949037833
+      },
+      "recipe_sha256": "be6ea27e95db44faf3f316dfcd5d8cd8c793e06df55b4e089b8732aed56cf978",
+      "seed": 123,
+      "test": {
+        "metrics": {
+          "at_k": [
+            {
+              "groups_with_hit": 701,
+              "hit_rate": 0.4608809993425378,
+              "hits": 701,
+              "k": 1,
+              "mrr": 0.4608809993425378,
+              "ndcg": 0.4608809993425378,
+              "precision": 0.4608809993425378,
+              "recall": 0.10399914213570534,
+              "returned": 1521
+            },
+            {
+              "groups_with_hit": 1003,
+              "hit_rate": 0.6594345825115056,
+              "hits": 1804,
+              "k": 3,
+              "mrr": 0.5497479728248967,
+              "ndcg": 0.4392503734571357,
+              "precision": 0.3953539338154718,
+              "recall": 0.2336966376247099,
+              "returned": 4563
+            },
+            {
+              "groups_with_hit": 1134,
+              "hit_rate": 0.7455621301775148,
+              "hits": 2695,
+              "k": 5,
+              "mrr": 0.569406092483017,
+              "ndcg": 0.44147992248576307,
+              "precision": 0.3543721236028911,
+              "recall": 0.3223199225407592,
+              "returned": 7605
+            },
+            {
+              "groups_with_hit": 1274,
+              "hit_rate": 0.8376068376068376,
+              "hits": 4341,
+              "k": 10,
+              "mrr": 0.5818128215564122,
+              "ndcg": 0.4643899735959828,
+              "precision": 0.2854043392504945,
+              "recall": 0.46426248485262284,
+              "returned": 15210
+            }
+          ],
+          "groups": 3351,
+          "kind": "ranking",
+          "mrr_at_10": 0.5818128215564122,
+          "ndcg_at_10": 0.4643899735959828,
+          "positive_rows": 11327,
+          "rows": 428928,
+          "skipped_zero_gain": 1830
+        },
+        "prediction_sha256": "a68a21a05addd14e936880a31e33f82153e9529f6ed2bb1a64f6ef17734fd211",
+        "process": {
+          "peak_rss_bytes": 8503296,
+          "wall_seconds": 0.142193709
+        }
+      },
+      "validation": {
+        "groups": 2920,
+        "kind": "ranking",
+        "mrr_at_10": 0.6472068413928885,
+        "ndcg_at_10": 0.5163149566475658,
+        "rows": 373760,
+        "skipped_zero_gain": 1759
+      }
+    }
+  ],
+  "inputs": {
+    "test": {
+      "groups": 3351,
+      "rows": 428928,
+      "sha256": "ba8bc1cf4a5bef14e14fb26576a26d423f5f39d4c0994993ba4ad4bfdcb428f5"
+    },
+    "train": {
+      "groups": 1884,
+      "rows": 241152,
+      "sha256": "92ccefedb8e50d38608487cc936959f5cedb643895e46901fc3af17b2295e40e"
+    },
+    "validation": {
+      "groups": 2920,
+      "rows": 373760,
+      "sha256": "b83ed6e4e627217f5be2fd2ad76c6f4a9b6e5ae646b8a6f167ff86086c847f7e"
+    }
+  },
+  "playbook_sha256": "d2f22568085a0fe944c5360efb185ea87ebebc91b392e906dc816235aa335e32",
+  "preparation": {
+    "peak_rss_bytes": 8683520,
+    "wall_seconds": 0.626727375
+  },
+  "rerank_sha256": "e973018b15319cc2d1fc8f2490e9b7db919610cf4852965ffdf28e0c1953a30b",
+  "serving": [
+    {
+      "pool": null,
+      "reports": [
+        {
+          "model_content_sha256": "a3f12c98e1b434b31435c4f242bcd2a0a27e33be1a65d4e46d3fdc793efb0440",
+          "ranking_sha256": "b09dc02b872b6c9d4c4cc5fecff462f288699c3be0c950081cf21c6b7d4248bb",
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1034,
+                "hit_rate": 0.8906115417743324,
+                "hits": 3746,
+                "k": 10,
+                "mrr": 0.6442513295872476,
+                "ndcg": 0.5130509088288151,
+                "precision": 0.32265288544358417,
+                "recall": 0.500280119830012,
+                "returned": 11610
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6442513295872476,
+            "ndcg_at_10": 0.5130509088288151,
+            "positive_rows": 9215,
+            "rows": 29200,
+            "skipped_zero_gain": 1759
+          }
+        },
+        {
+          "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+          "ranking_sha256": "9a0ebc31a353c4e3364e17a79a1c27d7e4f7aa6d50a79dcaddb80fc968189440",
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1030,
+                "hit_rate": 0.8871662360034454,
+                "hits": 3765,
+                "k": 10,
+                "mrr": 0.6502081538903249,
+                "ndcg": 0.5173166593078128,
+                "precision": 0.3242894056847552,
+                "recall": 0.5030951886000032,
+                "returned": 11610
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6502081538903249,
+            "ndcg_at_10": 0.5173166593078128,
+            "positive_rows": 9215,
+            "rows": 29200,
+            "skipped_zero_gain": 1759
+          }
+        }
+      ],
+      "rows": 373760,
+      "samples": [
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7372800,
+          "rank_seconds": 0.048399541,
+          "round": 0,
+          "wall_seconds": 0.057510875
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7356416,
+          "rank_seconds": 0.115934458,
+          "round": 0,
+          "wall_seconds": 0.125012125
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7389184,
+          "rank_seconds": 0.049366708,
+          "round": 1,
+          "wall_seconds": 0.058615333
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7372800,
+          "rank_seconds": 0.117806375,
+          "round": 1,
+          "wall_seconds": 0.127509584
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7356416,
+          "rank_seconds": 0.12282425,
+          "round": 2,
+          "wall_seconds": 0.132208833
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7389184,
+          "rank_seconds": 0.0531865,
+          "round": 2,
+          "wall_seconds": 0.063208583
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7421952,
+          "rank_seconds": 0.052087458,
+          "round": 3,
+          "wall_seconds": 0.061916667
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7471104,
+          "rank_seconds": 0.12036175,
+          "round": 3,
+          "wall_seconds": 0.130426416
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7438336,
+          "rank_seconds": 0.11712325,
+          "round": 4,
+          "wall_seconds": 0.126596
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7340032,
+          "rank_seconds": 0.048869208,
+          "round": 4,
+          "wall_seconds": 0.057987083
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7356416,
+          "rank_seconds": 0.049257125,
+          "round": 5,
+          "wall_seconds": 0.058322958
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7405568,
+          "rank_seconds": 0.11731225,
+          "round": 5,
+          "wall_seconds": 0.126142208
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 7356416,
+          "rank_seconds": 0.117681375,
+          "round": 6,
+          "wall_seconds": 0.127159875
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 7454720,
+          "rank_seconds": 0.05235975,
+          "round": 6,
+          "wall_seconds": 0.062224959
+        }
+      ]
+    },
+    {
+      "pool": 50,
+      "reports": [
+        {
+          "model_content_sha256": "a3f12c98e1b434b31435c4f242bcd2a0a27e33be1a65d4e46d3fdc793efb0440",
+          "ranking_sha256": "8add2e117e249212a01e867a38d0c28516c722b184ad2511747fff815f1e9146",
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1027,
+                "hit_rate": 0.8845822566752799,
+                "hits": 3735,
+                "k": 10,
+                "mrr": 0.6434429815566773,
+                "ndcg": 0.511864173890538,
+                "precision": 0.3231737828637062,
+                "recall": 0.49775779527926345,
+                "returned": 11474
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6434429815566773,
+            "ndcg_at_10": 0.511864173890538,
+            "positive_rows": 9215,
+            "rows": 28475,
+            "skipped_zero_gain": 1759
+          }
+        },
+        {
+          "model_content_sha256": "d5edfd1d19e4237c48981e5032eacd62a5d6cd273b907f7affa4ade27778a89a",
+          "ranking_sha256": "c9db26a319e92a0048673a5dbb903f08bc9322d0112ff26ffb4d9d1cd98db2d3",
+          "validation": {
+            "at_k": [
+              {
+                "groups_with_hit": 1026,
+                "hit_rate": 0.8837209302325582,
+                "hits": 3748,
+                "k": 10,
+                "mrr": 0.6496202644135466,
+                "ndcg": 0.515348902497754,
+                "precision": 0.32429350723924427,
+                "recall": 0.49850247275949733,
+                "returned": 11474
+              }
+            ],
+            "groups": 2920,
+            "kind": "ranking",
+            "mrr_at_10": 0.6496202644135466,
+            "ndcg_at_10": 0.515348902497754,
+            "positive_rows": 9215,
+            "rows": 28475,
+            "skipped_zero_gain": 1759
+          }
+        }
+      ],
+      "rows": 119852,
+      "samples": [
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 8454144,
+          "rank_seconds": 0.018745834,
+          "round": 0,
+          "wall_seconds": 0.032719791
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9191424,
+          "rank_seconds": 0.090585709,
+          "round": 0,
+          "wall_seconds": 0.1039255
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9011200,
+          "rank_seconds": 0.019120792,
+          "round": 1,
+          "wall_seconds": 0.033929625
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9060352,
+          "rank_seconds": 0.087134333,
+          "round": 1,
+          "wall_seconds": 0.101011834
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9256960,
+          "rank_seconds": 0.089875333,
+          "round": 2,
+          "wall_seconds": 0.103574208
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9011200,
+          "rank_seconds": 0.019239792,
+          "round": 2,
+          "wall_seconds": 0.03271625
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 8945664,
+          "rank_seconds": 0.018144916,
+          "round": 3,
+          "wall_seconds": 0.031378416
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9125888,
+          "rank_seconds": 0.085009,
+          "round": 3,
+          "wall_seconds": 0.098609458
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9125888,
+          "rank_seconds": 0.084296,
+          "round": 4,
+          "wall_seconds": 0.097558333
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 8929280,
+          "rank_seconds": 0.01794425,
+          "round": 4,
+          "wall_seconds": 0.030944708
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 9060352,
+          "rank_seconds": 0.017916167,
+          "round": 5,
+          "wall_seconds": 0.030471792
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9060352,
+          "rank_seconds": 0.0891685,
+          "round": 5,
+          "wall_seconds": 0.102268208
+        },
+        {
+          "mode": "current",
+          "peak_at_exit_bytes": 9158656,
+          "rank_seconds": 0.088872125,
+          "round": 6,
+          "wall_seconds": 0.101924584
+        },
+        {
+          "mode": "previous",
+          "peak_at_exit_bytes": 8962048,
+          "rank_seconds": 0.018213458,
+          "round": 6,
+          "wall_seconds": 0.031352958
+        }
+      ]
+    }
+  ],
+  "test": {
+    "bootstrap": {
+      "replicates": 20000,
+      "splitmix64_state": 9717170688
+    },
+    "cutoff": 304,
+    "eligible": 1521,
+    "model_order": [
+      "base",
+      "k200"
+    ],
+    "pooled": {
+      "any": {
+        "base": 0.8332237563006794,
+        "bew": [
+          77,
+          4436,
+          50
+        ],
+        "counts": [
+          3802,
+          3829
+        ],
+        "delta": 0.00591715976331364,
+        "k200": 0.839140916063993
+      },
+      "changed_top10": 3249,
+      "first": {
+        "base": 8.169625246548323,
+        "bew": [
+          1028,
+          2721,
+          814
+        ],
+        "delta": -0.5014245014245011,
+        "k200": 7.668200745123822
+      },
+      "items": {
+        "base": 2.815910585141354,
+        "bew": [
+          507,
+          3690,
+          366
+        ],
+        "counts": [
+          12849,
+          12997
+        ],
+        "delta": 0.03243480166557111,
+        "k200": 2.8483453868069253
+      },
+      "mrr": {
+        "base": 0.5777662113132189,
+        "bew": [
+          685,
+          3333,
+          545
+        ],
+        "delta": 0.005557555771232403,
+        "k200": 0.5833237670844513
+      },
+      "n": 4563,
+      "ndcg": {
+        "base": 0.45724448213575275,
+        "bew": [
+          1522,
+          1811,
+          1230
+        ],
+        "delta": 0.007045334082053767,
+        "k200": 0.4642898162178065
+      },
+      "purchases": {
+        "new": {
+          "entered": 212,
+          "exited": 97,
+          "up_same_down": [
+            6909,
+            1087,
+            5648
+          ]
+        },
+        "repeat": {
+          "entered": 622,
+          "exited": 589,
+          "up_same_down": [
+            7014,
+            7016,
+            6307
+          ]
+        }
+      },
+      "score": [
+        0.5427555178642472,
+        0.5357101837821935
+      ]
+    },
+    "purchased_items": 11327,
+    "queries": 3351,
+    "seed_order": [
+      42,
+      7,
+      123
+    ],
+    "seed_patterns": {
+      "mrr": [
+        66,
+        898,
+        42,
+        178
+      ],
+      "ndcg": [
+        191,
+        411,
+        125,
+        478
+      ]
+    },
+    "seeds": {
+      "123": {
+        "any": {
+          "base": 0.8310322156476002,
+          "bew": [
+            23,
+            1485,
+            13
+          ],
+          "counts": [
+            1264,
+            1274
+          ],
+          "delta": 0.0065746219592374144,
+          "k200": 0.8376068376068376
+        },
+        "changed_top10": 1041,
+        "first": {
+          "base": 8.162393162393162,
+          "bew": [
+            301,
+            952,
+            268
+          ],
+          "delta": -0.5141354372123601,
+          "k200": 7.648257725180802
+        },
+        "items": {
+          "base": 2.831689677843524,
+          "bew": [
+            154,
+            1248,
+            119
+          ],
+          "counts": [
+            4307,
+            4341
+          ],
+          "delta": 0.02235371466140723,
+          "k200": 2.854043392504931
+        },
+        "mrr": {
+          "base": 0.5811697087338122,
+          "bew": [
+            186,
+            1160,
+            175
+          ],
+          "delta": 0.0006431128225999894,
+          "k200": 0.5818128215564122
+        },
+        "n": 1521,
+        "ndcg": {
+          "base": 0.45914439773059645,
+          "bew": [
+            469,
+            639,
+            413
+          ],
+          "delta": 0.0052455758653863205,
+          "k200": 0.4643899735959828
+        },
+        "purchases": {
+          "new": {
+            "entered": 79,
+            "exited": 27,
+            "up_same_down": [
+              2255,
+              370,
+              1923
+            ]
+          },
+          "repeat": {
+            "entered": 158,
+            "exited": 176,
+            "up_same_down": [
+              1964,
+              2603,
+              2212
+            ]
+          }
+        },
+        "score": [
+          0.5408556022694035,
+          0.5356100264040172
+        ]
+      },
+      "42": {
+        "any": {
+          "base": 0.8336620644312952,
+          "bew": [
+            24,
+            1482,
+            15
+          ],
+          "counts": [
+            1268,
+            1277
+          ],
+          "delta": 0.00591715976331364,
+          "k200": 0.8395792241946088
+        },
+        "changed_top10": 1047,
+        "first": {
+          "base": 8.222222222222221,
+          "bew": [
+            362,
+            891,
+            268
+          ],
+          "delta": -0.5397764628533848,
+          "k200": 7.682445759368837
+        },
+        "items": {
+          "base": 2.8152531229454305,
+          "bew": [
+            162,
+            1237,
+            122
+          ],
+          "counts": [
+            4282,
+            4326
+          ],
+          "delta": 0.028928336620644313,
+          "k200": 2.844181459566075
+        },
+        "mrr": {
+          "base": 0.5708021560585672,
+          "bew": [
+            250,
+            1091,
+            180
+          ],
+          "delta": 0.012408555357273476,
+          "k200": 0.5832107114158407
+        },
+        "n": 1521,
+        "ndcg": {
+          "base": 0.45583369692955655,
+          "bew": [
+            515,
+            594,
+            412
+          ],
+          "delta": 0.006916330197198672,
+          "k200": 0.4627500271267552
+        },
+        "purchases": {
+          "new": {
+            "entered": 61,
+            "exited": 32,
+            "up_same_down": [
+              2326,
+              386,
+              1836
+            ]
+          },
+          "repeat": {
+            "entered": 216,
+            "exited": 201,
+            "up_same_down": [
+              2482,
+              2210,
+              2087
+            ]
+          }
+        },
+        "score": [
+          0.5441663030704434,
+          0.5372499728732447
+        ]
+      },
+      "7": {
+        "any": {
+          "base": 0.8349769888231426,
+          "bew": [
+            30,
+            1469,
+            22
+          ],
+          "counts": [
+            1270,
+            1278
+          ],
+          "delta": 0.005259697567389865,
+          "k200": 0.8402366863905325
+        },
+        "changed_top10": 1161,
+        "first": {
+          "base": 8.124260355029586,
+          "bew": [
+            365,
+            878,
+            278
+          ],
+          "delta": -0.4503616042077576,
+          "k200": 7.673898750821828
+        },
+        "items": {
+          "base": 2.8007889546351086,
+          "bew": [
+            191,
+            1205,
+            125
+          ],
+          "counts": [
+            4260,
+            4330
+          ],
+          "delta": 0.046022353714661346,
+          "k200": 2.84681130834977
+        },
+        "mrr": {
+          "base": 0.5813267691472829,
+          "bew": [
+            249,
+            1082,
+            190
+          ],
+          "delta": 0.0036209991338191916,
+          "k200": 0.5849477682811021
+        },
+        "n": 1521,
+        "ndcg": {
+          "base": 0.4567553517471078,
+          "bew": [
+            538,
+            578,
+            405
+          ],
+          "delta": 0.008974096183572533,
+          "k200": 0.46572944793068033
+        },
+        "purchases": {
+          "new": {
+            "entered": 72,
+            "exited": 38,
+            "up_same_down": [
+              2328,
+              331,
+              1889
+            ]
+          },
+          "repeat": {
+            "entered": 248,
+            "exited": 212,
+            "up_same_down": [
+              2568,
+              2203,
+              2008
+            ]
+          }
+        },
+        "score": [
+          0.5432446482528922,
+          0.5342705520693196
+        ]
+      }
+    },
+    "shopper": {
+      "any": {
+        "base": 0.8332237563006798,
+        "bew": [
+          41,
+          1452,
+          28
+        ],
+        "ci95": [
+          -0.00043830813061582327,
+          0.012272627657243042
+        ],
+        "delta": 0.005917159763313307,
+        "k200": 0.8391409160639931
+      },
+      "first": {
+        "base": 8.169625246548318,
+        "bew": [
+          421,
+          762,
+          338
+        ],
+        "ci95": [
+          -0.7315417488494416,
+          -0.279854262546571
+        ],
+        "delta": -0.5014245014244914,
+        "k200": 7.668200745123826
+      },
+      "items": {
+        "base": 2.815910585141354,
+        "bew": [
+          250,
+          1080,
+          191
+        ],
+        "ci95": [
+          0.015121630506245877,
+          0.049747972824895945
+        ],
+        "delta": 0.03243480166557022,
+        "k200": 2.8483453868069244
+      },
+      "mrr": {
+        "base": 0.577766211313221,
+        "bew": [
+          313,
+          954,
+          254
+        ],
+        "ci95": [
+          -0.0006275698423134351,
+          0.011796206721420397
+        ],
+        "delta": 0.005557555771231071,
+        "k200": 0.5833237670844521
+      },
+      "n": 1521,
+      "ndcg": {
+        "base": 0.457244482135753,
+        "bew": [
+          598,
+          442,
+          481
+        ],
+        "ci95": [
+          0.003791618940709314,
+          0.010308030158043744
+        ],
+        "delta": 0.007045334082053711,
+        "k200": 0.46428981621780674
+      },
+      "score": [
+        0.5427555178642469,
+        0.5357101837821933
+      ]
+    },
+    "subgroups": {
+      "history1-5": {
+        "any": {
+          "base": 0.7217705510388437,
+          "bew": [
+            20,
+            342,
+            7
+          ],
+          "ci95": [
+            0.007226738934056011,
+            0.04426377597109305
+          ],
+          "delta": 0.025293586269195978,
+          "k200": 0.7470641373080397
+        },
+        "first": {
+          "base": 14.141824751580856,
+          "bew": [
+            137,
+            152,
+            80
+          ],
+          "ci95": [
+            -2.2068654019873515,
+            -0.7308039747064139
+          ],
+          "delta": -1.458897922312559,
+          "k200": 12.682926829268297
+        },
+        "items": {
+          "base": 1.3188798554652215,
+          "bew": [
+            51,
+            295,
+            23
+          ],
+          "ci95": [
+            0.03523035230352304,
+            0.10207768744354108
+          ],
+          "delta": 0.06775067750677488,
+          "k200": 1.3866305329719963
+        },
+        "mrr": {
+          "base": 0.490377969917265,
+          "bew": [
+            86,
+            232,
+            51
+          ],
+          "ci95": [
+            0.0036407385899255833,
+            0.03135925244834457
+          ],
+          "delta": 0.01730330795371471,
+          "k200": 0.5076812778709797
+        },
+        "n": 369,
+        "ndcg": {
+          "base": 0.4123780924786021,
+          "bew": [
+            120,
+            177,
+            72
+          ],
+          "ci95": [
+            0.009659470421152307,
+            0.026371614829658982
+          ],
+          "delta": 0.01774988640907349,
+          "k200": 0.43012797888767557
+        },
+        "score": [
+          0.587621907521398,
+          0.5698720211123245
+        ]
+      },
+      "history16+": {
+        "any": {
+          "base": 0.8857312018946121,
+          "bew": [
+            11,
+            540,
+            12
+          ],
+          "ci95": [
+            -0.011249259917110715,
+            0.005920663114268797
+          ],
+          "delta": -0.002368265245707435,
+          "k200": 0.8833629366489046
+        },
+        "first": {
+          "base": 4.854351687388986,
+          "bew": [
+            127,
+            326,
+            110
+          ],
+          "ci95": [
+            -0.20486974541148606,
+            0.10597986974541157
+          ],
+          "delta": -0.046181172291293926,
+          "k200": 4.808170515097692
+        },
+        "items": {
+          "base": 3.9674363528715255,
+          "bew": [
+            144,
+            302,
+            117
+          ],
+          "ci95": [
+            0.004144464179988153,
+            0.06867969212551807
+          ],
+          "delta": 0.03611604499703569,
+          "k200": 4.003552397868561
+        },
+        "mrr": {
+          "base": 0.6499250519232759,
+          "bew": [
+            107,
+            368,
+            88
+          ],
+          "ci95": [
+            -0.005478081799129756,
+            0.010464537107521122
+          ],
+          "delta": 0.0024446230041255124,
+          "k200": 0.6523696749274014
+        },
+        "n": 563,
+        "ndcg": {
+          "base": 0.48588568634573925,
+          "bew": [
+            260,
+            105,
+            198
+          ],
+          "ci95": [
+            0.0016226270101929816,
+            0.008509604301290994
+          ],
+          "delta": 0.0050408074391094515,
+          "k200": 0.4909264937848487
+        },
+        "score": [
+          0.5141143136542607,
+          0.5090735062151512
+        ]
+      },
+      "history6-15": {
+        "any": {
+          "base": 0.8528579513299377,
+          "bew": [
+            10,
+            570,
+            9
+          ],
+          "ci95": [
+            -0.006791171477079796,
+            0.010752688172043008
+          ],
+          "delta": 0.001697792869269965,
+          "k200": 0.8545557441992077
+        },
+        "first": {
+          "base": 7.597057159026598,
+          "bew": [
+            157,
+            284,
+            148
+          ],
+          "ci95": [
+            -0.6564940577249577,
+            -0.029994340690435804
+          ],
+          "delta": -0.3367289190718745,
+          "k200": 7.260328239954723
+        },
+        "items": {
+          "base": 2.6530843237125072,
+          "bew": [
+            55,
+            483,
+            51
+          ],
+          "ci95": [
+            -0.018109790605546138,
+            0.03169213355970571
+          ],
+          "delta": 0.0067911714770807485,
+          "k200": 2.659875495189588
+        },
+        "mrr": {
+          "base": 0.5635401227082042,
+          "bew": [
+            120,
+            354,
+            115
+          ],
+          "ci95": [
+            -0.009614448307147801,
+            0.012256262295523755
+          ],
+          "delta": 0.0011745313103542765,
+          "k200": 0.5647146540185585
+        },
+        "n": 589,
+        "ndcg": {
+          "base": 0.45797572120751434,
+          "bew": [
+            218,
+            160,
+            211
+          ],
+          "ci95": [
+            -0.003279171273279962,
+            0.007626604550447745
+          ],
+          "delta": 0.0022551281250189348,
+          "k200": 0.4602308493325333
+        },
+        "score": [
+          0.5420242787924856,
+          0.5397691506674667
+        ]
+      },
+      "listed": {
+        "any": {
+          "base": 0.8862343572241185,
+          "bew": [
+            14,
+            851,
+            14
+          ],
+          "ci95": [
+            -0.007584376185058779,
+            0.006067500948047023
+          ],
+          "delta": -0.0007584376185060249,
+          "k200": 0.8854759196056124
+        },
+        "first": {
+          "base": 5.717481987106558,
+          "bew": [
+            190,
+            518,
+            171
+          ],
+          "ci95": [
+            -0.3340917709518391,
+            0.09632157755024645
+          ],
+          "delta": -0.1133864239666238,
+          "k200": 5.604095563139934
+        },
+        "items": {
+          "base": 3.4470989761092135,
+          "bew": [
+            157,
+            594,
+            128
+          ],
+          "ci95": [
+            0.0030337504740235183,
+            0.049298445202882006
+          ],
+          "delta": 0.02578687902920107,
+          "k200": 3.4728858551384145
+        },
+        "mrr": {
+          "base": 0.6398602608784643,
+          "bew": [
+            157,
+            593,
+            129
+          ],
+          "ci95": [
+            -0.003923454984319605,
+            0.009565248960157946
+          ],
+          "delta": 0.002796437750930969,
+          "k200": 0.6426566986293952
+        },
+        "n": 879,
+        "ndcg": {
+          "base": 0.5159218245203783,
+          "bew": [
+            364,
+            218,
+            297
+          ],
+          "ci95": [
+            0.001521895178666073,
+            0.008368907383702802
+          ],
+          "delta": 0.004958253298979698,
+          "k200": 0.520880077819358
+        },
+        "score": [
+          0.48407817547962173,
+          0.47911992218064203
+        ]
+      },
+      "listed_history1-5": {
+        "any": {
+          "base": 0.7748917748917749,
+          "bew": [
+            2,
+            73,
+            2
+          ],
+          "ci95": [
+            -0.04761904761904761,
+            0.03463203463203464
+          ],
+          "delta": -0.0043290043290042934,
+          "k200": 0.7705627705627706
+        },
+        "first": {
+          "base": 12.536796536796537,
+          "bew": [
+            25,
+            43,
+            9
+          ],
+          "ci95": [
+            -3.5454545454545463,
+            0.13419913419913407
+          ],
+          "delta": -1.6363636363636367,
+          "k200": 10.9004329004329
+        },
+        "items": {
+          "base": 1.4112554112554112,
+          "bew": [
+            6,
+            69,
+            2
+          ],
+          "ci95": [
+            -0.01731601731601732,
+            0.09956709956709957
+          ],
+          "delta": 0.03896103896103886,
+          "k200": 1.45021645021645
+        },
+        "mrr": {
+          "base": 0.5687590187590188,
+          "bew": [
+            14,
+            58,
+            5
+          ],
+          "ci95": [
+            -0.006651635401635404,
+            0.023629277468563182
+          ],
+          "delta": 0.008108293822579493,
+          "k200": 0.5768673125815983
+        },
+        "n": 77,
+        "ndcg": {
+          "base": 0.5315829922195723,
+          "bew": [
+            22,
+            46,
+            9
+          ],
+          "ci95": [
+            -0.004346086681925213,
+            0.02354714344179464
+          ],
+          "delta": 0.009605360414068453,
+          "k200": 0.5411883526336407
+        },
+        "score": [
+          0.4684170077804277,
+          0.45881164736635927
+        ]
+      },
+      "listed_history16+": {
+        "any": {
+          "base": 0.8918918918918919,
+          "bew": [
+            8,
+            465,
+            8
+          ],
+          "ci95": [
+            -0.01108801108801109,
+            0.0062370062370062365
+          ],
+          "delta": -0.0020790020790022457,
+          "k200": 0.8898128898128896
+        },
+        "first": {
+          "base": 4.6722106722106735,
+          "bew": [
+            100,
+            292,
+            89
+          ],
+          "ci95": [
+            -0.19681219681219675,
+            0.14346846846846703
+          ],
+          "delta": -0.023562023562025303,
+          "k200": 4.648648648648648
+        },
+        "items": {
+          "base": 4.04781704781705,
+          "bew": [
+            120,
+            263,
+            98
+          ],
+          "ci95": [
+            0.0034650034650034753,
+            0.07276507276507278
+          ],
+          "delta": 0.0381150381150368,
+          "k200": 4.085932085932087
+        },
+        "mrr": {
+          "base": 0.6669152669152671,
+          "bew": [
+            84,
+            330,
+            67
+          ],
+          "ci95": [
+            -0.005100471350471351,
+            0.011495451495451454
+          ],
+          "delta": 0.0030423280423279575,
+          "k200": 0.6699575949575951
+        },
+        "n": 481,
+        "ndcg": {
+          "base": 0.5009264164901206,
+          "bew": [
+            221,
+            93,
+            167
+          ],
+          "ci95": [
+            0.002100574240653547,
+            0.009354707217029802
+          ],
+          "delta": 0.005636251447124541,
+          "k200": 0.5065626679372451
+        },
+        "score": [
+          0.4990735835098794,
+          0.49343733206275486
+        ]
+      },
+      "listed_history6-15": {
+        "any": {
+          "base": 0.9044652128764278,
+          "bew": [
+            4,
+            313,
+            4
+          ],
+          "ci95": [
+            -0.007268951194184838,
+            0.012461059190031152
+          ],
+          "delta": 0.0020768431983385627,
+          "k200": 0.9065420560747663
+        },
+        "first": {
+          "base": 5.647975077881621,
+          "bew": [
+            65,
+            183,
+            73
+          ],
+          "ci95": [
+            -0.16199376947040475,
+            0.39875389408099676
+          ],
+          "delta": 0.11734164070612785,
+          "k200": 5.765316718587749
+        },
+        "items": {
+          "base": 3.0353063343717555,
+          "bew": [
+            31,
+            262,
+            28
+          ],
+          "ci95": [
+            -0.029075804776739364,
+            0.03634475597092419
+          ],
+          "delta": 0.004153686396676015,
+          "k200": 3.0394600207684315
+        },
+        "mrr": {
+          "base": 0.6163753317180106,
+          "bew": [
+            59,
+            205,
+            57
+          ],
+          "ci95": [
+            -0.01219081202920767,
+            0.014337831099902694
+          ],
+          "delta": 0.001153801776854868,
+          "k200": 0.6175291334948655
+        },
+        "n": 321,
+        "ndcg": {
+          "base": 0.5346348505319536,
+          "bew": [
+            121,
+            79,
+            121
+          ],
+          "ci95": [
+            -0.004283139695710732,
+            0.009582958090526016
+          ],
+          "delta": 0.0028275855197908983,
+          "k200": 0.5374624360517445
+        },
+        "score": [
+          0.4653651494680464,
+          0.4625375639482555
+        ]
+      },
+      "unlisted": {
+        "any": {
+          "base": 0.7606438213914851,
+          "bew": [
+            27,
+            601,
+            14
+          ],
+          "ci95": [
+            0.003115264797507788,
+            0.027518172377985452
+          ],
+          "delta": 0.015057113187954219,
+          "k200": 0.7757009345794393
+        },
+        "first": {
+          "base": 11.526998961578405,
+          "bew": [
+            231,
+            244,
+            167
+          ],
+          "ci95": [
+            -1.4901349948078917,
+            -0.6012331256490144
+          ],
+          "delta": -1.0327102803738395,
+          "k200": 10.494288681204566
+        },
+        "items": {
+          "base": 1.951713395638629,
+          "bew": [
+            93,
+            486,
+            63
+          ],
+          "ci95": [
+            0.014018691588785055,
+            0.06853582554517133
+          ],
+          "delta": 0.041536863966772364,
+          "k200": 1.9932502596054014
+        },
+        "mrr": {
+          "base": 0.49274959204865754,
+          "bew": [
+            156,
+            361,
+            125
+          ],
+          "ci95": [
+            -0.001927369208327155,
+            0.020557904366315577
+          ],
+          "delta": 0.00933796502332318,
+          "k200": 0.5020875570719807
+        },
+        "n": 642,
+        "ndcg": {
+          "base": 0.3769058778427866,
+          "bew": [
+            234,
+            224,
+            184
+          ],
+          "ci95": [
+            0.003910590326542443,
+            0.015895237477900694
+          ],
+          "delta": 0.009902879266354858,
+          "k200": 0.3868087571091415
+        },
+        "score": [
+          0.6230941221572134,
+          0.6131912428908586
+        ]
+      },
+      "unlisted_history1-5": {
+        "any": {
+          "base": 0.7077625570776256,
+          "bew": [
+            18,
+            269,
+            5
+          ],
+          "ci95": [
+            0.0136986301369863,
+            0.0547945205479452
+          ],
+          "delta": 0.0331050228310501,
+          "k200": 0.7408675799086757
+        },
+        "first": {
+          "base": 14.565068493150685,
+          "bew": [
+            112,
+            109,
+            71
+          ],
+          "ci95": [
+            -2.2522831050228316,
+            -0.6563926940639271
+          ],
+          "delta": -1.4121004566210047,
+          "k200": 13.15296803652968
+        },
+        "items": {
+          "base": 1.2945205479452053,
+          "bew": [
+            45,
+            226,
+            21
+          ],
+          "ci95": [
+            0.03652968036529682,
+            0.11529680365296803
+          ],
+          "delta": 0.07534246575342496,
+          "k200": 1.3698630136986303
+        },
+        "mrr": {
+          "base": 0.4697089947089946,
+          "bew": [
+            72,
+            174,
+            46
+          ],
+          "ci95": [
+            0.00286218244908313,
+            0.03671151337247227
+          ],
+          "delta": 0.019728020584184713,
+          "k200": 0.4894370152931793
+        },
+        "n": 292,
+        "ndcg": {
+          "base": 0.3809439237112912,
+          "bew": [
+            98,
+            131,
+            63
+          ],
+          "ci95": [
+            0.010222642740091187,
+            0.0299386831924314
+          ],
+          "delta": 0.01989758675707165,
+          "k200": 0.40084151046836286
+        },
+        "score": [
+          0.6190560762887087,
+          0.5991584895316371
+        ]
+      },
+      "unlisted_history16+": {
+        "any": {
+          "base": 0.8495934959349594,
+          "bew": [
+            3,
+            75,
+            4
+          ],
+          "ci95": [
+            -0.032520325203252036,
+            0.024390243902439025
+          ],
+          "delta": -0.00406504065040636,
+          "k200": 0.845528455284553
+        },
+        "first": {
+          "base": 5.9227642276422765,
+          "bew": [
+            27,
+            34,
+            21
+          ],
+          "ci95": [
+            -0.5447154471544716,
+            0.17886178861788624
+          ],
+          "delta": -0.17886178861788515,
+          "k200": 5.743902439024391
+        },
+        "items": {
+          "base": 3.4959349593495936,
+          "bew": [
+            24,
+            39,
+            19
+          ],
+          "ci95": [
+            -0.07317073170731699,
+            0.11788617886178868
+          ],
+          "delta": 0.024390243902439046,
+          "k200": 3.5203252032520327
+        },
+        "mrr": {
+          "base": 0.550262937153181,
+          "bew": [
+            23,
+            38,
+            21
+          ],
+          "ci95": [
+            -0.02731376629242483,
+            0.024311322428700478
+          ],
+          "delta": -0.0010614272809392755,
+          "k200": 0.5492015098722417
+        },
+        "n": 82,
+        "ndcg": {
+          "base": 0.39765896440125714,
+          "bew": [
+            39,
+            12,
+            31
+          ],
+          "ci95": [
+            -0.009269856992832838,
+            0.012249569535267521
+          ],
+          "delta": 0.0015480200262427135,
+          "k200": 0.39920698442749986
+        },
+        "score": [
+          0.6023410355987429,
+          0.6007930155725001
+        ]
+      },
+      "unlisted_history6-15": {
+        "any": {
+          "base": 0.7910447761194029,
+          "bew": [
+            6,
+            257,
+            5
+          ],
+          "ci95": [
+            -0.013681592039800997,
+            0.016169154228855724
+          ],
+          "delta": 0.0012437810945274963,
+          "k200": 0.7922885572139304
+        },
+        "first": {
+          "base": 9.931592039800995,
+          "bew": [
+            92,
+            101,
+            75
+          ],
+          "ci95": [
+            -1.4925373134328355,
+            -0.31343283582089554
+          ],
+          "delta": -0.880597014925371,
+          "k200": 9.050995024875624
+        },
+        "items": {
+          "base": 2.1952736318407964,
+          "bew": [
+            24,
+            221,
+            23
+          ],
+          "ci95": [
+            -0.027363184079602004,
+            0.04850746268656716
+          ],
+          "delta": 0.009950248756218194,
+          "k200": 2.2052238805970146
+        },
+        "mrr": {
+          "base": 0.5002561596778015,
+          "bew": [
+            61,
+            149,
+            58
+          ],
+          "ci95": [
+            -0.016559624990128724,
+            0.019345460199004957
+          ],
+          "delta": 0.0011993603411515341,
+          "k200": 0.501455520018953
+        },
+        "n": 268,
+        "ndcg": {
+          "base": 0.3661563909345851,
+          "bew": [
+            97,
+            81,
+            90
+          ],
+          "ci95": [
+            -0.007064031501714465,
+            0.010186750891796222
+          ],
+          "delta": 0.0015694608723253456,
+          "k200": 0.3677258518069104
+        },
+        "score": [
+          0.6338436090654149,
+          0.6322741481930896
+        ]
+      }
+    },
+    "walkthroughs": {
+      "gain": {
+        "history": 6,
+        "items": [
+          {
+            "bought": false,
+            "buyer_mass": 8.377077278652614,
+            "days": 0,
+            "item": 14,
+            "peer_buyers": 19,
+            "ranks": [
+              [
+                13,
+                18
+              ],
+              [
+                11,
+                19
+              ],
+              [
+                10,
+                12
+              ]
+            ],
+            "scores": [
+              [
+                0.0591549277305603,
+                -0.8592392206192017
+              ],
+              [
+                0.010059729218482971,
+                -1.1253411769866943
+              ],
+              [
+                0.451742559671402,
+                -0.037647366523742676
+              ]
+            ],
+            "vote200": 0.08067923784255981
+          },
+          {
+            "bought": false,
+            "buyer_mass": 13.924667777735555,
+            "days": 1,
+            "item": 25,
+            "peer_buyers": 29,
+            "ranks": [
+              [
+                6,
+                6
+              ],
+              [
+                6,
+                6
+              ],
+              [
+                6,
+                6
+              ]
+            ],
+            "scores": [
+              [
+                1.8992748260498047,
+                1.2375569343566895
+              ],
+              [
+                1.7195850610733032,
+                0.9300261735916138
+              ],
+              [
+                1.851439118385315,
+                1.5962088108062744
+              ]
+            ],
+            "vote200": 0.1341078132390976
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.882096385577041,
+            "days": 0,
+            "item": 26,
+            "peer_buyers": 12,
+            "ranks": [
+              [
+                17,
+                19
+              ],
+              [
+                20,
+                16
+              ],
+              [
+                20,
+                22
+              ]
+            ],
+            "scores": [
+              [
+                -0.17948004603385925,
+                -0.8833171725273132
+              ],
+              [
+                -0.4525243937969208,
+                -1.0422390699386597
+              ],
+              [
+                -0.17461323738098145,
+                -0.4202541708946228
+              ]
+            ],
+            "vote200": 0.05665019527077675
+          },
+          {
+            "bought": false,
+            "buyer_mass": 8.51409674705264,
+            "days": 0,
+            "item": 33,
+            "peer_buyers": 18,
+            "ranks": [
+              [
+                19,
+                16
+              ],
+              [
+                18,
+                17
+              ],
+              [
+                17,
+                17
+              ]
+            ],
+            "scores": [
+              [
+                -0.2030259668827057,
+                -0.8364973068237305
+              ],
+              [
+                -0.3862396478652954,
+                -1.0628411769866943
+              ],
+              [
+                -0.09362535178661346,
+                -0.2715296745300293
+              ]
+            ],
+            "vote200": 0.08199886232614517
+          },
+          {
+            "bought": false,
+            "buyer_mass": 83.01660895662098,
+            "days": 1,
+            "item": 56,
+            "peer_buyers": 159,
+            "ranks": [
+              [
+                4,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            "scores": [
+              [
+                2.658651351928711,
+                3.1817128658294678
+              ],
+              [
+                3.501645565032959,
+                2.007474422454834
+              ],
+              [
+                3.5070886611938477,
+                3.7743027210235596
+              ]
+            ],
+            "vote200": 0.7995290756225586
+          },
+          {
+            "bought": false,
+            "buyer_mass": 8.816628775983304,
+            "days": 0,
+            "item": 68,
+            "peer_buyers": 19,
+            "ranks": [
+              [
+                23,
+                20
+              ],
+              [
+                23,
+                20
+              ],
+              [
+                24,
+                20
+              ]
+            ],
+            "scores": [
+              [
+                -0.4643673896789551,
+                -0.8972369432449341
+              ],
+              [
+                -0.6994176506996155,
+                -1.1315596103668213
+              ],
+              [
+                -0.37730443477630615,
+                -0.37837231159210205
+              ]
+            ],
+            "vote200": 0.08491253852844238
+          },
+          {
+            "bought": false,
+            "buyer_mass": 9.794464044061662,
+            "days": 0,
+            "item": 75,
+            "peer_buyers": 19,
+            "ranks": [
+              [
+                15,
+                13
+              ],
+              [
+                15,
+                15
+              ],
+              [
+                16,
+                14
+              ]
+            ],
+            "scores": [
+              [
+                -0.04551339149475098,
+                -0.6783497929573059
+              ],
+              [
+                -0.20882275700569153,
+                -0.9503709673881531
+              ],
+              [
+                0.10618662089109421,
+                -0.09570130705833435
+              ]
+            ],
+            "vote200": 0.09433002024888992
+          },
+          {
+            "bought": false,
+            "buyer_mass": 86.8680355808738,
+            "days": 1,
+            "item": 77,
+            "peer_buyers": 161,
+            "ranks": [
+              [
+                1,
+                1
+              ],
+              [
+                3,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "scores": [
+              [
+                3.777045726776123,
+                3.301024913787842
+              ],
+              [
+                3.1511940956115723,
+                3.199115753173828
+              ],
+              [
+                3.4060301780700684,
+                3.950417995452881
+              ]
+            ],
+            "vote200": 0.8366219401359558
+          },
+          {
+            "bought": false,
+            "buyer_mass": 77.38611966094909,
+            "days": 1,
+            "item": 78,
+            "peer_buyers": 142,
+            "ranks": [
+              [
+                2,
+                3
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                4,
+                3
+              ]
+            ],
+            "scores": [
+              [
+                3.7325215339660645,
+                3.2060306072235107
+              ],
+              [
+                3.2095093727111816,
+                3.2185463905334473
+              ],
+              [
+                3.3025732040405273,
+                3.8289928436279297
+              ]
+            ],
+            "vote200": 0.7453020811080933
+          },
+          {
+            "bought": false,
+            "buyer_mass": 85.27128902533808,
+            "days": 1,
+            "item": 79,
+            "peer_buyers": 160,
+            "ranks": [
+              [
+                3,
+                2
+              ],
+              [
+                4,
+                3
+              ],
+              [
+                3,
+                2
+              ]
+            ],
+            "scores": [
+              [
+                3.6663055419921875,
+                3.2076468467712402
+              ],
+              [
+                3.060425281524658,
+                3.026569128036499
+              ],
+              [
+                3.397029399871826,
+                3.851383686065674
+              ]
+            ],
+            "vote200": 0.8212437629699707
+          },
+          {
+            "bought": false,
+            "buyer_mass": 15.8450101682465,
+            "days": 0,
+            "item": 80,
+            "peer_buyers": 32,
+            "ranks": [
+              [
+                8,
+                9
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                9,
+                9
+              ]
+            ],
+            "scores": [
+              [
+                0.7075310349464417,
+                0.08537732809782028
+              ],
+              [
+                0.7080281972885132,
+                -0.15551434457302094
+              ],
+              [
+                0.8435972929000854,
+                0.6391251087188721
+              ]
+            ],
+            "vote200": 0.15260255336761475
+          },
+          {
+            "bought": false,
+            "buyer_mass": 9.36390977751637,
+            "days": 0,
+            "item": 81,
+            "peer_buyers": 19,
+            "ranks": [
+              [
+                14,
+                14
+              ],
+              [
+                14,
+                13
+              ],
+              [
+                15,
+                16
+              ]
+            ],
+            "scores": [
+              [
+                0.006917476654052734,
+                -0.6788187623023987
+              ],
+              [
+                -0.09294088184833527,
+                -0.9038857221603394
+              ],
+              [
+                0.1604747474193573,
+                -0.12032734602689743
+              ]
+            ],
+            "vote200": 0.09018337726593018
+          },
+          {
+            "bought": false,
+            "buyer_mass": 11.289850674795092,
+            "days": 0,
+            "item": 88,
+            "peer_buyers": 24,
+            "ranks": [
+              [
+                27,
+                15
+              ],
+              [
+                32,
+                12
+              ],
+              [
+                36,
+                13
+              ]
+            ],
+            "scores": [
+              [
+                -0.5954282879829407,
+                -0.7395359873771667
+              ],
+              [
+                -0.911289632320404,
+                -0.7607659101486206
+              ],
+              [
+                -0.6461124420166016,
+                -0.08830464631319046
+              ]
+            ],
+            "vote200": 0.10873202234506607
+          },
+          {
+            "bought": false,
+            "buyer_mass": 8.67656541016421,
+            "days": 0,
+            "item": 92,
+            "peer_buyers": 18,
+            "ranks": [
+              [
+                20,
+                17
+              ],
+              [
+                16,
+                18
+              ],
+              [
+                18,
+                19
+              ]
+            ],
+            "scores": [
+              [
+                -0.21416591107845306,
+                -0.8434910774230957
+              ],
+              [
+                -0.3754960298538208,
+                -1.087954044342041
+              ],
+              [
+                -0.0944250300526619,
+                -0.31255996227264404
+              ]
+            ],
+            "vote200": 0.08356359601020813
+          },
+          {
+            "bought": false,
+            "buyer_mass": 28.22035234108718,
+            "days": 1,
+            "item": 95,
+            "peer_buyers": 56,
+            "ranks": [
+              [
+                5,
+                5
+              ],
+              [
+                5,
+                5
+              ],
+              [
+                5,
+                5
+              ]
+            ],
+            "scores": [
+              [
+                2.1364920139312744,
+                2.0678515434265137
+              ],
+              [
+                2.2795891761779785,
+                1.2360225915908813
+              ],
+              [
+                2.397995710372925,
+                2.0308926105499268
+              ]
+            ],
+            "vote200": 0.27178889513015747
+          },
+          {
+            "bought": false,
+            "buyer_mass": 15.55931982998741,
+            "days": 0,
+            "item": 96,
+            "peer_buyers": 32,
+            "ranks": [
+              [
+                7,
+                7
+              ],
+              [
+                7,
+                7
+              ],
+              [
+                7,
+                7
+              ]
+            ],
+            "scores": [
+              [
+                0.7897105813026428,
+                0.26268938183784485
+              ],
+              [
+                0.8013614416122437,
+                -0.022443421185016632
+              ],
+              [
+                0.9558074474334717,
+                0.8426495790481567
+              ]
+            ],
+            "vote200": 0.14985108375549316
+          },
+          {
+            "bought": false,
+            "buyer_mass": 7.149554826449366,
+            "days": 0,
+            "item": 97,
+            "peer_buyers": 16,
+            "ranks": [
+              [
+                18,
+                21
+              ],
+              [
+                19,
+                21
+              ],
+              [
+                19,
+                24
+              ]
+            ],
+            "scores": [
+              [
+                -0.19989661872386932,
+                -0.944792628288269
+              ],
+              [
+                -0.40515318512916565,
+                -1.1934438943862915
+              ],
+              [
+                -0.10082874447107315,
+                -0.4774996042251587
+              ]
+            ],
+            "vote200": 0.06885702908039093
+          },
+          {
+            "bought": false,
+            "buyer_mass": 12.824634492833146,
+            "days": 0,
+            "item": 98,
+            "peer_buyers": 27,
+            "ranks": [
+              [
+                10,
+                11
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                11
+              ]
+            ],
+            "scores": [
+              [
+                0.14634740352630615,
+                -0.31079941987991333
+              ],
+              [
+                0.12576089799404144,
+                -0.4952741265296936
+              ],
+              [
+                0.3874722719192505,
+                0.3513137698173523
+              ]
+            ],
+            "vote200": 0.12351345270872116
+          },
+          {
+            "bought": false,
+            "buyer_mass": 8.66707484913107,
+            "days": 0,
+            "item": 100,
+            "peer_buyers": 19,
+            "ranks": [
+              [
+                12,
+                12
+              ],
+              [
+                12,
+                14
+              ],
+              [
+                14,
+                15
+              ]
+            ],
+            "scores": [
+              [
+                0.10632741451263428,
+                -0.673955500125885
+              ],
+              [
+                -0.04862435907125473,
+                -0.9279686212539673
+              ],
+              [
+                0.23455344140529633,
+                -0.12031330168247223
+              ]
+            ],
+            "vote200": 0.08347219228744507
+          },
+          {
+            "bought": false,
+            "buyer_mass": 19.98886892586527,
+            "days": 0,
+            "item": 101,
+            "peer_buyers": 40,
+            "ranks": [
+              [
+                9,
+                8
+              ],
+              [
+                9,
+                8
+              ],
+              [
+                8,
+                8
+              ]
+            ],
+            "scores": [
+              [
+                0.3986949622631073,
+                0.0981513187289238
+              ],
+              [
+                0.4585382044315338,
+                -0.09578847885131836
+              ],
+              [
+                0.8451367616653442,
+                0.8240731954574585
+              ]
+            ],
+            "vote200": 0.19251185655593872
+          },
+          {
+            "bought": true,
+            "buyer_mass": 18.779078980849057,
+            "days": 0,
+            "item": 114,
+            "peer_buyers": 38,
+            "ranks": [
+              [
+                11,
+                10
+              ],
+              [
+                13,
+                10
+              ],
+              [
+                12,
+                10
+              ]
+            ],
+            "scores": [
+              [
+                0.14531362056732178,
+                -0.025132786482572556
+              ],
+              [
+                -0.07742433995008469,
+                -0.27328482270240784
+              ],
+              [
+                0.2645830512046814,
+                0.5138364434242249
+              ]
+            ],
+            "vote200": 0.18086043000221252
+          },
+          {
+            "bought": false,
+            "buyer_mass": 9.792255957362164,
+            "days": 0,
+            "item": 125,
+            "peer_buyers": 20,
+            "ranks": [
+              [
+                16,
+                24
+              ],
+              [
+                17,
+                24
+              ],
+              [
+                13,
+                18
+              ]
+            ],
+            "scores": [
+              [
+                -0.17588447034358978,
+                -1.033486247062683
+              ],
+              [
+                -0.382449746131897,
+                -1.3292388916015625
+              ],
+              [
+                0.25986528396606445,
+                -0.27864885330200195
+              ]
+            ],
+            "vote200": 0.0943087562918663
+          }
+        ],
+        "positive_peers": 1313,
+        "retained": 200,
+        "shopper": 1688,
+        "total_mass": 103.83188515137185,
+        "train_queries": 0
+      },
+      "loss": {
+        "history": 26,
+        "items": [
+          {
+            "bought": false,
+            "buyer_mass": 16.513092281796272,
+            "days": 2,
+            "item": 8,
+            "peer_buyers": 44,
+            "ranks": [
+              [
+                8,
+                11
+              ],
+              [
+                13,
+                6
+              ],
+              [
+                12,
+                14
+              ]
+            ],
+            "scores": [
+              [
+                2.3621597290039062,
+                2.1264734268188477
+              ],
+              [
+                2.105100154876709,
+                2.387928009033203
+              ],
+              [
+                1.7470934391021729,
+                2.447251796722412
+              ]
+            ],
+            "vote200": 0.22381766140460968
+          },
+          {
+            "bought": false,
+            "buyer_mass": 28.9625068479953,
+            "days": 1,
+            "item": 12,
+            "peer_buyers": 76,
+            "ranks": [
+              [
+                9,
+                5
+              ],
+              [
+                7,
+                5
+              ],
+              [
+                3,
+                5
+              ]
+            ],
+            "scores": [
+              [
+                2.3326525688171387,
+                2.30082106590271
+              ],
+              [
+                2.239189386367798,
+                2.402475595474243
+              ],
+              [
+                2.1613495349884033,
+                2.672095537185669
+              ]
+            ],
+            "vote200": 0.39255642890930176
+          },
+          {
+            "bought": false,
+            "buyer_mass": 29.82899241317159,
+            "days": 1,
+            "item": 14,
+            "peer_buyers": 79,
+            "ranks": [
+              [
+                16,
+                18
+              ],
+              [
+                12,
+                23
+              ],
+              [
+                18,
+                18
+              ]
+            ],
+            "scores": [
+              [
+                1.971981167793274,
+                1.9238070249557495
+              ],
+              [
+                2.141514539718628,
+                1.6992862224578857
+              ],
+              [
+                1.6113600730895996,
+                2.2296395301818848
+              ]
+            ],
+            "vote200": 0.4043007493019104
+          },
+          {
+            "bought": false,
+            "buyer_mass": 24.795638647438736,
+            "days": 1,
+            "item": 17,
+            "peer_buyers": 65,
+            "ranks": [
+              [
+                19,
+                21
+              ],
+              [
+                20,
+                17
+              ],
+              [
+                20,
+                22
+              ]
+            ],
+            "scores": [
+              [
+                1.730989933013916,
+                1.7921993732452393
+              ],
+              [
+                1.6307717561721802,
+                1.9049004316329956
+              ],
+              [
+                1.3743001222610474,
+                2.0968618392944336
+              ]
+            ],
+            "vote200": 0.3360789120197296
+          },
+          {
+            "bought": false,
+            "buyer_mass": 30.20477464940531,
+            "days": 1,
+            "item": 29,
+            "peer_buyers": 80,
+            "ranks": [
+              [
+                15,
+                9
+              ],
+              [
+                15,
+                10
+              ],
+              [
+                10,
+                7
+              ]
+            ],
+            "scores": [
+              [
+                2.1075096130371094,
+                2.1666626930236816
+              ],
+              [
+                2.003790855407715,
+                2.288972854614258
+              ],
+              [
+                1.8000088930130005,
+                2.5390937328338623
+              ]
+            ],
+            "vote200": 0.4093940854072571
+          },
+          {
+            "bought": false,
+            "buyer_mass": 32.13631687124232,
+            "days": 1,
+            "item": 30,
+            "peer_buyers": 85,
+            "ranks": [
+              [
+                12,
+                13
+              ],
+              [
+                14,
+                12
+              ],
+              [
+                9,
+                12
+              ]
+            ],
+            "scores": [
+              [
+                2.1778674125671387,
+                2.1040918827056885
+              ],
+              [
+                2.0084567070007324,
+                2.2572011947631836
+              ],
+              [
+                1.8138761520385742,
+                2.469326972961426
+              ]
+            ],
+            "vote200": 0.43557411432266235
+          },
+          {
+            "bought": false,
+            "buyer_mass": 22.100674355940775,
+            "days": 1,
+            "item": 35,
+            "peer_buyers": 58,
+            "ranks": [
+              [
+                21,
+                19
+              ],
+              [
+                19,
+                19
+              ],
+              [
+                19,
+                23
+              ]
+            ],
+            "scores": [
+              [
+                1.6656620502471924,
+                1.836560606956482
+              ],
+              [
+                1.6558597087860107,
+                1.8857685327529907
+              ],
+              [
+                1.384872317314148,
+                2.078300714492798
+              ]
+            ],
+            "vote200": 0.29955148696899414
+          },
+          {
+            "bought": true,
+            "buyer_mass": 15.024070494948912,
+            "days": 2,
+            "item": 42,
+            "peer_buyers": 39,
+            "ranks": [
+              [
+                6,
+                14
+              ],
+              [
+                11,
+                9
+              ],
+              [
+                14,
+                16
+              ]
+            ],
+            "scores": [
+              [
+                2.3984591960906982,
+                2.0816636085510254
+              ],
+              [
+                2.143165349960327,
+                2.354443073272705
+              ],
+              [
+                1.7320188283920288,
+                2.3605732917785645
+              ]
+            ],
+            "vote200": 0.2036355435848236
+          },
+          {
+            "bought": false,
+            "buyer_mass": 26.838387450671956,
+            "days": 2,
+            "item": 47,
+            "peer_buyers": 72,
+            "ranks": [
+              [
+                7,
+                6
+              ],
+              [
+                9,
+                4
+              ],
+              [
+                11,
+                10
+              ]
+            ],
+            "scores": [
+              [
+                2.367964506149292,
+                2.287478446960449
+              ],
+              [
+                2.1700797080993652,
+                2.4735355377197266
+              ],
+              [
+                1.7925902605056763,
+                2.4971325397491455
+              ]
+            ],
+            "vote200": 0.36376622319221497
+          },
+          {
+            "bought": false,
+            "buyer_mass": 33.131031777564054,
+            "days": 1,
+            "item": 54,
+            "peer_buyers": 88,
+            "ranks": [
+              [
+                11,
+                10
+              ],
+              [
+                16,
+                11
+              ],
+              [
+                8,
+                9
+              ]
+            ],
+            "scores": [
+              [
+                2.2353668212890625,
+                2.145460367202759
+              ],
+              [
+                1.9851316213607788,
+                2.2875771522521973
+              ],
+              [
+                1.826184630393982,
+                2.507097005844116
+              ]
+            ],
+            "vote200": 0.4490564167499542
+          },
+          {
+            "bought": false,
+            "buyer_mass": 32.10087296076258,
+            "days": 2,
+            "item": 57,
+            "peer_buyers": 86,
+            "ranks": [
+              [
+                5,
+                4
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                6,
+                6
+              ]
+            ],
+            "scores": [
+              [
+                2.6035878658294678,
+                2.329850196838379
+              ],
+              [
+                2.4946861267089844,
+                2.369047164916992
+              ],
+              [
+                2.018394947052002,
+                2.6064066886901855
+              ]
+            ],
+            "vote200": 0.4350937008857727
+          },
+          {
+            "bought": false,
+            "buyer_mass": 34.024135788520205,
+            "days": 2,
+            "item": 59,
+            "peer_buyers": 91,
+            "ranks": [
+              [
+                3,
+                3
+              ],
+              [
+                5,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "scores": [
+              [
+                2.743077278137207,
+                2.441835403442383
+              ],
+              [
+                2.492199659347534,
+                2.5249483585357666
+              ],
+              [
+                2.129242420196533,
+                2.709099769592285
+              ]
+            ],
+            "vote200": 0.4611615240573883
+          },
+          {
+            "bought": false,
+            "buyer_mass": 33.30609972630774,
+            "days": 1,
+            "item": 80,
+            "peer_buyers": 89,
+            "ranks": [
+              [
+                13,
+                16
+              ],
+              [
+                8,
+                20
+              ],
+              [
+                16,
+                17
+              ]
+            ],
+            "scores": [
+              [
+                2.1320197582244873,
+                2.014007568359375
+              ],
+              [
+                2.177283763885498,
+                1.8604298830032349
+              ],
+              [
+                1.6955816745758057,
+                2.339475393295288
+              ]
+            ],
+            "vote200": 0.4514292776584625
+          },
+          {
+            "bought": false,
+            "buyer_mass": 37.5092979281821,
+            "days": 1,
+            "item": 101,
+            "peer_buyers": 99,
+            "ranks": [
+              [
+                17,
+                8
+              ],
+              [
+                6,
+                21
+              ],
+              [
+                15,
+                8
+              ]
+            ],
+            "scores": [
+              [
+                1.8776298761367798,
+                2.1801772117614746
+              ],
+              [
+                2.4190781116485596,
+                1.7624866962432861
+              ],
+              [
+                1.7024073600769043,
+                2.536332130432129
+              ]
+            ],
+            "vote200": 0.508399248123169
+          },
+          {
+            "bought": false,
+            "buyer_mass": 35.343825240005785,
+            "days": 2,
+            "item": 105,
+            "peer_buyers": 94,
+            "ranks": [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                3
+              ]
+            ],
+            "scores": [
+              [
+                2.7680060863494873,
+                2.6304523944854736
+              ],
+              [
+                2.5708529949188232,
+                2.730729818344116
+              ],
+              [
+                2.3030121326446533,
+                2.8431570529937744
+              ]
+            ],
+            "vote200": 0.4790485203266144
+          },
+          {
+            "bought": false,
+            "buyer_mass": 32.029144033456696,
+            "days": 1,
+            "item": 108,
+            "peer_buyers": 85,
+            "ranks": [
+              [
+                10,
+                12
+              ],
+              [
+                10,
+                13
+              ],
+              [
+                7,
+                13
+              ]
+            ],
+            "scores": [
+              [
+                2.292142868041992,
+                2.1228768825531006
+              ],
+              [
+                2.1691536903381348,
+                2.234750509262085
+              ],
+              [
+                1.99168062210083,
+                2.4574036598205566
+              ]
+            ],
+            "vote200": 0.4341214895248413
+          },
+          {
+            "bought": false,
+            "buyer_mass": 26.935878285056265,
+            "days": 1,
+            "item": 117,
+            "peer_buyers": 72,
+            "ranks": [
+              [
+                20,
+                20
+              ],
+              [
+                22,
+                16
+              ],
+              [
+                21,
+                20
+              ]
+            ],
+            "scores": [
+              [
+                1.6906813383102417,
+                1.8153530359268188
+              ],
+              [
+                1.5592882633209229,
+                1.9476655721664429
+              ],
+              [
+                1.3091119527816772,
+                2.1370067596435547
+              ]
+            ],
+            "vote200": 0.3650875985622406
+          },
+          {
+            "bought": false,
+            "buyer_mass": 37.77048164412174,
+            "days": 1,
+            "item": 122,
+            "peer_buyers": 101,
+            "ranks": [
+              [
+                2,
+                7
+              ],
+              [
+                3,
+                7
+              ],
+              [
+                5,
+                2
+              ]
+            ],
+            "scores": [
+              [
+                2.7666501998901367,
+                2.278841018676758
+              ],
+              [
+                2.5321426391601562,
+                2.3696322441101074
+              ],
+              [
+                2.0326080322265625,
+                2.919631004333496
+              ]
+            ],
+            "vote200": 0.511939287185669
+          },
+          {
+            "bought": false,
+            "buyer_mass": 32.745077484421294,
+            "days": 1,
+            "item": 124,
+            "peer_buyers": 87,
+            "ranks": [
+              [
+                14,
+                15
+              ],
+              [
+                17,
+                14
+              ],
+              [
+                13,
+                15
+              ]
+            ],
+            "scores": [
+              [
+                2.1268346309661865,
+                2.057182550430298
+              ],
+              [
+                1.9442979097366333,
+                2.213456630706787
+              ],
+              [
+                1.7372535467147827,
+                2.432741165161133
+              ]
+            ],
+            "vote200": 0.44382521510124207
+          },
+          {
+            "bought": false,
+            "buyer_mass": 18.797290144275546,
+            "days": 1,
+            "item": 126,
+            "peer_buyers": 49,
+            "ranks": [
+              [
+                18,
+                17
+              ],
+              [
+                18,
+                15
+              ],
+              [
+                17,
+                11
+              ]
+            ],
+            "scores": [
+              [
+                1.8609411716461182,
+                1.931871771812439
+              ],
+              [
+                1.881261944770813,
+                2.0701706409454346
+              ],
+              [
+                1.6806222200393677,
+                2.4695870876312256
+              ]
+            ],
+            "vote200": 0.25477758049964905
+          },
+          {
+            "bought": false,
+            "buyer_mass": 25.047040707610805,
+            "days": 2,
+            "item": 127,
+            "peer_buyers": 66,
+            "ranks": [
+              [
+                4,
+                1
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "scores": [
+              [
+                2.663898229598999,
+                2.7376391887664795
+              ],
+              [
+                2.6163828372955322,
+                2.861274242401123
+              ],
+              [
+                2.4078869819641113,
+                3.0879173278808594
+              ]
+            ],
+            "vote200": 0.33948639035224915
+          }
+        ],
+        "positive_peers": 2620,
+        "retained": 200,
+        "shopper": 1641,
+        "total_mass": 73.77921710528587,
+        "train_queries": 1
+      }
+    }
+  },
+  "validation": {
+    "bootstrap": {
+      "replicates": 20000,
+      "splitmix64_state": 9717170688
+    },
+    "cutoff": 243,
+    "eligible": 1161,
+    "model_order": [
+      "base",
+      "k200"
+    ],
+    "pooled": {
+      "any": {
+        "base": 0.8900373241458512,
+        "bew": [
+          25,
+          3428,
+          30
+        ],
+        "counts": [
+          3100,
+          3095
+        ],
+        "delta": -0.0014355440712029433,
+        "k200": 0.8886017800746483
+      },
+      "changed_top10": 2376,
+      "first": {
+        "base": 6.2431811656617855,
+        "bew": [
+          614,
+          2277,
+          592
+        ],
+        "delta": -0.22911283376399627,
+        "k200": 6.014068331897789
+      },
+      "items": {
+        "base": 3.2337065747918463,
+        "bew": [
+          363,
+          2831,
+          289
+        ],
+        "counts": [
+          11263,
+          11332
+        ],
+        "delta": 0.019810508182600994,
+        "k200": 3.2535170829744473
+      },
+      "mrr": {
+        "base": 0.6449091733544784,
+        "bew": [
+          447,
+          2594,
+          442
+        ],
+        "delta": 0.004426716614485904,
+        "k200": 0.6493358899689643
+      },
+      "n": 3483,
+      "ndcg": {
+        "base": 0.5144066455736851,
+        "bew": [
+          1118,
+          1330,
+          1035
+        ],
+        "delta": 0.003405758348452248,
+        "k200": 0.5178124039221373
+      },
+      "purchases": {
+        "new": {
+          "entered": 121,
+          "exited": 73,
+          "up_same_down": [
+            4959,
+            1035,
+            4434
+          ]
+        },
+        "repeat": {
+          "entered": 525,
+          "exited": 504,
+          "up_same_down": [
+            5612,
+            6216,
+            5389
+          ]
+        }
+      },
+      "score": [
+        0.4855933544263149,
+        0.48218759607786266
+      ]
+    },
+    "purchased_items": 9215,
+    "queries": 2920,
+    "seed_order": [
+      42,
+      7,
+      123
+    ],
+    "seed_patterns": {
+      "mrr": [
+        47,
+        709,
+        52,
+        97
+      ],
+      "ndcg": [
+        143,
+        286,
+        121,
+        347
+      ]
+    },
+    "seeds": {
+      "123": {
+        "any": {
+          "base": 0.8914728682170543,
+          "bew": [
+            7,
+            1145,
+            9
+          ],
+          "counts": [
+            1035,
+            1033
+          ],
+          "delta": -0.0017226528854435985,
+          "k200": 0.8897502153316107
+        },
+        "changed_top10": 785,
+        "first": {
+          "base": 6.195521102497847,
+          "bew": [
+            194,
+            759,
+            208
+          ],
+          "delta": -0.20844099913867353,
+          "k200": 5.987080103359173
+        },
+        "items": {
+          "base": 3.242894056847545,
+          "bew": [
+            116,
+            948,
+            97
+          ],
+          "counts": [
+            3765,
+            3780
+          ],
+          "delta": 0.012919896640827044,
+          "k200": 3.255813953488372
+        },
+        "mrr": {
+          "base": 0.648789699629494,
+          "bew": [
+            135,
+            867,
+            159
+          ],
+          "delta": -0.0015828582366054222,
+          "k200": 0.6472068413928885
+        },
+        "n": 1161,
+        "ndcg": {
+          "base": 0.5161968008331815,
+          "bew": [
+            352,
+            446,
+            363
+          ],
+          "delta": 0.00011815581438423539,
+          "k200": 0.5163149566475658
+        },
+        "purchases": {
+          "new": {
+            "entered": 39,
+            "exited": 24,
+            "up_same_down": [
+              1644,
+              350,
+              1482
+            ]
+          },
+          "repeat": {
+            "entered": 166,
+            "exited": 166,
+            "up_same_down": [
+              1743,
+              2125,
+              1871
+            ]
+          }
+        },
+        "score": [
+          0.48380319916681847,
+          0.48368504335243423
+        ]
+      },
+      "42": {
+        "any": {
+          "base": 0.8906115417743324,
+          "bew": [
+            7,
+            1143,
+            11
+          ],
+          "counts": [
+            1034,
+            1030
+          ],
+          "delta": -0.003445305770887086,
+          "k200": 0.8871662360034454
+        },
+        "changed_top10": 775,
+        "first": {
+          "base": 6.288544358311801,
+          "bew": [
+            208,
+            753,
+            200
+          ],
+          "delta": -0.23944875107665808,
+          "k200": 6.0490956072351425
+        },
+        "items": {
+          "base": 3.226528854435831,
+          "bew": [
+            119,
+            941,
+            101
+          ],
+          "counts": [
+            3746,
+            3765
+          ],
+          "delta": 0.01636520241171402,
+          "k200": 3.242894056847545
+        },
+        "mrr": {
+          "base": 0.6442513295872476,
+          "bew": [
+            151,
+            857,
+            153
+          ],
+          "delta": 0.005956824303077313,
+          "k200": 0.6502081538903249
+        },
+        "n": 1161,
+        "ndcg": {
+          "base": 0.5130509088288151,
+          "bew": [
+            387,
+            431,
+            343
+          ],
+          "delta": 0.0042657504789976874,
+          "k200": 0.5173166593078128
+        },
+        "purchases": {
+          "new": {
+            "entered": 43,
+            "exited": 26,
+            "up_same_down": [
+              1659,
+              339,
+              1478
+            ]
+          },
+          "repeat": {
+            "entered": 166,
+            "exited": 164,
+            "up_same_down": [
+              2024,
+              1982,
+              1733
+            ]
+          }
+        },
+        "score": [
+          0.4869490911711849,
+          0.4826833406921872
+        ]
+      },
+      "7": {
+        "any": {
+          "base": 0.8880275624461671,
+          "bew": [
+            11,
+            1140,
+            10
+          ],
+          "counts": [
+            1031,
+            1032
+          ],
+          "delta": 0.0008613264427217437,
+          "k200": 0.8888888888888888
+        },
+        "changed_top10": 816,
+        "first": {
+          "base": 6.245478036175711,
+          "bew": [
+            212,
+            765,
+            184
+          ],
+          "delta": -0.23944875107665808,
+          "k200": 6.006029285099053
+        },
+        "items": {
+          "base": 3.231696813092162,
+          "bew": [
+            128,
+            942,
+            91
+          ],
+          "counts": [
+            3752,
+            3787
+          ],
+          "delta": 0.030146425495262807,
+          "k200": 3.2618432385874248
+        },
+        "mrr": {
+          "base": 0.6416864908466982,
+          "bew": [
+            161,
+            870,
+            130
+          ],
+          "delta": 0.008906183776984378,
+          "k200": 0.6505926746236825
+        },
+        "n": 1161,
+        "ndcg": {
+          "base": 0.5139722270590665,
+          "bew": [
+            379,
+            453,
+            329
+          ],
+          "delta": 0.005833368751968937,
+          "k200": 0.5198055958110355
+        },
+        "purchases": {
+          "new": {
+            "entered": 39,
+            "exited": 23,
+            "up_same_down": [
+              1656,
+              346,
+              1474
+            ]
+          },
+          "repeat": {
+            "entered": 193,
+            "exited": 174,
+            "up_same_down": [
+              1845,
+              2109,
+              1785
+            ]
+          }
+        },
+        "score": [
+          0.48602777294093347,
+          0.48019440418896453
+        ]
+      }
+    },
+    "shopper": {
+      "any": {
+        "base": 0.8900373241458515,
+        "bew": [
+          14,
+          1130,
+          17
+        ],
+        "ci95": [
+          -0.007464829170255526,
+          0.004306632213608959
+        ],
+        "delta": -0.0014355440712030543,
+        "k200": 0.8886017800746484
+      },
+      "first": {
+        "base": 6.243181165661779,
+        "bew": [
+          267,
+          641,
+          253
+        ],
+        "ci95": [
+          -0.4355584266436972,
+          -0.04334625322997474
+        ],
+        "delta": -0.2291128337639856,
+        "k200": 6.014068331897794
+      },
+      "items": {
+        "base": 3.233706574791845,
+        "bew": [
+          176,
+          845,
+          140
+        ],
+        "ci95": [
+          -0.0005742176284811991,
+          0.040195233993683605
+        ],
+        "delta": 0.01981050818260144,
+        "k200": 3.2535170829744464
+      },
+      "mrr": {
+        "base": 0.6449091733544805,
+        "bew": [
+          220,
+          732,
+          209
+        ],
+        "ci95": [
+          -0.0030398243851086247,
+          0.011946258812645513
+        ],
+        "delta": 0.004426716614484905,
+        "k200": 0.6493358899689654
+      },
+      "n": 1161,
+      "ndcg": {
+        "base": 0.5144066455736882,
+        "bew": [
+          446,
+          304,
+          411
+        ],
+        "ci95": [
+          -0.00007832692328645838,
+          0.006874481251758928
+        ],
+        "delta": 0.0034057583484493614,
+        "k200": 0.5178124039221376
+      },
+      "score": [
+        0.4855933544263118,
+        0.48218759607786243
+      ]
+    },
+    "subgroups": {
+      "history1-5": {
+        "any": {
+          "base": 0.8087056128293243,
+          "bew": [
+            5,
+            278,
+            8
+          ],
+          "ci95": [
+            -0.01603665521191295,
+            0.014891179839633447
+          ],
+          "delta": -0.001145475372279603,
+          "k200": 0.8075601374570447
+        },
+        "first": {
+          "base": 10.13631156930126,
+          "bew": [
+            86,
+            139,
+            66
+          ],
+          "ci95": [
+            -1.445589919816724,
+            -0.20618556701030927
+          ],
+          "delta": -0.784650630011452,
+          "k200": 9.351660939289808
+        },
+        "items": {
+          "base": 1.5589919816723936,
+          "bew": [
+            26,
+            247,
+            18
+          ],
+          "ci95": [
+            -0.005727376861397483,
+            0.05498281786941579
+          ],
+          "delta": 0.02405498281787022,
+          "k200": 1.5830469644902638
+        },
+        "mrr": {
+          "base": 0.5527950508191057,
+          "bew": [
+            60,
+            184,
+            47
+          ],
+          "ci95": [
+            0.0036856124656811885,
+            0.03581848079055981
+          ],
+          "delta": 0.019531264204803556,
+          "k200": 0.5723263150239093
+        },
+        "n": 291,
+        "ndcg": {
+          "base": 0.4730838631068314,
+          "bew": [
+            91,
+            139,
+            61
+          ],
+          "ci95": [
+            0.004276959383308939,
+            0.02215580020695395
+          ],
+          "delta": 0.013083948302348603,
+          "k200": 0.48616781140918003
+        },
+        "score": [
+          0.5269161368931685,
+          0.5138321885908199
+        ]
+      },
+      "history16+": {
+        "any": {
+          "base": 0.940980881130507,
+          "bew": [
+            4,
+            393,
+            4
+          ],
+          "ci95": [
+            -0.00997506234413965,
+            0.005818786367414797
+          ],
+          "delta": -0.0016625103906899863,
+          "k200": 0.939318370739817
+        },
+        "first": {
+          "base": 4.016625103906899,
+          "bew": [
+            66,
+            256,
+            79
+          ],
+          "ci95": [
+            -0.07896924355777223,
+            0.2527015793848713
+          ],
+          "delta": 0.07481296758104783,
+          "k200": 4.091438071487947
+        },
+        "items": {
+          "base": 4.716541978387366,
+          "bew": [
+            100,
+            224,
+            77
+          ],
+          "ci95": [
+            -0.016625103906899405,
+            0.0714879467996675
+          ],
+          "delta": 0.027431421446383553,
+          "k200": 4.74397339983375
+        },
+        "mrr": {
+          "base": 0.7508378524588001,
+          "bew": [
+            58,
+            273,
+            70
+          ],
+          "ci95": [
+            -0.01765669325363839,
+            0.003274931058596891
+          ],
+          "delta": -0.007141207826993234,
+          "k200": 0.7436966446318068
+        },
+        "n": 401,
+        "ndcg": {
+          "base": 0.5584177629154511,
+          "bew": [
+            173,
+            56,
+            172
+          ],
+          "ci95": [
+            -0.004186097109571038,
+            0.005345714830223697
+          ],
+          "delta": 0.0005366306003525834,
+          "k200": 0.5589543935158037
+        },
+        "score": [
+          0.4415822370845489,
+          0.44104560648419633
+        ]
+      },
+      "history6-15": {
+        "any": {
+          "base": 0.896943852167733,
+          "bew": [
+            5,
+            459,
+            5
+          ],
+          "ci95": [
+            -0.010660980810234541,
+            0.007107320540156362
+          ],
+          "delta": -0.001421464108031567,
+          "k200": 0.8955223880597014
+        },
+        "first": {
+          "base": 5.731343283582085,
+          "bew": [
+            115,
+            246,
+            108
+          ],
+          "ci95": [
+            -0.4086709310589906,
+            0.08813077469793881
+          ],
+          "delta": -0.1442786069651696,
+          "k200": 5.587064676616915
+        },
+        "items": {
+          "base": 3.0049751243781104,
+          "bew": [
+            50,
+            374,
+            45
+          ],
+          "ci95": [
+            -0.01705756929637528,
+            0.03837953091684435
+          ],
+          "delta": 0.010660980810234033,
+          "k200": 3.0156361051883445
+        },
+        "mrr": {
+          "base": 0.6114929885718798,
+          "bew": [
+            102,
+            275,
+            92
+          ],
+          "ci95": [
+            -0.007466402398438652,
+            0.01747563204386231
+          ],
+          "delta": 0.004945510542525233,
+          "k200": 0.6164384991144051
+        },
+        "n": 469,
+        "ndcg": {
+          "base": 0.5024161799954524,
+          "bew": [
+            182,
+            109,
+            178
+          ],
+          "ci95": [
+            -0.005367197631462686,
+            0.00509282132817669
+          ],
+          "delta": -0.00014612448651196708,
+          "k200": 0.5022700555089404
+        },
+        "score": [
+          0.4975838200045476,
+          0.49772994449105956
+        ]
+      },
+      "listed": {
+        "any": {
+          "base": 0.9351851851851851,
+          "bew": [
+            7,
+            776,
+            9
+          ],
+          "ci95": [
+            -0.007154882154882155,
+            0.0042087542087542095
+          ],
+          "delta": -0.0012626262626260765,
+          "k200": 0.933922558922559
+        },
+        "first": {
+          "base": 4.24116161616162,
+          "bew": [
+            150,
+            490,
+            152
+          ],
+          "ci95": [
+            -0.23989898989898997,
+            0.0597748316498308
+          ],
+          "delta": -0.08164983164983752,
+          "k200": 4.159511784511783
+        },
+        "items": {
+          "base": 3.7786195286195294,
+          "bew": [
+            124,
+            559,
+            109
+          ],
+          "ci95": [
+            -0.01936026936026937,
+            0.03156565656565657
+          ],
+          "delta": 0.00631313131313016,
+          "k200": 3.7849326599326596
+        },
+        "mrr": {
+          "base": 0.7174883758217089,
+          "bew": [
+            130,
+            527,
+            135
+          ],
+          "ci95": [
+            -0.009390757776174437,
+            0.006188217325370103
+          ],
+          "delta": -0.001567593928704647,
+          "k200": 0.7159207818930042
+        },
+        "n": 792,
+        "ndcg": {
+          "base": 0.5769658163105722,
+          "bew": [
+            303,
+            181,
+            308
+          ],
+          "ci95": [
+            -0.0043785197019057896,
+            0.0031504181798002405
+          ],
+          "delta": -0.0005946792528538358,
+          "k200": 0.5763711370577184
+        },
+        "score": [
+          0.4230341836894278,
+          0.42362886294228164
+        ]
+      },
+      "listed_history1-5": {
+        "any": {
+          "base": 0.9368421052631579,
+          "bew": [
+            1,
+            92,
+            2
+          ],
+          "ci95": [
+            -0.014035087719298248,
+            0.02807017543859649
+          ],
+          "delta": 0.0035087719298244613,
+          "k200": 0.9403508771929824
+        },
+        "first": {
+          "base": 4.694736842105263,
+          "bew": [
+            20,
+            60,
+            15
+          ],
+          "ci95": [
+            -1.6947368421052627,
+            -0.02105263157894729
+          ],
+          "delta": -0.7052631578947359,
+          "k200": 3.9894736842105267
+        },
+        "items": {
+          "base": 1.9087719298245611,
+          "bew": [
+            4,
+            87,
+            4
+          ],
+          "ci95": [
+            -0.038596491228070184,
+            0.052631578947368404
+          ],
+          "delta": 0.007017543859649367,
+          "k200": 1.9157894736842105
+        },
+        "mrr": {
+          "base": 0.7395808966861598,
+          "bew": [
+            16,
+            65,
+            14
+          ],
+          "ci95": [
+            -0.01897535505430243,
+            0.027301587301587292
+          ],
+          "delta": 0.004049011417432302,
+          "k200": 0.7436299081035921
+        },
+        "n": 95,
+        "ndcg": {
+          "base": 0.6938494071565953,
+          "bew": [
+            24,
+            53,
+            18
+          ],
+          "ci95": [
+            -0.015583497653152676,
+            0.013872091270485401
+          ],
+          "delta": -0.00020381676996050757,
+          "k200": 0.6936455903866348
+        },
+        "score": [
+          0.30615059284340473,
+          0.30635440961336524
+        ]
+      },
+      "listed_history16+": {
+        "any": {
+          "base": 0.9447415329768271,
+          "bew": [
+            4,
+            366,
+            4
+          ],
+          "ci95": [
+            -0.0106951871657754,
+            0.005347593582887702
+          ],
+          "delta": -0.0017825311942958333,
+          "k200": 0.9429590017825312
+        },
+        "first": {
+          "base": 3.8582887700534774,
+          "bew": [
+            60,
+            245,
+            69
+          ],
+          "ci95": [
+            -0.12745098039215688,
+            0.1951871657754011
+          ],
+          "delta": 0.01871657754010725,
+          "k200": 3.8770053475935846
+        },
+        "items": {
+          "base": 4.762032085561499,
+          "bew": [
+            91,
+            209,
+            74
+          ],
+          "ci95": [
+            -0.029411764705882342,
+            0.0623885918003565
+          ],
+          "delta": 0.01693404634581075,
+          "k200": 4.77896613190731
+        },
+        "mrr": {
+          "base": 0.7611765413236005,
+          "bew": [
+            52,
+            261,
+            61
+          ],
+          "ci95": [
+            -0.01615208457120222,
+            0.004557063987211021
+          ],
+          "delta": -0.005734162351809902,
+          "k200": 0.7554423789717906
+        },
+        "n": 374,
+        "ndcg": {
+          "base": 0.5666920470768999,
+          "bew": [
+            159,
+            52,
+            163
+          ],
+          "ci95": [
+            -0.00505987703005123,
+            0.004668868812114541
+          ],
+          "delta": -0.00022734369874288785,
+          "k200": 0.566464703378157
+        },
+        "score": [
+          0.4333079529231001,
+          0.433535296621843
+        ]
+      },
+      "listed_history6-15": {
+        "any": {
+          "base": 0.9236326109391126,
+          "bew": [
+            2,
+            318,
+            3
+          ],
+          "ci95": [
+            -0.010319917440660476,
+            0.0051599587203302365
+          ],
+          "delta": -0.002063983488132193,
+          "k200": 0.9215686274509804
+        },
+        "first": {
+          "base": 4.551083591331267,
+          "bew": [
+            70,
+            185,
+            68
+          ],
+          "ci95": [
+            -0.21465428276573795,
+            0.17236842105262937
+          ],
+          "delta": -0.014447884416921575,
+          "k200": 4.536635706914345
+        },
+        "items": {
+          "base": 3.1898864809081524,
+          "bew": [
+            29,
+            263,
+            31
+          ],
+          "ci95": [
+            -0.036119711042311674,
+            0.023735810113519096
+          ],
+          "delta": -0.006191950464395468,
+          "k200": 3.183694530443757
+        },
+        "mrr": {
+          "base": 0.6604042786705324,
+          "bew": [
+            62,
+            201,
+            60
+          ],
+          "ci95": [
+            -0.01203259373925008,
+            0.014882836175405836
+          ],
+          "delta": 0.00160491097023574,
+          "k200": 0.6620091896407682
+        },
+        "n": 323,
+        "ndcg": {
+          "base": 0.5544842329143542,
+          "bew": [
+            120,
+            76,
+            127
+          ],
+          "ci95": [
+            -0.007019492198866004,
+            0.004667125754447456
+          ],
+          "delta": -0.0011349747114075548,
+          "k200": 0.5533492582029467
+        },
+        "score": [
+          0.4455157670856458,
+          0.44665074179705333
+        ]
+      },
+      "unlisted": {
+        "any": {
+          "base": 0.7931345980126469,
+          "bew": [
+            7,
+            354,
+            8
+          ],
+          "ci95": [
+            -0.015356820234869019,
+            0.012646793134598008
+          ],
+          "delta": -0.0018066847335140857,
+          "k200": 0.7913279132791328
+        },
+        "first": {
+          "base": 10.54019873532069,
+          "bew": [
+            117,
+            151,
+            101
+          ],
+          "ci95": [
+            -1.0921409214092137,
+            -0.04516711833785021
+          ],
+          "delta": -0.5456187895212334,
+          "k200": 9.994579945799456
+        },
+        "items": {
+          "base": 2.0641373080397476,
+          "bew": [
+            52,
+            286,
+            31
+          ],
+          "ci95": [
+            0.015356820234869008,
+            0.08310749774164405
+          ],
+          "delta": 0.04878048780487809,
+          "k200": 2.1129177958446257
+        },
+        "mrr": {
+          "base": 0.48912942171749735,
+          "bew": [
+            90,
+            205,
+            74
+          ],
+          "ci95": [
+            0.001525277455155504,
+            0.03362457162931416
+          ],
+          "delta": 0.017292553877919892,
+          "k200": 0.5064219755954172
+        },
+        "n": 369,
+        "ndcg": {
+          "base": 0.38013330350427454,
+          "bew": [
+            143,
+            123,
+            103
+          ],
+          "ci95": [
+            0.004732578886665922,
+            0.019449756476413678
+          ],
+          "delta": 0.011992063443934109,
+          "k200": 0.39212536694820865
+        },
+        "score": [
+          0.6198666964957255,
+          0.6078746330517913
+        ]
+      },
+      "unlisted_history1-5": {
+        "any": {
+          "base": 0.7465986394557823,
+          "bew": [
+            4,
+            186,
+            6
+          ],
+          "ci95": [
+            -0.02380952380952381,
+            0.017006802721088437
+          ],
+          "delta": -0.00340136054421758,
+          "k200": 0.7431972789115647
+        },
+        "first": {
+          "base": 12.773809523809524,
+          "bew": [
+            66,
+            79,
+            51
+          ],
+          "ci95": [
+            -1.692219387755103,
+            -0.06288265306122819
+          ],
+          "delta": -0.8231292517006832,
+          "k200": 11.95068027210884
+        },
+        "items": {
+          "base": 1.3894557823129254,
+          "bew": [
+            22,
+            160,
+            14
+          ],
+          "ci95": [
+            -0.006802721088435373,
+            0.07312925170068027
+          ],
+          "delta": 0.032312925170067563,
+          "k200": 1.421768707482993
+        },
+        "mrr": {
+          "base": 0.46226109491415623,
+          "bew": [
+            44,
+            119,
+            33
+          ],
+          "ci95": [
+            0.006391014739229026,
+            0.04912345791491199
+          ],
+          "delta": 0.02703541734153958,
+          "k200": 0.4892965122556958
+        },
+        "n": 196,
+        "ndcg": {
+          "base": 0.3660801555316906,
+          "bew": [
+            67,
+            86,
+            43
+          ],
+          "ci95": [
+            0.008735175963494653,
+            0.031249688189432592
+          ],
+          "delta": 0.01952444667923381,
+          "k200": 0.3856046022109244
+        },
+        "score": [
+          0.6339198444683094,
+          0.6143953977890756
+        ]
+      },
+      "unlisted_history16+": {
+        "any": {
+          "base": 0.8888888888888888,
+          "bew": [
+            0,
+            27,
+            0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0,
+          "k200": 0.8888888888888888
+        },
+        "first": {
+          "base": 6.209876543209875,
+          "bew": [
+            6,
+            11,
+            10
+          ],
+          "ci95": [
+            0.0864197530864198,
+            1.9753086419753079
+          ],
+          "delta": 0.8518518518518521,
+          "k200": 7.061728395061727
+        },
+        "items": {
+          "base": 4.08641975308642,
+          "bew": [
+            9,
+            15,
+            3
+          ],
+          "ci95": [
+            0.012345679012345677,
+            0.3456790123456791
+          ],
+          "delta": 0.17283950617283939,
+          "k200": 4.2592592592592595
+        },
+        "mrr": {
+          "base": 0.6076278659611992,
+          "bew": [
+            6,
+            12,
+            9
+          ],
+          "ci95": [
+            -0.08715534979423868,
+            0.03159905937683715
+          ],
+          "delta": -0.02663139329806008,
+          "k200": 0.5809964726631391
+        },
+        "n": 27,
+        "ndcg": {
+          "base": 0.4438036045309346,
+          "bew": [
+            14,
+            4,
+            9
+          ],
+          "ci95": [
+            -0.006463913449763303,
+            0.028483195968052828
+          ],
+          "delta": 0.011119089410049854,
+          "k200": 0.45492269394098445
+        },
+        "score": [
+          0.5561963954690654,
+          0.5450773060590155
+        ]
+      },
+      "unlisted_history6-15": {
+        "any": {
+          "base": 0.8378995433789955,
+          "bew": [
+            3,
+            141,
+            2
+          ],
+          "ci95": [
+            -0.0228310502283105,
+            0.022831050228310504
+          ],
+          "delta": 0.0,
+          "k200": 0.8378995433789955
+        },
+        "first": {
+          "base": 8.342465753424657,
+          "bew": [
+            45,
+            61,
+            40
+          ],
+          "ci95": [
+            -1.1689497716894968,
+            0.1666666666666666
+          ],
+          "delta": -0.4315068493150678,
+          "k200": 7.910958904109589
+        },
+        "items": {
+          "base": 2.5958904109589045,
+          "bew": [
+            21,
+            111,
+            14
+          ],
+          "ci95": [
+            -0.009132420091324226,
+            0.10730593607305933
+          ],
+          "delta": 0.04794520547945158,
+          "k200": 2.643835616438356
+        },
+        "mrr": {
+          "base": 0.5032851344495182,
+          "bew": [
+            40,
+            74,
+            32
+          ],
+          "ci95": [
+            -0.013830316373124603,
+            0.03983572062767267
+          ],
+          "delta": 0.012336015075740892,
+          "k200": 0.5156211495252591
+        },
+        "n": 146,
+        "ndcg": {
+          "base": 0.38722452867486806,
+          "bew": [
+            62,
+            33,
+            51
+          ],
+          "ci95": [
+            -0.008442346196947986,
+            0.01215883972731051
+          ],
+          "delta": 0.002041537312401087,
+          "k200": 0.38926606598726915
+        },
+        "score": [
+          0.6127754713251319,
+          0.6107339340127309
+        ]
+      }
+    },
+    "walkthroughs": {
+      "gain": {
+        "history": 2,
+        "items": [
+          {
+            "bought": false,
+            "buyer_mass": 4.97706820565328,
+            "days": 0,
+            "item": 9,
+            "peer_buyers": 17,
+            "ranks": [
+              [
+                6,
+                12
+              ],
+              [
+                9,
+                15
+              ],
+              [
+                8,
+                14
+              ]
+            ],
+            "scores": [
+              [
+                0.16613593697547913,
+                -0.5267313122749329
+              ],
+              [
+                -0.2507099509239197,
+                -0.9271777868270874
+              ],
+              [
+                0.320433109998703,
+                0.14899814128875732
+              ]
+            ],
+            "vote200": 0.07372093945741653
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.759515717323884,
+            "days": 0,
+            "item": 14,
+            "peer_buyers": 21,
+            "ranks": [
+              [
+                9,
+                15
+              ],
+              [
+                7,
+                12
+              ],
+              [
+                7,
+                12
+              ]
+            ],
+            "scores": [
+              [
+                0.021163344383239746,
+                -0.6307356357574463
+              ],
+              [
+                -0.23250865936279297,
+                -0.8514825105667114
+              ],
+              [
+                0.34756049513816833,
+                0.190554678440094
+              ]
+            ],
+            "vote200": 0.08531064540147781
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.945702415091946,
+            "days": 0,
+            "item": 35,
+            "peer_buyers": 20,
+            "ranks": [
+              [
+                18,
+                18
+              ],
+              [
+                18,
+                18
+              ],
+              [
+                19,
+                21
+              ]
+            ],
+            "scores": [
+              [
+                -0.4405047297477722,
+                -0.7808447480201721
+              ],
+              [
+                -0.7083077430725098,
+                -1.0764950513839722
+              ],
+              [
+                -0.25543469190597534,
+                -0.21439678966999054
+              ]
+            ],
+            "vote200": 0.08806847035884857
+          },
+          {
+            "bought": false,
+            "buyer_mass": 52.84201317897039,
+            "days": 1,
+            "item": 47,
+            "peer_buyers": 149,
+            "ranks": [
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "scores": [
+              [
+                1.7020111083984375,
+                2.540013074874878
+              ],
+              [
+                1.6352907419204712,
+                1.972537636756897
+              ],
+              [
+                1.985748529434204,
+                3.009246826171875
+              ]
+            ],
+            "vote200": 0.7827023267745972
+          },
+          {
+            "bought": false,
+            "buyer_mass": 11.12590970707248,
+            "days": 0,
+            "item": 56,
+            "peer_buyers": 37,
+            "ranks": [
+              [
+                10,
+                7
+              ],
+              [
+                8,
+                6
+              ],
+              [
+                6,
+                4
+              ]
+            ],
+            "scores": [
+              [
+                -0.09048336744308472,
+                -0.1908860206604004
+              ],
+              [
+                -0.2458338439464569,
+                -0.36464646458625793
+              ],
+              [
+                0.5973238348960876,
+                0.657497763633728
+              ]
+            ],
+            "vote200": 0.1647983342409134
+          },
+          {
+            "bought": false,
+            "buyer_mass": 8.52034761111161,
+            "days": 0,
+            "item": 57,
+            "peer_buyers": 31,
+            "ranks": [
+              [
+                26,
+                14
+              ],
+              [
+                24,
+                13
+              ],
+              [
+                21,
+                13
+              ]
+            ],
+            "scores": [
+              [
+                -0.7035908102989197,
+                -0.6239180564880371
+              ],
+              [
+                -0.8808265924453735,
+                -0.8598273992538452
+              ],
+              [
+                -0.27876490354537964,
+                0.18531733751296997
+              ]
+            ],
+            "vote200": 0.12620443105697632
+          },
+          {
+            "bought": false,
+            "buyer_mass": 6.242013338289393,
+            "days": 0,
+            "item": 59,
+            "peer_buyers": 22,
+            "ranks": [
+              [
+                16,
+                17
+              ],
+              [
+                16,
+                16
+              ],
+              [
+                16,
+                15
+              ]
+            ],
+            "scores": [
+              [
+                -0.32425013184547424,
+                -0.7093390226364136
+              ],
+              [
+                -0.5979272127151489,
+                -0.9658628106117249
+              ],
+              [
+                -0.10265065729618073,
+                -0.04165893793106079
+              ]
+            ],
+            "vote200": 0.09245745837688446
+          },
+          {
+            "bought": false,
+            "buyer_mass": 4.899194717469578,
+            "days": 0,
+            "item": 75,
+            "peer_buyers": 18,
+            "ranks": [
+              [
+                11,
+                16
+              ],
+              [
+                13,
+                17
+              ],
+              [
+                13,
+                17
+              ]
+            ],
+            "scores": [
+              [
+                -0.09647443145513535,
+                -0.7055349349975586
+              ],
+              [
+                -0.4658312499523163,
+                -1.0008575916290283
+              ],
+              [
+                0.019438132643699646,
+                -0.0899437665939331
+              ]
+            ],
+            "vote200": 0.07256747037172318
+          },
+          {
+            "bought": false,
+            "buyer_mass": 7.361390436255789,
+            "days": 0,
+            "item": 80,
+            "peer_buyers": 25,
+            "ranks": [
+              [
+                3,
+                3
+              ],
+              [
+                3,
+                5
+              ],
+              [
+                3,
+                3
+              ]
+            ],
+            "scores": [
+              [
+                0.783909022808075,
+                0.1893618404865265
+              ],
+              [
+                0.5784750580787659,
+                -0.3119511008262634
+              ],
+              [
+                1.0203901529312134,
+                0.7614898681640625
+              ]
+            ],
+            "vote200": 0.10903780907392502
+          },
+          {
+            "bought": false,
+            "buyer_mass": 7.5807658520555234,
+            "days": 0,
+            "item": 81,
+            "peer_buyers": 26,
+            "ranks": [
+              [
+                5,
+                8
+              ],
+              [
+                5,
+                9
+              ],
+              [
+                5,
+                8
+              ]
+            ],
+            "scores": [
+              [
+                0.37524688243865967,
+                -0.22915703058242798
+              ],
+              [
+                0.07387211918830872,
+                -0.6201125979423523
+              ],
+              [
+                0.6272785663604736,
+                0.36999407410621643
+              ]
+            ],
+            "vote200": 0.11228722333908081
+          },
+          {
+            "bought": false,
+            "buyer_mass": 24.45374667545657,
+            "days": 1,
+            "item": 92,
+            "peer_buyers": 79,
+            "ranks": [
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                2
+              ]
+            ],
+            "scores": [
+              [
+                1.6811473369598389,
+                1.1597275733947754
+              ],
+              [
+                1.573199987411499,
+                1.1887290477752686
+              ],
+              [
+                1.8912687301635742,
+                2.0162360668182373
+              ]
+            ],
+            "vote200": 0.3622118830680847
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.346179765566331,
+            "days": 0,
+            "item": 95,
+            "peer_buyers": 20,
+            "ranks": [
+              [
+                20,
+                22
+              ],
+              [
+                15,
+                24
+              ],
+              [
+                14,
+                18
+              ]
+            ],
+            "scores": [
+              [
+                -0.4790211021900177,
+                -0.989699125289917
+              ],
+              [
+                -0.5769134759902954,
+                -1.2735929489135742
+              ],
+              [
+                0.011744022369384766,
+                -0.14863282442092896
+              ]
+            ],
+            "vote200": 0.0791882649064064
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.1914365338381145,
+            "days": 0,
+            "item": 96,
+            "peer_buyers": 18,
+            "ranks": [
+              [
+                14,
+                20
+              ],
+              [
+                12,
+                21
+              ],
+              [
+                12,
+                19
+              ]
+            ],
+            "scores": [
+              [
+                -0.2871380150318146,
+                -0.8955841064453125
+              ],
+              [
+                -0.4303959012031555,
+                -1.224245309829712
+              ],
+              [
+                0.09061573445796967,
+                -0.16419370472431183
+              ]
+            ],
+            "vote200": 0.07689619064331055
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.374105857522334,
+            "days": 0,
+            "item": 100,
+            "peer_buyers": 18,
+            "ranks": [
+              [
+                13,
+                13
+              ],
+              [
+                14,
+                14
+              ],
+              [
+                15,
+                16
+              ]
+            ],
+            "scores": [
+              [
+                -0.11041373014450073,
+                -0.5947484970092773
+              ],
+              [
+                -0.4936625361442566,
+                -0.878698468208313
+              ],
+              [
+                -0.038308531045913696,
+                -0.04720315337181091
+              ]
+            ],
+            "vote200": 0.07960191369056702
+          },
+          {
+            "bought": false,
+            "buyer_mass": 12.109817422298338,
+            "days": 0,
+            "item": 101,
+            "peer_buyers": 40,
+            "ranks": [
+              [
+                7,
+                5
+              ],
+              [
+                6,
+                3
+              ],
+              [
+                9,
+                6
+              ]
+            ],
+            "scores": [
+              [
+                0.14222407341003418,
+                0.005940062925219536
+              ],
+              [
+                -0.21791546046733856,
+                -0.29204097390174866
+              ],
+              [
+                0.28428933024406433,
+                0.5035951733589172
+              ]
+            ],
+            "vote200": 0.17937208712100983
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.533326031871261,
+            "days": 0,
+            "item": 105,
+            "peer_buyers": 20,
+            "ranks": [
+              [
+                19,
+                19
+              ],
+              [
+                19,
+                19
+              ],
+              [
+                18,
+                22
+              ]
+            ],
+            "scores": [
+              [
+                -0.4409870207309723,
+                -0.8469787836074829
+              ],
+              [
+                -0.7153849005699158,
+                -1.1746793985366821
+              ],
+              [
+                -0.2483328878879547,
+                -0.28252729773521423
+              ]
+            ],
+            "vote200": 0.0819602981209755
+          },
+          {
+            "bought": false,
+            "buyer_mass": 10.521355122662522,
+            "days": 0,
+            "item": 114,
+            "peer_buyers": 34,
+            "ranks": [
+              [
+                12,
+                6
+              ],
+              [
+                11,
+                7
+              ],
+              [
+                11,
+                5
+              ]
+            ],
+            "scores": [
+              [
+                -0.10490366816520691,
+                -0.13250648975372314
+              ],
+              [
+                -0.3429328203201294,
+                -0.4102759063243866
+              ],
+              [
+                0.18041439354419708,
+                0.5513057708740234
+              ]
+            ],
+            "vote200": 0.155843585729599
+          },
+          {
+            "bought": true,
+            "buyer_mass": 8.281299786862858,
+            "days": 0,
+            "item": 115,
+            "peer_buyers": 28,
+            "ranks": [
+              [
+                17,
+                9
+              ],
+              [
+                20,
+                8
+              ],
+              [
+                22,
+                9
+              ]
+            ],
+            "scores": [
+              [
+                -0.39956560730934143,
+                -0.3651142716407776
+              ],
+              [
+                -0.7218029499053955,
+                -0.551787257194519
+              ],
+              [
+                -0.28827929496765137,
+                0.24095025658607483
+              ]
+            ],
+            "vote200": 0.12266361713409424
+          },
+          {
+            "bought": false,
+            "buyer_mass": 5.950326260375642,
+            "days": 0,
+            "item": 116,
+            "peer_buyers": 21,
+            "ranks": [
+              [
+                8,
+                10
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                10,
+                11
+              ]
+            ],
+            "scores": [
+              [
+                0.06280022859573364,
+                -0.38333725929260254
+              ],
+              [
+                -0.2761778235435486,
+                -0.7683809399604797
+              ],
+              [
+                0.22717317938804626,
+                0.21244607865810394
+              ]
+            ],
+            "vote200": 0.0881369560956955
+          },
+          {
+            "bought": false,
+            "buyer_mass": 7.0575786475189535,
+            "days": 0,
+            "item": 117,
+            "peer_buyers": 22,
+            "ranks": [
+              [
+                15,
+                11
+              ],
+              [
+                17,
+                10
+              ],
+              [
+                17,
+                10
+              ]
+            ],
+            "scores": [
+              [
+                -0.3029525876045227,
+                -0.4394415318965912
+              ],
+              [
+                -0.6313308477401733,
+                -0.7189737558364868
+              ],
+              [
+                -0.18169495463371277,
+                0.2404043972492218
+              ]
+            ],
+            "vote200": 0.1045377105474472
+          },
+          {
+            "bought": false,
+            "buyer_mass": 10.319552665692335,
+            "days": 0,
+            "item": 125,
+            "peer_buyers": 35,
+            "ranks": [
+              [
+                4,
+                4
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                4,
+                7
+              ]
+            ],
+            "scores": [
+              [
+                0.47490394115448,
+                0.042282745242118835
+              ],
+              [
+                0.1015695333480835,
+                -0.30810388922691345
+              ],
+              [
+                0.7644398212432861,
+                0.47199392318725586
+              ]
+            ],
+            "vote200": 0.15285447239875793
+          }
+        ],
+        "positive_peers": 508,
+        "retained": 200,
+        "shopper": 1754,
+        "total_mass": 67.51227250130577,
+        "train_queries": 0
+      },
+      "loss": {
+        "history": 7,
+        "items": [
+          {
+            "bought": false,
+            "buyer_mass": 14.681649969279109,
+            "days": 1,
+            "item": 1,
+            "peer_buyers": 44,
+            "ranks": [
+              [
+                6,
+                6
+              ],
+              [
+                6,
+                6
+              ],
+              [
+                6,
+                6
+              ]
+            ],
+            "scores": [
+              [
+                1.8205013275146484,
+                1.5822579860687256
+              ],
+              [
+                1.6081995964050293,
+                1.4135774374008179
+              ],
+              [
+                1.7983547449111938,
+                2.0199978351593018
+              ]
+            ],
+            "vote200": 0.22006531059741974
+          },
+          {
+            "bought": false,
+            "buyer_mass": 10.841271787869239,
+            "days": 0,
+            "item": 2,
+            "peer_buyers": 34,
+            "ranks": [
+              [
+                9,
+                11
+              ],
+              [
+                9,
+                12
+              ],
+              [
+                9,
+                11
+              ]
+            ],
+            "scores": [
+              [
+                0.9692559242248535,
+                0.5550512075424194
+              ],
+              [
+                0.6980632543563843,
+                0.2373683750629425
+              ],
+              [
+                0.9343023300170898,
+                1.0005242824554443
+              ]
+            ],
+            "vote200": 0.16250133514404297
+          },
+          {
+            "bought": false,
+            "buyer_mass": 6.301906609866245,
+            "days": 0,
+            "item": 3,
+            "peer_buyers": 20,
+            "ranks": [
+              [
+                18,
+                23
+              ],
+              [
+                18,
+                22
+              ],
+              [
+                19,
+                24
+              ]
+            ],
+            "scores": [
+              [
+                0.2323603332042694,
+                -0.2819650173187256
+              ],
+              [
+                -0.05729818344116211,
+                -0.3971874415874481
+              ],
+              [
+                0.23493017256259918,
+                0.1937575787305832
+              ]
+            ],
+            "vote200": 0.09446015954017639
+          },
+          {
+            "bought": false,
+            "buyer_mass": 16.177179991206362,
+            "days": 1,
+            "item": 4,
+            "peer_buyers": 50,
+            "ranks": [
+              [
+                2,
+                4
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            "scores": [
+              [
+                2.415595531463623,
+                2.0165228843688965
+              ],
+              [
+                2.104940891265869,
+                1.7312127351760864
+              ],
+              [
+                2.322871685028076,
+                2.3329098224639893
+              ]
+            ],
+            "vote200": 0.2424820214509964
+          },
+          {
+            "bought": false,
+            "buyer_mass": 10.121110195338062,
+            "days": 0,
+            "item": 5,
+            "peer_buyers": 32,
+            "ranks": [
+              [
+                12,
+                14
+              ],
+              [
+                13,
+                13
+              ],
+              [
+                13,
+                14
+              ]
+            ],
+            "scores": [
+              [
+                0.7020265460014343,
+                0.26746106147766113
+              ],
+              [
+                0.4855825901031494,
+                0.14774161577224731
+              ],
+              [
+                0.7086343765258789,
+                0.7504097819328308
+              ]
+            ],
+            "vote200": 0.1517067402601242
+          },
+          {
+            "bought": false,
+            "buyer_mass": 10.197962954447028,
+            "days": 0,
+            "item": 22,
+            "peer_buyers": 34,
+            "ranks": [
+              [
+                11,
+                13
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                11,
+                12
+              ]
+            ],
+            "scores": [
+              [
+                0.7181822061538696,
+                0.3156985938549042
+              ],
+              [
+                0.40177637338638306,
+                -0.07900717854499817
+              ],
+              [
+                0.7878164052963257,
+                0.9674867391586304
+              ]
+            ],
+            "vote200": 0.1528586894273758
+          },
+          {
+            "bought": false,
+            "buyer_mass": 14.389159721582717,
+            "days": 0,
+            "item": 23,
+            "peer_buyers": 45,
+            "ranks": [
+              [
+                8,
+                8
+              ],
+              [
+                8,
+                8
+              ],
+              [
+                8,
+                8
+              ]
+            ],
+            "scores": [
+              [
+                1.283202886581421,
+                1.0634429454803467
+              ],
+              [
+                1.0007243156433105,
+                0.5875178575515747
+              ],
+              [
+                1.2622073888778687,
+                1.4433342218399048
+              ]
+            ],
+            "vote200": 0.21568113565444946
+          },
+          {
+            "bought": false,
+            "buyer_mass": 21.270061696076677,
+            "days": 2,
+            "item": 24,
+            "peer_buyers": 65,
+            "ranks": [
+              [
+                1,
+                2
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ]
+            ],
+            "scores": [
+              [
+                2.6537890434265137,
+                2.3844237327575684
+              ],
+              [
+                2.5182676315307617,
+                2.2135608196258545
+              ],
+              [
+                2.7471470832824707,
+                2.7249488830566406
+              ]
+            ],
+            "vote200": 0.31881994009017944
+          },
+          {
+            "bought": false,
+            "buyer_mass": 14.790301028726219,
+            "days": 1,
+            "item": 43,
+            "peer_buyers": 46,
+            "ranks": [
+              [
+                7,
+                7
+              ],
+              [
+                7,
+                7
+              ],
+              [
+                7,
+                7
+              ]
+            ],
+            "scores": [
+              [
+                1.612000823020935,
+                1.4699431657791138
+              ],
+              [
+                1.459922194480896,
+                1.3401473760604858
+              ],
+              [
+                1.5762628316879272,
+                1.8578271865844727
+              ]
+            ],
+            "vote200": 0.22169388830661774
+          },
+          {
+            "bought": false,
+            "buyer_mass": 9.394134101256986,
+            "days": 0,
+            "item": 51,
+            "peer_buyers": 31,
+            "ranks": [
+              [
+                17,
+                16
+              ],
+              [
+                16,
+                15
+              ],
+              [
+                15,
+                18
+              ]
+            ],
+            "scores": [
+              [
+                0.5255460739135742,
+                0.14219094812870026
+              ],
+              [
+                0.2666155993938446,
+                -0.0009323731064796448
+              ],
+              [
+                0.5223928689956665,
+                0.6101769804954529
+              ]
+            ],
+            "vote200": 0.14080999791622162
+          },
+          {
+            "bought": false,
+            "buyer_mass": 9.808720896877436,
+            "days": 0,
+            "item": 52,
+            "peer_buyers": 32,
+            "ranks": [
+              [
+                16,
+                15
+              ],
+              [
+                17,
+                14
+              ],
+              [
+                16,
+                16
+              ]
+            ],
+            "scores": [
+              [
+                0.526624858379364,
+                0.19067561626434326
+              ],
+              [
+                0.25173789262771606,
+                0.07085584104061127
+              ],
+              [
+                0.5151017904281616,
+                0.6622755527496338
+              ]
+            ],
+            "vote200": 0.14702428877353668
+          },
+          {
+            "bought": true,
+            "buyer_mass": 11.353289028197075,
+            "days": 0,
+            "item": 53,
+            "peer_buyers": 35,
+            "ranks": [
+              [
+                10,
+                12
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                10,
+                13
+              ]
+            ],
+            "scores": [
+              [
+                0.8306337594985962,
+                0.4766578674316406
+              ],
+              [
+                0.6384504437446594,
+                0.35439372062683105
+              ],
+              [
+                0.8469099998474121,
+                0.9592834115028381
+              ]
+            ],
+            "vote200": 0.17017604410648346
+          },
+          {
+            "bought": false,
+            "buyer_mass": 39.6653998444208,
+            "days": 1,
+            "item": 57,
+            "peer_buyers": 118,
+            "ranks": [
+              [
+                4,
+                3
+              ],
+              [
+                4,
+                3
+              ],
+              [
+                4,
+                3
+              ]
+            ],
+            "scores": [
+              [
+                2.08327317237854,
+                2.248140811920166
+              ],
+              [
+                2.0312917232513428,
+                1.8100440502166748
+              ],
+              [
+                2.195810079574585,
+                2.5393929481506348
+              ]
+            ],
+            "vote200": 0.5945502519607544
+          },
+          {
+            "bought": false,
+            "buyer_mass": 17.064892552130964,
+            "days": 0,
+            "item": 59,
+            "peer_buyers": 54,
+            "ranks": [
+              [
+                15,
+                9
+              ],
+              [
+                12,
+                9
+              ],
+              [
+                14,
+                9
+              ]
+            ],
+            "scores": [
+              [
+                0.6097893714904785,
+                0.8127394914627075
+              ],
+              [
+                0.5440022945404053,
+                0.5340347290039062
+              ],
+              [
+                0.7069189548492432,
+                1.2640955448150635
+              ]
+            ],
+            "vote200": 0.25578805804252625
+          },
+          {
+            "bought": false,
+            "buyer_mass": 15.693101491597783,
+            "days": 0,
+            "item": 60,
+            "peer_buyers": 50,
+            "ranks": [
+              [
+                13,
+                10
+              ],
+              [
+                11,
+                10
+              ],
+              [
+                12,
+                10
+              ]
+            ],
+            "scores": [
+              [
+                0.6512744426727295,
+                0.7399756908416748
+              ],
+              [
+                0.5484513640403748,
+                0.49293604493141174
+              ],
+              [
+                0.7198106050491333,
+                1.210350751876831
+              ]
+            ],
+            "vote200": 0.2352260947227478
+          },
+          {
+            "bought": false,
+            "buyer_mass": 10.555146957677337,
+            "days": 0,
+            "item": 101,
+            "peer_buyers": 34,
+            "ranks": [
+              [
+                20,
+                22
+              ],
+              [
+                20,
+                26
+              ],
+              [
+                22,
+                27
+              ]
+            ],
+            "scores": [
+              [
+                0.13584402203559875,
+                -0.25738927721977234
+              ],
+              [
+                -0.14889511466026306,
+                -0.544244647026062
+              ],
+              [
+                0.11183339357376099,
+                0.15649592876434326
+              ]
+            ],
+            "vote200": 0.1582125723361969
+          },
+          {
+            "bought": false,
+            "buyer_mass": 9.776997283866306,
+            "days": 0,
+            "item": 105,
+            "peer_buyers": 32,
+            "ranks": [
+              [
+                19,
+                20
+              ],
+              [
+                19,
+                21
+              ],
+              [
+                20,
+                21
+              ]
+            ],
+            "scores": [
+              [
+                0.1385970413684845,
+                -0.06927520036697388
+              ],
+              [
+                -0.06842170655727386,
+                -0.21321618556976318
+              ],
+              [
+                0.19507376849651337,
+                0.4487139880657196
+              ]
+            ],
+            "vote200": 0.1465487778186798
+          },
+          {
+            "bought": false,
+            "buyer_mass": 13.259762607699331,
+            "days": 0,
+            "item": 114,
+            "peer_buyers": 41,
+            "ranks": [
+              [
+                27,
+                18
+              ],
+              [
+                25,
+                18
+              ],
+              [
+                24,
+                15
+              ]
+            ],
+            "scores": [
+              [
+                -0.0710708498954773,
+                0.10216661542654037
+              ],
+              [
+                -0.23253318667411804,
+                -0.10230933129787445
+              ],
+              [
+                0.07709014415740967,
+                0.7038151025772095
+              ]
+            ],
+            "vote200": 0.19875243306159973
+          },
+          {
+            "bought": false,
+            "buyer_mass": 22.88622994830982,
+            "days": 1,
+            "item": 116,
+            "peer_buyers": 67,
+            "ranks": [
+              [
+                5,
+                5
+              ],
+              [
+                5,
+                5
+              ],
+              [
+                5,
+                5
+              ]
+            ],
+            "scores": [
+              [
+                1.8499133586883545,
+                1.7749618291854858
+              ],
+              [
+                1.6216015815734863,
+                1.6461308002471924
+              ],
+              [
+                1.9086456298828125,
+                2.207854747772217
+              ]
+            ],
+            "vote200": 0.3430449068546295
+          },
+          {
+            "bought": false,
+            "buyer_mass": 10.287870319742284,
+            "days": 0,
+            "item": 117,
+            "peer_buyers": 32,
+            "ranks": [
+              [
+                24,
+                19
+              ],
+              [
+                26,
+                20
+              ],
+              [
+                28,
+                17
+              ]
+            ],
+            "scores": [
+              [
+                -0.006696727126836777,
+                -0.0482475608587265
+              ],
+              [
+                -0.2391013205051422,
+                -0.19618752598762512
+              ],
+              [
+                -0.01413048803806305,
+                0.6575837135314941
+              ]
+            ],
+            "vote200": 0.15420633554458618
+          },
+          {
+            "bought": false,
+            "buyer_mass": 9.099513508507878,
+            "days": 0,
+            "item": 122,
+            "peer_buyers": 29,
+            "ranks": [
+              [
+                14,
+                17
+              ],
+              [
+                15,
+                17
+              ],
+              [
+                17,
+                19
+              ]
+            ],
+            "scores": [
+              [
+                0.6403454542160034,
+                0.1031682938337326
+              ],
+              [
+                0.2987692952156067,
+                -0.08885620534420013
+              ],
+              [
+                0.4760419726371765,
+                0.5252813696861267
+              ]
+            ],
+            "vote200": 0.13639388978481293
+          },
+          {
+            "bought": false,
+            "buyer_mass": 45.744646205078475,
+            "days": 1,
+            "item": 125,
+            "peer_buyers": 138,
+            "ranks": [
+              [
+                3,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "scores": [
+              [
+                2.386112689971924,
+                2.6562957763671875
+              ],
+              [
+                2.4090805053710938,
+                1.9451924562454224
+              ],
+              [
+                2.9162678718566895,
+                3.0720720291137695
+              ]
+            ],
+            "vote200": 0.6856729388237
+          }
+        ],
+        "positive_peers": 1404,
+        "retained": 200,
+        "shopper": 1512,
+        "total_mass": 66.71496758733288,
+        "train_queries": 1
+      }
+    }
+  }
+}

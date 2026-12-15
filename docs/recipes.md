@@ -14,8 +14,10 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
-The default run covers 23 recipes, including one interval with two fits. For the twenty-fourth, run
-`cargo playbook --peer-votes` to try the [alternative Web ranker](peer-votes.md).
+The default run covers 23 recipes, including one interval with two fits.
+Two more rankers are optional. Try `cargo playbook --shopper-votes` for
+[similar shoppers](shoppers.md) or `cargo playbook --peer-votes` for
+[Microsoft Web](peer-votes.md).
 For classifiers, open `classification.json` for the [confusion matrix](classification.md)
 and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
 Binary classifiers also write `review.svg` for six [review budgets](classification.md#how-many-rows-can-you-review).
@@ -48,6 +50,7 @@ with any folder below. Omit `--archive` for a fresh validation run. See
 | `restaurants/ranking.yaml` | [Rank rated venues for new diners](ranking.md#rank-restaurants-for-new-diners) | 72 / 28 / 28 diners |
 | `shelf/recommend.yaml` | [Personalize a reading list](ranking.md#recommend-books) | 12 / 3 / 3 visits |
 | `retail/ranking.yaml` | [Rank products from earlier purchases](retail.md) | 1,884 / 2,920 / 3,351 shopper windows |
+| `retail/shoppers.yaml` | [Ask 200 similar shoppers](shoppers.md) · `--shopper-votes` | Same shopper windows |
 | `msnbc/next.yaml` | [Suggest three news sections from five clicks](clicks.md) | 172,530 / 37,053 / 37,276 visitors |
 | `msweb/ranking.yaml` | [Recover a hidden site area](#recover-a-hidden-site-area) | 5,779 / 3,398 / 3,453 visitors |
 | `msweb/votes.yaml` | [Split one vote per visitor](peer-votes.md) · `--peer-votes` | Same visitors |
@@ -66,7 +69,7 @@ For Online Retail the playbook expands a compact event log into grouped
 CSVs and copies the recipe next to them. Use that copy with the CLI.
 To prepare the rows without fitting, run `cargo playbook --only retail
 --prepare retail-rows` with a new folder name. The same option works
-with `--only msweb` or `--peer-votes`.
+with `--shopper-votes`, `--only msweb` or `--peer-votes`.
 Compare `retail/ranking/ranking.json` to `retail/validation-top-k.json`
 to see [when repeats reach more shoppers](retail.md#three-slots-or-ten).
 The test table and `test-top-k.json` are generated only with `--test`.

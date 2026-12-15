@@ -158,6 +158,15 @@ RankNet led on both. The bars span 0–100%.
 [Switch methods, list lengths and metrics](retail.md#three-slots-or-ten)
 · [Compare runtime and peak RAM](retail.md#cost-of-the-shortlist-report)
 
+### Ask similar shoppers
+
+Add one feature to that same recipe: the share of neighbor weight behind
+each product. In a [three-seed comparison](shoppers.md#test-on-later-purchases)
+on the **428,928 test candidates**, mean NDCG@10 ↑ rose from **0.45724 to
+0.46429**. The extra work mattered: reranking all 2,920 validation lists
+took a median **50.73 → 117.74 ms**. [Compare time and peak RAM](shoppers.md#what-does-it-cost)
+with a smaller pool too.
+
 ### Search a larger catalog
 
 On **2,877 products**, sparse top-10 search took **30.60 ms** for all

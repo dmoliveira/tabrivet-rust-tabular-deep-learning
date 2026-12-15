@@ -259,4 +259,19 @@ La première paire, `[71, 74]`, désigne deux lignes de données numérotées
 (note de 0). Dans la [leçon 05](rank-pairs.md#follow-one-update),
 essayez `update = 72` pour voir un bloc de huit clients seulement.
 
+## 9. Quel produit entre dans les dix premiers ?
+
+```sh
+{{#include ../design/start.txt:shoppers}}
+```
+
+[Leçon 27](shoppers.md#follow-the-purchase) : Online Retail (validation,
+graine 42). Comparez les rangs avec les votes de 200 clients similaires
+au plus : client 1754, produit 115 (verre à thé), 17 → 9 ;
+client 1512, produit 53 (sac à déjeuner), 10 → 12.
+
+Seuls les dix premiers comptent. Plus NDCG@10 ↑ est élevé, mieux c’est.
+Dans la visionneuse, alternez entre `Gain` et `Loss` ou modifiez `shopper`,
+`product` et `k` à l’étape 2. Seul l’affichage des votes change.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

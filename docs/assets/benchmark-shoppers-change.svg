@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="352" viewBox="0 0 430 352" role="img">
+<title>Change in ranking score with 200 neighbors</title>
+<desc>Vote 200 minus base. Higher is better. 95% paired shopper bootstrap intervals. NDCG@10 Validation: +0.003406  [-0.000078, +0.006874]. NDCG@10 Test: +0.007045  [+0.003792, +0.010308]. MRR@10 Validation: +0.004427  [-0.003040, +0.011946]. MRR@10 Test: +0.005558  [-0.000628, +0.011796].</desc>
+<style>
+svg { --paper:#f2f8f5; --ink:#163b3a; --dim:#678781; --rust:#b74919; }
+@media (prefers-color-scheme:dark) { svg { --paper:#122d2f; --ink:#edf7f2; --dim:#74998c; --rust:#ffac78; } }
+</style>
+<rect width="430" height="352" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="18" y="30" font-size="19" font-weight="700">Vote 200 − base · 95% intervals</text>
+<g text-anchor="middle" font-size="14"><text x="110" y="59">−0.012</text><text x="260" y="59">0</text><text x="404" y="59">+0.012</text></g>
+<text x="18" y="90" font-weight="700">NDCG@10 ↑</text>
+<g transform="translate(0 114)">
+<text x="18" y="5">Validation</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--rust)" fill="none" stroke-width="3" d="M259.02 -6v12m0 -6H345.93m0 -6v12"/>
+<circle cx="302.57" cy="0" r="6" fill="var(--rust)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.003406  [-0.000078, +0.006874]</text>
+</g>
+<g transform="translate(0 166)">
+<text x="18" y="5">Test</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--ink)" fill="none" stroke-width="3" d="M307.40 -6v12m0 -6H388.85m0 -6v12"/>
+<circle cx="348.07" cy="0" r="6" fill="var(--ink)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.007045  [+0.003792, +0.010308]</text>
+</g>
+<text x="18" y="221" font-weight="700">MRR@10 ↑</text>
+<g transform="translate(0 245)">
+<text x="18" y="5">Validation</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--rust)" fill="none" stroke-width="3" d="M222.00 -6v12m0 -6H409.33m0 -6v12"/>
+<circle cx="315.33" cy="0" r="6" fill="var(--rust)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.004427  [-0.003040, +0.011946]</text>
+</g>
+<g transform="translate(0 297)">
+<text x="18" y="5">Test</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--ink)" fill="none" stroke-width="3" d="M252.16 -6v12m0 -6H407.45m0 -6v12"/>
+<circle cx="329.47" cy="0" r="6" fill="var(--ink)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.005558  [-0.000628, +0.011796]</text>
+</g>
+</g>
+</svg>
