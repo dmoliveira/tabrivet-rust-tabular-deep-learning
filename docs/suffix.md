@@ -187,6 +187,54 @@ The blend reuses two saved models.
 
 </details>
 
+## Export the same predictions
+
+How much time goes into writing **629,901 probabilities**? We ran the
+same models through two releases of the CSV writer. The **numeric**
+writer formats numbers into one 64 KiB buffer. The **general** writer
+also handles text fields and quoting. Both produced **identical files**
+for each model, down to the last byte.
+
+The numeric writer finished sooner in **9 of 12** paired exports with
+the network alone and **9 of 12** with history alone. The **blend**
+split **6–6**. Its median paired time **increased** by 57.92 ms in the
+first session and 28.44 ms in the repeat. Peak RAM changed by less than
+0.1 MiB in either direction on the paired medians.
+
+<div class="tr-figures">
+<img src="assets/benchmark-exports-time.svg" alt="Median prediction time, lower is better. In the repeat, general to numeric: network 226.32 to 181.54 ms, history 120.57 to 105.48 ms, blend 156.72 to 190.18 ms.">
+<img src="assets/benchmark-exports-ram.svg" alt="Median process peak RAM, lower is better. In the repeat, general to numeric: network 9.09 to 9.05 MiB, history 9.86 to 9.96 MiB, blend 10.91 to 10.89 MiB.">
+</div>
+
+**1** and **2** mark separate sessions on the same Mac. Each bar is
+the median of six fresh processes after one warm-up. Prediction includes
+input, scoring and saving the file, so these times also reflect other
+work on the computer.
+
+<details>
+<summary>Compare the two writers round by round</summary>
+
+{{#include ../design/export-pairs.md}}
+
+For **Δ**, subtract general from numeric in each round, then take the
+median. Negative means less time or memory. The two speed counts compare
+prediction alone and the whole process, respectively.
+
+{{#include ../design/export-costs.md}}
+
+Here each column has its **own** median. Look at history in session 1.
+The numeric writer had a higher median time, yet finished sooner in
+four paired rounds. The runs varied enough to change the conclusion
+depending on how you compare them.
+
+```sh
+cargo xtask exports --archive
+```
+
+[Inspect the measurements and reproduce the comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#prediction-exports).
+
+</details>
+
 [Replay the benchmark and inspect the evidence](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#click-history).
 D. Heckerman, [MSNBC.com Anonymous Web Data](https://doi.org/10.24432/C5390X),
 UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

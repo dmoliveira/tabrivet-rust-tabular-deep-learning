@@ -387,8 +387,7 @@ impl NeighborClassifier<'_> {
     /// [`Predictor::predict_csv`]. Input labels are optional and ignored.
     pub fn predict_csv(&self, input: &Path, output: &Path) -> Result<u64> {
         storage::atomic(output, false, |file| {
-            let mut writer = csv::Writer::from_writer(file);
-            writer.write_record(self.model.prediction_headers())?;
+            let mut writer = super::numeric::NumericWriter::new(file, &self.model.profile.schema)?;
             let rows = data::batches(
                 input,
                 &self.model.profile,
@@ -396,12 +395,11 @@ impl NeighborClassifier<'_> {
                 self.options.batch_size,
                 |batch| {
                     self.visit(&self.embed(batch)?, |_, _, scores| {
-                        writer.serialize((scores.prediction, &scores.blended))?;
-                        Ok(())
+                        writer.class(scores.prediction, &scores.blended)
                     })
                 },
             )?;
-            writer.flush()?;
+            writer.finish()?;
             Ok(rows)
         })
     }

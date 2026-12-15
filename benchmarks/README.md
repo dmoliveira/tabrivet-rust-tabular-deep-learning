@@ -545,7 +545,7 @@ Docker under x86-64 emulation on Apple Silicon for
 [inference](results/limited-inference-2026-12-13.json) and
 [training](results/limited-2026-12-13.json).
 
-`cargo xtask charts --write` renders the 77 benchmark SVGs from the
+`cargo xtask charts --write` renders benchmark SVGs from the
 quality manifest, training RAM results, [native timing summary](results/native-response-2026-12-13-summary.csv),
 [training replay CSV](results/native-replay.csv), [CSV scans](results/native-describe.json),
 [retail study](results/native-retail-604eb12.json),
@@ -556,6 +556,8 @@ quality manifest, training RAM results, [native timing summary](results/native-r
 [warm requests](results/native-requests.json),
 [reranking scores](results/native-rerank.csv) and [timings](results/native-rerank-speed.json),
 [MSNBC results](results/native-msnbc-be2e577.json),
+[click histories](#click-history), [prediction exports](#prediction-exports),
+[dataset atlas](#dataset-atlas), [paired signals](#appliance-forecasts-and-smartphone-activities),
 [Microsoft Web](results/native-msweb-c91c05c.json),
 [peer votes](results/native-peer-votes.json),
 [classifier confidence](#classifier-confidence),
@@ -1185,6 +1187,49 @@ the network. History was faster in five rounds, the blend in one.
 Other work ran on the machine: the network ranged from 132.89 ms in
 round one to 291.20 ms in round six. The three methods have different
 outputs. Compare [quality and resource costs together](../docs/suffix.md).
+
+## Prediction exports
+
+[First session](results/native-exports.json) · [Repeat](results/native-exports-repeat.json) ·
+[Medians](../design/export-costs.md) · [Paired changes](../design/export-pairs.md) ·
+[Charts](../docs/suffix.md#export-the-same-predictions)
+
+```sh
+cargo xtask exports --archive
+cargo xtask exports --previous /path/to/previous/release/tabrivet
+```
+
+The first command verifies both records offline against the [click
+history](#click-history) study. For a new comparison, build the control
+with `cargo build --release --locked --bin tabrivet` at `aec6b57` in
+a separate checkout. Pass that executable to the second command from
+the new checkout. The supervisor builds the current release, fits the
+two models once and exports with each executable. Allow about 560 MB
+for 42 CSVs in each `runs/exports.*/` directory.
+
+- **Fixed inputs:** 172,530 training visitors and 37,053 validation
+  visitors from MSNBC, 17 classes. Seed 42, suffix depth 5, strength 100,
+  history weight 0.25 in the blend. Four prediction threads, batch 512.
+- **Protocol:** one warm-up per writer and method, then six rounds
+  alternating which writer runs first. Each command starts a fresh
+  process. Prediction time includes CSV input, scoring and atomic output
+  with sync. Wall time also includes startup, model loading and exit.
+  Peak RSS covers the whole process. Exclude both warm-ups from each
+  comparison. Take the median of the six within-round differences
+  (numeric minus general) separately from each writer’s median.
+- **Correctness:** outside the clock, check the header, row count,
+  17-way distributions, winning IDs, model identities and whole-file
+  SHA-256, including warm-ups. Both local writers must agree byte for
+  byte. Published probability hashes must also match the original study;
+  a local network refit can round differently on another CPU.
+
+An independent Rust reader checked **84 files**, **3,112,452 winners**
+and **52,911,684 probabilities**. The two sessions used the same release
+binaries and model content on an Apple M5 Pro. Both show lower paired
+prediction times for network and history alone and **higher** times
+for the blend. Other workloads were active: even within the first
+session the numeric blend ranged from 161.73 to 643.73 ms. Treat these
+as whole-file observations, not isolated formatting timings.
 
 ## Sparse CPU inputs
 

@@ -209,6 +209,62 @@ fn resources(study: &Study, write: bool) -> Result<[String; 2]> {
     ])
 }
 
+fn writers(data: &Path, study: &Study, write: bool) -> Result<[String; 2]> {
+    let mut costs = String::from(
+        "| Session | Method | Writer | CSV bytes | Load ms ↓ | Predict ms ↓ | Wall ms ↓ | Peak MiB ↓ |\n| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |\n",
+    );
+    let mut pairs = String::from(
+        "| Session | Method | Δ predict ms | Faster exports | Δ wall ms | Faster processes | Δ peak MiB |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |\n",
+    );
+    let (mut time, mut ram) = (vec![], vec![]);
+    let [first, repeat] = suffix::exports::archived(data, study)?;
+    for (a, b) in first.into_iter().zip(repeat) {
+        let group = || Group {
+            title: a.name,
+            bars: vec![],
+        };
+        let (mut elapsed, mut memory) = (group(), group());
+        for (session, case, labels) in [
+            ("First", a, ["General 1", "Numeric 1"]),
+            ("Repeat", b, ["General 2", "Numeric 2"]),
+        ] {
+            let s = case.stats;
+            for (writer, label, load, m) in [
+                ("General", labels[0], case.load_ms[0], s.previous),
+                ("Numeric", labels[1], case.load_ms[1], s.current),
+            ] {
+                let peak = m.peak_mib.context("missing export peak")?;
+                elapsed.bars.push((label, m.operation_ms));
+                memory.bars.push((label, peak));
+                writeln!(
+                    costs,
+                    "| {session} | {} | {writer} | {} | {load:.2} | {:.2} | {:.2} | {peak:.2} |",
+                    case.name, case.csv_bytes, m.operation_ms, m.wall_ms
+                )?;
+            }
+            writeln!(
+                pairs,
+                "| {session} | {} | {:+.2} | {}/6 | {:+.2} | {}/6 | {:+.2} |",
+                case.name,
+                s.paired_ms,
+                s.faster,
+                s.paired_wall_ms,
+                s.wall_faster,
+                s.paired_peak_mib.context("missing paired export peak")?
+            )?;
+        }
+        time.push(elapsed);
+        ram.push(memory);
+    }
+    generated("design/export-costs.md", &costs, write)?;
+    generated("design/export-pairs.md", &pairs, write)?;
+    let subtitle = "37,053 visitors · sessions 1 and 2 · median of 6";
+    Ok([
+        panel("CSV prediction (ms)", subtitle, false, 2, &time)?,
+        panel("Peak RAM (MiB)", subtitle, false, 2, &ram)?,
+    ])
+}
+
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let (study, viewer) = suffix::verify(data, true)?;
     let rule = &study.grid[study.rule];
@@ -218,6 +274,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     let [loss, switches] = depth(&study, write)?;
     let [fixed, lost] = changes(&study)?;
     let [time, peak] = resources(&study, write)?;
+    let [exports, ram] = writers(data, &study, write)?;
     Ok(vec![
         ("suffix-loss", loss),
         ("suffix-switches", switches),
@@ -225,5 +282,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         ("suffix-lost", lost),
         ("suffix-time", time),
         ("suffix-ram", peak),
+        ("exports-time", exports),
+        ("exports-ram", ram),
     ])
 }

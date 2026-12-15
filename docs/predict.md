@@ -25,6 +25,11 @@ For ordered events, [predict the next click](clicks.md#fit-and-reuse-history-cou
 with `predict-history`. Use counts alone or add `--network` to
 [blend two sets of probabilities](suffix.md#mix-two-predictions).
 
+Full prediction CSVs use one **64 KiB** numeric output buffer per export,
+shared across batches. This is separate from the input and model memory.
+The [writer comparison](suffix.md#export-the-same-predictions) checks the
+entire file, including class order, decimal digits and the final newline.
+
 If you have the recipe and training CSV, [compare the incoming
 features](analysis.md#check-classes-and-categories) with `describe --compare`
 before scoring. It can flag a change in category shares even when the

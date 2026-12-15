@@ -1,6 +1,6 @@
 use super::{
-    CLASSES, DATA, Data, FILE, Fit, MODES, Probabilities, QUERIES, Rule, SEEDS, Stream, Study,
-    TRACE, TRAIN, Timing, Trace, Training, WEIGHTS, digest, quality, trials,
+    CLASSES, DATA, Data, FILE, Fit, MODES, Probabilities, QUERIES, Rule, SEEDS, Size, Stream,
+    Study, TRACE, TRAIN, Timing, Trace, Training, WEIGHTS, digest, quality, trials,
 };
 use crate::{
     compare::{Worker, fixtures, invoke, save, seeded_recipe},
@@ -42,6 +42,11 @@ fn predictions(values: &[f64]) -> Result<Vec<Probabilities>> {
         .iter()
         .map(|row| {
             let p: Probabilities = row[1..].try_into()?;
+            ensure!(
+                p.iter().all(|v| (0.0..=1.0).contains(v))
+                    && (p.iter().sum::<f64>() - 1.).abs() < 1e-5,
+                "invalid probability vector"
+            );
             let winner = (1..CLASSES).fold(0, |i, j| if p[j] > p[i] { j } else { i });
             ensure!(
                 row[0] == winner as f64,
@@ -72,13 +77,36 @@ fn training(job: &Value, selected: Option<u64>, model: &Path, sha256: String) ->
     })
 }
 
-struct Run {
-    cli: PathBuf,
+pub(super) struct Run {
+    pub cli: PathBuf,
     trees: Option<Worker>,
-    dir: PathBuf,
+    pub dir: PathBuf,
 }
 
 impl Run {
+    pub fn new(prefix: &str, cli: PathBuf, trees: Option<Worker>) -> Result<Self> {
+        let dir = crate::output_dir(prefix)?;
+        println!(
+            "Saving fits and validation predictions under {}",
+            dir.display()
+        );
+        for name in ["next.yaml", "train.csv", "validation.csv"] {
+            fs::copy(Path::new(DATA).join(name), dir.join(name))?;
+        }
+        Ok(Self { dir, cli, trees })
+    }
+
+    pub fn check_inputs(&self, inputs: &[String]) -> Result<()> {
+        ensure!(quality::inputs()? == inputs);
+        for (i, name) in ["next.yaml", "train.csv", "validation.csv"]
+            .iter()
+            .enumerate()
+        {
+            ensure!(digest(&self.dir.join(name))? == inputs[i]);
+        }
+        Ok(())
+    }
+
     fn history(&self) -> PathBuf {
         self.dir.join("history.safetensors")
     }
@@ -87,7 +115,7 @@ impl Run {
         self.dir.join(seed.to_string()).join("best.safetensors")
     }
 
-    fn fit_history(&self, data: &Data, rule: &Rule, train_sha: &str) -> Result<Training> {
+    pub fn fit_history(&self, size: &Size, rule: &Rule, train_sha: &str) -> Result<Training> {
         let job = timed(
             Command::new(&self.cli)
                 .arg("fit-history")
@@ -113,16 +141,16 @@ impl Run {
                 && r["source"]["training"]["rows"] == TRAIN
                 && r["order"] == rule.order
                 && r["states"] == CLASSES
-                && r["contexts"] == data.size.contexts[..=rule.order].iter().sum::<usize>()
-                && r["nonzeros"] == data.size.nonzeros[..=rule.order].iter().sum::<usize>()
-                && r["index_bytes"] == data.size.packed_bytes(rule.order)
+                && r["contexts"] == size.contexts[..=rule.order].iter().sum::<usize>()
+                && r["nonzeros"] == size.nonzeros[..=rule.order].iter().sum::<usize>()
+                && r["index_bytes"] == size.packed_bytes(rule.order)
                 && r["artifact_bytes"] == fit.artifact_bytes
         );
         save(&self.dir.join("counts.json"), r)?;
         Ok(fit)
     }
 
-    fn fit_network(&self, seed: u64, inputs: &[String]) -> Result<(Training, Value)> {
+    pub fn fit_network(&self, seed: u64, inputs: &[String]) -> Result<(Training, Value)> {
         let recipe = self.dir.join(format!("next-{seed}.yaml"));
         fs::write(&recipe, seeded_recipe(&self.dir.join("next.yaml"), seed)?)?;
         let dir = self.dir.join(seed.to_string());
@@ -202,6 +230,25 @@ impl Run {
         let dir = self.dir.join(seed.to_string());
         let tag = round.map_or_else(|| "quality".into(), |r| format!("round-{r}"));
         let output = dir.join(format!("{mode}-{tag}.csv"));
+        self.export(
+            seed,
+            mode,
+            (round.unwrap_or(0), mode),
+            &output,
+            study,
+            network,
+        )
+    }
+
+    pub fn export(
+        &self,
+        seed: u64,
+        mode: &str,
+        (round, side): (usize, &str),
+        output: &Path,
+        study: &Study,
+        network: &Training,
+    ) -> Result<(Timing, Vec<Probabilities>)> {
         let query = self.dir.join("validation.csv");
         let mut cmd = Command::new(&self.cli);
         let rule = &study.grid[study.rule];
@@ -225,7 +272,7 @@ impl Run {
             .arg("--batch-size")
             .arg(study.batch_size.to_string())
             .arg("-o")
-            .arg(&output);
+            .arg(output);
         let job = timed(&cmd, None, 0)?;
         let r = &job["result"];
         ensure!(
@@ -250,10 +297,16 @@ impl Run {
             );
         }
         // Parsing all exported values and checking every winner is outside the clock.
-        let scores = predictions(&fixtures::csv_predictions(&output)?)?;
+        let header = std::iter::once("prediction".to_owned())
+            .chain((0..CLASSES).map(|i| format!("probability_{i}")));
+        ensure!(
+            csv::Reader::from_path(output)?.headers()?.iter().eq(header),
+            "wrong CSV header"
+        );
+        let scores = predictions(&fixtures::csv_predictions(output)?)?;
         Ok((
             Timing {
-                trial: trials::Trial::new(round.unwrap_or(0), mode, &job)?,
+                trial: trials::Trial::new(round, side, &job)?,
                 load_seconds: number(r, "load_seconds")?,
                 predict_seconds: number(r, "predict_seconds")?,
                 probabilities_sha256: quality::hash(&scores),
@@ -332,16 +385,12 @@ impl Run {
 }
 
 pub(super) fn run(library: Option<&Path>) -> Result<PathBuf> {
-    let run = Run {
-        cli: crate::build("tabrivet", true)?,
-        trees: library.map(Worker::trees).transpose()?,
-        dir: crate::output_dir("suffix.")?,
-    };
+    let run = Run::new(
+        "suffix.",
+        crate::build("tabrivet", true)?,
+        library.map(Worker::trees).transpose()?,
+    )?;
     let dir = &run.dir;
-    println!(
-        "Saving fits, matrices and validation predictions under {}",
-        dir.display()
-    );
     let hashes = || -> Result<_> {
         Ok((
             digest(&run.cli)?,
@@ -353,10 +402,7 @@ pub(super) fn run(library: Option<&Path>) -> Result<PathBuf> {
     let inputs = quality::inputs()?;
     let data = Data::read()?;
     let (grid, rule, predictions) = data.grid()?;
-    for name in ["next.yaml", "train.csv", "validation.csv"] {
-        fs::copy(Path::new(DATA).join(name), dir.join(name))?;
-    }
-    let history = run.fit_history(&data, &grid[rule], &inputs[1])?;
+    let history = run.fit_history(&data.size, &grid[rule], &inputs[1])?;
     let mut study = Study {
         cli_sha256: initial.0.clone(),
         tree_worker_sha256: initial.1.clone(),
@@ -378,15 +424,10 @@ pub(super) fn run(library: Option<&Path>) -> Result<PathBuf> {
     };
     run.measure(&mut study, &data, &predictions)?;
     ensure!(
-        initial == hashes()? && quality::inputs()? == study.inputs_sha256,
-        "inputs, worker or library changed during the run"
+        initial == hashes()?,
+        "worker or library changed during the run"
     );
-    for (i, name) in ["next.yaml", "train.csv", "validation.csv"]
-        .iter()
-        .enumerate()
-    {
-        ensure!(digest(&dir.join(name))? == study.inputs_sha256[i]);
-    }
+    run.check_inputs(&study.inputs_sha256)?;
     save(&dir.join(FILE), &serde_json::to_value(study)?)?;
     Ok(run.dir)
 }

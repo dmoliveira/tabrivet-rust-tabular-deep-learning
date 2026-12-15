@@ -61,11 +61,7 @@ impl SuffixModel {
             &source.schema
         };
         storage::atomic(output, false, |file| {
-            let mut writer = csv::Writer::from_writer(file);
-            writer.write_record(
-                std::iter::once("prediction".to_owned())
-                    .chain((0..self.states()).map(|i| format!("probability_{i}"))),
-            )?;
+            let mut writer = super::numeric::NumericWriter::new(file, schema)?;
             let mut buffer = Vec::new();
             let rows = events::batches(input, schema, profile, batch_size, |histories, batch| {
                 if let Some((model, weight)) = network {
@@ -77,7 +73,7 @@ impl SuffixModel {
                             probabilities,
                         } = row
                         {
-                            writer.serialize((prediction, probabilities))?;
+                            writer.class(prediction, &probabilities)?;
                         }
                     }
                 } else {
@@ -85,12 +81,12 @@ impl SuffixModel {
                     self.probabilities_batch_into(histories, strength, &mut buffer)?;
                     for p in buffer.chunks_exact(self.states()) {
                         let best = (1..p.len()).fold(0, |i, j| if p[j] > p[i] { j } else { i });
-                        writer.serialize((best, p))?;
+                        writer.class(best, p)?;
                     }
                 }
                 Ok(())
             })?;
-            writer.flush()?;
+            writer.finish()?;
             Ok(rows)
         })
     }

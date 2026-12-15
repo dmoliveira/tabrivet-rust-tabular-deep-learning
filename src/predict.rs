@@ -3,6 +3,7 @@ mod benchmark;
 mod blend;
 mod calibration;
 mod history;
+mod numeric;
 mod retrieval;
 mod shortlist;
 mod temperature;
@@ -654,20 +655,6 @@ impl Predictor {
         self.predict_csv_at(input, output, batch_size, 1.)
     }
 
-    fn prediction_headers(&self) -> Vec<String> {
-        let schema = &self.profile.schema;
-        let label = if schema.task == Task::Ranking {
-            "score"
-        } else {
-            "prediction"
-        };
-        let mut headers = vec![label.to_owned()];
-        if schema.task.is_classification() {
-            headers.extend((0..schema.classes.unwrap_or(2)).map(|i| format!("probability_{i}")));
-        }
-        headers
-    }
-
     fn predict_csv_at(
         &self,
         input: &Path,
@@ -676,25 +663,22 @@ impl Predictor {
         scale: f64,
     ) -> Result<u64> {
         storage::atomic(output, false, |file| {
-            let mut writer = csv::Writer::from_writer(file);
-            writer.write_record(self.prediction_headers())?;
+            let mut writer = numeric::NumericWriter::new(file, &self.profile.schema)?;
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 let raw = self.net.logits(batch)?;
                 for logits in raw.chunks_exact(self.profile.schema.outputs()) {
                     match metrics::decode_at(&self.profile, logits, scale) {
                         Prediction::Regression { prediction }
-                        | Prediction::Ranking { score: prediction } => {
-                            writer.serialize((prediction,))?
-                        }
+                        | Prediction::Ranking { score: prediction } => writer.scalar(prediction)?,
                         Prediction::Classification {
                             prediction,
                             probabilities,
-                        } => writer.serialize((prediction, probabilities))?,
+                        } => writer.class(prediction, &probabilities)?,
                     }
                 }
                 Ok(())
             })?;
-            writer.flush()?;
+            writer.finish()?;
             Ok(rows)
         })
     }

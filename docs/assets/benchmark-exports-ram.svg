@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="516" viewBox="0 0 420 516" role="img">
+<title>Peak RAM (MiB)</title>
+<desc>37,053 visitors · sessions 1 and 2 · median of 6. ↓ Lower is better. Network: General 1 8.93. Numeric 1 9.02. General 2 9.09. Numeric 2 9.05. History: General 1 9.71. Numeric 1 9.73. General 2 9.86. Numeric 2 9.96. Blend: General 1 10.88. Numeric 1 10.79. General 2 10.91. Numeric 2 10.89.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="516" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Peak RAM (MiB)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">37,053 visitors · sessions 1 and 2 · median of 6</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Network</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">General 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="171.94" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">8.93</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Numeric 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="173.75" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.02</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">General 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="175.10" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.09</text>
+</g>
+<g transform="translate(20 201)">
+<text fill="var(--dim)">Numeric 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="174.20" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.05</text>
+</g>
+<path d="M20 216H400" stroke="var(--rail)"/>
+<text x="20" y="240" font-weight="650">History</text>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">General 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="186.98" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.71</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Numeric 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="187.44" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.73</text>
+</g>
+<g transform="translate(20 318)">
+<text fill="var(--dim)">General 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="189.84" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.86</text>
+</g>
+<g transform="translate(20 344)">
+<text fill="var(--dim)">Numeric 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="191.80" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">9.96</text>
+</g>
+<path d="M20 359H400" stroke="var(--rail)"/>
+<text x="20" y="383" font-weight="650">Blend</text>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">General 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.40" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.88</text>
+</g>
+<g transform="translate(20 435)">
+<text fill="var(--dim)">Numeric 1</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="207.74" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.79</text>
+</g>
+<g transform="translate(20 461)">
+<text fill="var(--dim)">General 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.91</text>
+</g>
+<g transform="translate(20 487)">
+<text fill="var(--dim)">Numeric 2</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="209.70" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">10.89</text>
+</g>
+</g>
+</svg>

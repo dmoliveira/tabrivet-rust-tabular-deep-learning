@@ -161,7 +161,7 @@ fn labeled_panel(
                 | "1 thread" | "Co-visits" | "32 rows" | "No text" => "dim",
                 "Confidence" | "1 row" | "Base" | "Serial" | "3,010 rows" => "trees",
                 "Parallel" | "Base net" | "MSE" | "Standard" | "CSR · 1" => "dim",
-                "Old robust" => "trees",
+                "Old robust" | "General 1" | "General 2" => "trees",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };

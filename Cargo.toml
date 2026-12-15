@@ -60,11 +60,13 @@ csv = "1.4"
 csv-core = "0.1.13"
 ctrlc = { version = "3", features = ["termination"], optional = true }
 hex = "0.4"
+itoa = "1"
 ndarray = { version = "0.16", optional = true }
 proc-memstat.workspace = true
 rand = { version = "0.10", default-features = false, features = ["alloc"] }
 rand_chacha = "0.10"
 rayon = "1.12"
+ryu = "1"
 safetensors = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = { version = "3", default-features = false, features = ["serialize", "deserialize"] }

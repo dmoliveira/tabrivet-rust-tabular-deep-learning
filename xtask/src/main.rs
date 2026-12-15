@@ -150,6 +150,8 @@ enum Action {
     CompactIndex(compare::neighbor_votes::compact::Args),
     /// Compare smoothed histories, a network and their blend on MSNBC validation visitors.
     Suffix(compare::suffix::Args),
+    /// Compare two release CLIs exporting the same predictions, including all CSV bytes.
+    Exports(compare::suffix::exports::Args),
     /// Check identical training outputs and compare packed shuffle memory with an older CLI.
     PackedTraining(compare::packed_training::Args),
     /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
@@ -400,6 +402,7 @@ fn main() -> Result<()> {
                 | Action::NeighborVotes(_)
                 | Action::CompactIndex(_)
                 | Action::Suffix(_)
+                | Action::Exports(_)
                 | Action::PackedTraining(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
@@ -449,6 +452,7 @@ fn main() -> Result<()> {
         Action::NeighborVotes(args) => compare::neighbor_votes::run(args),
         Action::CompactIndex(args) => compare::neighbor_votes::compact::run(args),
         Action::Suffix(args) => compare::suffix::run(args),
+        Action::Exports(args) => compare::suffix::exports::run(args),
         Action::PackedTraining(args) => compare::packed_training::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::signals::run(args),

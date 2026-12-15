@@ -298,16 +298,15 @@ impl Thresholded<'_> {
     /// Write decisions and the original probabilities to a new CSV.
     pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
         storage::atomic(output, false, |file| {
-            let mut writer = csv::Writer::from_writer(file);
-            writer.write_record(["prediction", "probability_0", "probability_1"])?;
+            let mut writer = super::numeric::NumericWriter::new(file, &self.model.profile.schema)?;
             let rows = data::batches(input, &self.model.profile, false, batch_size, |batch| {
                 for z in self.kernel.score(&batch.x, batch.y.len())? {
                     let d = self.decision(z);
-                    writer.serialize((d.prediction, d.probabilities))?;
+                    writer.class(d.prediction, &d.probabilities)?;
                 }
                 Ok(())
             })?;
-            writer.flush()?;
+            writer.finish()?;
             Ok(rows)
         })
     }

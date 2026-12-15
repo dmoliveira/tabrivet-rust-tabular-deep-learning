@@ -1,5 +1,6 @@
 //! Compare history counts with a neural classifier on the same validation
 //! visitors. Reconstruct counts from training alone, even in archived mode.
+pub(crate) mod exports;
 mod measure;
 mod quality;
 
