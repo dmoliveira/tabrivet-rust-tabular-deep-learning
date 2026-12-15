@@ -148,6 +148,23 @@ On 128 products, a session cut single-shopper p50 from **2.83 to
 On 2,877 products, [adaptive selection](shelves.md) cut session p50
 from 14.83 to 7.83 µs in a separate paired study.
 
+Does allowing [two different inputs](features.md#different-signals-for-text-and-buyers)
+cost more if you still pass one history? In six paired runs with the
+same 1,569 shoppers, single-request p50 rose by **0.104 µs** and peak
+RAM rose by **0.180 MiB** at the median of paired changes.
+
+<details><summary>Before → after, with one history in both versions</summary>
+
+{{#include ../design/query-compat.md}}
+
+Lower is better. Each Δ subtracts the earlier value **in the same round**
+before taking the median. Parentheses count rounds with a lower value.
+Peak RAM covers the whole process, including loading and verification.
+Run `cargo xtask request-speed --archive benchmarks/results/hybrid-compat`
+to verify all 56 processes, including eight excluded warm-ups.
+
+</details>
+
 Use `index.session()` when histories arrive one by one. A session
 reuses its temporary buffers. Each answer depends only on the current
 history and the shared index. With the three products above:

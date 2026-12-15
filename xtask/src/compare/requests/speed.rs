@@ -24,6 +24,8 @@ use std::{
 const FILE: &str = "native-request-speed.json";
 const TRACE: &str = "native-request-speed.u64.gz";
 const AUDITED: &str = "5626c0d36677c6ded659acc8da2ad97af00d4706459c102979b13503d22b6386";
+const COMPAT: &str = "hybrid-compat";
+const SPLIT_INPUTS: &str = "385fc3f6cdeb87a143792092c34d29b8bb7cbf9ed01f4cd67baaf77a5d55ebda";
 const CASES: [(&str, u64); 4] = [
     ("session", 1),
     ("serial", 4),
@@ -272,11 +274,33 @@ pub(crate) fn archived(data: &Path) -> Result<Vec<Summary>> {
     summary(data, &reference(data)?)
 }
 
+/// Same August controls and execution order as the adaptive-index study.
+/// These pairs isolate the cost of accepting separate scoring inputs.
+pub(crate) fn compatibility(data: &Path) -> Result<Vec<Summary>> {
+    let dir = data.join(COMPAT);
+    ensure!(
+        digest(&dir.join(FILE))? == SPLIT_INPUTS,
+        "changed split-input comparison"
+    );
+    let rows = summary(&dir, &reference(data)?)?;
+    let session = &rows[0];
+    ensure!(
+        [&session.p50_us, &session.p95_us]
+            .iter()
+            .all(|m| m.paired_delta <= 0.05 * m.previous)
+            && rows.iter().all(|r| r.peak_mib.paired_delta <= 1.),
+        "investigate single-input latency or peak RSS per hybrid-age-protocol.md"
+    );
+    Ok(rows)
+}
+
 pub fn run(args: Args) -> Result<()> {
     let data = Path::new("benchmarks/results");
     let rows = if let Some(dir) = args.archive {
         if dir == data {
             archived(data)?
+        } else if dir == data.join(COMPAT) {
+            compatibility(data)?
         } else {
             summary(&dir, &reference(data)?)?
         }

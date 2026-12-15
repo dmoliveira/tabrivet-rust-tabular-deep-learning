@@ -243,6 +243,25 @@ fn speed(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     generated("design/shelves-cost.md", &cost, write)?;
     generated("design/shelves-pairs.md", &paired, write)?;
     generated("design/shelves.json", &format!("{}\n", json!(rows)), write)?;
+    let mut compat = String::from(
+        "| Call | p50 µs ↓ | Paired Δ µs ↓ | p95 µs ↓ | Paired Δ µs ↓ | Peak MiB ↓ | Paired Δ MiB ↓ |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n",
+    );
+    for (label, r) in labels
+        .into_iter()
+        .zip(requests::speed::compatibility(data)?)
+    {
+        writeln!(
+            compat,
+            "| {label} | {} | {} | {} | {} | {} | {} |",
+            pair(&r.p50_us, 3),
+            change(&r.p50_us, 3),
+            pair(&r.p95_us, 3),
+            change(&r.p95_us, 3),
+            pair(&r.peak_mib, 3),
+            change(&r.peak_mib, 3),
+        )?;
+    }
+    generated("design/query-compat.md", &compat, write)?;
     let groups = |get: fn(&Summary) -> &Metric, scale: f64| {
         labels
             .into_iter()

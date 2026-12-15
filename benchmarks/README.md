@@ -2011,6 +2011,36 @@ both session and parallel search, five list lengths, four weight
 pairs and both settings of the seen-item mask. See the
 [block exclusion proof](../proofs/Hybrid.lean).
 
+### Cost of separate shopper inputs
+
+Does adding [`HybridQuery`](../examples/hybrid_query.rs) slow down calls
+that still use one history? Repeat the [paired request comparison](#adaptive-hybrid-selection)
+with `50155a3` as the earlier build and `e2d859e` as the new one. Same
+host, 56 processes, 941,400 measured calls, 2,877 products and 1,569
+incoming shoppers. Each process checked 32 passes against independently
+materialized sources. The [protocol](hybrid-age-protocol.md#time-and-ram)
+sets thresholds of 5% of the earlier session p50 and p95, and 1 MiB
+of peak RAM. These are investigation thresholds, not equivalence tests.
+
+```sh
+cargo xtask request-speed --archive benchmarks/results/hybrid-compat
+```
+
+Session p50 moved **7.521 → 7.604 µs**, p95 **16.834 → 16.916 µs**.
+Median paired increases were **0.104 µs** and **0.062 µs**. Session
+peak rose by a paired **0.180 MiB** and increased in all six pairs.
+No threshold was crossed. The [four comparisons](../design/query-compat.md)
+include win counts, with one win for each pair in which the new build
+had the lower value. Replay verifies the [manifest](results/hybrid-compat/native-request-speed.json)
+and [nanoseconds](results/hybrid-compat/native-request-speed.u64.gz).
+
+For the new scoring inputs, an independent dense Rust check used 34
+synthetic cases at each of 511, 512, 513 and 2,877 items. It matched
+651,953 ID and score-bit pairs across legacy, batch, four-thread
+streaming and reused-session calls, including disjoint masks, signed
+scores and ties. The [property test](../src/matrix/sparse_product/hybrid.rs)
+also checks the exact output limit against dense products.
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and
