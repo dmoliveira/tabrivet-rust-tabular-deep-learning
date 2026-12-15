@@ -397,6 +397,8 @@ enum Training {
 
 #[derive(Subcommand)]
 enum Assessment {
+    /// Score exported values or class probabilities, optionally with row weights.
+    ScorePredictions(report_cli::ScorePredictions),
     /// Score exported ranking predictions at several cutoffs, including MAP and NDCG.
     ScoreRanking(report_cli::ScoreRanking),
     /// Score a labeled CSV in bounded batches. Classifier charts and --group-by imply --detailed.
@@ -413,6 +415,11 @@ enum Assessment {
         detailed: bool,
         #[command(flatten)]
         diagnostics: report_cli::Diagnostics,
+        /// Weight summary metrics by a separate CSV column (non-ranking only).
+        #[arg(long, value_name = "COLUMN", conflicts_with_all = [
+            "other_metrics", "Diagnostics", "detailed", "temperature"
+        ])]
+        weight_column: Option<String>,
         /// Ranking only: report up to 64 list sizes in one pass (e.g. 1,5,20).
         #[arg(long, value_delimiter = ',', conflicts_with_all = ["calibration", "threshold"])]
         top_k: Vec<usize>,
@@ -840,6 +847,7 @@ fn fit(command: Training) -> Result<()> {
 
 fn assess(command: Assessment) -> Result<()> {
     let result = match command {
+        Assessment::ScorePredictions(options) => return options.run(),
         Assessment::ScoreRanking(options) => return options.run(),
         Assessment::ClassifyNeighbors(options) => return options.run(),
         Assessment::Text(options) => return options.run(),
@@ -850,12 +858,24 @@ fn assess(command: Assessment) -> Result<()> {
             regions,
             detailed,
             diagnostics,
+            weight_column,
             mut top_k,
             threshold,
             temperature,
         } => {
             let diagnostics = diagnostics.prepare()?;
             let predictor = s.predictor()?;
+            if let Some(column) = weight_column {
+                let start = std::time::Instant::now();
+                let mut result = serde_json::to_value(predictor.evaluate_weighted(
+                    &s.input,
+                    &column,
+                    s.batch_size,
+                )?)?;
+                result["weight_column"] = json!(column);
+                result["model_content_sha256"] = json!(predictor.content_sha256());
+                return print_measured(result, start);
+            }
             let task = predictor.profile().schema.task;
             let review_percent = diagnostics.percentages();
             ensure!(

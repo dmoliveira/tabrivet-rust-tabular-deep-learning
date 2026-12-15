@@ -186,6 +186,19 @@ impl Schema {
         Ok(())
     }
 
+    pub(crate) fn validate_weight_column(&self, name: &str) -> Result<()> {
+        ensure!(
+            self.task != Task::Ranking,
+            "weight_column is unsupported for ranking"
+        );
+        Self::validate_name(name)?;
+        ensure!(
+            !self.columns().any(|s| s == name),
+            "weight_column {name} must be separate from features and target"
+        );
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         ensure!(
             self.target_scaling == TargetScaling::Standard || self.task == Task::Regression,
@@ -539,15 +552,7 @@ impl Training {
             "rank_weighting requires ranking"
         );
         if let Some(name) = &self.weight_column {
-            ensure!(
-                schema.task != Task::Ranking,
-                "weight_column is unsupported for ranking"
-            );
-            Schema::validate_name(name)?;
-            ensure!(
-                !schema.columns().any(|s| s == name),
-                "weight_column {name} must be separate from features and target"
-            );
+            schema.validate_weight_column(name)?;
         }
         self.validate_huber(schema.task)?;
         ensure!(

@@ -9,6 +9,7 @@
 //! Use [`describe`] to compare feature distributions, [`inspect`] to check
 //! labeled splits and fit a training profile, or [`describe_csv`] to check
 //! an incoming file that has no labels.
+mod aligned;
 mod baseline;
 mod categories;
 mod csv;
@@ -30,6 +31,7 @@ mod epoch;
 pub(crate) use epoch::{Epoch, Shuffle};
 
 use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, TargetScaling, Task, Training};
+pub(crate) use aligned::AlignedCsv;
 use anyhow::{Context, Result, ensure};
 pub use baseline::{
     BaselineReport, BaselineScore, QuerySummary, SplitSummary, baseline, baseline_csv,
@@ -52,6 +54,7 @@ pub use ranking_pairs::{QueryPreview, RankingPairs};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 pub use weights::RowWeights;
+pub(crate) use weights::parse as parse_weight;
 
 #[derive(Default, Clone, Copy)]
 struct Moments {
@@ -671,6 +674,44 @@ pub(crate) fn scan_batches(
     let mut rows = Rows::scan(path, &profile.schema)?;
     fill_batches(&mut rows, profile, size, false, true, consume)?;
     rows.dataset()
+}
+
+/// Attach one strict CSV column to labeled batches without changing the
+/// model inputs, retaining strings or putting report data in training buffers.
+pub(crate) fn column_batches<T>(
+    input: &Path,
+    profile: &Profile,
+    size: usize,
+    (role, column): (&str, &str),
+    hash: bool,
+    mut parse: impl FnMut(u64, &str) -> Result<T>,
+    mut emit: impl FnMut(&Batch, &[T]) -> Result<()>,
+) -> Result<Option<Dataset>> {
+    profile.validate_batch(size)?;
+    let csv = Decoder::open_strict(input, hash)?;
+    let index = *csv
+        .1
+        .get(column)
+        .with_context(|| format!("missing CSV {role} column {column}"))?;
+    let mut rows = Rows::from_csv(csv, &profile.schema, true, None, None)?;
+    let mut batch = Batch::default();
+    let mut values = Vec::new();
+    let mut number = 0;
+    while let Some(row) = rows.next()? {
+        number += 1;
+        values.push(parse(number, row.fields.raw_field(index))?);
+        batch.append_record(profile, &row)?;
+        if values.len() == size {
+            emit(&batch, &values)?;
+            batch.clear();
+            values.clear();
+        }
+    }
+    if !values.is_empty() {
+        emit(&batch, &values)?;
+    }
+    ensure!(number > 0, "CSV contains no data rows");
+    hash.then(|| rows.dataset()).transpose()
 }
 
 fn fill_batches(

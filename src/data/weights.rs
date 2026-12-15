@@ -1,9 +1,9 @@
-//! Training-only CSV loss weights. Preprocessing sees every physical row.
+//! CSV weight validation and training statistics. Preprocessing sees every physical row.
 use super::Schema;
 use anyhow::{Result, ensure};
 use serde::Serialize;
 
-pub(super) fn parse(text: &str, row: u64, column: &str) -> Result<f32> {
+pub(crate) fn parse(text: &str, row: u64, column: &str) -> Result<f64> {
     let w = text.parse::<f64>().unwrap_or(f64::NAN);
     // A nonzero significand can underflow even in f64. Never turn a typo
     // such as 1e-400 into a silently skipped batch. Ignore exponent digits.
@@ -16,7 +16,7 @@ pub(super) fn parse(text: &str, row: u64, column: &str) -> Result<f32> {
         zero || (1e-6..=1e6).contains(&w),
         "data row {row}: expected weight 0 or [1e-6, 1e6] in {column}"
     );
-    Ok(w as f32)
+    Ok(w)
 }
 
 /// Distribution of the training CSV weights, before class weighting or

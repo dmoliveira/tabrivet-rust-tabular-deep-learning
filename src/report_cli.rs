@@ -1,10 +1,11 @@
-//! Classifier diagnostics and model-free ranking evaluation.
+//! Classifier diagnostics and model-free prediction evaluation.
 use super::{chart_output, print_measured};
 use anyhow::{Context, Result};
 use clap::Args;
 use std::path::PathBuf;
 use tabrivet::{
-    ClassificationReport, GroupedClassificationReport, RankingCsv, RankingReport, ReviewReport,
+    ClassificationReport, GroupedClassificationReport, PredictionColumns, PredictionCsv,
+    RankingCsv, RankingReport, ReviewReport,
 };
 
 #[derive(Args)]
@@ -47,6 +48,68 @@ impl ScoreRanking {
         };
         let start = std::time::Instant::now();
         print_measured(csv.report(&self.input, cutoffs)?, start)
+    }
+}
+
+#[derive(Args)]
+#[command(group(clap::ArgGroup::new("predictions")
+    .args(["prediction", "classes", "probabilities"]).required(true)))]
+pub(super) struct ScorePredictions {
+    /// Labeled CSV, optionally including the predictions.
+    input: PathBuf,
+    /// Actual value or zero-based class ID.
+    #[arg(long, value_name = "COLUMN")]
+    target: String,
+    /// Scalar prediction in original units (regression unless --poisson or --quantile).
+    #[arg(long, value_name = "COLUMN")]
+    prediction: Option<String>,
+    /// Interpret --prediction as a positive Poisson rate.
+    #[arg(long, requires = "prediction", conflicts_with_all = ["quantile", "classes", "probabilities"])]
+    poisson: bool,
+    /// Interpret --prediction as this quantile (0 < Q < 1).
+    #[arg(long, requires = "prediction", value_name = "Q", conflicts_with_all = ["classes", "probabilities"])]
+    quantile: Option<f64>,
+    /// Read probability_0 through probability_{N-1}, e.g. --classes 2.
+    #[arg(long, value_name = "N", value_parser = clap::value_parser!(u16).range(2..=256))]
+    classes: Option<u16>,
+    /// Custom probability columns in class-ID order (e.g. no,yes).
+    #[arg(long, value_delimiter = ',', value_name = "COLUMNS")]
+    probabilities: Vec<String>,
+    /// Row weights in INPUT: zero or [1e-6, 1e6]. Defaults to unit weights.
+    #[arg(long, value_name = "COLUMN")]
+    weight_column: Option<String>,
+    /// Separate prediction CSV in exactly the same order as INPUT.
+    #[arg(long, value_name = "FILE")]
+    scores: Option<PathBuf>,
+    /// Check exact IDs in both files. Otherwise rows pair by position alone.
+    #[arg(long, requires = "scores", value_name = "COLUMN")]
+    row_id: Option<String>,
+}
+
+impl ScorePredictions {
+    pub(super) fn run(self) -> Result<()> {
+        let names = match self.classes {
+            Some(n) => (0..n).map(|i| format!("probability_{i}")).collect(),
+            None => self.probabilities,
+        };
+        let cols: Vec<_> = names.iter().map(String::as_str).collect();
+        let prediction = match self.prediction.as_deref() {
+            None => PredictionColumns::Probabilities(&cols),
+            Some(column) if self.poisson => PredictionColumns::Poisson(column),
+            Some(column) => match self.quantile {
+                Some(quantile) => PredictionColumns::Quantile { column, quantile },
+                None => PredictionColumns::Regression(column),
+            },
+        };
+        let csv = PredictionCsv {
+            target: &self.target,
+            prediction,
+            weight_column: self.weight_column.as_deref(),
+            scores: self.scores.as_deref(),
+            row_id: self.row_id.as_deref(),
+        };
+        let start = std::time::Instant::now();
+        print_measured(csv.report(&self.input)?, start)
     }
 }
 

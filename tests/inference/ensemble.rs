@@ -3,7 +3,7 @@ use serde_json::json;
 use tabrivet::{Ensemble, Metrics};
 
 // Fixed head biases let us check the reducer independently of training.
-fn constant(path: &Path, task: &str, output: &[f32]) -> Result<()> {
+pub(super) fn constant(path: &Path, task: &str, output: &[f32]) -> Result<()> {
     let n = output.len();
     let mut header = json!({"version":1,"progress":null,"profile":{
         "schema":{"task":task,"target":"y","features":["x"],"classes":(n > 1).then_some(n)},

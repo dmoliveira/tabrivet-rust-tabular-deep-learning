@@ -382,6 +382,24 @@ impl Predictor {
         metrics::evaluate(&self.net, &self.profile, path, batch_size)
     }
 
+    /// Score a labeled CSV with one explicit weight per row. The column
+    /// must be separate from model features and the target. Supply `0` or
+    /// `[1e-6, 1e6]`. All rows are checked; at least one must be positive.
+    /// Reduction uses one global denominator, even across zero-weight batches.
+    ///
+    /// Model labels use the usual `f32` precision, weights use `f64`, and
+    /// classifiers use logits. Training weights are never inherited. For
+    /// exported probabilities use [`crate::PredictionCsv`]. Ranking uses
+    /// equal query weights and does not accept row weights.
+    pub fn evaluate_weighted(
+        &self,
+        path: &Path,
+        weight_column: &str,
+        batch_size: usize,
+    ) -> Result<metrics::WeightedReport> {
+        metrics::evaluate_weighted(&self.net, &self.profile, path, weight_column, batch_size)
+    }
+
     /// Score a labeled CSV once, including per-class and probability diagnostics.
     /// Binary ROC AUC and average precision use all distinct scores. More than
     /// 1,048,576 binary rows require temporary disk space for sorted runs.

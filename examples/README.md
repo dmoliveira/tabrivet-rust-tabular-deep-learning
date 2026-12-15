@@ -8,6 +8,8 @@ UCI do not endorse these examples.
 
 For a four-row example with no downloads, use the invented
 [bell recordings](bells/README.md) to compare equal and weighted training.
+Then run `cargo run --locked --no-default-features --example weighted_evaluation`
+to compare [the same two predictions per recording and per listener](bells/README.md#change-who-counts-at-evaluation).
 
 | Folder | Credit and original archive | Train / validation / test | Changes |
 | --- | --- | --- | --- |

@@ -77,9 +77,29 @@ struct Band {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Input {
+pub(super) enum Input {
     Logits,
     Probabilities,
+}
+
+pub(super) fn validate_logits(n: usize, values: &[f32]) -> Result<()> {
+    ensure!(
+        values.len() == if n == 2 { 1 } else { n } && values.iter().all(|v| v.is_finite()),
+        "expected finite logits matching the classifier width"
+    );
+    Ok(())
+}
+
+pub(super) fn validate_probabilities<T: Copy + Into<f64>>(n: usize, values: &[T]) -> Result<()> {
+    ensure!(values.len() == n, "expected {n} probabilities");
+    let mut sum = 0_f64;
+    for &value in values {
+        let p = value.into();
+        ensure!((0.0..=1.0).contains(&p), "expected a probability in [0, 1]");
+        sum += p;
+    }
+    ensure!((sum - 1.).abs() <= 1e-6, "probabilities must sum to one");
+    Ok(())
 }
 
 /// Accumulate the same diagnostics as [`crate::Predictor::classification_report`]
@@ -213,19 +233,8 @@ impl ClassificationScores {
         let n = self.overall.ranks.len();
         ensure!(actual < n, "class ID out of bounds");
         match input {
-            Input::Logits => ensure!(
-                values.len() == if n == 2 { 1 } else { n } && values.iter().all(|v| v.is_finite()),
-                "expected finite logits matching the classifier width"
-            ),
-            Input::Probabilities => {
-                ensure!(values.len() == n, "expected {n} probabilities");
-                let mut sum = 0_f64;
-                for &p in values {
-                    ensure!((0.0..=1.0).contains(&p), "expected a probability in [0, 1]");
-                    sum += f64::from(p);
-                }
-                ensure!((sum - 1.).abs() <= 1e-6, "probabilities must sum to one");
-            }
+            Input::Logits => validate_logits(n, values)?,
+            Input::Probabilities => validate_probabilities(n, values)?,
         }
         self.check_input(input)
     }

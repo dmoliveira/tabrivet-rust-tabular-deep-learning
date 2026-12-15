@@ -1,6 +1,6 @@
 //! Intern unsorted reporting keys once. Batch positions hold two-byte
 //! IDs, independent of the model's inputs and ranking query boundaries.
-use super::{Batch, Dataset, Decoder, Profile, Rows, csv::Fields};
+use super::{Batch, Dataset, Profile, column_batches, csv::Fields};
 use anyhow::{Context, Result, ensure};
 use std::{collections::HashMap, path::Path};
 
@@ -78,35 +78,23 @@ pub(crate) fn grouped_batches(
     column: &str,
     index: &mut GroupIndex,
     hash: bool,
-    mut emit: impl FnMut(&Batch, &[u16]) -> Result<()>,
+    emit: impl FnMut(&Batch, &[u16]) -> Result<()>,
 ) -> Result<Option<Dataset>> {
-    profile.validate_batch(size)?;
     ensure!(
         column != profile.schema.target,
         "cannot group by the target column"
     );
-    // Check raw quoting for the group ID even when the caller has no
-    // calibration split to compare against and needs no fingerprint.
-    let csv = Decoder::open_strict(input, hash)?;
-    let mut groups = GroupBatch::new(&csv.1, column, index)?;
-    let mut rows = Rows::from_csv(csv, &profile.schema, true, None, None)?;
-    let mut batch = Batch::default();
-    let mut number = 0_u64;
-    while let Some(row) = rows.next()? {
-        number += 1;
-        groups
-            .push(row.fields)
-            .with_context(|| format!("data row {number}"))?;
-        batch.append_record(profile, &row)?;
-        if groups.ids.len() == size {
-            emit(&batch, &groups.ids)?;
-            batch.clear();
-            groups.ids.clear();
-        }
-    }
-    if !groups.ids.is_empty() {
-        emit(&batch, &groups.ids)?;
-    }
-    ensure!(number > 0, "CSV contains no data rows");
-    hash.then(|| rows.dataset()).transpose()
+    column_batches(
+        input,
+        profile,
+        size,
+        ("group", column),
+        hash,
+        |number, value| {
+            index
+                .intern(value)
+                .with_context(|| format!("data row {number}"))
+        },
+        emit,
+    )
 }

@@ -5,6 +5,7 @@ mod reliability;
 mod report;
 mod review;
 mod review_plot;
+mod weighted;
 use crate::{
     config::Task,
     data::{self, Profile},
@@ -25,6 +26,10 @@ pub use report::{
 pub use review::{ReviewAtPercent, ReviewReport, ReviewTie};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+pub(crate) use weighted::evaluate_weighted;
+pub use weighted::{
+    PredictionColumns, PredictionCsv, PredictionCsvReport, WeightedReport, WeightedScores,
+};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -375,6 +380,9 @@ pub(crate) fn deviance(y: f64, rate: f64) -> f64 {
     let d = (rate - y) / y;
     let log_ratio = if d.abs() < 0.5 {
         d.ln_1p()
+    } else if rate / y < f64::MIN_POSITIVE {
+        // External positive rates can be subnormal even before dividing.
+        rate.ln() - y.ln()
     } else {
         (rate / y).ln()
     };

@@ -1,9 +1,9 @@
 //! Score another ranker without a model or a materialized prediction matrix.
 use super::{RankMetrics, RankingReport};
-use crate::data::{Decoder, relevance};
+use crate::data::{AlignedCsv, relevance};
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
-use std::{collections::HashMap, path::Path};
+use std::path::Path;
 
 /// Incremental evaluation of external scores. Supply every candidate of a
 /// query, including misses, in ascending query ID order. Memory depends on
@@ -88,13 +88,6 @@ pub struct RankingCsvReport {
     pub scores_sha256: Option<String>,
 }
 
-fn column(columns: &HashMap<String, usize>, name: &str) -> Result<usize> {
-    columns
-        .get(name)
-        .copied()
-        .with_context(|| format!("missing CSV column {name:?}"))
-}
-
 impl<'a> RankingCsv<'a> {
     /// Read the `score` column from the labeled CSV by default.
     pub fn new(group: &'a str, target: &'a str) -> Self {
@@ -128,77 +121,23 @@ impl<'a> RankingCsv<'a> {
             self.scores.is_some() || (self.score != self.group && self.score != self.target),
             "score must differ from group and target in a combined CSV"
         );
-        let (mut labels, columns) = Decoder::open_strict(input, true)?;
-        let group = column(&columns, self.group)?;
-        let target = column(&columns, self.target)?;
-        let mut extra = self
-            .scores
-            .map(|path| Decoder::open_strict(path, true))
-            .transpose()?;
-        let names = extra.as_ref().map_or(&columns, |(_, names)| names);
-        let score = column(names, self.score)?;
-        let width = names.len();
-        let ids = if let Some(name) = self.row_id {
-            ensure!(extra.is_some(), "row ID requires a separate score CSV");
-            ensure!(
-                ![self.group, self.target, self.score].contains(&name),
-                "row ID must differ from group, target and score"
-            );
-            Some((column(&columns, name)?, column(names, name)?))
-        } else {
-            None
-        };
-        let mut row = 0;
-        while let Some(fields) = labels.read()? {
-            row += 1;
-            ensure!(
-                fields.len() == columns.len(),
-                "data row {row}: expected {} columns, got {}",
-                columns.len(),
-                fields.len()
-            );
-            let predictions = if let Some((reader, _)) = &mut extra {
-                let record = reader
-                    .read()?
-                    .with_context(|| format!("missing score row {row}"))?;
-                ensure!(
-                    record.len() == width,
-                    "score row {row}: expected {width} columns, got {}",
-                    record.len()
-                );
-                record
-            } else {
-                fields
-            };
-            if let Some((left, right)) = ids {
-                let id = fields.raw_field(left);
-                ensure!(
-                    !id.trim().is_empty() && id == predictions.raw_field(right),
-                    "data row {row}: blank or mismatched row ID"
-                );
-            }
-            let grade = relevance(fields.raw_field(target).trim(), row)?;
+        let csv = AlignedCsv::open(input, self.scores, self.row_id)?;
+        let group = csv.label(self.group)?;
+        let target = csv.label(self.target)?;
+        let score = csv.score(self.score)?;
+        let (input_sha256, scores_sha256) = csv.visit(|row, fields, predictions| {
+            let grade = relevance(fields.field(target), row)?;
             let value = predictions
-                .raw_field(score)
-                .trim()
+                .field(score)
                 .parse::<f64>()
                 .with_context(|| format!("data row {row}: invalid score in {}", self.score))?;
             metrics
                 .push(fields.raw_field(group), grade, value)
-                .with_context(|| format!("data row {row}"))?;
-        }
-        let scores_sha256 = if let Some((mut reader, _)) = extra {
-            ensure!(
-                reader.read()?.is_none(),
-                "extra score rows after {row} candidates"
-            );
-            Some(reader.into_sha256()?)
-        } else {
-            None
-        };
+                .with_context(|| format!("data row {row}"))
+        })?;
         Ok(RankingCsvReport {
             report: metrics.finish()?,
-            input_sha256: labels.into_sha256()?,
+            input_sha256,
             scores_sha256,
         })
     }

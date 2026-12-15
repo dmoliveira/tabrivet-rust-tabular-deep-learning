@@ -218,6 +218,12 @@ scales, including zero loss with positive weight. Separate backend tests
 check the losses and AdamW moments. The proof does not model floating-point
 rounding, shuffle order or preprocessing.
 
+`proofs/EqualGroups.lean` proves that assigning each observation the
+reciprocal of its group’s size gives every nonempty group one vote.
+For a correctness indicator grouped by true label, weighted accuracy
+equals mean recall over observed labels. Rust checks the exact fractions
+for 729 pairs of class sizes and hit counts.
+
 `proofs/Quartiles.lean` proves that the two interpolation indices of
 each training quartile stay in bounds for every nonempty sample, and
 that the lower index and remainder recover the requested position.

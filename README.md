@@ -731,6 +731,21 @@ RMSE ↓ rises from **3.00 to 3.61 s**. Why?
 cargo tabrivet check examples/bells/weighted.yaml
 ```
 
+**Who gets a vote at evaluation?** `evaluate MODEL CSV --weight-column listeners`
+gives each listener a vote. For an existing prediction column, try
+`cargo run --locked --no-default-features --example weighted_evaluation`.
+In [two recordings](examples/bells/README.md#change-who-counts-at-evaluation),
+the fixed 8 s prediction scores **3.606 s** RMSE ↓ per take and **2.646 s**
+per listener. The 6 s prediction scores **3 s** either way.
+
+```sh
+cargo tabrivet score-predictions examples/bells/listeners.csv --target seconds --prediction long --weight-column listeners
+```
+
+Use `--classes 2` instead of `--prediction long` for a binary probability
+export, or `--probabilities no,yes` for named columns. The Rust SDK offers
+`PredictionCsv` for files and `WeightedScores` for a stream of rows.
+
 ## Choose an objective
 
 **↓ Lower is better** · **↑ Higher is better** · **◎ Check against the target** · [Metric definitions](docs/metrics.md)

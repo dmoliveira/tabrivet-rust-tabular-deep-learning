@@ -18,6 +18,8 @@ use tabrivet::{
 mod ensemble;
 #[path = "inference/piecewise.rs"]
 mod piecewise;
+#[path = "inference/weighted.rs"]
+mod weighted;
 
 fn fixture(path: &Path) -> Result<()> {
     // Fixed bytes and digest keep the loader test independent of the writer.

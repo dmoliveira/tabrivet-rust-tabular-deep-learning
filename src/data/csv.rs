@@ -78,7 +78,7 @@ impl<'a> Fields<'a> {
         &self.text[start..self.ends[index]]
     }
 
-    fn field(&self, index: usize) -> &'a str {
+    pub(crate) fn field(&self, index: usize) -> &'a str {
         self.raw_field(index).trim()
     }
 }
@@ -518,7 +518,8 @@ impl<'a> Rows<'a> {
         let weight = self
             .weight
             .map(|(i, name)| super::weights::parse(fields.field(i), row, name))
-            .transpose()?;
+            .transpose()?
+            .map(|w| w as f32);
         Ok(Some(Record {
             values: &self.values,
             label,

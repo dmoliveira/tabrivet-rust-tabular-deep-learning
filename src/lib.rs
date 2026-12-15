@@ -56,6 +56,9 @@
 //! - [`ClassificationScores`] accepts [logits](ClassificationScores::push_logits)
 //!   or [exported probabilities](ClassificationScores::push_probabilities).
 //!   [`GroupedClassificationScores`] reports by group and across all rows.
+//! - [`Predictor::evaluate_weighted`] gives each row an explicit evaluation
+//!   weight. Use [`WeightedScores`] for individual predictions or
+//!   [`PredictionCsv`] for exported values, including class probabilities.
 //! - [`Predictor::fit_temperature`] adjusts classifier confidence on a separate split.
 //! - [`artifact::inspect`] verifies a tabular bundle and returns its identity.
 //!   [`text::inspect`] checks a text model without retaining its weights.
@@ -127,7 +130,8 @@ pub use metrics::{
     ClassMetrics, ClassificationGroup, ClassificationReport, ClassificationScores, ConfidenceBin,
     GroupedClassificationReport, GroupedClassificationScores, GroupedPermutationImportance,
     Metrics, PermutationEffect, PermutationGroupEffect, PermutationImportance, PermutationOptions,
-    Prediction, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy,
+    Prediction, PredictionColumns, PredictionCsv, PredictionCsvReport, ReviewAtPercent,
+    ReviewReport, ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
