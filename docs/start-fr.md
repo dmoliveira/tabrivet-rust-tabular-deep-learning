@@ -301,6 +301,19 @@ Swap, mais le NDCG@10 ↑ moyen sur le jeu de test pour trois graines
 aléatoires a légèrement baissé, de 0,45724 (Uniform) à 0,45666 (Swap).
 Plus le score est élevé, mieux c’est.
 
+### Recommander trois restaurants par personne
+
+Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+Examinez le premier résultat pour `U1004`. Le restaurant `135106` arrive
+en tête alors qu’il était huitième dans la liste initiale (`index = 7`).
+À score égal, la ligne qui apparaît en premier dans cette liste l’emporte.
+
 ## 9. Quel produit entre dans les dix premiers ?
 
 ```sh

@@ -293,6 +293,19 @@ nicht immer besser. Bei Online Retail lag Swap in der Validierung vorn.
 Im Test sank der mittlere NDCG@10 ↑ über drei Seeds jedoch leicht
 von 0,45724 (Uniform) auf 0,45666 (Swap). Höher ist besser.
 
+### Drei Restaurants pro Gast empfehlen
+
+Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+Schau dir das erste Ergebnis für `U1004` an. Restaurant `135106` liegt
+vorn, obwohl es in der Eingabe an achter Stelle stand (`index = 7`).
+Bei gleicher Punktzahl hat die frühere Eingabezeile Vorrang.
+
 ## 9. Was kommt unter die ersten zehn?
 
 ```sh

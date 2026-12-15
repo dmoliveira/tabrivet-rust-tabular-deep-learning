@@ -199,6 +199,17 @@
 
 运行 `cargo xtask rank-weighting --archive`，[用同一批配对试试两种方法](rank-weighting.md#try-the-same-pairs)。交换靠前的名次时，即使给这对样本更大的权重，排序也不一定会更好。根据 Online Retail 验证集上的表现，我们选了 Swap。但用 3 个不同的随机种子测试后，平均 NDCG@10 ↑ 从 0.45724（Uniform）略降到 0.45666（Swap）。这个分数越高越好。
 
+### 为每位顾客推荐三家餐厅
+
+先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+查看 `U1004` 的第一条推荐。餐厅 `135106` 在输入列表中排第八（`index = 7`），排序后位居第一。得分相同时，输入中靠前的行优先。
+
 ## 9. 看看哪件商品进入了前十名
 
 ```sh

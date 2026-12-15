@@ -293,6 +293,20 @@ saat validasi, tetapi rata-rata NDCG@10 ↑ pada data uji untuk tiga seed
 turun sedikit dari 0,45724 (Uniform) menjadi 0,45666 (Swap).
 Makin tinggi nilainya, makin baik.
 
+### Rekomendasikan tiga restoran untuk setiap pelanggan
+
+Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+Perhatikan hasil pertama untuk `U1004`. Restoran `135106` menempati
+peringkat pertama meski berada di urutan kedelapan dalam daftar masukan
+(`index = 7`). Jika skornya sama, baris yang muncul lebih awal di daftar
+masukan didahulukan.
+
 ## 9. Produk mana yang masuk sepuluh besar?
 
 ```sh

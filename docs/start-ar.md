@@ -220,6 +220,21 @@
 
 شغّل <span dir="ltr">`cargo xtask rank-weighting --archive`</span> و[جرّب الطريقتين على الأزواج نفسها](rank-weighting.md#try-the-same-pairs). إعطاء وزن أكبر لتبديل المراكز في أعلى القائمة لا يحسّن الترتيب دائمًا. في بيانات <span dir="ltr">Online Retail</span>، رجّحت نتائج التحقّق طريقة <span dir="ltr">Swap</span>، لكنّ متوسط <span dir="ltr">NDCG@10 ↑</span> على بيانات الاختبار لثلاث بذور مختلفة انخفض قليلًا من ٠٫٤٥٧٢٤ (<span dir="ltr">Uniform</span>) إلى ٠٫٤٥٦٦٦ (<span dir="ltr">Swap</span>). القيمة الأعلى أفضل.
 
+### اقترح ثلاثة مطاعم لكل زبون
+
+درّب النموذج، ثم [رتّب قائمة كل زبون على حدة](ranking.md#serve-one-list-at-a-time).
+
+<div dir="ltr">
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+</div>
+
+راجع أول نتيجة للزبون <bdi dir="ltr">`U1004`</bdi>. تصدّر المطعم <bdi dir="ltr">`135106`</bdi> الترتيب رغم أنه كان الثامن في قائمة الإدخال (<bdi dir="ltr">`index = 7`</bdi>). عند تساوي الدرجات، تكون الأولوية للصفّ الذي ورد أولًا في الإدخال.
+
 ## ٩. أيّ منتج يدخل ضمن العشرة الأوائل؟
 
 <div dir="ltr">

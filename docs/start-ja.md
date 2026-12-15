@@ -201,6 +201,17 @@
 
 `cargo xtask rank-weighting --archive` を実行し、[同じペアで両方の方法を試しましょう](rank-weighting.md#try-the-same-pairs)。上位での順位の入れ替えに大きな重みを付けても、ランキングが良くなるとは限りません。Online Retail の検証では Swap が選ばれましたが、3 つのシードでのテスト結果を平均すると、NDCG@10 ↑ は 0.45724（Uniform）から 0.45666（Swap）にわずかに下がりました。値が高いほど良い結果です。
 
+### 1 人に 3 店ずつおすすめする
+
+モデルを学習させてから、[1 人分ずつ候補の店を順位付けしましょう](ranking.md#serve-one-list-at-a-time)。
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+`U1004` の最初の結果を見てください。入力リストで 8 番目（`index = 7`）だった店 `135106` が 1 位です。スコアが同じ場合は、入力で先に出てくる行が優先されます。
+
 ## 9. 上位 10 件に入る商品を調べる
 
 ```sh

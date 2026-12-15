@@ -204,6 +204,17 @@
 
 `cargo xtask rank-weighting --archive` चलाएँ और [उन्हीं जोड़ों पर दोनों तरीके आज़माएँ](rank-weighting.md#try-the-same-pairs)। सूची में ऊपर के स्थानों की अदला-बदली को ज़्यादा वज़न देने से रैंकिंग हमेशा बेहतर नहीं होती। Online Retail पर वैलिडेशन में Swap चुना गया, लेकिन तीन अलग-अलग सीड पर टेस्ट का औसत NDCG@10 ↑ 0.45724 (Uniform) से थोड़ा घटकर 0.45666 (Swap) हो गया। स्कोर जितना ज़्यादा हो, उतना अच्छा है।
 
+### हर ग्राहक को तीन रेस्तराँ सुझाएँ
+
+मॉडल को ट्रेन करें, फिर [हर ग्राहक की सूची को अलग से रैंक करें](ranking.md#serve-one-list-at-a-time)।
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+`U1004` के लिए पहला नतीजा देखें। रेस्तराँ `135106` पहले स्थान पर है, जबकि इनपुट सूची में यह आठवें स्थान पर था (`index = 7`)। स्कोर बराबर होने पर इनपुट में पहले आने वाली पंक्ति को प्राथमिकता मिलती है।
+
 ## 9. कौन सा उत्पाद पहले दस में आता है?
 
 ```sh

@@ -202,6 +202,17 @@
 
 `cargo xtask rank-weighting --archive`를 실행하고 [같은 쌍에 두 방법을 적용해 보세요](rank-weighting.md#try-the-same-pairs). 상위권에서 순위를 맞바꿀 때 더 큰 가중치를 줘도 순위가 항상 더 정확해지는 건 아닙니다. Online Retail 검증에서는 Swap이 선택됐지만, 시드 3개로 테스트한 결과 NDCG@10 ↑ 평균은 0.45724(Uniform)에서 0.45666(Swap)으로 조금 낮아졌습니다. 점수가 높을수록 좋습니다.
 
+### 한 사람당 식당 세 곳 추천하기
+
+모델을 학습시킨 다음 [고객별로 후보 식당에 순위를 매겨 보세요](ranking.md#serve-one-list-at-a-time).
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+`U1004`의 첫 번째 결과를 확인하세요. 입력 목록에서 여덟 번째(`index = 7`)였던 식당 `135106`이 1위입니다. 점수가 같으면 입력 목록에서 앞에 있는 행이 우선합니다.
+
 ## 9. 상위 10위 안에 드는 상품 확인하기
 
 ```sh

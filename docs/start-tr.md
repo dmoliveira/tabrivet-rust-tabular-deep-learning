@@ -283,6 +283,19 @@ göre Swap seçildi, ancak üç farklı tohumla yapılan testlerde ortalama
 NDCG@10 ↑ puanı 0,45724’ten (Uniform) 0,45666’ya (Swap) geriledi.
 Puan ne kadar yüksekse o kadar iyi.
 
+### Her müşteriye üç restoran öner
+
+Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+`U1004` için ilk sonuca bak. `135106` numaralı restoran girdi listesinde
+sekizinci sıradayken (`index = 7`) ilk sıraya çıktı.
+Puanlar eşitse girdide daha önce gelen satır öncelik kazanır.
+
 ## 9. Hangi ürün ilk ona giriyor?
 
 ```sh

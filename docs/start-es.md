@@ -284,6 +284,19 @@ el orden de la lista. En Online Retail, la validación favoreció a Swap,
 pero en la prueba el NDCG@10 ↑ medio para tres semillas bajó ligeramente
 de 0,45724 (Uniform) a 0,45666 (Swap). Cuanto más alto, mejor.
 
+### Recomienda tres restaurantes por comensal
+
+Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+Fíjate en el primer resultado para `U1004`. El restaurante `135106` queda
+primero aunque era el octavo en la lista de entrada (`index = 7`).
+En caso de empate, gana la fila que aparece antes en la entrada.
+
 ## 9. ¿Qué producto entra entre los diez primeros?
 
 ```sh

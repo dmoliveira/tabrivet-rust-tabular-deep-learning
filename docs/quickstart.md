@@ -107,6 +107,18 @@ Giving swaps near the top more weight doesn’t always improve the ranking.
 On Online Retail, validation favored Swap, but mean test NDCG@10 ↑ across
 three seeds slipped from 0.45724 (Uniform) to 0.45666 (Swap). Higher is better.
 
+## Recommend three restaurants per diner
+
+Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+Check the first result for `U1004`. Venue `135106` comes first even though
+it was eighth in the input (`index = 7`). Earlier rows win ties.
+
 ## Try a prediction interval
 
 The [Abalone walkthrough](calibration.md) adds one step after training:
