@@ -13,7 +13,7 @@ pub(in crate::compare) struct Cost {
     pub peak: Option<u64>,
 }
 
-fn peak(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
+pub(super) fn peak(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
     let mut values = values.collect::<Option<Vec<_>>>()?;
     values.sort_unstable();
     Some(values[1])

@@ -36,21 +36,17 @@ impl Score {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Labels {
     dataset: Dataset,
-    split: String,
-    grades: Vec<Vec<u8>>,
+    pub split: String,
+    pub grades: Vec<Vec<u8>>,
 }
 
 impl Labels {
     pub(super) fn read(dataset: Dataset, split: &str, path: &Path) -> Result<Self> {
-        let (key, target) = match dataset {
-            Dataset::Retail => ("query", "bought"),
-            Dataset::Msweb => ("visitor", "visited"),
-            Dataset::Restaurants => ("diner", "rating"),
-        };
+        let (key, target) = dataset.columns();
         let mut csv = csv::Reader::from_path(path)?;
         let header = csv.headers()?;
         let column = |name| {
@@ -155,7 +151,7 @@ impl Labels {
     }
 }
 
-type Order = Vec<Vec<u16>>;
+pub(super) type Order = Vec<Vec<u16>>;
 
 fn order(x: &[f32]) -> Result<Order> {
     ensure!(x.iter().all(|v| v.is_finite()), "non-finite prediction");
@@ -173,7 +169,7 @@ fn order(x: &[f32]) -> Result<Order> {
     Ok(blocks)
 }
 
-fn dcg(grades: impl Iterator<Item = u8>) -> f64 {
+pub(super) fn dcg(grades: impl Iterator<Item = u8>) -> f64 {
     grades
         .take(10)
         .enumerate()
@@ -199,16 +195,16 @@ fn quality(y: &[u8], ideal: f64, rows: impl Iterator<Item = u16>) -> Score {
 
 #[derive(Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-struct Lists {
-    case: Case,
+pub(super) struct Lists {
+    pub case: Case,
     split: String,
-    csv_sha256: String,
-    orders: Vec<Order>,
+    pub csv_sha256: String,
+    pub orders: Vec<Order>,
     // All validation scores used by the seed-42 serving benchmark.
     prefix: Vec<f32>,
 }
 
-struct Metrics {
+pub(super) struct Metrics {
     stable: Score,
     reversed: Score,
     ndcg: Vec<f64>,
@@ -364,12 +360,7 @@ pub(in crate::compare) struct UniformPrefix {
 
 pub(in crate::compare) fn uniform_prefixes() -> Result<Vec<UniformPrefix>> {
     let root = Path::new(super::RESULTS);
-    let manifest = root.join(super::FILE);
-    ensure!(
-        digest(&manifest)? == super::AUDITED,
-        "changed ranking archive"
-    );
-    let study: Study = super::document(&manifest)?;
+    let study = super::manifest(root)?;
     // Reader::open checks the entire compressed file against that manifest.
     let mut stream = Reader::open(&root.join(TRACE), &study.trace_sha256)?;
     let mut result = Vec::new();
@@ -415,18 +406,18 @@ pub(super) struct Scores {
 }
 
 pub(super) fn verify(root: &Path, study: &Study, local: bool) -> Result<Vec<Scores>> {
-    let mut stream = Reader::open(&root.join(TRACE), &study.trace_sha256)?;
     let mut result: Vec<_> = study
         .experiments
         .iter()
         .map(|_| Scores::default())
         .collect();
-    for split in splits(study.include_test).skip(1) {
-        for (ex, scores) in study.experiments.iter().zip(&mut result) {
-            let labels: Labels = stream.next(None)?;
-            ensure!(labels.dataset == ex.dataset && labels.split == split);
-            labels.match_input(&ex.inputs[split])?;
-            if split == "validation" {
+    visit(root, study, local.then_some(root), |i, labels, lists, m| {
+        let scores = &mut result[i];
+        let case = lists.case;
+        if labels.split == "test" {
+            scores.test.insert(case.name(), m.ndcg);
+        } else if case.seed == 42 {
+            if scores.queries.is_empty() {
                 scores.queries = labels
                     .grades
                     .iter()
@@ -437,6 +428,40 @@ pub(super) fn verify(root: &Path, study: &Study, local: bool) -> Result<Vec<Scor
                     })
                     .collect();
             }
+            scores.replies.insert(case.name(), m.reply);
+            ensure!(m.examples.len() == scores.queries.len());
+            for (query, ranking) in scores.queries.iter_mut().zip(m.examples) {
+                query.rankings.push(ranking);
+            }
+        }
+        Ok(())
+    })?;
+    Ok(result)
+}
+
+/// Visit validated exports in the original split, dataset and fit order.
+/// An optional directory supplies the full CSVs for a stable-sort cross-check.
+pub(super) fn visit(
+    root: &Path,
+    study: &Study,
+    exports: Option<&Path>,
+    mut inspect: impl FnMut(usize, &Labels, &Lists, Metrics) -> Result<()>,
+) -> Result<()> {
+    let mut stream = Reader::open(&root.join(TRACE), &study.trace_sha256)?;
+    for split in splits(study.include_test).skip(1) {
+        for (i, ex) in study.experiments.iter().enumerate() {
+            let labels: Labels = stream.next(None)?;
+            ensure!(labels.dataset == ex.dataset && labels.split == split);
+            labels.match_input(&ex.inputs[split])?;
+            if let Some(dir) = exports {
+                let path = dir.join(ex.dataset.key()).join(format!("{split}.csv"));
+                ensure!(
+                    digest(&path)? == ex.inputs[split].csv_sha256
+                        && Labels::read(ex.dataset, split, &path)? == labels,
+                    "different labels or candidate order in {}",
+                    path.display()
+                );
+            }
             for f in &ex.fits {
                 let e = &f.exports[split];
                 let lists: Lists = stream.next(Some(&e.record_sha256))?;
@@ -445,8 +470,8 @@ pub(super) fn verify(root: &Path, study: &Study, local: bool) -> Result<Vec<Scor
                         && lists.split == split
                         && lists.csv_sha256 == e.csv_sha256
                 );
-                if local {
-                    let path = f.case.folder(root).join(format!("{split}.csv"));
+                if let Some(dir) = exports {
+                    let path = f.case.folder(dir).join(format!("{split}.csv"));
                     ensure!(
                         path.metadata()?.len() == e.csv_bytes
                             && Lists::from_csv(&path, f.case, &labels)? == lists,
@@ -460,20 +485,11 @@ pub(super) fn verify(root: &Path, study: &Study, local: bool) -> Result<Vec<Scor
                     "changed query metrics for {:?}",
                     f.case
                 );
-                if split == "test" {
-                    scores.test.insert(f.case.name(), m.ndcg);
-                } else if f.case.seed == 42 {
-                    scores.replies.insert(f.case.name(), m.reply);
-                    ensure!(m.examples.len() == scores.queries.len());
-                    for (query, ranking) in scores.queries.iter_mut().zip(m.examples) {
-                        query.rankings.push(ranking);
-                    }
-                }
+                inspect(i, &labels, &lists, m)?;
             }
         }
     }
-    stream.finish()?;
-    Ok(result)
+    stream.finish()
 }
 
 #[cfg(test)]

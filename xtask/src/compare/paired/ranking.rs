@@ -2,6 +2,7 @@
 //! score test queries. Published replay requires neither trainer.
 mod collect;
 pub(in crate::compare) mod keys;
+pub(crate) mod map;
 mod report;
 mod serve;
 mod trace;
@@ -108,6 +109,14 @@ impl Dataset {
 
     fn source(self) -> PathBuf {
         Path::new("examples").join(self.key())
+    }
+
+    fn columns(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Retail => ("query", "bought"),
+            Self::Msweb => ("visitor", "visited"),
+            Self::Restaurants => ("diner", "rating"),
+        }
     }
 
     fn cases(self, trees: bool) -> Vec<Case> {
@@ -380,13 +389,17 @@ impl Study {
     }
 }
 
-pub(in crate::compare) fn verified(root: &Path) -> Result<Vec<Summary>> {
-    let local = (root != Path::new(RESULTS)).then_some(root);
+fn manifest(root: &Path) -> Result<Study> {
     let file = root.join(FILE);
-    if local.is_none() {
+    if root == Path::new(RESULTS) {
         ensure!(digest(&file)? == AUDITED, "changed ranking archive");
     }
-    let study: Study = document(&file)?;
+    document(file)
+}
+
+pub(in crate::compare) fn verified(root: &Path) -> Result<Vec<Summary>> {
+    let local = (root != Path::new(RESULTS)).then_some(root);
+    let study = manifest(root)?;
     let trees = study.trees();
     let test = study.include_test;
     let mut keys = vec!["cli", "playbook", "response"];

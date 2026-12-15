@@ -555,6 +555,7 @@ fn json_reports_cannot_start_fresh_benchmarks() {
     // the archive. Test complete fresh commands, not only incomplete ones.
     for (study, fresh) in [
         ("rank-session", &["--ranking", "data"][..]),
+        ("rank-map", &["--ranking", "data"]),
         (
             "rank-projection",
             &["--ranking", "data", "--previous", "bin"],

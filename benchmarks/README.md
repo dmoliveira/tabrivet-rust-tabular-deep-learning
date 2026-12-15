@@ -3003,6 +3003,63 @@ exit, including verification. A missing counter is unavailable.
 metrics and ordered validation CSVs. The generated long lists exercise
 sampling and recovery only. Their features encode the answer.
 
+## Mean average precision at four cutoffs
+
+[Frozen protocol](rank-map-protocol.md) · [54 CLI reports](results/native-rank-map.json) ·
+[Rust replay](../xtask/src/compare/paired/ranking/map.rs)
+
+```sh
+# Reconstruct both tie orders without models, XGBoost or CSV exports.
+cargo xtask rank-map --archive
+cargo xtask rank-map --archive --json > map.json
+
+# With the exact original exports from the full ranking study:
+cargo xtask rank-map --ranking runs/rank-weighting.EXAMPLE
+cargo xtask rank-map --archive runs/rank-map.EXAMPLE --json > local.json
+```
+
+We reused the [27 fits above](#ndcg-weighted-ranknet). The native
+validation choices by NDCG@10 were Swap, Uniform and Uniform. MAP@k ↑
+gives each eligible query equal weight. Add precision at every positive
+rank through k and divide by `min(k, total positives)` per query.
+The means below use seeds 42, 7 and 123 and earlier rows first on ties.
+These are diagnostics on the same held-out lists.
+
+| Test MAP@10 ↑ | Uniform | Swap | XGBoost 3.4.1 |
+| --- | ---: | ---: | ---: |
+| Online Retail | 0.344231 | 0.342623 | 0.328082 |
+| Microsoft Web | 0.489048 | 0.488781 | 0.502396 |
+| Restaurants | 0.865037 | 0.860125 | 0.857509 |
+
+`runs` contains every seed and `summaries` indexes each triplet in seed
+order. Both include all six metrics at 1, 3, 5 and 10. Replay checks the
+SHA-256 of the [original manifest](results/native-rank-weighting.json)
+and [compressed trace](results/rank-weighting.jsonl.gz), reconstructs
+grades and **complete** tie blocks through position ten and reverses
+only those ties. Counts must agree exactly; the absolute tolerance on
+metrics is `1e-12`. An independent stable full sort in both directions
+from the original CSVs agreed exactly on all 4,752 counts, cutoffs and
+scores. MAP@1 equaled hit rate; on Web MAP equaled MRR at every cutoff.
+
+Fresh measurement additionally checks all six label CSVs, 54 score CSVs,
+row order against the trace and the CLI digest before and after scoring.
+It requires byte-identical exports. For other exports use `cargo tabrivet
+score-ranking` directly. The original files aligned by position; use
+`--row-id` for an extra exact check when both files carry candidate IDs.
+
+The first complete run used a release inference-only CLI (`4faca71`),
+Rust 1.100.1 on an Apple M5 Pro with macOS 26.4.1. We ran 54 fresh
+processes serially: **25,176,951** rows, **118,602** queries,
+**86,238** eligible and **249,894** positive rows across repeated
+exports. Reading, hashing, parsing and scoring took **4.149 s** in
+total. Wall time through exit totaled **4.615 s**, including the first
+process at **433.213 ms** (65.793 ms scoring). No runs were discarded.
+Exit peak RSS ranged from **3,817,472 to 3,850,240 bytes** (3.641–3.672 MiB).
+The CLI’s earlier snapshot precedes JSON output. The summaries use the
+median of each clock and the **exit** counter across three seeds; a
+missing peak makes that median null. These are costs of reading existing
+predictions. See the previous section for fitting, export and serving.
+
 ## CPU ranking sessions
 
 [Compare all 12 inputs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-session.html#compare-one-round) ·
