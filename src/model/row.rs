@@ -2,6 +2,9 @@
 use crate::{artifact::Verified, data::Profile, matrix::CsrMatrix};
 use anyhow::{Result, ensure};
 
+#[cfg(test)]
+mod tests;
+
 pub(crate) const MAX_FEATURES: usize = 128;
 pub(crate) const MAX_WIDTH: usize = 128;
 #[cfg(feature = "torch")]
@@ -60,6 +63,11 @@ impl Layer {
     // Both dense and CSR projections skip zero inputs, even at width one.
     // Adding +0 to a negative-zero bias would otherwise change its sign.
     fn project(&self, input: &[f32], out: &mut [f32]) {
+        if out.len() == 16 {
+            let columns = self.weights.as_chunks::<16>().0;
+            let active = input.iter().copied().zip(columns).filter(|(x, _)| *x != 0.);
+            return self.project16(active, out);
+        }
         out.copy_from_slice(&self.bias);
         for (&x, weights) in input.iter().zip(self.weights.chunks_exact(out.len())) {
             if x != 0. {
@@ -69,6 +77,11 @@ impl Layer {
     }
 
     fn sparse(&self, input: &[(u32, f32)], out: &mut [f32]) {
+        if out.len() == 16 {
+            let columns = self.weights.as_chunks::<16>().0;
+            let active = input.iter().map(|&(i, x)| (x, &columns[i as usize]));
+            return self.project16(active, out);
+        }
         out.copy_from_slice(&self.bias);
         // CSR guarantees unique columns in ascending order. The nonzero
         // products therefore reach each accumulator in the dense order.
@@ -79,6 +92,23 @@ impl Layer {
         }
     }
 
+    // A common small layer fits in four 128-bit vector registers. Giving
+    // LLVM fixed-size, independent sums keeps the input order of each dot
+    // product without materializing a partial row after every nonzero.
+    #[inline]
+    fn project16<'a>(&self, active: impl Iterator<Item = (f32, &'a [f32; 16])>, out: &mut [f32]) {
+        let mut sums: [f32; 16] = self
+            .bias
+            .as_slice()
+            .try_into()
+            .expect("validated layer width");
+        for (x, weights) in active {
+            Self::add(&mut sums, x, weights);
+        }
+        out.copy_from_slice(&sums);
+    }
+
+    #[inline]
     fn add(out: &mut [f32], x: f32, weights: &[f32]) {
         for (y, &w) in out.iter_mut().zip(weights) {
             *y += x * w;

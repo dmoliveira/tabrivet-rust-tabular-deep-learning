@@ -1,0 +1,74 @@
+use super::{Layer, RowNetwork};
+
+#[test]
+fn packed_columns_preserve_output_major_float32_sums() {
+    // The large cancelling terms distinguish left-to-right accumulation
+    // from a tree reduction. The small terms expose rounded products.
+    for width in [1, 15, 16, 17, 32] {
+        for inputs in [1, 12, 16, 38, 257] {
+            let bias: Vec<_> = (0..width).map(|j| -(j as f32) / 11.).collect();
+            let weights: Vec<_> = (0..width * inputs)
+                .map(|i| match i % inputs {
+                    1 | 3 => 1.,
+                    _ => (i as f32 % 31. - 14.) / 13.,
+                })
+                .collect();
+            let layer = Layer::transpose(bias.clone(), weights.iter().copied());
+            let values = (0..inputs)
+                .map(|i| match i {
+                    0 => -0.,
+                    1 => 1e20,
+                    3 => -1e20,
+                    i if i % 5 == 0 => 0.,
+                    _ => (i as f32 - 9.) / 7.,
+                })
+                .collect::<Vec<_>>();
+            for row in [vec![0.; inputs], values] {
+                let csr: Vec<_> = row
+                    .iter()
+                    .copied()
+                    .enumerate()
+                    .filter(|&(_, x)| x != 0.)
+                    .map(|(i, x)| (i as u32, x))
+                    .collect();
+                let mut dense = vec![f32::NAN; width];
+                let mut sparse = dense.clone();
+                layer.project(&row, &mut dense);
+                layer.sparse(&csr, &mut sparse);
+                for (j, w) in weights.chunks_exact(inputs).enumerate() {
+                    let mut sum = bias[j];
+                    for i in 0..inputs {
+                        if row[i] != 0. {
+                            sum += w[i] * row[i];
+                        }
+                    }
+                    assert_eq!(
+                        dense[j].to_bits(),
+                        sum.to_bits(),
+                        "{inputs} → {width} at {j}"
+                    );
+                    assert_eq!(
+                        sparse[j].to_bits(),
+                        sum.to_bits(),
+                        "{inputs} → {width} at {j}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn reject_overflow_in_a_sixteen_output_head() {
+    let mut weights = vec![1.; 16 * 16];
+    weights[15 * 16 + 3] = f32::MAX;
+    let model = RowNetwork {
+        layers: vec![Layer::transpose(vec![0.; 16], weights.into_iter())],
+        #[cfg(not(feature = "torch"))]
+        pool: None,
+    };
+    let mut logits = [0.; 16];
+    assert!(model.output(&[2.; 16], &mut logits).is_err());
+    model.output(&[0.; 16], &mut logits).unwrap();
+    assert_eq!(logits, [0.; 16]);
+}
