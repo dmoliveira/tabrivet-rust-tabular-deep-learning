@@ -1669,6 +1669,38 @@ checks them without writing. Both run offline. Bars start at zero
 and share a linear scale per panel. The [tuning plot](../docs/tuning.md) is a separate
 experiment.
 
+### Reading the evidence
+
+`serde_json` reads a file a byte at a time unless the caller buffers it.
+We changed the reader for complete JSON files in the benchmark commands
+and the inference-only verifier. This changes the cost of **checking saved
+results**. Training and prediction speed are separate measurements.
+
+On an Apple M5 Pro, macOS 26.4.1 and Rust 1.100.1, we compared release
+builds `881c761` and `801793f`. Both used the same 214 figures and
+archives. Median wall time ↓ fell from **5.863 to 2.709 s** for `charts`,
+**282.48 to 6.68 ms** for the 972,938-byte history replay and **378.71
+to 359.36 ms** for the hash-bucket replay. All 18 measured pairs were
+faster. Median peak RSS ↓ was 94.117 → 92.984, 9.820 → 9.820 and
+22.977 → 23.102 MiB respectively. The first two jobs met the
+[adoption criteria](archive-reads-protocol.md). Both builds rejected
+malformed, truncated and trailing JSON.
+
+To repeat the [42-process run](results/native-archive-reads.csv), build
+`cargo build --release --locked -p xtask --bin xtask` at each revision
+and save the two executables separately. From the `801793f` checkout:
+
+```sh
+cargo run --release --locked -p xtask --example archive_reads -- \
+  /path/to/old-xtask /path/to/buffered-xtask my-reads.csv
+```
+
+The output path must be new. Round zero checks both executables but is
+excluded from summaries. Each later round contains one process per
+version; the order alternates. The driver checks stdout hashes even for
+warm-ups. The [paired table](../docs/contributing.md#check-the-benchmark-evidence-offline)
+is generated from the recorded nanoseconds and exit peak bytes.
+
 ## Online Retail and notebooks
 
 [Online Retail](../docs/retail.md) compares three shopping rules with

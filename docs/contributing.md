@@ -75,6 +75,29 @@ Report p50, p95, p99, throughput, memory and quality together. For
 performance changes, compare with a saved earlier worker as described
 in `benchmarks/README.md`. Include slowdowns and run-to-run variation.
 
+## Check the benchmark evidence offline
+
+Run `cargo xtask charts` to recompute the figures and tables from saved
+measurements. For a smaller check, try `cargo xtask history-speed --archive`.
+It verifies two comparisons of [shopper histories](decay.md) without
+training a model.
+
+How much time did file reads take? On an Apple M5 Pro, we compared passing
+each JSON file directly to the parser with reading it through a small
+buffer. Both release builds checked the same 214 figures. Every measured
+pair was faster with buffering. The [hash-bucket check](hash-buckets.md)
+still has to score the saved predictions. It gained the least and used
+slightly more memory.
+
+{{#include ../design/archive-reads.md}}
+
+**Lower is better ↓.** Each arrow compares medians over six fresh
+processes per build, after one warm-up. Each Δ is the median of six
+within-pair changes. Peak RAM covers the whole process through exit.
+The times include startup and verification, with compilation excluded.
+All 42 processes, including warm-ups, printed matching results for their
+command. [Reproduce the comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#reading-the-evidence).
+
 ## What Lean checks
 
 For the optional proof check, install [Lean](https://lean-lang.org/install/)

@@ -40,6 +40,7 @@ mod pools;
 mod purchase_tables;
 mod quartiles;
 mod rank_pairs;
+mod reads;
 mod related;
 mod repeats;
 mod report_speed;
@@ -450,6 +451,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
         }
     }
     let mut figures = quality(pairs, "test", false)?;
+    reads::table(data, write)?;
     figures.extend(atlas::figures(data, write)?);
     figures.extend(airfoil::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
