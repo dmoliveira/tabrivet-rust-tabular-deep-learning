@@ -155,3 +155,12 @@ the subscription (`--provider codex`) at 1920 × 640. Rust resized them
 to 1200 × 400 with Lanczos3, rounded the RGB channels to multiples of four
 and verified each decoded WebP pixel. The pictures illustrate the tasks;
 the score charts use the labeled data.
+
+## Whole-group folds
+
+Five [trays of motion cards](../docs/assets/folds.webp) illustrate grouping
+related observations. Codex Image generated the 1920 × 640 original through
+the subscription (`--provider codex`). Rust resized it to 1200 × 400 with
+Lanczos3, rounded the RGB channels to multiples of four and verified all
+480,000 pixels after decoding the WebP. The cards are illustrative. The
+fold counts in the viewer come from the original phone data.

@@ -110,6 +110,14 @@ inputs for each pair. Replay the frozen predictions offline or inspect
 [forecast costs](energy.md#time-and-peak-ram) and
 [classifier costs](motion.md#time-and-peak-ram) separately.
 
+### What if the same people appear on both sides?
+
+In a [five-fold comparison](folds.md) on the 5,962 training windows,
+XGBoost’s accuracy ↑ went from **97.94%** with shuffled rows to
+**83.83%** with whole people held out. TabRivet went from **85.50%**
+to **82.35%**. The lowest log loss ↓ changed hands. Replay all 60 fits
+from their saved probabilities with `cargo xtask folds --archive`.
+
 ### Messages and later calls
 
 Compare probabilities with **log loss ↓** and the ordering of positives

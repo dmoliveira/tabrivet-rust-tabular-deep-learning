@@ -216,6 +216,11 @@ von `row = 173` zu `row = 0`. In beiden Zeitfenstern steht dieselbe Person.
 In Zeile 173 sagt das Modell fälschlich „Sitzen“ voraus. Je höher der
 Anteil richtiger Vorhersagen ↑, desto besser.
 
+Wer kommt in beiden Datensätzen vor? Sieh dir die Vorschau von `group-folds` an.
+In Fold 0 sind 1.078 Zeitfenster von drei Personen für die Validierung
+reserviert. Alle 4.884 Trainingsfenster stammen von den übrigen 14 Personen.
+[Vergleiche die Aufteilung nach Personen mit der zufälligen Verteilung der Zeilen](folds.md).
+
 Suche [Online Retail im Benchmark-Atlas](atlas-ranking.md#online-retail).
 Die 428.928 Kandidaten im Testsatz bilden 3.351 Listen. Nur die 1.521
 Listen mit einem Kauf zählen für den NDCG@10 ↑. Je höher der Wert, desto besser.

@@ -42,6 +42,15 @@ pub fn guide() -> Result<()> {
             serde_json::from_slice(&out.stdout).with_context(|| line)?;
         fs::write(dir.join(format!("{steps:02}-{verb}.json")), &out.stdout)?;
         match verb {
+            "group-folds" => {
+                ensure!(
+                    report["input"]["rows"] == 5962
+                        && report["input"]["groups"] == 17
+                        && report["folds"][0] == serde_json::json!({"rows":1078,"groups":3})
+                        && report["folds"].as_array().is_some_and(|f| f.len() == 5),
+                    "unexpected phone fold preview"
+                );
+            }
             "check" if line.contains("--preview-query") => {
                 let first = &report["preview"];
                 ensure!(

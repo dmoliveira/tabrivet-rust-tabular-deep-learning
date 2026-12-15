@@ -267,6 +267,10 @@ MAE is the average absolute miss; RMSE gives large errors more weight.
    The 428,928 test candidates form 3,351 shopping lists. Only the 1,521
    lists with a purchase count toward NDCG@10 ↑. Higher is better.
 
+**Who appears on both sides?** Check the `group-folds` preview.
+Fold 0 holds out 1,078 windows from three people. All 4,884 training
+windows come from the other 14. [Compare this with shuffling rows](folds.md).
+
 ## How much can you review?
 
 ```sh

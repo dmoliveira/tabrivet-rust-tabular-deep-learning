@@ -88,6 +88,10 @@ Fit preprocessing from scratch on each training file. Using the same
 fold for early stopping and scoring gives a **validation** score. Keep
 separate data for a final evaluation.
 
+[Compare five folds on the same 5,962 windows](folds.md). This example
+uses four other people for early stopping, so a held-out window never
+chooses its own model.
+
 The command writes `train.csv`, `validation.csv` and a checked
 `config.yaml` with relative paths. If a fold loses a training class,
 the check fails before publishing the directory. For ranking the recipe

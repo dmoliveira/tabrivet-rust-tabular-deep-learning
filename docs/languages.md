@@ -2,9 +2,9 @@
 
 Train and resume a classifier, compare two guesses, adjust probabilities,
 recommend books, plot input changes and try robust regression.
-Forecast a meter reading, identify a phone activity, read a ranking
-benchmark, decide how much mail to review and inspect the restaurant
-pairs that teach a ranker. Edit a headline and compare the same two
+Forecast a meter reading, identify a phone activity, keep each person
+in one fold and read a ranking benchmark. Try a spam review budget and
+inspect the restaurant pairs that teach a ranker. Edit a headline and compare the same two
 restaurant reviews with whole words and character triples.
 Choose a quickstart below. The reference chapters and CLI messages are in English.
 

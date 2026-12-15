@@ -72,6 +72,10 @@ excludes `subject` and gives each number a missing-value flag, for
 **72 fitted channels**. It trains one block of width 64 in batches
 of 128 at learning rate 0.003, with seed 42.
 
+[What if we had shuffled the rows?](folds.md) Follow one participant
+through five folds and see why the answer changes which model has
+lower log loss.
+
 ## Who accounts for the mistakes?
 
 Guessing the most common training activity, lying down, gets **263 of

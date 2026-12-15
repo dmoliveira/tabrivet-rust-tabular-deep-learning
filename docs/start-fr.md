@@ -221,6 +221,11 @@ Dans la [leçon 24](motion.md#follow-a-window), passez de `row = 173` à
 debout. À la ligne 173, le modèle la croit assise. Un taux de bonnes
 réponses ↑ élevé est préférable.
 
+Qui figure dans les deux jeux de données ? Consultez l’aperçu de `group-folds`.
+Dans le pli 0, on réserve 1 078 fenêtres de trois personnes à la validation.
+Les 4 884 fenêtres d’entraînement proviennent toutes des 14 autres personnes.
+[Comparez le découpage par personne à la répartition aléatoire des lignes](folds.md).
+
 Retrouvez [Online Retail dans l’atlas des performances](atlas-ranking.md#online-retail).
 Les 428 928 candidats du test forment 3 351 listes. Seules les 1 521 listes
 avec un achat comptent pour le NDCG@10 ↑. Plus il est élevé, mieux c’est.

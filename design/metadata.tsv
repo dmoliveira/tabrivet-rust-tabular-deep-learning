@@ -9,6 +9,7 @@ sentiment	When better accuracy costs more · TabRivet	Train on Amazon and IMDb, 
 airfoil	Predict airfoil noise in Rust · TabRivet	Trace a frequency sweep, compare raw and logged inputs, and check three neural seeds against XGBoost on 21 new wind tunnel settings. Includes wall time and RAM.
 energy	Forecast a meter reading in Rust · TabRivet	Step through a one-hour appliance forecast. Compare a network, five simple rules and XGBoost on 3,024 test readings, then inspect spikes, input changes and RAM.
 motion	Classify phone motion in Rust · TabRivet	Explore 1,390 validation windows by person. Compare six activity probabilities, confusion counts, accuracy and log loss for networks and XGBoost.
+folds	Split by person or by row? · TabRivet	Follow one person through five folds. Compare TabRivet and XGBoost on the same 5,962 motion windows, then split a CSV by participant, diner or query.
 spam	Set a spam review budget · TabRivet	Rank 4,601 Spambase messages in three separate splits. Try a review budget, compare precision and recall, and inspect mistakes on unfamiliar inputs.
 bank	Follow later bank calls · TabRivet	Compare recorded subscriptions with predicted counts across 41,188 contacts. See why accuracy, average precision and a fixed review budget can disagree.
 packing	Which rows meet in one update? · TabRivet	Preview a shuffled batch in Rust. Compare three block sizes on daily bike rentals and news clicks, then measure training time and peak RAM.

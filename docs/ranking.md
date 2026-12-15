@@ -33,6 +33,9 @@ Read `ranked.csv` as a reordering of each diner’s **rated candidates**.
 An unrated restaurant is missing evidence, not a negative example. There
 are 238 validation ratings from 28 new diners. Venues may repeat across
 splits. The exercise measures re-ranking, not discovery across a city.
+To make another validation split from the training ratings, [hold out
+complete diners](folds.md#check-the-overlap). Shuffling rows alone put
+55 to 63 diners on both sides in each of five folds.
 
 To compare a baseline, pass sorted `(group, grade, score)` triples to
 `tabrivet::ranking::evaluate_scores`. It applies the same tie rule and

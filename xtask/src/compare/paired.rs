@@ -1,6 +1,7 @@
 //! Paired quality runs. Only validation selects checkpoints; replay needs
 //! the example files and prediction trace, not either training executable.
 pub(super) mod binary;
+pub(crate) mod folds;
 pub(crate) mod grid;
 pub(crate) mod noise;
 
@@ -153,14 +154,24 @@ impl Trace {
 }
 
 fn inputs(base: &Path, test: bool, target: &str) -> Result<(Value, Labels)> {
+    input_bytes(test, target, |split| {
+        let path = base.join(format!("{split}.csv"));
+        fs::read(&path).with_context(|| path.display().to_string())
+    })
+}
+
+fn input_bytes(
+    test: bool,
+    target: &str,
+    mut read: impl FnMut(&str) -> Result<Vec<u8>>,
+) -> Result<(Value, Labels)> {
     let mut ids = json!({});
     let mut labels = Labels::new();
     for split in ["train", "validation"]
         .into_iter()
         .chain(test.then_some("test"))
     {
-        let path = base.join(format!("{split}.csv"));
-        let bytes = fs::read(&path).with_context(|| path.display().to_string())?;
+        let bytes = read(split)?;
         let y = fixtures::labels(&bytes, target)?;
         ensure!(!y.is_empty() && y.iter().all(|x| x.is_finite()));
         ids[split] = json!({"rows": y.len(), "sha256": crate::install::sha256(&bytes[..])?});
@@ -213,6 +224,14 @@ struct Run {
 }
 
 impl Run {
+    fn new(library: Option<&Path>, test: bool) -> Result<Self> {
+        Ok(Self {
+            cli: Worker::rust("TabRivet", crate::build("tabrivet", true)?),
+            tree: library.map(Worker::trees).transpose()?,
+            test,
+        })
+    }
+
     fn workers(&self) -> Result<Value> {
         let mut hashes = json!({"cli":digest(&self.cli.bin)?});
         if let Some(w) = &self.tree {
@@ -250,15 +269,26 @@ impl Run {
         case: (&str, &str, usize),
         trace: &mut impl Write,
     ) -> Result<Value> {
-        let (name, recipe, classes) = case;
+        let (name, recipe, _) = case;
         let source = Path::new("examples").join(name);
         fs::create_dir(dir)?;
-        let text = config(name, recipe)?;
-        fs::write(dir.join(recipe), &text)?;
         for file in files(self.test) {
             fs::copy(source.join(file), dir.join(file))
                 .with_context(|| format!("{name}/{file}"))?;
         }
+        self.prepared(dir, case, &config(name, recipe)?, trace)
+    }
+
+    // The same frozen-input comparison can start from a bundled split or
+    // a newly constructed fold. The worker sees only these local files.
+    fn prepared(
+        &self,
+        dir: &Path,
+        (name, recipe, classes): (&str, &str, usize),
+        text: &str,
+        trace: &mut impl Write,
+    ) -> Result<Value> {
+        fs::write(dir.join(recipe), text)?;
         let mut data = json!({"dataset":name, "recipe":recipe, "recipe_sha256":digest(&dir.join(recipe))?,
             "classes":classes, "selection_metric":if classes == 0 {"rmse"} else {"log_loss"}});
         let mut labels = Labels::new();
@@ -266,7 +296,7 @@ impl Run {
         for seed in SEEDS {
             println!("{name}/{recipe} · seed {seed}");
             let yaml = dir.join(format!("{seed}.yaml"));
-            fs::write(&yaml, seeded_text(&text, seed)?)?;
+            fs::write(&yaml, seeded_text(text, seed)?)?;
             let run = dir.join(seed.to_string());
             let mut cmd = self.cli.command();
             cmd.arg("train").arg(&yaml).arg("--run").arg(&run);
@@ -399,6 +429,49 @@ pub(super) fn verify(
     }
     let study = read_json(&manifest)?;
     let file = dir.join(suite.trace());
+    replay(&study, &file, |archive| {
+        let datasets = study["datasets"].as_array().context("missing datasets")?;
+        let mut cases = suite.cases.iter().copied();
+        ensure!(!datasets.is_empty());
+        if suite.validation_grid() {
+            ensure!(
+                !archive.test && !archive.trees && datasets.len() == suite.cases.len(),
+                "expected a validation-only grid"
+            );
+        }
+        if suite.name == noise::PAIRED.name {
+            ensure!(
+                datasets.len() == suite.cases.len(),
+                "incomplete airfoil comparison"
+            );
+        }
+        for data in datasets {
+            let case = cases
+                .find(|c| data["dataset"] == c.0 && data["recipe"] == c.1)
+                .context("unexpected dataset or order")?;
+            let base = Path::new("examples").join(case.0);
+            let target = data["profile"]["schema"]["target"]
+                .as_str()
+                .context("missing target")?;
+            let expected = inputs(&base, archive.test, target)?;
+            archive.dataset(data, case, &config(case.0, case.1)?, expected, &mut observe)?;
+        }
+        Ok(())
+    })?;
+    Ok(study)
+}
+
+struct Replay<'a> {
+    test: bool,
+    trees: bool,
+    records: &'a mut dyn Iterator<Item = serde_json::Result<Trace>>,
+}
+
+fn replay<T>(
+    study: &Value,
+    file: &Path,
+    check: impl FnOnce(&mut Replay<'_>) -> Result<T>,
+) -> Result<T> {
     let workers = &study["workers_sha256"];
     let trees = !workers["trees"].is_null();
     let test = study["include_test"]
@@ -416,38 +489,39 @@ pub(super) fn verify(
             }
     );
     ensure!(
-        digest(&file)? == study["trace_sha256"],
+        digest(file)? == study["trace_sha256"],
         "prediction trace changed"
     );
     let mut stream = GzDecoder::new(BufReader::new(fs::File::open(file)?));
     let mut records =
         serde_json::Deserializer::from_reader(BufReader::new(&mut stream)).into_iter::<Trace>();
-    let datasets = study["datasets"].as_array().context("missing datasets")?;
-    let mut cases = suite.cases.iter().copied();
-    ensure!(!datasets.is_empty());
-    if suite.validation_grid() {
-        ensure!(
-            !test && !trees && datasets.len() == suite.cases.len(),
-            "expected a validation-only grid"
-        );
-    }
-    if suite.name == noise::PAIRED.name {
-        ensure!(
-            datasets.len() == suite.cases.len(),
-            "incomplete airfoil comparison"
-        );
-    }
-    for data in datasets {
-        let (name, recipe, classes) = cases
-            .find(|c| data["dataset"] == c.0 && data["recipe"] == c.1)
-            .context("unexpected dataset or order")?;
-        let base = Path::new("examples").join(name);
-        let text = config(name, recipe)?;
+    let result = check(&mut Replay {
+        test,
+        trees,
+        records: &mut records,
+    })?;
+    ensure!(
+        records.next().transpose()?.is_none() && stream.into_inner().fill_buf()?.is_empty(),
+        "extra trace data"
+    );
+    Ok(result)
+}
+
+impl Replay<'_> {
+    fn dataset(
+        &mut self,
+        data: &Value,
+        (name, recipe, classes): (&str, &str, usize),
+        text: &str,
+        (ids, labels): (Value, Labels),
+        mut observe: impl FnMut(Trace) -> Result<()>,
+    ) -> Result<()> {
+        let trees = self.trees;
         let schema = &data["profile"]["schema"];
-        let target = schema["target"].as_str().context("missing target")?;
-        let (ids, labels) = inputs(&base, test, target)?;
         ensure!(
-            data["recipe_sha256"] == crate::install::sha256(text.as_bytes())?
+            data["dataset"] == name
+                && data["recipe"] == recipe
+                && data["recipe_sha256"] == crate::install::sha256(text.as_bytes())?
                 && data["inputs"] == ids
                 && data["classes"] == classes
                 && data["training"]["threads"] == 1
@@ -487,7 +561,7 @@ pub(super) fn verify(
             ensure!(
                 fit["seed"] == seed
                     && fit["recipe_sha256"]
-                        == crate::install::sha256(seeded_text(&text, seed)?.as_bytes())?
+                        == crate::install::sha256(seeded_text(text, seed)?.as_bytes())?
                     && fit["XGBoost"].is_object() == trees
             );
             let net = &fit["TabRivet"];
@@ -510,7 +584,7 @@ pub(super) fn verify(
                 .into_iter()
                 .chain(trees.then_some(("XGBoost", "fit_and_export_wall_seconds")))
             {
-                let mut r = records.next().context("short prediction trace")??;
+                let mut r = self.records.next().context("short prediction trace")??;
                 let m = &fit[method];
                 ensure!(
                     r.dataset == name
@@ -534,12 +608,8 @@ pub(super) fn verify(
                 observe(r)?;
             }
         }
+        Ok(())
     }
-    ensure!(
-        records.next().transpose()?.is_none() && stream.into_inner().fill_buf()?.is_empty(),
-        "extra trace data"
-    );
-    Ok(study)
 }
 
 // libm can round log and sqrt differently across platforms.
@@ -587,11 +657,7 @@ pub fn run(args: Args, suite: Suite) -> Result<()> {
                 ensure!(path.is_file(), "missing {}", path.display());
             }
         }
-        let run = Run {
-            cli: Worker::rust("TabRivet", crate::build("tabrivet", true)?),
-            tree: args.xgboost.as_deref().map(Worker::trees).transpose()?,
-            test: args.include_test,
-        };
+        let run = Run::new(args.xgboost.as_deref(), args.include_test)?;
         let workers = run.workers()?;
         let dir = crate::output_dir(&format!("{}.", suite.name))?;
         println!("Saving runs in {}", dir.display());

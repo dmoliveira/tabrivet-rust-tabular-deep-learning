@@ -214,6 +214,11 @@ Nella [lezione 24](motion.md#follow-a-window), passa da `row = 173` a
 persona è in piedi. Alla riga 173 il modello la crede seduta.
 Più alta è l’accuratezza ↑, meglio è.
 
+Chi compare in entrambi gli insiemi? Guarda l’anteprima di `group-folds`.
+Nel fold 0 si riservano alla validazione 1.078 finestre di tre persone.
+Le 4.884 finestre di addestramento provengono tutte dalle altre 14 persone.
+[Confronta la suddivisione per persona con quella casuale per riga](folds.md).
+
 Cerca [Online Retail nell’atlante dei benchmark](atlas-ranking.md#online-retail).
 I 428.928 candidati del test formano 3.351 liste. Solo le 1.521 con
 acquisti contano per l’NDCG@10 ↑. Più alto è, meglio è.

@@ -510,6 +510,85 @@ to the training and validation inputs, then recomputes the confusion
 counts, per-person results and paired losses from the trace. Browser
 examples use zero-based validation CSV row indices.
 
+## Five-fold validation
+
+[Follow one person](../docs/folds.md) · [Plan recorded before fitting](folds-protocol.md)
+· [Inputs, models and timings](results/native-folds.json) · [Prediction trace](results/folds.jsonl.gz)
+
+```sh
+cargo xtask folds --archive
+cargo xtask folds
+cargo xtask folds --xgboost PATH
+```
+
+The first command verifies the published comparison offline. The second
+fits 30 networks. The third adds 30 tree fits using the official XGBoost
+3.4.1 shared library. To check a local run, use `cargo xtask folds --archive
+runs/folds.EXAMPLE` with the printed path.
+
+**What stays together?** Start with the training CSVs from three
+[CC BY 4.0 UCI datasets](../examples/README.md). Compare a row shuffle
+with assigning whole IDs to the lightest fold, largest first. Both use
+split seed 42, as specified in the [protocol](folds-protocol.md). An
+independent partition checks the CLI’s preview and both output CSVs for
+each of the 15 grouped splits, including original row order. Shuffling
+shared all 32 car queries, 55–63 of 72 diners and all 17 phone wearers
+between training and holdout. Grouping shared zero of each. Train only
+on Motion, where both policies preserve the classification task.
+
+**What selects the model?** For each policy, train on four folds and
+hold out the fifth in turn, scoring each of the 5,962 windows once. The
+worker calls the outer fold `test`: it always comes from `train.csv`.
+Use `validation.csv` (1,390 other windows from people 7, 16, 23 and 29)
+for early stopping in every fit. The original UCI test people are outside
+this experiment. Training sizes range from 4,586 to 4,886 for grouped
+folds and 4,769 to 4,770 for row folds.
+
+Use the [36 signal summaries](../examples/README.md#smartphone-activities)
+in the [motion recipe](../examples/motion/classifier.yaml), excluding
+the subject and activity. Standardize using each fold’s training rows
+only. Both engines use these 36 values and 36 missing flags. TabRivet:
+one width-64 residual block, AdamW at 0.003 with decay 0.01, batches of
+128, 64 batches per shuffle block, at most 80 epochs, patience 10.
+XGBoost: CPU `hist`, `gbtree`, `multi:softprob`, eta 0.05, at most
+2,000 rounds, patience 50. Use the earliest minimum validation log
+loss. One CPU thread, seeds 42, 7 and 123 for both engines.
+
+| Split | Model | Log loss ↓ | Accuracy ↑ | Macro F1 ↑ | Wall s ↓ | Peak MiB ↓ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Shuffled rows | TabRivet | 0.38875 | 85.50% | 0.8483 | 0.320 | 11.30 |
+| Shuffled rows | XGBoost | 0.11015 | 97.94% | 0.9782 | 0.963 | 38.14 |
+| Whole people | TabRivet | 0.46293 | 82.35% | 0.8155 | 0.329 | 11.30 |
+| Whole people | XGBoost | 0.52087 | 83.83% | 0.8303 | 0.912 | 36.67 |
+
+**How are results combined?** Put predictions back in original row order
+across all five folds before scoring each seed. Divide the true-class
+probability by its row sum and floor at `f64::EPSILON` before taking the
+negative natural logarithm. The first class wins exact ties. Average
+the three scores, never the probabilities. Tree predictions were identical
+across seeds within each split and fold. Holding out whole people raised
+mean loss for [13 of 17 people](../design/folds-people.md) for TabRivet
+and all 17 for XGBoost. Adjacent windows overlap by half. Both the training
+population and the potential for shared samples change; the folds are
+dependent and cannot separate those effects.
+
+**Resource boundaries.** Medians of 15 fresh worker processes per row,
+Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. Peak RSS through saving the
+selected model precedes prediction export. TabRivet wall time includes
+CSV preprocessing and checkpoints. XGBoost starts with fitted matrices
+and includes prediction export. Compare times within each engine.
+[Split costs](../design/folds-splits.md) use separate processes after a
+preview, including CSV I/O, recipe checks and process exit. The grouped
+phone split took a median 37.73 ms and 9.12 MiB across five folds.
+
+**Replay.** The [Rust checker](../xtask/src/compare/paired/folds.rs)
+reconstructs both partitions, all 360 training scales, and the hashes of
+30 float32 matrices and their labels. It verifies the 60 trace records
+against the selected-fit metadata and recomputes all three metrics on both
+splits for every fit. The trace contains 71,544 outer and 83,400 early-stopping predictions
+(one class ID and six probabilities each). It does not contain trained
+models. `cargo xtask charts` also checks the per-person viewer and tables.
+
 ## Airfoil Self-Noise
 
 [Interactive analysis](../docs/airfoil.md) · [Data and split rules](../examples/README.md#airfoil-self-noise)

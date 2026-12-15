@@ -199,6 +199,8 @@ enum Action {
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
     Signals(compare::paired::Args),
+    /// Audit whole-group folds and compare phone activity predictions by row and person.
+    Folds(compare::paired::folds::Args),
     /// Compare sparse headline classifiers on chronological UCI News windows.
     Topics(compare::topics::Args),
     /// Compare words and character triples on product, film and restaurant reviews.
@@ -473,6 +475,7 @@ fn main() -> Result<()> {
                 | Action::ShopperSpeed(_)
                 | Action::Atlas(_)
                 | Action::Signals(_)
+                | Action::Folds(_)
                 | Action::Topics(_)
                 | Action::Sentiment(_)
                 | Action::TextSpeed(_)
@@ -555,6 +558,7 @@ fn main() -> Result<()> {
         Action::ShopperSpeed(args) => compare::shoppers::speed::run(args),
         Action::Atlas(args) => compare::atlas::run(args),
         Action::Signals(args) => compare::paired::run(args, compare::paired::SIGNALS),
+        Action::Folds(args) => compare::paired::folds::run(args),
         Action::Topics(args) => compare::topics::run(args),
         Action::Sentiment(args) => compare::sentiment::run(args),
         Action::TextSpeed(args) => compare::text_speed::run(args),

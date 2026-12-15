@@ -548,6 +548,11 @@ cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject --holdout 0 -o runs/people-0
 ```
 
+On the [same 5,962 phone windows](docs/folds.md), shuffled rows gave
+XGBoost lower log loss ↓ (0.11015 vs 0.38875). With whole people held
+out, TabRivet had lower loss (0.46293 vs 0.52087) and XGBoost still
+had higher accuracy ↑ (83.83% vs 82.35%). [Replay all 60 fits](benchmarks/README.md#five-fold-validation).
+
 Start with [AdamW weight decay and early stopping](docs/config.md#regularization-and-optimization).
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.

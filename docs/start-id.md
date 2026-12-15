@@ -212,6 +212,11 @@ Ubah `row = 173` menjadi `row = 0`. Orang yang sama berdiri di kedua
 jendela, tetapi model salah mengenali posturnya sebagai duduk pada
 baris 173. Makin tinggi akurasi ↑, makin baik.
 
+Siapa yang muncul di kedua set data? Lihat pratinjau dari `group-folds`.
+Pada fold 0, 1.078 jendela waktu dari tiga orang disisihkan untuk validasi.
+Semua 4.884 jendela waktu untuk pelatihan berasal dari 14 orang lainnya.
+[Bandingkan pembagian berdasarkan orang dengan pembagian baris secara acak](folds.md).
+
 [Periksa hasil uji Online Retail di atlas tolok ukur](atlas-ranking.md#online-retail).
 Data uji memuat 428.928 kandidat yang dikelompokkan menurut pembeli.
 Dari 3.351 kelompok, hanya 1.521 yang berisi produk yang dibeli dan

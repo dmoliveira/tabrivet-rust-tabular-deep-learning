@@ -21,6 +21,7 @@
 - [Test sentiment on a new site](sentiment.md)
 - [Train, resume, fine-tune](training.md)
 - [Tune across seeds](tuning.md)
+- [Split by person or by row?](folds.md)
 - [Mix rows in a batch](packing.md)
 - [Forecast a meter reading](energy.md)
 - [Predict airfoil noise](airfoil.md)

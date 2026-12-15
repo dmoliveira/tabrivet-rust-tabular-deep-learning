@@ -208,6 +208,11 @@ En la [lección 24](motion.md#follow-a-window), cambia de `row = 173` a
 En la fila 173, el modelo dice que está sentada. Cuanto mayor sea el
 porcentaje de aciertos ↑, mejor.
 
+¿Quién aparece en ambos conjuntos? Consulta la vista previa de `group-folds`.
+En el pliegue 0 se reservan 1078 ventanas de tres personas para la
+validación. Las 4884 ventanas de entrenamiento son de las otras 14 personas.
+[Compara la división por persona con el reparto aleatorio de filas](folds.md).
+
 Busca [Online Retail en el atlas de resultados](atlas-ranking.md#online-retail).
 Los 428 928 candidatos de prueba forman 3351 listas. Solo las 1521 con
 compras cuentan para el NDCG@10 ↑. Cuanto más alto, mejor.

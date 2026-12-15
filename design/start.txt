@@ -49,6 +49,7 @@ cargo tabrivet evaluate runs/rings/best.safetensors examples/abalone/test.csv --
 # ANCHOR: signals
 cargo notebooks energy
 cargo notebooks motion
+cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
 cargo xtask atlas --archive --only retail
 # ANCHOR_END: signals
 

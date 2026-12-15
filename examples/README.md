@@ -127,6 +127,11 @@ one for validation: **7, 16, 23 and 29**. Keep source order within each
 file. `subject` is for auditing only. Randomly splitting the windows
 could put overlapping samples on both sides of a split.
 
+For a [five-fold split by participant](../docs/folds.md), preview
+`cargo tabrivet group-folds examples/motion/classifier.yaml --group subject`.
+Only the 5,962 training windows enter the folds. The paired comparison
+uses the original validation file to choose when to stop each fit.
+
 ```sh
 cargo playbook --only motion
 cargo xtask motion examples

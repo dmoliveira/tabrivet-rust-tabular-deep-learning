@@ -16,6 +16,7 @@ mod dining;
 mod diversity;
 mod embedding_reuse;
 mod energy;
+mod folds;
 mod hybrid;
 mod index;
 mod lessons;
@@ -441,6 +442,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(sentiment::figures(data, write)?);
     figures.extend(text_speed::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
+    figures.extend(folds::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);
     figures.extend(scaling::figures(data, write)?);

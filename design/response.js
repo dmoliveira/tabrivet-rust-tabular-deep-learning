@@ -260,6 +260,65 @@
     draw();
     root.hidden = false;
   }
+  // A window appears in one held-out fold under each policy. Keep the
+  // loss scale fixed when switching people, models and training seeds.
+  function folds(root, people) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const who = choose("Participant", people.map(p => [p.person, `Person ${p.person}`]));
+    const model = choose("Model", [["TabRivet", "TabRivet"], ["XGBoost", "XGBoost"]]);
+    const seed = choose("Training seed", [["mean", "Mean of 3"], [42, "42"], [7, "7"], [123, "123"]]);
+    const metric = choose("Score", [[0, "Log loss ↓"], [1, "Accuracy ↑"], [2, "Macro F1 ↑"]]);
+    who.value = "21";
+    model.value = "XGBoost";
+    const maxLoss = Math.ceil(10 * Math.max(...people.flatMap(p => Object.values(p.scores)
+      .flatMap(m => Object.values(m).flatMap(s => Object.values(s).map(v => v[0])))))) / 10;
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    heading.append(title, element("span", "Windows held out in each fold"));
+    const table = element("table", undefined, "tr-fold-map");
+    table.setAttribute("aria-label", "Held-out windows by split and fold number");
+    const header = table.createTHead().insertRow();
+    for (const name of ["Fold", "0", "1", "2", "3", "4"]) {
+      const th = element("th", name);
+      th.scope = "col";
+      header.append(th);
+    }
+    const body = table.createTBody();
+    const cells = ["Rows", "People"].map(name => {
+      const row = body.insertRow(), th = element("th", name);
+      th.scope = "row";
+      row.append(th);
+      return Array.from({ length: 5 }, () => row.insertCell());
+    });
+    const hint = element("p", undefined, "tr-meaning");
+    plot.append(heading, table, hint);
+    const bars = [bar(plot, "text", "Shuffled rows"), bar(plot, "network", "Whole people")];
+    const delta = element("p", undefined, "tr-meaning");
+    plot.append(delta);
+    function draw() {
+      const { person, counts, scores } = people[who.selectedIndex];
+      const n = counts[0].reduce((a, b) => a + b, 0);
+      title.textContent = `Person ${person} · ${number(n)} windows`;
+      cells.forEach((row, i) => row.forEach((cell, j) => {
+        const count = counts[i][j];
+        cell.textContent = number(count);
+        cell.style.setProperty("--share", `${100 * count / n}%`);
+      }));
+      const i = metric.selectedIndex, upper = i ? 1 : maxLoss;
+      const label = ["Log loss ↓ lower is better", "Accuracy ↑ higher is better", "Macro F1 ↑ higher is better"][i];
+      const range = ["0–" + number(maxLoss, 1) + " nats", "0–100%", "0–1"][i];
+      hint.textContent = `Only fold ${counts[1].indexOf(n)} holds out this person completely. ${label}. Bars: ${range}.`;
+      const values = ["rows", "people"].map(key => scores[model.value][key][seed.value][i]);
+      const format = v => i === 1 ? number(100 * v, 2) : number(v, i === 0 ? 5 : 4);
+      bars.forEach((set, j) => set(values[j] / upper, format(values[j]) + (i === 1 ? "%" : "")));
+      const change = values[1] - values[0];
+      delta.textContent = `Whole people minus shuffled rows: ${change > 0 ? "+" : ""}${format(change)} ` +
+        ["log loss", "percentage points of accuracy", "macro F1"][i] + ".";
+    }
+    draw();
+    root.hidden = false;
+  }
   // A row answers "where did it go?", a column "what arrived here?".
   // Raw counts stay visible when precision and recall have different bases.
   function news(root, { topics, seeds, models, matrices }) {
@@ -3167,6 +3226,7 @@
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));
     if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));
+    if (root.hasAttribute("data-folds")) return folds(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));

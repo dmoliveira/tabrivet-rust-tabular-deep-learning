@@ -205,6 +205,11 @@ yerine `row = 0` seç. Her iki zaman penceresinde de aynı kişi ayakta.
 Model 173. satırda kişinin oturduğunu sanıyor. Doğruluk oranı ↑ ne kadar
 yüksekse o kadar iyi.
 
+Her iki kümede de kimin verileri var? `group-folds` çıktısına bak.
+0 numaralı katta üç kişiye ait 1.078 zaman penceresi doğrulama için ayrılır.
+Eğitimdeki 4.884 zaman penceresinin tamamı diğer 14 kişiye aittir.
+[Kişiye göre gruplama ile satırları rastgele bölmeyi karşılaştır](folds.md).
+
 [Kıyaslama atlasında Online Retail’i bul](atlas-ranking.md#online-retail).
 Test kümesinde 428.928 aday ve 3.351 liste var. Yalnızca satın alınan
 ürün içeren 1.521 liste NDCG@10 ↑ hesabına giriyor. Puan ne kadar yüksekse o kadar iyi.

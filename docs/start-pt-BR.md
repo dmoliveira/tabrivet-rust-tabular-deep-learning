@@ -207,6 +207,11 @@ Na [lição 24](motion.md#follow-a-window), troque `row = 173` por `row = 0`
 na validação. Nas duas janelas, a mesma pessoa está em pé. Na linha 173,
 o modelo diz que ela está sentada. Quanto maior a acurácia ↑, melhor.
 
+Quem aparece nos dois conjuntos? Veja a prévia de `group-folds`.
+Na partição 0, ficam reservadas para validação 1.078 janelas de três pessoas.
+As 4.884 janelas de treinamento vêm todas das outras 14 pessoas.
+[Compare a divisão por pessoa com a divisão aleatória por linha](folds.md).
+
 Procure [Online Retail no atlas de benchmarks](atlas-ranking.md#online-retail).
 Os 428.928 candidatos de teste formam 3.351 listas. Só as 1.521 com
 compras entram no cálculo do NDCG@10 ↑. Quanto maior a pontuação, melhor.

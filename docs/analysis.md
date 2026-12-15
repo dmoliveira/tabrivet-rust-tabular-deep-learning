@@ -14,6 +14,7 @@ whether the model can predict a later year.
 
 Working with categories instead? [Check a new batch of books](#check-classes-and-categories)
 or [plot a change of season](#plot-category-shift).
+For repeated observations, [check who appears in both files](folds.md#check-the-overlap).
 
 ## Set a baseline before fitting
 
