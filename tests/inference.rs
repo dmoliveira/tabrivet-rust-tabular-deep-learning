@@ -6,7 +6,7 @@ use safetensors::{
 };
 use std::{collections::HashMap, fs, path::Path};
 use tabrivet::{
-    Calibration, IndexPrecision, NeighborOptions, PermutationOptions, Predictor, Region,
+    Calibration, IndexPrecision, NeighborOptions, PermutationOptions, Predictor, RankedRow, Region,
     RetrievalOptions, Row, artifact,
     device::Backend,
     matrix::{CsrMatrix, DenseMatrix},
@@ -541,6 +541,132 @@ fn mixed_features_round_trip_through_csv_and_score_like_raw_rows() -> Result<()>
         .deserialize::<[f32; 5]>()
         .collect::<csv::Result<Vec<_>>>()?;
     assert_eq!(records.as_flattened(), inputs.as_flat());
+    Ok(())
+}
+
+#[test]
+fn ranking_session_resets_mixed_channels_and_keeps_stable_cutoffs() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("rank.safetensors");
+    let header = r#"{"version":1,"profile":{
+        "schema":{"task":"ranking","group":"user","target":"y","features":["x"],
+            "categorical":["city","code"],"hash_buckets":{"code":4},"min_frequency":2},
+        "model":{"width":2,"blocks":1},"columns":[{"mean":3.0,"std":2.0}],
+        "vocabularies":[{"levels":{"Paris":2,"Rome":1},"width":3},
+            {"levels":{},"width":4,"hash_ids":[0,2,3,1]}],
+        "target":{"mean":0.0,"std":1.0}},"progress":null}"#;
+    write_fixture(&path, header, (1..=18).map(|i| i as f32).collect(), None)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let rows = [
+        Row::new(&[Some(7.)], &[Some("Paris"), Some("abc")]),
+        Row::new(&[None], &[Some("Rome"), Some("hello")]),
+        Row::new(&[Some(3.)], &[Some("unseen"), Some("foo")]),
+        Row::new(&[None], &[None, None]),
+        Row::new(&[Some(7.)], &[Some("Paris"), Some(" a ")]),
+        Row::new(&[Some(3.)], &[Some("unseen"), Some("foo")]),
+    ];
+    let dense = model.transform_batch(&rows)?;
+    let sparse = model.transform_sparse(&rows, 1024)?;
+    let vectors = model.embed_sparse(&sparse)?;
+    assert!(sparse.row(2)?.is_empty());
+    // Compare with a full stable sort, independent of the top-k heap.
+    let mut order: Vec<_> = model
+        .predict_sparse(&sparse)?
+        .into_iter()
+        .enumerate()
+        .map(|(index, p)| {
+            let Prediction::Ranking { score } = p else {
+                panic!("expected a ranking")
+            };
+            RankedRow { index, score }
+        })
+        .collect();
+    order.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap());
+    assert!(order.last().unwrap().score < 0.);
+    assert_eq!([order[0].index, order[1].index], [2, 5]);
+    for k in [1, 3, 5, 10, 65536] {
+        let mut session = model.rank_session(k)?;
+        let bytes = session.buffer_bytes();
+        let expected = &order[..k.min(order.len())];
+        assert_eq!(session.rank(&rows)?, expected);
+        assert_eq!(session.rank_transformed(&dense)?, expected);
+        assert_eq!(session.rank_sparse(&sparse)?, expected);
+        assert_eq!(session.rank_embeddings(&vectors)?, expected);
+        let bad = Row::new(&[None], &[Some("Rome"), Some("bad\tcode")]);
+        assert!(session.rank(&[rows[2], bad]).is_err());
+        // A failed call must not leave its winning row in the next query.
+        let short = session.rank(&rows[..1])?;
+        assert_eq!(short.len(), 1);
+        assert_eq!(
+            short[0],
+            order.iter().find(|r| r.index == 0).copied().unwrap()
+        );
+        let mut overflow = vec![0.; 18];
+        overflow[9] = f32::MAX;
+        assert!(
+            session
+                .rank_transformed(&DenseMatrix::from_flat(9, overflow)?)
+                .is_err()
+        );
+        assert_eq!(session.rank(&rows)?, expected);
+        assert_eq!(session.buffer_bytes(), bytes);
+    }
+    Ok(())
+}
+
+#[test]
+fn ranking_session_checks_models_and_bounds_before_selection() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("model.safetensors");
+    fixture(&path)?;
+    assert!(
+        Predictor::load(&path, Backend::Cpu)?
+            .rank_session(3)
+            .is_err()
+    );
+    let header = r#"{"version":1,"profile":{
+        "schema":{"task":"ranking","group":"user","target":"y","features":["x","z"]},
+        "model":{"width":2,"blocks":1},"columns":[{"mean":0.0,"std":1.0},{"mean":0.0,"std":1.0}],
+        "target":{"mean":0.0,"std":1.0}},"progress":null}"#;
+    write_fixture(&path, header, vec![1.; 8], None)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    for bad in [0, 65537, usize::MAX] {
+        assert!(model.rank_session(bad).is_err());
+    }
+    let mut session = model.rank_session(2)?;
+    assert!(session.rank(&[]).is_err());
+    assert!(session.rank(&[Row::default()]).is_err());
+    assert!(
+        session
+            .rank(&[Row::new(&[Some(f32::NAN), None], &[])])
+            .is_err()
+    );
+    let query = DenseMatrix::from_flat(4, vec![0.; 4 * 65536])?;
+    assert!(session.rank_embeddings(&query).is_err());
+    assert!(
+        session
+            .rank_transformed(&DenseMatrix::from_flat(2, vec![0.; 2])?)
+            .is_err()
+    );
+    assert!(
+        session
+            .rank_sparse(&CsrMatrix::from_triplets(2, 3, [])?)
+            .is_err()
+    );
+    assert!(
+        session
+            .rank_sparse(&CsrMatrix::from_triplets(65537, 4, [])?)
+            .is_err()
+    );
+    assert!(
+        session
+            .rank_embeddings(&DenseMatrix::from_flat(2, vec![0.; 2 * 65537])?)
+            .is_err()
+    );
+    let bytes = session.buffer_bytes();
+    let top = session.rank_transformed(&query)?;
+    assert_eq!([top[0].index, top[1].index], [0, 1]);
+    assert_eq!(session.buffer_bytes(), bytes);
     Ok(())
 }
 

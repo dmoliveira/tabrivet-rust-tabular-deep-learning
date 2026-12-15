@@ -171,6 +171,9 @@ or run `cargo xtask rank-weighting --archive` for the comparison with XGBoost.
 For restaurants, try [adding distance or cuisine](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dining.html#try-a-pair).
 Distance separated all 69 validation pairs with identical inputs, yet
 only one of three training seeds improved the ranking.
+To serve a shortlist, [reuse one CPU ranking session](docs/ranking.md#serve-one-list-at-a-time)
+across diners. The [Rust example](examples/rank_session.rs) works with
+`--no-default-features`.
 
 <details>
 <summary><strong>Run 26 recipes on 20 datasets</strong> · model files, CSVs and reports</summary>

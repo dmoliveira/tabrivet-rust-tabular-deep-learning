@@ -7,7 +7,7 @@ use crate::{
     metrics::Prediction,
     storage,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use std::path::Path;
 
 impl Predictor {
@@ -81,19 +81,22 @@ impl Predictor {
     /// The caller must ensure identical feature order, scales and category IDs.
     /// Matching width alone is insufficient; prefer [`Self::transform_batch`].
     pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
+        let rows = self.check_transformed(inputs)?;
+        let logits = self.net.score(inputs.as_flat(), rows)?;
+        Ok(self.decode_batch(&logits, 1.))
+    }
+
+    pub(super) fn check_transformed(&self, inputs: &DenseMatrix) -> Result<usize> {
         let (rows, width) = inputs.shape();
         self.check_width(width)?;
         self.profile.validate_batch(rows)?;
-        let logits = self.net.score(inputs.as_flat(), rows)?;
-        Ok(self.decode_batch(&logits, 1.))
+        Ok(rows)
     }
 
     /// Extract last-hidden-layer vectors from the same fitted inputs as
     /// [`Self::predict_transformed`], preserving row order.
     pub fn embed_transformed(&self, inputs: &DenseMatrix) -> Result<Embeddings> {
-        let (rows, width) = inputs.shape();
-        self.check_width(width)?;
-        self.profile.validate_batch(rows)?;
+        let rows = self.check_transformed(inputs)?;
         Embeddings::from_flat(
             self.profile.model.width,
             self.net.embed(inputs.as_flat(), rows)?,
@@ -127,6 +130,14 @@ impl Predictor {
     }
 
     pub(super) fn run_sparse(&self, inputs: &CsrMatrix, embed: bool) -> Result<Vec<f32>> {
+        self.check_sparse(inputs)?;
+        Kernel::new(self)?
+            .cpu()
+            .context("sparse inputs require a CPU predictor")?
+            .sparse(inputs, embed)
+    }
+
+    pub(super) fn check_sparse(&self, inputs: &CsrMatrix) -> Result<usize> {
         let (rows, width) = inputs.shape();
         self.check_width(width)?;
         let p = &self.profile;
@@ -135,13 +146,7 @@ impl Predictor {
             inputs.summary().sparse_bytes <= MAX_BATCH_BYTES,
             "sparse batch exceeds 64 MiB, reduce batch_size"
         );
-        match Kernel::new(self)? {
-            Kernel::Native(net) => net.sparse(inputs, embed),
-            #[cfg(feature = "torch")]
-            Kernel::Packed(net) => net.sparse(inputs, embed),
-            #[cfg(feature = "torch")]
-            Kernel::Accelerator(_) => anyhow::bail!("sparse inputs require a CPU predictor"),
-        }
+        Ok(rows)
     }
 
     /// Stream pre-network float32 features in input order to a new CSV, without labels.

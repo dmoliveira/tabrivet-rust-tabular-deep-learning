@@ -4,6 +4,7 @@ mod blend;
 mod calibration;
 mod history;
 mod numeric;
+mod rank;
 mod retrieval;
 mod shortlist;
 mod temperature;
@@ -12,6 +13,7 @@ mod transform;
 pub use benchmark::Benchmark;
 pub use blend::{NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions};
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
+pub use rank::{RankSession, RankedRow};
 pub use retrieval::{RetrievalOptions, RetrievalReport};
 pub use shortlist::ClassScore;
 pub use temperature::{Temperature, TemperatureFit, TemperatureScaled};
@@ -139,6 +141,16 @@ impl<'a> Kernel<'a> {
             Self::Packed(net) => net.score(x, rows),
             #[cfg(feature = "torch")]
             Self::Accelerator(net) => net.score(x, rows),
+        }
+    }
+
+    fn cpu(&self) -> Option<&row::RowNetwork> {
+        match self {
+            Self::Native(net) => Some(net),
+            #[cfg(feature = "torch")]
+            Self::Packed(net) => Some(net),
+            #[cfg(feature = "torch")]
+            Self::Accelerator(_) => None,
         }
     }
 }
@@ -569,6 +581,11 @@ impl Predictor {
     }
 
     fn score_embeddings(&self, vectors: &Embeddings) -> Result<Vec<f32>> {
+        self.check_embeddings(vectors)?;
+        self.net.score_embeddings(vectors)
+    }
+
+    fn check_embeddings(&self, vectors: &Embeddings) -> Result<()> {
         let (rows, width) = vectors.shape();
         let p = &self.profile;
         ensure!(
@@ -576,8 +593,7 @@ impl Predictor {
             "expected embedding width {}, got {width}",
             p.model.width
         );
-        p.model.validate_head(&p.schema, rows)?;
-        self.net.score_embeddings(vectors)
+        p.model.validate_head(&p.schema, rows)
     }
 
     /// Stream hidden vectors from a CSV without writing an intermediate file.

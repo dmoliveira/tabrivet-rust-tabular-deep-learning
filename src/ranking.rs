@@ -162,6 +162,23 @@ impl<T> TopK<T> {
         })
     }
 
+    /// A long-lived caller can pay for all `k` slots once, even if
+    /// the first query happens to be shorter than the next one.
+    pub(crate) fn reserved(k: usize) -> Result<Self> {
+        let mut top = Self::new(k)?;
+        top.heap.reserve_exact(k);
+        Ok(top)
+    }
+
+    pub(crate) fn buffer_bytes(&self) -> usize {
+        self.heap.capacity() * size_of::<Entry<T>>()
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.heap.clear();
+        self.rows = 0;
+    }
+
     pub fn add(&mut self, score: f64, value: T) -> Result<()> {
         self.add_with(score, || value)
     }

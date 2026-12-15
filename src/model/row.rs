@@ -157,7 +157,19 @@ impl RowNetwork {
         self.output(x, logits)
     }
 
-    fn output(&self, x: &[f32], logits: &mut [f32]) -> Result<()> {
+    pub(crate) fn forward_sparse(
+        &self,
+        input: &[(u32, f32)],
+        x: &mut [f32],
+        delta: &mut [f32],
+        logits: &mut [f32],
+    ) -> Result<()> {
+        self.layers[0].sparse(input, x);
+        self.residual(x, delta);
+        self.output(x, logits)
+    }
+
+    pub(crate) fn output(&self, x: &[f32], logits: &mut [f32]) -> Result<()> {
         self.layers[self.layers.len() - 1].linear(x, logits);
         ensure!(
             logits.iter().all(|v| v.is_finite()),

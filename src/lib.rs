@@ -64,6 +64,8 @@
 //! - [`matrix::HybridSession`] serves individual histories with reusable buffers.
 //! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
+//! - [`Predictor::rank_session`] scores one complete query at a time and
+//!   returns the best rows without storing every candidate's prediction.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
 //! - [`ranking::report_shortlists_by_query`] returns the scores of individual buyers.
 //! - [`ranking::Diversifier`] spreads similar items apart using features or embeddings.
@@ -123,8 +125,8 @@ pub use metrics::{
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
     DecisionMetrics, DecisionReport, ErrorCosts, NeighborClassifier, NeighborComparison,
-    NeighborMetrics, NeighborOptions, Predictor, Region, RetrievalOptions, RetrievalReport, Row,
-    Temperature, TemperatureFit, TemperatureScaled, Thresholded,
+    NeighborMetrics, NeighborOptions, Predictor, RankSession, RankedRow, Region, RetrievalOptions,
+    RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled, Thresholded,
 };
 pub use ranking::{ExposureAtK, IndexPrecision, RankingAtK, RankingReport, RecommendationReport};
 #[cfg(feature = "train")]

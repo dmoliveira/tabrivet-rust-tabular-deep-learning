@@ -357,6 +357,16 @@ cargo tabrivet tune examples/restaurants/ranking.yaml \
   --grid examples/restaurants/weighting.yaml --run runs/diner-weights
 ```
 
+For an application that needs only three results, [reuse a CPU ranking
+session](rank_session.rs) across two validation diners:
+
+```sh
+cargo tabrivet train examples/restaurants/ranking.yaml --run runs/dining
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+To rebuild the splits:
+
 ```sh
 cargo xtask restaurants examples
 ```

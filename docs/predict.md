@@ -176,6 +176,8 @@ checks the batch size against the input width and model shape. A batch
 must have 1–65,536 rows and fit both [memory estimates](scale.md).
 Use `predict_csv` and `evaluate` to stream whole files.
 Use `embed_csv` and `recommend_csv` to export vectors or top-k results.
+For a single query in memory, [`model.rank_session(10)?`](ranking.md#serve-one-list-at-a-time)
+returns a reusable CPU ranker. It keeps only the best ten rows and scores.
 For purchase logs, [`Snapshot::rerank_each`](candidates.md#send-only-retrieved-rows-to-ranknet)
 streams each shopper’s top products and scores directly from memory.
 Run `cargo doc --no-deps --open` for the local API reference.
@@ -283,6 +285,8 @@ let scores = model.predict_embeddings(&vectors)?;
 ```
 
 Use a [Bookshelf ranker](ranking.md#recommend-books) for this example.
+For a short list instead of all scores, [start a ranking session](ranking.md#serve-one-list-at-a-time)
+and call `session.rank_sparse(&x)?`.
 For scores alone use `model.predict_sparse(&x)?`. Classifiers offer
 `model.top_classes_sparse(&x, 3)?` or, if you already have the vectors,
 `model.top_classes_embeddings(&vectors, 3)?`. Both routes work with a

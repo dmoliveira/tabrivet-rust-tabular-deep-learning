@@ -1,0 +1,173 @@
+//! Stable CPU shortlists without a prediction vector per query.
+use super::{Kernel, Predictor, Row};
+use crate::{
+    Embeddings, Task,
+    matrix::{CsrMatrix, DenseMatrix},
+    model::row::RowNetwork,
+    ranking::TopK,
+};
+use anyhow::{Result, ensure};
+
+/// One candidate in a [`RankSession`] result.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct RankedRow {
+    /// Zero-based position in this query's input, not a catalog ID.
+    pub index: usize,
+    /// Raw ranking score. Higher is better within this query.
+    pub score: f64,
+}
+
+struct Scratch {
+    input: Vec<f32>,
+    hidden: Vec<f32>,
+    delta: Vec<f32>,
+}
+
+/// Reusable CPU workspace for one caller. Create with [`Predictor::rank_session`].
+///
+/// Each call ranks **one** nonempty query. Results are best first; earlier
+/// input rows win exact ties. If the list is shorter than `k`, all rows
+/// are returned. Filter ineligible candidates before calling. Keep the
+/// corresponding IDs in input order so [`RankedRow::index`] can map back.
+///
+/// The slice is borrowed until the next mutable use. Use `.to_vec()` to keep
+/// it. Calls are independent, including after a rejected input. The session
+/// stores one row's scratch and at most `k` hits, not a full score vector.
+pub struct RankSession<'a> {
+    model: &'a Predictor,
+    kernel: Kernel<'a>,
+    scratch: Scratch,
+    top: TopK<()>,
+    results: Vec<RankedRow>,
+}
+
+impl Predictor {
+    /// Prepare to rank successive candidate lists on CPU, retaining the
+    /// first `k` results (1–65,536). Requires a ranking model.
+    ///
+    /// Scoring uses the serial packed Rust kernel, even with a thread pool.
+    /// Share a native predictor and keep one session per caller. With
+    /// `torch`, load on CPU; a larger uncached network is packed once per
+    /// session. LibTorch batch operations can round close scores differently.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// use tabrivet::Row;
+    /// // A ranker with two numeric features and no categorical features.
+    /// let mut ranker = model.rank_session(2)?;
+    /// let ids = ["tea", "cup", "pot"];
+    /// let rows = [
+    ///     Row::new(&[Some(2.), Some(0.7)], &[]),
+    ///     Row::new(&[Some(1.), None], &[]),
+    ///     Row::new(&[Some(0.), Some(0.3)], &[]),
+    /// ];
+    /// for hit in ranker.rank(&rows)? {
+    ///     println!("{}: {}", ids[hit.index], hit.score);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    pub fn rank_session(&self, k: usize) -> Result<RankSession<'_>> {
+        ensure!(
+            self.profile.schema.task == Task::Ranking,
+            "rank_session requires a ranking model"
+        );
+        let top = TopK::reserved(k)?;
+        let kernel = Kernel::new(self)?;
+        ensure!(
+            kernel.cpu().is_some(),
+            "rank_session requires a CPU predictor"
+        );
+        let width = self.profile.model.width;
+        Ok(RankSession {
+            model: self,
+            kernel,
+            scratch: Scratch {
+                input: vec![0.; self.profile.inputs()],
+                hidden: vec![0.; width],
+                delta: vec![0.; width],
+            },
+            top,
+            results: Vec::with_capacity(k),
+        })
+    }
+}
+
+impl RankSession<'_> {
+    /// Score numeric, categorical or mixed candidates in schema order,
+    /// including fitted preprocessing. The input and activation limits are
+    /// those of [`Predictor::predict_mixed_batch`].
+    pub fn rank(&mut self, rows: &[Row<'_>]) -> Result<&[RankedRow]> {
+        let model = self.model;
+        model.profile.validate_batch(rows.len())?;
+        self.select(rows.len(), |net, s, i, out| {
+            // Encoding writes only present values and active indicators.
+            s.input.fill(0.);
+            model.encode(rows[i], &mut s.input, i + 1)?;
+            net.forward(&s.input, &mut s.hidden, &mut s.delta, out)
+        })
+    }
+
+    /// Rank a dense batch from [`Predictor::transform_batch`]. As with
+    /// [`Predictor::predict_transformed`], width cannot verify the fitted
+    /// feature order, scales and category IDs.
+    pub fn rank_transformed(&mut self, inputs: &DenseMatrix) -> Result<&[RankedRow]> {
+        let n = self.model.check_transformed(inputs)?;
+        let width = inputs.width();
+        self.select(n, |net, s, i, out| {
+            let input = &inputs.as_flat()[i * width..(i + 1) * width];
+            net.forward(input, &mut s.hidden, &mut s.delta, out)
+        })
+    }
+
+    /// Rank fitted CSR rows directly, including all-zero rows. The input
+    /// contract and limits are those of [`Predictor::predict_sparse`].
+    pub fn rank_sparse(&mut self, inputs: &CsrMatrix) -> Result<&[RankedRow]> {
+        let n = self.model.check_sparse(inputs)?;
+        self.select(n, |net, s, i, out| {
+            net.forward_sparse(inputs.row(i)?, &mut s.hidden, &mut s.delta, out)
+        })
+    }
+
+    /// Rank this exact model's unmodified last hidden vectors. Keep
+    /// [`Predictor::content_sha256`] with cached vectors; do not normalize
+    /// them for cosine search first. See [`Predictor::predict_embeddings`].
+    pub fn rank_embeddings(&mut self, vectors: &Embeddings) -> Result<&[RankedRow]> {
+        self.model.check_embeddings(vectors)?;
+        self.select(vectors.shape().0, |net, _, i, out| {
+            net.output(vectors.row(i)?, out)
+        })
+    }
+
+    /// Retained heap capacity in bytes for input, hidden vectors, selection
+    /// and results. Excludes weights (including any packed copy), caller
+    /// inputs, allocator overhead and stack. This is not peak process RAM.
+    pub fn buffer_bytes(&self) -> usize {
+        let s = &self.scratch;
+        (s.input.capacity() + s.hidden.capacity() + s.delta.capacity()) * size_of::<f32>()
+            + self.top.buffer_bytes()
+            + self.results.capacity() * size_of::<RankedRow>()
+    }
+
+    fn select(
+        &mut self,
+        rows: usize,
+        mut score: impl FnMut(&RowNetwork, &mut Scratch, usize, &mut [f32; 1]) -> Result<()>,
+    ) -> Result<&[RankedRow]> {
+        let net = self.kernel.cpu().expect("CPU checked at session setup");
+        // A previous query may have failed between two candidate scores.
+        self.top.clear();
+        self.results.clear();
+        let mut out = [0.];
+        for i in 0..rows {
+            score(net, &mut self.scratch, i, &mut out)?;
+            self.top.add(f64::from(out[0]), ())?;
+        }
+        self.top.with_sorted(|entries| {
+            self.results.extend(entries.iter().map(|e| RankedRow {
+                index: e.index as usize,
+                score: e.score,
+            }));
+        });
+        Ok(&self.results)
+    }
+}

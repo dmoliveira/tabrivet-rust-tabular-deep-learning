@@ -61,6 +61,63 @@ ratings, so all methods skipped them. With so few eligible diners, this
 example teaches evaluation and offers little evidence for changing a
 production ranking.
 
+## Serve one list at a time
+
+Use `Predictor::rank_session(k)` when an application needs only the
+best candidates. Each call ranks **one complete list**. For example,
+load the [restaurant model](#rank-restaurants-for-new-diners) once and
+serve two diners:
+
+```sh
+cargo run --no-default-features --example rank_session -- runs/dining/best.safetensors
+```
+
+For diner **U1004**, the first result is venue **135106**, score
+**0.178037**. Its `index` is **7**: the eighth venue in this diner’s
+input. The next call starts again at zero. Compare both lists with
+`ranked.csv` or [read the complete Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/rank_session.rs).
+
+```rust
+use tabrivet::{Predictor, Row};
+
+fn show(model: &Predictor, queries: &[Vec<Row<'_>>]) -> anyhow::Result<()> {
+    let mut session = model.rank_session(3)?;
+    for candidates in queries {
+        for hit in session.rank(candidates)? {
+            println!("Input row {} · score {:.6}", hit.index, hit.score);
+        }
+    }
+    Ok(())
+}
+```
+
+Keep candidate IDs beside your rows. An index identifies a **position
+in this list**. Filter out unavailable items first. Equal scores keep the
+earlier row, including at the cutoff. Short lists return every candidate.
+The returned `&[RankedRow]` borrows the session; use `.to_vec()` to keep
+it across calls. You can reuse the session after an input error.
+
+| What you have | Call |
+| --- | --- |
+| Numeric or categorical values in schema order | `session.rank(&rows)?` |
+| Dense inputs from `model.transform_batch(&rows)?` | `session.rank_transformed(&dense)?` |
+| [Fitted sparse inputs](predict.md#score-sparse-inputs-on-cpu) | `session.rank_sparse(&csr)?` |
+| [Original hidden vectors](predict.md#score-learned-vectors) from this exact model | `session.rank_embeddings(&vectors)?` |
+
+Pick `k` from 1 to 65,536. Each query must fit the corresponding
+[batch limits](predict.md#use-the-rust-api). For larger lists, `rank`
+on the command line can stream a query across several batches.
+Cache encoded rows or unmodified vectors with the model’s `content_sha256`;
+the width alone cannot identify how they were made.
+
+The CPU session reuses a single row’s working memory and space for `k`
+results. The example reports **376 bytes** of buffers on a 64-bit Mac.
+`buffer_bytes()` excludes the model, caller inputs, stack and allocator
+overhead. It measures a different quantity from process peak RAM.
+Use one session per caller. Each runs on one CPU thread. With `torch`,
+load on CPU; an uncached model needs an additional packed copy per
+session. Close scores can round differently in LibTorch batch calls.
+
 ## Rank car options
 
 The car recipe treats each combination of price, door count and boot size

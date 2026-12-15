@@ -192,6 +192,8 @@ Each process made one first call, 256 warm-ups and **4,096 timed calls**.
 We excluded loading, the first call, warm-ups and output checks from
 latency. The table gives the median of each process statistic. These
 single-thread measurements exclude network traffic and feature extraction.
+To keep only the first ten in a Rust application, [reuse a CPU session](ranking.md#serve-one-list-at-a-time).
+The table above measures the original worker that returns all scores too.
 
 ## Train and export
 
