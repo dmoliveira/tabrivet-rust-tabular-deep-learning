@@ -1448,6 +1448,113 @@ fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Re
 }
 
 #[test]
+fn zero_weight_batches_advance_only_the_physical_cursor() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let input = "kind,cost,y\nred,1,1\nred,1,1\nred,0,0\nblue,0,1\nblue,2,0\nblue,2,0\nred,0,0\n";
+    fs::write(p.join("train.csv"), input)?;
+    fs::write(
+        p.join("validation.csv"),
+        "kind,y,cost\nred,1,junk\nblue,0,NA\n",
+    )?;
+    let init = run(
+        p,
+        &[
+            "init",
+            "case.yaml",
+            "--infer",
+            "--target",
+            "y",
+            "--task",
+            "binary",
+            "--weight-column",
+            "cost",
+        ],
+    )?;
+    assert_eq!(init["schema"]["features"], serde_json::json!([]));
+    assert_eq!(init["schema"]["categorical"], serde_json::json!(["kind"]));
+    let mut config = tabrivet::Config::load(&p.join("case.yaml"))?;
+    let t = &mut config.training;
+    t.epochs = 2;
+    t.batch_size = 2;
+    t.shuffle_batches = 1;
+    t.checkpoint_steps = 1;
+    t.warmup_steps = 8;
+    t.weight_decay = 0.5;
+    t.dropout = 0.25;
+    t.class_weights = Some(vec![1., 3.]);
+    config.write_new(&p.join("weighted.toml"))?;
+    let checked = run(p, &["check", "weighted.toml"])?;
+    assert_eq!(
+        checked["row_weights"]["positive_by_class"],
+        serde_json::json!([2, 2])
+    );
+    let full = run(p, &["train", "weighted.toml", "--run", "full"])?;
+    assert_eq!(full["updates"], 4);
+    assert_eq!(full["skipped_zero_batches"], 4);
+    assert_eq!(full["rows_this_invocation"], 14);
+    let log = fs::read_to_string(p.join("full/metrics.jsonl"))?;
+    let events = log
+        .lines()
+        .map(serde_json::from_str::<Value>)
+        .collect::<Result<Vec<_>, _>>()?;
+    assert_eq!(
+        events.iter().filter(|e| e["event"] == "checkpoint").count(),
+        4
+    );
+    assert_eq!(events.iter().filter(|e| e["event"] == "epoch").count(), 2);
+    let pause = run(
+        p,
+        &[
+            "train",
+            "weighted.toml",
+            "--run",
+            "part",
+            "--max-steps",
+            "2",
+        ],
+    )?;
+    assert_eq!(pause["rows_in_epoch"], 6);
+    assert_eq!(pause["skipped_zero_batches"], 1);
+    assert_eq!(pause["completed_epochs"], 0);
+    fs::write(p.join("train.csv"), input.replacen("red,1", "red,2", 1))?;
+    reject(p, &["resume", "part"], "changed")?;
+    fs::write(p.join("train.csv"), input)?;
+    // Recover the first update and consume the empty middle and tail again.
+    fs::write(p.join("part/latest.safetensors"), "truncated")?;
+    let recovered = run(p, &["resume", "part"])?;
+    assert_eq!(recovered["recovered_previous"], true);
+    assert_eq!(recovered["rows_this_invocation"], 12);
+    same_tensors(
+        &p.join("full/latest.safetensors"),
+        &p.join("part/latest.safetensors"),
+    )?;
+
+    // Each active pair is identical, so removing whole zero-mass batches
+    // preserves all fitted levels, positive dropout slots and gradients.
+    fs::write(
+        p.join("train.csv"),
+        "kind,y\nred,1\nred,1\nblue,0\nblue,0\n",
+    )?;
+    config.training.weight_column = None;
+    config.write_new(&p.join("control.yaml"))?;
+    let control = run(p, &["train", "control.yaml", "--run", "control"])?;
+    assert_eq!(control["last"], full["last"]);
+    same_tensors(
+        &p.join("full/best.safetensors"),
+        &p.join("control/best.safetensors"),
+    )?;
+    fs::write(p.join("train.csv"), "kind,cost,y\nred,0,1\nblue,0,0\n")?;
+    reject(
+        p,
+        &["train", "weighted.toml", "--run", "empty"],
+        "positive weight",
+    )?;
+    assert!(!p.join("empty").exists());
+    Ok(())
+}
+
+#[test]
 fn regularized_updates_resume_with_the_same_masks_and_schedule() -> Result<()> {
     for task in ["binary", "multiclass"] {
         let dir = tempfile::tempdir()?;

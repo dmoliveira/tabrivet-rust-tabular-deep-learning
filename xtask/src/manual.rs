@@ -79,6 +79,17 @@ pub fn guide() -> Result<()> {
                     "unexpected phone fold preview"
                 );
             }
+            "check" if line.contains("examples/bells/") => {
+                let weights = &report["row_weights"];
+                ensure!(
+                    weights["column"] == "share"
+                        && weights["positive_rows"] == 2
+                        && weights["zero_rows"] == 2
+                        && weights["effective_rows"] == 1.6
+                        && report["profile"]["target"]["mean"] == 6.0,
+                    "unexpected bell weights or fitted mean"
+                );
+            }
             "check" if line.contains("--preview-query") => {
                 let first = &report["preview"];
                 ensure!(
@@ -185,6 +196,30 @@ pub fn guide() -> Result<()> {
                 println!(
                     "Auto MPG: verified the marginal and joint effects of weight and horsepower"
                 );
+            }
+            "train" if line.contains("examples/bells/skip.yaml") => ensure!(
+                report["rows_this_invocation"] == 4
+                    && report["skipped_zero_batches"] == 1
+                    && report["updates"] == 1
+                    && report["completed_epochs"] == 1,
+                "expected one skipped batch and one bell update"
+            ),
+            "train" if line.contains("examples/bells/") => {
+                let rmse = report["last"]["rmse"]
+                    .as_f64()
+                    .context("missing bell RMSE")?;
+                let expected = if line.contains("weighted.yaml") {
+                    3.61
+                } else {
+                    3.0
+                };
+                ensure!(
+                    report["updates"] == 120
+                        && report["best"]["epoch"] == 1
+                        && (rmse - expected).abs() < 0.005,
+                    "unexpected bell result: {rmse}"
+                );
+                println!("Bell: validation RMSE ↓ at update 120 = {rmse:.3} s");
             }
             "train" if line.contains("--max-steps") => ensure!(
                 report["status"] == "paused"
@@ -302,6 +337,8 @@ pub fn guide() -> Result<()> {
         ("books/vectors.csv", 9, 16),
         ("rings/regions.csv", 664, 3),
         ("soup.csv", 6, 3),
+        ("bells-plain/seconds.csv", 2, 1),
+        ("bells-weighted/seconds.csv", 2, 1),
     ] {
         let mut csv = csv::Reader::from_path(dir.join(file))?;
         ensure!(
@@ -318,6 +355,17 @@ pub fn guide() -> Result<()> {
         }
         let count = csv.records().try_fold(0, |n, record| -> Result<_> {
             let row = record?;
+            if file.starts_with("bells-") {
+                let expected = if file.starts_with("bells-plain") {
+                    6.
+                } else {
+                    8.
+                };
+                ensure!(
+                    (row[0].parse::<f64>()? - expected).abs() < 0.01,
+                    "unexpected duration in {file}"
+                );
+            }
             if file == "soup.csv" && n < 2 {
                 let p = row[2].parse::<f64>()?;
                 ensure!(

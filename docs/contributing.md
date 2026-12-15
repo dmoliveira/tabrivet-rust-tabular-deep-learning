@@ -166,6 +166,14 @@ monotone and agrees with the residual at both joins. The native regression
 test checks loss and gradient against 972 fixed-point cases, including
 both tails and a denominator larger than the local shard.
 
+`proofs/WeightLaws.lean` checks [row weighting](row-weights.md) for fixed
+losses in exact rational arithmetic. Positive rescaling preserves the
+objective. An all-zero batch leaves the optimizer alone, and updates plus
+skips count every batch. Rust compares 216 triples of weights at three
+scales, including zero loss with positive weight. Separate backend tests
+check the losses and AdamW moments. The proof does not model floating-point
+rounding, shuffle order or preprocessing.
+
 `proofs/Quartiles.lean` proves that the two interpolation indices of
 each training quartile stay in bounds for every nonempty sample, and
 that the lower index and remainder recover the requested position.

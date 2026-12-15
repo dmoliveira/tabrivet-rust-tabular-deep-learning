@@ -30,8 +30,8 @@ tabrivet init books.yaml --infer --task ranking --group visit \
 tabrivet check books.yaml
 ```
 
-`--infer` scans only the training file. It skips the target, query ID and
-`--exclude` columns. Here it finds three categories: `reader`, `topic` and
+`--infer` scans only the training file. It skips the target, query ID,
+`--weight-column` and `--exclude` columns. Here it finds three categories: `reader`, `topic` and
 `format`. A column of finite numbers and blanks becomes numeric. Use
 `--categorical origin` to force a numeric code to stay categorical.
 Review the suggested list for IDs and other labels. For example, exclude
@@ -154,6 +154,7 @@ checkpoint_steps = 1000
 | Try `dropout: 0.1` or a smaller network | Training improves while validation stalls | Best validation score across seeds |
 | Try `label_smoothing: 0.02` | A classifier is overconfident on mistakes | Validation log loss and Brier score |
 | Compare `class_weights: [1, 4]` with equal weights | A binary classifier misses rare positives | Recall, false alarms and probability error on unweighted validation rows |
+| Set [`weight_column: share`](row-weights.md) | Rows have different costs, even within one class | Positive examples per class, effective rows and unweighted validation error |
 | Increase `width` or `blocks` | Both training and validation are weak | Model memory, latency and overfitting |
 | Increase `batch_size` | Small batches leave the accelerator idle | Peak memory and updates per epoch |
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
@@ -277,6 +278,11 @@ training:
   single-class batch. Weights can change probability estimates; compare
   [precision, recall and Brier score](classification.md) before using them.
   To change decisions after training, [fit a threshold](decisions.md).
+- **Row weights** use a separate training CSV field. Set `weight_column`
+  to its name. Use zero or `0.000001` to `1000000`, with at least one
+  positive value. Multiply by any class weights before dividing by the
+  batch total. A batch of zeros skips the optimizer step. Preprocessing
+  and validation give all rows equal weight. [Try the calculator](row-weights.md#change-one-weight).
 - **Gradient clipping** is an optimization safeguard. `clip_norm` caps the
   global L2 norm before AdamW. Omit it to disable clipping.
 - **Learning rate** rises linearly to `0.003` at update 9, then follows a

@@ -609,6 +609,16 @@ The `threshold` command changes the alert decision after fitting. Set
 the cost of a false alarm and a miss, then apply the saved rule with
 `predict --threshold` or `evaluate --threshold`.
 
+To give two rows of the same class different costs, set
+`training.weight_column` to a training CSV column. It also works for
+regression, quantiles and counts. [Try four bell recordings](docs/row-weights.md):
+the weighted prediction moves from **6 to 8 seconds**, but validation
+RMSE ↓ rises from **3.00 to 3.61 s**. Why?
+
+```sh
+cargo tabrivet check examples/bells/weighted.yaml
+```
+
 ## Choose an objective
 
 **↓ Lower is better** · **↑ Higher is better** · **◎ Check against the target** · [Metric definitions](docs/metrics.md)

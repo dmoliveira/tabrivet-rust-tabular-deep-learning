@@ -87,7 +87,7 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
                     }
                 })
                 .collect();
-            block.push(&profile, &numbers, ids, row as f32);
+            block.push(&profile, &numbers, ids, row as f32, None);
             let slots = &block.slots[row as usize * c..];
             assert!(
                 slots

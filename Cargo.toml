@@ -66,6 +66,10 @@ required-features = ["train"]
 name = "neighbors"
 required-features = ["train"]
 
+[[example]]
+name = "row_weights"
+required-features = ["train"]
+
 [dependencies]
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }

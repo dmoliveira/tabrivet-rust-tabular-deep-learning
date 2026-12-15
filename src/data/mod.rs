@@ -10,6 +10,7 @@ mod quartiles;
 mod ranking_pairs;
 #[cfg(test)]
 mod tests;
+mod weights;
 
 #[cfg(any(feature = "train", test))]
 mod epoch;
@@ -35,6 +36,7 @@ pub use quartiles::TargetQuartiles;
 pub use ranking_pairs::{QueryPreview, RankingPairs};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+pub use weights::RowWeights;
 
 #[derive(Default, Clone, Copy)]
 struct Moments {
@@ -160,7 +162,10 @@ impl Profile {
 
     pub(crate) fn validate_training(&self, settings: &Training) -> Result<Option<HuberThreshold>> {
         settings.validate(&self.schema, self.model)?;
-        self.validate_batch(settings.batch_size)?;
+        ensure!(
+            settings.batch_bytes(self.inputs()) <= MAX_BATCH_BYTES,
+            "encoded batch exceeds 64 MiB, reduce batch_size"
+        );
         self.huber_threshold(settings)
     }
 
@@ -262,11 +267,11 @@ pub struct Inputs {
 pub struct TrainingBuffers {
     /// Maximum records per block. For ranking each query can fill one batch.
     pub shuffle_rows: usize,
-    /// Raw numbers, categorical slots, labels and row IDs or query ranges.
+    /// Raw numbers, categorical slots, labels, optional weights and row IDs or query ranges.
     pub shuffle_bytes: usize,
     /// Largest valid `shuffle_batches` at this `batch_size` and input schema.
     pub max_shuffle_batches: usize,
-    /// One expanded float32 minibatch, including labels.
+    /// One expanded float32 minibatch, including labels and optional weights.
     pub batch_bytes: usize,
 }
 
@@ -276,7 +281,7 @@ impl TrainingBuffers {
             shuffle_rows: settings.batch_size * settings.shuffle_batches,
             shuffle_bytes: settings.shuffle_batch_bytes(&profile.schema) * settings.shuffle_batches,
             max_shuffle_batches: settings.max_shuffle_batches(&profile.schema),
-            batch_bytes: settings.batch_size * (profile.inputs() + 1) * 4,
+            batch_bytes: settings.batch_bytes(profile.inputs()),
         }
     }
 }
@@ -287,6 +292,9 @@ pub struct Inspection {
     pub inputs: Inputs,
     /// Input budgets for this recipe, separate from measured process memory.
     pub buffers: TrainingBuffers,
+    /// Training weight distribution, only when a weight column is configured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub row_weights: Option<RowWeights>,
     /// Training queries and loss comparisons, only for ranking.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ranking_pairs: Option<RankingPairs>,
@@ -299,8 +307,9 @@ pub struct Inspection {
 }
 
 impl Inspection {
-    /// Which records would this update use? Epoch and batch numbers start
-    /// at 1. Returned IDs start at 0, excluding the CSV header.
+    /// Which records belong to this physical batch? A zero-weight batch
+    /// consumes rows without updating the model. Epoch and batch numbers
+    /// start at 1. Returned IDs start at 0, excluding the CSV header.
     ///
     /// Reconstructs just one block's permutation without reading the CSV or
     /// fitting a model. Assumes the same file order as at inspection. This
@@ -378,7 +387,10 @@ pub(crate) fn inspect_with(
         && schema.target_scaling == TargetScaling::Robust)
         .then(quartiles::Labels::new);
     let mut seen = vec![false; schema.classes.unwrap_or(2)];
-    let mut rows = Rows::scan(&config.data.train, schema).context("training header")?;
+    let column = config.training.weight_column.as_deref();
+    let mut weights = column.map(|name| weights::Scan::new(name, schema));
+    let mut rows =
+        Rows::training(&config.data.train, schema, column, true).context("training header")?;
     let mut validation_rows =
         Rows::scan(&config.data.validation, schema).context("validation header")?;
     // A merge of two sorted streams catches shared queries with O(1) keys.
@@ -389,6 +401,9 @@ pub(crate) fn inspect_with(
         .as_ref()
         .map(|_| ranking_pairs::Counter::default());
     while let Some(row) = rows.next().context("training CSV")? {
+        if let Some(scan) = &mut weights {
+            scan.observe(row.weight.expect("training column"), row.label);
+        }
         if row.new_group {
             while validation_available && validation_rows.current_group() < row.group {
                 validation_available = validation_rows.next().context("validation CSV")?.is_some();
@@ -439,6 +454,7 @@ pub(crate) fn inspect_with(
         }
     }
     ensure!(rows.count > 0, "empty training data");
+    let row_weights = weights.map(weights::Scan::finish).transpose()?;
     let ranking_pairs = pairs.map(ranking_pairs::Counter::finish).transpose()?;
     ensure!(
         frozen.is_some() || !schema.task.is_classification() || seen.iter().all(|x| *x),
@@ -493,6 +509,7 @@ pub(crate) fn inspect_with(
     );
     Ok(Inspection {
         buffers: TrainingBuffers::new(&profile, &config.training),
+        row_weights,
         ranking_pairs,
         profile,
         inputs: Inputs { train, validation },
@@ -521,6 +538,8 @@ impl Cursor {
 pub(crate) struct Batch {
     pub x: Vec<f32>,
     pub y: Vec<f32>,
+    /// Empty when the recipe has no weight column or when scoring.
+    pub weights: Vec<f32>,
     pub new_group: Vec<bool>,
     pub keys: Vec<(String, String)>,
 }
@@ -529,6 +548,7 @@ impl Batch {
     fn clear(&mut self) {
         self.x.clear();
         self.y.clear();
+        self.weights.clear();
         self.new_group.clear();
         self.keys.clear();
     }

@@ -302,4 +302,23 @@ As sequências `del`, `eli` e `lig` de `Delightful` também aparecem em
 de três caracteres**. Em `labels`, `positive` vem em segundo lugar. Abra
 `runs/soup.csv` e confira os dois primeiros valores de `p_positive`.
 
+## 13. Quanto tempo dura o som do sino?
+
+Um sino imaginário toca por 6, 6, 2 e 10 segundos. A entrada é sempre
+a mesma. Que duração você usaria como previsão para os quatro casos?
+
+```sh
+{{#include ../design/start.txt:bells}}
+```
+
+Compare os dois arquivos `seconds.csv`. Sem pesos, obtivemos **6 s**.
+Com `training.weight_column: share`, as quatro linhas formam um único
+lote. As duas primeiras têm peso zero e o peso do toque de 10 s é o
+triplo do peso do toque de 2 s. A duração ideal é **(2 + 3 × 10) / 4 = 8 s**.
+
+Por que o **RMSE ↓** subiu de 3 para cerca de 3,61 s? Na validação,
+3 e 9 s têm o mesmo peso. [Altere os pesos](row-weights.md#change-one-weight).
+Em `skip.yaml`, as duas primeiras linhas formam um lote separado.
+Você deve ver um lote ignorado e uma atualização.
+
 [Intervalos e classes](calibration.md) · [Outros exemplos](recipes.md) · [Configuração](config.md) · [Idiomas](languages.md)

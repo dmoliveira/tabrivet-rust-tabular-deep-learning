@@ -20,6 +20,7 @@
 - [Edit a restaurant review](reviews.md)
 - [Test sentiment on a new site](sentiment.md)
 - [Train, resume, fine-tune](training.md)
+- [Weight individual rows](row-weights.md)
 - [Tune across seeds](tuning.md)
 - [Split by person or by row?](folds.md)
 - [Mix rows in a batch](packing.md)

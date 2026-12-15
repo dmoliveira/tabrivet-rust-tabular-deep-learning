@@ -307,7 +307,7 @@ enum Command {
         /// Validate a fine-tuning split using this model's original preprocessing.
         #[arg(long)]
         from: Option<PathBuf>,
-        /// Show zero-based training row IDs for this batch (1-based, ungrouped data).
+        /// Show zero-based training row IDs for this physical batch (1-based, ungrouped).
         #[arg(long, group = "preview")]
         preview_batch: Option<u64>,
         /// Show this ranking update's query, grades and ordered pairs (1-based).

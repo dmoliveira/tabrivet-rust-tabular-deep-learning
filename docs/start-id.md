@@ -309,4 +309,26 @@ di data latih.
 **349 kelompok tiga karakter**. Dalam `labels`, `positive` ada di urutan kedua.
 Buka `runs/soup.csv` dan periksa dua nilai pertama di kolom `p_positive`.
 
+## 13. Berapa lama lonceng berbunyi?
+
+Bayangkan sebuah lonceng berbunyi selama 6, 6, 2, dan 10 detik.
+Masukannya selalu sama. Jika hanya boleh memilih satu durasi untuk
+keempatnya, berapa detik yang Anda pilih?
+
+```sh
+{{#include ../design/start.txt:bells}}
+```
+
+Bandingkan kedua berkas `seconds.csv`. Tanpa bobot, kami mendapat
+**6 detik**. Dengan `training.weight_column: share`, keempat baris
+masuk dalam satu batch. Bobot dua baris pertama nol. Bobot bunyi
+10 detik tiga kali bobot bunyi 2 detik. Durasi optimalnya
+**(2 + 3 × 10) / 4 = 8 detik**.
+
+Mengapa **RMSE ↓** naik dari 3 menjadi sekitar 3,61 detik?
+Validasi memberi bobot yang sama pada 3 dan 9 detik.
+[Coba ubah bobotnya](row-weights.md#change-one-weight). Dalam `skip.yaml`,
+dua baris pertama membentuk batch tersendiri. Seharusnya ada satu
+batch yang dilewati dan satu pembaruan.
+
 [Interval dan kelas](calibration.md) · [Contoh lain](recipes.md) · [Konfigurasi](config.md) · [Bahasa](languages.md)

@@ -312,4 +312,23 @@ in `delights`, einem Wort aus den Trainingsdaten.
 **349 Dreiergruppen von Zeichen**. In `labels` steht `positive` an zweiter
 Stelle. Öffne `runs/soup.csv` und prüfe die ersten beiden Werte in `p_positive`.
 
+## 13. Wie lange klingt die Glocke?
+
+Eine erfundene Glocke klingt 6, 6, 2 und 10 Sekunden lang. Die Eingabe
+ist immer gleich. Welche Dauer würdest du für alle vier Fälle vorhersagen?
+
+```sh
+{{#include ../design/start.txt:bells}}
+```
+
+Vergleiche die beiden Dateien `seconds.csv`. Ohne Gewichte haben wir
+**6 s** gemessen. Mit `training.weight_column: share` liegen alle vier
+Zeilen in einem Batch. Die ersten beiden haben Gewicht null, 10 s zählen
+dreimal so viel wie 2 s. Der Zielwert ist **(2 + 3 × 10) / 4 = 8 s**.
+
+Warum ist der **RMSE ↓** von 3 auf etwa 3,61 s gestiegen? Bei der
+Validierung zählen 3 und 9 s gleich viel. [Ändere die Gewichte](row-weights.md#change-one-weight).
+In `skip.yaml` bilden die ersten beiden Zeilen einen eigenen Batch.
+Er sollte übersprungen werden. Für den zweiten Batch bleibt ein Update.
+
 [Intervalle und Klassen](calibration.md) · [Weitere Beispiele](recipes.md) · [Konfiguration](config.md) · [Sprachen](languages.md)

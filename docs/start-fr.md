@@ -318,4 +318,24 @@ et dans `delights`, un mot vu à l’entraînement.
 deuxième position. Ouvrez `runs/soup.csv` et vérifiez les deux premières
 valeurs de `p_positive`.
 
+## 13. Combien de temps la cloche sonne-t-elle ?
+
+Une cloche imaginaire sonne pendant 6, 6, 2 et 10 secondes. L’entrée
+est toujours la même. Quelle durée prédiriez-vous pour les quatre essais ?
+
+```sh
+{{#include ../design/start.txt:bells}}
+```
+
+Comparez les deux fichiers `seconds.csv`. Sans pondération, nous avons
+obtenu **6 s**. Avec `training.weight_column: share`, les quatre lignes
+forment un seul lot. Les deux premières ont un poids nul et le poids de
+la sonnerie de 10 s vaut trois fois celui de la sonnerie de 2 s.
+La durée optimale est **(2 + 3 × 10) / 4 = 8 s**.
+
+Pourquoi la **RMSE ↓** est-elle passée de 3 à environ 3,61 s ? La validation
+donne le même poids à 3 et 9 s. [Modifiez les poids](row-weights.md#change-one-weight).
+Dans `skip.yaml`, les deux premières lignes forment un lot à part.
+Vous devriez voir un lot ignoré et une seule mise à jour.
+
 [Intervalles et classes](calibration.md) · [Autres exemples](recipes.md) · [Configuration](config.md) · [Langues](languages.md)

@@ -33,6 +33,9 @@ pub struct Init {
     /// Comma-separated IDs, alternative targets or other columns to omit.
     #[arg(long, requires = "infer", value_delimiter = ',')]
     exclude: Vec<String>,
+    /// Training-only loss weight column. Automatically excluded from inferred inputs.
+    #[arg(long)]
+    weight_column: Option<String>,
     /// Number of classes for a multiclass task.
     #[arg(long)]
     classes: Option<usize>,
@@ -145,11 +148,17 @@ impl Init {
                 .path
                 .parent()
                 .unwrap_or_else(|| std::path::Path::new("."));
-            let exclude: Vec<_> = self.exclude.iter().map(|s| s.trim().to_owned()).collect();
+            let mut exclude: Vec<_> = self.exclude.iter().map(|s| s.trim().to_owned()).collect();
+            if let Some(name) = &self.weight_column
+                && !exclude.contains(name)
+            {
+                exclude.push(name.clone());
+            }
             data::infer_features(&base.join(&train), &mut schema, &exclude)?;
             eprintln!("Review inputs for IDs and other labels before training.");
         }
         let mut config = Config::new(schema, train, validation);
+        config.training.weight_column = self.weight_column;
         config.training.huber_cutoff = self.huber_cutoff;
         config.training.huber_delta = self.huber_delta;
         config.write_new(&self.path)?;

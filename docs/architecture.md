@@ -88,10 +88,18 @@ differences computed with the separate prediction kernel.
 
 An isolated Rayon pool divides ordinary batches across at most `threads`
 workers. Each shard uses the full batch denominator, including the sum
-of true-label weights when class weights are enabled. Gradients merge in
+of [row weights multiplied by true-label weights](row-weights.md#what-happens-inside-a-batch)
+when enabled. A zero-weight shard can share a batch with an active shard.
+Only a completely inactive batch skips the optimizer. Gradients merge in
 shard order, then one optimizer step updates the weights. Ranking keeps
 one complete query per update. The two trainers share initialization,
 shuffling, recovery, fitted profiles, metrics and artifact layout.
+
+For quantile regression with a weight column, both trainers use zero
+slope when the prediction equals the target exactly. This also applies
+when every weight is 1. Without a weight column, LibTorch keeps its
+original convention of averaging the two slopes at a tie. For quantiles
+other than 0.5 that can change an update even with equal weights.
 
 For [RankNet](rank-pairs.md), a stable counting sort stores one `u16`
 row index per candidate. A grade with `w` rows and `p` lower-rated rows

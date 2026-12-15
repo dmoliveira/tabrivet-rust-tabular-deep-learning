@@ -6,6 +6,9 @@ on `test.csv`. The nineteen adapted UCI datasets (including [Iris](iris/README.m
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
+For a four-row example with no downloads, use the invented
+[bell recordings](bells/README.md) to compare equal and weighted training.
+
 | Folder | Credit and original archive | Train / validation / test | Changes |
 | --- | --- | --- | --- |
 | `wine` | S. Aeberhard and M. Forina, [Wine](https://doi.org/10.24432/C5PC7J) (1992), UCI [archive](https://archive.ics.uci.edu/static/public/109/wine.zip) | 109 / 35 / 34 | Add a header; subtract one from the cultivar ID. Sort by SHA-256 of the original line. Within each class, assign three of each five rows to train, one to validation, one to test. |

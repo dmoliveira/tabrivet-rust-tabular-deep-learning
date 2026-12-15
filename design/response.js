@@ -2432,6 +2432,48 @@
     draw();
     root.hidden = false;
   }
+  // Exact constant-predictor optima, separate from the measured AdamW fits.
+  function bells(root) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const short = choose("2 s take · weight", [0.5, 0, 1, 1.5, 2, 3].map(w => [w, w]));
+    const long = element("input"), label = element("label", "10 s take · weight");
+    Object.assign(long, { type: "range", min: "0", max: "3", step: "0.1", value: "1.5" });
+    long.setAttribute("aria-label", label.textContent);
+    const range = element("span", undefined, "tr-temperature");
+    range.append(element("span", "0"), long, element("span", "3"));
+    label.append(range);
+    root.querySelector(".tr-controls").append(label);
+    const head = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), scale = element("span");
+    head.append(title, scale);
+    plot.append(head);
+    const left = bar(plot, "original", "2 s take"), right = bar(plot, "network", "10 s take");
+    const formula = element("p", undefined, "tr-meaning"), result = element("p", undefined, "tr-size");
+    plot.append(formula, result);
+    function draw() {
+      const a = +short.value, b = long.valueAsNumber, total = a + b;
+      const percent = w => total ? `${number(100 * w / total, 1)}%` : "—";
+      long.setAttribute("aria-valuetext", `${number(b, 1)} for the 10 second take`);
+      title.textContent = `Weights: ${number(a, 1)} and ${number(b, 1)}`;
+      scale.textContent = "Share of batch weight · 0–100%";
+      left(total ? a / total : 0, percent(a));
+      right(total ? b / total : 0, percent(b));
+      if (!total) {
+        formula.textContent = "All four rows now have weight zero.";
+        result.textContent = "No optimum. A batch like this skips the update. A whole training CSV like this fails the check.";
+        return;
+      }
+      const y = (2 * a + 10 * b) / total;
+      const rmse = Math.hypot(y - 3, y - 9) / Math.SQRT2;
+      formula.textContent = `Best constant: (2 × ${number(a, 1)} + 10 × ${number(b, 1)}) / ${number(total, 1)} = ${number(y, 2)} s.`;
+      result.textContent = `Validation RMSE ↓ ${number(rmse, 2)} s. ` +
+        (a === b ? "Equal weights minimize this error." : "Try equal weights to reach 3.00 s.");
+    }
+    long.addEventListener("input", draw);
+    draw();
+    root.hidden = false;
+  }
   // Positive residuals suffice to show the change in slope. These are
   // derivatives with respect to the standardized prediction before averaging.
   function slopes(root) {
@@ -3258,6 +3300,7 @@
     root.hidden = false;
   }
   function mount(root) {
+    if (root.hasAttribute("data-bells")) return bells(root);
     if (root.hasAttribute("data-votes")) return votes(root);
     if (root.hasAttribute("data-slopes")) return slopes(root);
     // Keep embedded measurements out of the book's full-text search.

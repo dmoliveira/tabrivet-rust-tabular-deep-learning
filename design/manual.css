@@ -377,6 +377,18 @@ body, .menu-title, .sidebar, .content {
 }
 .tr-temperature input:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 2px; }
 .tr-response[data-thermostat] .tr-plot { margin-top: 12px; }
+.tr-response[data-bells] .tr-controls { grid-template-columns: 1fr 2fr; }
+.tr-response[data-bells] .tr-controls label { grid-column: auto; }
+.tr-response[data-bells] .tr-temperature { margin-top: 0; }
+.tr-response[data-bells] .tr-track [data-model="original"] { background: var(--tr-copper); }
+.tr-response[data-bells] .tr-plot { margin-bottom: 0; }
+@container (max-width: 500px) {
+  .tr-response[data-bells] .tr-controls { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-bells] .tr-track span { transition: width .12s ease-out; }
+}
+@media print { .tr-response[data-bells] { display: none; } }
 .tr-response[data-slopes] .tr-controls { grid-template-columns: minmax(135px, .6fr) 2fr; align-items: end; }
 .tr-response[data-slopes] .tr-controls label { grid-column: auto; }
 .tr-response[data-slopes] .tr-track [data-model="original"] { background: var(--tr-copper); }

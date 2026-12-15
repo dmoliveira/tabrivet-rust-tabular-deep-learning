@@ -27,7 +27,7 @@ pub struct Options<'a> {
     pub device: Option<Backend>,
     /// Maximum additional optimizer updates in this invocation.
     pub max_steps: Option<u64>,
-    /// Set from another thread to request a pause at an update boundary.
+    /// Set from another thread to request a pause at a batch boundary.
     /// An interrupt during preflight cancels the scan before training begins.
     pub interrupt: Option<&'a AtomicBool>,
     /// Also print training progress to standard error.
@@ -72,6 +72,9 @@ pub struct Report {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub huber: Option<data::HuberThreshold>,
     pub updates: u64,
+    /// Batches with no positive row weight, counted across the whole run.
+    #[serde(skip_serializing_if = "crate::config::zero")]
+    pub skipped_zero_batches: u64,
     pub completed_epochs: u32,
     pub rows_in_epoch: u64,
     pub best: Option<Validation>,
@@ -145,6 +148,13 @@ impl<'a> Run<'a> {
         line.push(b'\n');
         self.events.write_all(&line)?;
         Ok(())
+    }
+
+    fn log_progress(&mut self, mut event: serde_json::Value, skipped: u64) -> Result<()> {
+        if skipped > 0 {
+            event["skipped_zero_batches"] = skipped.into();
+        }
+        self.log(event)
     }
 
     // A hard kill can leave the last event without its newline or only partly
@@ -288,10 +298,19 @@ impl Session {
                 &mut shuffle,
             )?;
             while let Some((batch, next)) = epoch.next()? {
-                let step = TrainingStep::new(settings, self.p.updates, huber);
-                let loss = self.net.backward(&self.profile, batch, step)?;
-                self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
-                self.p.updates += 1;
+                let loss = if let Some(step) =
+                    TrainingStep::for_batch(settings, self.p.updates, huber, batch)?
+                {
+                    let loss = self.net.backward(&self.profile, batch, step)?;
+                    self.opt.step(&mut self.net, settings, self.p.updates + 1)?;
+                    self.p.updates += 1;
+                    Some(loss)
+                } else {
+                    // No forward pass, moment update, decay or schedule step.
+                    // Cursor, interrupt handling and end-of-epoch work still apply.
+                    self.p.skipped_zero_batches += 1;
+                    None
+                };
                 self.p.cursor = next;
                 processed += batch.y.len() as u64;
                 let position = self.p.rows_in_epoch();
@@ -316,10 +335,10 @@ impl Session {
                         run.export(&self)?;
                     }
                     let memory = crate::ProcessMemory::capture();
-                    run.log(json!({"event":"epoch","epoch":self.p.completed_epochs,"updates":self.p.updates,
+                    run.log_progress(json!({"event":"epoch","epoch":self.p.completed_epochs,"updates":self.p.updates,
                         "learning_rate":settings.next_learning_rate(self.p.updates - 1),
                         "peak_rss_bytes":memory.peak_rss_bytes,
-                        "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}))?;
+                        "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}), self.p.skipped_zero_batches)?;
                     if opts.verbose {
                         eprintln!(
                             "epoch {}/{}  update {}  {memory}  {}{}",
@@ -339,20 +358,26 @@ impl Session {
                     continue 'training;
                 }
                 if pause
-                    || (settings.checkpoint_steps > 0
+                    || (loss.is_some()
+                        && settings.checkpoint_steps > 0
                         && self.p.updates.is_multiple_of(settings.checkpoint_steps))
                 {
                     #[cfg(not(feature = "torch"))]
-                    let loss = loss.value()?;
+                    let loss = loss.map(|v| v.value()).transpose()?;
                     run.checkpoint(&self)?;
                     let seconds = start.elapsed().as_secs_f64();
                     let rate = processed as f64 / seconds.max(1e-9);
                     let memory = crate::ProcessMemory::capture();
-                    run.log(json!({"event":"checkpoint","updates":self.p.updates,
-                        "learning_rate":settings.next_learning_rate(self.p.updates - 1),
+                    let mut event = json!({"event":"checkpoint","updates":self.p.updates,
                         "peak_rss_bytes":memory.peak_rss_bytes,
                         "epoch":self.p.completed_epochs+1,"rows_in_epoch":position,
-                        "last_batch_loss":loss,"elapsed_seconds":seconds,"rows_per_second":rate}))?;
+                        "elapsed_seconds":seconds,"rows_per_second":rate});
+                    if let Some(loss) = loss {
+                        event["learning_rate"] =
+                            settings.next_learning_rate(self.p.updates - 1).into();
+                        event["last_batch_loss"] = loss.into();
+                    }
+                    run.log_progress(event, self.p.skipped_zero_batches)?;
                     if opts.verbose {
                         eprintln!(
                             "saved update {}  {position}/{total} rows  {rate:.0} rows/s  {memory}",
@@ -370,6 +395,7 @@ impl Session {
             status,
             device: self.p.device,
             updates: self.p.updates,
+            skipped_zero_batches: self.p.skipped_zero_batches,
             completed_epochs: self.p.completed_epochs,
             rows_in_epoch: self.p.rows_in_epoch(),
             inputs: self.p.inputs,
@@ -387,9 +413,9 @@ impl Session {
             elapsed_seconds: start.elapsed().as_secs_f64(),
             memory: crate::ProcessMemory::capture(),
         };
-        run.log(json!({"event":"stop","status":status,"updates":report.updates,"epoch":report.completed_epochs,
+        run.log_progress(json!({"event":"stop","status":status,"updates":report.updates,"epoch":report.completed_epochs,
             "peak_rss_bytes":report.memory.peak_rss_bytes,
-            "rows_in_epoch":report.rows_in_epoch,"rows_processed":processed,"elapsed_seconds":report.elapsed_seconds}))?;
+            "rows_in_epoch":report.rows_in_epoch,"rows_processed":processed,"elapsed_seconds":report.elapsed_seconds}), report.skipped_zero_batches)?;
         Ok(report)
     }
 }
@@ -473,6 +499,7 @@ pub fn train(
         epoch_limit: config.training.epochs,
         completed_epochs: 0,
         updates: 0,
+        skipped_zero_batches: 0,
         best: None,
         last: None,
         cursor: Cursor::default(),
@@ -577,9 +604,10 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
     }
     // Repair the derived model if the last process exited between checkpoint and export.
     run.export(&state)?;
-    run.log(
+    run.log_progress(
         json!({"event":"resume","updates":state.p.updates,"recovered_previous":recovered,
         "device":state.p.device,"epoch_limit":state.p.epoch_limit}),
+        state.p.skipped_zero_batches,
     )?;
     state.run(&config, &mut run, &opts, recovered)
 }

@@ -303,4 +303,23 @@ una palabra que el modelo vio durante el entrenamiento.
 de tres caracteres**. En `labels`, `positive` ocupa el segundo lugar. Abre
 `runs/soup.csv` y comprueba los dos primeros valores de `p_positive`.
 
+## 13. ¿Cuánto dura el sonido de la campana?
+
+Una campana imaginaria suena durante 6, 6, 2 y 10 segundos. La entrada
+es siempre la misma. ¿Qué duración predecirías para los cuatro casos?
+
+```sh
+{{#include ../design/start.txt:bells}}
+```
+
+Compara los dos archivos `seconds.csv`. Sin pesos obtuvimos **6 s**.
+Con `training.weight_column: share`, las cuatro filas forman un solo
+lote. Las dos primeras tienen peso cero y los 10 s cuentan el triple
+que los 2 s. El valor óptimo es **(2 + 3 × 10) / 4 = 8 s**.
+
+¿Por qué subió el **RMSE ↓** de 3 a unos 3,61 s? En la validación,
+3 y 9 s cuentan por igual. [Cambia los pesos](row-weights.md#change-one-weight).
+En `skip.yaml`, las dos primeras filas forman un lote aparte. Deberías
+ver un lote omitido y una actualización.
+
 [Intervalos y clases](calibration.md) · [Más ejemplos](recipes.md) · [Configuración](config.md) · [Idiomas](languages.md)

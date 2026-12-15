@@ -123,6 +123,7 @@ pub(super) struct Rows<'a> {
     previous_offset: u64,
     deferred: bool,
     target: Option<usize>,
+    weight: Option<(usize, &'a str)>,
     values: Vec<f32>,
     pub(super) count: u64,
 }
@@ -130,6 +131,7 @@ pub(super) struct Rows<'a> {
 pub(super) struct Record<'a> {
     pub values: &'a [f32],
     pub label: f32,
+    pub weight: Option<f32>,
     pub group: &'a str,
     pub item: &'a str,
     pub new_group: bool,
@@ -257,9 +259,13 @@ pub fn infer_features(path: &Path, schema: &mut Schema, exclude: &[String]) -> R
 }
 
 impl<'a> Rows<'a> {
-    #[cfg(any(feature = "train", test))]
-    pub(super) fn open(path: &Path, schema: &'a Schema, labeled: bool) -> Result<Self> {
-        Self::create(path, schema, labeled, false, None)
+    pub(super) fn training(
+        path: &Path,
+        schema: &'a Schema,
+        weight: Option<&'a str>,
+        hash: bool,
+    ) -> Result<Self> {
+        Self::with_weight(path, schema, true, hash, None, weight)
     }
 
     pub(super) fn scan(path: &Path, schema: &'a Schema) -> Result<Self> {
@@ -289,6 +295,17 @@ impl<'a> Rows<'a> {
         labeled: bool,
         hash: bool,
         keys: Option<Keys<'_>>,
+    ) -> Result<Self> {
+        Self::with_weight(path, schema, labeled, hash, keys, None)
+    }
+
+    fn with_weight(
+        path: &Path,
+        schema: &'a Schema,
+        labeled: bool,
+        hash: bool,
+        keys: Option<Keys<'_>>,
+        weight: Option<&'a str>,
     ) -> Result<Self> {
         let (decoder, indices) = Decoder::open(path, hash)?;
         let width = indices.len();
@@ -324,11 +341,15 @@ impl<'a> Rows<'a> {
         } else {
             None
         };
+        let weight = weight
+            .map(|name| lookup(name).map(|i| (i, name)))
+            .transpose()?;
         Ok(Self {
             decoder,
             schema,
             width,
             target,
+            weight,
             columns,
             categorical,
             group,
@@ -460,9 +481,14 @@ impl<'a> Rows<'a> {
         } else {
             0.
         };
+        let weight = self
+            .weight
+            .map(|(i, name)| super::weights::parse(self.decoder.field(i), row, name))
+            .transpose()?;
         Ok(Some(Record {
             values: &self.values,
             label,
+            weight,
             group: &self.last_group,
             item,
             new_group,

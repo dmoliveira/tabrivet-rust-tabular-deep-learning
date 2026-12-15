@@ -304,4 +304,23 @@ gördüğü `delights` sözcüğünde de var.
 karakter grubu** kullanıyor. `labels` listesinde `positive` ikinci sırada.
 `runs/soup.csv` dosyasını açıp `p_positive` sütunundaki ilk iki değeri kontrol et.
 
+## 13. Çan kaç saniye çalar?
+
+Hayalî bir çan sırasıyla 6, 6, 2 ve 10 saniye çalıyor. Girdi hep aynı.
+Dört örnek için tek bir süre tahmin etseniz kaç saniye seçerdiniz?
+
+```sh
+{{#include ../design/start.txt:bells}}
+```
+
+İki `seconds.csv` dosyasını karşılaştırın. Ağırlık kullanmadan **6 saniye**
+elde ettik. `training.weight_column: share` ayarıyla dört satır da aynı
+partide. İlk iki satırın ağırlığı sıfır. 10 saniyelik örneğin ağırlığı
+2 saniyelik örneğinkinin üç katı. En uygun süre **(2 + 3 × 10) / 4 = 8 saniye**.
+
+**RMSE ↓** neden 3 saniyeden yaklaşık 3,61 saniyeye çıktı? Doğrulamada
+3 ve 9 saniyelik örneklerin ağırlığı eşit. [Ağırlıkları değiştirin](row-weights.md#change-one-weight).
+`skip.yaml` ilk iki satırı ayrı bir partiye koyar. İlk partinin
+atlanmasını ve yalnızca bir güncelleme yapılmasını bekleyin.
+
 [Aralıklar ve sınıflar](calibration.md) · [Diğer örnekler](recipes.md) · [Yapılandırma](config.md) · [Diller](languages.md)

@@ -12,7 +12,7 @@ pub(super) fn permute<T>(items: &mut [T], seed: u64, completed_epochs: u32, bloc
     items.shuffle(&mut rng);
 }
 
-/// One planned optimizer update on ungrouped rows. See `Inspection::preview_batch`.
+/// One physical batch of ungrouped rows. See `Inspection::preview_batch`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BatchPreview {
     /// One-based epoch number.

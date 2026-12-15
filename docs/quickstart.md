@@ -119,7 +119,28 @@ ranking, retrieval, [tuning across seeds](tuning.md) and [rare events](decisions
 
 ## Try regression
 
-Start with two bundled datasets. Compare training and validation inputs
+### How long does the bell ring?
+
+One fictional bell rings for 6, 6, 2 and 10 seconds. The only input is
+always the same. What single duration would you predict?
+
+```sh
+{{#include ../design/start.txt:bells}}
+```
+
+Compare both `seconds.csv` files. We measured **6 s** without weights.
+With `training.weight_column: share`, all four rows fit in one batch.
+The first two have zero weight and the 10 s ring counts three times as
+much as the 2 s ring. The optimum is **(2 + 3 × 10) / 4 = 8 s**.
+
+Why did **RMSE ↓** rise from 3 to about 3.61 s? Validation counts
+3 and 9 s equally. [Change the weights](row-weights.md#change-one-weight)
+to see how the error changes. In `skip.yaml`, the first two rows form a
+batch of their own. Expect one skipped batch and one update.
+
+### Compare cars and bike rentals
+
+Try two bundled datasets. Compare training and validation inputs
 before fitting either model.
 
 ```sh

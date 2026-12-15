@@ -42,6 +42,8 @@
 //!   Use [`data::GroupFolds`] for your own group IDs and row counts.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
+//!   Set [`config::Training::weight_column`] to weight the training loss
+//!   per row and inspect the distribution in [`data::RowWeights`].
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
 //! - [`features::Associations`] measures support, confidence and lift for item pairs.
 //! - [`ClassificationScores`] accepts [logits](ClassificationScores::push_logits)

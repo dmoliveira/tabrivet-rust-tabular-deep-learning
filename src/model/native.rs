@@ -174,9 +174,14 @@ fn loss_gradient(
     let mut loss = 0.;
     match profile.schema.task {
         Task::Regression | Task::Quantile => {
-            for (z, &target) in logits.iter_mut().zip(y) {
+            for (i, (z, &target)) in logits.iter_mut().zip(y).enumerate() {
+                let weight = step.weight(i, target);
+                if weight == 0. {
+                    *z = 0.;
+                    continue;
+                }
                 let error = f64::from(*z) - f64::from(profile.target.normalize(target));
-                if let Some(q) = profile.schema.quantile {
+                let (value, slope) = if let Some(q) = profile.schema.quantile {
                     let slope = if error > 0. {
                         1. - q
                     } else if error < 0. {
@@ -184,53 +189,61 @@ fn loss_gradient(
                     } else {
                         0.
                     };
-                    loss += error * slope;
-                    *z = slope as f32;
+                    (error * slope, slope)
                 } else if let Some(delta) = step.huber_delta {
                     // Integrating the clipped residual gives e²/2 inside
                     // the threshold and δ(|e| − δ/2) in either tail.
                     let slope = error.clamp(-delta, delta);
-                    loss += slope * (error - 0.5 * slope);
-                    *z = slope as f32;
+                    (slope * (error - 0.5 * slope), slope)
                 } else {
-                    loss += error * error;
-                    *z = (2. * error) as f32;
-                }
+                    (error * error, 2. * error)
+                };
+                loss += weight * value;
+                *z = (weight * slope) as f32;
             }
         }
         Task::Poisson => {
             let limit = super::LOG_RATE_LIMIT;
-            for (z, &target) in logits.iter_mut().zip(y) {
+            for (i, (z, &target)) in logits.iter_mut().zip(y).enumerate() {
+                let weight = step.weight(i, target);
                 let raw = f64::from(*z);
                 let log_rate = raw.clamp(-limit, limit);
                 let rate = log_rate.exp();
                 // Omit log(y!), a constant independent of the model.
-                loss += rate - f64::from(target) * log_rate;
+                loss += weight * (rate - f64::from(target) * log_rate);
                 *z = if raw == log_rate {
-                    (rate - f64::from(target)) as f32
+                    (weight * (rate - f64::from(target))) as f32
                 } else {
                     0.
                 };
             }
         }
         Task::Binary => {
-            for (z, &target) in logits.iter_mut().zip(y) {
+            for (i, (z, &target)) in logits.iter_mut().zip(y).enumerate() {
                 let x = f64::from(*z);
                 let y = f64::from(target) * (1. - step.smoothing) + 0.5 * step.smoothing;
-                let weight = step.weight(target);
-                loss += f64::from(weight) * (x.max(0.) - x * y + (-x.abs()).exp().ln_1p());
-                *z = weight * (1. / (1. + (-*z).exp()) - y as f32);
+                let weight = step.weight(i, target);
+                loss += weight * (x.max(0.) - x * y + (-x.abs()).exp().ln_1p());
+                *z = weight as f32 * (1. / (1. + (-*z).exp()) - y as f32);
             }
         }
         Task::Multiclass => {
-            for (row, &target) in logits.chunks_exact_mut(profile.schema.outputs()).zip(y) {
+            for (i, (row, &target)) in logits
+                .chunks_exact_mut(profile.schema.outputs())
+                .zip(y)
+                .enumerate()
+            {
+                let weight = step.weight(i, target);
+                if weight == 0. {
+                    row.fill(0.);
+                    continue;
+                }
                 let max = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
                 let correct_gap = f64::from(max) - f64::from(row[target as usize]);
                 let uniform = step.smoothing / row.len() as f64;
-                let weight = step.weight(target);
-                loss += f64::from(weight) * ((1. - step.smoothing) * correct_gap);
+                loss += weight * ((1. - step.smoothing) * correct_gap);
                 if step.smoothing != 0. {
-                    loss += f64::from(weight)
+                    loss += weight
                         * uniform
                         * row
                             .iter()
@@ -242,7 +255,8 @@ fn loss_gradient(
                     *z = (*z - max).exp();
                     sum += *z;
                 }
-                loss += f64::from(weight) * f64::from(sum).ln();
+                loss += weight * f64::from(sum).ln();
+                let weight = weight as f32;
                 for z in row.iter_mut() {
                     *z = weight * (*z / sum - uniform as f32);
                 }
@@ -255,9 +269,11 @@ fn loss_gradient(
         loss.is_finite(),
         "non-finite loss, check training labels and learning_rate"
     );
-    let scale = 1. / total as f32;
-    for z in logits {
-        *z *= scale;
+    if total != 1. {
+        let scale = 1. / total as f32;
+        for z in logits {
+            *z *= scale;
+        }
     }
     Ok(loss / total)
 }
@@ -362,7 +378,7 @@ impl Trainer {
         step: TrainingStep,
     ) -> Result<BatchLoss<'a>> {
         let n = batch.y.len();
-        let total = step.total_weight(&batch.y);
+        let total = step.divisor(&batch.y);
         let weights = &self.weights;
         // Avoid launching tiny jobs. Bound replicated gradients at 64 MiB,
         // independent of the configured thread count.
@@ -427,7 +443,7 @@ impl Trainer {
                             &batch.y[r.clone()],
                             &mut worker.delta,
                             total,
-                            step,
+                            step.shard(r.clone()),
                         )?;
                         worker.backprop(weights, x, r.len());
                         Ok(())
@@ -763,22 +779,32 @@ mod tests {
         }
         let mut serial = Trainer::new(&profile, 13, 1)?;
         let mut parallel = Trainer::new(&profile, 13, 4)?;
-        let settings = Training {
+        let mut settings = Training {
             dropout: 0.25,
             label_smoothing: 0.1,
             class_weights: Some(vec![0.5, 1., 7.]),
             ..Default::default()
         };
-        let step = TrainingStep::new(&settings, 16, None);
-        let loss = serial.backward(&profile, &batch, step)?.value()?;
-        assert!((loss - parallel.backward(&profile, &batch, step)?.value()?).abs() < 1e-6);
-        for (a, b) in serial.workers[0]
-            .gradients
-            .iter()
-            .flatten()
-            .zip(parallel.workers[0].gradients.iter().flatten())
-        {
-            assert!((a - b).abs() < 1e-6);
+        for weighted in [false, true] {
+            if weighted {
+                // One entire shard has zero mass. The remaining shards must
+                // still share one denominator, with the same dropout slots.
+                settings.weight_column = Some("w".into());
+                batch.weights = (0..257)
+                    .map(|i| if i < 65 { 0. } else { (i % 11) as f32 })
+                    .collect();
+            }
+            let step = TrainingStep::for_batch(&settings, 16, None, &batch)?.unwrap();
+            let loss = serial.backward(&profile, &batch, step)?.value()?;
+            assert!((loss - parallel.backward(&profile, &batch, step)?.value()?).abs() < 1e-6);
+            for (a, b) in serial.workers[0]
+                .gradients
+                .iter()
+                .flatten()
+                .zip(parallel.workers[0].gradients.iter().flatten())
+            {
+                assert!((a - b).abs() < 1e-6);
+            }
         }
         Ok(())
     }

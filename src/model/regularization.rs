@@ -1,6 +1,10 @@
 //! Training noise is addressed by update, layer and flattened row position.
 //! No mutable RNG state crosses an update boundary or a worker boundary.
-use crate::{config::Training, data::HuberThreshold};
+use crate::{
+    config::Training,
+    data::{Batch, HuberThreshold},
+};
+use anyhow::{Result, ensure};
 use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -9,8 +13,15 @@ pub(crate) struct TrainingStep<'a> {
     pub(super) pair_seed: u64,
     pub(super) smoothing: f64,
     pub(super) class_weights: Option<&'a [f32]>,
+    rows: Option<RowFactors<'a>>,
     pub(super) huber_delta: Option<f64>,
     dropout: Option<Dropout>,
+}
+
+#[derive(Clone, Copy)]
+struct RowFactors<'a> {
+    values: &'a [f32],
+    inverse_mass: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -26,7 +37,7 @@ fn word(layer: usize, offset: usize) -> u128 {
 }
 
 impl<'a> TrainingStep<'a> {
-    pub(crate) fn new(
+    pub(super) fn new(
         settings: &'a Training,
         completed: u64,
         huber: Option<HuberThreshold>,
@@ -45,21 +56,81 @@ impl<'a> TrainingStep<'a> {
             pair_seed: crate::ranking::pair_seed(settings.seed, completed),
             smoothing: settings.label_smoothing,
             class_weights: settings.class_weights.as_deref(),
+            rows: None,
             huber_delta: huber.map(|h| h.delta),
             dropout,
         }
     }
 
-    /// Weight the whole smoothed loss according to the original label.
-    pub(super) fn weight(self, target: f32) -> f32 {
-        self.class_weights.map_or(1., |w| w[target as usize])
+    /// Normalize once over the whole optimizer batch, before sharding. A
+    /// zero-mass batch has no training step, even with weight decay enabled.
+    pub(crate) fn for_batch(
+        settings: &'a Training,
+        completed: u64,
+        huber: Option<HuberThreshold>,
+        batch: &'a Batch,
+    ) -> Result<Option<Self>> {
+        let mut step = Self::new(settings, completed, huber);
+        let rows = &batch.weights;
+        if settings.weight_column.is_some() {
+            ensure!(
+                !rows.is_empty() && rows.len() == batch.y.len(),
+                "missing row weights"
+            );
+            // Positive constants cancel exactly, including for a singleton.
+            // Keep the original reduction for a column of ones.
+            if rows.iter().all(|&w| w == rows[0]) {
+                return Ok((rows[0] > 0.).then_some(step));
+            }
+            let mass: f64 = rows
+                .iter()
+                .zip(&batch.y)
+                .map(|(&w, &y)| f64::from(w) * step.class_factor(y))
+                .sum();
+            ensure!(mass.is_finite() && mass > 0., "invalid batch weight");
+            step.rows = Some(RowFactors {
+                values: rows,
+                inverse_mass: mass.recip(),
+            });
+        }
+        Ok(Some(step))
     }
 
-    /// Use one denominator across all workers, including a short final shard.
-    pub(super) fn total_weight(self, targets: &[f32]) -> f64 {
+    fn class_factor(self, target: f32) -> f64 {
+        self.class_weights
+            .map_or(1., |w| f64::from(w[target as usize]))
+    }
+
+    /// Select the class factor by the unsmoothed label. Divide in f64 before
+    /// forming a float32 gradient: even a valid weight can overflow a raw slope.
+    pub(super) fn weight(self, i: usize, target: f32) -> f64 {
+        let class = self.class_factor(target);
+        self.rows
+            .map_or(class, |r| f64::from(r.values[i]) * class * r.inverse_mass)
+    }
+
+    /// Legacy reductions divide after summing; row factors already include
+    /// the full denominator and must not be divided a second time.
+    pub(super) fn divisor(self, targets: &[f32]) -> f64 {
+        if self.rows.is_some() {
+            return 1.;
+        }
         self.class_weights.map_or(targets.len() as f64, |w| {
             targets.iter().map(|&y| f64::from(w[y as usize])).sum()
         })
+    }
+
+    #[cfg(not(feature = "torch"))]
+    pub(super) fn shard(mut self, range: std::ops::Range<usize>) -> Self {
+        if let Some(r) = &mut self.rows {
+            r.values = &r.values[range];
+        }
+        self
+    }
+
+    #[cfg(feature = "torch")]
+    pub(super) fn weighted(self) -> bool {
+        self.rows.is_some() || self.class_weights.is_some()
     }
 
     /// Each layer has at most 2^24 activations. Reserve 2^32 words per
@@ -82,6 +153,53 @@ impl<'a> TrainingStep<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires the pinned Lean toolchain"]
+    fn lean_weighted_objectives_and_skips_match_rust() -> Result<()> {
+        let out = std::process::Command::new("lean")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+            .args(["--run", "WeightLaws.lean"])
+            .output()?;
+        ensure!(
+            out.status.success(),
+            "Lean failed\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let settings = Training {
+            weight_column: Some("w".into()),
+            class_weights: Some(vec![3., 1., 2.]),
+            ..Default::default()
+        };
+        let text = std::str::from_utf8(&out.stdout)?;
+        assert_eq!(text.lines().count(), 216);
+        for (index, line) in text.lines().enumerate() {
+            let row = line
+                .split_ascii_whitespace()
+                .map(str::parse::<usize>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let [a, b, c, num, den] = row[..] else {
+                anyhow::bail!("invalid weight fixture")
+            };
+            assert_eq!([a, b, c], [index / 36, index / 6 % 6, index % 6]);
+            for k in [0.125, 1., 8.] {
+                let batch = Batch {
+                    weights: [a, b, c].map(|w| w as f32 * k).to_vec(),
+                    y: vec![0., 1., 2.],
+                    ..Default::default()
+                };
+                let step = TrainingStep::for_batch(&settings, 0, None, &batch)?;
+                assert_eq!(step.is_none(), den == 0);
+                if let Some(step) = step {
+                    let loss =
+                        (step.weight(0, 0.) + 4. * step.weight(2, 2.)) / step.divisor(&batch.y);
+                    assert!((loss - num as f64 / den as f64).abs() < 1e-14);
+                }
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     #[ignore = "requires the pinned Lean toolchain"]

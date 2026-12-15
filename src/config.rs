@@ -96,6 +96,24 @@ impl Schema {
         self.classes.unwrap_or(1)
     }
 
+    fn columns(&self) -> impl Iterator<Item = &String> {
+        std::iter::once(&self.target)
+            .chain(&self.group)
+            .chain(&self.features)
+            .chain(&self.categorical)
+    }
+
+    fn validate_name(name: &str) -> Result<()> {
+        ensure!(
+            !name.is_empty()
+                && name.len() <= 256
+                && name.trim() == name
+                && !name.contains(char::is_control),
+            "column names must be nonempty, trimmed and at most 256 bytes"
+        );
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         ensure!(
             self.target_scaling == TargetScaling::Standard || self.task == Task::Regression,
@@ -134,18 +152,8 @@ impl Schema {
             "provide 1 to {MAX_FEATURES} feature names"
         );
         let mut seen = HashSet::new();
-        for name in std::iter::once(&self.target)
-            .chain(&self.group)
-            .chain(&self.features)
-            .chain(&self.categorical)
-        {
-            ensure!(
-                !name.is_empty()
-                    && name.len() <= 256
-                    && name.trim() == name
-                    && !name.contains(char::is_control),
-                "column names must be nonempty, trimmed and at most 256 bytes"
-            );
+        for name in self.columns() {
+            Self::validate_name(name)?;
             ensure!(
                 seen.insert(name),
                 "duplicate feature or target leakage: {name}"
@@ -232,7 +240,7 @@ impl Model {
 }
 
 // Omit disabled options so default recipes retain their v1 checkpoint identity.
-fn zero<T: Default + PartialEq>(v: &T) -> bool {
+pub(crate) fn zero<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
 
@@ -241,7 +249,7 @@ fn zero<T: Default + PartialEq>(v: &T) -> bool {
 pub struct Training {
     /// Total passes over the training data before stopping.
     pub epochs: u32,
-    /// Rows per update, or the maximum size of one ranking query.
+    /// Rows per physical batch, or the maximum size of one ranking query.
     pub batch_size: usize,
     /// Number of batches (whole queries for ranking) per packed shuffle block.
     pub shuffle_batches: usize,
@@ -255,10 +263,27 @@ pub struct Training {
     /// Mix this fraction of a uniform distribution into classification labels.
     #[serde(skip_serializing_if = "zero")]
     pub label_smoothing: f64,
-    /// Relative loss weights in class ID order. Each batch divides by the
-    /// sum of its true-label weights. Validation is always unweighted.
+    /// Relative loss weights in class ID order, selected before smoothing.
+    /// Multiplied by the row weights, if any. Validation is always unweighted.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_weights: Option<Vec<f32>>,
+    /// Training-only CSV column of relative loss weights: zero or `[1e-6, 1e6]`.
+    /// Each batch divides by its total combined weight. Zero-mass batches
+    /// advance the input cursor without an optimizer update. All physical
+    /// rows still contribute to preprocessing. Unsupported for ranking.
+    ///
+    /// ```
+    /// let mut config = tabrivet::Config::load("examples/bells/plain.yaml".as_ref())?;
+    /// config.training.weight_column = Some("share".into());
+    /// let scan = tabrivet::data::inspect(&config)?;
+    /// let weights = scan.row_weights.unwrap();
+    /// assert_eq!((weights.positive_rows, weights.zero_rows), (2, 2));
+    /// assert_eq!(weights.effective_rows, 1.6);
+    /// assert_eq!(scan.profile.target.mean, 6.0); // all four training labels
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weight_column: Option<String>,
     /// Regression only: switch from squared error to Huber loss. The threshold
     /// is in fitted target-scale units (standard deviations by default).
     /// Validation still uses RMSE in the original units.
@@ -302,6 +327,7 @@ impl Default for Training {
             dropout: 0.,
             label_smoothing: 0.,
             class_weights: None,
+            weight_column: None,
             huber_delta: None,
             huber_cutoff: None,
             clip_norm: None,
@@ -363,7 +389,11 @@ impl Training {
             (1..=1_000_000).contains(&self.epochs),
             "epochs must be 1..1000000"
         );
-        model.validate_batch(schema, self.batch_size)?;
+        model.validate_activations(schema, self.batch_size)?;
+        ensure!(
+            self.batch_bytes(2 * schema.features.len()) <= MAX_BATCH_BYTES,
+            "batch inputs exceed 64 MiB, reduce batch_size"
+        );
         ensure!(
             (1..=1024).contains(&self.shuffle_batches),
             "shuffle_batches must be 1..1024"
@@ -394,6 +424,17 @@ impl Training {
                 "class_weights requires a classifier and one weight in [1e-6, 1e6] per class ID"
             );
         }
+        if let Some(name) = &self.weight_column {
+            ensure!(
+                schema.task != Task::Ranking,
+                "weight_column is unsupported for ranking"
+            );
+            Schema::validate_name(name)?;
+            ensure!(
+                !schema.columns().any(|s| s == name),
+                "weight_column {name} must be separate from features and target"
+            );
+        }
         self.validate_huber(schema.task)?;
         ensure!(
             self.clip_norm.is_none_or(|v| v.is_finite() && v > 0.),
@@ -420,10 +461,17 @@ impl Training {
         Ok(())
     }
 
+    pub(crate) fn batch_bytes(&self, inputs: usize) -> usize {
+        4 * self.batch_size * (inputs + 1 + usize::from(self.weight_column.is_some()))
+    }
+
     // Called with validated column counts and batch size. The packed shape
     // is independent of the number of levels the training scan will find.
     pub(crate) fn shuffle_batch_bytes(&self, schema: &Schema) -> usize {
-        let row = 4 * schema.features.len() + 2 * schema.categorical.len() + 4;
+        let row = 4 * schema.features.len()
+            + 2 * schema.categorical.len()
+            + 4
+            + 4 * usize::from(self.weight_column.is_some());
         if schema.group.is_some() {
             // One pair of u32 endpoints per query, no per-row permutation.
             self.batch_size * row + 8

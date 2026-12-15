@@ -22,7 +22,7 @@ fit with a warm start on the new validation window.
 
 ## Pausing work
 
-Press **Ctrl+C** during training to request a checkpoint at the next update
+Press **Ctrl+C** during training to request a checkpoint at the next batch
 boundary. On Unix, SIGTERM also requests a pause. Give the process time to
 finish the current update, any end-of-epoch validation and the checkpoint
 write. For a repeatable budget add `--max-steps 100` to train or resume.
@@ -30,6 +30,14 @@ The number counts additional updates in the current process. During the
 initial input check, interruption cancels the check. No optimizer step has
 been taken. A hard process termination can lose the updates since the most
 recent complete save.
+
+With [row weights](row-weights.md), an all-zero batch advances the input
+cursor. It counts toward `rows_this_invocation` and `skipped_zero_batches`,
+but not `updates`, `--max-steps` or `checkpoint_steps`. The skip count
+is cumulative and omitted from JSON when zero. An interrupt on a skipped
+batch saves the cursor without logging a loss or learning rate. A skipped
+last batch still ends the epoch and triggers validation. Changing the
+column setting or a single weight in the file requires a new run.
 
 The `--epochs` option sets a total limit and can only extend it. It preserves
 early-stopping history. If patience was already exhausted, use a fresh
@@ -76,7 +84,7 @@ complete queries instead of rows. The next offset excludes any row read
 ahead for the following query.
 
 For ungrouped inputs, [preview the row IDs](packing.md#inspect-your-own-schedule)
-for a particular update with `check --preview-batch 1 --epoch 1`.
+for a physical batch with `check --preview-batch 1 --epoch 1`.
 For ranking, `check --preview-query 1 --epoch 1` shows the
 [whole query and ordered comparisons](rank-pairs.md#preview-your-own-query).
 

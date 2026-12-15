@@ -215,6 +215,10 @@ numeric and categorical source columns, and `F` count encoded channels.
 - The separate dense minibatch takes at most `B × (F + 1) × 4` bytes.
   Each numeric column contributes two channels. Each category contributes
   its frequent levels plus two reserved channels.
+- A [weight column](row-weights.md) adds `4 × B × S` bytes to the
+  ordinary shuffle and `4 × B` bytes to the minibatch. For MSNBC that
+  gives **311,296** and **215,040 bytes** respectively. The weights
+  never become network inputs.
 
 In Rust, change `config.training.shuffle_batches` and call
 `scan.profile.training_buffers(&config.training)?` to try another

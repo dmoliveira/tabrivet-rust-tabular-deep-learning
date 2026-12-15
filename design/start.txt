@@ -74,3 +74,12 @@ cargo tabrivet text train examples/reviews/triples.yaml -o runs/soup.safetensors
 cargo tabrivet text inspect runs/soup.safetensors
 cargo tabrivet text predict runs/soup.safetensors examples/reviews/new.csv -o runs/soup.csv
 # ANCHOR_END: bundle
+
+# ANCHOR: bells
+cargo tabrivet check examples/bells/weighted.yaml
+cargo tabrivet train examples/bells/plain.yaml --run runs/bells-plain
+cargo tabrivet train examples/bells/weighted.yaml --run runs/bells-weighted
+cargo tabrivet predict runs/bells-plain/latest.safetensors examples/bells/validation.csv -o runs/bells-plain/seconds.csv
+cargo tabrivet predict runs/bells-weighted/latest.safetensors examples/bells/validation.csv -o runs/bells-weighted/seconds.csv
+cargo tabrivet train examples/bells/skip.yaml --run runs/bells-skip
+# ANCHOR_END: bells

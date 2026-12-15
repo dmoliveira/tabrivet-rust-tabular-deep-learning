@@ -44,6 +44,9 @@ pub struct Progress {
     pub epoch_limit: u32,
     pub completed_epochs: u32,
     pub updates: u64,
+    /// Physical batches consumed without an AdamW update, across all epochs.
+    #[serde(default, skip_serializing_if = "crate::config::zero")]
+    pub skipped_zero_batches: u64,
     pub best: Option<Validation>,
     pub last: Option<Metrics>,
     pub(crate) cursor: Cursor,
@@ -106,6 +109,10 @@ impl Progress {
                 && (position == 0 || self.completed_epochs < self.epoch_limit),
             "invalid checkpoint offset"
         );
+        ensure!(
+            self.skipped_zero_batches == 0 || self.settings.weight_column.is_some(),
+            "skipped batches require a training weight column"
+        );
         if ranking {
             let groups = self.inputs.train.groups.context("missing query count")?;
             let done = groups
@@ -133,7 +140,12 @@ impl Progress {
                 .div_ceil(size)
                 .checked_mul(self.completed_epochs as u64)
                 .and_then(|n| n.checked_add(position / size));
-            ensure!(done == Some(self.updates), "checkpoint counters disagree");
+            ensure!(
+                done.is_some()
+                    && done == self.updates.checked_add(self.skipped_zero_batches)
+                    && self.updates >= u64::from(self.completed_epochs),
+                "checkpoint counters disagree"
+            );
         }
         ensure!(
             self.best.is_some() == (self.completed_epochs > 0)
@@ -529,6 +541,7 @@ mod recovery_tests {
             epoch_limit: cfg.training.epochs,
             completed_epochs: 2,
             updates: 2 * steps,
+            skipped_zero_batches: 0,
             best: Some(Validation {
                 epoch: 1,
                 metrics: metrics.clone(),
@@ -538,6 +551,17 @@ mod recovery_tests {
         };
         // A tie preserves the earlier winner. Patience expires exactly here.
         valid.validate(&scan.profile)?;
+        let mut weighted = valid.clone();
+        weighted.updates -= 1;
+        weighted.skipped_zero_batches = 1;
+        assert!(weighted.validate(&scan.profile).is_err());
+        weighted.settings.weight_column = Some("w".into());
+        weighted.validate(&scan.profile)?;
+        weighted.skipped_zero_batches = u64::MAX;
+        assert!(weighted.validate(&scan.profile).is_err());
+        weighted.updates = 1;
+        weighted.skipped_zero_batches = 2 * steps - 1;
+        assert!(weighted.validate(&scan.profile).is_err());
         let mut past_stop = valid.clone();
         past_stop.cursor.consumed = cfg.training.batch_size;
         past_stop.cursor.offset = 1;

@@ -6,6 +6,8 @@ use std::sync::Arc;
 #[cfg(feature = "train")]
 mod regularization;
 pub(crate) mod row;
+#[cfg(all(test, feature = "train"))]
+mod weight_tests;
 #[cfg(feature = "train")]
 pub(crate) use regularization::TrainingStep;
 #[cfg(not(feature = "torch"))]

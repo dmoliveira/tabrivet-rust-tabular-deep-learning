@@ -74,6 +74,7 @@ struct Packed {
     values: Vec<f32>,
     slots: Vec<u16>,
     y: Vec<f32>,
+    weights: Vec<f32>,
 }
 
 impl Packed {
@@ -81,6 +82,7 @@ impl Packed {
         self.values.clear();
         self.slots.clear();
         self.y.clear();
+        self.weights.clear();
     }
 
     fn push<'a>(
@@ -89,6 +91,7 @@ impl Packed {
         values: &[f32],
         categories: impl Iterator<Item = Option<&'a str>>,
         label: f32,
+        weight: Option<f32>,
     ) {
         self.values.extend_from_slice(values);
         self.slots.extend(
@@ -97,6 +100,9 @@ impl Packed {
                 .map(|column| column.map_or(u16::MAX, |j| j as u16)),
         );
         self.y.push(label);
+        if let Some(w) = weight {
+            self.weights.push(w);
+        }
     }
 
     fn gather(
@@ -113,6 +119,9 @@ impl Packed {
             let i = row as usize;
             let start = batch.x.len();
             batch.append(profile, &self.values[i * n..(i + 1) * n], self.y[i])?;
+            if !self.weights.is_empty() {
+                batch.weights.push(self.weights[i]);
+            }
             if c != 0 {
                 batch.x.resize(start + width, 0.);
                 for &slot in &self.slots[i * c..(i + 1) * c] {
@@ -140,17 +149,26 @@ impl Shuffle {
             .min(usize::try_from(total).unwrap_or(usize::MAX));
         let batch = settings.batch_size.min(rows);
         let grouped = profile.schema.group.is_some();
+        let weights = |n| {
+            Vec::with_capacity(if settings.weight_column.is_some() {
+                n
+            } else {
+                0
+            })
+        };
         Self {
             block: Packed {
                 values: Vec::with_capacity(rows * profile.columns.len()),
                 slots: Vec::with_capacity(rows * profile.vocabularies.len()),
                 y: Vec::with_capacity(rows),
+                weights: weights(rows),
             },
             order: Vec::with_capacity(if grouped { 0 } else { rows }),
             groups: Vec::with_capacity(if grouped { settings.shuffle_batches } else { 0 }),
             batch: Batch {
                 x: Vec::with_capacity(batch * profile.inputs()),
                 y: Vec::with_capacity(batch),
+                weights: weights(batch),
                 ..Batch::default()
             },
         }
@@ -182,7 +200,12 @@ impl<'a> Epoch<'a> {
             profile.inputs() <= usize::from(u16::MAX),
             "too many packed columns"
         );
-        let mut rows = Rows::open(path, &profile.schema, true)?;
+        let mut rows = Rows::training(
+            path,
+            &profile.schema,
+            settings.weight_column.as_deref(),
+            false,
+        )?;
         if cursor.offset != 0 {
             rows.seek(cursor.offset, cursor.block_start)?;
         }
@@ -232,6 +255,7 @@ impl<'a> Epoch<'a> {
                 row.values,
                 row.categories().map(Some),
                 row.label,
+                row.weight,
             );
         }
         if block.y.is_empty() {

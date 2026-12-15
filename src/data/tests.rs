@@ -41,6 +41,129 @@ fn training_statistics_ignore_validation_and_keep_missing_indicators() -> Result
 }
 
 #[test]
+fn row_weights_are_training_only_and_keep_physical_statistics() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "kind,x,w,y\nA,0,1,0\nB,2,3,2\nC,10,0,4\n");
+    c.schema.categorical.push("kind".into());
+    fs::write(&c.data.validation, "x,kind,y,w\n1,C,1,unused\n")?;
+    for name in ["", " w", "w\nx", "x", "kind", "y"] {
+        c.training.weight_column = Some(name.into());
+        assert!(c.validate().is_err(), "{name:?}");
+    }
+    c.training.weight_column = None;
+    let plain = inspect(&c)?;
+    c.training.weight_column = Some("w".into());
+    for mode in [TargetScaling::Standard, TargetScaling::Robust] {
+        c.schema.target_scaling = mode;
+        let scan = inspect(&c)?;
+        let weights = scan.row_weights.unwrap();
+        assert_eq!((weights.positive_rows, weights.zero_rows), (2, 1));
+        assert_eq!((weights.sum, weights.effective_rows), (4., 1.6));
+        assert_eq!(scan.profile.target.mean, 2.);
+        assert_eq!(scan.profile.columns[0].mean, 4.);
+        assert_eq!(scan.profile.vocabularies, plain.profile.vocabularies);
+        assert!(scan.profile.vocabularies[0].id(Some("C")).is_some());
+        assert_eq!(
+            scan.buffers.batch_bytes,
+            plain.buffers.batch_bytes + 4 * c.training.batch_size
+        );
+        assert_eq!(
+            scan.buffers.shuffle_bytes,
+            plain.buffers.shuffle_bytes + 4 * plain.buffers.shuffle_rows
+        );
+    }
+    c.schema.target_scaling = TargetScaling::Standard;
+    c.schema.task = Task::Binary;
+    fs::write(
+        &c.data.train,
+        "x,y,w,kind\n0,0,1e-6,A\n1,1,0e-50,A\n2,0,1E6,B\n",
+    )?;
+    let scan = inspect(&c)?;
+    let weights = scan.row_weights.unwrap();
+    assert_eq!(weights.positive_by_class.unwrap(), [2, 0]);
+    assert_eq!((weights.min_positive, weights.max), (1e-6, 1e6));
+    fs::write(&c.data.train, "x,y,w,kind\n0,1,0,A\n1,1,2,Z\n")?;
+    assert!(inspect(&c).is_err());
+    let frozen = inspect_from(&c, &scan.profile)?;
+    assert_eq!(frozen.profile, scan.profile);
+    assert_eq!(
+        frozen.row_weights.unwrap().positive_by_class.unwrap(),
+        [0, 1]
+    );
+    Ok(())
+}
+
+#[test]
+fn bad_row_weights_never_become_missing_values_or_zero() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut c = example(dir.path(), "x,y\n1,2");
+    c.training.weight_column = Some("cost".into());
+    assert!(format!("{:#}", inspect(&c).unwrap_err()).contains("missing CSV column cost"));
+    for bad in [
+        "",
+        "NA",
+        "NaN",
+        "inf",
+        "-1",
+        "1e-400",
+        "-1e-400",
+        "0.00000099999999",
+        "1000000.001",
+    ] {
+        fs::write(&c.data.train, format!("cost,x,y\n1,0,1\n{bad},2,4"))?;
+        let error = format!("{:#}", inspect(&c).unwrap_err());
+        assert!(error.contains("row 2") && error.contains("cost"), "{error}");
+    }
+    fs::write(&c.data.train, "cost,x,y\n0,1,0\n0,1,2")?;
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("positive weight")
+    );
+    c.schema.task = Task::Ranking;
+    c.schema.group = Some("q".into());
+    assert!(c.validate().unwrap_err().to_string().contains("ranking"));
+    Ok(())
+}
+
+#[test]
+fn row_weights_fit_both_input_budgets_before_and_after_encoding() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut csv = String::from("x,y,city,cost\n");
+    for i in 0..251 {
+        csv.push_str(&format!("0,0,{i},1\n"));
+    }
+    let mut c = example(dir.path(), csv);
+    fs::write(&c.data.validation, "x,y,city\n1,2,0\n")?;
+    c.schema.categorical = vec!["city".into()];
+    c.training.batch_size = 65_536;
+    c.training.shuffle_batches = 1;
+    let plain = inspect(&c)?;
+    assert_eq!(plain.buffers.batch_bytes, MAX_BATCH_BYTES);
+    c.training.weight_column = Some("cost".into());
+    assert!(
+        inspect(&c)
+            .unwrap_err()
+            .to_string()
+            .contains("encoded batch")
+    );
+    assert!(inspect_from(&c, &plain.profile).is_err());
+    c.schema.categorical.clear();
+    c.training.shuffle_batches = 64;
+    let weighted = inspect(&c)?;
+    assert_eq!(weighted.buffers.shuffle_bytes, MAX_BATCH_BYTES);
+    c.training.shuffle_batches = 65;
+    assert!(c.validate().is_err());
+    c.training.shuffle_batches = 1;
+    c.schema.features = (0..128).map(|i| format!("x{i}")).collect();
+    c.training.batch_size = 65_280;
+    assert!(c.validate().is_err());
+    c.training.weight_column = None;
+    c.validate()
+}
+
+#[test]
 fn ranking_work_counts_distinct_grades_and_caps_each_query_independently() -> Result<()> {
     let dir = tempfile::tempdir()?;
     // Four unequal pairs for one high and four low, exactly 4096 for 64×64,
@@ -673,9 +796,10 @@ proptest! {
     ) {
         use std::fmt::Write;
         let dir = tempfile::tempdir().unwrap();
-        let mut csv = String::from("x,y");
-        for i in 0..n { write!(csv, "\r\n\"{}\",{i}", 3*i).unwrap(); }
-        let c = example(dir.path(),csv);
+        let mut csv = String::from("x,y,w");
+        for i in 0..n { write!(csv, "\r\n\"{}\",{i},{}", 3*i, i+1).unwrap(); }
+        let mut c = example(dir.path(),csv);
+        c.training.weight_column = Some("w".into());
         let scan = inspect(&c).unwrap();
         let settings = Training {batch_size:size,shuffle_batches:blocks,seed,..c.training};
         let mut shuffle = Shuffle::new(&scan.profile, &settings, scan.inputs.train.rows);
@@ -683,6 +807,7 @@ proptest! {
             let mut epoch = Epoch::new(&c.data.train,&scan.profile,&settings,3,cursor,&mut shuffle).unwrap();
             let mut results = vec![];
             while let Some((b,cursor)) = epoch.next().unwrap() {
+                assert!(b.weights.iter().copied().eq(b.y.iter().map(|y| y + 1.)));
                 results.push((b.y.clone(),cursor));
             }
             results

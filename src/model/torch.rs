@@ -117,18 +117,46 @@ impl Network {
     }
 
     pub fn backward(&self, profile: &Profile, batch: &Batch, step: TrainingStep) -> Result<f64> {
-        let outputs = self.forward(&batch.x, batch.y.len(), step)?;
+        let mut outputs = self.forward(&batch.x, batch.y.len(), step)?;
+        // Keep physical dropout offsets, then remove inactive rows before
+        // computing losses. Multiplying an overflowing square by zero is NaN.
+        let selected;
+        let targets = if batch.weights.contains(&0.) {
+            ensure!(
+                outputs.f_isfinite()?.f_all()?.f_int64_value(&[])? != 0,
+                "non-finite logits, reduce learning_rate"
+            );
+            let (indices, labels): (Vec<_>, Vec<_>) = batch
+                .weights
+                .iter()
+                .enumerate()
+                .filter(|&(_, &w)| w > 0.)
+                .map(|(i, _)| (i as i64, batch.y[i]))
+                .unzip();
+            let indices = Tensor::f_from_slice(&indices)?.f_to_device(self.device)?;
+            outputs = outputs.f_index_select(0, &indices)?;
+            selected = labels;
+            selected.as_slice()
+        } else {
+            batch.y.as_slice()
+        };
         // Apply true-label weights to the whole row, including smoothing.
         // Torch's class argument instead weights each smoothed target term.
-        let reduction = if step.class_weights.is_some() {
+        let reduction = if step.weighted() {
             Reduction::None
         } else {
             Reduction::Mean
         };
+        let reduce = |terms: Tensor| {
+            if step.weighted() {
+                Ok(terms)
+            } else {
+                terms.f_mean(Kind::Float)
+            }
+        };
         let loss = match profile.schema.task {
             Task::Regression | Task::Quantile => {
-                let labels: Vec<_> = batch
-                    .y
+                let labels: Vec<_> = targets
                     .iter()
                     .map(|&v| profile.target.normalize(v))
                     .collect();
@@ -136,26 +164,27 @@ impl Network {
                 let scores = outputs.f_view([-1])?;
                 if let Some(q) = profile.schema.quantile {
                     let e = y.f_sub(&scores)?;
-                    e.f_mul_scalar(q)?
-                        .f_maximum(&e.f_mul_scalar(q - 1.)?)?
-                        .f_mean(Kind::Float)?
+                    let terms = e.f_mul_scalar(q)?.f_maximum(&e.f_mul_scalar(q - 1.)?)?;
+                    // At an exact tie, match the native zero subgradient.
+                    reduce(if batch.weights.is_empty() {
+                        terms
+                    } else {
+                        terms.f_masked_fill(&e.f_eq(0.)?, 0.)?
+                    })?
                 } else if let Some(delta) = step.huber_delta {
-                    scores.f_huber_loss(&y, Reduction::Mean, delta)?
+                    scores.f_huber_loss(&y, reduction, delta)?
                 } else {
-                    scores.f_mse_loss(&y, Reduction::Mean)?
+                    scores.f_mse_loss(&y, reduction)?
                 }
             }
             Task::Poisson => {
                 let limit = super::LOG_RATE_LIMIT;
                 let log_rate = outputs.f_view([-1])?.f_clamp(-limit, limit)?;
-                let y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
-                log_rate
-                    .f_exp()?
-                    .f_sub(&y.f_mul(&log_rate)?)?
-                    .f_mean(Kind::Float)?
+                let y = Tensor::f_from_slice(targets)?.f_to_device(self.device)?;
+                reduce(log_rate.f_exp()?.f_sub(&y.f_mul(&log_rate)?)?)?
             }
             Task::Binary => {
-                let mut y = Tensor::f_from_slice(&batch.y)?.f_to_device(self.device)?;
+                let mut y = Tensor::f_from_slice(targets)?.f_to_device(self.device)?;
                 if step.smoothing > 0. {
                     y = y
                         .f_mul_scalar(1. - step.smoothing)?
@@ -166,7 +195,7 @@ impl Network {
                     .f_binary_cross_entropy_with_logits::<&Tensor>(&y, None, None, reduction)?
             }
             Task::Multiclass => {
-                let y = Tensor::f_from_slice(&batch.y)?
+                let y = Tensor::f_from_slice(targets)?
                     .f_to_kind(Kind::Int64)?
                     .f_to_device(self.device)?;
                 outputs.f_cross_entropy_loss::<&Tensor>(
@@ -192,12 +221,22 @@ impl Network {
                     .f_mean(Kind::Float)?
             }
         };
-        let loss = if step.class_weights.is_some() {
-            let weights: Vec<_> = batch.y.iter().map(|&y| step.weight(y)).collect();
+        let loss = if step.weighted() {
+            let weights: Vec<_> = batch
+                .y
+                .iter()
+                .enumerate()
+                .map(|(i, &y)| step.weight(i, y) as f32)
+                .filter(|&w| w > 0.)
+                .collect();
+            ensure!(
+                loss.size() == [weights.len() as i64],
+                "expected one loss per active row"
+            );
             let weights = Tensor::f_from_slice(&weights)?.f_to_device(self.device)?;
             loss.f_mul(&weights)?
                 .f_sum(Kind::Float)?
-                .f_div_scalar(step.total_weight(&batch.y))?
+                .f_div_scalar(step.divisor(&batch.y))?
         } else {
             loss
         };
