@@ -251,6 +251,11 @@ previste con quello effettivo.
 Controllando il 10% dei contatti, le liste per giorno trovano 109 adesioni,
 la lista unica 107. Quale metodo ne trova di più al 50%?
 
+Nel [confronto dei tempi di lettura del CSV](analysis.md#compare-the-same-csv-twice),
+scegli **Bank · Grouped**. La versione **Reuse** è più veloce sia nella
+prima prova sia nella quarta? Esegui `cargo xtask csv-speed --archive`
+per vedere tutte e sei le coppie di misure.
+
 ## 8. Quali ristoranti confronta RankNet?
 
 ```sh

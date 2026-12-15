@@ -4,8 +4,7 @@ use crate::{
     artifact,
     compare::{
         digest,
-        report::median,
-        trials::{self, SIDES},
+        trials::{self, Metric, SIDES, metric},
         valid_hash,
     },
     output_dir,
@@ -164,15 +163,6 @@ fn measure(previous: &Path, directory: &Path, full: &Study) -> Result<PathBuf> {
 }
 
 #[derive(Serialize)]
-pub(crate) struct Metric {
-    pairs: [[f64; 2]; 6],
-    pub previous: f64,
-    pub current: f64,
-    pub paired_delta: f64,
-    pub wins: usize,
-}
-
-#[derive(Serialize)]
 pub(crate) struct Summary {
     pub method: &'static str,
     pub batch: u64,
@@ -184,20 +174,6 @@ pub(crate) struct Summary {
     pub rows_per_second: Metric,
     pub wall_seconds: Metric,
     pub peak_mib: Metric,
-}
-
-fn metric(pairs: [[f64; 2]; 6], higher: bool) -> Metric {
-    let mut changes = pairs.map(|[a, b]| b - a);
-    Metric {
-        pairs,
-        previous: median(&mut pairs.map(|p| p[0])),
-        current: median(&mut pairs.map(|p| p[1])),
-        paired_delta: median(&mut changes),
-        wins: changes
-            .iter()
-            .filter(|&&d| if higher { d > 0. } else { d < 0. })
-            .count(),
-    }
 }
 
 fn summary(dir: &Path, full: &Study) -> Result<Vec<Summary>> {

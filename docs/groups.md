@@ -322,3 +322,8 @@ cargo xtask report-speed --archive
 ```
 
 [Read the plan and replay the comparisons](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#binary-report-speed).
+
+In a later comparison we changed how both reports read CSV fields.
+[Inspect each round](analysis.md#compare-the-same-csv-twice) or run
+`cargo xtask csv-speed --archive`. On Bank × 128, reusing the record’s
+UTF-8 check saved **41.283 ms** per grouped report at the paired median.

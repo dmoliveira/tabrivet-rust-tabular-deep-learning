@@ -23,7 +23,7 @@ CLI or Rust caller
 | `main.rs`, `wizard.rs` | Clap arguments, interactive config creation, signal handler, JSON output |
 | `report_cli.rs` | Shared chart options, output checks and binary review defaults for tabular and text classifiers |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
-| `data/` | Decode CSV and fit transforms. `epoch.rs` verifies training inputs and reconstructs shuffled batches |
+| `data/csv.rs`, `data/epoch.rs` | [Borrow validated CSV fields](#read-a-csv-row), verify training inputs and reconstruct shuffled batches |
 | `data/ranking_pairs.rs` | Count training comparisons and preview one shuffled query, including differences after preprocessing |
 | `data/describe.rs`, `data/describe/heatmap.rs` | Compare inputs without reading comparison labels, accumulate pairwise correlations and render SVG |
 | `matrix.rs`, `features.rs` | Dense and CSR matrices, sparse projections, co-occurrence and TF-IDF |
@@ -56,6 +56,26 @@ CLI or Rust caller
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
 | `ranking.rs`, `ranking/report.rs` | Sample ordered pairs, scan embeddings and score several list lengths with one reusable heap and a 32-grade histogram. [Visit each buyer’s scores](ranking.md#count-retrieval-misses) before averaging |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |
+
+## Read a CSV row
+
+`Decoder::read` returns a `Fields` view into two reusable buffers: the
+decoded record and the end of each field. The borrow ends before the
+decoder reads again. A new consumer can use `field` inside `data/csv.rs`
+for trimmed tabular values or `raw_field` for exact text. Only keep
+owned values across rows. Grouped reports intern each distinct key once.
+
+Why check the boundaries too? Removing a comma between the bytes `C2`
+and `A1` would make a valid `¡` even though neither field is valid UTF-8.
+For non-ASCII rows, the decoder checks every field end, including unused
+columns. The strict readers check quoting as they consume input.
+`CsvFolds` writes the decoded header in its original order, preserving
+spaces even though column lookup trims names.
+
+When the next ranking query belongs in the following shuffle block,
+`Rows` defers its first record. `Decoder::replay` borrows and validates
+that record again without reading or hashing more bytes. The saved cursor
+still points to its start. [Compare scans and detailed reports](analysis.md#compare-the-same-csv-twice).
 
 ## Connect a classifier
 

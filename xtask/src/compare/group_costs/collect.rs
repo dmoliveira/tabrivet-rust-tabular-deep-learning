@@ -50,6 +50,7 @@ impl Case {
         grouped: bool,
     ) -> Result<Value> {
         let mut cmd = Command::new(cli);
+        cmd.env("RAYON_NUM_THREADS", "1");
         if self.text() {
             cmd.arg("text");
         }
@@ -66,7 +67,13 @@ impl Case {
         cmd.arg("--batch-size").arg(batch.to_string());
         let mut job = timed(&cmd, None, 0)?;
         if self.text() {
-            job["result"] = job["result"]["scores"].take();
+            let mut meta = job["result"].take();
+            let fields = meta.as_object_mut().context("expected a text report")?;
+            job["result"] = fields.remove("scores").context("missing text scores")?;
+            for key in ["elapsed_seconds", "peak_rss_bytes", "peak_rss_mib"] {
+                fields.remove(key);
+            }
+            job["text"] = meta;
         }
         Ok(job)
     }

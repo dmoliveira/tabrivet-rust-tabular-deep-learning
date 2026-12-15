@@ -191,7 +191,8 @@ pub(super) fn figures(
 }
 
 fn speed(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    use requests::speed::{Metric, Summary};
+    use crate::compare::trials::Metric;
+    use requests::speed::Summary;
     let rows = requests::speed::archived(data)?;
     let labels = ["Session · 1", "Serial · 4", "Parallel · 4", "Parallel · 16"];
     let mut time = String::from(

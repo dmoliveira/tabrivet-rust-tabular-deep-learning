@@ -251,6 +251,11 @@ Saat memeriksa 10% kontak teratas, daftar per hari menemukan 109 nasabah
 yang membuka deposito, sedangkan daftar gabungan menemukan 107. Mana yang
 menemukan lebih banyak jika batasnya 50%?
 
+Pada [perbandingan waktu baca CSV](analysis.md#compare-the-same-csv-twice),
+pilih **Bank · Grouped**. Apakah **Reuse** selesai lebih cepat pada
+putaran 1 dan 4? Jalankan `cargo xtask csv-speed --archive` untuk melihat
+keenam pasang hasil pengukuran.
+
 ## 8. Restoran mana yang dibandingkan RankNet?
 
 ```sh

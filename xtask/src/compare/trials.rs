@@ -87,6 +87,30 @@ pub(super) struct Medians {
     pub peak_mib: Option<f64>,
 }
 
+/// Six paired measurements for the manual, always in control/candidate order.
+#[derive(Serialize)]
+pub(crate) struct Metric {
+    pairs: [[f64; 2]; 6],
+    pub previous: f64,
+    pub current: f64,
+    pub paired_delta: f64,
+    pub wins: usize,
+}
+
+pub(super) fn metric(pairs: [[f64; 2]; 6], higher: bool) -> Metric {
+    let mut changes = pairs.map(|[a, b]| b - a);
+    Metric {
+        pairs,
+        previous: median(&mut pairs.map(|p| p[0])),
+        current: median(&mut pairs.map(|p| p[1])),
+        paired_delta: median(&mut changes),
+        wins: changes
+            .iter()
+            .filter(|&&d| if higher { d > 0. } else { d < 0. })
+            .count(),
+    }
+}
+
 pub(super) struct Comparison {
     pub previous: Medians,
     pub current: Medians,

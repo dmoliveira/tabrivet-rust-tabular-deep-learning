@@ -242,6 +242,10 @@ gerçek sayıyı karşılaştır.
 İlk %10’u incelediğinde günlük listelerde vadeli hesap açan 109 kişiyi,
 tek listede ise 107 kişiyi bulursun. %50’de hangisi daha fazlasını bulur?
 
+[CSV okuma sürelerini karşılaştırırken](analysis.md#compare-the-same-csv-twice)
+**Bank · Grouped** seçeneğini seç. **Reuse** hem 1. hem de 4. turda
+daha mı hızlı? Altı ölçüm çiftini görmek için `cargo xtask csv-speed --archive` komutunu çalıştır.
+
 ## 8. RankNet hangi restoranları karşılaştırıyor?
 
 ```sh

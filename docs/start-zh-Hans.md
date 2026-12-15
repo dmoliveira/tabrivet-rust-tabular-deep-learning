@@ -171,6 +171,9 @@
 查看前 10% 的联系人时，分日名单能找出 109 位办理了定期存款的客户，
 总名单能找出 107 位。改成 50% 后，哪种方法找出的客户更多？
 
+在 [CSV 读取耗时对比](analysis.md#compare-the-same-csv-twice)中选择 **Bank · Grouped**。
+第 1 轮和第 4 轮都是 **Reuse** 更快吗？运行 `cargo xtask csv-speed --archive` 查看全部 6 组结果。
+
 ## 8. 看看 RankNet 比较了哪些餐厅
 
 ```sh

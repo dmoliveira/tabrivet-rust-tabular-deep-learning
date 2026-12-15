@@ -13,6 +13,7 @@ mod candidates;
 mod clicks;
 mod compact;
 mod confidence;
+mod csv_speed;
 mod decay;
 mod dining;
 mod diversity;
@@ -455,6 +456,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(folds::figures(data, write)?);
     figures.extend(group_costs::figures(data, write)?);
     figures.extend(report_speed::figures(data, write)?);
+    figures.extend(csv_speed::figures(data, write)?);
     figures.extend(review::figures(data, write)?);
     figures.extend(robust::figures(data, write)?);
     figures.extend(scaling::figures(data, write)?);

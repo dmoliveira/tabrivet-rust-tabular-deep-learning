@@ -270,6 +270,70 @@ Allow an extra 90 MiB temporarily for Bank × 127. Local replay checks
 the saved reports, inputs and schedules. Published replay also checks
 the five pinned archives against the original builds, models and scores.
 
+## CSV reader speed
+
+[Plan before implementation](csv-speed-protocol.md) ·
+[Compare six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/analysis.html#compare-the-same-csv-twice) ·
+[Scans](../design/csv-scans.md) · [All 15 comparisons](../design/csv-costs.md) ·
+[Raw timings, fingerprints and scan reports](results/native-csv-speed.json)
+
+**Keep the borrowed reader.** On the primary Bank × 127 overall report,
+wall time ↓ fell from **530.216 to 492.688 ms** (7.08% at the medians).
+Throughput ↑ went from **1,973,208 to 2,123,506 rows/s**. Reuse finished
+sooner in **6/6** rounds, with a median paired change of **−36.349 ms**.
+Peak RSS ↓ went from 15,171,584 to 15,122,432 bytes (14.469 → 14.422 MiB,
+paired −40,960 bytes). Treat the small RAM differences as variation.
+
+`48b8d49` rechecked UTF-8 on each field lookup. The [reader in `da03104`](../src/data/csv.rs)
+borrows the validated record and checks the field boundaries. Tabular
+values still get trimmed. Documents, group IDs and fold exports use
+the raw decoded fields. No new per-row allocation. Only the reader and
+its callers changed in the timed inference build. The archive identifies
+the two executables by SHA-256.
+
+- `describe` read training and validation without charts or correlations.
+  Scan time ↓ fell **8.746 → 7.115 ms** on Motion, **9.762 → 7.736 ms**
+  on Bank and **41.489 → 35.411 ms** on MSNBC. Each was faster in all
+  six pairs. Motion has 36 numeric features. Bank has 3 numeric and 8
+  categorical. MSNBC has 4 numeric and 5 categorical.
+- The other 12 jobs repeated the [fixed evaluation calls](#cost-of-a-group-breakdown)
+  with the original seed-42 models, adding Bank × 127. On Bank × 128,
+  with one spill, the paired changes were **−35.120 ms** overall and
+  **−41.283 ms** grouped. Keep the two sizes separate. Repetition tests
+  speed, and the six invented reviews mostly measure startup.
+- Across all 15 jobs, 84/90 measured pairs finished sooner. No job met
+  either investigation threshold. The largest median paired peak increase
+  was **32,768 bytes** (0.03125 MiB) on the Bank and MSNBC scans.
+
+Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. One CPU caller, one process
+at a time, no cache flush. For each job warm each build once, then
+alternate which runs first for six pairs. Wall time and peak RSS cover
+the entire process through exit. Scan time starts after parsing the recipe
+and stops before JSON output. Rows/s uses median wall time. Paired Δ is
+the median of the six within-round changes, Reuse minus Before.
+
+The [driver](../xtask/src/compare/group_costs/speed/csv.rs) compared all
+**210** results, warm-ups included, excluding only elapsed time and memory
+fields. Every scan matched in full. All pooled and grouped scores agreed
+with the [earlier report fingerprints](results/native-report-speed.json).
+A separate Rust check matched 15 schedules, all three scans in both builds
+and six saved reports covering 44 populations. The 180 measured processes
+read **54,541,020** data rows in total, counting repeated reads.
+
+```sh
+cargo xtask csv-speed --archive
+cargo xtask csv-speed --fixtures runs/group-costs.EXAMPLE --previous /path/to/48b8d49/tabrivet
+cargo xtask csv-speed --archive runs/csv-speed.EXAMPLE
+```
+
+The first command verifies the published archive offline. For new timings,
+prepare a [group-costs directory](#cost-of-a-group-breakdown) and build
+the control in a separate checkout with `cargo build --locked --profile
+inference --no-default-features --bin tabrivet`. The second command builds
+the current reader or accepts `--candidate PATH`. Allow about 90 MiB of
+extra temporary space. The last command checks a local run, including
+the saved reports.
+
 ## Balancing news sections
 
 [Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sections.html) · [Plan recorded before fitting](sections-protocol.md)

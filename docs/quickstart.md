@@ -323,6 +323,10 @@ Then [compare one queue with five](groups.md#one-queue-or-five).
 At 10%, separate weekday lists find 109 subscribers versus 107 on one
 list. Which approach finds more at 50%?
 
+In the [CSV timing comparison](analysis.md#compare-the-same-csv-twice),
+choose **Bank · Grouped**. Does **Reuse** finish sooner in both rounds
+1 and 4? Run `cargo xtask csv-speed --archive` for all six pairs.
+
 ## Which purchases made the top ten?
 
 ```sh

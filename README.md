@@ -666,6 +666,11 @@ in one scan. `text evaluate` accepts the same option. Add `--group-chart loss.sv
 to see row counts, log loss ↓ and accuracy ↑. [Compare time and peak RAM](docs/groups.md#what-does-grouping-cost)
 with `cargo xtask group-costs --archive`. At the [binary sort limit](docs/groups.md#when-does-a-report-need-disk),
 `cargo xtask report-speed --archive` compares the same requests across builds.
+
+Run `cargo xtask csv-speed --archive` to [compare the CSV reader on 15 workloads](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/analysis.html#compare-the-same-csv-twice).
+On 1,046,226 repeated Bank rows, median time for the overall report fell
+from **530.2 to 492.7 ms**. Peak RAM stayed near **14.5 MiB**.
+
 `evaluate --reliability bands.svg` prints the same report and saves a
 [confidence vs accuracy chart](docs/classification.md#plot-reliability) in one pass.
 Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification.md#shortlist-three-letters).

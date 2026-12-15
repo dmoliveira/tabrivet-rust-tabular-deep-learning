@@ -229,8 +229,10 @@ budget without rereading the files. `scan` is the result of
 
 ## What uses memory?
 
-- The decoder limits a decoded record to 1 MiB. Normalization statistics grow
-  with column count. Predictions and evaluation consume bounded batches.
+- The [CSV reader](architecture.md#read-a-csv-row) reuses a 128 KiB input
+  buffer, 1 MiB for a decoded record and space for 4,096 field ends.
+  Normalization statistics grow with column count. Predictions and
+  evaluation consume bounded batches.
 - A float32 AdamW step needs weights, gradients and two moment arrays. Those
   four arrays alone cost 16 bytes per parameter. Best-weight snapshots,
   transient operations and serialization require additional headroom.

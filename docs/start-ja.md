@@ -172,6 +172,10 @@
 上位 10% を確認すると、曜日別では 109 件、全体では 107 件の契約が見つかります。
 50% まで確認すると、どちらが多くなりますか。
 
+[CSV の読み込み時間の比較](analysis.md#compare-the-same-csv-twice)で
+**Bank · Grouped** を選びます。1 回目と 4 回目の両方で **Reuse** のほうが
+速いでしょうか。`cargo xtask csv-speed --archive` で全 6 組の結果を確認できます。
+
 ## 8. RankNet が比較する店の組み合わせを調べる
 
 ```sh

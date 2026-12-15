@@ -1,5 +1,7 @@
 //! Reuse a group-costs run, including its full scores, for paired comparisons
 //! of two inference CLIs. Add a control just below the first spill.
+pub(crate) mod csv;
+
 use super::{BANK, CASES, Case, IN_MEMORY, RESULTS, Study, Workload, collect};
 use crate::{
     artifact,
@@ -20,6 +22,7 @@ use std::{
 
 const FILE: &str = "native-report-speed.json";
 const PLAN: &str = "7dbe2553b32f3afdce0a7e5818ae3810b0e9931d3a37b364df3aa3be8836cdaa";
+const AUDITED: &str = "5886cd98eed8e8b1d39ec1339746bf77804d279dd4d33272609d65c8bb220059";
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -42,6 +45,8 @@ struct Pair {
     #[serde(flatten)]
     overall: Workload,
     grouped_trials: Vec<Trial>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    text: Option<Value>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -108,11 +113,25 @@ fn measure(
         None => Value::Null,
     };
     let mut overall = grouped["overall"].clone();
+    let mut text = None;
     let mut run = |by_group| -> Result<Vec<Trial>> {
         let mut trials = Vec::new();
         for (round, side) in trials::schedule(&SIDES) {
             let program = programs[usize::from(side == SIDES[1])];
             let mut job = case.score(program, &model, &path, case.batch(), by_group)?;
+            if case.text() {
+                let meta = job["text"].take();
+                ensure!(
+                    meta["input"]["sha256"] == input
+                        && meta["content_sha256"] == content
+                        && meta["input"]["rows"] == case.rows,
+                    "different text inputs or model"
+                );
+                ensure!(
+                    text.get_or_insert_with(|| meta.clone()) == &meta,
+                    "different text inputs, model or encoding"
+                );
+            }
             let report = job["result"].take();
             let expected = if by_group { &mut grouped } else { &mut overall };
             if expected.is_null() {
@@ -155,14 +174,23 @@ fn measure(
             trials,
         },
         grouped_trials,
+        text,
     })
 }
 
-fn measure_all(fixtures: &Path, previous: &Path, candidate: Option<PathBuf>) -> Result<PathBuf> {
+struct Measured {
+    dir: PathBuf,
+    programs: [PathBuf; 2],
+    study: Run,
+}
+
+fn measure_all(args: Args, prefix: &str, protocol: &str) -> Result<Measured> {
+    let fixtures = args.fixtures.as_deref().context("missing --fixtures")?;
+    let previous = args.previous.as_deref().context("missing --previous")?;
     let source: Study = serde_json::from_value(read_json(&fixtures.join(super::FILE))?)?;
     super::verify(&source, Some(fixtures))?;
     let previous_sha256 = digest(previous)?;
-    let current = match candidate {
+    let current = match args.candidate {
         Some(path) => path,
         None => artifact(
             "tabrivet",
@@ -174,7 +202,7 @@ fn measure_all(fixtures: &Path, previous: &Path, candidate: Option<PathBuf>) -> 
         previous_sha256 != current_sha256 && previous_sha256 == digest(previous)?,
         "expected two distinct stable executables"
     );
-    let dir = output_dir("report-speed.")?;
+    let dir = output_dir(prefix)?;
     println!("Reports and observations: {}", dir.display());
     let mut workloads = Vec::new();
     for (i, case) in cases().enumerate() {
@@ -191,18 +219,21 @@ fn measure_all(fixtures: &Path, previous: &Path, candidate: Option<PathBuf>) -> 
     }
     ensure!(current_sha256 == digest(&current)? && previous_sha256 == digest(previous)?);
     let study = Run {
-        protocol_sha256: PLAN.into(),
+        protocol_sha256: protocol.into(),
         previous_sha256,
         current_sha256,
         workloads,
     };
-    save(&dir.join(FILE), &serde_json::to_value(study)?)?;
-    Ok(dir)
+    Ok(Measured {
+        dir,
+        programs: [previous.into(), current],
+        study,
+    })
 }
 
-fn summaries(study: &Run, local: Option<&Path>) -> Result<Vec<Summary>> {
+fn summaries(study: &Run, local: Option<&Path>, protocol: &str) -> Result<Vec<Summary>> {
     ensure!(
-        study.protocol_sha256 == PLAN
+        study.protocol_sha256 == protocol
             && valid_hash(&study.previous_sha256)
             && valid_hash(&study.current_sha256)
             && study.previous_sha256 != study.current_sha256
@@ -260,14 +291,14 @@ pub fn run(args: Args) -> Result<()> {
     check_plan()?;
     let dir = match args.archive {
         Some(dir) => dir,
-        None => measure_all(
-            args.fixtures.as_deref().context("missing --fixtures")?,
-            args.previous.as_deref().context("missing --previous")?,
-            args.candidate,
-        )?,
+        None => {
+            let Measured { dir, study, .. } = measure_all(args, "report-speed.", PLAN)?;
+            save(&dir.join(FILE), &serde_json::to_value(study)?)?;
+            dir
+        }
     };
     let study = serde_json::from_value(read_json(&dir.join(FILE))?)?;
-    print("Local", summaries(&study, Some(&dir))?);
+    print("Local", summaries(&study, Some(&dir), PLAN)?);
     Ok(())
 }
 
@@ -293,10 +324,7 @@ pub(in crate::compare) fn published(data: &Path) -> Result<Published> {
         ensure!(digest(&path)? == hash, "changed report trials: {file}");
         Ok(serde_json::from_value(read_json(&path)?)?)
     };
-    let primary = load(
-        FILE,
-        "5886cd98eed8e8b1d39ec1339746bf77804d279dd4d33272609d65c8bb220059",
-    )?;
+    let primary = load(FILE, AUDITED)?;
     let scalar = load(
         "native-report-scalar.json",
         "6f92c54df8a530460cc0ec97b5e2a2d9780e9b27438ffb26b5751eb88934bacd",
@@ -348,10 +376,10 @@ pub(in crate::compare) fn published(data: &Path) -> Result<Published> {
     }
     Ok(Published {
         pairs: [
-            ("Confirmation", summaries(&primary, None)?),
-            ("Binary scoring", summaries(&scalar, None)?),
-            ("Block reads", summaries(&spill, None)?),
-            ("Both", summaries(&both, None)?),
+            ("Confirmation", summaries(&primary, None, PLAN)?),
+            ("Binary scoring", summaries(&scalar, None, PLAN)?),
+            ("Block reads", summaries(&spill, None, PLAN)?),
+            ("Both", summaries(&both, None, PLAN)?),
         ],
         history: super::verify(&history, None)?,
     })

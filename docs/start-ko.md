@@ -173,6 +173,10 @@
 상위 10%를 검토하면 요일별 명단에서는 가입자 109명을, 전체 명단에서는
 107명을 찾습니다. 50%까지 검토하면 어느 쪽이 더 많이 찾을까요?
 
+[CSV 읽기 시간 비교](analysis.md#compare-the-same-csv-twice)에서 **Bank · Grouped**를
+선택하세요. 1회차와 4회차 모두 **Reuse**가 더 빨리 끝나나요?
+`cargo xtask csv-speed --archive`를 실행하면 여섯 쌍의 측정값을 모두 볼 수 있습니다.
+
 ## 8. RankNet이 비교하는 식당 쌍 확인하기
 
 ```sh

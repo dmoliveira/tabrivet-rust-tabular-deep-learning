@@ -245,6 +245,10 @@ previstas con el real.
 Al revisar el 10 %, las listas por día detectan 109 suscripciones y la
 lista única, 107. ¿Qué opción detecta más al revisar el 50 %?
 
+En la [comparación de tiempos de lectura del CSV](analysis.md#compare-the-same-csv-twice),
+elige **Bank · Grouped**. ¿Termina antes **Reuse** tanto en la ronda 1
+como en la 4? Ejecuta `cargo xtask csv-speed --archive` para ver los seis pares.
+
 ## 8. ¿Qué restaurantes compara RankNet?
 
 ```sh

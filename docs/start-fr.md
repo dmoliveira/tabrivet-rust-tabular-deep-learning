@@ -258,6 +258,11 @@ prédit au nombre observé.
 À 10 %, les listes par jour repèrent 109 souscriptions contre 107 pour
 la liste unique. Quelle méthode en repère le plus à 50 % ?
 
+Dans le [comparatif des temps de lecture du CSV](analysis.md#compare-the-same-csv-twice),
+choisissez **Bank · Grouped**. La version **Reuse** est-elle plus rapide
+au premier essai et au quatrième ? Lancez `cargo xtask csv-speed --archive`
+pour voir les six paires de mesures.
+
 ## 8. Quels restaurants RankNet compare-t-il ?
 
 ```sh

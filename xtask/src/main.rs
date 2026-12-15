@@ -207,6 +207,8 @@ enum Action {
     GroupCosts(compare::group_costs::Args),
     /// Compare two evaluation CLIs just below and above the binary sort limit.
     ReportSpeed(compare::group_costs::speed::Args),
+    /// Compare CSV scans and detailed reports on identical inputs in two builds.
+    CsvSpeed(compare::group_costs::speed::Args),
     /// Compare sparse headline classifiers on chronological UCI News windows.
     Topics(compare::topics::Args),
     /// Compare words and character triples on product, film and restaurant reviews.
@@ -491,6 +493,7 @@ fn main() -> Result<()> {
                 | Action::Sections(_)
                 | Action::GroupCosts(_)
                 | Action::ReportSpeed(_)
+                | Action::CsvSpeed(_)
                 | Action::Topics(_)
                 | Action::Sentiment(_)
                 | Action::TextSpeed(_)
@@ -579,6 +582,7 @@ fn main() -> Result<()> {
         Action::Sections(args) => compare::paired::sections::run(args),
         Action::GroupCosts(args) => compare::group_costs::run(args),
         Action::ReportSpeed(args) => compare::group_costs::speed::run(args),
+        Action::CsvSpeed(args) => compare::group_costs::speed::csv::run(args),
         Action::Topics(args) => compare::topics::run(args),
         Action::Sentiment(args) => compare::sentiment::run(args),
         Action::TextSpeed(args) => compare::text_speed::run(args),

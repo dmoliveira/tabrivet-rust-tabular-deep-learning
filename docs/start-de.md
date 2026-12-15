@@ -253,6 +253,10 @@ Abschlüsse mit der tatsächlichen Zahl.
 Bei 10 % findest du mit getrennten Listen für die Wochentage 109 Abschlüsse,
 mit einer gemeinsamen Liste 107. Welche Variante findet bei 50 % mehr?
 
+Wähle im [Vergleich der CSV-Lesezeiten](analysis.md#compare-the-same-csv-twice)
+**Bank · Grouped**. Ist **Reuse** sowohl in Runde 1 als auch in Runde 4
+schneller? Mit `cargo xtask csv-speed --archive` siehst du alle sechs Messpaare.
+
 ## 8. Welche Restaurants vergleicht RankNet?
 
 ```sh

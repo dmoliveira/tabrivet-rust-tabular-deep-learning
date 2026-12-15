@@ -15,6 +15,7 @@ whether the model can predict a later year.
 Working with categories instead? [Check a new batch of books](#check-classes-and-categories)
 or [plot a change of season](#plot-category-shift).
 For repeated observations, [check who appears in both files](folds.md#check-the-overlap).
+For large files, [compare time and peak RAM on the same rows](#compare-the-same-csv-twice).
 
 ## Set a baseline before fitting
 
@@ -286,6 +287,12 @@ Only training rows define the reference vocabulary and numeric ranges.
 Use `cargo tabrivet check examples/mpg/regression.yaml` for the separate
 label, group and training checks.
 
+**An unused column can still cause a CSV error.** Every field must be
+valid UTF-8 and every row must match the header width. For instance, if
+an old spreadsheet added a notes column in another encoding, export the
+whole file as UTF-8 before retrying. The [decoder](architecture.md#read-a-csv-row)
+reuses the same buffers as it moves through the file.
+
 The scan keeps one accumulator per numeric column, the bounded training
 vocabulary and one accumulator per requested pair. Asking for 4 columns
 adds 6 pairs; 32 adds 496. Unseen values all start at zero training
@@ -294,6 +301,71 @@ These are comparisons of individual columns. They can miss changes
 in combinations of values, such as which readers prefer audio.
 
 ## Speed and peak RAM
+
+### Compare the same CSV twice
+
+How much time can we save by checking UTF-8 once per record? On **209,583
+MSNBC visitors**, the same summary took **43.812 → 37.607 ms** from
+launch to exit. Peak RAM was **4.312 → 4.344 MiB**. Every statistic and
+both file fingerprints matched.
+
+```sh
+cargo tabrivet describe examples/msnbc/next.yaml
+cargo xtask csv-speed --archive
+```
+
+The first command scans your copy. The second replays the recorded
+comparisons offline. **Before** checked the whole record and checked
+each field again when reading it. **Reuse** borrows the checked text.
+
+<div class="tr-figures">
+<img src="assets/benchmark-csv-time.svg" loading="lazy" alt="Median wall time in ms ↓. Motion 10.797 to 9.072, Bank 11.654 to 9.678, MSNBC 43.812 to 37.607.">
+<img src="assets/benchmark-csv-peak.svg" loading="lazy" alt="Median peak RAM in MiB ↓. Motion 4.344 in both builds, Bank 4.320 to 4.344, MSNBC 4.312 to 4.344.">
+</div>
+
+**Scan** times `describe` after reading the recipe and before printing
+JSON. **Wall** includes both steps, startup and exit. Each scan reads
+training and validation, with no correlations or charts. Lower is better
+for both times and for peak RAM.
+
+{{#include ../design/csv-scans.md}}
+
+What happens when we also run a classifier and sort its scores? Start
+with **Bank × 127 · Overall** below. The 8,238 validation rows repeat
+127 times so the sort just fits in memory. Switch to **Bank × 128** to
+[add a temporary file](groups.md#when-does-a-report-need-disk). **Grouped**
+adds separate reports, for example one per weekday on Bank.
+
+<div class="tr-response" data-csv-costs hidden role="region" aria-label="Compare CSV wall time and peak RAM over six rounds">
+<template><!--
+{{#include ../design/csv-costs.json}}
+--></template>
+</div>
+
+The 1,046,226-row overall report was faster in **six of six** rounds.
+The median saving was **36.349 ms**. To get that number, subtract the two
+times **in each round**, then take the median of those six changes.
+Subtracting the displayed medians gives a different answer.
+
+Try **Bank · Grouped** on the original file. In round 1, Reuse took
+**0.490 ms longer**. In round 4 it saved **0.516 ms**. Alternating which
+version ran first helps us see how much the results vary.
+
+<details>
+<summary>All 15 comparisons, including rows per second</summary>
+
+{{#include ../design/csv-costs.md}}
+
+Rows/s ↑ is the row count divided by median wall time. Δ is Reuse
+minus Before, paired by round. The tiny Reviews input has six sentences,
+so process startup matters. Repeated rows test speed, not accuracy.
+
+</details>
+
+We used one Apple M5 Pro CPU thread and fresh processes, excluding one
+warm-up per version. [See the plan, inputs and raw measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#csv-reader-speed).
+The studies below used different builds and sessions. Compare times
+within each study.
 
 ### Category shifts on real visits
 

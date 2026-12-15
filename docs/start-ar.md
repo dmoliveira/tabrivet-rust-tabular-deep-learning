@@ -185,6 +185,11 @@
 عند مراجعة أعلى ١٠٪، تجد ١٠٩ مشتركين في قوائم أيام الأسبوع مقابل ١٠٧ في القائمة الموحّدة.
 أيّ الطريقتين تكشف عددًا أكبر عند مراجعة ٥٠٪؟
 
+في [مقارنة أوقات قراءة ملفات CSV](analysis.md#compare-the-same-csv-twice)،
+اختر <strong dir="ltr">Bank · Grouped</strong>. هل تنتهي نسخة
+<strong dir="ltr">Reuse</strong> أولًا في الجولتين الأولى والرابعة؟
+شغّل <span dir="ltr">`cargo xtask csv-speed --archive`</span> لعرض أزواج القياسات الستة.
+
 ## ٨. ما المطاعم التي يقارن بينها <span dir="ltr">RankNet</span>؟
 
 <div dir="ltr">

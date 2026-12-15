@@ -244,6 +244,10 @@ registradas.
 Ao revisar 10% dos contatos, as listas por dia encontram 109 adesões
 e a lista única, 107. Qual opção encontra mais ao revisar 50%?
 
+Na [comparação do tempo de leitura do CSV](analysis.md#compare-the-same-csv-twice),
+escolha **Bank · Grouped**. A versão **Reuse** termina antes nas rodadas
+1 e 4? Rode `cargo xtask csv-speed --archive` para ver os seis pares.
+
 ## 8. Quais restaurantes o RankNet compara?
 
 ```sh
