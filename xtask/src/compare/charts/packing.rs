@@ -82,7 +82,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     let viewer = json!({"rows":rows, "examples":examples});
     generated("design/packing.json", &(viewer.to_string() + "\n"), write)?;
     generated("design/packing-scores.md", &scores, write)?;
-    let subtitle = "Training process · median of six · one thread";
+    let subtitle = "CPU training · median of six runs per reader";
     Ok(vec![
         (
             "packing-ram",

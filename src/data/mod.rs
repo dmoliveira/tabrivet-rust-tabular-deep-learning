@@ -1,4 +1,5 @@
 //! Training-only statistics, streaming batches and deterministic block shuffling.
+mod baseline;
 mod categories;
 mod csv;
 mod describe;
@@ -15,6 +16,9 @@ pub(crate) use epoch::{Epoch, Shuffle};
 
 use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, TargetScaling, Task, Training};
 use anyhow::{Context, Result, ensure};
+pub use baseline::{
+    BaselineReport, BaselineScore, QuerySummary, SplitSummary, baseline, baseline_csv,
+};
 pub use categories::Vocabulary;
 pub use csv::infer_features;
 use csv::{Record, Rows};

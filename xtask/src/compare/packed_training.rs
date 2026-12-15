@@ -300,6 +300,7 @@ fn measure(recipe: Recipe, root: &Path, previous: &Path, current: &Path) -> Resu
                 && progress["inputs"] == case.inputs
                 && settings["batch_size"] == recipe.batch
                 && settings["shuffle_batches"] == recipe.blocks
+                && settings["threads"] == if recipe.dataset == "letters" { 2 } else { 1 }
                 && settings["seed"] == 42,
             "inconsistent fit in {}",
             run.display()

@@ -129,6 +129,38 @@ fn preview_addresses_the_last_block_without_training() -> Result<()> {
 }
 
 #[test]
+fn baseline_compares_labeled_data_without_refitting_the_reference() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let first = run(p, &["baseline", "tables/reg.toml"])?;
+    fs::write(p.join("incoming.csv"), "x,y,x2\n,0,1\n")?;
+    let second = run(
+        p,
+        &["baseline", "tables/reg.toml", "--compare", "incoming.csv"],
+    )?;
+    assert_eq!(first["comparison"]["data"]["rows"], 14);
+    assert_eq!(second["comparison"]["data"]["rows"], 1);
+    assert_eq!(second["comparison"]["missing_inputs"], 1);
+    assert_eq!(first["train"], second["train"]);
+    assert_eq!(
+        first["train"]["target"]["numeric"]["mean"],
+        second["reference"]["prediction"]
+    );
+    assert_eq!(
+        second["reference"]["rmse"],
+        second["reference"]["prediction"]
+    );
+    fs::write(p.join("incoming.csv"), "x,x2\n0,1\n")?;
+    reject(
+        p,
+        &["baseline", "tables/reg.toml", "--compare", "incoming.csv"],
+        "missing CSV column y",
+    )?;
+    Ok(())
+}
+
+#[test]
 fn describe_keeps_training_references_when_comparing_unlabeled_inputs() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

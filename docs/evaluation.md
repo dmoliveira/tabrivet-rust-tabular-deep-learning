@@ -6,6 +6,10 @@ For speed, the result depends on how many rows you send at once.
 
 **↓ Lower is better** · **↑ Higher is better** · [Metric definitions](metrics.md)
 
+Use [a no-feature baseline](analysis.md#set-a-baseline-before-fitting)
+to check the score a constant prediction or a random ranking can reach
+on your own split.
+
 ## Prediction quality on held-out rows
 
 Native Rust CPU vs XGBoost 3.4.1 trees. Both saw the same features and

@@ -65,9 +65,11 @@ or change `shuffle` in the final exercise.
 
 [See benchmark charts](#what-we-measured) · [How to read a score](docs/metrics.md)
 
-To [compare inputs before training](docs/analysis.md), run:
+To [score the baseline](docs/analysis.md#set-a-baseline-before-fitting)
+and [compare inputs before training](docs/analysis.md), run:
 
 ```sh
+cargo tabrivet baseline examples/mpg/regression.yaml
 cargo tabrivet describe examples/mpg/regression.yaml --correlate horsepower,weight,year,mpg --heatmap cars.svg
 cargo tabrivet describe examples/bikes/poisson.yaml --category-shift calendar.svg
 ```
@@ -75,7 +77,8 @@ cargo tabrivet describe examples/bikes/poisson.yaml --category-shift calendar.sv
 Open `cars.svg` for training correlations. In `calendar.svg`, the month
 distribution changed by [83.18% total variation](docs/analysis.md#plot-category-shift)
 even though every validation month appeared in training. The JSON includes
-runtime and peak RAM. Use `--compare incoming.csv` to check a batch without labels.
+runtime and peak RAM. Both commands accept `--compare incoming.csv`:
+`baseline` needs labels, while `describe` needs only the inputs.
 
 | Open a Rust notebook | What you’ll learn | Run from the checkout |
 | --- | --- | --- |

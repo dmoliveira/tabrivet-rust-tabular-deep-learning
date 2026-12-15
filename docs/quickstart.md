@@ -10,11 +10,14 @@ Use the [installed CLI](install.md) or replace `tabrivet` with `cargo tabrivet`.
 
 ```sh
 tabrivet check examples/iris/multiclass.toml
+tabrivet baseline examples/iris/multiclass.toml
 ```
 
 Expect 90 training rows, 30 validation rows and four numeric features.
 The command scans the files and prints the training statistics, column
-order and SHA-256 fingerprints. It does not train a model.
+order and SHA-256 fingerprints. `baseline` gives each species a one-third
+chance because each has 30 training flowers. That gives a **validation
+log loss of 1.099 ↓**. Try to beat it on the same 30 validation flowers.
 
 ## 2. Pause after seven updates
 

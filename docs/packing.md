@@ -30,6 +30,7 @@ or condition codes describe each day.
 | 18 | Jan 1, 2011 – Jun 30, 2012 | 92 of 547 | 21,888 |
 
 Only the last setting can include summer 2011 in the first batch.
+For seed 42 that update drew **6 July–September days** out of 32.
 It has the lowest **mean validation Poisson deviance ↓**: **92.11**,
 versus **95.12** for four batches and **105.52** for one. Lower is
 better. Four beat 18 for seeds 7 and 123, but the larger improvement
@@ -122,6 +123,8 @@ within each workload.
 
 Cars has **32 training queries** and **8 validation queries**. The
 configured maximum is 48 rows per query; each actual query has 36.
+Both readers used **two CPU threads for Letters** and **one** for
+each other workload, following the recipes.
 
 ### Process time and peak RAM
 
@@ -154,7 +157,7 @@ the two medians above can give a different answer.
 cargo xtask packed-training --archive
 ```
 
-Native release builds `943729d` and `c3e3c21`, one CPU thread, seed 42,
+Native release builds `943729d` and `c3e3c21`, seed 42,
 Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. Each workload ran two excluded
 warm-ups and six pairs in alternating order. Other work shared the
 machine. See the [measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/native-packed-training.json)

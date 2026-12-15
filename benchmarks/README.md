@@ -981,7 +981,8 @@ original candidate was `c3e3c21`. Use matching Rust targets, CPU settings
 and build profiles. Keep both executables in place until the study ends.
 
 For each of five workloads run one warm-up per binary, then AB/BA three
-times. Measure fresh processes, one CPU thread, seed 42. Keep the fit
+times. Measure fresh processes with seed 42. Use the recipe’s CPU
+thread budget: two for Letters, one for the other workloads. Keep the fit
 timer separate from process wall time and use the exit peak for RAM.
 After each fit, compare training and validation fingerprints, fitted
 profiles, all epoch records except timing and RAM, best and latest
@@ -2305,6 +2306,8 @@ a guide for a single run, not a speed comparison against earlier suites.
   This run took **82.148 s**. Shuffle blocks took **4.91 s** with
   **6,848,512 bytes (6.53 MiB)** peak RSS. All nine model digests and
   the full `fits.csv` matched an independent run of the same grid.
+  Evcxr ran all eight code cells, reproduced the three SVGs and CSV
+  byte for byte, and displayed the edited seeds and block sizes.
 - In the click history suite, the first 63 neural content digests matched the [neighbor votes suite](results/notebooks-neighbor-votes.csv).
   That run took **87.285 s**. Click history took **3.30 s** with
   **16,744,448 bytes (15.97 MiB)** peak RSS. Its network and history

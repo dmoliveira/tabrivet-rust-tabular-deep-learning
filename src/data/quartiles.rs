@@ -1,4 +1,4 @@
-//! Exact, linearly interpolated training quartiles from one CSV scan.
+//! Exact training order statistics from one CSV scan.
 use super::Scale;
 use crate::order::{self, Buffer, Keys};
 use anyhow::{Context, Result, ensure};
@@ -79,14 +79,17 @@ impl<const LIMIT: usize> Labels<LIMIT> {
         })
     }
 
-    pub(super) fn finish(
+    // Select a nondecreasing sequence of zero-based ranks.
+    fn select<const N: usize>(
         self,
         rows: u64,
+        ranks: [u64; N],
         progress: impl FnMut(u64) -> Result<()>,
-    ) -> Result<TargetQuartiles> {
-        ensure!(rows > 0, "empty training data");
-        let p = [1, 2, 3].map(|q| position(rows, q));
-        let ranks = std::array::from_fn(|i| if i % 2 == 0 { p[i / 2].0 } else { p[i / 2].1 });
+    ) -> Result<([u32; N], u64)> {
+        ensure!(
+            ranks.is_sorted() && ranks.iter().all(|&k| k < rows),
+            "invalid target ranks"
+        );
         let keys = self.keys.finish()?;
         let spill_bytes = keys.spill_bytes();
         let selected = match keys {
@@ -110,6 +113,38 @@ impl<const LIMIT: usize> Labels<LIMIT> {
                 select_spill(file, rows, ranks, high, progress)?
             }
         };
+        Ok((selected, spill_bytes))
+    }
+
+    pub(super) fn nearest(self, rows: u64, q: f64) -> Result<(f64, u64)> {
+        ensure!(rows > 0 && q > 0. && q < 1., "invalid training quantile");
+        // Use the shortest round-tripping decimal. For example, ceil(100 ×
+        // 0.07) must be 7 even though the binary product rounds above 7.
+        // A finite f64 has at most 17 significant decimal digits; multiplying
+        // those by a u64 fits u128. With >38 places the rank is always one.
+        let decimal = q.to_string();
+        let digits = decimal.strip_prefix("0.").context("invalid probability")?;
+        let rank = if digits.len() > 38 {
+            1
+        } else {
+            let numerator = digits.parse::<u128>()? * u128::from(rows);
+            numerator.div_ceil(10u128.pow(digits.len() as u32)) as u64
+        };
+        let ([k], bytes) = self.select(rows, [rank - 1], |_| Ok(()))?;
+        Ok((value(k), bytes))
+    }
+
+    pub(super) fn finish(
+        self,
+        rows: u64,
+        progress: impl FnMut(u64) -> Result<()>,
+    ) -> Result<TargetQuartiles> {
+        ensure!(rows > 0, "empty training data");
+        let extremes = [self.min, self.max];
+        let p = [1, 2, 3].map(|q| position(rows, q));
+        let ranks: [u64; 6] =
+            std::array::from_fn(|i| if i % 2 == 0 { p[i / 2].0 } else { p[i / 2].1 });
+        let (selected, spill_bytes) = self.select(rows, ranks, progress)?;
         let [q1, median, q3] = std::array::from_fn(|i| {
             let t = f64::from(p[i].2) / 4.;
             (1. - t) * value(selected[2 * i]) + t * value(selected[2 * i + 1])
@@ -122,9 +157,7 @@ impl<const LIMIT: usize> Labels<LIMIT> {
         };
         let scale = quartiles.scale();
         ensure!(
-            [self.min, self.max]
-                .iter()
-                .all(|&x| scale.normalize(x).is_finite()),
+            extremes.iter().all(|&x| scale.normalize(x).is_finite()),
             "target overflow with robust normalization"
         );
         Ok(quartiles)
@@ -132,15 +165,15 @@ impl<const LIMIT: usize> Labels<LIMIT> {
 }
 
 // The CSV pass already counted high halves. Only the buckets containing a
-// requested rank need low-half counts. Resolve all six ranks in one file read.
-fn select_spill(
+// requested rank need low-half counts. Resolve all ranks in one file read.
+fn select_spill<const N: usize>(
     mut file: std::fs::File,
     rows: u64,
-    mut ranks: [u64; 6],
+    mut ranks: [u64; N],
     mut high: Vec<u64>,
     mut progress: impl FnMut(u64) -> Result<()>,
-) -> Result<[u32; 6]> {
-    let mut prefixes = [0; 6];
+) -> Result<[u32; N]> {
+    let mut prefixes = [0; N];
     for (prefix, k) in prefixes.iter_mut().zip(&mut ranks) {
         *prefix = order::bucket(&high, k).context("missing target prefix")?;
     }
@@ -169,7 +202,7 @@ fn select_spill(
         read += n as u64;
         progress(read)?;
     }
-    let mut out = [0; 6];
+    let mut out = [0; N];
     for ((dest, prefix), k) in out.iter_mut().zip(prefixes).zip(&mut ranks) {
         let counts = &low[high[prefix] as usize - 1];
         let suffix = order::bucket(counts, k).context("missing target suffix")?;
@@ -215,6 +248,26 @@ mod tests {
             let mut ys: Vec<_> = xs.into_iter().map(|x| x as f32 / 8.).collect();
             check(&mut ys).unwrap();
         }
+    }
+
+    #[test]
+    fn nearest_rank_preserves_decimal_boundaries_on_disk_and_in_memory() -> Result<()> {
+        for (q, expected) in [
+            (0.07, 7.),
+            (0.07001, 8.),
+            (f64::MIN_POSITIVE, 1.),
+            (0.999, 100.),
+        ] {
+            let mut memory = Labels::<100>::new();
+            let mut spill = Labels::<5>::new();
+            for i in (1..=100).rev() {
+                memory.push(i as f32)?;
+                spill.push(i as f32)?;
+            }
+            assert_eq!(memory.nearest(100, q)?, (expected, 0));
+            assert_eq!(spill.nearest(100, q)?, (expected, 400));
+        }
+        Ok(())
     }
 
     #[test]

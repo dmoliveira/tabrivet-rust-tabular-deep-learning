@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="542" viewBox="0 0 420 542" role="img">
 <title>Wall time (ms)</title>
-<desc>Training process · median of six · one thread. ↓ Lower is better. Clicks · 16: Dense 2601.0. Packed 2510.5. Clicks · 256: Dense 2633.1. Packed 2476.0. Letters: Dense 1239.2. Packed 1256.4. Bikes: Dense 242.1. Packed 247.8. Cars: Dense 324.7. Packed 360.5.</desc>
+<desc>CPU training · median of six runs per reader. ↓ Lower is better. Clicks · 16: Dense 2601.0. Packed 2510.5. Clicks · 256: Dense 2633.1. Packed 2476.0. Letters: Dense 1239.2. Packed 1256.4. Bikes: Dense 242.1. Packed 247.8. Cars: Dense 324.7. Packed 360.5.</desc>
 <style>
 .tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
 @media (prefers-color-scheme:dark) {
@@ -11,7 +11,7 @@
 <g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
 <text x="20" y="34" font-size="21" font-weight="700">Wall time (ms)</text>
 <text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
-<text x="20" y="58" fill="var(--dim)" font-size="15">Training process · median of six · one thread</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">CPU training · median of six runs per reader</text>
 <path d="M20 73H400" stroke="var(--rail)"/>
 <text x="20" y="97" font-weight="650">Clicks · 16</text>
 <g transform="translate(20 123)">

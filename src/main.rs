@@ -304,6 +304,13 @@ enum Command {
         #[arg(long, value_name = "FILE.svg")]
         category_shift: Option<PathBuf>,
     },
+    /// Score a training-only constant or a random ordering on labeled data.
+    Baseline {
+        config: PathBuf,
+        /// Use this labeled CSV instead of validation.
+        #[arg(long)]
+        compare: Option<PathBuf>,
+    },
     /// Start a new run with a YAML or TOML config.
     #[cfg(feature = "train")]
     Train {
@@ -628,6 +635,14 @@ fn main() -> Result<()> {
                 report.save_category_shift(&path)?;
             }
             return print_measured(report, start);
+        }
+        Command::Baseline { config, compare } => {
+            let mut config = Config::load(&config)?;
+            if let Some(path) = compare {
+                config.data.validation = path;
+            }
+            let start = std::time::Instant::now();
+            return print_measured(data::baseline(&config)?, start);
         }
         #[cfg(feature = "train")]
         Command::Train {

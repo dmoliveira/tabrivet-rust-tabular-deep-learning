@@ -15,6 +15,46 @@ whether the model can predict a later year.
 Working with categories instead? [Check a new batch of books](#check-classes-and-categories)
 or [plot a change of season](#plot-category-shift).
 
+## Set a baseline before fitting
+
+How well could you do **without looking at any inputs**? Start by
+giving every car the same prediction: the mean fuel economy of the
+280 training cars. On the next 58 cars the **RMSE ↓ is 11.86 mpg**.
+Lower is better. A trained model should beat that on the same rows.
+
+```sh
+cargo tabrivet baseline examples/mpg/regression.yaml
+cargo tabrivet baseline examples/restaurants/ranking.yaml
+```
+
+Read `train` and `comparison` side by side. They include row counts,
+missing **input cells**, a CSV fingerprint and either the label counts
+or the target’s range, mean and population standard deviation.
+`reference` gives the rule and its score on the second file.
+
+| Question | What the reference does | Metric |
+| --- | --- | --- |
+| How much? | Predict the training mean | RMSE ↓ and MAE ↓ |
+| How many? | Use the training mean as a Poisson rate | Mean deviance ↓ |
+| Which percentile? | Sort training labels and take rank ⌈q × rows⌉, counting from 1 | Pinball loss ↓ |
+| Which class? | Use the training class proportions as probabilities; predict the most common class | Log loss ↓ and accuracy ↑ |
+| Which item first? | Average over all possible orders within each query | Expected NDCG@10 ↑ |
+
+For the restaurants the reference gets **0.8378** without using the
+restaurant attributes. Why so high? Many diners rated several of their
+few options positively. The 238 validation ratings belong to 28 diners,
+but **5 had no positive rating**. Both the model and the reference
+average over the other **23**. Each diner counts once. The calculation
+uses the mean gain at each position, so you need no random seed.
+
+In Rust, `tabrivet::data::baseline(&config)?` uses the validation file.
+To evaluate a final choice on another **labeled** CSV, pass `--compare`
+or use `data::baseline_csv(&schema, train, comparison)`. For **unlabeled**
+inputs use `describe`. The reference gives no extra weight to rare classes.
+If an observed class had zero training probability, or a positive count
+had a zero training rate, the corresponding loss is infinite and appears
+as `null`. A tie for most common class goes to the smaller class ID.
+
 ## Read the heatmap
 
 <figure class="tr-heatmap">

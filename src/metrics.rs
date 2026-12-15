@@ -312,7 +312,7 @@ impl Reducer {
 /// Twice the log-likelihood gap to a model that predicts each count
 /// exactly. Preserve precision near the minimum without taking log1p(-1)
 /// for counts much larger than the predicted rate.
-fn deviance(y: f64, rate: f64) -> f64 {
+pub(crate) fn deviance(y: f64, rate: f64) -> f64 {
     if y == 0. {
         return 2. * rate;
     }

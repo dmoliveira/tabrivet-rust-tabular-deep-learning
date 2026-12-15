@@ -24,7 +24,7 @@ pub struct Description {
     pub correlations: Vec<Correlation>,
 }
 
-/// Training labels. Classification and ranking counts are indexed by
+/// Labels in one split. Classification and ranking counts are indexed by
 /// class ID or relevance grade, including zero counts. Other tasks use `numeric`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TargetSummary {
@@ -132,6 +132,42 @@ impl Stats {
             max: (observed > 0).then_some(self.max),
             mean: (observed > 0).then_some(self.moments.mean),
             std: self.moments.population_std(),
+        }
+    }
+}
+
+pub(super) struct TargetStats {
+    numbers: Stats,
+    counts: Vec<u64>,
+}
+
+impl TargetStats {
+    pub(super) fn new(schema: &Schema) -> Self {
+        let counts = match schema.task {
+            Task::Ranking => vec![0; 32],
+            Task::Binary | Task::Multiclass => vec![0; schema.classes.unwrap_or(2)],
+            _ => Vec::new(),
+        };
+        Self {
+            numbers: Stats::default(),
+            counts,
+        }
+    }
+
+    pub(super) fn add(&mut self, label: f32) {
+        if self.counts.is_empty() {
+            self.numbers.add(label);
+        } else {
+            self.counts[label as usize] += 1;
+        }
+    }
+
+    pub(super) fn finish(self, schema: &Schema, rows: u64) -> TargetSummary {
+        TargetSummary {
+            name: schema.target.clone(),
+            task: schema.task,
+            numeric: self.counts.is_empty().then(|| self.numbers.summary(rows)),
+            counts: self.counts,
         }
     }
 }
@@ -278,23 +314,14 @@ pub fn describe_csv(
     let mut pairs = Pair::columns(schema, correlate)?;
     let mut columns = vec![Column::default(); schema.features.len()];
     let mut counts = categories::Counts::new(schema.categorical.len());
-    let mut target = Stats::default();
-    let mut labels = match schema.task {
-        Task::Ranking => vec![0; 32],
-        Task::Binary | Task::Multiclass => vec![0; schema.classes.unwrap_or(2)],
-        _ => Vec::new(),
-    };
+    let mut target = TargetStats::new(schema);
     let mut rows = Rows::scan(train, schema).context("training header")?;
     while let Some(row) = rows.next().context("training CSV")? {
         for (c, &x) in columns.iter_mut().zip(row.values) {
             c.train.add(x);
         }
         counts.observe(row.categories())?;
-        if labels.is_empty() {
-            target.add(row.label);
-        } else {
-            labels[row.label as usize] += 1;
-        }
+        target.add(row.label);
         for pair in &mut pairs {
             pair.add(&row);
         }
@@ -330,12 +357,7 @@ pub fn describe_csv(
             .zip(&schema.categorical)
             .map(|(c, name)| c.finish(name, min_frequency, train.rows, comparison.rows))
             .collect(),
-        target: TargetSummary {
-            name: schema.target.clone(),
-            task: schema.task,
-            numeric: labels.is_empty().then(|| target.summary(train.rows)),
-            counts: labels,
-        },
+        target: target.finish(schema, train.rows),
         correlations: pairs.into_iter().map(|p| p.finish(schema)).collect(),
         train,
         comparison,
