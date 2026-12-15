@@ -18,6 +18,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | What you have | Rust operation |
 | --- | --- |
 | A flat buffer, e.g. three coordinates per point | `DenseMatrix::from_flat(3, values)` takes ownership in row order. |
+| A sensor window | `SignalStats::from_samples(&samples)?` gives four [time-domain features](#summarize-a-signal-window) in one pass. |
 | Raw rows for a fitted model | `model.transform_batch(&rows)` returns [the exact inputs to the first layer](predict.md#export-and-reuse-network-inputs) as a `DenseMatrix`. |
 | Mostly zero model inputs | `model.transform_sparse(&rows, budget)` writes CSR for [CPU prediction and embeddings](predict.md#score-sparse-inputs-on-cpu). [Watch the columns move](sparse-inputs.md#follow-one-visitor). |
 | Unordered `(row, column, weight)` triples | `CsrMatrix::from_triplets(rows, columns, entries)` sums duplicates and removes zeros. |
@@ -39,6 +40,22 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 rows) stores row offsets and sorted pairs of column IDs and values.
 Indices start at zero. An absent sparse value means **zero**. If missing
 and zero differ, model that distinction explicitly.
+
+### Summarize a signal window
+
+```rust
+use tabrivet::features::SignalStats;
+
+let s = SignalStats::from_samples(&[2., 4., 4., 4., 5., 5., 7., 9.])?;
+assert_eq!([s.mean, s.std, s.min, s.max], [5., 2., 2., 9.]);
+```
+
+The population variance divides by the window length. One constant-size
+accumulator handles each channel, even for a long recording. An empty
+slice, NaN or infinite sample returns an error. Repeat for each of the
+nine channels in the [phone activity recipe](recipes.md#read-a-phone-sensor)
+to make 36 inputs. Reversing the samples gives the same four statistics:
+you lose the order of the movements.
 
 ### Read one row at a time
 

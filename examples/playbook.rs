@@ -5,7 +5,10 @@ mod retail;
 
 use anyhow::{Result, ensure};
 use clap::Parser;
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 use tabrivet::{
     Backend, ClassificationReport, Config, ErrorCosts, Metrics, PermutationOptions, Predictor,
     RankingReport, Task, fit,
@@ -18,11 +21,14 @@ struct Args {
     test: bool,
     /// Run only one dataset, e.g. `--only retail` or `--only iris`.
     #[arg(default_value_if("peer_votes", "true", "msweb"))]
-    #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "mpg", "bikes", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
+    #[arg(long, value_parser = ["iris", "wine", "letters", "digits", "motion", "mpg", "bikes", "energy", "abalone", "banknote", "maintenance", "cars", "restaurants", "shelf", "retail", "msnbc", "msweb"])]
     only: Option<String>,
     /// Microsoft Web: replace mean confidence with a vote split among other areas.
     #[arg(long)]
     peer_votes: bool,
+    /// Expand candidate tables without fitting. Use --only retail or --only msweb.
+    #[arg(long, value_name = "NEW_DIR", requires = "only")]
+    prepare: Option<PathBuf>,
 }
 
 // Keep the compact event log in Git and stream the expanded candidate
@@ -176,6 +182,22 @@ fn main() -> Result<()> {
         !args.peer_votes || args.only.as_deref() == Some("msweb"),
         "--peer-votes is for --only msweb"
     );
+    if let Some(out) = args.prepare {
+        match args.only.as_deref() {
+            Some("retail") => shopping(&out, args.test)?,
+            Some("msweb") => {
+                let source = Path::new("examples/msweb");
+                msweb::prepare(source, &out, args.test, args.peer_votes)?;
+                if args.peer_votes {
+                    // The wider table also contains every original feature.
+                    fs::copy(source.join("ranking.yaml"), out.join("ranking.yaml"))?;
+                }
+            }
+            _ => anyhow::bail!("--prepare needs --only retail or --only msweb"),
+        }
+        println!("Prepared candidate tables: {}", out.display());
+        return Ok(());
+    }
     let split = if args.test {
         "test.csv"
     } else {
@@ -193,9 +215,11 @@ fn main() -> Result<()> {
         "wine/classifier.yaml",
         "letters/classifier.yaml",
         "digits/classifier.yaml",
+        "motion/classifier.yaml",
         "mpg/regression.yaml",
         "mpg/quantile.yaml",
         "bikes/poisson.yaml",
+        "energy/forecast.yaml",
         "abalone/regression.yaml",
         "abalone/lower.yaml",
         "abalone/upper.yaml",

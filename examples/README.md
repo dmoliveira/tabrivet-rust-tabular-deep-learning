@@ -2,7 +2,7 @@
 
 The small CSV splits are included. Run the [recipes](../docs/recipes.md)
 from the repository root. Select a model with `validation.csv`, then evaluate
-on `test.csv`. The thirteen adapted UCI datasets below are available under
+on `test.csv`. The sixteen adapted UCI datasets (including [Iris](iris/README.md)) are available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The creators and
 UCI do not endorse these examples.
 
@@ -98,6 +98,46 @@ split holds out writers.
 CSVs. Set `DIGITS_ARCHIVE` to a local ZIP for offline use. Omit `examples`
 to rebuild under `data/recognition/digits`.
 
+## Smartphone activities
+
+J. Reyes-Ortiz, D. Anguita, A. Ghio, L. Oneto and X. Parra,
+[Human Activity Recognition Using Smartphones](https://doi.org/10.24432/C54S4K)
+(2013), UCI Machine Learning Repository, [archive](https://archive.ics.uci.edu/static/public/240/human+activity+recognition+using+smartphones.zip),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+One row represents **2.56 seconds** of motion recorded by a waist-worn
+phone at **50 Hz**. The UCI team filtered and segmented the signals into
+128-sample windows with 50% overlap. We summarize the three axes of
+body acceleration, angular velocity and total acceleration using the
+mean, population standard deviation, minimum and maximum. These **36**
+inputs are computed from the inertial signals, not the supplied
+561-feature table. We parse `f32` samples, accumulate moments in `f64`
+and round each result to `f32`. No inputs are missing.
+
+| Split | People | Windows | Walk | Up | Down | Sit | Stand | Lie |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Training | 17 | 5,962 | 1,006 | 871 | 790 | 1,041 | 1,110 | 1,144 |
+| Validation | 4 | 1,390 | 220 | 202 | 196 | 245 | 264 | 263 |
+| Test | 9 | 2,947 | 496 | 471 | 420 | 491 | 532 | 537 |
+
+Subtract one from the original class ID to obtain `activity` 0–5, in
+table order. Preserve the original test subjects **2, 4, 9, 10, 12, 13,
+18, 20 and 24**. Sort the 21 development subject IDs and use every fifth
+one for validation: **7, 16, 23 and 29**. Keep source order within each
+file. `subject` is for auditing only. Randomly splitting the windows
+could put overlapping samples on both sides of a split.
+
+```sh
+cargo playbook --only motion
+cargo xtask motion examples
+```
+
+The first command runs offline. The [preparer](../xtask/src/datasets/motion.rs)
+checks the UCI ZIP hash, rebuilds the features with
+[`SignalStats`](../src/features/signal.rs) and compares the CSVs byte
+for byte. Omit `examples` to rebuild under `data/signals/motion`, or
+set `MOTION_ARCHIVE` to the original outer ZIP for an offline check.
+
 ## Daily rental counts
 
 H. Fanaee-T, [Bike Sharing](https://doi.org/10.24432/C5W894) (2013),
@@ -115,6 +155,51 @@ cargo xtask daily-bikes examples
 This checks the archive hash and compares the splits byte for byte. Omit
 `examples` to rebuild under `data/daily/bikes`. Set `BIKE_ARCHIVE` to use
 a local ZIP. See the [count recipe](../docs/recipes.md#predict-a-count).
+
+## Appliance energy forecasts
+
+Luis Candanedo, [Appliances Energy Prediction](https://doi.org/10.24432/C5VC8G)
+(2017), UCI Machine Learning Repository, [archive](https://archive.ics.uci.edu/static/public/374/appliances+energy+prediction.zip),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We selected and renamed columns, trimmed whitespace, derived lagged and
+calendar inputs and split `energydata_complete.csv` by time.
+
+**What is one row?** At `origin_time`, forecast one ten-minute reading
+of appliance consumption in watt-hours at `target_time`, exactly six
+readings later. The target is not a sum over the next hour.
+Assume every reading arrives immediately, including during evaluation.
+
+| Input | Last information used |
+| --- | --- |
+| `now_wh`, `lights_wh`, kitchen and living room °C and relative humidity | At the origin |
+| `mean_hour_wh`, `mean_day_wh` | Last 6 or 144 readings, including the origin |
+| `day_ago_wh`, `week_ago_wh` | 144 or 1,008 readings before the target |
+| `hour`, `weekday` | Target calendar, known in advance (Monday = 0) |
+
+The timestamps are audit columns. We exclude future observations, weather
+and both random variables. Keep the source’s calendar as recorded, without
+time-zone conversions. All **19,735** rows come from one home in 2016.
+
+| Split | Rows | First and last target | Source indices, end excluded |
+| --- | ---: | --- | --- |
+| Training | 12,669 | Jan 18 17:00 – Apr 15 16:20 | 1,008..13,677 |
+| Validation | 3,024 | Apr 15 17:20 – May 6 17:10 | 13,682..16,706 |
+| Test | 3,024 | May 6 18:10 – May 27 18:00 | 16,711..19,735 |
+
+The first week supplies history. Omit five targets at each boundary so
+the next split’s first origin equals the previous split’s last target.
+Older readings remain available as history. This evaluates a rolling
+forecast in the same home; it does not test transfer to other homes.
+
+```sh
+cargo xtask energy examples
+cargo playbook --only energy
+```
+
+The [preparer](../xtask/src/datasets/energy.rs) checks the ZIP hash,
+every ten-minute timestamp and the bundled splits byte for byte. Omit
+`examples` to rebuild under `data/signals/energy`. Set `ENERGY_ARCHIVE`
+to use a local ZIP.
 
 ## Rank restaurants for new diners
 

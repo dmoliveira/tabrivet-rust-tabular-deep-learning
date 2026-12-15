@@ -59,6 +59,16 @@ enum Action {
         #[arg(default_value = "data/recognition")]
         directory: PathBuf,
     },
+    /// Prepare one-hour-ahead forecasts from the UCI appliance meter.
+    Energy {
+        #[arg(default_value = "data/signals")]
+        directory: PathBuf,
+    },
+    /// Summarize UCI smartphone sensor windows and hold out whole people.
+    Motion {
+        #[arg(default_value = "data/signals")]
+        directory: PathBuf,
+    },
     /// Prepare or verify chronological daily rental counts for Poisson regression.
     DailyBikes {
         #[arg(default_value = "data/daily")]
@@ -142,6 +152,10 @@ enum Action {
     Suffix(compare::suffix::Args),
     /// Check identical training outputs and compare packed shuffle memory with an older CLI.
     PackedTraining(compare::packed_training::Args),
+    /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
+    Atlas(compare::atlas::Args),
+    /// Compare three paired seeds on appliance forecasts and phone activities.
+    Signals(compare::signals::Args),
     /// Fit temperatures on Banknote and Letters and compare held-out quality, time and RAM.
     Confidence(compare::confidence::Args),
     /// Compare squared error and Huber loss on clean and altered training labels.
@@ -387,6 +401,8 @@ fn main() -> Result<()> {
                 | Action::CompactIndex(_)
                 | Action::Suffix(_)
                 | Action::PackedTraining(_)
+                | Action::Atlas(_)
+                | Action::Signals(_)
                 | Action::Robust(_)
                 | Action::Quartiles(_)
                 | Action::Shuffles(_)
@@ -409,6 +425,8 @@ fn main() -> Result<()> {
         Action::CalibrationData { directory } => datasets::prepare(&directory),
         Action::Letters { directory } => datasets::letters(&directory),
         Action::Digits { directory } => datasets::digits(&directory),
+        Action::Energy { directory } => datasets::energy(&directory),
+        Action::Motion { directory } => datasets::motion(&directory),
         Action::DailyBikes { directory } => datasets::daily_bikes(&directory),
         Action::Restaurants { directory } => datasets::restaurants(&directory),
         Action::Retail {
@@ -432,6 +450,8 @@ fn main() -> Result<()> {
         Action::CompactIndex(args) => compare::neighbor_votes::compact::run(args),
         Action::Suffix(args) => compare::suffix::run(args),
         Action::PackedTraining(args) => compare::packed_training::run(args),
+        Action::Atlas(args) => compare::atlas::run(args),
+        Action::Signals(args) => compare::signals::run(args),
         Action::Confidence(args) => compare::confidence::run(args),
         Action::Robust(args) => compare::robust::run(args),
         Action::Quartiles(args) => compare::quartiles::run(args),

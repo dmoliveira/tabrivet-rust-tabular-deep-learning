@@ -1,6 +1,7 @@
 //! Count ordered events in a [`History`], predict the next event with a
-//! [`SuffixModel`], learn unordered [`Associations`] or fit text features
-//! on a reference collection and reuse them on new rows.
+//! [`SuffixModel`], learn unordered [`Associations`], summarize a sensor
+//! window with [`SignalStats`] or fit text features on a reference collection
+//! and reuse them on new rows.
 //!
 //! ```
 //! use tabrivet::features::Tfidf;
@@ -14,12 +15,14 @@
 
 mod associations;
 mod history;
+mod signal;
 mod suffix;
 mod transitions;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 pub use associations::{Association, AssociationSummary, Associations};
 pub use history::History;
+pub use signal::SignalStats;
 use std::collections::BTreeMap;
 pub(crate) use suffix::MAX_ORDER;
 pub use suffix::{SuffixBuilder, SuffixMatch, SuffixModel, SuffixSource};

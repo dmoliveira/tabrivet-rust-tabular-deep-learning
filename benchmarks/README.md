@@ -24,6 +24,55 @@ from `native-response-2026-12-13`. Only locally timed workers appear on
 the latency chart. Only fresh fits appear in the training RAM chart.
 Validation inputs must match the archived SHA-256.
 
+## Dataset atlas
+
+```sh
+cargo xtask atlas --archive --only motion
+cargo xtask atlas --only energy
+cargo xtask atlas
+```
+
+The first command verifies the [published run](results/native-atlas.json)
+offline and prints one dataset. The other two fit just Energy or **all
+17 bundled datasets** and score validation. Each fit uses its recipe's
+seed and CPU settings. No search, calibration, voting at prediction time
+or class threshold selection is part of the atlas. On Microsoft Web,
+`votes.yaml` is a separate training recipe with a peer-vote input.
+
+To reproduce all **24 fits** including the hourly Bike Sharing table and
+final test scores, run:
+
+```sh
+cargo xtask bike
+cargo xtask atlas --hourly --include-test
+```
+
+Look in `runs/atlas.*/` for the combined manifest. Each recipe folder
+has its own `atlas.json`, configuration, epoch log and checkpoints.
+For each split the report pairs a [no-feature reference](../docs/analysis.md#set-a-baseline-before-fitting)
+with `evaluate` on the same rows. Ranking uses expected random-order
+NDCG@10, with the same positive-gain queries as the learned ranker.
+`training`, `scan` and `evaluate` each measure one fresh release process
+including startup and I/O, with wall seconds and peak RSS bytes. A scan
+reads training and comparison data; evaluation loads the best model and
+scores only the comparison CSV. `fit_seconds` is the inner training
+timer. Build, candidate generation and checkpoint inspection are outside
+the timings. The archived run used Rust 1.100.1 on an Apple M5 Pro with
+macOS 26.4.1. Other processes were active. These are single-run costs.
+
+To inspect generated candidates without fitting, choose new directories:
+
+```sh
+cargo playbook --only retail --prepare retail-rows
+cargo playbook --peer-votes --prepare web-rows
+cargo tabrivet baseline web-rows/ranking.yaml
+cargo tabrivet baseline web-rows/votes.yaml
+```
+
+`--test` also writes test candidates. The wider Web tables support both
+recipes. For source attribution, split rules and candidate construction,
+see the [example data notes](../examples/README.md).
+
 ## Live XGBoost
 
 For a model comparison always include the official **XGBoost gbtree**
@@ -77,6 +126,42 @@ cargo xtask compare --xgboost PATH --reuse runs/compare.EXAMPLE/pairs --previous
 Reuse is for inference changes. Retrain to compare learning or selection.
 Use trusted workers and fixtures. The reader accepts the original NPY v1
 float64 references from the December runs as well as new CSV and JSON files.
+
+## Appliance forecasts and smartphone activities
+
+```sh
+cargo xtask signals --archive
+cargo xtask signals --dataset energy
+cargo xtask signals --include-test --xgboost PATH
+```
+
+The first command verifies the [published study](results/native-signals.json)
+and recomputes all scores from [the prediction trace](results/signals.jsonl.gz)
+and the original labels, offline. The second fits just the Rust networks
+for one dataset on training and scores validation. The third reproduces
+the full comparison on both datasets with the library described above.
+Use `cargo xtask signals --archive runs/signals.EXAMPLE` to replay your run.
+
+Each pair uses seed **42, 7 or 123**, one CPU thread and the same fitted
+float32 design: 55 channels for appliances, 72 for activities. The Rust
+worker exports training-fitted transforms once, and the supervisor checks
+that every seed has the same preprocessing, labels and feature dimensions.
+Validation selects the lowest RMSE (Wh) or log loss; predictions use the
+saved best model. XGBoost 3.4.1 uses `gbtree`, `hist`, `eta=0.05` and up
+to 2,000 rounds with patience 50. All three tree fits produced identical
+scores per dataset. Class probabilities are divided by their row sum for
+scoring, with the true-class probability floored at `f64::EPSILON` for
+the logarithm. Smaller class IDs win ties.
+
+Each trace record contains one method and seed, with predictions in
+CSV order. Energy stores one number per row; Motion stores the predicted
+ID then six probabilities. Replay checks hashes, ordering, dimensions,
+probability sums, first-choice IDs and score agreement. Model and matrix
+hashes identify the original run; the compact trace does not include
+those binaries. Peak RSS covers each worker through saving its selected
+model, before prediction export. The Rust wall timer covers training
+from CSV. The tree timer starts from prepared matrices and includes
+prediction export. **Do not use these times to rank training speed.**
 
 ## Read the evidence
 

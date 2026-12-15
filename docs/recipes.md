@@ -1,6 +1,6 @@
 # Dataset recipes
 
-Fifteen datasets ship with the source. Run these commands from the repository
+Seventeen datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
@@ -14,7 +14,7 @@ Each run creates a new `runs/playbook.*/` folder. Open a task folder for
 `scores.json`, `predictions.csv`, `metrics.jsonl`, and the best and latest model files.
 `runtime.json` records recipe time and the whole process’s RAM peak so far.
 To run one dataset, use its folder name: `cargo playbook --only retail`.
-The default run covers 19 recipes. For the twentieth, run
+The default run covers 21 recipes, including one interval with two fits. For the twenty-second, run
 `cargo playbook --peer-votes` to try the [alternative Web ranker](peer-votes.md).
 For classifiers, open `classification.json` for the [confusion matrix](classification.md)
 and `reliability.svg` to [compare confidence with accuracy](classification.md#plot-reliability).
@@ -24,12 +24,19 @@ save `shuffles.json` with [paired changes by input group](embeddings.md#shuffle-
 The command reports **validation** scores. Add `--test` only after you
 have chosen the settings. See the [sources, licenses and split code](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
 
+For one dataset’s **split sizes, baseline, model scores, time and peak
+RAM**, try `cargo xtask atlas --archive --only motion`. Replace `motion`
+with any folder below. Omit `--archive` for a fresh validation run. See
+[how the 24 fits were measured](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#dataset-atlas).
+
 | Config under `examples/` | Practice | Train / validation / test |
 | --- | --- | --- |
 | `iris/binary.toml` | [Check binary score order](classification.md#check-the-order-of-binary-scores) | 90 / 30 / 30 |
 | `iris/multiclass.toml` | [Predict one of three species](quickstart.md) | 90 / 30 / 30 |
 | `wine/classifier.yaml` | [Extract vectors from 13 measurements](embeddings.md) | 109 / 35 / 34 |
 | `digits/classifier.yaml` | [Read handwritten digits with three neighbors](#read-handwritten-digits) | 3,054 / 769 / 1,797 |
+| `motion/classifier.yaml` | [Recognize six activities on new people](#read-a-phone-sensor) | 5,962 / 1,390 / 2,947 windows |
+| `energy/forecast.yaml` | [Forecast electricity one hour ahead](#forecast-a-meter-reading) | 12,669 / 3,024 / 3,024 readings |
 | `mpg/regression.yaml` | Predict city fuel economy | 280 / 58 / 60 |
 | `mpg/quantile.yaml` | Estimate an upper percentile | 280 / 58 / 60 |
 | `bikes/poisson.yaml` | [Estimate daily rental counts](#predict-a-count) | 547 / 92 / 92 days |
@@ -54,6 +61,9 @@ and try batches 1 and 337.
 
 For Online Retail the playbook expands a compact event log into grouped
 CSVs and copies the recipe next to them. Use that copy with the CLI.
+To prepare the rows without fitting, run `cargo playbook --only retail
+--prepare retail-rows` with a new folder name. The same option works
+with `--only msweb` or `--peer-votes`.
 Compare `retail/ranking/ranking.json` to `retail/validation-top-k.json`
 to see [when repeats reach more shoppers](retail.md#three-slots-or-ten).
 The test table and `test-top-k.json` are generated only with `--test`.
@@ -103,6 +113,32 @@ One final recipe, `maintenance/classifier.yaml`, uses 6,000 training,
 [cost-sensitive alert rule](decisions.md) in `threshold.json`. With
 `--test`, compare `alerts.csv` to `predictions.csv` and check the cost
 of mistakes in `decisions.json`.
+
+## Forecast a meter reading
+
+```sh
+cargo tabrivet baseline examples/energy/forecast.yaml
+cargo playbook --only energy
+```
+
+Every ten minutes, predict the single reading **one hour later**.
+Only calendar information comes from the target time. Train on earlier
+dates and leave five targets out between splits. Compare **RMSE ↓**
+with the **94.08 Wh** training-mean baseline on the same 3,024 validation
+readings. This tests rolling forecasts for one home.
+
+## Read a phone sensor
+
+```sh
+cargo tabrivet baseline examples/motion/classifier.yaml
+cargo playbook --only motion
+```
+
+One 2.56-second window gives [four statistics per channel](features.md#summarize-a-signal-window)
+on nine channels. The 17 training, four validation and nine test people
+are all different. Compare **log loss ↓** with the training class
+proportions (**1.7854** on validation). Open `motion/classifier/classification.json`
+to see which activities the model confuses.
 
 ## Read handwritten digits
 

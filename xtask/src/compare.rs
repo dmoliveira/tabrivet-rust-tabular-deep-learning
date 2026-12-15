@@ -1,5 +1,6 @@
 //! End-to-end comparison driver. Only the optional `trees` executable loads
 //! the external reference library; every timing process handles one trial.
+pub(crate) mod atlas;
 pub(crate) mod charts;
 pub(crate) mod confidence;
 pub(crate) mod diversity;
@@ -15,6 +16,7 @@ mod report;
 pub(crate) mod requests;
 pub(crate) mod robust;
 pub(crate) mod shuffles;
+pub(crate) mod signals;
 pub(crate) mod sparse_inputs;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;

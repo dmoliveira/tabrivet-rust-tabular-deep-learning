@@ -111,15 +111,21 @@ with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
 
 <details>
-<summary><strong>Run 20 recipes on 15 datasets</strong> · model files, CSVs and reports</summary>
+<summary><strong>Run 22 recipes on 17 datasets</strong> · model files, CSVs and reports</summary>
 
-`cargo playbook` fits 20 models for the 19 default recipes. Run
+Run `cargo xtask atlas --archive --only energy` for the [recorded scores,
+row counts, runtime and peak RAM](benchmarks/README.md#dataset-atlas).
+Use `--only motion` for phone sensors, or omit the filter for all 24 fits.
+
+`cargo playbook` fits 22 models for the 21 default recipes. Run
 `cargo playbook --peer-votes` for the alternative Web ranker.
 Both report validation scores. Open the new
 `runs/playbook.*/` folder:
 
 | File | Look for |
 | --- | --- |
+| `energy/forecast/scores.json` | [Forecast one home’s next-hour reading](docs/recipes.md#forecast-a-meter-reading) with `cargo playbook --only energy` |
+| `motion/classifier/classification.json` | [Recognize six activities](docs/recipes.md#read-a-phone-sensor) on new people with `cargo playbook --only motion` |
 | `letters/classifier/shortlist.csv` | Three guesses per printed letter, with full-distribution probabilities |
 | `digits/classifier/neighbors.json` | [Ask for votes only below 95% confidence](docs/recipes.md#read-handwritten-digits) with `cargo playbook --only digits` |
 | `letters/classifier/reliability.svg` | [Confidence vs accuracy](docs/classification.md#plot-reliability) in each band. Add `--only letters --test` for a second chart after scaling. |
