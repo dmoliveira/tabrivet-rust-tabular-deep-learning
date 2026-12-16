@@ -231,6 +231,14 @@ gaps divided by the number of folds squared. It also gives the difference
 between row and group weighting for two groups. Rust checks 5,184
 two-group examples against exact fractions, including the bus stops.
 
+`proofs/Stopping.lean` compares [early stopping](training.md#how-much-improvement-counts)
+on identical sequences of losses in exact units. Every replacement
+with a positive margin is a new strict minimum. The selected checkpoint
+is at least as old as the zero-margin checkpoint, so the same patience
+cannot expire later. Rust checks 12,288 five-epoch histories, margins
+and patience settings in exact eighths. Recovery tests cover a one-ULP
+change at the floating-point boundary.
+
 `proofs/Quartiles.lean` proves that the two interpolation indices of
 each training quartile stay in bounds for every nonempty sample, and
 that the lower index and remainder recover the requested position.

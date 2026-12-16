@@ -108,6 +108,8 @@ impl Metrics {
         }
     }
 
+    /// Lower is better for checkpoint selection: RMSE in original units,
+    /// mean Poisson deviance, pinball loss, `1 - NDCG@10` or log loss.
     pub fn score(&self) -> f64 {
         match *self {
             Self::Regression { rmse, .. } => rmse,

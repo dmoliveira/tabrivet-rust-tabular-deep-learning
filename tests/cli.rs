@@ -14,6 +14,8 @@ use tabrivet::{Predictor, artifact, device::Backend, metrics::Prediction};
 mod cross_validation;
 #[path = "cli/grouped.rs"]
 mod grouped;
+#[path = "cli/stopping.rs"]
+mod stopping;
 
 fn exec(path: &Path, args: &[&str]) -> Result<Output> {
     Ok(Command::new(env!("CARGO_BIN_EXE_tabrivet"))

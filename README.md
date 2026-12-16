@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-44%20checks-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-45%20checks-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -697,7 +697,10 @@ at **12.53 MiB** peak RAM on an Apple M5 Pro. Run
 `cargo xtask cross-validation --archive` to [check 45 fits](benchmarks/README.md#grouped-cross-validation)
 across Motion, Cars and Restaurants.
 
-Start with [AdamW weight decay and early stopping](docs/config.md#regularization-and-optimization).
+Start with [AdamW weight decay](docs/config.md#regularization-and-optimization).
+For [early stopping](docs/training.md#how-much-improvement-counts), `patience`
+sets how long to wait and `min_delta` sets how much improvement counts.
+Compare [selected and completed epochs](docs/tuning.md#compare-stopping-rules).
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.
 

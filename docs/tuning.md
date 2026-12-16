@@ -46,8 +46,9 @@ and the winning model’s probability errors.
 
 - **`report.json`** records input fingerprints and resolved parameters.
   For each seed, `metrics` gives the full validation report at `best_epoch`.
+  `completed_epochs` counts all passes, including the wait for improvement.
   `elapsed_seconds` covers training, validation and checkpoints after the
-  input scan. Trials are sorted by the mean of the seeds’ best validation
+  input scan. Trials are sorted by the mean of the seeds’ selected validation
   scores. Exact ties keep grid order.
   Each trial’s `buffers` gives its [training input budgets](scale.md#size-a-shuffle-block).
   `peak_rss_mib` measures peak RAM for the **whole search**. Trials share
@@ -270,7 +271,7 @@ is at most the size of the largest group. For forecasting, choose a
 Start with two or three values for **one** parameter and the same seeds.
 Keep the data, task and validation rule fixed. The grid accepts YAML or
 TOML arrays for `width`, `blocks`, `batch_size`, `shuffle_batches`, `learning_rate`,
-`weight_decay` and `dropout`. For classifiers, also try `label_smoothing`
+`weight_decay`, `dropout` and `min_delta`. For classifiers, also try `label_smoothing`
 and `class_weights`. Each weight setting is a list in class ID order:
 `class_weights: [[1, 1], [1, 4]]` compares equal weights with extra
 emphasis on class 1. Validation log loss stays unweighted.
@@ -302,6 +303,42 @@ The minimized score is log loss for classifiers, RMSE for regression,
 mean deviance for counts, pinball loss for quantiles and `1 − NDCG@10`
 for ranking. Repeated seeds measure optimizer variability. To measure
 generalization across people, queries or time, repeat with new splits.
+
+## Compare stopping rules
+
+How long should you wait for better restaurant suggestions? Run each
+seed with the usual rule and with an [absolute margin](training.md#how-much-improvement-counts)
+of 0.01 on `1 − NDCG@10`. Both use the recipe’s five epochs of patience.
+
+```yaml
+{{#include ../examples/restaurants/stopping.yaml}}
+```
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/stopping.yaml --run runs/diner-stopping
+```
+
+Compare `best_epoch`, `completed_epochs`, `metrics.ndcg_at_10` ↑ and
+`elapsed_seconds` ↓ in each trial’s `runs`. An omitted `min_delta`
+means zero.
+
+| Seed | Selected / completed · 0 | Selected / completed · 0.01 | Validation NDCG@10 ↑ · 0 | Validation NDCG@10 ↑ · 0.01 |
+| ---: | ---: | ---: | ---: | ---: |
+| 42 | 1 / 6 | 1 / 6 | 0.855710 | 0.855710 |
+| 7 | 2 / 7 | 2 / 7 | 0.859565 | 0.859565 |
+| 123 | 11 / 16 | 1 / 6 | 0.882126 | 0.857346 |
+
+On the native CPU run, **all ten saved epochs came from seed 123**.
+Epoch 4 improved NDCG from 0.857346 to 0.860003. That small gain
+kept the default run going until a larger gain arrived. With the
+margin, the run stopped at epoch 6. You can see the two decisions
+in `trial-001/seed-123/metrics.jsonl` and `trial-002/seed-123/metrics.jsonl`.
+
+On the same sequence of scores, **zero can always match or beat a
+positive margin on validation**. It saves every strict improvement and
+can keep training longer. The leaderboard ranks by validation score
+alone. To decide whether the time saving is worthwhile, check quality
+on separate diners with [whole-group folds](#keep-each-person-together).
 
 ## How much data should I shuffle?
 

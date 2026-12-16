@@ -431,6 +431,12 @@ pub struct Training {
     pub seed: u64,
     /// Epochs without improvement before stopping. Zero disables patience.
     pub patience: u32,
+    /// Absolute margin for replacing the validation checkpoint. After the
+    /// first epoch, [`crate::Metrics::score`] must be strictly below the
+    /// selected score minus this margin, even with `patience = 0`. Defaults
+    /// to zero. Use a finite, nonnegative value in the score's own units.
+    #[serde(skip_serializing_if = "zero")]
+    pub min_delta: f64,
     /// Updates between mid-epoch checkpoints. Zero keeps epoch and pause saves.
     pub checkpoint_steps: u64,
     pub device: Backend,
@@ -459,6 +465,7 @@ impl Default for Training {
             min_learning_rate: None,
             seed: 42,
             patience: 5,
+            min_delta: 0.,
             checkpoint_steps: 1000,
             device: Backend::Cpu,
             threads: 1,
@@ -522,6 +529,10 @@ impl Training {
             "shuffle_batches must be 1..1024"
         );
         ensure!((1..=256).contains(&self.threads), "threads must be 1..256");
+        ensure!(
+            self.min_delta.is_finite() && self.min_delta >= 0.,
+            "min_delta must be finite and nonnegative"
+        );
         ensure!(
             self.learning_rate > 0. && self.learning_rate <= 1.,
             "learning_rate must be in (0, 1]"

@@ -1,5 +1,7 @@
 //! One writer per run. An update becomes resumable only when its parameters,
 //! optimizer, validation state and next input position have committed together.
+mod stopping;
+
 use crate::{
     artifact::{self, Header, Progress, Validation},
     config::Config,
@@ -77,7 +79,9 @@ pub struct Report {
     pub skipped_zero_batches: u64,
     pub completed_epochs: u32,
     pub rows_in_epoch: u64,
+    /// Checkpoint selected with [`crate::config::Training::min_delta`].
     pub best: Option<Validation>,
+    /// Most recent validation result, which may beat `best` by a small amount.
     pub last: Option<Metrics>,
     /// Available after the first complete epoch and validation pass.
     pub best_model: Option<PathBuf>,
@@ -224,23 +228,6 @@ struct Session {
 }
 
 impl Session {
-    fn status(&self) -> Option<Status> {
-        let patience = self.p.settings.patience;
-        if patience > 0
-            && self
-                .p
-                .best
-                .as_ref()
-                .is_some_and(|b| self.p.completed_epochs - b.epoch >= patience)
-        {
-            Some(Status::EarlyStopped)
-        } else if self.p.completed_epochs >= self.p.epoch_limit {
-            Some(Status::Completed)
-        } else {
-            None
-        }
-    }
-
     fn validate(&mut self, path: &Path) -> Result<bool> {
         #[cfg(feature = "torch")]
         let net = &self.net;
@@ -251,21 +238,10 @@ impl Session {
             metrics.rows() == self.p.inputs.validation.rows,
             "validation row count changed during training"
         );
-        self.p.completed_epochs += 1;
-        self.p.cursor = Cursor::default();
-        let improved = self
-            .p
-            .best
-            .as_ref()
-            .is_none_or(|b| metrics.score() < b.metrics.score());
+        let improved = self.p.finish_epoch(metrics);
         if improved {
             self.best = Some(self.net.snapshot()?);
-            self.p.best = Some(Validation {
-                epoch: self.p.completed_epochs,
-                metrics: metrics.clone(),
-            });
         }
-        self.p.last = Some(metrics);
         Ok(improved)
     }
 
@@ -286,7 +262,7 @@ impl Session {
         let huber = self.profile.huber_threshold(settings)?;
         let mut shuffle = data::Shuffle::new(&self.profile, settings, total);
         let status = 'training: loop {
-            if let Some(status) = self.status() {
+            if let Some(status) = self.p.status() {
                 break status;
             }
             let mut epoch = Epoch::new(
@@ -349,7 +325,7 @@ impl Session {
                             if improved { "  best" } else { "" }
                         );
                     }
-                    if let Some(status) = self.status() {
+                    if let Some(status) = self.p.status() {
                         break 'training status;
                     }
                     if pause {

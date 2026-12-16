@@ -20,6 +20,57 @@ Choose a lower learning rate if the model
 already fits well. If the distribution changes substantially, compare a fresh
 fit with a warm start on the new validation window.
 
+## How much improvement counts?
+
+By default, every new low in the validation score saves a new
+`best.safetensors` and resets the wait for another improvement.
+If a tiny change is worth less than another pass through the data, set
+**`min_delta`** in `training`. The first epoch always qualifies. Later
+epochs must beat the **selected** score by **more than** that margin.
+
+For example, suppose errors are measured in minutes. Try this inside a
+regression recipe:
+
+```yaml
+training:
+  patience: 3
+  min_delta: 1.0
+```
+
+| Epoch | Validation RMSE ↓ | Selected epoch | Wait | Why |
+| ---: | ---: | ---: | ---: | --- |
+| 1 | 5.0 | 1 | 0 | First score |
+| 2 | 4.5 | 1 | 1 | Half a minute better |
+| 3 | 4.0 | 1 | 2 | Exactly one minute is a tie at the boundary |
+| 4 | 3.5 | 4 | 0 | The gain since epoch 1 is now 1.5 minutes |
+| 5 | 3.0 | 4 | 1 | Compare with 3.5 now |
+
+With `patience: 2`, training would have stopped at epoch 3 with epoch
+1 selected. With `patience: 0`, it runs to the epoch limit and still
+uses the margin for selection. In `metrics.jsonl`, `improved: true`
+means a checkpoint qualified. The final report’s `last` can have a
+lower score than `best`.
+
+The exact test is `new_score < selected_score - min_delta` in `f64`.
+Use a finite, nonnegative margin in the score’s units:
+
+| Task | Selection score ↓ |
+| --- | --- |
+| Regression, including Huber | RMSE in original target units |
+| Counts | Mean Poisson deviance |
+| Quantiles | Pinball loss |
+| Binary or multiclass | Log loss |
+| Ranking | 1 − NDCG@10, so `0.01` asks for more than one percentage point of gain |
+
+In Rust set `config.training.min_delta` before calling `train::train`,
+`fit` or `cross_validate`. The margin changes which weights you keep
+and when you stop. It does not change the gradient. Resume uses the
+saved setting and wait count. To change either the margin or patience,
+start a new run.
+
+Try the [six-fit restaurant comparison](tuning.md#compare-stopping-rules)
+to see what you give up for a shorter run.
+
 ## Pausing work
 
 Press **Ctrl+C** during training to request a checkpoint at the next batch

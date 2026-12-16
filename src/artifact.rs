@@ -47,6 +47,8 @@ pub struct Progress {
     /// Physical batches consumed without an AdamW update, across all epochs.
     #[serde(default, skip_serializing_if = "crate::config::zero")]
     pub skipped_zero_batches: u64,
+    /// Last epoch accepted under `settings.min_delta`. A later score can
+    /// be slightly lower without replacing this checkpoint.
     pub best: Option<Validation>,
     pub last: Option<Metrics>,
     pub(crate) cursor: Cursor,
@@ -55,6 +57,14 @@ pub struct Progress {
 impl Progress {
     pub fn rows_in_epoch(&self) -> u64 {
         self.cursor.rows()
+    }
+
+    // Use the same strict boundary during fitting and checkpoint recovery.
+    // Small gains accumulate relative to the selected epoch, not `last`.
+    pub(crate) fn improves(&self, candidate: &Metrics) -> bool {
+        self.best
+            .as_ref()
+            .is_none_or(|best| candidate.score() < best.metrics.score() - self.settings.min_delta)
     }
 
     pub(crate) fn validate(&self, profile: &Profile) -> Result<()> {
@@ -159,7 +169,7 @@ impl Progress {
             );
             let stale = self.completed_epochs - best.epoch;
             ensure!(
-                best.metrics.score() <= last.score()
+                !self.improves(last)
                     && (stale != 0 || best.metrics == *last)
                     && (self.settings.patience == 0
                         || stale < self.settings.patience
@@ -573,9 +583,18 @@ mod recovery_tests {
         }
         assert!(impossible.validate(&scan.profile).is_err());
         let mut missed_best = valid.clone();
-        if let Some(Metrics::Classification { log_loss, .. }) = &mut missed_best.last {
-            *log_loss = 0.1;
-        }
+        let set_loss = |p: &mut Progress, loss| {
+            if let Some(Metrics::Classification { log_loss, .. }) = &mut p.last {
+                *log_loss = loss;
+            }
+        };
+        set_loss(&mut missed_best, 0.125);
+        assert!(missed_best.validate(&scan.profile).is_err());
+        // 0.25 - 0.125 is exact. Equality may leave epoch one selected,
+        // but a one-ULP drop below that boundary must replace it.
+        missed_best.settings.min_delta = 0.125;
+        missed_best.validate(&scan.profile)?;
+        set_loss(&mut missed_best, 0.125_f64.next_down());
         assert!(missed_best.validate(&scan.profile).is_err());
         let mut duplicate = valid;
         duplicate

@@ -43,6 +43,8 @@ pub struct Grid {
     /// Alternative to `huber_delta`, in original target units. Either axis
     /// replaces the base loss; `None` within a list selects squared error.
     pub huber_cutoff: Option<Vec<Option<f64>>>,
+    /// Absolute validation margins. Include zero to compare strict minima.
+    pub min_delta: Option<Vec<f64>>,
     /// Each entry omits a group of named base inputs. Use `[]` as one
     /// entry to include the full feature set in the same comparison.
     pub drop_features: Option<Vec<Vec<String>>>,
@@ -51,7 +53,10 @@ pub struct Grid {
 #[derive(Debug, Serialize)]
 pub struct SeedResult {
     pub seed: u64,
+    /// One-based selected epoch, including the absolute margin rule.
     pub best_epoch: u32,
+    /// Total passes, including any spent waiting for another improvement.
+    pub completed_epochs: u32,
     pub score: f64,
     /// All validation metrics at this seed's selected epoch, in target units.
     pub metrics: crate::metrics::Metrics,
@@ -60,7 +65,7 @@ pub struct SeedResult {
     pub model: PathBuf,
 }
 
-/// Averages are over the best validation epoch of each independent fit.
+/// Averages use the validation epoch selected by each independent fit.
 #[derive(Debug, Serialize)]
 pub struct Trial {
     pub number: usize,
@@ -291,6 +296,13 @@ impl Grid {
                 v.training.huber_delta = None;
             },
         )?;
+        expand(
+            &mut trials,
+            n,
+            "min_delta",
+            self.min_delta.as_deref(),
+            |v, x| v.training.min_delta = x,
+        )?;
         if let Some(sets) = &self.drop_features {
             ensure!(sets.len() <= MAX_FITS, "grid exceeds {MAX_FITS} fits");
             let mut sets = sets.clone();
@@ -387,6 +399,7 @@ impl Grid {
                 runs.push(SeedResult {
                     seed,
                     best_epoch: best.epoch,
+                    completed_epochs: fit.completed_epochs,
                     score: best.metrics.score(),
                     metrics: best.metrics,
                     elapsed_seconds: fit.elapsed_seconds,
@@ -444,6 +457,24 @@ impl Grid {
 }
 
 /// Select settings by the mean validation score over a fixed list of seeds.
+/// Check total passes alongside quality when comparing stopping rules.
+///
+/// ```no_run
+/// # fn main() -> anyhow::Result<()> {
+/// use tabrivet::{Config, Grid, tune};
+/// let config = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
+/// let grid = Grid {
+///     seeds: Some(vec![42, 7, 123]),
+///     min_delta: Some(vec![0., 0.01]),
+///     ..Default::default()
+/// };
+/// for trial in tune(&config, &grid, "runs/diners")?.leaderboard {
+///     let passes: u32 = trial.runs.iter().map(|fit| fit.completed_epochs).sum();
+///     println!("margin {}: {} passes, mean loss ↓ {:.6}",
+///         trial.training.min_delta, passes, trial.mean_score);
+/// }
+/// # Ok(()) }
+/// ```
 pub fn tune(config: &Config, grid: &Grid, run: impl AsRef<Path>) -> Result<TuningReport> {
     grid.run(config, run.as_ref(), None)
 }

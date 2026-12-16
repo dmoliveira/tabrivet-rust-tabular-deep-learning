@@ -270,6 +270,7 @@ label_smoothing = 0.0
 warmup_steps = 0
 cosine_steps = 0
 patience = 5
+min_delta = 0.0
 checkpoint_steps = 1000
 ```
 
@@ -288,13 +289,16 @@ checkpoint_steps = 1000
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
 | Change `threads` | Large batches run slowly | Wall time and memory per job. Start with 1, then try 2 and 4. |
 | Lower `checkpoint_steps` | Preemption is likely | Write time, storage and maximum replay |
+| Raise `min_delta` | Tiny validation gains keep extending training | [Epochs saved and quality on new groups](training.md#how-much-improvement-counts) |
 
 Run `cargo tabrivet check examples/msnbc/next.yaml` to see the
 [input budgets](scale.md#size-a-shuffle-block). `buffers.max_shuffle_batches`
 gives the largest allowed block at this batch size. Larger blocks can
 change the order of training rows, so compare validation scores too.
 
-Use `patience = 0` to disable early stopping. Use `checkpoint_steps = 0`
+Use `patience = 0` to disable early stopping. The absolute `min_delta`
+still applies when choosing `best.safetensors`. It must be finite and
+nonnegative. Use `checkpoint_steps = 0`
 to turn off periodic saves within an epoch. Completed epochs and graceful
 pauses still create checkpoints. Change one setting at a time in a **new
 run**, keep the split fixed and select settings on validation scores.
