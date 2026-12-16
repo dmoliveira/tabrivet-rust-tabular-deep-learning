@@ -73,6 +73,10 @@ name = "rank_alloc"
 path = "benchmarks/native/rank_alloc.rs"
 
 [[example]]
+name = "rank_scores"
+path = "benchmarks/native/rank_scores.rs"
+
+[[example]]
 name = "row_calls"
 path = "benchmarks/native/row_calls.rs"
 
