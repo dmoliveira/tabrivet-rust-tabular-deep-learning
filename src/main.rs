@@ -373,16 +373,19 @@ enum Training {
         #[command(flatten)]
         options: RunArgs,
     },
-    /// Compare a bounded grid on validation data using the same seeds for every trial.
+    /// Compare a full or sampled grid using the same model seeds for every trial.
     Tune {
         /// Base training recipe. The grid cannot change the splits or objective.
         config: PathBuf,
-        /// YAML or TOML lists of hyperparameters to try.
+        /// YAML or TOML axes, model seeds and optional sample budget.
         #[arg(long)]
         grid: PathBuf,
+        /// Print the selected settings and fit count without training or writing files.
+        #[arg(long, conflicts_with = "run")]
+        dry_run: bool,
         /// Fresh directory for the leaderboard, selected recipe and individual fits.
-        #[arg(long)]
-        run: PathBuf,
+        #[arg(long, required_unless_present = "dry_run")]
+        run: Option<PathBuf>,
     },
     /// Fit on whole-group complements; select epochs on the original validation CSV.
     CrossValidate {
@@ -860,9 +863,15 @@ fn fit(command: Training) -> Result<()> {
             from.as_deref(),
             options.options(&stop),
         )?)?,
-        Training::Tune { config, grid, run } => {
+        Training::Tune {
+            config, grid, run, ..
+        } => {
             let grid = tabrivet::Grid::load(&grid)?;
-            serde_json::to_value(grid.run(&Config::load(&config)?, &run, Some(&stop))?)?
+            let base = Config::load(&config)?;
+            let Some(run) = run else {
+                return print_json(&grid.plan(&base)?);
+            };
+            serde_json::to_value(grid.run(&base, &run, Some(&stop))?)?
         }
         Training::CrossValidate {
             config,

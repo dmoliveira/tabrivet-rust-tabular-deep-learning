@@ -1,12 +1,14 @@
-//! Compare a small Cartesian grid on a fixed training/validation split.
+//! Compare a full or sampled Cartesian grid on a fixed training/validation split.
 //! Each trial gets the same seeds and each fit owns its normal run directory.
+mod plan;
 use crate::{
-    Config, RankWeighting, Schema, TargetScaling, Task,
+    Config, RankWeighting, Schema, TargetScaling,
     config::{self, MAX_GRID as MAX_FITS, Model, Training, distinct},
     data::{HuberThreshold, Inputs, TrainingBuffers},
     storage, train,
 };
 use anyhow::{Context, Result, ensure};
+pub use plan::{PlannedTrial, SamplingSummary, TrialSample, TuningPlan};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -19,6 +21,8 @@ use std::{
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Grid {
+    /// Optional uniform sample without replacement. Omit to run every setting.
+    pub sample: Option<TrialSample>,
     pub seeds: Option<Vec<u64>>,
     pub width: Option<Vec<usize>>,
     pub blocks: Option<Vec<usize>>,
@@ -43,6 +47,8 @@ pub struct Grid {
     pub huber_cutoff: Option<Vec<Option<f64>>>,
     /// Absolute validation margins. Include zero to compare strict minima.
     pub min_delta: Option<Vec<f64>>,
+    /// Epochs to wait for improvement. Zero disables early stopping.
+    pub patience: Option<Vec<u32>>,
     /// Each entry omits a group of named base inputs. Use `[]` as one
     /// entry to include the full feature set in the same comparison.
     pub drop_features: Option<Vec<Vec<String>>>,
@@ -66,6 +72,7 @@ pub struct SeedResult {
 /// Averages use the validation epoch selected by each independent fit.
 #[derive(Debug, Serialize)]
 pub struct Trial {
+    /// One-based position in the full grid, even when the search is sampled.
     pub number: usize,
     pub model: Model,
     /// Omitted numeric and categorical columns, in lexical order.
@@ -89,6 +96,9 @@ pub struct Trial {
 #[derive(Debug, Serialize)]
 pub struct TuningReport {
     pub inputs: Inputs,
+    /// Present only for a sampled search. Numbers refer to the full grid.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampling: Option<SamplingSummary>,
     /// Smaller is better, including `1 - ndcg_at_10` for ranking.
     pub metric: &'static str,
     pub selected_config: PathBuf,
@@ -99,14 +109,6 @@ pub struct TuningReport {
     /// Peak RAM of the process across the search, not a per-trial estimate.
     #[serde(flatten)]
     pub memory: crate::ProcessMemory,
-}
-
-#[derive(Clone)]
-struct Settings {
-    model: Model,
-    training: Training,
-    target_scaling: TargetScaling,
-    drop_features: Vec<String>,
 }
 
 // Always project from the base schema, including when restoring the winner.
@@ -129,190 +131,10 @@ fn subset(base: &Schema, sorted: &[String]) -> Result<Schema> {
     Ok(schema)
 }
 
-fn expand<T: Clone + PartialEq>(
-    trials: &mut Vec<Settings>,
-    seeds: usize,
-    name: &str,
-    axis: Option<&[T]>,
-    set: impl Fn(&mut Settings, T),
-) -> Result<()> {
-    let Some(axis) = axis else { return Ok(()) };
-    distinct(name, axis)?;
-    ensure!(
-        trials.len() * seeds * axis.len() <= MAX_FITS,
-        "grid exceeds {MAX_FITS} fits"
-    );
-    for base in std::mem::take(trials) {
-        for value in axis {
-            let mut candidate = base.clone();
-            set(&mut candidate, value.clone());
-            trials.push(candidate);
-        }
-    }
-    Ok(())
-}
-
 impl Grid {
     /// Read a YAML or TOML grid. The base recipe supplies all data paths.
     pub fn load(path: &Path) -> Result<Self> {
         config::read_settings(path)
-    }
-
-    fn candidates(&self, config: &Config, seeds: &[u64]) -> Result<Vec<Settings>> {
-        config.validate()?;
-        distinct("seeds", seeds)?;
-        ensure!(
-            self.huber_delta.is_none() || self.huber_cutoff.is_none(),
-            "choose either huber_delta or huber_cutoff in a grid"
-        );
-        ensure!(
-            self.huber_delta.is_none() || config.schema.task == Task::Regression,
-            "huber_delta requires regression"
-        );
-        ensure!(
-            self.huber_cutoff.is_none() || config.schema.task == Task::Regression,
-            "huber_cutoff requires regression"
-        );
-        ensure!(
-            self.target_scaling.is_none() || config.schema.task == Task::Regression,
-            "target_scaling requires regression"
-        );
-        ensure!(
-            self.rank_weighting.is_none() || config.schema.task == Task::Ranking,
-            "rank_weighting requires ranking"
-        );
-        // Reject oversized vectors before copying them across other axes.
-        if let Some(axis) = &self.class_weights {
-            ensure!(
-                axis.iter()
-                    .all(|w| w.len() == config.schema.classes.unwrap_or(2)),
-                "class_weights requires one weight per class ID"
-            );
-        }
-        let n = seeds.len();
-        let mut trials = vec![Settings {
-            model: config.model,
-            training: config.training.clone(),
-            target_scaling: config.schema.target_scaling,
-            drop_features: Vec::new(),
-        }];
-        expand(&mut trials, n, "width", self.width.as_deref(), |v, x| {
-            v.model.width = x
-        })?;
-        expand(&mut trials, n, "blocks", self.blocks.as_deref(), |v, x| {
-            v.model.blocks = x
-        })?;
-        expand(
-            &mut trials,
-            n,
-            "batch_size",
-            self.batch_size.as_deref(),
-            |v, x| v.training.batch_size = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "shuffle_batches",
-            self.shuffle_batches.as_deref(),
-            |v, x| v.training.shuffle_batches = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "learning_rate",
-            self.learning_rate.as_deref(),
-            |v, x| v.training.learning_rate = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "weight_decay",
-            self.weight_decay.as_deref(),
-            |v, x| v.training.weight_decay = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "dropout",
-            self.dropout.as_deref(),
-            |v, x| v.training.dropout = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "label_smoothing",
-            self.label_smoothing.as_deref(),
-            |v, x| v.training.label_smoothing = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "class_weights",
-            self.class_weights.as_deref(),
-            |v, x| v.training.class_weights = Some(x),
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "rank_weighting",
-            self.rank_weighting.as_deref(),
-            |v, x| v.training.rank_weighting = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "target_scaling",
-            self.target_scaling.as_deref(),
-            |v, x| v.target_scaling = x,
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "huber_delta",
-            self.huber_delta.as_deref(),
-            |v, x| {
-                v.training.huber_delta = x;
-                v.training.huber_cutoff = None;
-            },
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "huber_cutoff",
-            self.huber_cutoff.as_deref(),
-            |v, x| {
-                v.training.huber_cutoff = x;
-                v.training.huber_delta = None;
-            },
-        )?;
-        expand(
-            &mut trials,
-            n,
-            "min_delta",
-            self.min_delta.as_deref(),
-            |v, x| v.training.min_delta = x,
-        )?;
-        if let Some(sets) = &self.drop_features {
-            ensure!(sets.len() <= MAX_FITS, "grid exceeds {MAX_FITS} fits");
-            let mut sets = sets.clone();
-            for names in &mut sets {
-                names.sort_unstable();
-                subset(&config.schema, names)?.validate()?;
-            }
-            expand(&mut trials, n, "drop_features", Some(&sets), |v, x| {
-                v.drop_features = x
-            })?;
-        }
-        ensure!(
-            trials.len() * n > 1,
-            "provide at least two settings or seeds"
-        );
-        for trial in &trials {
-            let mut schema = subset(&config.schema, &trial.drop_features)?;
-            schema.target_scaling = trial.target_scaling;
-            trial.training.validate(&schema, trial.model)?;
-        }
-        Ok(trials)
     }
 
     /// Run one fit at a time within the recipe's thread budget. Interrupts
@@ -323,11 +145,9 @@ impl Grid {
         path: &Path,
         interrupt: Option<&AtomicBool>,
     ) -> Result<TuningReport> {
-        let seeds = self
-            .seeds
-            .as_deref()
-            .unwrap_or(std::slice::from_ref(&base.training.seed));
-        let candidates = self.candidates(base, seeds)?;
+        let plan = self.plan(base)?;
+        let sampling = plan.sampling();
+        let seeds = &plan.seeds;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
@@ -337,18 +157,20 @@ impl Grid {
         config.data.train = config.data.train.canonicalize()?;
         config.data.validation = config.data.validation.canonicalize()?;
         let mut inputs: Option<Inputs> = None;
-        let mut leaderboard = Vec::with_capacity(candidates.len());
-        for (i, trial) in candidates.into_iter().enumerate() {
-            let Settings {
+        let mut leaderboard = Vec::with_capacity(plan.trials.len());
+        for trial in plan.trials {
+            let PlannedTrial {
+                number,
                 model,
-                mut training,
+                training,
                 target_scaling,
                 drop_features,
             } = trial;
-            let number = i + 1;
             config.model = model;
             config.schema = subset(&base.schema, &drop_features)?;
-            config.schema.target_scaling = target_scaling;
+            if let Some(scale) = target_scaling {
+                config.schema.target_scaling = scale;
+            }
             config.training.clone_from(&training);
             let mut runs = Vec::with_capacity(seeds.len());
             let mut huber = None;
@@ -401,12 +223,11 @@ impl Grid {
                 .map(|r| (r.score - mean_score).powi(2))
                 .sum::<f64>()
                 / seeds.len() as f64;
-            training.seed = seeds[0];
             leaderboard.push(Trial {
                 number,
                 model,
                 drop_features,
-                target_scaling: (config.schema.task == Task::Regression).then_some(target_scaling),
+                target_scaling,
                 huber,
                 training,
                 buffers: buffers.context("missing training input budgets")?,
@@ -425,7 +246,8 @@ impl Grid {
         config.training.clone_from(&winner.training);
         let report = TuningReport {
             inputs: inputs.context("empty tuning grid")?,
-            metric: config.schema.task.selection_metric(),
+            sampling,
+            metric: plan.metric,
             selected_config: path.join("selected.yaml"),
             selected_model: winner.runs[0].model.clone(),
             leaderboard,
@@ -465,6 +287,7 @@ pub fn tune(config: &Config, grid: &Grid, run: impl AsRef<Path>) -> Result<Tunin
 #[cfg(test)]
 #[test]
 fn huber_axes_replace_rather_than_combine_thresholds() -> Result<()> {
+    use crate::Task;
     let mut base = Config::new(
         Schema::new(Task::Regression, "y", vec!["x".into()]),
         "train.csv",
@@ -475,18 +298,19 @@ fn huber_axes_replace_rather_than_combine_thresholds() -> Result<()> {
         huber_delta: Some(vec![None, Some(0.25)]),
         ..Default::default()
     };
-    let trials = grid.candidates(&base, &[42])?;
+    let trials = grid.plan(&base)?.trials;
     assert!(trials.iter().all(|t| t.training.huber_cutoff.is_none()));
     assert_eq!(trials[0].training.huber_delta, None);
     assert_eq!(trials[1].training.huber_delta, Some(0.25));
     grid.huber_cutoff = Some(vec![Some(1.)]);
-    assert!(grid.candidates(&base, &[42]).is_err());
+    assert!(grid.plan(&base).is_err());
     grid.huber_delta = None;
     grid.huber_cutoff = Some(vec![Some(1.), Some(1.)]);
-    assert!(grid.candidates(&base, &[42]).is_err());
+    assert!(grid.plan(&base).is_err());
     base.training.huber_cutoff = None;
     base.schema.task = Task::Binary;
     grid.huber_cutoff = Some(vec![None]);
-    assert!(grid.candidates(&base, &[42, 7]).is_err());
+    grid.seeds = Some(vec![42, 7]);
+    assert!(grid.plan(&base).is_err());
     Ok(())
 }

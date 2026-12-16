@@ -21,6 +21,7 @@ cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/grid.yaml
 Each fit starts from scratch. One runs at a time, with the base recipe’s
 thread budget and early stopping rule. The runner checks the training and
 validation hashes across fits. Use a fresh output folder for each search.
+To see the fit count first, replace `--run runs/grades-grid` with `--dry-run`.
 
 ## Read the leaderboard
 
@@ -271,7 +272,7 @@ is at most the size of the largest group. For forecasting, choose a
 Start with two or three values for **one** parameter and the same seeds.
 Keep the data, task and validation rule fixed. The grid accepts YAML or
 TOML arrays for `width`, `blocks`, `batch_size`, `shuffle_batches`, `learning_rate`,
-`weight_decay`, `dropout` and `min_delta`. For classifiers, also try `label_smoothing`
+`weight_decay`, `dropout`, `min_delta` and `patience`. For classifiers, also try `label_smoothing`
 and `class_weights`. Each weight setting is a list in class ID order:
 `class_weights: [[1, 1], [1, 4]]` compares equal weights with extra
 emphasis on class 1. Validation log loss stays unweighted.
@@ -287,9 +288,10 @@ To keep the same [per-row weights](row-weights.md) across fits, set
 weights. When comparing batch sizes, remember that the weights are
 normalized separately inside each batch.
 
-Omitted axes inherit the base recipe. Each list must be nonempty and
-distinct. Multiply list lengths, including seeds: allow **2–256 fits**.
-Omit `seeds` to use the base seed.
+Omitted axes inherit the base recipe. Use 1–256 distinct values per list.
+For a full grid, multiply list lengths, including seeds. For a sampled
+grid, multiply `sample.trials` by the number of seeds. Both allow
+**2–256 fits**. Omit `seeds` to use the base seed.
 
 | What you observe | First experiment |
 | --- | --- |
@@ -303,6 +305,75 @@ The minimized score is log loss for classifiers, RMSE for regression,
 mean deviance for counts, pinball loss for quantiles and `1 − NDCG@10`
 for ranking. Repeated seeds measure optimizer variability. To measure
 generalization across people, queries or time, repeat with new splits.
+
+## Put a budget on a search
+
+Suppose you can afford twelve fits. Should you try twelve settings once
+each, or compare four settings on the same three model seeds? Here’s how
+to do the second with the [restaurant ranker](ranking.md):
+
+```yaml
+{{#include ../examples/restaurants/search.yaml}}
+```
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
+```
+
+The dry run checks the recipe, grid and data paths. It doesn't read CSV
+rows, train a model or create a directory. Look for `total_trials: 12`,
+`fits: 12` and these four entries in `trials`:
+
+| Trial | Width | Learning rate | Patience |
+| ---: | ---: | ---: | ---: |
+| 1 | 8 | 0.001 | 2 |
+| 3 | 8 | 0.003 | 2 |
+| 6 | 8 | 0.01 | 5 |
+| 8 | 16 | 0.001 | 5 |
+
+**Why are the numbers different from 1–4?** They refer to positions
+in the full grid. For example, `trial-006/seed-7` means the same setting
+in both searches. Patience changes fastest here. The CLI uses the
+[Rust grid's field order](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/src/tuning.rs)
+regardless of how you arrange YAML keys. Reordering values inside a
+list changes the mapping.
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --run runs/diner-search
+```
+
+- **`sample.seed`** chooses settings uniformly without replacement.
+  `sampling.numbers` in `report.json` gives their execution order.
+  Raise `sample.trials` with the same seed and lists to keep those
+  settings and draw more. Use a new output directory; every fit starts fresh.
+- **`seeds`** controls initialization and training. Each selected
+  setting gets all three seeds, and the first seed of the winning
+  setting supplies the model. Exact ties keep the lower trial number.
+- **Omit `sample`** for all 12 settings and 36 fits. With sampling the
+  full grid may have up to 4,294,967,295 settings. The planner checks
+  even the unselected values but builds only the requested trials.
+  The training scan still has to check the data and fitted input width.
+
+### Preview the same search in Rust
+
+```rust
+use tabrivet::{Config, Grid, TrialSample};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let base = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
+    let mut grid = Grid::load("examples/restaurants/search.yaml".as_ref())?;
+    for budget in [4, 6] {
+        grid.sample = Some(TrialSample { trials: budget, seed: 2026 });
+        let plan = grid.plan(&base)?;
+        let ids: Vec<_> = plan.trials.iter().map(|t| t.number).collect();
+        println!("{} fits for trials {ids:?}", plan.fits);
+    }
+    Ok(())
+}
+```
+
+Call `tabrivet::tune(&base, &grid, "runs/diners-six")?` to fit the last
+plan. For exact replay keep `Cargo.lock` with your grid and recipe.
 
 ## Compare stopping rules
 

@@ -1,0 +1,131 @@
+use super::*;
+use proptest::prelude::*;
+
+proptest! {
+    #[test]
+    fn sample_is_a_prefix_of_an_explicit_shuffle(seed in any::<u64>(), total in 2u32..4096, budget in 1usize..256) {
+        let trials = budget.min(total as usize);
+        let mut all = (0..total as usize).collect::<Vec<_>>();
+        let mut rng = ChaCha8Rng::seed_from_u64(seed);
+        for i in 0..trials {
+            let j = Uniform::new(i as u32, total).unwrap().sample(&mut rng);
+            all.swap(i, j as usize);
+        }
+        all.truncate(trials);
+        all.sort_unstable();
+        prop_assert_eq!(TrialSample { trials, seed }.positions(total), all);
+    }
+}
+
+fn base() -> Config {
+    Config::new(
+        Schema::new(Task::Regression, "y", vec!["x".into(), "z".into()]),
+        "absent-training.csv",
+        "absent-validation.csv",
+    )
+}
+
+#[test]
+fn sampled_positions_preserve_nested_order_and_pair_all_model_seeds() -> Result<()> {
+    let mut grid = Grid {
+        seeds: Some(vec![71, 42]),
+        width: Some(vec![8, 16]),
+        min_delta: Some(vec![0., 0.1]),
+        patience: Some(vec![0, 3, 5]),
+        drop_features: Some(vec![vec![], vec!["x".into()]]),
+        ..Grid::default()
+    };
+    let full = grid.plan(&base())?;
+    let mut expected = vec![];
+    for w in [8, 16] {
+        for d in [0., 0.1] {
+            for p in [0, 3, 5] {
+                for dropped in [0, 1] {
+                    expected.push((w, d, p, dropped));
+                }
+            }
+        }
+    }
+    let mut previous = vec![];
+    for count in [1, 5, 12, 24] {
+        grid.sample = Some(TrialSample {
+            trials: count,
+            seed: 13,
+        });
+        let plan = grid.plan(&base())?;
+        assert_eq!(plan.total_trials, expected.len());
+        assert_eq!(plan.seeds, [71, 42]);
+        assert_eq!(plan.fits, 2 * count);
+        assert!(previous.iter().all(|t| plan.trials.contains(t)));
+        assert!(plan.trials.windows(2).all(|w| w[0].number < w[1].number));
+        for t in &plan.trials {
+            assert_eq!(t, &full.trials[t.number - 1]);
+            assert_eq!(t.training.seed, 71);
+            assert_eq!(
+                (
+                    t.model.width,
+                    t.training.min_delta,
+                    t.training.patience,
+                    t.drop_features.len()
+                ),
+                expected[t.number - 1]
+            );
+        }
+        previous = plan.trials;
+    }
+    assert_eq!(previous, full.trials);
+    Ok(())
+}
+
+#[test]
+fn budget_bounds_fit_count_not_the_product_and_checks_undrawn_settings() -> Result<()> {
+    let mut grid = Grid {
+        sample: Some(TrialSample {
+            trials: 2,
+            seed: 42,
+        }),
+        width: Some((1..=256).collect()),
+        batch_size: Some((1..=256).collect()),
+        shuffle_batches: Some((1..=256).collect()),
+        patience: Some((0..255).collect()),
+        ..Grid::default()
+    };
+    let plan = grid.plan(&base())?;
+    assert_eq!(plan.total_trials, 4_278_190_080);
+    assert_eq!(plan.trials.len(), 2);
+    grid.patience.as_mut().unwrap().push(255);
+    assert!(
+        grid.plan(&base())
+            .unwrap_err()
+            .to_string()
+            .contains("4294967295")
+    );
+    grid.patience = None;
+    // Poison a width which was *not* sampled. A budget must never mask it.
+    let plan = grid.plan(&base())?;
+    let omitted = (1..=256)
+        .find(|&i| plan.trials.iter().all(|t| t.model.width != i))
+        .unwrap();
+    grid.width.as_mut().unwrap()[omitted - 1] = 0;
+    assert!(
+        grid.plan(&base())
+            .unwrap_err()
+            .to_string()
+            .contains("model width")
+    );
+    grid.width = Some(vec![8, 16]);
+    grid.batch_size = Some(vec![1, 65_536]);
+    grid.shuffle_batches = Some(vec![1, 64]);
+    // At 16 bytes per row the largest combination is exactly 64 MiB.
+    // Neither sampled setting uses that batch size.
+    let plan = grid.plan(&base())?;
+    assert!(plan.trials.iter().all(|t| t.training.batch_size == 1));
+    grid.shuffle_batches = Some(vec![1, 65]);
+    assert!(
+        grid.plan(&base())
+            .unwrap_err()
+            .to_string()
+            .contains("shuffle buffer")
+    );
+    Ok(())
+}

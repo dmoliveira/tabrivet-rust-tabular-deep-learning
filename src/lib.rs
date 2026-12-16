@@ -38,6 +38,8 @@
 //! - [`config::Config::load`] resolves CSV paths against the YAML or TOML file.
 //! - [`StoppingGrid::preview`] compares checkpoint choices from a saved log.
 //!   Use [`config::Training::preview_stopping`] for a sequence of validation losses.
+//! - With `train`, `Grid::plan` previews the settings and fit count for
+//!   `tune`. Use `TrialSample` to cap the search while retaining paired seeds.
 //! - [`data::describe`] compares incoming features with the training distribution.
 //! - [`data::baseline`] scores a constant prediction or a random ordering before training.
 //! - [`data::CsvFolds`] splits a training CSV by customer, subject or query.
@@ -159,4 +161,6 @@ pub use stopping::{StoppingGrid, StoppingOutcome, StoppingReport, StoppingTrial}
 #[cfg(feature = "train")]
 pub use train::fit;
 #[cfg(feature = "train")]
-pub use tuning::{Grid, TuningReport, tune};
+pub use tuning::{
+    Grid, PlannedTrial, SamplingSummary, TrialSample, TuningPlan, TuningReport, tune,
+};

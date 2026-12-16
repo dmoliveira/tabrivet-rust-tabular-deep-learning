@@ -722,6 +722,17 @@ for four separate commands, with both peaks near 8.5 MiB.
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.
 
+**Check the fit count first.** In [this restaurant grid](examples/restaurants/search.yaml),
+`sample: {trials: 4, seed: 2026}` draws four of twelve settings. All three
+model seeds run for each setting: 12 fits instead of 36. Preview the
+[exact settings in Rust or the CLI](docs/tuning.md#put-a-budget-on-a-search):
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
+```
+
+For a full search, omit `sample` and give `--run` a fresh directory:
+
 ```sh
 cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/grid.yaml --run runs/grades-grid
 ```

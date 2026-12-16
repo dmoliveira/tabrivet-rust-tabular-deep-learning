@@ -461,6 +461,22 @@ Pass your own run directory after `--` in the second command. Change
 `StoppingGrid` to try other rules. A preview cannot recover discarded weights or predict
 [scores on new diners](../docs/stopping.md#did-shorter-training-help).
 
+### Budget a restaurant search
+
+The [search grid](restaurants/search.yaml) lists two widths, three
+learning rates and two patience values. Inspect the plan, then fit it:
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --run runs/diner-search
+```
+
+Search seed 2026 draws trials **1, 3, 6 and 8**. Each gets model seeds
+42, 7 and 123, for twelve fits. Check `sampling.numbers` in `report.json`
+against the dry run. The `leaderboard` lists those trials by mean
+validation loss ↓. To compare all twelve settings, remove `sample` from
+a copy of the grid. [Use the same plan in Rust](../docs/tuning.md#put-a-budget-on-a-search).
+
 ## Predict the next news section
 
 D. Heckerman, [MSNBC.com Anonymous Web Data](https://doi.org/10.24432/C5390X)

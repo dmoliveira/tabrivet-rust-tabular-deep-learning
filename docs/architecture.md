@@ -47,7 +47,8 @@ CLI or Rust caller
 | `model/row.rs` | Pack CPU weights by input column. Dense and CSR loops use fixed sums for [16](rank-projection.md) and [32 outputs](row-projection.md#how-the-loop-works), and a slice for other widths |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `memory.rs` | Read peak resident RAM for the process from the operating system |
-| `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |
+| `config/stopping.rs`, `stopping/` | Apply one stopping rule in training and [replay a grid on a saved log](stopping.md#replay-a-saved-run) |
+| `tuning.rs`, `tuning/plan.rs` | [Plan or sample settings](tuning.md#put-a-budget-on-a-search), check split identities and rank paired validation runs |
 | `cross_validation.rs`, `metrics/folds.rs` | [Fit whole-group complements](tuning.md#fit-all-folds-in-rust), keep selection IDs separate and reduce each outer prediction into fold and pooled scores |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |

@@ -14,6 +14,8 @@ use tabrivet::{Predictor, artifact, device::Backend, metrics::Prediction};
 mod cross_validation;
 #[path = "cli/grouped.rs"]
 mod grouped;
+#[path = "cli/search.rs"]
+mod search;
 #[path = "cli/stopping.rs"]
 mod stopping;
 
