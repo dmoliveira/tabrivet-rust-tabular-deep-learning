@@ -5,6 +5,35 @@ use crate::{Predictor, Schema, data};
 use anyhow::{Context, Result, ensure};
 use std::path::Path;
 
+/// Borrow the existing split index. No per-row weights survive a batch.
+#[derive(Clone, Copy)]
+pub(crate) enum Weights<'a> {
+    Column(&'a str),
+    EqualGroups(&'a data::CsvFolds),
+}
+
+impl<'a> Weights<'a> {
+    pub fn column(self) -> &'a str {
+        match self {
+            Self::Column(name) => name,
+            Self::EqualGroups(plan) => plan.summary().group,
+        }
+    }
+
+    fn parse(self, row: u64, value: &str) -> Result<f64> {
+        match self {
+            Self::Column(name) => data::parse_weight(value.trim(), row, name),
+            Self::EqualGroups(plan) => {
+                let count = plan
+                    .plan()
+                    .group_rows(value)
+                    .with_context(|| format!("data row {row}: group missing from fold plan"))?;
+                Ok(1. / count as f64)
+            }
+        }
+    }
+}
+
 pub(crate) struct Scores {
     plain: Accumulator,
     weighted: Option<WeightedScores>,
@@ -27,11 +56,11 @@ impl Scores {
         model: &Predictor,
         path: &Path,
         size: usize,
-        column: Option<&str>,
+        weights: Option<Weights<'_>>,
         check: impl Fn() -> Result<()>,
     ) -> Result<(data::Dataset, Metrics, Option<WeightedReport>)> {
         let profile = model.profile();
-        let mut fold = Self::new(&profile.schema, column.is_some())?;
+        let mut fold = Self::new(&profile.schema, weights.is_some())?;
         let mut consume = |batch: &data::Batch, weights: &[f64]| {
             check()?;
             let logits = model.batch_logits(batch)?;
@@ -43,14 +72,18 @@ impl Scores {
             }
             Ok(())
         };
-        let data = if let Some(name) = column {
+        let data = if let Some(source) = weights {
+            let role = match source {
+                Weights::Column(_) => "weight",
+                Weights::EqualGroups(_) => "group",
+            };
             data::column_batches(
                 path,
                 profile,
                 size,
-                ("weight", name),
+                (role, source.column()),
                 true,
-                |row, value| data::parse_weight(value.trim(), row, name),
+                |row, value| source.parse(row, value),
                 consume,
             )?
             .context("missing outer fingerprint")?

@@ -53,7 +53,7 @@ one stop together. Each turn holds out a different group of rows, called
 a *fold*. Each trip receives one prediction from a model trained elsewhere.
 
 ```sh
-cargo tabrivet cross-validate examples/stops/wait.yaml --group stop --folds 2 --weight-column share --run runs/stops
+cargo tabrivet cross-validate examples/stops/wait.yaml --group stop --folds 2 --equal-groups --run runs/stops
 ```
 
 <details>
@@ -85,7 +85,8 @@ Read `runs/stops/report.json`. The three questions above correspond to:
 - **`equal_fold.rmse` = 6.799 min**. Average the two RMSEs. Each
   fold happens to contain just one stop.
 - **`weighted.pooled.rmse` = 6.800 min**. Each stop has one unit of
-  total weight. `share` changes only the extra evaluation.
+  total weight. `--equal-groups` uses the stop counts from the split.
+  Here `--weight-column share` gives the same answer.
 
 The sign wins all three comparisons. The first model learned from a
 single rainy trip with an 11-minute wait. That same trip is the entire
@@ -102,7 +103,7 @@ select the checkpoint for each of the five fits.
 
 ```sh
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
-cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --run runs/new-people
+cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --equal-groups --run runs/new-people
 ```
 
 Start with **Motion, seed 42, log loss ↓**. Folds 2 and 4 have the
@@ -124,10 +125,12 @@ scores for one checkpoint.
 | --- | --- | ---: |
 | `pooled` | 5,962 windows | 0.489616 |
 | `equal_fold` | 5 folds | 0.477767 |
-| `weighted.pooled` in lesson 36 | 17 people | 0.493032 |
+| `weighted.pooled` | 17 people | 0.493032 |
 
 **One fold is not one person.** Folds contain three or four people.
-In step 5 of the notebook, each window gets weight `1 / windows_for_this_person`.
+`--equal-groups` assigns each window weight `1 / windows_for_this_person`.
+It reuses the counts from the split plan. Step 5 of the notebook
+shows the arithmetic by writing those same weights to a `share` column.
 Step 6 reloads each selected model, computes a [separate log loss per person](groups.md)
 and checks that their average matches the weighted result. All five
 model digests match the unweighted run. The score changed because the
@@ -197,7 +200,8 @@ are not five independent experiments.
 
 ## Time and peak RAM
 
-One command fits five models sequentially. The median Motion run took
+One command fits five models sequentially. In the original comparison
+without extra weights, the median Motion run took
 **1.77 seconds** and the median peak was **12.53 MiB**. Each median
 uses three fresh processes on an Apple M5 Pro, one CPU thread per fit.
 Wall time includes splitting, fitting, checkpoint writes, scoring,
@@ -229,16 +233,15 @@ took 373.43 ms longer outside than inside the CLI.
 ## Rust SDK and replay
 
 ```rust
-use tabrivet::{Config, FoldOptions, cross_validate};
+use tabrivet::{Config, FoldOptions};
 
 let recipe = Config::load("examples/stops/wait.yaml".as_ref())?;
 let options = FoldOptions {
     group: Some("stop"),
     folds: 2,
-    weight_column: Some("share"),
     ..Default::default()
 };
-let report = cross_validate(&recipe, &options, "runs/bus-sdk")?;
+let report = options.run_equal_groups(&recipe, "runs/bus-sdk".as_ref(), None)?;
 println!("Per trip: {:.3}", report.pooled.score());
 println!("Mean of folds: {:.3}", report.equal_fold.score());
 if let Some(weighted) = &report.weighted {

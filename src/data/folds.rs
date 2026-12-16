@@ -41,6 +41,7 @@ struct Group {
 /// assert_eq!(plan.sizes()[0].rows, 8);
 /// assert_eq!(plan.sizes()[1].rows, 8);
 /// assert_eq!(plan.fold("c"), Some(1));
+/// assert_eq!(plan.group_rows("c"), Some(3));
 /// assert_eq!(plan.fold("unknown"), None);
 /// # Ok::<(), anyhow::Error>(())
 /// ```
@@ -121,6 +122,15 @@ impl<K: Ord> GroupFolds<K> {
         K: Borrow<Q>,
     {
         self.groups.get(key).map(|g| g.fold)
+    }
+
+    /// Number of source rows with this exact ID, or `None` for a new ID.
+    /// The reciprocal gives each group one vote across all of its rows.
+    pub fn group_rows<Q: Ord + ?Sized>(&self, key: &Q) -> Option<u64>
+    where
+        K: Borrow<Q>,
+    {
+        self.groups.get(key).map(|g| g.rows)
     }
 
     /// Per-fold group and row counts, indexed by zero-based validation fold.

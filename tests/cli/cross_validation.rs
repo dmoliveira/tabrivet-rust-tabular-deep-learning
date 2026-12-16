@@ -154,6 +154,122 @@ fn pooled_metrics_match_scoring_all_outer_exports_together() -> Result<()> {
 }
 
 #[test]
+fn equal_groups_matches_a_separate_share_column_on_every_objective() -> Result<()> {
+    for task in [
+        Task::Regression,
+        Task::Poisson,
+        Task::Quantile,
+        Task::Binary,
+        Task::Multiclass,
+    ] {
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        let mut c = recipe(root, task)?;
+        if task == Task::Regression {
+            c.training.weight_column = Some("w".into());
+        }
+        // Hold "01" alone and interleave "1" with "山" in the other fold.
+        // Leave the constant-target group alone for the R² check.
+        let opts = FoldOptions {
+            folds: if task == Task::Regression { 3 } else { 2 },
+            weight_column: None,
+            ..options()
+        };
+        let auto = opts.run_equal_groups(&c, &root.join("auto"), None)?;
+        let w = auto.weighted.as_ref().unwrap();
+        assert_eq!(w.column, "id");
+        assert!(w.inverse_group_size);
+        assert_eq!((w.pooled.weight_sum, w.pooled.positive_rows), (3., 10));
+        assert!((w.pooled.effective_rows - 9. / (0.2 + 1. / 3. + 0.5)).abs() < 1e-12);
+        if task == Task::Regression {
+            assert!(matches!(w.equal_fold, Metrics::Regression { r2: None, .. }));
+        }
+
+        let mut source = String::new();
+        for line in fs::read_to_string(&c.data.train)?.lines() {
+            let share = match line.split_once(',').unwrap().0 {
+                "id" => "share",
+                "01" => "0.2",
+                "1" => "0.3333333333333333",
+                "山" => "0.5",
+                _ => unreachable!(),
+            };
+            source.push_str(&format!("{line},{share}\n"));
+        }
+        c.data.train = root.join("shares.csv");
+        fs::write(&c.data.train, source)?;
+        let explicit = FoldOptions {
+            weight_column: Some("share"),
+            ..opts
+        }
+        .run(&c, &root.join("explicit"), None)?;
+        assert_eq!(auto.pooled, explicit.pooled);
+        assert_eq!(auto.equal_fold, explicit.equal_fold);
+        let other = explicit.weighted.unwrap();
+        assert!(!other.inverse_group_size);
+        assert_eq!(w.pooled, other.pooled);
+        assert_eq!(w.equal_fold, other.equal_fold);
+        for (a, b) in auto.folds.iter().zip(explicit.folds) {
+            assert_eq!(a.content_sha256, b.content_sha256);
+            assert_eq!(a.selection, b.selection);
+            assert_eq!(a.weighted, b.weighted);
+            assert_eq!(
+                a.weighted.as_ref().unwrap().weight_sum,
+                a.outer.groups.unwrap() as f64
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn equal_group_mode_is_explicit_and_rejects_ambiguous_requests() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let path = root.join("run");
+    let mut c = recipe(root, Task::Binary)?;
+    c.write_new(&root.join("fixed.yaml"))?;
+    let args = [
+        "cross-validate",
+        "fixed.yaml",
+        "--group",
+        "id",
+        "--folds",
+        "2",
+        "--equal-groups",
+        "--run",
+        "run",
+    ];
+    reject(
+        root,
+        &[&args[..], &["--weight-column", "w"]].concat(),
+        "cannot be used",
+    )?;
+    let err = options().run_equal_groups(&c, &path, None).unwrap_err();
+    assert!(err.to_string().contains("weight_column"));
+    let opts = FoldOptions {
+        weight_column: None,
+        ..options()
+    };
+    let stop = AtomicBool::new(true);
+    assert!(opts.run_equal_groups(&c, &path, Some(&stop)).is_err());
+    c.schema.task = Task::Ranking;
+    c.schema.group = Some("id".into());
+    let err = opts.run_equal_groups(&c, &path, None).unwrap_err();
+    assert!(err.to_string().contains("eligible query"));
+    assert!(!path.exists());
+    let r = run(root, &args)?;
+    assert_eq!(
+        r,
+        serde_json::from_slice::<Value>(&fs::read(path.join("report.json"))?)?
+    );
+    assert_eq!(r["weighted"]["column"], "id");
+    assert_eq!(r["weighted"]["inverse_group_size"], true);
+    assert_eq!(r["weighted"]["pooled"]["weight_sum"], 3.);
+    Ok(())
+}
+
+#[test]
 fn outer_labels_cannot_choose_their_model_or_profile() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let root = tmp.path();
@@ -187,6 +303,7 @@ fn outer_labels_cannot_choose_their_model_or_profile() -> Result<()> {
     changed[9] = "b";
     let second = run(root, &[&changed[..], &["--weight-column", "w"]].concat())?;
     assert_eq!(second["weighted"]["pooled"]["weight_sum"], 14.);
+    assert!(second["weighted"].get("inverse_group_size").is_none());
     let (a, b) = (&first["folds"][2], &second["folds"][2]);
     assert_ne!(a["outer"]["sha256"], b["outer"]["sha256"]);
     assert_ne!(a["metrics"], b["metrics"]);

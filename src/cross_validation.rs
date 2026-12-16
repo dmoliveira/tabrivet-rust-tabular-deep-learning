@@ -8,7 +8,7 @@
 use crate::{
     Backend, Config, Metrics, Predictor, ProcessMemory, WeightedReport,
     data::{CsvFolds, Dataset},
-    metrics::folds::{Scores, equal_fold},
+    metrics::folds::{Scores, Weights, equal_fold},
     storage, train,
 };
 use anyhow::{Context, Result, ensure};
@@ -60,7 +60,7 @@ pub struct FoldResult {
     pub selection: Metrics,
     /// Metrics on this fold's held-out groups only.
     pub metrics: Metrics,
-    /// Same outer predictions, with explicit evaluation weights.
+    /// Same outer predictions, with explicit or inverse-size evaluation weights.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub weighted: Option<WeightedReport>,
     pub model: PathBuf,
@@ -72,7 +72,12 @@ pub struct FoldResult {
 /// across all rows. Each fold must have positive total weight.
 #[derive(Debug, Serialize)]
 pub struct WeightedFolds {
+    /// Numeric weight column, or the ID column if `inverse_group_size` is true.
     pub column: String,
+    /// Each row received `1 / source rows with this ID`. Omitted from
+    /// serialized reports when a numeric weight column was used.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub inverse_group_size: bool,
     pub pooled: WeightedReport,
     pub equal_fold: Metrics,
 }
@@ -135,15 +140,77 @@ impl FoldOptions<'_> {
         run: &Path,
         interrupt: Option<&AtomicBool>,
     ) -> Result<FoldReport> {
+        self.run_inner(config, run, interrupt, false)
+    }
+
+    /// Like [`Self::run`], also scoring the held-out predictions with
+    /// one unit of total weight per source group. No weight CSV is needed.
+    /// The fold plan supplies `1 / group size` for every row. This affects
+    /// neither fitting nor checkpoint selection.
+    ///
+    /// `weighted.pooled` combines weighted counts and errors before
+    /// finalizing. For example, it takes one square root for RMSE, not
+    /// the mean of the separate group RMSEs. `weighted.equal_fold`
+    /// averages the resulting within-fold metrics.
+    ///
+    /// Requires `weight_column: None` and at most 1,000,000 rows in
+    /// any group (minimum weight `1e-6`). Ranking already counts queries.
+    ///
+    /// ```
+    /// use tabrivet::{Config, FoldOptions};
+    /// let recipe = Config::load("examples/stops/wait.yaml".as_ref())?;
+    /// let opts = FoldOptions { group: Some("stop"), folds: 2, ..Default::default() };
+    /// let tmp = tempfile::tempdir()?;
+    /// let report = opts.run_equal_groups(&recipe, &tmp.path().join("bus"), None)?;
+    /// let weights = report.weighted.unwrap();
+    /// assert_eq!(weights.pooled.weight_sum, 2.); // 8 trips at Market, 1 at Hill
+    /// assert!(weights.inverse_group_size);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn run_equal_groups(
+        &self,
+        config: &Config,
+        run: &Path,
+        interrupt: Option<&AtomicBool>,
+    ) -> Result<FoldReport> {
+        self.run_inner(config, run, interrupt, true)
+    }
+
+    fn run_inner(
+        &self,
+        config: &Config,
+        run: &Path,
+        interrupt: Option<&AtomicBool>,
+        equal_groups: bool,
+    ) -> Result<FoldReport> {
         let start = Instant::now();
         let check = || check_interrupt(interrupt);
         check()?;
+        if equal_groups {
+            ensure!(
+                self.weight_column.is_none(),
+                "equal groups cannot be combined with weight_column"
+            );
+            ensure!(
+                config.schema.task != crate::Task::Ranking,
+                "ranking already gives each eligible query one vote"
+            );
+        }
         ensure!(
             !run.try_exists()?,
             "choose a new cross-validation directory: {}",
             run.display()
         );
         let plan = self.plan(config, check)?;
+        let weights = if equal_groups {
+            ensure!(
+                plan.plan().largest_group() <= 1_000_000,
+                "equal groups require at most 1000000 rows per group (minimum weight 1e-6)"
+            );
+            Some(Weights::EqualGroups(&plan))
+        } else {
+            self.weight_column.map(Weights::Column)
+        };
         let (recipe, selection) = snapshot(config, run, &plan, check)?;
         let mut fits = Fits {
             plan: &plan,
@@ -151,9 +218,9 @@ impl FoldOptions<'_> {
             run,
             recipe,
             interrupt,
-            weight_column: self.weight_column,
+            weights,
         };
-        let mut scores = Scores::new(&config.schema, self.weight_column.is_some())?;
+        let mut scores = Scores::new(&config.schema, weights.is_some())?;
         let mut folds = Vec::with_capacity(self.folds);
         for fold in 0..self.folds {
             check()?;
@@ -167,7 +234,7 @@ impl FoldOptions<'_> {
             "incomplete outer coverage"
         );
         let equal = equal_fold(&pooled, folds.iter().map(|f| &f.metrics));
-        let weighted = weighted.zip(self.weight_column).map(|(pooled, column)| {
+        let weighted = weighted.zip(weights).map(|(pooled, source)| {
             let equal_fold = equal_fold(
                 &pooled.metrics,
                 folds
@@ -175,7 +242,8 @@ impl FoldOptions<'_> {
                     .map(|f| &f.weighted.as_ref().expect("same scoring options").metrics),
             );
             WeightedFolds {
-                column: column.into(),
+                column: source.column().into(),
+                inverse_group_size: equal_groups,
                 pooled,
                 equal_fold,
             }
@@ -285,7 +353,7 @@ struct Fits<'a> {
     recipe: Config,
     run: &'a Path,
     interrupt: Option<&'a AtomicBool>,
-    weight_column: Option<&'a str>,
+    weights: Option<Weights<'a>>,
 }
 
 impl Fits<'_> {
@@ -329,7 +397,7 @@ impl Fits<'_> {
                 &predictor,
                 &dir.join("outer.csv"),
                 self.recipe.training.batch_size,
-                self.weight_column,
+                self.weights,
                 check,
             )
             .with_context(|| format!("scoring fold {fold}"))?;

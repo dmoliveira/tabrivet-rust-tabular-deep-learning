@@ -671,12 +671,14 @@ splits, then train and score all five:
 
 ```sh
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
-cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --run runs/new-people
+cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --equal-groups --run runs/new-people
 ```
 
 The original validation file selects each checkpoint. Its IDs must be
 separate from every training ID. `report.json` scores each held-out
 window once (`pooled`) and gives each fold one vote (`equal_fold`).
+`--equal-groups` also gives each person one vote (`weighted.pooled`),
+using the window counts already in the split plan.
 For ranking, [try the Rust example](examples/cross_validate.rs) with
 `cargo run --release --example cross_validate`.
 
@@ -687,7 +689,7 @@ had higher accuracy ↑ (83.83% vs 82.35%). [Replay all 60 fits](benchmarks/READ
 
 With seed 42 the [same predictions score three ways](docs/cross-validation.md#count-windows-or-folds):
 log loss ↓ **0.489616** per window, **0.477767** per fold and
-**0.493032** per person. Five Motion fits took a median **1.77 s**
+**0.493032** per person. Five unweighted Motion fits took a median **1.77 s**
 at **12.53 MiB** peak RAM on an Apple M5 Pro. Run
 `cargo xtask cross-validation --archive` to [check 45 fits](benchmarks/README.md#grouped-cross-validation)
 across Motion, Cars and Restaurants.

@@ -82,7 +82,7 @@ separate: four other people choose the best epoch for every fit.
 
 ```sh
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
-cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --run runs/new-people
+cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --equal-groups --run runs/new-people
 ```
 
 Fold 0 holds out **1,078 windows from three people**. The other 14
@@ -107,10 +107,18 @@ to see why the three RMSE summaries can differ.
   each fold describes the separate validation performance at `best_epoch`.
   At the top level `source` and `selection` identify the original files
   by SHA-256, rows and distinct IDs.
-- **`--weight-column visits`** also computes `weighted.pooled` and
+- **`--equal-groups`** adds `weighted.pooled` with one unit of total
+  weight per person. The split plan supplies the count: each of a person’s
+  `n` rows gets `1 / n`. `weighted.equal_fold` averages the five scores
+  after applying those weights within each fold. In this mode
+  `weighted.inverse_group_size` is `true` and `weighted.column` names
+  the ID. The minimum weight of `1e-6` allows up to 1,000,000 rows
+  per ID. These weights affect only the additional scores.
+- **`--weight-column visits`** instead computes `weighted.pooled` and
   `weighted.equal_fold` using [explicit row weights](weighted-evaluation.md)
   in the source file. Every fold needs positive mass. Training weights
-  apply to fitting only. Ranking uses whole queries and rejects row weights.
+  apply to fitting only. Choose at most one evaluation option. Ranking
+  already gives each eligible query one vote and rejects both options.
 
 Set `--folds` (default 5) and `--split-seed` (default 42) independently
 of `training.seed`. Both CSVs need the same ID column and **no shared
@@ -131,17 +139,21 @@ evaluate the final fit on a fresh test set.
 ### Fit all folds in Rust
 
 ```rust
-use tabrivet::{Config, FoldOptions, cross_validate};
+use tabrivet::{Config, FoldOptions};
 
 let recipe = Config::load("examples/motion/classifier.yaml".as_ref())?;
 let options = FoldOptions { group: Some("subject"), ..Default::default() };
-let report = cross_validate(&recipe, &options, "runs/people-sdk")?;
+let report = options.run_equal_groups(&recipe, "runs/people-sdk".as_ref(), None)?;
 println!("All windows: {:?}", report.pooled);
 println!("Mean of five scores: {:?}", report.equal_fold);
+println!("Equal people: {:?}", report.weighted.unwrap().pooled.metrics);
 ```
 
-For cancellable fits use `options.run(&recipe, path, Some(&stop))` with
-an `AtomicBool`. For a runnable ranking example:
+For explicit weights, set `options.weight_column` and call
+`options.run(&recipe, path, None)`. With neither weighting option, use
+`tabrivet::cross_validate(&recipe, &options, path)`. Both `run` methods
+accept `Some(&stop)` with an `AtomicBool` for cancellation. For a runnable
+ranking example:
 
 ```sh
 cargo run --release --example cross_validate
