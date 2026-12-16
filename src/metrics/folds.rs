@@ -175,3 +175,70 @@ pub(crate) fn equal_fold<'a>(
         },
     }
 }
+
+#[cfg(test)]
+#[test]
+#[ignore = "requires the pinned Lean toolchain"]
+fn lean_row_group_and_fold_rmse_use_different_denominators() -> Result<()> {
+    let output = std::process::Command::new("lean")
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+        .args(["-j1", "--run", "FoldScores.lean"])
+        .output()?;
+    ensure!(output.status.success(), "{output:?}");
+    let cases = std::str::from_utf8(&output.stdout)?;
+    assert_eq!(cases.lines().count(), 8 * 8 * 9 * 9);
+    for line in cases.lines() {
+        let values = line
+            .split_whitespace()
+            .map(str::parse::<u64>)
+            .collect::<Result<Vec<_>, _>>()?;
+        let [
+            m,
+            n,
+            x,
+            y,
+            row_num,
+            row_den,
+            group_num,
+            group_den,
+            total,
+            gap,
+        ] = values[..]
+        else {
+            anyhow::bail!("malformed fold fixture {line}");
+        };
+        let plan = data::GroupFolds::from_counts([("01", m), ("1", n)], 2, 42)?;
+        let mut rows = WeightedScores::regression();
+        let mut groups = WeightedScores::regression();
+        let mut folds = Vec::new();
+        for (id, size, target, error) in [("01", m, 0., x), ("1", n, 1., y)] {
+            let weight = 1. / plan.group_rows(id).unwrap() as f64;
+            let mut fold = WeightedScores::regression();
+            for _ in 0..size {
+                let prediction = target + error as f64;
+                rows.push(target, prediction, 1.)?;
+                groups.push(target, prediction, weight)?;
+                fold.push(target, prediction, weight)?;
+            }
+            folds.push(fold.finish()?.metrics);
+        }
+        let pooled = rows.finish()?.metrics;
+        let by_group = groups.finish()?.metrics;
+        let mean = equal_fold(&by_group, folds.iter());
+        assert_eq!(mean.rows(), m + n);
+        assert!(matches!(mean, Metrics::Regression { r2: None, .. }));
+        assert!(matches!(by_group, Metrics::Regression { r2: Some(_), .. }));
+        let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-12, "{line}: {a} vs {b}");
+        close(pooled.score().powi(2), row_num as f64 / row_den as f64);
+        close(
+            by_group.score().powi(2),
+            group_num as f64 / group_den as f64,
+        );
+        close(2. * mean.score(), total as f64);
+        close(
+            4. * (by_group.score().powi(2) - mean.score().powi(2)),
+            gap as f64,
+        );
+    }
+    Ok(())
+}

@@ -224,6 +224,13 @@ For a correctness indicator grouped by true label, weighted accuracy
 equals mean recall over observed labels. Rust checks the exact fractions
 for 729 pairs of class sizes and hit counts.
 
+`proofs/FoldScores.lean` explains why [three RMSEs can differ](cross-validation.md#nine-trips-two-stops).
+With one group per fold, the equal-group mean squared error minus the
+square of the mean fold RMSE equals the sum of squared pairwise RMSE
+gaps divided by the number of folds squared. It also gives the difference
+between row and group weighting for two groups. Rust checks 5,184
+two-group examples against exact fractions, including the bus stops.
+
 `proofs/Quartiles.lean` proves that the two interpolation indices of
 each training quartile stay in bounds for every nonempty sample, and
 that the lower index and remainder recover the requested position.
