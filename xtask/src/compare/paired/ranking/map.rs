@@ -16,8 +16,8 @@ use std::{
 };
 
 const PLAN: &str = "f732477dc2b3391770a783fa30c2add2e0c8d441e1dfe284522e8f130c68ea2b";
-const FILE: &str = "native-rank-map.json";
-const AUDITED: &str = "d8a235c36a6e681fa1a93a949f71cd9e79594156fbb3f90c8f51b06e35209a19";
+pub(super) const FILE: &str = "native-rank-map.json";
+pub(super) const AUDITED: &str = "d8a235c36a6e681fa1a93a949f71cd9e79594156fbb3f90c8f51b06e35209a19";
 
 #[derive(clap::Args)]
 pub struct Args {

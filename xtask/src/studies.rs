@@ -25,6 +25,8 @@ pub(crate) enum Study {
     RankWeighting(paired::ranking::Args),
     /// Replay MAP at four cutoffs or measure scoring the 54 original exported CSVs.
     RankMap(paired::ranking::map::Args),
+    /// Compare ranking ID checks in two builds, from CSV and already decoded rows.
+    RankIds(paired::ranking::ids::Args),
     /// Compare one CPU ranking session with batch scoring and stable top-k.
     RankSession(compare::rank_session::Args),
     /// Compare two CPU projection kernels on matched batch and session queries.
@@ -113,6 +115,7 @@ impl Study {
             Self::RankPairs(args) => compare::rank_pairs::run(args),
             Self::RankWeighting(args) => paired::ranking::run(args),
             Self::RankMap(args) => paired::ranking::map::run(args),
+            Self::RankIds(args) => paired::ranking::ids::run(args),
             Self::RankSession(args) => compare::rank_session::run(args),
             Self::RankProjection(args) => compare::rank_session::projection::run(args),
             Self::RankInputs(args) => compare::rank_session::inputs::run(args),

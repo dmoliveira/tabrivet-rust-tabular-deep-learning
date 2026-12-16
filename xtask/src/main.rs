@@ -556,6 +556,7 @@ fn json_reports_cannot_start_fresh_benchmarks() {
     for (study, fresh) in [
         ("rank-session", &["--ranking", "data"][..]),
         ("rank-map", &["--ranking", "data"]),
+        ("rank-ids", &["--ranking", "data", "--previous", "bin"]),
         ("weighted-evaluation", &["--ensemble", "data"]),
         (
             "rank-projection",

@@ -1,6 +1,7 @@
 //! Paired RankNet study. Lock all validation choices together, then
 //! score test queries. Published replay requires neither trainer.
 mod collect;
+pub(crate) mod ids;
 pub(in crate::compare) mod keys;
 pub(crate) mod map;
 mod report;
