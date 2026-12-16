@@ -40,7 +40,7 @@ CLI or Rust caller
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `matrix/sparse_product/fusion.rs` | Combine aligned lists with weighted reciprocal rank fusion before truncating |
 | `matrix/sparse_product/hybrid.rs` | Reuse the item graph and text index, compute scores per shopper and emit parallel results in query order |
-| `matrix/sparse_product/hybrid/within.rs` | [Restrict each source](features.md#recommend-only-available-products) before selection and rank voting. Report per-caller capacity separately from the shared index. |
+| `matrix/sparse_product/hybrid/within.rs` | [Restrict each source](features.md#recommend-only-available-products) before selection and rank voting. Measure [per-caller capacity](hybrid-stock.md#time-and-memory-per-caller) separately from the shared index. |
 | `matrix/sparse_product/source.rs` | Reuse compact offsets or direct scores for single-source and hybrid search, then select [exact top-k across blocks of 16 products](shelves.md#why-can-we-skip-a-shelf) |
 | `matrix/presence.rs` | Find nearest columns by shared rows, with minimum support and no diagonal matches |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |

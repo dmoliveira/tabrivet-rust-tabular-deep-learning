@@ -693,6 +693,8 @@ find similar products even if you cannot sell it today.
 For shopper **0**, the **Count** list starts with product **4** (a lunch
 bag), **28** (a harmonica) and **12** (a metal sign). Remove `4` from the
 command and check which product moves into the first three.
+[See the answer](hybrid-stock.md#change-the-shopping-list) or
+[follow a buyer](hybrid-stock.md#follow-a-buyer) whose top ten get worse.
 
 ```rust,ignore
 use tabrivet::matrix::HybridQuery;

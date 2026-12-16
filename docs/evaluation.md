@@ -372,6 +372,15 @@ on 2,877 products but lowered it by **0.72 points** on 128 products.
 Weighting both searches missed the planned NDCG@10 improvement. Check
 the two catalogs with `cargo xtask hybrid-age --archive`.
 
+### When only some products are available
+
+On 2,877 products, [restricting both searches before the vote](hybrid-stock.md)
+raised recall@50 ↑ from **1.90% to 4.15%**. The average list grew
+from 12.5 to 49.4 products. With [equal space for each buyer](hybrid-stock.md#give-both-lists-the-same-space),
+recall was **1.90% vs 1.98%**. The paired 95% interval for the change
+in NDCG@10 ↑ included zero. Warm time ↓ increased **33.74%** and
+peak RAM ↓ changed by **−0.016 MiB** at the paired median.
+
 ### Variety within a list
 
 All 128 products appeared somewhere across the 2,920 validation lists.

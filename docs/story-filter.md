@@ -111,6 +111,8 @@ Why no losses on NDCG? Every title the shortcut keeps stays at the
 same rank in the exact list. Extra hits can only add credit, and
 both lists use the same ideal score. The [prefix proof](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/proofs/Within.lean)
 requires a fixed ranking. Rebuilding the index on a subset could change it.
+With [two searches that vote](hybrid-stock.md#try-three-products),
+even the winner can change when you remove a product.
 
 **More titles can lower precision.** With one in 16 titles available,
 mean precision@10 ↑ fell from **0.2971 to 0.2656** in June and from

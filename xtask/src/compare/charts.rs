@@ -29,6 +29,7 @@ mod group_costs;
 mod history_speed;
 mod hybrid;
 mod hybrid_age;
+mod hybrid_stock;
 mod index;
 mod intervals;
 mod lessons;
@@ -231,6 +232,7 @@ fn labeled_panel(
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
                 "TF-IDF" if group.bars.last().is_some_and(|bar| bar.0 == "BM25") => "trees",
                 "Shortcut" | "Exclude" => "trees",
+                "After" if group.bars.last().is_some_and(|bar| bar.0 == "Within") => "trees",
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" | "Batch" => {
                     "trees"
                 }
@@ -595,6 +597,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(repeats::figures(data, write)?);
     figures.extend(decay::figures(data, write)?);
     figures.extend(hybrid_age::figures(data, write)?);
+    figures.extend(hybrid_stock::figures(data, write)?);
     figures.extend(history_speed::figures(data, write)?);
     figures.extend(pools::figures(data, write)?);
     figures.extend(diversity::figures(data, write)?);

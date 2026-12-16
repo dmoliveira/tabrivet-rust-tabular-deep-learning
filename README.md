@@ -467,6 +467,21 @@ top-ten target and added **2.28 MiB** of peak RAM per pair at the median
 on the larger catalog. [Change one search](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hybrid-age.html#change-one-search)
 or replay the comparison with `cargo xtask hybrid-age --archive`.
 
+### What if an item sells out?
+
+```sh
+cargo run --locked --no-default-features --example hybrid_query -- --shopper 0 --within 0,4,8,12,16,20,24,28 --exclude-seen
+```
+
+Remove `4` and try again. Both searches vote on the remaining products
+while keeping the shopper’s whole history. On a separate 2,877-product
+test with synthetic stock, recall@50 ↑ rose **1.90% → 4.15%** versus
+filtering after the vote. With the same number of places per buyer,
+recall was **1.90% → 1.98%**. The top-ten result was inconclusive.
+Warm time ↓ rose **11.18 → 15.00 µs** per shopper and peak RAM ↓ was
+**16.555 → 16.539 MiB**. [Follow three buyers](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hybrid-stock.html#follow-a-buyer)
+or [replay all four comparisons](benchmarks/README.md#recommend-what-is-in-stock).
+
 ### How long does one shopper wait?
 
 ```sh

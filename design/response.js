@@ -2483,21 +2483,24 @@
       first_ns: [`First ${unit}`, "ns", 1],
     };
   }
-  // Show the first eligible query in each NDCG@10 outcome, in file order.
-  // Changing k shortens the same two lists; it never selects another query.
-  function storySearch(root, windows) {
+  // Show the first example in each NDCG@10 outcome, in input order.
+  // Changing k shortens the same two lists; it never reruns retrieval.
+  function rankExamples(root, windows) {
     if (location.pathname.endsWith("/print.html")) return;
+    const stock = root.hasAttribute("data-stock-examples");
+    const methods = stock ? ["After", "Within"] : ["TF-IDF", "BM25"];
+    const labels = stock ? ["Purchased later", "Not purchased later"] : ["Same story", "Other story"];
     const { choose, plot } = panel(root, draw);
-    const archive = choose("Archive", windows.map((w, i) => [i, w.name]));
-    const outcome = choose("BM25 at ten", [[0, "Better"], [1, "Tied"], [2, "Worse"]]);
+    const archive = choose(stock ? "Window and products" : "Archive", windows.map((w, i) => [i, w.name]));
+    archive.selectedIndex = Math.max(0, windows.findIndex(w => w.primary));
+    const outcome = choose(`${methods[1]} at ten`, [[0, "Better"], [1, "Tied"], [2, "Worse"]]);
     const cutoff = choose("Show first", [1, 3, 5, 10].map(k => [k, k]));
     cutoff.value = "10";
     const heading = element("div", undefined, "tr-plot-heading");
     const title = element("strong"), size = element("span");
     heading.append(title, size);
-    const key = element("p", "✓ Same story · × Other story · Numbers are catalog IDs.", "tr-meaning");
+    const key = element("p", `✓ ${labels[0]} · × ${labels[1]} · Numbers are catalog IDs.`, "tr-meaning");
     plot.append(heading, key);
-    const methods = ["TF-IDF", "BM25"];
     const lists = methods.map(method => {
       const score = element("strong"), list = element("ol", undefined, "tr-story-list");
       list.setAttribute("aria-label", method + " results");
@@ -2510,8 +2513,9 @@
     function draw() {
       const w = windows[archive.selectedIndex], q = w.examples[outcome.selectedIndex];
       const k = Number(cutoff.value);
-      title.textContent = `${w.name} · Query ${number(q.query_index)}`;
-      size.textContent = `${number(q.positives)} same-story titles in the catalog`;
+      title.textContent = `${w.name} · ${stock ? "Shopper" : "Query"} ${number(q.query_index)}`;
+      size.textContent = stock ? `${number(q.positives)} later purchase${q.positives === 1 ? "" : "s"}`
+        : `${number(q.positives)} same-story titles in the catalog`;
       const gain = hits => hits.reduce((sum, hit, i) => sum + (hit ? 1 / Math.log2(i + 2) : 0), 0);
       const ideal = gain(Array(Math.min(k, q.positives)).fill(true));
       for (const [i, { score, list }] of lists.entries()) {
@@ -2521,14 +2525,14 @@
         list.replaceChildren(...hits.map((hit, j) => {
           const id = q.catalog_ids[i][j], cell = element("li");
           cell.dataset.hit = hit;
-          cell.setAttribute("aria-label", `Rank ${j + 1}, catalog ID ${id}, ${hit ? "same" : "other"} story`);
+          cell.setAttribute("aria-label", `Rank ${j + 1}, catalog ID ${id}, ${labels[hit ? 0 : 1].toLowerCase()}`);
           cell.append(element("b", hit ? "✓" : "×"), element("span", id));
           return cell;
         }));
         const value = w.scores[i][cutoff.selectedIndex].ndcg;
         bars[i](value, number(value, 6));
       }
-      mean.textContent = `All ${number(w.eligible)} eligible queries · mean NDCG@${k} ↑`;
+      mean.textContent = `All ${number(w.eligible)} ${stock ? "returning buyers" : "eligible queries"} · mean NDCG@${k} ↑`;
     }
     draw();
     root.hidden = false;
@@ -4782,9 +4786,17 @@
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-text-pair")) return textPair(root, JSON.parse(source));
-    if (root.hasAttribute("data-story-search")) return storySearch(root, JSON.parse(source));
+    if (root.matches("[data-story-search],[data-stock-examples]")) return rankExamples(root, JSON.parse(source));
     if (root.hasAttribute("data-replacements")) return storyReplacements(root, JSON.parse(source));
     if (root.hasAttribute("data-saved-search")) return savedSearch(root, JSON.parse(source));
+    if (root.hasAttribute("data-stock-costs")) return pairedProcesses(root, JSON.parse(source), {
+      task: "Catalog", control: "After", after: "Within", name: s => s.name,
+      size: s => `${number(s.available)} products available · ${number(s.calls)} calls · caller bytes: ${number(s.buffers[0])} → ${number(s.buffers[1])}`,
+      measures: {
+        ...callMeasures("shopper", { shoppers_per_second: ["Throughput", "shoppers/s", 0, true] }),
+        load_us: ["Load and build", "µs", 3], setup_ns: ["Caller setup", "ns", 1],
+      },
+    });
     if (root.hasAttribute("data-filter-costs")) return pairedProcesses(root, JSON.parse(source), {
       task: "Archive and availability", control: "Exclude", after: "Within", name: s => s.name,
       size: s => `${number(s.available)} titles available · ${number(s.calls)} queries · session bytes: ${number(s.buffers[0])} → ${number(s.buffers[1])}`,

@@ -3780,6 +3780,120 @@ cargo xtask hybrid-age --collect runs/hybrid-age.ABC123
 cargo xtask hybrid-age --replay runs/hybrid-age.ABC123
 ```
 
+### Recommend what is in stock
+
+If two searches vote on the next product, **when** should we remove an
+unavailable item? Restricting both searches filled far more places in
+the list, but the top-ten result was inconclusive. [Follow a buyer](../docs/hybrid-stock.md#follow-a-buyer)
+or replay the [audited answers and clocks](results/native-hybrid-stock.json.gz)
+without downloading the purchase data:
+
+```sh
+cargo xtask hybrid-stock --archive
+cargo xtask hybrid-stock --archive --json
+```
+
+**Inputs.** The [protocol](hybrid-stock-protocol.md) was committed in
+`ebf9c93` before the SDK change. Use D. Chen’s [UCI Online Retail](https://doi.org/10.24432/C5BW33)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+The [two extracts](decay-protocol.md#data-and-clock) have 79,150 and
+302,614 distinct shopper–product–day rows. Product descriptions were
+known before April 2011. The catalogs overlap and have local IDs.
+Mark every fourth ID starting at zero as available: 32 of 128 or
+720 of 2,877 products. This is a simulated stock list.
+
+Rehearse both sizes on August–September 2011, then evaluate on
+October–November. These periods were used in earlier studies. At each
+cutoff, shoppers with even IDs supply the graph; odd IDs with a history
+are the incoming shoppers. Use earlier orders only for both. Link each
+product to up to ten others by shared buyers (minimum support one).
+Use TF-IDF on descriptions with at most 16,384 terms, count distinct
+purchase days in both queries, and apply separate 64 MiB logical
+budgets to the sparse operations and the combined index.
+
+**Methods.** Exclude already purchased products before either search
+selects its 50 highest positive scores. Keep their contribution to the
+profile. Add equal votes `1 / (60 + rank)` with rank starting at one
+and smaller IDs first on ties. **After** drops unavailable products
+from the fused 50 without refilling. **Within** restricts each source
+to available IDs before deciding the ranks and adding votes.
+
+**Primary comparison: 2,877 products, October–November.** For 854
+returning buyers, count all 23,285 distinct later purchases in the
+61-day window, even though only 3,553 were available and unseen. An
+empty result scores zero. Average across buyers, using 10,000 paired
+bootstrap draws shared across metrics (SplitMix64, seed 42, ascending
+buyer ID). Intervals condition on this catalog, graph and window.
+
+| Metric ↑ | After | Within | Within − After [95% interval] | Better / tied / worse |
+| --- | ---: | ---: | ---: | ---: |
+| NDCG@10 | 0.046371 | 0.048211 | +0.001839 [−0.000840, +0.004448] | 118 / 646 / 90 |
+| Recall@50 | 0.019044 | 0.041468 | +0.022424 [+0.019132, +0.026234] | 308 / 546 / 0 |
+
+The NDCG interval crosses zero, missing the planned criterion for a
+positive top-ten claim. Across all 1,801 incoming shoppers, After
+showed 22,507 products (672 distinct IDs), Within 89,042 (717 distinct).
+**Post-hoc check:** display the shorter of the two lengths for each
+buyer, keeping the original votes. Recall ↑ was **0.019044 → 0.019752**
+(Δ +0.000709 [−0.000735, +0.002198]). Most of the recall difference
+was in the additional positions.
+
+[All four populations](../design/hybrid-stock-scope.md) ·
+[Scores and intervals](../design/hybrid-stock-scores.md) ·
+[List coverage](../design/hybrid-stock-lists.md) ·
+[Equal-length recall](../design/hybrid-stock-matched.md)
+
+**Costs for different answers.** Apple M5 Pro, macOS 26.4.1, Rust
+1.100.1, release without default features, one CPU caller. In each
+October workload, run separate throughput and latency processes,
+one warm-up pair then six alternating pairs per clock. Each process
+makes one first call, checks every answer, then times ten passes.
+Include row access, both searches, voting, filtering and output to the
+same size reusable buffer. Across both workloads there are 417,120
+measured calls per clock. Use nearest ranks per latency process.
+Wall time and peak RSS cover the throughput process through exit,
+including CSV loading, index construction and verification.
+
+| Products | Warm µs/shopper ↓ | Paired change | Within faster | p99 µs ↓ | Wall ms ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 3.07 → 1.65 | −44.18% | 6/6 | 7.69 → 4.94 | 62.68 → 36.85 | 6.117 → 6.062 |
+| 2,877 | 11.18 → 15.00 | +33.74% | 0/6 | 23.37 → 30.98 | 264.70 → 336.81 | 16.555 → 16.539 |
+
+Entries are medians, After → Within. Subtract inside each pair before
+taking the median change; divide by the After median for percentages.
+On 2,877 products, the shared index had 487,376 logical bytes, the ID
+list 2,880. Retained caller capacity fell 36,324 → 23,104 bytes. Peak
+RSS was 17,358,848 → 17,342,464 bytes, lower in three of six pairs.
+Missing peak counters stay null.
+
+[Throughput](../design/hybrid-stock-warm.md) ·
+[Latency](../design/hybrid-stock-latency.md) ·
+[Load and setup](../design/hybrid-stock-startup.md) ·
+[Bytes](../design/hybrid-stock-bytes.md) ·
+[Paired costs](../design/hybrid-stock-process.md)
+
+**Verification.** The [full-width Rust calculation](native/hybrid_stock/oracle.rs)
+checked the batch, streaming and resident APIs. An independent Python
+reconstruction from the CSVs matched all 294,343 displayed IDs and f32
+scores across 6,505 shopper lists per method. Separate checks covered
+the four archive bindings, buyer metrics, intervals, 56 retained
+processes and first-clear scheduling. The [build guard](story-filter-isolation.md)
+rejected one partial pair after detecting Cargo in the first full-catalog
+latency round. We kept the first clear attempt in each slot. The guard
+checks process names at boundaries and can miss shorter jobs.
+
+For a fresh comparison on a quiet Unix machine:
+
+```sh
+cargo xtask retail --all-items
+cargo xtask hybrid-stock --full data/shopping/retail-full --guard-builds
+```
+
+Use the printed directory as the argument to `--archive` to replay that
+run. The [replay code](../xtask/src/compare/hybrid_stock.rs) checks the
+original window, graph and query digests against the [requests](results/native-requests.json)
+and [hybrid age](results/native-hybrid-age.json) records.
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and

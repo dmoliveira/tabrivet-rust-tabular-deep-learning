@@ -208,6 +208,8 @@ enum Reports {
     Decay(compare::decay::Args),
     /// Compare recent purchases in the text and shared-buyer queries of a fixed index.
     HybridAge(compare::hybrid_age::Args),
+    /// Compare filtering after voting with restricting both searches to available products.
+    HybridStock(compare::hybrid_stock::Args),
     /// Compare two release builds preparing identical purchase histories and labels.
     HistorySpeed(compare::history_speed::Args),
     /// Compare separate and shared RankNet scoring of three overlapping pools.
@@ -521,6 +523,7 @@ fn report(command: Reports) -> Result<()> {
         Reports::Repeats(args) => compare::repeats::run(args),
         Reports::Decay(args) => compare::decay::run(args),
         Reports::HybridAge(args) => compare::hybrid_age::run(args),
+        Reports::HybridStock(args) => compare::hybrid_stock::run(args),
         Reports::HistorySpeed(args) => compare::history_speed::run(args),
         Reports::PoolReuse(args) => compare::pools::run(args),
         Reports::Diversity(args) => compare::diversity::run(args),
@@ -564,6 +567,7 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("story-search", &["--news", "data/text/news"]),
         ("story-index", &["--news", "data/text/news"]),
         ("story-filter", &["--news", "data/text/news"]),
+        ("hybrid-stock", &["--full", "data/shopping/retail-full"]),
         ("rank-map", &["--ranking", "data"]),
         ("rank-ensemble", &["--ranking", "data"]),
         ("rank-ids", &["--ranking", "data", "--previous", "bin"]),

@@ -480,9 +480,9 @@ body, .menu-title, .sidebar, .content {
 .tr-response.tr-paired .tr-controls label { grid-column: auto; }
 .tr-response.tr-paired .tr-plot { margin-bottom: 0; }
 .tr-response.tr-paired .tr-bar[hidden] { display: none; }
-.tr-response:is([data-story-search],[data-replacements]) { font-variant-numeric: tabular-nums; }
-.tr-response:is([data-story-search],[data-replacements]) .tr-plot { margin-bottom: 0; }
-.tr-response[data-story-search] .tr-controls { grid-template-columns: 1.2fr 1fr .8fr; }
+.tr-response:is([data-story-search],[data-stock-examples],[data-replacements]) { font-variant-numeric: tabular-nums; }
+.tr-response:is([data-story-search],[data-stock-examples],[data-replacements]) .tr-plot { margin-bottom: 0; }
+.tr-response:is([data-story-search],[data-stock-examples]) .tr-controls { grid-template-columns: 1.2fr 1fr .8fr; }
 .tr-response[data-replacements] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
 .tr-response .tr-story-list {
   display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px;
@@ -499,10 +499,10 @@ body, .menu-title, .sidebar, .content {
 }
 @container (max-width: 554px) {
   .tr-response .tr-story-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .tr-response[data-story-search] .tr-controls { grid-template-columns: 1fr 1fr; }
+  .tr-response:is([data-story-search],[data-stock-examples]) .tr-controls { grid-template-columns: 1fr 1fr; }
 }
 @container (max-width: 312px) {
-  .tr-response[data-story-search] .tr-controls { grid-template-columns: minmax(0, 1fr); }
+  .tr-response:is([data-story-search],[data-stock-examples]) .tr-controls { grid-template-columns: minmax(0, 1fr); }
   .tr-response .tr-story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @keyframes tr-story-show {
@@ -511,10 +511,10 @@ body, .menu-title, .sidebar, .content {
 }
 @media (prefers-reduced-motion: no-preference) {
   .tr-story-list li { animation: tr-story-show .22s ease-out; }
-  .tr-response[data-story-search] .tr-track span { transition: width .24s ease-out; }
+  .tr-response:is([data-story-search],[data-stock-examples]) .tr-track span { transition: width .24s ease-out; }
 }
 @media print {
-  .tr-response:is([data-story-search],[data-replacements]) { display: none; }
+  .tr-response:is([data-story-search],[data-stock-examples],[data-replacements]) { display: none; }
 }
 .tr-response:is([data-listeners],[data-weighted-evaluation],[data-stops],[data-cv],[data-stopping]) { font-variant-numeric: tabular-nums; }
 .tr-response:is([data-listeners],[data-stops]) .tr-controls { grid-template-columns: repeat(3, 1fr); }

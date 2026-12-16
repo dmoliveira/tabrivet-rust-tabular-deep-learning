@@ -234,3 +234,12 @@ were generated through the Codex subscription image tool. The second
 used a 2172 × 724 source and `cwebp -q 90 -m 6 -metadata none -resize
 1200 400`. The numbered cards in the interactive example come from
 the measured news searches.
+
+## Choosing from the shelf
+
+In [the stock exercise](../docs/assets/hybrid-stock.webp), a bird
+matches a card to a mug on a shelf. A chalk outline marks the missing
+jug. The Codex subscription image tool generated the 2172 × 724
+original. The web version uses `cwebp -q 90 -m 6 -metadata none
+-resize 1200 400`. Product IDs and votes in the viewer come from the
+Retail comparison.

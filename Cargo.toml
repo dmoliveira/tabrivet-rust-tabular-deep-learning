@@ -40,6 +40,10 @@ name = "hybrid_age"
 path = "benchmarks/native/hybrid_age.rs"
 
 [[example]]
+name = "hybrid_stock"
+path = "benchmarks/native/hybrid_stock.rs"
+
+[[example]]
 name = "history_speed"
 path = "benchmarks/native/history_speed.rs"
 

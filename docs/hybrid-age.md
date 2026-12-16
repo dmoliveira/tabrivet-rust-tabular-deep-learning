@@ -79,6 +79,8 @@ let hits = session.search_with(text_only.row(i)?, 50)?;
 The [Rust example](features.md#different-signals-for-text-and-buyers)
 builds the index once. The query borrows the history and the recent
 weights. `with_behavior` changes the shared-buyer search instead.
+If some items sell out, [restrict both searches before they vote](hybrid-stock.md#try-three-products)
+while keeping the complete purchase history.
 
 ## Compare the same buyers
 

@@ -75,6 +75,7 @@
 - [Add variety to a list](diversity.md)
 - [Combine text and shared buyers](hybrid.md)
 - [Change one search at a time](hybrid-age.md)
+- [Recommend what is in stock](hybrid-stock.md)
 - [Reuse a hybrid index](indexing.md)
 - [Time a shopping request](requests.md)
 - [Find the same products faster](shelves.md)
