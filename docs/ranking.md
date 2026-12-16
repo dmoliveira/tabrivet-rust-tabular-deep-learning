@@ -326,6 +326,8 @@ for the largest requested length or ten, whichever is greater. A query
 can span many scoring batches.
 For external `f64` scores, [stream rows or read an exported CSV](rank-map.md#rust-sdk)
 with `RankingScores`, `RankingCsv` or `cargo tabrivet score-ranking`.
+For repeated IDs, pass the same unpadded spelling on each candidate.
+The scorer can [reuse the last checked ID](rank-map.md#when-a-query-id-repeats).
 
 ## Count retrieval misses
 

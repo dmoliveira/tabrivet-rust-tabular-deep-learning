@@ -24,6 +24,7 @@ use std::{
 
 const PLAN: &str = "b0eaed0a9e8f40ddaaf0a832ae6e4dae8deb9f120993f72d925e6d39b85ff072";
 const FILE: &str = "native-rank-ids.json";
+const AUDITED: &str = "6672f9edb3d744fc233fab7f889e8f8032f92443412f696272b35ad8569bb5d5";
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -294,6 +295,9 @@ fn check_plan() -> Result<()> {
 pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
     check_plan()?;
     let path = root.join(FILE);
+    if root == Path::new(RESULTS) {
+        ensure!(digest(&path)? == AUDITED, "changed ranking ID archive");
+    }
     let archive: Archive = document(path)?;
     let jobs = workloads(None)?;
     ensure!(
@@ -328,13 +332,15 @@ pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
 }
 
 pub fn run(args: Args) -> Result<()> {
-    check_plan()?;
     let root = match args.archive {
         Some(path) => path,
-        None => measure(
-            &args.previous.context("control")?,
-            &args.ranking.context("exports")?,
-        )?,
+        None => {
+            check_plan()?;
+            measure(
+                &args.previous.context("control")?,
+                &args.ranking.context("exports")?,
+            )?
+        }
     };
     let report = verified(&root)?;
     if args.json {

@@ -214,6 +214,64 @@ covers the whole process through exit. Each column reports its own
 median over three fresh processes. See [original serving times and peak
 RAM](rank-weighting.md#time-one-query) for the cost of making predictions.
 
+### When a query ID repeats
+
+Each Retail list has **128 products**. The first row introduces a
+31-byte query ID. The next 127 repeat it exactly. `RankingScores::push`
+now recognizes that same ID without trimming it and checking each
+character again. It still checks every grade and score. A padded spelling
+uses the full checks, so `" a "` and `"a"` still form one query.
+
+**Does this help when you also have to read the files?** We timed
+two builds on the *same* Uniform seed 42 test predictions. With the
+original two Retail files, wall time fell from **96.605 to 87.199 ms**.
+Reuse was faster in all six pairs. On Web, IDs are only six bytes long
+and reuse won **three of six**. Compare within this experiment: the
+earlier three-seed numbers above used a different run and build.
+
+<div class="tr-figures">
+<img src="assets/benchmark-rank-ids-wall.svg" alt="Two-file wall time ↓ in ms. Retail 96.605 to 87.199, Microsoft Web 206.766 to 205.121, Restaurants 3.154 to 3.155.">
+<img src="assets/benchmark-rank-ids-ram.svg" alt="Two-file exit peak RAM ↓. Medians were 3.73 to 3.79 MiB. The largest median paired increase was 32,768 bytes.">
+</div>
+
+**What if the rows are already in memory?** On Retail the Rust
+accumulator went from **36.49 to 119.10 million rows/s**. This measures
+scoring, without loading or parsing. A synthetic file with one candidate
+per query gives reuse no chance to help: the paired median scoring cost
+**rose 4.26%**. All scores and counts matched in every process.
+
+<div class="tr-figures">
+<img src="assets/benchmark-rank-ids-rate.svg" alt="SDK throughput ↑ in million rows per second: Retail 36.49 to 119.10, Web 79.38 to 185.19, Restaurants 40.18 to 54.08, singletons 25.82 to 24.49.">
+<img src="assets/benchmark-rank-ids-sdk-ram.svg" alt="SDK process peak RAM ↓ includes the preloaded inputs. Web reached 62 MiB in both builds. All median paired changes were within 16,384 bytes.">
+</div>
+
+<details>
+<summary>All 11 comparisons · time, throughput and RAM</summary>
+
+**Two files** reads the complete labeled CSV and a score export.
+**One file** reads just ID, grade and score together. Both stream a
+single pass. **SDK** repeats the preloaded rows for the indicated number
+of passes. The scoring timer includes a fresh accumulator per pass.
+Wall time and peak RAM include loading the file and checking the results.
+If you need to score a file once, the streaming modes avoid keeping the
+rows in memory.
+
+{{#include ../design/rank-ids-time.md}}
+
+**M rows/s** is the row count across passes divided by median scoring
+time in seconds, in millions. Each arrow compares separate medians.
+Each Δ is the median of the six **within-pair** changes, followed by the
+number of strict wins. For example, the two-file Restaurants scoring
+median rose, even though four individual pairs got faster.
+
+{{#include ../design/rank-ids-ram.md}}
+
+</details>
+
+Run `cargo xtask rank-ids --archive` to check the 154 process records,
+including the 22 warm-ups excluded from the measurements.
+[Protocol, matched builds and original files](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#repeated-ranking-ids).
+
 ## Reproduce the numbers
 
 ```sh

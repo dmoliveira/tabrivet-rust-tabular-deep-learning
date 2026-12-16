@@ -3161,6 +3161,91 @@ median of each clock and the **exit** counter across three seeds; a
 missing peak makes that median null. These are costs of reading existing
 predictions. See the previous section for fitting, export and serving.
 
+## Repeated ranking IDs
+
+[Protocol before implementation](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/529a28b/benchmarks/rank-ids-protocol.md)
+· [154 process records](results/native-rank-ids.json)
+· [Rust worker](native/rank_scores.rs)
+· [All paired times, throughput and peak bytes](../docs/rank-map.md#when-a-query-id-repeats)
+
+```sh
+cargo xtask rank-ids --archive
+cargo xtask rank-ids --archive --json > rank-ids.json
+```
+
+**Keep the change.** On the original pair of Retail files, reusing
+an already checked ID won six of six wall comparisons. The secondary
+Retail SDK check won all six operation comparisons. All exit peaks
+were available. No paired slowdown exceeded both 5% and 0.5 ms.
+Peak RSS increased at most **32,768 bytes** on the paired measure.
+
+| Uniform 42 · test | Rows · queries | Exact repeats | MAP@10 ↑ | Two-file wall ms ↓ | Paired Δ ms · wins | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Retail | 428,928 · 3,351 | 425,577 | 0.343326 | 96.605 → 87.199 | −9.284 · 6/6 | 3.781 → 3.766 |
+| Microsoft Web | 1,004,991 · 3,453 | 1,001,538 | 0.489750 | 206.766 → 205.121 | −0.686 · 3/6 | 3.734 → 3.766 |
+| Restaurants | 251 · 28 | 223 | 0.857300 | 3.154 → 3.155 | +0.031 · 3/6 | 3.750 → 3.758 |
+
+The [original training and splits](#mean-average-precision-at-four-cutoffs)
+stay fixed. The repeated ID is 31 bytes on Retail, six on Web and five
+on Restaurants. Two-file scoring includes both original CSVs and their
+digests. The combined CLI reads only the three fields needed to score.
+The SDK preloads the combined CSV and times `new`, `push` and `finish`
+on decoded inputs, checking every result outside this clock. The SDK’s
+wall and RAM include those rows in memory. For example, on Web its
+62.00 MiB peak includes 1,004,991 decoded rows and the file text.
+
+| Decoded input · passes | Scoring ms ↓ | Paired Δ ms · wins | Million rows/s ↑ | Peak MiB ↓ | Paired Δ bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Retail ×4 | 47.022 → 14.406 | −32.121 · 6/6 | 36.49 → 119.10 | 39.172 → 39.188 | +16,384 |
+| Microsoft Web ×2 | 25.320 → 10.854 | −14.411 · 6/6 | 79.38 → 185.19 | 62.000 → 62.000 | 0 |
+| Restaurants ×8,192 | 51.179 → 38.020 | −13.898 · 6/6 | 40.18 → 54.08 | 2.094 → 2.109 | +16,384 |
+| Singletons ×32 | 81.217 → 85.645 | +3.462 · 1/6 | 25.82 → 24.49 | 6.414 → 6.406 | 0 |
+
+On the 65,536 synthetic singleton queries, the extra comparison always
+missed. SDK operation time rose **4.26%** (paired Δ / control median).
+One-file scoring rose **0.129 ms**. For the six real CSV workloads,
+paired median scoring time fell in all six; the two tiny Restaurants
+files had slightly higher paired wall times. There is no reduction in
+the size of the bounded ranking heap or the file buffers.
+
+**How to repeat.** Use Rust 1.100.1. In a checkout of `7944c0a`, run
+the following commands, preserving the control binaries in a separate
+directory. Use `.exe` on Windows. Both binary builds are inference-only.
+
+```sh
+cargo build --locked --profile inference --no-default-features --bin tabrivet
+cargo build --locked --profile inference --no-default-features --example rank_scores
+mkdir runs/control
+cp target/inference/tabrivet target/inference/examples/rank_scores runs/control/
+```
+
+In the checkout with the candidate (`80dee07` for these measurements),
+pass that control folder and the full [rank-weighting run](rank-weighting-protocol.md).
+Both workers are rebuilt with the same flags. Check the output with:
+
+```sh
+cargo xtask rank-ids --ranking runs/rank-weighting.YOUR_RUN --previous runs/control
+cargo xtask rank-ids --archive runs/rank-ids.YOUR_RUN
+```
+
+First complete run on an Apple M5 Pro with macOS 26.4.1. One caller,
+fresh processes in series. Warm both builds on each input, then reverse
+the order every pair for six pairs. We kept **129,754,968** measured row
+visits and **21,625,828** warm-up visits separately. The new CLI’s first
+warm-up took **374.827 ms** wall vs **79.389 ms** inside scoring. Wall
+includes startup, output and exit. Each Δ is a median of paired
+differences. Throughput uses the median operation time. JSON also gives
+the distribution of per-process rates. We use the exit peak where
+available (macOS and Linux); missing measurements suppress the paired
+RAM estimate and prevent a passing decision.
+
+Every process reproduced the exact expected JSON apart from timing and
+memory. The report hashes include file digests and SDK pass counts.
+An independent Rust check verified all four binaries, ten input files,
+468 score and count fields and 330 metric pairs. A separate differential
+test matched 26 successful reports and 42 expected failures on both
+CLIs, including Unicode IDs, signed-zero ties and misaligned files.
+
 ## CPU ranking sessions
 
 [Compare all 12 inputs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-session.html#compare-one-round) ·

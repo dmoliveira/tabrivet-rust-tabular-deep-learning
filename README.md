@@ -179,6 +179,10 @@ rise from 0.70 to 1.00 while MRR@5 stays at 1.
 or run `cargo xtask rank-map --archive`. The same Rust scorer checked
 [25.18 million exported predictions](benchmarks/README.md#mean-average-precision-at-four-cutoffs)
 in 4.15 s of scoring time across 54 processes, each peaking below 3.68 MiB.
+In a separate [before/after test](docs/rank-map.md#when-a-query-id-repeats),
+reusing a checked query ID cut Retail wall time from **96.605 to 87.199 ms**
+on 428,928 rows. With a new ID on every row the Rust accumulator slowed
+by **4.26%** on the paired measure.
 
 For restaurants, try [adding distance or cuisine](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dining.html#try-a-pair).
 Distance separated all 69 validation pairs with identical inputs, yet
