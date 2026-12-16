@@ -55,6 +55,8 @@ In a [validation-only comparison](dining.md), distance removed all
 three seeds improved on NDCG@10 ↑.
 With the original eight inputs, [sampling four of twelve settings](tuning.md#what-did-four-trials-miss)
 saved time but missed the best three-seed validation mean in all three draws.
+[Resuming after six fits](tuning.md#how-much-work-does-recovery-save)
+saved 2.93 seconds compared with restarting that sample, with the same model.
 
 ## Books
 

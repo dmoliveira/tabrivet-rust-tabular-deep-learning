@@ -339,6 +339,10 @@ Il primo comando si ferma dopo sei addestramenti. Controlla i valori
 addestra gli altri sei e sceglie la configurazione **6**.
 Cerca `recovery: "reused"` nelle configurazioni 1 e 3.
 
+[Confronta tempo e memoria](tuning.md#how-much-work-does-recovery-save).
+Riprendendo la ricerca invece di ricominciare, il risparmio mediano è stato
+di **2,93 s**. Perché i sei modelli salvati hanno richiesto solo 30 delle 88 epoche?
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

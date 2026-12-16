@@ -76,7 +76,7 @@ fn history(dir: &Path, seed: u64, fit: &Value, inputs: &Value) -> Result<Value> 
     Ok(Value::Array(curve))
 }
 
-fn check_fit(
+pub(super) fn check_fit(
     cli: &Path,
     run: &Path,
     inputs: &Value,

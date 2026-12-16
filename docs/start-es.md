@@ -332,6 +332,10 @@ aparecen `next_trial: 6` y `next_seed: 42`. El segundo verifica los seis
 modelos, entrena los otros seis y elige la configuración **6**.
 Busca `recovery: "reused"` en las configuraciones 1 y 3.
 
+[Compara el tiempo y la memoria](tuning.md#how-much-work-does-recovery-save).
+Al reanudar, el ahorro mediano frente a empezar de nuevo fue de **2,93 s**.
+¿Por qué los seis modelos ya guardados solo sumaban 30 de las 88 épocas?
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

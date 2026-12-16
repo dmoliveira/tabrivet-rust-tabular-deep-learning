@@ -156,3 +156,56 @@ pub(super) fn figures(study: &Value, write: bool) -> Result<Vec<(&'static str, S
         ),
     ])
 }
+
+pub(super) fn recovery(study: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let mut costs = String::from(
+        "| Work counted | Restart | Resume | Paired Δ | Resume lower |\n| --- | ---: | ---: | ---: | ---: |\n",
+    );
+    paired_costs(
+        &mut costs,
+        &study["second_session"],
+        "",
+        "New fit times (ms) ↓",
+    )?;
+    generated("design/search-recovery-costs.md", &costs, write)?;
+    let mut view = json!({"epochs":study["epochs"]});
+    for name in ["second_session", "from_start", "including_sunk"] {
+        let cost = &study[name];
+        view[name] = json!({"wall_ms":cost["wall_ms"], "operation_ms":cost["operation_ms"], "peak_mib":cost["peak_mib"]});
+    }
+    generated(
+        "design/search-recovery-view.json",
+        &format!("{view}\n"),
+        write,
+    )?;
+    let groups = |key: &str| -> Result<_> {
+        let bars = |scope: &str, a, b| -> Result<_> {
+            let cost = &study[scope][key];
+            Ok(vec![
+                (a, number(&cost["previous"])?),
+                (b, number(&cost["current"])?),
+            ])
+        };
+        Ok([
+            Group {
+                title: "After six fits: work left to do",
+                bars: bars("second_session", "Restart", "Resume")?,
+            },
+            Group {
+                title: "From scratch: all twelve fits",
+                bars: bars("from_start", "One run", "Two runs")?,
+            },
+        ])
+    };
+    let subtitle = "Restaurants · median of six pairs";
+    Ok(vec![
+        (
+            "search-recovery-time",
+            panel("Wall time (ms)", subtitle, false, 2, &groups("wall_ms")?)?,
+        ),
+        (
+            "search-recovery-ram",
+            panel("Peak RAM (MiB)", subtitle, false, 3, &groups("peak_mib")?)?,
+        ),
+    ])
+}

@@ -31,6 +31,12 @@ All three draws fell short of the best mean validation NDCG@10 ↑, by
 **0.00584 to 0.02308**. [Change the trial budget](tuning.md#try-another-budget)
 and see which model you would serve.
 
+**[Resume or start over?](tuning.md#how-much-work-does-recovery-save)**
+With six restaurant fits already saved, resuming reduced median time
+from **8.15 to 5.22 seconds** and raised peak RAM from **11.54 to 11.64 MiB**.
+Every pair selected the same model. When we included the first session,
+splitting the work took longer than one uninterrupted run in four of six pairs.
+
 **[Who gets a vote?](weighted-evaluation.md#which-seed-wins)** On 875
 Spambase messages, seed 42 beat 123 on validation log loss ↓ by message
 (**0.155052 vs 0.156316**). With one vote per class, seed 123 won

@@ -444,6 +444,55 @@ To request a pause from another thread, pass `interrupt: Some(&stop)`
 with an `AtomicBool`. `Grid::run` and `tabrivet::tune` still return a
 complete report or an error. Use `run_with` to handle a pause explicitly.
 
+### How much work does recovery save?
+
+After six fits, resuming saved **2.93 seconds** at the median. It beat
+restarting in all six pairs on one Apple M5 Pro CPU thread. Peak RAM
+was slightly higher: **11.64 MiB** for resume and **11.54 MiB** for restart.
+
+Trials 1 and 3 took **30 epochs**. Trials 6 and 8 took **58**. Halfway
+through the list of fits, we had done just over a third of the training
+passes. All the searches chose trial **6**, with mean validation
+**NDCG@10 ↑ 0.859942**. They also saved the same seed-42 model.
+
+Choose a round below. Switch between **Work after the pause** and
+**Include earlier work**. The difference in wall time within the pair
+stays the same because you add the same first session to both sides.
+Try **Peak RAM** next. Two processes running one after the other use
+the larger of their two peaks.
+
+<div class="tr-response tr-paired" data-search-recovery role="group" aria-label="Compare restarting and resuming a restaurant search" hidden>
+<template><!--
+{{#include ../design/search-recovery-view.json}}
+--></template>
+</div>
+
+**Work after the pause** counts only the next command. Restart trains
+all twelve models again. Resume checks six saved results and trains the
+remaining six. Each column below is a median of six commands. Paired Δ
+is the median of **resume − restart** calculated within each round.
+
+{{#include ../design/search-recovery-costs.md}}
+
+**Plan from scratch** compares one uninterrupted run with the combined
+cost of the two sessions. Both do twelve fits. Splitting the job took
+**223 ms longer** at the median of the paired differences. It was slower
+in four of the six rounds, even though the two-session median looks
+lower in the chart. Compare rounds 4 and 5: the slowest uninterrupted
+run and the slowest two-session run happened in different rounds.
+
+<div class="tr-figures">
+<img src="assets/benchmark-search-recovery-time.svg" alt="Median wall time after six fits: 8,146 ms to restart, 5,219 to resume. From scratch: 8,146 ms in one session, 7,671 in two.">
+<img src="assets/benchmark-search-recovery-ram.svg" alt="Peak RAM was 11.539 MiB for restart and 11.641 for resume. Including setup did not change either median peak.">
+</div>
+
+The [budget comparison below](#what-did-four-trials-miss) used an earlier
+build and a separate timing session. Compare times within each experiment.
+
+Check the [measurements and file hashes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#search-recovery)
+offline with `cargo xtask search-recovery --archive`. Omit `--archive`
+to repeat the comparison. The test split stays closed.
+
 ## What did four trials miss?
 
 The smaller search saved **4.69 seconds** per pair at the median. All

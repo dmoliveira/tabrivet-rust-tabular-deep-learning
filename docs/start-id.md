@@ -342,6 +342,10 @@ Perintah pertama berhenti sementara setelah melatih enam model. Periksa
 model itu, melatih enam model lainnya, lalu memilih konfigurasi **6**.
 Cari `recovery: "reused"` pada hasil konfigurasi 1 dan 3.
 
+[Bandingkan waktu dan penggunaan memori](tuning.md#how-much-work-does-recovery-save).
+Melanjutkan pencarian menghemat waktu dengan median **2,93 detik** dibandingkan
+mengulang dari awal. Mengapa enam model yang tersimpan hanya memakai 30 dari 88 epoch?
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

@@ -349,6 +349,10 @@ La première commande s’arrête après six entraînements. Vérifiez les champ
 entraîne les six autres et retient la configuration **6**.
 Repérez `recovery: "reused"` pour les configurations 1 et 3.
 
+[Comparez la durée et la mémoire utilisée](tuning.md#how-much-work-does-recovery-save).
+Reprendre plutôt que tout recommencer a fait gagner **2,93 s** en médiane.
+Pourquoi les six modèles enregistrés ne totalisaient-ils que 30 des 88 époques ?
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

@@ -62,7 +62,7 @@ fn check_trial(trial: &Value, id: usize) -> Result<()> {
     Ok(())
 }
 
-fn board(study: &Archive, seed: Option<u64>) -> Value {
+pub(super) fn board(study: &Archive, seed: Option<u64>) -> Value {
     let ids = numbers(seed);
     let mut trials = ids
         .iter()

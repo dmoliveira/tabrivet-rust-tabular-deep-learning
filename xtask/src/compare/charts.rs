@@ -250,6 +250,7 @@ fn labeled_panel(
                 "Fold mean" if group.bars[0].0 == "Pooled" => "trees",
                 "Windows" if group.bars.last().is_some_and(|bar| bar.0 == "People") => "trees",
                 "Mean of F1s" | "CSV column" | "Report only" | "Margin 0.01" => "trees",
+                "Restart" | "One run" if subtitle.starts_with("Restaurants ·") => "trees",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };
@@ -526,6 +527,10 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(cross_validation::stopping::replay(&replay, write)?);
     figures.extend(search_budget::figures(
         &super::search_budget::verify(data)?,
+        write,
+    )?);
+    figures.extend(search_budget::recovery(
+        &super::search_budget::recovery::verify(data)?,
         write,
     )?);
     figures.extend(group_costs::figures(data, write)?);

@@ -342,6 +342,10 @@ und `next_seed: 42`. Der zweite prüft die sechs Modelle, trainiert die
 übrigen sechs und wählt Einstellung **6**. Bei den Einstellungen 1 und 3
 steht `recovery: "reused"`.
 
+[Vergleiche Laufzeit und Speicherbedarf](tuning.md#how-much-work-does-recovery-save).
+Gegenüber einem Neustart sparte die Fortsetzung im Median **2,93 s**.
+Warum entfielen auf die sechs gespeicherten Modelle nur 30 der 88 Epochen?
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

@@ -1601,6 +1601,94 @@ reconstructed all four rankings, all 14 normalized leaderboard hashes
 and all six paired costs. The timing comparisons agreed within `1e-8`
 ms and the RAM values matched exactly.
 
+## Search recovery
+
+[Try two sessions](../docs/tuning.md#finish-a-search-in-stages) ·
+[Frozen protocol](search-recovery-protocol.md) ·
+[Process records](results/native-search-recovery.json) ·
+[Time and exact bytes](../design/search-recovery-costs.md) ·
+[Interactive costs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#how-much-work-does-recovery-save)
+
+```sh
+cargo xtask search-recovery --archive
+cargo xtask search-recovery --archive --json
+cargo xtask search-recovery
+```
+
+The first two commands check stored evidence offline. The last builds
+the native release CLI, runs the study, then checks every fit and both
+arms. Use `--archive runs/search-recovery.SUFFIX` to check a new archive.
+
+**Same plan, different starting points.** Use search seed 2026 from
+[Budgeted search](#budgeted-search), including the same UCI Restaurants
+split, features, model, stopping rules and model seeds. The first session
+ends after trials 1 and 3. They used **30** epochs, with selected epoch
+numbers summing to **18**. The pause report points to trial 6, seed 42.
+There is no winner yet. Two fresh processes then compare:
+
+- **A · Restart:** train all 12 models in a new directory (88 epochs).
+- **B · Resume:** check both inputs, the earlier results and their models,
+  then train trials 6 and 8 (6 new fits, **58** epochs, **28** selected).
+
+Both commands rank trials **6, 8, 3, 1**. Trial 6 uses width 8, learning
+rate 0.01 and patience 5. Its mean validation **NDCG@10 ↑ is 0.859942**.
+The seed-42 [inference model](../docs/bundles.md) has content SHA-256
+`e3b57f3d66c77768af163b1739e684b92ab4e11bfd833a8e4bb1aa9f75a7f4fa`.
+
+**Measurement.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, `1c87340`.
+One CPU thread. Each round starts with a new setup process. Exclude
+round zero (setup, A, B), then alternate AB and BA for six pairs.
+Wall time includes scans, verification, fitting, selection and output
+through exit. Sum only the training, validation and checkpoint times
+of fits executed by each command. The first six times in fit order in
+the resumed report belong to setup. RSS is the process peak at exit.
+Use sums for sequential times and maxima for sequential peaks, then
+take medians. Paired Δ is the median of the six differences, B − A.
+Suppress a RAM comparison if any required measured exit peak is missing.
+
+| Work counted | A · ms ↓ | B · ms ↓ | Paired Δ ms | B faster |
+| --- | ---: | ---: | ---: | ---: |
+| Next command: restart vs resume | 8146.30 | 5218.52 | −2927.78 | 6/6 |
+| From scratch: one session vs two | 8146.30 | 7671.35 | +222.89 | 2/6 |
+| Setup on both sides: restart vs resume | 10599.13 | 7671.35 | −2927.78 | 6/6 |
+
+After the pause, median wall time fell **35.9%** (ratio of medians).
+Summed new fit times fell from **6911.09 to 4506.25 ms** (paired
+−2404.83 ms, 6/6 lower). Setup alone took a median **2484.40 ms** and
+peaked at **11,763,712 bytes** (11.219 MiB). The setup peak was lower
+than either later peak in every measured round, so all three comparisons
+give the same median exit RSS: **12,099,584 → 12,206,080 bytes**
+(11.539 → 11.641 MiB). Paired Δ **+73,728 bytes** (+0.070 MiB);
+two decreases, one tie and three increases.
+
+**If you have a choice before starting**, two sessions took longer in
+four pairs. The difference of the two medians has the opposite sign to
+the median paired change. Timing varied substantially: the restart
+command took 4.55–17.41 s and resume took 3.25–7.52 s. These are paired
+measurements of this build. The [earlier budget study](#budgeted-search)
+used a different build and timing session.
+
+**Verification.** The [collector](../xtask/src/compare/search_budget/recovery/collect.rs)
+checks saved recipes, selected metrics, histories and model tensors against
+the [original trials](results/native-search-budget.json). The archive
+lists fit times in trial then seed order. Each round binds the protocol,
+reference and CLI digests to the record without `binding_sha256` as a
+compact JSON array with sorted object keys. A separate Rust check matched
+all **14** leaderboards, **7** pauses, **42** reused entries and **168**
+physical fits (**1,232 epochs** including warm-up). Another pass verified
+the seven bindings and all **294** file hashes before and after recovery,
+then recomputed all three comparisons from nanoseconds and bytes. Timing
+agreed within `1e-8` ms. Peak memory matched exactly.
+
+**Separate mid-fit check.** A Rust probe sent SIGINT to its own process
+running the restaurant ranker with width 4, patience 1 and seeds 42, 43.
+It paused after one update (8 rows, no completed epoch). `tune --resume`
+and an uninterrupted search agreed on all validation epochs, selected
+recipe and all six best, latest and previous bundle identities. The
+[CLI tests](../tests/cli/search.rs) also simulate a torn latest checkpoint,
+recover from a partial epoch and compare the final tensors. These checks
+are outside the timings.
+
 ## Stopping replay
 
 [Try the example](../docs/stopping.md#replay-a-saved-run) ·

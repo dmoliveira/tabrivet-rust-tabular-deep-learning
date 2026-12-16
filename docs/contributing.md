@@ -23,8 +23,11 @@ It checks eight CSV outputs, the Auto MPG heatmap and paired shuffles,
 the Bike Sharing category chart, the first restaurant preference and all
 26 top-k results before and after scaling on Letters. It also checks both
 [group charts](groups.md) and the 18 Bank review budgets behind the viewer.
-On Restaurants it checks six fits against two stopping rules and a
-[four-trial dry run](tuning.md#put-a-budget-on-a-search) with twelve planned fits.
+On Restaurants it checks six fits against two stopping rules, a
+[four-trial dry run](tuning.md#put-a-budget-on-a-search) and the
+[same plan in two sessions](tuning.md#finish-a-search-in-stages).
+The first session must stop without a winner. The second must reuse
+the first six fits and pick trial 6 from all twelve.
 `cargo notebooks --check` compares
 the `.ipynb` files with the Rust lessons in `notebooks/src/` and runs
 each lesson. It also compares the Bookshelf lesson’s `formats.csv` with
@@ -43,6 +46,7 @@ For a single component:
 | Inference-only CPU | `cargo test --locked --no-default-features` |
 | Comparison calculations | `cargo test --locked -p xtask compare::` |
 | [Full and sampled restaurant searches](tuning.md#what-did-four-trials-miss) | `cargo xtask search-budget --archive` |
+| [Resume or restart a search](tuning.md#finish-a-search-in-stages) | `cargo xtask search-recovery --archive` |
 | [Detailed and grouped reports](groups.md#what-does-grouping-cost) | `cargo xtask group-costs --archive` |
 | [Purchase history and paired buyer scores](decay.md) | `cargo xtask decay --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |

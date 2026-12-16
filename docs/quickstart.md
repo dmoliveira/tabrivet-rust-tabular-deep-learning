@@ -152,6 +152,10 @@ The first command pauses after six fits. Check `next_trial: 6` and
 `next_seed: 42`. The second verifies those six models, trains the other
 six and picks trial **6**. Look for `recovery: "reused"` under trials 1 and 3.
 
+[Compare the time and RAM](tuning.md#how-much-work-does-recovery-save).
+Resuming saved a median **2.93 s** over starting again. Why did those six
+saved fits account for only 30 of 88 epochs?
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

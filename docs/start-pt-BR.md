@@ -331,6 +331,10 @@ O primeiro comando pausa após seis treinos. Confira `next_trial: 6` e
 seis e escolhe a configuração **6**. Procure `recovery: "reused"` nas
 configurações 1 e 3.
 
+[Compare o tempo e a memória](tuning.md#how-much-work-does-recovery-save).
+Ao retomar a busca em vez de recomeçar, a economia mediana foi de **2,93 s**.
+Por que os seis modelos salvos somavam apenas 30 das 88 épocas?
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).

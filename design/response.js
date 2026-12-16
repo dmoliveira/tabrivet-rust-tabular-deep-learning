@@ -3294,6 +3294,50 @@
     draw();
     root.hidden = false;
   }
+  // Setup is shared. Count it on neither side, just the staged side, or
+  // both. The Rust replay adds times and takes maxima of sequential peaks.
+  function searchRecovery(root, data) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const [done, left] = data.epochs, all = done + left;
+    const scopes = {
+      second_session: ["Work after the pause", "Restart", "Resume", all, left,
+        "The first six fits have already finished. Count only what happens next."],
+      from_start: ["Plan from scratch", "One run", "Two runs", all, all,
+        "Compare one uninterrupted search with two sessions of six fits each."],
+      including_sunk: ["Include earlier work", "Restart", "Resume", done + all, all,
+        "Count the first six fits on both sides. Starting over repeats them."],
+    };
+    const scope = choose("What counts?", Object.entries(scopes).map(([k, [label]]) => [k, label]));
+    const metric = choose("Measure", [["wall_ms", "Wall time"], ["operation_ms", "Fit time"], ["peak_mib", "Peak RAM"]]);
+    const round = choose("Round", [[0, "Median"], ...Array.from({ length: 6 }, (_, i) => [i + 1, i + 1])]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    heading.append(title, element("span", "↓ Lower is better"));
+    const note = element("p", undefined, "tr-meaning");
+    plot.append(heading, note);
+    const first = bar(plot, "text", ""), second = bar(plot, "network", "");
+    const delta = element("strong", undefined, "tr-size"), detail = element("p");
+    plot.append(delta, detail);
+    function draw() {
+      const [, a, b, passesA, passesB, meaning] = scopes[scope.value];
+      const key = metric.value, r = round.selectedIndex, ram = key === "peak_mib";
+      const m = data[scope.value][key], unit = ram ? "MiB" : "ms", digits = ram ? 3 : 2;
+      const [x, y] = r ? m.pairs[r - 1] : [m.previous, m.current];
+      const max = Math.max(...m.pairs.flat());
+      title.textContent = `${metric.selectedOptions[0].text} (${unit})`;
+      note.textContent = `${meaning} ${r ? `Round ${r}: setup, then ${r % 2 ? "restart and resume" : "resume and restart"}.` : "Medians of six pairs."}`;
+      first(x / max, number(x, digits), `${a} · ${passesA} epochs`);
+      second(y / max, number(y, digits), `${b} · ${passesB} epochs`);
+      const d = r ? y - x : m.paired_delta;
+      delta.textContent = `${r ? "Change" : "Median paired change"}: ${d > 0 ? "+" : ""}${number(d, digits)} ${unit}. ${b} was lower in ${m.wins} of 6 pairs.`;
+      detail.textContent = ram ? `Peak bytes: ${number(x * 1048576)} → ${number(y * 1048576)}. For two sessions, take the higher peak.`
+        : key === "wall_ms" ? "Wall time includes startup, input scans, verification, training and output through exit."
+        : "Sum the training, validation and checkpoint times of the fits actually run. Reused fits cost no new training time.";
+    }
+    draw();
+    root.hidden = false;
+  }
   // Replay subsets of a measured leaderboard. Changing the displayed metric
   // never changes which trial won on the mean across the three model seeds.
   function searchBudget(root, { ranked, samples, subsets }) {
@@ -4453,6 +4497,7 @@
     if (root.hasAttribute("data-stops")) return stops(root, source);
     if (root.hasAttribute("data-stopping")) return stopping(root, JSON.parse(source));
     if (root.hasAttribute("data-search-budget")) return searchBudget(root, JSON.parse(source));
+    if (root.hasAttribute("data-search-recovery")) return searchRecovery(root, JSON.parse(source));
     if (root.hasAttribute("data-cv")) return crossValidation(root, JSON.parse(source));
     if (root.hasAttribute("data-listeners")) return listeners(root, source);
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));

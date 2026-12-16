@@ -1,6 +1,7 @@
 //! Four sampled settings versus all twelve. The measurement records a single
 //! copy of each verified trial and binds each invocation to its entire board.
 mod collect;
+pub(crate) mod recovery;
 mod replay;
 
 use super::{atlas, digest, document, trials};

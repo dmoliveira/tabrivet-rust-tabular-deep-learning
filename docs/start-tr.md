@@ -331,6 +331,11 @@ tohumu kullanılır. Bu yüzden `fits` alanında 36 yerine **12** görürsün.
 doğrular, kalan altı modeli eğitir ve **6** numaralı ayarı seçer.
 1 ve 3 numaralı ayarların sonuçlarında `recovery: "reused"` ifadesini ara.
 
+[Süre ve bellek kullanımını karşılaştır](tuning.md#how-much-work-does-recovery-save).
+Baştan başlamak yerine kaldığın yerden devam ettiğinde ortanca zaman
+kazancı **2,93 saniye** oldu. Kaydedilen altı model için neden 88 eğitim
+turunun yalnızca 30’u gerekti?
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

@@ -742,6 +742,9 @@ to see why one still picked the same model for serving.
 with `--resume`. [Search recovery](docs/tuning.md#finish-a-search-in-stages)
 verifies the six saved models and completes the other six fits before
 selecting a winner. In Rust use `Grid::run_with` and `TuningOptions`.
+In a [separate six-pair benchmark](benchmarks/README.md#search-recovery),
+resuming took **5.22 s** versus **8.15 s** to start over, with identical
+models and a slightly higher median peak (**11.64 vs 11.54 MiB**).
 
 For a full search, omit `sample` and give `--run` a fresh directory:
 
