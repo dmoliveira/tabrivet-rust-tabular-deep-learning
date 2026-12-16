@@ -81,6 +81,11 @@ cargo tabrivet preview-stopping examples/restaurants/seed-123 --min-delta 0,0.01
 cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
 # ANCHOR_END: search
 
+# ANCHOR: recovery
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --run runs/diner-stages --max-fits 6
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --run runs/diner-stages --resume
+# ANCHOR_END: recovery
+
 # ANCHOR: shoppers
 cargo notebooks shoppers
 cargo xtask shoppers --archive

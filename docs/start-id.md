@@ -331,6 +331,17 @@ nomor **1, 3, 6, dan 8** terpilih dari 12 pilihan. Setiap konfigurasi memakai
 tiga seed pelatihan yang sama, jadi `fits` menunjukkan **12** kali pelatihan,
 bukan 36. [Apa yang terlewat jika hanya mencoba empat konfigurasi?](tuning.md#what-did-four-trials-miss)
 
+Coba [selesaikan pencarian dalam dua sesi](tuning.md#finish-a-search-in-stages):
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+Perintah pertama berhenti sementara setelah melatih enam model. Periksa
+`next_trial: 6` dan `next_seed: 42`. Perintah kedua memverifikasi keenam
+model itu, melatih enam model lainnya, lalu memilih konfigurasi **6**.
+Cari `recovery: "reused"` pada hasil konfigurasi 1 dan 3.
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

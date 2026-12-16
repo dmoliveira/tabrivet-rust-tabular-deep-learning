@@ -320,6 +320,17 @@ ayarında eğitim 16 yerine 6 turda bitti. Doğrulama verilerinde
 tohumu kullanılır. Bu yüzden `fits` alanında 36 yerine **12** görürsün.
 [Yalnızca dört ayar denersen neyi kaçırırsın?](tuning.md#what-did-four-trials-miss)
 
+[Aramayı iki oturumda tamamlamayı](tuning.md#finish-a-search-in-stages) dene:
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+İlk komut altı modeli eğittikten sonra duraklar. `next_trial: 6` ve
+`next_seed: 42` değerlerini kontrol et. İkinci komut kayıtlı altı modeli
+doğrular, kalan altı modeli eğitir ve **6** numaralı ayarı seçer.
+1 ve 3 numaralı ayarların sonuçlarında `recovery: "reused"` ifadesini ara.
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

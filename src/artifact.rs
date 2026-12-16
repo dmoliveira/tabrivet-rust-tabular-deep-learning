@@ -207,6 +207,7 @@ impl Header {
 #[cfg(feature = "train")]
 pub(crate) struct Loaded {
     pub header: Header,
+    pub content_sha256: String,
     pub weights: Vec<Tensor>,
     pub optimizer: Option<AdamW>,
     pub best: Option<Vec<Tensor>>,
@@ -243,7 +244,22 @@ pub(crate) fn save(
     weights: &[Tensor],
     optimizer: Option<&AdamW>,
     best: Option<&[Tensor]>,
-) -> Result<()> {
+) -> Result<String> {
+    save_with(path, header, weights, optimizer, best, |_| Ok(()))
+}
+
+/// A search can bind the new digest and the fallback generation before
+/// publishing a checkpoint. Keep the actual artifact format independent of
+/// the search, so an identical standalone fit produces identical contents.
+#[cfg(feature = "train")]
+pub(crate) fn save_with(
+    path: &Path,
+    header: &Header,
+    weights: &[Tensor],
+    optimizer: Option<&AdamW>,
+    best: Option<&[Tensor]>,
+    before_commit: impl FnOnce(&str) -> Result<()>,
+) -> Result<String> {
     header.validate()?;
     let metadata = serde_json::to_string(header)?;
     let mut hash = digest_start(&metadata);
@@ -292,9 +308,10 @@ pub(crate) fn save(
             TensorView::new(Dtype::F32, shape.clone(), raw)?,
         ));
     }
+    let content_sha256 = hex::encode(hash.finalize());
     let info = HashMap::from([
         ("tabrivet".to_owned(), metadata),
-        ("sha256".to_owned(), hex::encode(hash.finalize())),
+        ("sha256".to_owned(), content_sha256.clone()),
     ]);
     let bytes = tensor::serialize(views, Some(info))?;
     ensure!(
@@ -305,7 +322,11 @@ pub(crate) fn save(
         bytes.len() as u64 <= MAX_BYTES,
         "artifact exceeds local size limit"
     );
-    storage::atomic(path, true, |file| Ok(file.write_all(&bytes)?))
+    storage::atomic(path, true, |file| {
+        file.write_all(&bytes)?;
+        before_commit(&content_sha256)
+    })?;
+    Ok(content_sha256)
 }
 
 /// Verified bytes borrow one bounded buffer. No consumer sees a tensor until
@@ -443,6 +464,7 @@ pub(crate) fn load(path: &Path) -> Result<Loaded> {
         let best = tensors.next().transpose()?;
         Ok(Loaded {
             header,
+            content_sha256: state.content_sha256,
             weights,
             optimizer,
             best,

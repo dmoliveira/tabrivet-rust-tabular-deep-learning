@@ -1,24 +1,25 @@
 //! Compare a full or sampled Cartesian grid on a fixed training/validation split.
 //! Each trial gets the same seeds and each fit owns its normal run directory.
 mod plan;
+mod recovery;
 use crate::{
     Config, RankWeighting, Schema, TargetScaling,
     config::{self, MAX_GRID as MAX_FITS, Model, Training, distinct},
     data::{HuberThreshold, Inputs, TrainingBuffers},
-    storage, train,
+    storage,
 };
 use anyhow::{Context, Result, ensure};
 pub use plan::{PlannedTrial, SamplingSummary, TrialSample, TuningPlan};
+pub use recovery::{FitRecovery, TuningOptions, TuningOutcome, TuningPause};
 use serde::{Deserialize, Serialize};
 use std::{
-    fs,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
 };
 
 /// Lists are crossed in declaration order. Omitted axes inherit the base
 /// recipe. If `seeds` is absent, the base recipe's seed is used once.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Grid {
     /// Optional uniform sample without replacement. Omit to run every setting.
@@ -64,8 +65,12 @@ pub struct SeedResult {
     pub score: f64,
     /// All validation metrics at this seed's selected epoch, in target units.
     pub metrics: crate::metrics::Metrics,
-    /// Training, validation and checkpoint time, excluding input preflight.
+    /// Time in the invocation that finished this fit, excluding input preflight.
+    /// Reusing a fit preserves its original measurement.
     pub elapsed_seconds: f64,
+    /// Set for a previously finished fit or a restored training checkpoint.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<FitRecovery>,
     pub model: PathBuf,
 }
 
@@ -106,7 +111,7 @@ pub struct TuningReport {
     pub selected_model: PathBuf,
     /// Best mean first. Ties keep grid order.
     pub leaderboard: Vec<Trial>,
-    /// Peak RAM of the process across the search, not a per-trial estimate.
+    /// Peak RAM of the process finishing the search, excluding earlier processes.
     #[serde(flatten)]
     pub memory: crate::ProcessMemory,
 }
@@ -145,17 +150,47 @@ impl Grid {
         path: &Path,
         interrupt: Option<&AtomicBool>,
     ) -> Result<TuningReport> {
+        let opts = TuningOptions {
+            interrupt,
+            ..Default::default()
+        };
+        match self.run_with(base, path, opts)? {
+            TuningOutcome::Complete(report) => Ok(*report),
+            TuningOutcome::Paused(_) => {
+                anyhow::bail!("tuning interrupted; resume with tune --resume")
+            }
+        }
+    }
+
+    /// Run a search in one or more sessions. `max_fits` counts only fits
+    /// finished in this invocation. Only a complete search selects a winner.
+    ///
+    /// ```no_run
+    /// use tabrivet::{Config, Grid, TuningOptions, TuningOutcome};
+    /// let config = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
+    /// let grid = Grid::load("examples/restaurants/search.yaml".as_ref())?;
+    /// let path = std::path::Path::new("runs/restaurant-search");
+    /// let first = TuningOptions { max_fits: Some(6), ..Default::default() };
+    /// if let TuningOutcome::Paused(p) = grid.run_with(&config, path, first)? {
+    ///     assert_eq!((p.completed_fits, p.next_trial, p.next_seed), (6, 6, 42));
+    ///     let rest = TuningOptions { resume: true, ..Default::default() };
+    ///     grid.run_with(&config, path, rest)?;
+    /// }
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn run_with(
+        &self,
+        base: &Config,
+        path: &Path,
+        options: TuningOptions<'_>,
+    ) -> Result<TuningOutcome> {
         let plan = self.plan(base)?;
         let sampling = plan.sampling();
         let seeds = &plan.seeds;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::create_dir(path)
-            .with_context(|| format!("choose a new tuning directory: {}", path.display()))?;
         let mut config = base.clone();
         config.data.train = config.data.train.canonicalize()?;
         config.data.validation = config.data.validation.canonicalize()?;
+        let mut search = recovery::Search::open(path, &config, self, &plan, options)?;
         let mut inputs: Option<Inputs> = None;
         let mut leaderboard = Vec::with_capacity(plan.trials.len());
         for trial in plan.trials {
@@ -177,22 +212,12 @@ impl Grid {
             let mut buffers = None;
             for &seed in seeds {
                 config.training.seed = seed;
-                let run = path.join(format!("trial-{number:03}/seed-{seed}"));
-                let fit = train::train(
-                    &config,
-                    &run,
-                    None,
-                    train::Options {
-                        interrupt,
-                        ..Default::default()
-                    },
-                )
-                .with_context(|| format!("trial {number}, seed {seed}"))?;
-                ensure!(
-                    fit.status != train::Status::Paused,
-                    "tuning interrupted, checkpoint at {}",
-                    run.display()
-                );
+                let Some(fit) = search
+                    .fit(&config, number, inputs.as_ref())
+                    .with_context(|| format!("trial {number}, seed {seed}"))?
+                else {
+                    return Ok(TuningOutcome::Paused(search.pause(number, seed)));
+                };
                 ensure!(
                     *inputs.get_or_insert_with(|| fit.inputs.clone()) == fit.inputs,
                     "tuning inputs changed between fits"
@@ -206,16 +231,7 @@ impl Grid {
                 } else {
                     ensure!(fit.huber == huber, "Huber threshold changed between seeds");
                 }
-                let best = fit.best.context("missing validation score")?;
-                runs.push(SeedResult {
-                    seed,
-                    best_epoch: best.epoch,
-                    completed_epochs: fit.completed_epochs,
-                    score: best.metrics.score(),
-                    metrics: best.metrics,
-                    elapsed_seconds: fit.elapsed_seconds,
-                    model: fit.best_model.context("missing best model")?,
-                });
+                runs.push(fit.result);
             }
             let mean_score = runs.iter().map(|r| r.score).sum::<f64>() / seeds.len() as f64;
             let variance = runs
@@ -253,11 +269,20 @@ impl Grid {
             leaderboard,
             memory: crate::ProcessMemory::capture(),
         };
-        config.write_new(&report.selected_config)?;
+        // A process may have exited between the two atomic publications.
+        if options.resume && report.selected_config.try_exists()? {
+            ensure!(
+                !report.selected_config.is_symlink()
+                    && Config::load(&report.selected_config)? == config,
+                "existing selected.yaml differs from the winning tuning recipe"
+            );
+        } else {
+            config.write_new(&report.selected_config)?;
+        }
         storage::atomic(&path.join("report.json"), false, |file| {
             Ok(serde_json::to_writer_pretty(file, &report)?)
         })?;
-        Ok(report)
+        Ok(TuningOutcome::Complete(Box::new(report)))
     }
 }
 

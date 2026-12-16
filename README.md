@@ -737,6 +737,12 @@ mean validation NDCG@10 ↑: **0.85567–0.87291** vs **0.87875**.
 [Replay the search](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#try-another-budget)
 to see why one still picked the same model for serving.
 
+**Split a search across sessions.** Replace `--dry-run` with
+`--run runs/diner-stages --max-fits 6`. Later, replace `--max-fits 6`
+with `--resume`. [Search recovery](docs/tuning.md#finish-a-search-in-stages)
+verifies the six saved models and completes the other six fits before
+selecting a winner. In Rust use `Grid::run_with` and `TuningOptions`.
+
 For a full search, omit `sample` and give `--run` a fresh directory:
 
 ```sh

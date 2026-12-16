@@ -338,6 +338,17 @@ les configurations **1, 3, 6 et 8** parmi les douze possibles. Avec les
 mêmes trois graines par configuration, `fits` indique **12** entraînements
 au lieu de 36. [Que manque-t-on en n’essayant que quatre configurations ?](tuning.md#what-did-four-trials-miss)
 
+Essayez de [terminer la recherche en deux fois](tuning.md#finish-a-search-in-stages) :
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+La première commande s’arrête après six entraînements. Vérifiez les champs
+`next_trial: 6` et `next_seed: 42`. La seconde vérifie ces six modèles,
+entraîne les six autres et retient la configuration **6**.
+Repérez `recovery: "reused"` pour les configurations 1 et 3.
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

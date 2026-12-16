@@ -52,14 +52,15 @@ and the winning model’s probability errors.
   input scan. Trials are sorted by the mean of the seeds’ selected validation
   scores. Exact ties keep grid order.
   Each trial’s `buffers` gives its [training input budgets](scale.md#size-a-shuffle-block).
-  `peak_rss_mib` measures peak RAM for the **whole search**. Trials share
+  `peak_rss_mib` measures peak RAM for the **current process**. Trials share
   a process, so use separate `train` commands to compare their memory use.
 - **`selected.yaml`** contains the winning settings, absolute input paths
   and the first seed listed in the grid. **`selected_model`** in the report
   points to that seed’s existing `best.safetensors`. Here that is seed 7.
 - **`trial-003/seed-7/`** and the other runs have the usual logs and
-  [checkpoints](training.md#checkpoint-files-and-recovery). You can resume
-  a paused fit individually. Restart an interrupted search in a fresh directory.
+  [checkpoints](training.md#checkpoint-files-and-recovery). Use
+  [`tune --resume`](#finish-a-search-in-stages) on the search directory
+  to pick up an interrupted fit and continue with the remaining seeds.
 
 To [average the predictions](ensemble.md) instead, pass the model paths
 from one trial to `ensemble` in seed order. Compare its validation
@@ -374,6 +375,74 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Call `tabrivet::tune(&base, &grid, "runs/diners-six")?` to fit the last
 plan. For exact replay keep `Cargo.lock` with your grid and recipe.
+
+## Finish a search in stages
+
+Have time for six fits now and six later? Run these commands in separate
+sessions. The first finishes trials 1 and 3, each with three model seeds.
+The second finishes trials 6 and 8 and compares **all four**.
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+The first command prints:
+
+```json
+{"status":"paused","fits":12,"completed_fits":6,"next_trial":6,"next_seed":42}
+```
+
+`--max-fits` counts **additional** fits in this session. You can stop
+between seeds of one trial, or set another limit when you resume. A
+partially observed grid has no winner. Look for `report.json` when
+the last fit finishes. The same commands work on exhaustive grids.
+
+**What if the job stops during a fit?** Press Ctrl+C once to save at a
+batch boundary. Run the second command above to restore the optimizer,
+shuffle position and validation history. During an input check, Ctrl+C
+can cancel the scan with an error; run the same command again. After a
+hard stop the active fit needs a [valid checkpoint](training.md#checkpoint-files-and-recovery).
+
+Keep the recipe, grid, CSVs and backend the same. `search.json` identifies
+the plan, including both input paths, all axis values and seed order.
+One writer holds `search.lock`. For each completed fit, recovery checks
+the saved recipe, `result.json` and the content hash of `best.safetensors`.
+It checks the CSV bytes once for the whole reused prefix. New fits check
+their own input scans against the same hashes. A different plan needs a
+new folder. Searches created before `search.json` was introduced need
+a fresh start too.
+
+| `recovery` in a leaderboard entry | Work in the final session | `elapsed_seconds` |
+| --- | --- | --- |
+| `reused` | Verified a finished fit | Original fit time |
+| `resumed` | Restored a checkpoint and finished that fit | Time after restore |
+| Absent | Trained from scratch | New fit time |
+
+For the time spent training **this session**, omit `reused` rows.
+The per-fit timer excludes input checks. For end-to-end latency, time
+the command through exit. Record RAM for each process separately.
+
+### Pause and resume in Rust
+
+```rust
+use tabrivet::{Config, Grid, TuningOptions, TuningOutcome};
+
+let base = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
+let grid = Grid::load("examples/restaurants/search.yaml".as_ref())?;
+let path = std::path::Path::new("runs/diner-stages-sdk");
+let first = TuningOptions { max_fits: Some(6), ..Default::default() };
+if let TuningOutcome::Paused(p) = grid.run_with(&base, path, first)? {
+    println!("Next: trial {}, seed {}", p.next_trial, p.next_seed);
+    let rest = TuningOptions { resume: true, ..Default::default() };
+    if let TuningOutcome::Complete(report) = grid.run_with(&base, path, rest)? {
+        println!("{}", report.selected_model.display());
+    }
+}
+```
+
+To request a pause from another thread, pass `interrupt: Some(&stop)`
+with an `AtomicBool`. `Grid::run` and `tabrivet::tune` still return a
+complete report or an error. Use `run_with` to handle a pause explicitly.
 
 ## What did four trials miss?
 

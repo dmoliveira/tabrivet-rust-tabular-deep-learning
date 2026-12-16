@@ -234,6 +234,17 @@
 각 설정에 같은 학습 시드 세 개를 쓰므로 `fits`는 36회가 아니라 **12**회입니다.
 [네 가지만 시도하면 무엇을 놓칠까요?](tuning.md#what-did-four-trials-miss)
 
+[두 번에 나누어 탐색을 완료해 보세요](tuning.md#finish-a-search-in-stages).
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+첫 번째 명령은 모델 6개를 학습한 뒤 일시 정지합니다. `next_trial: 6`과
+`next_seed: 42`를 확인하세요. 두 번째 명령은 저장된 모델 6개를 검증하고
+나머지 6개를 학습한 뒤 설정 **6**을 선택합니다. 설정 1과 3의 결과에서
+`recovery: "reused"`를 찾아보세요.
+
 ### 한 사람당 식당 세 곳 추천하기
 
 모델을 학습시킨 다음 [고객별로 후보 식당에 순위를 매겨 보세요](ranking.md#serve-one-list-at-a-time).

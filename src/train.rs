@@ -1,6 +1,7 @@
 //! One writer per run. An update becomes resumable only when its parameters,
 //! optimizer, validation state and next input position have committed together.
 mod stopping;
+mod tuning;
 
 use crate::{
     artifact::{self, Header, Progress, Validation},
@@ -102,6 +103,10 @@ struct Run<'a> {
     _lock: File,
     events: File,
     preserve_previous: bool,
+    // Keep the digest already calculated by the exporter. A search can
+    // commit this identity without rereading a potentially large model.
+    exported: Option<String>,
+    tuning: Option<tuning::Binding>,
 }
 
 impl<'a> Run<'a> {
@@ -144,6 +149,8 @@ impl<'a> Run<'a> {
             _lock: lock,
             events,
             preserve_previous: create,
+            exported: None,
+            tuning: None,
         })
     }
 
@@ -193,27 +200,33 @@ impl<'a> Run<'a> {
             storage::backup(&latest, &self.path.join("previous.safetensors"))?;
         }
         let header = Header::new(state.profile.clone(), Some(state.p.clone()));
-        artifact::save(
+        artifact::save_with(
             &latest,
             &header,
             &state.net.weights,
             Some(&state.opt),
             state.best.as_deref(),
+            |digest| {
+                if let Some(binding) = &mut self.tuning {
+                    binding.prepare(self.path, digest)?;
+                }
+                Ok(())
+            },
         )?;
         self.preserve_previous = false;
         Ok(())
     }
 
-    fn export(&self, state: &Session) -> Result<()> {
+    fn export(&mut self, state: &Session) -> Result<()> {
         if let Some(weights) = &state.best {
             let header = Header::new(state.profile.clone(), None);
-            artifact::save(
+            self.exported = Some(artifact::save(
                 &self.path.join("best.safetensors"),
                 &header,
                 weights,
                 None,
                 None,
-            )?;
+            )?);
         }
         Ok(())
     }
@@ -424,6 +437,23 @@ pub fn train(
     from: Option<&Path>,
     opts: Options<'_>,
 ) -> Result<Report> {
+    Ok(start(config, path, from, opts, None)?.0)
+}
+
+/// Bind a search checkpoint to its planned trial and seed. From the
+/// second fit onward the first fit also determines both input hashes.
+pub(crate) struct SearchFit<'a> {
+    pub id: &'a str,
+    pub inputs: Option<&'a data::Inputs>,
+}
+
+pub(crate) fn start(
+    config: &Config,
+    path: &Path,
+    from: Option<&Path>,
+    opts: Options<'_>,
+    search: Option<SearchFit<'_>>,
+) -> Result<(Report, Option<String>)> {
     opts.check()?;
     config.validate()?;
     ensure!(
@@ -451,6 +481,13 @@ pub fn train(
         Ok(())
     })?;
     opts.check_interrupt()?;
+    ensure!(
+        search
+            .as_ref()
+            .and_then(|s| s.inputs)
+            .is_none_or(|inputs| *inputs == scan.inputs),
+        "tuning inputs changed between fits"
+    );
     if opts.verbose {
         eprintln!(
             "ready  {} training rows  {} validation rows  {device:?}",
@@ -491,15 +528,29 @@ pub fn train(
     resolved.data.train = resolved.data.train.canonicalize()?;
     resolved.data.validation = resolved.data.validation.canonicalize()?;
     let mut run = Run::open(path, true)?;
+    run.tuning = search.map(|s| tuning::Binding::new(s.id));
     resolved.write_new(&path.join("config.toml"))?;
     run.checkpoint(&state)?;
     run.log(json!({"event":"start","device":device,"warm_start":from.is_some(),"seed":config.training.seed,"inputs":state.p.inputs}))?;
-    state.run(config, &mut run, &opts, false)
+    let report = state.run(config, &mut run, &opts, false)?;
+    Ok((report, run.exported))
 }
 
 /// Restore the last complete generation. Validate input content and settings
 /// before taking an optimizer step. A changed dataset requires a fresh run.
 pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Report> {
+    Ok(restore(path, epochs, opts, None)?.0)
+}
+
+// A paused tuning fit must still be the planned fit, even when its
+// checkpoint and config are individually valid. Check under the writer
+// lock before repairing, exporting or advancing anything.
+pub(crate) fn restore(
+    path: &Path,
+    epochs: Option<u32>,
+    opts: Options<'_>,
+    expected: Option<(&Config, SearchFit<'_>)>,
+) -> Result<(Report, Option<String>)> {
     opts.check()?;
     let mut run = Run::open(path, false)?;
     let config = Config::load(&path.join("config.toml"))?;
@@ -534,6 +585,25 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
             && config.model == profile.model,
         "config differs from checkpoint. Use train --from for a new experiment"
     );
+    if let Some((planned, search)) = expected {
+        ensure!(
+            *planned == config
+                && p.epoch_limit == planned.training.epochs
+                && p.device == planned.training.device.resolve()?
+                && search.inputs.is_none_or(|source| *source == p.inputs),
+            "checkpoint differs from planned tuning fit"
+        );
+        run.tuning = Some(tuning::Binding::restore(
+            path,
+            search.id,
+            &saved.content_sha256,
+        )?);
+    } else {
+        ensure!(
+            !path.join(tuning::FILE).try_exists()?,
+            "this checkpoint belongs to a tuning search; use tune --resume on the search directory"
+        );
+    }
     if let Some(limit) = epochs {
         ensure!(
             (p.epoch_limit..=1_000_000).contains(&limit),
@@ -585,5 +655,6 @@ pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Rep
         "device":state.p.device,"epoch_limit":state.p.epoch_limit}),
         state.p.skipped_zero_batches,
     )?;
-    state.run(&config, &mut run, &opts, recovered)
+    let report = state.run(&config, &mut run, &opts, recovered)?;
+    Ok((report, run.exported))
 }

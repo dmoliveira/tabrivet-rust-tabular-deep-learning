@@ -381,9 +381,15 @@ enum Training {
         #[arg(long)]
         grid: PathBuf,
         /// Print the selected settings and fit count without training or writing files.
-        #[arg(long, conflicts_with = "run")]
+        #[arg(long, conflicts_with_all = ["run", "max_fits", "resume"])]
         dry_run: bool,
-        /// Fresh directory for the leaderboard, selected recipe and individual fits.
+        /// Continue the identical unfinished search in --run.
+        #[arg(long)]
+        resume: bool,
+        /// Pause after completing this many additional fits, without choosing a winner.
+        #[arg(long)]
+        max_fits: Option<usize>,
+        /// Search directory. Must be new unless --resume is specified.
         #[arg(long, required_unless_present = "dry_run")]
         run: Option<PathBuf>,
     },
@@ -864,14 +870,24 @@ fn fit(command: Training) -> Result<()> {
             options.options(&stop),
         )?)?,
         Training::Tune {
-            config, grid, run, ..
+            config,
+            grid,
+            run,
+            resume,
+            max_fits,
+            ..
         } => {
             let grid = tabrivet::Grid::load(&grid)?;
             let base = Config::load(&config)?;
             let Some(run) = run else {
                 return print_json(&grid.plan(&base)?);
             };
-            serde_json::to_value(grid.run(&base, &run, Some(&stop))?)?
+            let options = tabrivet::TuningOptions {
+                resume,
+                max_fits,
+                interrupt: Some(&stop),
+            };
+            return print_json(&grid.run_with(&base, &run, options)?);
         }
         Training::CrossValidate {
             config,

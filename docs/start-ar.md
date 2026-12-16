@@ -260,6 +260,21 @@
 نستخدم بذور التدريب الثلاث نفسها لكل إعداد، لذا يعرض الحقل <span dir="ltr">`fits`</span> **١٢** عملية تدريب بدلًا من ٣٦.
 [ماذا يفوتنا إذا جرّبنا أربعة إعدادات فقط؟](tuning.md#what-did-four-trials-miss)
 
+جرّب [إكمال البحث على مرحلتين](tuning.md#finish-a-search-in-stages):
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+</div>
+
+يتوقف الأمر الأول مؤقتًا بعد تدريب ستة نماذج. تحقّق من ظهور
+<span dir="ltr">`next_trial: 6`</span> و<span dir="ltr">`next_seed: 42`</span>.
+يتحقّق الأمر الثاني من النماذج الستة، ثم يدرّب الستة المتبقية ويختار الإعداد **٦**.
+ابحث عن <span dir="ltr">`recovery: "reused"`</span> في نتائج الإعدادين ١ و٣.
+
 ### اقترح ثلاثة مطاعم لكل زبون
 
 درّب النموذج، ثم [رتّب قائمة كل زبون على حدة](ranking.md#serve-one-list-at-a-time).

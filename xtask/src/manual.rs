@@ -228,6 +228,43 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Restaurants: checked pair counts and input differences for U1010");
             }
+            "tune" if line.contains("diner-stages") && line.contains("--max-fits") => {
+                let root = dir.join("diner-stages");
+                ensure!(
+                    report
+                        == serde_json::json!({"status":"paused","fits":12,"completed_fits":6,
+                        "next_trial":6,"next_seed":42})
+                        && !root.join("selected.yaml").exists()
+                        && !root.join("report.json").exists(),
+                    "a partial search must pause before trial six without a winner"
+                );
+            }
+            "tune" if line.contains("diner-stages") && line.contains("--resume") => {
+                let trials = report["leaderboard"].as_array().context("missing trials")?;
+                ensure!(
+                    trials
+                        .iter()
+                        .map(|t| t["number"].as_u64())
+                        .eq([6, 8, 3, 1].map(Some))
+                        && report["selected_model"] == trials[0]["runs"][0]["model"],
+                    "changed result after search recovery"
+                );
+                for trial in trials {
+                    let reused = matches!(trial["number"].as_u64(), Some(1 | 3));
+                    let runs = trial["runs"].as_array().context("missing seeds")?;
+                    ensure!(
+                        runs.iter()
+                            .map(|r| r["seed"].as_u64())
+                            .eq([42, 7, 123].map(Some))
+                            && runs.iter().all(|r| if reused {
+                                r["recovery"] == "reused"
+                            } else {
+                                r.get("recovery").is_none()
+                            })
+                    );
+                }
+                println!("Restaurants: verified six earlier fits and six new ones");
+            }
             "tune" if line.contains("restaurants/search.yaml") => {
                 let trials = report["trials"].as_array().context("missing plan")?;
                 ensure!(

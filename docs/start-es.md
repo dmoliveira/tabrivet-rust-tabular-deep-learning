@@ -321,6 +321,17 @@ elige las configuraciones **1, 3, 6 y 8** de las doce posibles. Con las
 mismas tres semillas por configuración, `fits` indica **12** entrenamientos
 en vez de 36. [¿Qué se pierde al probar solo cuatro?](tuning.md#what-did-four-trials-miss)
 
+Prueba a [completar la búsqueda en dos sesiones](tuning.md#finish-a-search-in-stages):
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+El primer comando se detiene tras seis entrenamientos. Comprueba que
+aparecen `next_trial: 6` y `next_seed: 42`. El segundo verifica los seis
+modelos, entrena los otros seis y elige la configuración **6**.
+Busca `recovery: "reused"` en las configuraciones 1 y 3.
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

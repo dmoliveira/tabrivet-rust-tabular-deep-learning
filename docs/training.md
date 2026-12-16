@@ -97,6 +97,10 @@ fine-tuning run to train further.
 
 ## Checkpoint files and recovery
 
+For a fit inside a tuning search, use [`tune --resume`](tuning.md#finish-a-search-in-stages)
+on the search directory. It checks the plan and continues with the right
+trial and seed. Use `resume` for a standalone training run.
+
 | File | Meaning |
 | --- | --- |
 | `config.toml` | Resolved settings and absolute local input paths, also for YAML experiments |
@@ -105,6 +109,8 @@ fine-tuning run to train further.
 | `previous.safetensors` | Prior committed training state, available after rotation |
 | `best.safetensors` | Inference bundle selected by validation score, available after epoch one |
 | `run.lock` | Local writer lock, released by the operating system when the process exits |
+| `tuning.json` | Search fits only: ties the current and fallback checkpoints to the planned trial and seed |
+| `result.json` | Completed search fits only: selected metrics, epochs, input identities, time and best model hash |
 
 The trainer writes temporary files in the run directory and replaces completed
 files atomically. On resume it checks the cursor, update count, validation

@@ -230,6 +230,16 @@
 每组都用相同的 3 个训练种子，因此 `fits` 显示 **12** 次，而不是 36 次。
 [只试四组会错过哪些配置？](tuning.md#what-did-four-trials-miss)
 
+试着[分两次完成搜索](tuning.md#finish-a-search-in-stages)：
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+第一条命令训练完 6 个模型后暂停。确认输出中有 `next_trial: 6` 和 `next_seed: 42`。
+第二条命令校验已保存的 6 个模型，训练剩下的 6 个，最后选中第 **6** 组配置。
+在第 1 组和第 3 组的结果中找到 `recovery: "reused"`。
+
 ### 为每位顾客推荐三家餐厅
 
 先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。

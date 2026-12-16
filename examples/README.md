@@ -477,6 +477,11 @@ against the dry run. The `leaderboard` lists those trials by mean
 validation loss ↓. To compare all twelve settings, remove `sample` from
 a copy of the grid. [Use the same plan in Rust](../docs/tuning.md#put-a-budget-on-a-search).
 
+To [pause after two settings](../docs/tuning.md#finish-a-search-in-stages),
+add `--max-fits 6` to the second command on a fresh directory. When
+`next_trial` is 6, run it again with `--resume` in place of `--max-fits 6`.
+Look for `recovery: "reused"` on all three seeds of trials 1 and 3.
+
 ## Predict the next news section
 
 D. Heckerman, [MSNBC.com Anonymous Web Data](https://doi.org/10.24432/C5390X)

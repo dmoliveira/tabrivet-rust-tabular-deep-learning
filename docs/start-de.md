@@ -331,6 +331,17 @@ Suche aus zwölf Einstellungen die Nummern **1, 3, 6 und 8**. Für jede gelten
 dieselben drei Startwerte fürs Training. Daher zeigt `fits` **12** Läufe
 statt 36 an. [Was entgeht der Suche mit nur vier Einstellungen?](tuning.md#what-did-four-trials-miss)
 
+Probiere die [Suche in zwei Etappen](tuning.md#finish-a-search-in-stages) aus:
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+Der erste Befehl hält nach sechs Trainingsläufen an. Prüfe `next_trial: 6`
+und `next_seed: 42`. Der zweite prüft die sechs Modelle, trainiert die
+übrigen sechs und wählt Einstellung **6**. Bei den Einstellungen 1 und 3
+steht `recovery: "reused"`.
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

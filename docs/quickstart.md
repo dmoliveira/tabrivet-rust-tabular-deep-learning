@@ -142,6 +142,16 @@ The preview trains nothing. Search seed `2026` picks trials **1, 3, 6 and 8**
 out of twelve. Each gets the same three model seeds, so `fits` is **12**
 instead of 36. [Which settings did the smaller search miss?](tuning.md#what-did-four-trials-miss)
 
+Try [finishing in two sessions](tuning.md#finish-a-search-in-stages):
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+The first command pauses after six fits. Check `next_trial: 6` and
+`next_seed: 42`. The second verifies those six models, trains the other
+six and picks trial **6**. Look for `recovery: "reused"` under trials 1 and 3.
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

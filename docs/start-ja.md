@@ -233,6 +233,17 @@
 各設定で同じ 3 つの学習用シードを使うので、`fits` は 36 回ではなく **12** 回です。
 [4 通りだけ試すと、どの設定を見逃すでしょうか？](tuning.md#what-did-four-trials-miss)
 
+[探索を 2 回に分けて](tuning.md#finish-a-search-in-stages)実行してみましょう。
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+最初のコマンドは 6 回の学習を終えて一時停止します。`next_trial: 6` と
+`next_seed: 42` を確認してください。次のコマンドは保存済みの 6 個のモデルを
+検証し、残りの 6 個を学習して、設定 **6** を選びます。設定 1 と 3 の結果には
+`recovery: "reused"` と表示されます。
+
 ### 1 人に 3 店ずつおすすめする
 
 モデルを学習させてから、[1 人分ずつ候補の店を順位付けしましょう](ranking.md#serve-one-list-at-a-time)。

@@ -121,3 +121,247 @@ fn invalid_search_budget_fails_before_an_output_directory_exists() -> Result<()>
     )?;
     Ok(())
 }
+
+#[test]
+fn finish_sample_in_three_sessions_without_selecting_on_a_partial_seed_list() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    fs::write(
+        p.join("grid.yaml"),
+        "seeds: [7, 42]\nwidth: [4, 8, 16]\nhuber_cutoff: [2]\ndrop_features: [[], [x2]]\nsample: {trials: 3, seed: 29}\n",
+    )?;
+    let args = ["tune", "tables/reg.toml", "--grid", "grid.yaml"];
+    let search = |name, flags: &[&str]| run(p, &[&args[..], &["--run", name], flags].concat());
+    let full = search("reference", &[])?;
+    let ids = full["sampling"]["numbers"].as_array().unwrap();
+    let first = ids[0].as_u64().unwrap();
+    let root = p.join("steps");
+    let saved = root.join(format!("trial-{first:03}/seed-7"));
+    let capture = || -> Result<Vec<Vec<u8>>> {
+        [
+            "metrics.jsonl",
+            "result.json",
+            "latest.safetensors",
+            "best.safetensors",
+        ]
+        .iter()
+        .map(|file| Ok(fs::read(saved.join(file))?))
+        .collect()
+    };
+    let pause = |done, trial: &serde_json::Value| {
+        json!({
+            "status":"paused","completed_fits":done,"fits":6,"next_trial":trial,"next_seed":42
+        })
+    };
+    assert_eq!(search("steps", &["--max-fits", "1"])?, pause(1, &ids[0]));
+    let before = capture()?;
+    assert_eq!(
+        search("steps", &["--resume", "--max-fits", "2"])?,
+        pause(3, &ids[1])
+    );
+    for file in ["selected.yaml", "report.json"] {
+        assert!(!root.join(file).exists());
+    }
+    let finished = search("steps", &["--resume", "--max-fits", "3"])?;
+    assert_eq!(before, capture()?);
+    assert_eq!(finished["sampling"], full["sampling"]);
+    assert_eq!(
+        finished["selected_model"],
+        finished["leaderboard"][0]["runs"][0]["model"]
+    );
+    assert_eq!(
+        fs::read(root.join("selected.yaml"))?,
+        fs::read(p.join("reference/selected.yaml"))?
+    );
+    for (i, expected) in full["leaderboard"].as_array().unwrap().iter().enumerate() {
+        let trial = &finished["leaderboard"][i];
+        for key in [
+            "number",
+            "training",
+            "buffers",
+            "huber",
+            "drop_features",
+            "mean_score",
+            "stddev",
+        ] {
+            assert_eq!(trial[key], expected[key], "{key}");
+        }
+        let pos = ids.iter().position(|id| *id == trial["number"]).unwrap();
+        for seed in 0..2 {
+            let result = &trial["runs"][seed];
+            let matched = &expected["runs"][seed];
+            for key in ["seed", "metrics", "score", "best_epoch", "completed_epochs"] {
+                assert_eq!(result[key], matched[key], "{key}");
+            }
+            if 2 * pos + seed < 3 {
+                assert_eq!(result["recovery"], "reused");
+            } else {
+                assert!(result.get("recovery").is_none());
+            }
+            same_tensors(
+                &p.join(result["model"].as_str().unwrap()),
+                &p.join(matched["model"].as_str().unwrap()),
+            )?;
+        }
+    }
+    reject(
+        p,
+        &[&args[..], &["--run", "steps", "--resume"]].concat(),
+        "already complete",
+    )?;
+    // Loss of the last publication is recoverable even with no fits left.
+    fs::remove_file(root.join("report.json"))?;
+    let published = search("steps", &["--resume"])?;
+    for trial in published["leaderboard"].as_array().unwrap() {
+        assert!(
+            trial["runs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|fit| fit["recovery"] == "reused")
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn recover_mid_epoch_only_for_the_matching_search() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    fs::write(p.join("grid.yaml"), "seeds: [7, 42, 123]\n")?;
+    let args = ["tune", "tables/reg.toml", "--grid", "grid.yaml", "--run"];
+    let resume = [&args[..], &["steps", "--resume"]].concat();
+    let reference = run(p, &[&args[..], &["reference"]].concat())?;
+    run(p, &[&args[..], &["steps", "--max-fits", "2"]].concat())?;
+    let seed = "steps/trial-001/seed-42";
+    let fit = p.join(seed);
+    // Simulate losing the last commit. At update 16 the trainer had
+    // completed three epochs plus one of the five batches in epoch four.
+    fs::remove_file(fit.join("result.json"))?;
+    fs::write(fit.join("latest.safetensors"), b"torn")?;
+    let previous = fit.join("previous.safetensors");
+    let checkpoint = tabrivet::artifact::inspect(&previous)?
+        .header
+        .progress
+        .unwrap();
+    assert_eq!((checkpoint.updates, checkpoint.rows_in_epoch()), (16, 8));
+    reject(p, &["resume", seed], "tune --resume")?;
+    let log = fs::read(fit.join("metrics.jsonl"))?;
+    let backup = fs::read(&previous)?;
+    run(
+        p,
+        &[
+            "train",
+            "tables/reg.toml",
+            "--run",
+            "foreign",
+            "--max-steps",
+            "15",
+        ],
+    )?;
+    fs::copy(p.join("foreign/latest.safetensors"), &previous)?;
+    reject(p, &resume, "differs from planned tuning fit")?;
+    assert_eq!(log, fs::read(fit.join("metrics.jsonl"))?);
+    fs::write(&previous, backup)?;
+    let result = run(p, &resume)?;
+    let runs = &result["leaderboard"][0]["runs"];
+    assert_eq!(runs[0]["recovery"], "reused");
+    assert_eq!(runs[1]["recovery"], "resumed");
+    assert!(runs[2].get("recovery").is_none());
+    assert_eq!(
+        runs[1]["metrics"],
+        reference["leaderboard"][0]["runs"][1]["metrics"]
+    );
+    let expected = p.join("reference/trial-001/seed-42");
+    for file in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&fit.join(file), &expected.join(file))?;
+    }
+    let events = fs::read_to_string(fit.join("metrics.jsonl"))?;
+    let last: serde_json::Value = serde_json::from_str(events.lines().last().unwrap())?;
+    assert_eq!(last["rows_processed"], 32);
+    Ok(())
+}
+
+#[test]
+fn reject_changed_plan_inputs_gaps_and_swapped_models_before_advancing() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let grid = p.join("grid.yaml");
+    let spec = "seeds: [7, 42, 123]\n";
+    fs::write(&grid, spec)?;
+    let args = [
+        "tune",
+        "tables/reg.toml",
+        "--grid",
+        "grid.yaml",
+        "--run",
+        "search",
+    ];
+    let resume = [&args[..], &["--resume"]].concat();
+    reject(p, &resume, "search.lock")?;
+    reject(p, &[&args[..], &["--max-fits", "0"]].concat(), "positive")?;
+    for flags in [&["--resume"][..], &["--max-fits", "1"]] {
+        reject(
+            p,
+            &[&args[..4], &["--dry-run"], flags].concat(),
+            "cannot be used with",
+        )?;
+    }
+    assert!(!p.join("search").exists());
+    run(p, &[&args[..], &["--max-fits", "2"]].concat())?;
+    let root = p.join("search");
+    let a = root.join("trial-001/seed-7");
+    let b = root.join("trial-001/seed-42");
+    let lock = fs::File::options()
+        .read(true)
+        .write(true)
+        .open(root.join("search.lock"))?;
+    lock.try_lock()?;
+    reject(p, &resume, "already in use")?;
+    drop(lock);
+    fs::write(&grid, "seeds: [42, 7, 123]\n")?;
+    reject(p, &resume, "plan differs")?;
+    fs::write(&grid, spec)?;
+    fs::rename(&a, p.join("moved"))?;
+    reject(p, &resume, "prefix")?;
+    fs::rename(p.join("moved"), &a)?;
+    for (path, bytes, error) in [
+        (
+            p.join("tables/val.csv"),
+            b"changed".to_vec(),
+            "validation data changed",
+        ),
+        (
+            a.join("result.json"),
+            fs::read(b.join("result.json"))?,
+            "checksum mismatch",
+        ),
+        (
+            a.join("result.json"),
+            vec![b' '; 4097],
+            "oversized tuning result",
+        ),
+        (
+            b.join("best.safetensors"),
+            fs::read(a.join("best.safetensors"))?,
+            "saved model differs",
+        ),
+        (
+            b.join("config.toml"),
+            fs::read(a.join("config.toml"))?,
+            "saved fit differs",
+        ),
+    ] {
+        let original = fs::read(&path)?;
+        fs::write(&path, bytes)?;
+        reject(p, &resume, error)?;
+        fs::write(&path, original)?;
+    }
+    assert!(!root.join("trial-001/seed-123").exists());
+    assert!(!root.join("report.json").exists());
+    assert!(!root.join("selected.yaml").exists());
+    Ok(())
+}

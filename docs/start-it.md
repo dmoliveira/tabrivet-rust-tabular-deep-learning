@@ -328,6 +328,17 @@ le configurazioni **1, 3, 6 e 8** fra le dodici possibili. Con gli stessi
 tre semi per ogni configurazione, `fits` indica **12** addestramenti
 anziché 36. [Cosa si perde provandone solo quattro?](tuning.md#what-did-four-trials-miss)
 
+Prova a [completare la ricerca in due sessioni](tuning.md#finish-a-search-in-stages):
+
+```sh
+{{#include ../design/start.txt:recovery}}
+```
+
+Il primo comando si ferma dopo sei addestramenti. Controlla i valori
+`next_trial: 6` e `next_seed: 42`. Il secondo verifica i sei modelli,
+addestra gli altri sei e sceglie la configurazione **6**.
+Cerca `recovery: "reused"` nelle configurazioni 1 e 3.
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

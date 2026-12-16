@@ -40,6 +40,7 @@
 //!   Use [`config::Training::preview_stopping`] for a sequence of validation losses.
 //! - With `train`, `Grid::plan` previews the settings and fit count for
 //!   `tune`. Use `TrialSample` to cap the search while retaining paired seeds.
+//!   `Grid::run_with` accepts `TuningOptions` to pause and resume that plan.
 //! - [`data::describe`] compares incoming features with the training distribution.
 //! - [`data::baseline`] scores a constant prediction or a random ordering before training.
 //! - [`data::CsvFolds`] splits a training CSV by customer, subject or query.
@@ -162,5 +163,6 @@ pub use stopping::{StoppingGrid, StoppingOutcome, StoppingReport, StoppingTrial}
 pub use train::fit;
 #[cfg(feature = "train")]
 pub use tuning::{
-    Grid, PlannedTrial, SamplingSummary, TrialSample, TuningPlan, TuningReport, tune,
+    FitRecovery, Grid, PlannedTrial, SamplingSummary, TrialSample, TuningOptions, TuningOutcome,
+    TuningPause, TuningPlan, TuningReport, tune,
 };
