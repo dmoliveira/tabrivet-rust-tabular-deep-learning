@@ -62,9 +62,10 @@ impl Progress {
     // Use the same strict boundary during fitting and checkpoint recovery.
     // Small gains accumulate relative to the selected epoch, not `last`.
     pub(crate) fn improves(&self, candidate: &Metrics) -> bool {
-        self.best
-            .as_ref()
-            .is_none_or(|best| candidate.score() < best.metrics.score() - self.settings.min_delta)
+        self.best.as_ref().is_none_or(|best| {
+            self.settings
+                .improves_score(candidate.score(), best.metrics.score())
+        })
     }
 
     pub(crate) fn validate(&self, profile: &Profile) -> Result<()> {

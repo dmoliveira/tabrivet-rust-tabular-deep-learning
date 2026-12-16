@@ -704,6 +704,15 @@ Compare [selected and completed epochs](docs/tuning.md#compare-stopping-rules).
 At `min_delta: 0.01`, [15 restaurant fits used 116 instead of 169 passes](docs/stopping.md)
 and held-out NDCG@10 ↑ rose from **0.8210 to 0.8289**. Cars trained
 faster too, but NDCG fell. The default remains zero.
+
+Have a validation history? Use
+[`config.training.preview_stopping`](src/config/stopping.rs) to try another
+margin or patience without a new fit. Pass one loss per epoch, in order
+(`history.iter().map(Metrics::score)` for Rust metrics). It reads only
+through the stopping point and reports an error if the curve ends too
+soon. [Replay a restaurant training log](examples/README.md#preview-early-stopping)
+without loading a model. You still need the selected model to score new data.
+
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.
 

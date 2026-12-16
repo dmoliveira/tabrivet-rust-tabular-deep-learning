@@ -1,4 +1,7 @@
 //! Versioned YAML and TOML experiments. Unknown fields are errors.
+mod stopping;
+pub use stopping::StoppingPreview;
+
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -435,6 +438,7 @@ pub struct Training {
     /// first epoch, [`crate::Metrics::score`] must be strictly below the
     /// selected score minus this margin, even with `patience = 0`. Defaults
     /// to zero. Use a finite, nonnegative value in the score's own units.
+    /// Try other margins on recorded losses with [`Self::preview_stopping`].
     #[serde(skip_serializing_if = "zero")]
     pub min_delta: f64,
     /// Updates between mid-epoch checkpoints. Zero keeps epoch and pause saves.
@@ -515,10 +519,7 @@ impl Training {
 
     pub fn validate(&self, schema: &Schema, model: Model) -> Result<()> {
         model.validate(schema)?;
-        ensure!(
-            (1..=1_000_000).contains(&self.epochs),
-            "epochs must be 1..1000000"
-        );
+        self.validate_stopping()?;
         model.validate_activations(schema, self.batch_size)?;
         ensure!(
             self.batch_bytes(2 * schema.features.len()) <= MAX_BATCH_BYTES,
@@ -529,10 +530,6 @@ impl Training {
             "shuffle_batches must be 1..1024"
         );
         ensure!((1..=256).contains(&self.threads), "threads must be 1..256");
-        ensure!(
-            self.min_delta.is_finite() && self.min_delta >= 0.,
-            "min_delta must be finite and nonnegative"
-        );
         ensure!(
             self.learning_rate > 0. && self.learning_rate <= 1.,
             "learning_rate must be in (0, 1]"

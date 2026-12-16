@@ -17,13 +17,10 @@ impl Progress {
     }
 
     pub(super) fn status(&self) -> Option<Status> {
-        let patience = self.settings.patience;
-        if patience > 0
-            && self
-                .best
-                .as_ref()
-                .is_some_and(|b| self.completed_epochs - b.epoch >= patience)
-        {
+        if self.best.as_ref().is_some_and(|b| {
+            self.settings
+                .patience_exhausted(self.completed_epochs - b.epoch)
+        }) {
             Some(Status::EarlyStopped)
         } else if self.completed_epochs >= self.epoch_limit {
             Some(Status::Completed)
@@ -58,6 +55,7 @@ fn lean_min_delta_matches_selection_and_stopping() -> anyhow::Result<()> {
         };
         let mut p = Progress {
             settings: crate::config::Training {
+                epochs: 5,
                 patience,
                 min_delta: f64::from(margin) / 8.,
                 ..config.training.clone()
@@ -72,10 +70,18 @@ fn lean_min_delta_matches_selection_and_stopping() -> anyhow::Result<()> {
             last: None,
             cursor: Cursor::default(),
         };
-        for x in [a, b, c, d, e] {
+        let curve = [a, b, c, d, e].map(|x| f64::from(x) / 8.);
+        let preview = p.settings.preview_stopping(curve)?;
+        assert_eq!(
+            (preview.best_epoch, preview.completed_epochs),
+            (epoch, completed),
+            "{line}"
+        );
+        assert_eq!(preview.best_score, f64::from(loss) / 8., "{line}");
+        for log_loss in curve {
             p.finish_epoch(Metrics::Classification {
                 rows: p.inputs.validation.rows,
-                log_loss: f64::from(x) / 8.,
+                log_loss,
                 accuracy: 1.,
                 macro_f1: 1.,
             });
