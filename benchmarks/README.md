@@ -1197,6 +1197,84 @@ An independent audit of both runs also recomputed the denominators,
 the seven measures at each cutoff, the equal-story means, the six
 example selections, process order, export digests and paired costs.
 
+## Reopen or rebuild a search index?
+
+[Try the calculator](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html#when-does-saving-pay-off) ·
+[Frozen protocol](story-index-protocol.md) · [Collector and replay](../xtask/src/compare/story_search/index.rs) ·
+[88 process reports](results/native-story-index.json.gz)
+
+**One batch:** 64 queries against an unchanged title catalog. Return up
+to ten positive matches per query. **Save** reads the catalog and writes
+an index. **Rebuild** runs `text search` from the catalog. **Reopen**
+runs `text query` from the warm-up index, verifying its contents before
+searching. Both search jobs publish a new CSV with 640 matches. Every
+file write includes atomic publication. Each job runs in a new process.
+
+Use the [same two UCI News Aggregator archives](#same-story-search)
+(Fabio Gasparetti, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+[DOI 10.24432/C5F61C](https://doi.org/10.24432/C5F61C)). Keep all
+53,806 June or 64,407 July–August catalog titles. Take the **first 64**
+complete query records in file order. Use the same title-only inputs,
+Unicode tokenization, TF-IDF cosine and BM25 (`k1 = 1.2`, `b = 0.75`).
+The original validation decision fixed **July–August BM25 wall time ↓**
+as the primary comparison for this study.
+
+| Catalog | Save once ms ↓ | Rebuild → reopen ms ↓ | Peak RSS MiB ↓ | Index file bytes ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| June · TF-IDF | 69.799 | 66.820 → 16.296 | 19.703 → 10.062 | 4,481,554 |
+| June · BM25 | 73.485 | 66.140 → 16.902 | 20.070 → 9.891 | 4,315,650 |
+| July–August · TF-IDF | 87.802 | 83.287 → 19.607 | 22.016 → 10.984 | 5,335,346 |
+| July–August · BM25 | 85.156 | 83.156 → 18.576 | 21.891 → 10.789 | 5,148,010 |
+
+Reopening used less wall time, operation time and peak RAM in **24/24**
+pairs. The primary job took **77.7% less wall time** and **50.7% less
+peak RAM** by ratio of medians. Count the save separately: the median
+paired saving was **64.435 ms**, so the first strictly cheaper batch
+was **2**, estimated as `floor(median(save) / median(rebuild − reopen)) + 1`.
+All four cases gave 2. This projects the same workload repeatedly on
+one host, with the file cache left alone. It excludes catalog updates,
+network transfers and queueing. A long-lived Rust process can keep the
+index in memory instead.
+
+- [All costs](../design/story-index-costs.md) include median operation and
+  wall time, exit peak RSS in bytes and MiB, median within-round change
+  (reopen minus rebuild) and strict wins. A missing peak stays null.
+- [Logical and file sizes](../design/story-index-sizes.md) differ: files
+  store 32-bit offsets and length-prefixed UTF-8, while an in-memory
+  index on this host uses 64-bit offsets and three words per string.
+  Both retain `f32` postings and, for TF-IDF, `f64` query weights.
+- **16 December 2026** · Apple M5 Pro · macOS 26.4.1 · Rust 1.100.1 ·
+  CLI source `ef96d59` · `--release --no-default-features` · one CPU
+  thread · 64 MiB logical budget. We used the first complete collection.
+  Build checks were clear before, between and after the four cases.
+  Warm each job once, then run all six permutations serially. Exclude
+  the 12 warm-ups and four full-file checks from the 72 timed jobs.
+
+```sh
+# Replay without raw titles or saved indexes
+cargo xtask story-index --archive
+cargo xtask story-index --archive --json
+
+# Or collect again in a quiet session. Reuse an existing news directory
+# if you already prepared the two windows for the same-story study.
+cargo xtask news data/headlines --include-test
+cargo xtask story-index --news data/headlines/news
+cargo xtask story-index --archive runs/story-index.YOUR_ID --json
+```
+
+The compressed record binds the protocol, CLI SHA-256 and observations,
+including warm-ups. Replay reconstructs expected CSVs from the
+[original ordered IDs and score bits](results/native-story-search.json.gz).
+It checks each query hash, method, index identity, output hash, clock
+and process order. A separate Python standard-library audit rebuilt
+the vocabulary, offsets, document IDs and posting weights from the two
+catalogs, decoded all **28** SafeTensors files, and checked each content
+digest. Every `f32` posting matched bit for bit. For `f64` IDFs the
+tolerance was four times machine epsilon relative to the reference.
+All **56** short exports and **four** full exports matched the independent
+full scan. The full files cover **590,978** ordered matches. Titles,
+indexes and CSV exports stay local.
+
 ## Sparse model files
 
 [Explore the six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bundles.html#measure-save-and-load) · [Protocol](bundles-protocol.md) · [Rust worker](native/bundle.rs) · [Measurements](results/native-bundles.json)

@@ -70,6 +70,7 @@ mod shoppers;
 mod shuffles;
 mod signals;
 mod sparse_inputs;
+mod story_index;
 mod story_search;
 mod suffix;
 mod sweep;
@@ -231,7 +232,7 @@ fn labeled_panel(
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" | "Batch" => {
                     "trees"
                 }
-                "Batch · 1" | "Network" | "Prior CLI" => "dim",
+                "Batch · 1" | "Network" | "Prior CLI" | "Save once" => "dim",
                 "Votes" | "History" if group.bars[0].0 == "Votes" && group.bars.len() == 7 => "dim",
                 "History" if group.bars[0].0 == "Network" && group.title == "37,053 visitors" => {
                     "trees"
@@ -525,6 +526,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(text_calls::figures(data, write)?);
     figures.extend(text_pair::figures(data, write)?);
     figures.extend(story_search::figures(data, write)?);
+    figures.extend(story_index::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     let baseline = super::paired::folds::cv::out_of_fold::published()?;

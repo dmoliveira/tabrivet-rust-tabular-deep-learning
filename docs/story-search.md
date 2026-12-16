@@ -89,6 +89,7 @@ check the tensor layout, sorted terms, posting lists and SHA-256.
 `index_bytes` counts the logical index in memory. `artifact_bytes`
 counts the complete SafeTensors file on disk. The default logical
 budget is 64 MiB; saved indexes support up to 256 MiB.
+For two much larger catalogs, [see when saving paid off](#when-does-saving-pay-off).
 
 ## Reuse the index in Rust
 
@@ -329,6 +330,62 @@ subtracting the two medians. For all four measures, **↓ lower is better**.
 
 {{#include ../design/story-search-costs.md}}
 
+## When does saving pay off?
+
+**By the second batch of 64 queries** in all four comparisons on this
+machine. For one batch, `text search` was cheaper than saving a new
+index and immediately reopening it. If the index already exists, use
+`text query`.
+
+The [preselected comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/dd82614/benchmarks/story-index-protocol.md)
+was BM25 on **64,407 July–August titles**. With the same 64 queries and
+640 results, median wall time fell from **83.16 to 18.58 ms ↓** and peak
+RAM from **21.891 to 10.789 MiB ↓**. Reopening included reading and
+verifying the index. Saving it in the first place took **85.16 ms**.
+
+Try **one batch**, then **two**. The first bar is the cost of building
+and saving once. The second shows how much time you recover by reopening
+instead of rebuilding, before subtracting the cost of that first save.
+
+<div class="tr-response" data-saved-search role="group" aria-label="Estimate when saving a search index recovers its initial cost" hidden>
+<template><!--
+{{#include ../design/story-index.json}}
+--></template>
+</div>
+
+For July–August BM25, the median of the six paired savings was
+**64.435 ms per batch**. Two batches recover about **128.87 ms**.
+After paying for one save, that leaves an estimated **43.71 ms**.
+This calculation uses unrounded measurements. We repeated the first
+64 queries in each file; a different query mix or a changing catalog
+could move the break-even point.
+
+{{#include ../design/story-index-sizes.md}}
+
+<div class="tr-figures">
+<img src="assets/benchmark-saved-search-wall.svg" loading="lazy" alt="Median wall time ↓. Reopening took 16 to 20 ms per batch versus 66 to 83 ms for rebuilding. One save took 70 to 88 ms.">
+<img src="assets/benchmark-saved-search-peak.svg" loading="lazy" alt="Median peak RAM ↓. Reopening used about 10 to 11 MiB, compared with 20 to 22 MiB when saving or rebuilding.">
+</div>
+
+<details>
+<summary>All three jobs: wall and operation time, peak RAM and paired changes ↓</summary>
+
+Each job ran in a fresh release process on one Apple M5 Pro CPU thread.
+**Save** built and wrote the index without running queries. **Rebuild**
+read the catalog and **Reopen** read the index. Both searched the same
+batch and wrote a new CSV. We used all six job orders after one warm-up
+per job, without clearing the file cache. **Paired Δ** is the median of
+*reopen minus rebuild* within rounds. Each value is for one process;
+the peaks of separate processes do not add up.
+
+{{#include ../design/story-index-costs.md}}
+
+</details>
+
+We also ran all **13,451 June** and **16,101 July–August** queries with
+both saved indexes, separately from timing. All four CSVs matched the
+original exports byte for byte, including every score and tie.
+
 ## Replay the comparison
 
 With the Rust dependencies installed, these commands work offline.
@@ -339,6 +396,8 @@ each timing pair and all six example queries.
 ```sh
 cargo xtask story-search --archive
 cargo xtask story-search --archive --json
+cargo xtask story-index --archive
+cargo xtask story-index --archive --json
 ```
 
 To run your own comparison, start with a new folder. The preparation
@@ -348,8 +407,11 @@ command downloads the UCI archive, or reads a local ZIP if you set
 ```sh
 cargo xtask news data/headlines --include-test
 cargo xtask story-search --news data/headlines/news
+cargo xtask story-index --news data/headlines/news
 ```
 
 The driver checks TF-IDF against the original sparse matrix product
 and compares both methods to independently computed top-ten results.
 See the [protocol, full record and audit notes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#same-story-search).
+The [saved-index comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#reopen-or-rebuild-a-search-index)
+uses those same answers to verify the short batches and complete exports.

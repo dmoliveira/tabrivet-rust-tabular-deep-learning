@@ -101,6 +101,9 @@ On a catalog of 64,407 titles, BM25 placed a related title first for
 **66.83%** of the 16,100 eligible queries, compared with **65.88%** for
 TF-IDF. NDCG@10 ↑ rose from **0.5871 to 0.5958**. The full export took
 **766.85 vs 801.92 ms ↓**, at **21.953 vs 22.133 MiB ↓** peak RAM.
+For a separate batch of 64 queries, [reopening a saved BM25 index](story-search.md#when-does-saving-pay-off)
+cut wall time from **83.16 to 18.58 ms ↓** and peak RAM from **21.891
+to 10.789 MiB ↓** compared with rebuilding from the same catalog.
 
 **[Probabilities and embeddings together](text-pair.md#compare-one-message).**
 On 67,257 June headlines, one ReLU 32 call instead of two reduced warm

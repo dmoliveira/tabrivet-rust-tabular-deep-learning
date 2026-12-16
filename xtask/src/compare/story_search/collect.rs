@@ -18,7 +18,7 @@ use std::{
     process::Command,
 };
 
-fn partition(path: &Path, output: &Path, source: &topics::Input) -> Result<Vec<u16>> {
+pub(super) fn partition(path: &Path, output: &Path, source: &topics::Input) -> Result<Vec<u16>> {
     let raw = fs::read(path).with_context(|| path.display().to_string())?;
     ensure!(
         sha256(raw.as_slice())? == source.hashes["csv"],

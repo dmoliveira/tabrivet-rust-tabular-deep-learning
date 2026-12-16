@@ -2533,6 +2533,46 @@
     draw();
     root.hidden = false;
   }
+  // Compare a one-time cost with the accumulated paired saving. Subtracting
+  // two independently sorted medians would give a different break-even rule.
+  function savedSearch(root, studies) {
+    if (location.pathname.endsWith("/print.html")) return;
+    root.classList.add("tr-paired");
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog and method", studies.map((s, i) => [i, s.name]));
+    catalog.selectedIndex = studies.findIndex(s => s.primary);
+    const count = choose("Batches of 64", [1, 2, 3, 5, 10, 20].map(n => [n, n]));
+    count.value = "2";
+    const round = choose("Use timings from", [[0, "Median"], ...studies[0].pairs.map((_, i) => [i + 1, `Round ${i + 1}`])]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), size = element("span");
+    heading.append(title, size);
+    const note = element("p", undefined, "tr-meaning");
+    plot.append(heading, note);
+    const upfront = bar(plot, "text", "Save once"), recovered = bar(plot, "hybrid", "Time recovered");
+    const net = element("strong", undefined, "tr-size"), rule = element("p");
+    plot.append(net, rule);
+    function draw() {
+      const s = studies[catalog.selectedIndex], n = Number(count.value), r = round.selectedIndex;
+      const save = r ? s.saves[r - 1] : s.save;
+      const gain = r ? s.pairs[r - 1][0] - s.pairs[r - 1][1] : s.gain;
+      const total = n * gain, difference = total - save, max = Math.max(save, total);
+      const ms = x => `${number(x, 2)} ms`;
+      title.textContent = `Estimated wall time · ${number(64 * n)} queries`;
+      size.textContent = `${number(s.titles)} titles`;
+      const basis = r ? `Round ${r}: ${ms(s.pairs[r - 1][0])} to rebuild, ${ms(s.pairs[r - 1][1])} to reopen.`
+        : "Use the median of the six paired savings.";
+      note.textContent = `${basis} ${n} × ${ms(gain)} per batch = ${ms(total)} before the cost of saving.`;
+      upfront(save / max, ms(save));
+      recovered(Math.max(0, total) / max, ms(total));
+      net.textContent = difference === 0 ? "The two approaches tie." :
+        `${difference > 0 ? "Saving once" : "Rebuilding each time"} is faster by an estimated ${ms(Math.abs(difference))}.`;
+      rule.textContent = gain > 0 ? `Saving once takes less time in total starting at batch ${number(Math.floor(save / gain) + 1)}.`
+        : "Reopening does not save time on these measurements.";
+    }
+    draw();
+    root.hidden = false;
+  }
   function textPair(root, studies) {
     pairedProcesses(root, studies, {
       task: "Input and model", control: "Separate", after: "Together",
@@ -4681,6 +4721,7 @@
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-text-pair")) return textPair(root, JSON.parse(source));
     if (root.hasAttribute("data-story-search")) return storySearch(root, JSON.parse(source));
+    if (root.hasAttribute("data-saved-search")) return savedSearch(root, JSON.parse(source));
     if (root.hasAttribute("data-story-costs")) return pairedProcesses(root, JSON.parse(source), {
       task: "Archive", control: "TF-IDF", after: "BM25", name: w => w.name,
       size: w => `${number(w.catalog)} titles · ${number(w.queries)} queries`,

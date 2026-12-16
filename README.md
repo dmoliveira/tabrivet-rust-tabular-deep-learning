@@ -143,6 +143,7 @@ On **16,100** eligible news queries, BM25 improved NDCG@10 ↑ from **0.5871 to 
 or replay the results offline with `cargo xtask story-search --archive`.
 For a recurring search, [save an index once](docs/story-search.md#save-the-index-for-later)
 with `text index`, then run `text query` without the original catalog.
+On this machine, saving paid off [by the second batch of 64 queries](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html#when-does-saving-pay-off).
 
 For a larger text example, [follow one news desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk).
 Run `cargo xtask topics --archive` to replay [News Aggregator](benchmarks/README.md#news-aggregator)
@@ -998,6 +999,7 @@ The Cars ranker took longer in all six pairs. [See all five workloads](docs/pack
 | [Numeric ramps](benchmarks/README.md#numeric-ramps) | Abalone test RMSE ↓ **2.170 → 2.138 rings** for XGBoost · fit peak **14.50 → 15.80 MiB** | Five ramps for shell weight. No TabRivet ramp cleared the quality rule across three seeds on Airfoil, Abalone or Bank |
 | [News Aggregator](docs/news.md#check-july-and-august) | Mean test log loss ↓ **0.444** logistic · 0.556 ReLU · 0.614 XGBoost | 80,508 later headlines across 1,383 stories, three seeds |
 | [Same-story search](benchmarks/README.md#same-story-search) | TF-IDF → BM25: test NDCG@10 ↑ **0.5871 → 0.5958** · wall ↓ **801.92 → 766.85 ms** · peak RAM ↓ **22.133 → 21.953 MiB** | Build an index of 64,407 titles, search 16,101 queries and export 160,987 matches, six pairs |
+| [Reopen a saved index](benchmarks/README.md#reopen-or-rebuild-a-search-index) | Rebuild → reopen: wall ↓ **83.16 → 18.58 ms** · peak RAM ↓ **21.891 → 10.789 MiB** | Same 64,407 titles, first 64 queries, BM25. Save once: 85.16 ms. All 640 results matched in every pair |
 | [Frozen text lookup](benchmarks/README.md#frozen-text-lookup) | CSV export ↓ **112.45 → 60.94 ms** · peak RAM ↓ 6.64 → 6.53 MiB | 67,257 June headlines, six paired runs, identical predictions |
 | [Sentiment transfer](docs/sentiment.md#check-both-tests) | Mean Yelp log loss ↓ with triples: 0.621 logistic · 0.578 ReLU · **0.491 XGBoost** | 1,227 Amazon and IMDb training sentences, 999 Yelp test sentences, three seeds |
 | [AI4I rare events](docs/decisions.md) | Cost ↓ 183 → 63; 13 more failures caught, 10 more false alarms | 1,250 synthetic test rows; a miss costs ten false alarms |

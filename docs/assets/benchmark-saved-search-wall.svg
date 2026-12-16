@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="555" viewBox="0 0 420 555" role="img">
+<title>Wall time (ms)</title>
+<desc>One save or one batch of 64 queries · medians. ↓ Lower is better. June · TF-IDF: Save once 69.80. Rebuild 66.82. Reopen 16.30. June · BM25: Save once 73.48. Rebuild 66.14. Reopen 16.90. July–August · TF-IDF: Save once 87.80. Rebuild 83.29. Reopen 19.61. July–August · BM25: Save once 85.16. Rebuild 83.16. Reopen 18.58.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="555" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Wall time (ms)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">One save or one batch of 64 queries · medians</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">June · TF-IDF</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Save once</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.94" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">69.80</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Rebuild</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="159.82" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">66.82</text>
+</g>
+<g transform="translate(20 175)">
+<text fill="var(--dim)">Reopen</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="38.98" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">16.30</text>
+</g>
+<path d="M20 190H400" stroke="var(--rail)"/>
+<text x="20" y="214" font-weight="650">June · BM25</text>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Save once</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="175.76" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">73.48</text>
+</g>
+<g transform="translate(20 266)">
+<text fill="var(--dim)">Rebuild</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="158.19" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">66.14</text>
+</g>
+<g transform="translate(20 292)">
+<text fill="var(--dim)">Reopen</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="40.42" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">16.90</text>
+</g>
+<path d="M20 307H400" stroke="var(--rail)"/>
+<text x="20" y="331" font-weight="650">July–August · TF-IDF</text>
+<g transform="translate(20 357)">
+<text fill="var(--dim)">Save once</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">87.80</text>
+</g>
+<g transform="translate(20 383)">
+<text fill="var(--dim)">Rebuild</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="199.20" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">83.29</text>
+</g>
+<g transform="translate(20 409)">
+<text fill="var(--dim)">Reopen</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="46.89" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">19.61</text>
+</g>
+<path d="M20 424H400" stroke="var(--rail)"/>
+<text x="20" y="448" font-weight="650">July–August · BM25</text>
+<g transform="translate(20 474)">
+<text fill="var(--dim)">Save once</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="203.67" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">85.16</text>
+</g>
+<g transform="translate(20 500)">
+<text fill="var(--dim)">Rebuild</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="198.89" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">83.16</text>
+</g>
+<g transform="translate(20 526)">
+<text fill="var(--dim)">Reopen</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="44.43" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">18.58</text>
+</g>
+</g>
+</svg>
