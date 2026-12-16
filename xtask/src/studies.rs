@@ -77,6 +77,8 @@ pub(crate) enum Study {
     Piecewise(paired::piecewise::Args),
     /// Compare a single fit and a three-seed prediction mean, including RAM and CSV times.
     Ensemble(paired::ensemble::Args),
+    /// Compare one network, three independent fits and three jointly trained members.
+    SharedEnsemble(paired::ensemble::shared::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
     WeightedEvaluation(paired::ensemble::weighted::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
@@ -173,6 +175,7 @@ impl Study {
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),
             Self::Ensemble(args) => paired::ensemble::run(args),
+            Self::SharedEnsemble(args) => paired::ensemble::shared::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),
             Self::ReportSpeed(args) => compare::group_costs::speed::run(args),

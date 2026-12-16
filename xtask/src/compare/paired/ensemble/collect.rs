@@ -2,8 +2,8 @@
 //! preparing any held-out input. The same lock is checked again on replay.
 use super::{
     super::{Run, fixtures, invoke, matrix_path, save, seeded_text},
-    DATASETS, Dataset, Engine, Experiment, Export, FILE, Fit, PROTOCOL, Plan, Study, TRACE, design,
-    digest, exports, inputs, lock, protocol, quality, scoring_splits, service, sha256,
+    Case, DATASETS, Dataset, Engine, Experiment, Export, FILE, Fit, PROTOCOL, Plan, Study, TRACE,
+    design, digest, exports, inputs, lock, protocol, quality, scoring_splits, service, sha256,
 };
 use crate::compare::atlas::{Timing, worker};
 use anyhow::{Context, Result, ensure};
@@ -14,8 +14,53 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn yaml(d: Dataset, seed: u64) -> Result<String> {
-    seeded_text(&fs::read_to_string(d.recipe())?, seed)
+impl Case {
+    fn recipe(self, dir: &Path) -> PathBuf {
+        if self.shared {
+            dir.join("shared.yaml")
+        } else {
+            dir.join(format!("{}.yaml", self.seed))
+        }
+    }
+
+    fn yaml(self) -> Result<String> {
+        let text = seeded_text(&fs::read_to_string(self.dataset.recipe())?, self.seed)?;
+        if self.shared {
+            ensure!(
+                text.matches("model: {").count() == 1,
+                "unexpected model recipe"
+            );
+            Ok(text.replace("model: {", "model: {shared_members: 3, "))
+        } else {
+            Ok(text)
+        }
+    }
+
+    fn profile(self, ex: &Experiment) -> Value {
+        let mut profile = ex.design.profile.clone();
+        if self.shared {
+            profile["model"]["shared_members"] = json!(3);
+        }
+        profile
+    }
+}
+
+pub(super) fn native(run: &Run, root: &Path, ex: &Experiment, case: Case) -> Result<Fit> {
+    let path = case.recipe(&root.join(ex.dataset.key()));
+    fs::write(&path, case.yaml()?)?;
+    let check = invoke(run.cli.command().arg("check").arg(&path))?;
+    ensure!(
+        check["profile"] == case.profile(ex),
+        "different {case:?} training profile"
+    );
+    for split in ["train", "validation"] {
+        let info = &ex.design.splits[split];
+        ensure!(
+            check["inputs"][split]["sha256"] == info.csv_sha256
+                && check["inputs"][split]["rows"] == info.rows
+        );
+    }
+    Fit::native(run, root, case, &path, &check)
 }
 
 fn matrix(run: &Run, root: &Path, ex: &Experiment, split: &str) -> Result<()> {
@@ -43,7 +88,7 @@ fn matrix(run: &Run, root: &Path, ex: &Experiment, split: &str) -> Result<()> {
     Ok(())
 }
 
-fn record(path: &Path, process: Timing) -> Result<Export> {
+pub(super) fn record(path: &Path, process: Timing) -> Result<Export> {
     process.check()?;
     let bytes = fs::read(path)?;
     Ok(Export {
@@ -96,7 +141,7 @@ fn export(run: &Run, root: &Path, ex: &mut Experiment, split: &'static str) -> R
     Ok(())
 }
 
-fn validation(run: &Run, root: &Path, d: Dataset) -> Result<Experiment> {
+pub(super) fn validation(run: &Run, root: &Path, d: Dataset) -> Result<Experiment> {
     let dir = root.join(d.key());
     fs::create_dir(&dir)?;
     let mut ex = Experiment {
@@ -115,23 +160,7 @@ fn validation(run: &Run, root: &Path, d: Dataset) -> Result<Experiment> {
     // interleave each tree fit with the native fit at the same seed.
     for case in d.schedule(trees) {
         let fit = match case.engine {
-            Engine::TabRivet => {
-                let path = dir.join(format!("{}.yaml", case.seed));
-                fs::write(&path, yaml(d, case.seed)?)?;
-                let check = invoke(run.cli.command().arg("check").arg(&path))?;
-                ensure!(
-                    check["profile"] == ex.design.profile,
-                    "different {d:?} training profile"
-                );
-                for split in ["train", "validation"] {
-                    let info = &ex.design.splits[split];
-                    ensure!(
-                        check["inputs"][split]["sha256"] == info.csv_sha256
-                            && check["inputs"][split]["rows"] == info.rows
-                    );
-                }
-                Fit::native(run, root, case, &path, &check)?
-            }
+            Engine::TabRivet => native(run, root, &ex, case)?,
             Engine::XGBoost => Fit::trees(run, root, case, &dir)?,
         };
         fit.check_selection(Some(root))?;
@@ -164,56 +193,77 @@ pub(super) fn check_files(root: &Path, ex: &Experiment) -> Result<()> {
         );
     }
     for f in ex.members(Engine::TabRivet)? {
-        let c = f.case;
-        let fit = c.folder(root);
-        let mut config: Value = toml::from_str(&fs::read_to_string(fit.join("config.toml"))?)?;
-        // TOML omits absent class counts; the profile spells them as null.
-        config["schema"]
-            .as_object_mut()
-            .context("missing resolved schema")?
-            .entry("classes")
-            .or_insert(Value::Null);
-        let log = fs::read_to_string(fit.join("metrics.jsonl"))?;
-        let mut events = log.lines();
-        let start: Value = serde_json::from_str(events.next().context("missing start")?)?;
-        let stop: Value = serde_json::from_str(events.next_back().context("missing stop")?)?;
-        let rows = ex.design.splits["train"].rows as u64;
-        let updates = rows.div_ceil(c.settings()["batch_size"].as_u64().context("batch")?);
-        let n = ex.design.splits["validation"].rows as u64;
-        let epochs = f.validation_loss.len() as u64;
-        for split in ["train", "validation"] {
-            let source = &ex.design.splits[split];
-            ensure!(
-                start["inputs"][split]["rows"] == source.rows
-                    && start["inputs"][split]["sha256"] == source.csv_sha256
-            );
-        }
-        ensure!(
-            config["version"] == 1
-                && config["training"] == f.settings
-                && config["schema"] == ex.design.profile["schema"]
-                && config["model"] == ex.design.profile["model"]
-                && start["event"] == "start"
-                && start["seed"] == c.seed
-                && start["device"] == "cpu"
-                && start["warm_start"] == false
-                && stop["event"] == "stop"
-                && stop["epoch"] == epochs
-                && stop["rows_processed"] == rows * epochs
-                && stop["updates"] == updates * epochs
-                && stop["elapsed_seconds"]
-                    .as_f64()
-                    .is_some_and(|s| s > 0. && s <= f.process.wall_seconds),
-            "inconsistent {d:?} seed {} run log or configuration",
-            c.seed
-        );
-        ensure!(
-            fs::read_to_string(dir.join(format!("{}.yaml", c.seed)))? == yaml(d, c.seed)?
-                && Fit::epoch_losses(c, events, updates, n)? == f.validation_loss,
-            "changed configuration or history"
-        );
+        check_fit(root, ex, f)?;
     }
     Ok(())
+}
+
+pub(super) fn check_fit(root: &Path, ex: &Experiment, f: &Fit) -> Result<()> {
+    let d = ex.dataset;
+    let dir = root.join(d.key());
+    let c = f.case;
+    let fit = c.folder(root);
+    let mut config: Value = toml::from_str(&fs::read_to_string(fit.join("config.toml"))?)?;
+    // TOML omits absent class counts; the profile spells them as null.
+    config["schema"]
+        .as_object_mut()
+        .context("missing resolved schema")?
+        .entry("classes")
+        .or_insert(Value::Null);
+    let log = fs::read_to_string(fit.join("metrics.jsonl"))?;
+    let mut events = log.lines();
+    let start: Value = serde_json::from_str(events.next().context("missing start")?)?;
+    let stop: Value = serde_json::from_str(events.next_back().context("missing stop")?)?;
+    let rows = ex.design.splits["train"].rows as u64;
+    let updates = rows.div_ceil(c.settings()["batch_size"].as_u64().context("batch")?);
+    let n = ex.design.splits["validation"].rows as u64;
+    let epochs = f.validation_loss.len() as u64;
+    for split in ["train", "validation"] {
+        let source = &ex.design.splits[split];
+        ensure!(
+            start["inputs"][split]["rows"] == source.rows
+                && start["inputs"][split]["sha256"] == source.csv_sha256
+        );
+    }
+    ensure!(
+        config["version"] == 1
+            && config["training"] == f.settings
+            && config["schema"] == ex.design.profile["schema"]
+            && config["model"] == c.profile(ex)["model"]
+            && start["event"] == "start"
+            && start["seed"] == c.seed
+            && start["device"] == "cpu"
+            && start["warm_start"] == false
+            && stop["event"] == "stop"
+            && stop["epoch"] == epochs
+            && stop["rows_processed"] == rows * epochs
+            && stop["updates"] == updates * epochs
+            && stop["elapsed_seconds"]
+                .as_f64()
+                .is_some_and(|s| s > 0. && s <= f.process.wall_seconds),
+        "inconsistent {d:?} seed {} run log or configuration",
+        c.seed
+    );
+    ensure!(
+        fs::read_to_string(c.recipe(&dir))? == c.yaml()?
+            && Fit::epoch_losses(c, events, updates, n)? == f.validation_loss,
+        "changed configuration or history"
+    );
+    Ok(())
+}
+
+pub(super) fn held_out(run: &Run, root: &Path, ex: &mut Experiment) -> Result<()> {
+    let d = ex.dataset;
+    let mut full = design::build(d, true)?;
+    let held = full.splits.remove("test").context("missing test")?;
+    ensure!(full == ex.design, "training inputs changed");
+    ex.design.splits.insert("test".to_owned(), held);
+    fs::copy(
+        d.source().join("test.csv"),
+        root.join(d.key()).join("test.csv"),
+    )?;
+    matrix(run, root, ex, "test")?;
+    export(run, root, ex, "test")
 }
 
 // Resident and streamed exports intentionally match. A separate local
@@ -261,17 +311,7 @@ pub(super) fn run(library: Option<&Path>, test: bool) -> Result<PathBuf> {
     }
     if test {
         for ex in &mut experiments {
-            let d = ex.dataset;
-            let mut full = design::build(d, true)?;
-            let held = full.splits.remove("test").context("missing test")?;
-            ensure!(full == ex.design, "training inputs changed");
-            ex.design.splits.insert("test".to_owned(), held);
-            fs::copy(
-                d.source().join("test.csv"),
-                root.join(d.key()).join("test.csv"),
-            )?;
-            matrix(&run, &root, ex, "test")?;
-            export(&run, &root, ex, "test")?;
+            held_out(&run, &root, ex)?;
         }
     }
     ensure!(

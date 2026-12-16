@@ -34,10 +34,11 @@ pub(super) fn predictions(bytes: &[u8], rows: usize, classes: usize) -> Result<V
 
 /// Reconstruct a three-fit mean strictly from the exported decimals, without
 /// using the SDK reducer. In a tie keep the first maximum.
-pub(super) fn mean_predictions(classes: usize, members: &[Vec<f64>; 3]) -> Vec<f64> {
-    let mut mean = Vec::with_capacity(members[0].len());
-    for i in (0..members[0].len()).step_by(classes + 1) {
-        let average = |j: usize| (members[0][j] + members[1][j] + members[2][j]) / 3.;
+pub(super) fn mean_predictions(classes: usize, members: &[impl AsRef<[f64]>; 3]) -> Vec<f64> {
+    let [a, b, c] = members.each_ref().map(|row| row.as_ref());
+    let mut mean = Vec::with_capacity(a.len());
+    for i in (0..a.len()).step_by(classes + 1) {
+        let average = |j: usize| (a[j] + b[j] + c[j]) / 3.;
         if classes == 0 {
             mean.push(average(i));
         } else {

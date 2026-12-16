@@ -17,7 +17,7 @@ impl Dataset {
         }
     }
 
-    fn secondary(self) -> &'static str {
+    pub(super) fn secondary(self) -> &'static str {
         if self == Self::Airfoil {
             "mae"
         } else {
@@ -26,7 +26,12 @@ impl Dataset {
     }
 }
 
-fn score(d: Dataset, y: &Targets, values: &[f64], selected: Option<&Fit>) -> Result<Value> {
+pub(super) fn score(
+    d: Dataset,
+    y: &Targets,
+    values: &[f64],
+    selected: Option<&Fit>,
+) -> Result<Value> {
     let mut scores = fixtures::score(&y.values, values, d.classes())?;
     if let Some(f) = selected {
         f.check_loss(number(&scores, d.primary())?)?;
@@ -53,7 +58,7 @@ fn score(d: Dataset, y: &Targets, values: &[f64], selected: Option<&Fit>) -> Res
     Ok(scores)
 }
 
-fn number(scores: &Value, key: &str) -> Result<f64> {
+pub(super) fn number(scores: &Value, key: &str) -> Result<f64> {
     scores[key]
         .as_f64()
         .with_context(|| format!("missing {key}"))
@@ -69,21 +74,27 @@ fn loss(row: &[f64], actual: f64) -> f64 {
     }
 }
 
-fn rows(y: &Targets, classes: usize, members: &[Vec<f64>; 3], mean: &[f64]) -> Value {
-    let width = classes + 1;
-    let label = |i: usize| {
-        y.sweeps
-            .as_ref()
-            .map_or_else(|| f64::from(y.values[i]), |s| s.rows[i][5])
-    };
+fn label(y: &Targets, i: usize) -> f64 {
+    y.sweeps
+        .as_ref()
+        .map_or_else(|| f64::from(y.values[i]), |s| s.rows[i][5])
+}
+
+pub(super) fn row_changes(
+    y: &Targets,
+    width: usize,
+    baseline: &[f64],
+    candidate: &[f64],
+) -> ([usize; 3], [usize; 2]) {
     let mut counts = [0usize; 3];
     let mut extremes = [(0, f64::INFINITY), (0, f64::NEG_INFINITY)];
-    for (i, (before, after)) in members[0]
+    for (i, (before, after)) in baseline
         .chunks_exact(width)
-        .zip(mean.chunks_exact(width))
+        .zip(candidate.chunks_exact(width))
         .enumerate()
     {
-        let change = loss(after, label(i)) - loss(before, label(i));
+        let actual = label(y, i);
+        let change = loss(after, actual) - loss(before, actual);
         counts[if change < 0. {
             0
         } else if change == 0. {
@@ -98,13 +109,19 @@ fn rows(y: &Targets, classes: usize, members: &[Vec<f64>; 3], mean: &[f64]) -> V
             extremes[1] = (i, change);
         }
     }
+    (counts, extremes.map(|(i, _)| i))
+}
+
+fn rows(y: &Targets, classes: usize, members: &[Vec<f64>; 3], mean: &[f64]) -> Value {
+    let width = classes + 1;
+    let (counts, [best, worst]) = row_changes(y, width, &members[0], mean);
     let example = |i: usize| {
         let range = i * width..(i + 1) * width;
-        json!({"row":i+1,"actual":label(i),"members":members.each_ref().map(|m| &m[range.clone()]),
+        json!({"row":i+1,"actual":label(y, i),"members":members.each_ref().map(|m| &m[range.clone()]),
             "mean":&mean[range.clone()]})
     };
     json!({"lower":counts[0],"tie":counts[1],"higher":counts[2],
-        "first":example(0),"best_change":example(extremes[0].0),"worst_change":example(extremes[1].0)})
+        "first":example(0),"best_change":example(best),"worst_change":example(worst)})
 }
 
 fn costs(fits: [&Fit; 3]) -> Value {

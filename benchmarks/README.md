@@ -2639,6 +2639,25 @@ matrix, fitting, saving the best rounds and exporting predictions.
 Both measure peak resident bytes through the fit, before export.
 For logged seed 42, that was **10.14 MiB** and **13.27 MiB** respectively.
 
+## Three predictions from one file
+
+```sh
+cargo xtask shared-ensemble --archive
+cargo xtask shared-ensemble --archive --json > shared.json
+```
+
+[Results and reproduction](shared-ensemble.md) · [Frozen protocol](shared-ensemble-protocol.md)
+· [12 fits and process records](results/native-shared-ensemble.json)
+· [48 CSV exports](results/shared-ensemble.csv.gz)
+
+Sharing the hidden layers reduced deployed bytes ↓ by **64.23–64.71%**
+versus three independent networks. None met both quality limits on both
+splits. On Digits, test errors ↓ fell from **64 to 60** but log loss ↓
+rose **8.70%**. For 24,608 validation rows median peak RAM ↓ went from
+**10.141 to 9.805 MiB**. No workload met the prediction speedup rule.
+Against **one network**, the shared model passed the quality rule on
+Digits and the independent mean passed on both Digits and Spambase.
+
 ## Average three predictions
 
 [Frozen protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/a5b4e06/benchmarks/ensemble-protocol.md)

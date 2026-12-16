@@ -5,6 +5,7 @@ mod collect;
 mod design;
 mod quality;
 mod service;
+pub(crate) mod shared;
 pub(crate) mod weighted;
 
 use super::{
@@ -99,6 +100,7 @@ impl Dataset {
                 dataset: self,
                 seed,
                 engine,
+                shared: false,
             })
         })
     }
@@ -114,6 +116,8 @@ struct Case {
     dataset: Dataset,
     seed: u64,
     engine: Engine,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    shared: bool,
 }
 
 impl Plan for Case {
@@ -134,8 +138,12 @@ impl Plan for Case {
     }
 
     fn folder(self, root: &Path) -> PathBuf {
-        root.join(self.dataset.key())
-            .join(format!("{:?}-{}", self.engine, self.seed))
+        let dir = root.join(self.dataset.key());
+        if self.shared {
+            dir.join("shared")
+        } else {
+            dir.join(format!("{:?}-{}", self.engine, self.seed))
+        }
     }
 
     fn native_settings(self) -> Value {

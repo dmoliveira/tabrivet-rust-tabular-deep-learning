@@ -1,6 +1,6 @@
 //! Single fit, resident mean, and one verified predictor at a time.
 //! Verify every CSV, including warm-ups and short final batches.
-use super::{super::Worker, Engine, Experiment, Plan, digest, sha256};
+use super::{super::Worker, Engine, Experiment, Plan, digest};
 use crate::{
     compare::trials::{self, Trial},
     replay::timed,
@@ -8,6 +8,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, path::Path, process::Command};
 
 const MODES: [&str; 3] = ["single", "resident", "stream"];
@@ -24,18 +25,34 @@ pub(super) struct Run {
     csv_sha256: String,
 }
 
-pub(super) fn repeat(csv: &[u8], copies: usize) -> Result<Vec<u8>> {
+fn parts(csv: &[u8]) -> Result<(&[u8], &[u8])> {
     let first = csv
         .iter()
         .position(|&c| c == b'\n')
         .context("missing CSV header")?
         + 1;
     ensure!(csv.ends_with(b"\n") && first < csv.len());
-    let mut output = csv[..first].to_vec();
+    Ok(csv.split_at(first))
+}
+
+pub(super) fn repeat(csv: &[u8], copies: usize) -> Result<Vec<u8>> {
+    let (header, body) = parts(csv)?;
+    let mut output = Vec::with_capacity(header.len() + copies * body.len());
+    output.extend_from_slice(header);
     for _ in 0..copies {
-        output.extend_from_slice(&csv[first..]);
+        output.extend_from_slice(body);
     }
     Ok(output)
+}
+
+// Replay needs the digest, not 32 copies of a wide probability table.
+pub(super) fn repeated_digest(csv: &[u8], copies: usize) -> Result<String> {
+    let (header, body) = parts(csv)?;
+    let mut hash = Sha256::new().chain_update(header);
+    for _ in 0..copies {
+        hash.update(body);
+    }
+    Ok(hex::encode(hash.finalize()))
 }
 
 fn identities(ex: &Experiment, mode: &str) -> Result<Vec<String>> {
@@ -163,8 +180,8 @@ pub(super) fn verify(ex: &Experiment, data: &BTreeMap<&str, Vec<u8>>) -> Result<
     );
     let mut report = Vec::new();
     for (records, copies) in ex.serving.chunks_exact(n).zip(COPIES) {
-        let [a, b] = [seed, mean].map(|id| repeat(&data[id.as_str()], copies));
-        let expected = [sha256(a?.as_slice())?, sha256(b?.as_slice())?];
+        let [a, b] = [seed, mean].map(|id| repeated_digest(&data[id.as_str()], copies));
+        let expected = [a?, b?];
         let rows = copies * ex.design.splits["validation"].rows;
         for r in records {
             let mode = r.trial.mode();

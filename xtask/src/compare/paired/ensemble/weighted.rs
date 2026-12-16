@@ -142,6 +142,7 @@ fn model(dir: &Path, j: &Job) -> Result<PathBuf> {
         dataset: j.dataset,
         engine: j.engine,
         seed,
+        shared: false,
     }
     .model(dir))
 }
