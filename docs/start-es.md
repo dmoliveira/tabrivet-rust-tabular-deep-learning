@@ -506,6 +506,10 @@ Los dos titulares sobre el ferry obtienen **1,112357** puntos. En caso de
 empate, gana la fila que aparece antes en el catálogo. Ningún titular
 contiene `Orchard`, así que `empty_lists` vale **1**.
 
+[Compara dos listas de noticias reales](story-search.md#follow-one-query).
+En la consulta 0 de junio, ambos métodos encuentran dos titulares sobre el
+mismo suceso entre los cinco primeros. ¿Cuál encuentra dos más al mostrar diez?
+
 ## 13. ¿Cuánto dura el sonido de la campana?
 
 Una campana imaginaria suena durante 6, 6, 2 y 10 segundos. La entrada

@@ -8,6 +8,9 @@ and stayed ahead in July–August. On **80,508 test headlines** it got
 
 <img class="tr-cover" src="assets/news.webp" width="1200" height="400" alt="A printing press sends four paper planes toward a chart, a clapperboard, a stethoscope and a microchip.">
 
+Want to find **another article about the same event**? Compare
+[BM25 and TF-IDF on the same titles](story-search.md#find-the-same-story).
+
 ## Follow one desk
 
 **June · Logistic · Seed 42 · Health.** Of 5,848 health headlines,

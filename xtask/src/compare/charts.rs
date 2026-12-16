@@ -70,6 +70,7 @@ mod shoppers;
 mod shuffles;
 mod signals;
 mod sparse_inputs;
+mod story_search;
 mod suffix;
 mod sweep;
 mod text_calls;
@@ -226,6 +227,7 @@ fn labeled_panel(
                     "dim"
                 }
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
+                "TF-IDF" if group.bars.last().is_some_and(|bar| bar.0 == "BM25") => "trees",
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" | "Batch" => {
                     "trees"
                 }
@@ -522,6 +524,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(text_speed::figures(data, write)?);
     figures.extend(text_calls::figures(data, write)?);
     figures.extend(text_pair::figures(data, write)?);
+    figures.extend(story_search::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     let baseline = super::paired::folds::cv::out_of_fold::published()?;

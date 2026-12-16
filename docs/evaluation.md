@@ -96,6 +96,12 @@ for logistic regression, **0.556** for ReLU and **0.614** for XGBoost.
 Median training peaks were **36.41, 45.34 and 224.48 MiB** respectively.
 [Follow the predictions for one topic](news.md#follow-one-desk).
 
+**[Find another headline about the same event](story-search.md#follow-one-query).**
+On a catalog of 64,407 titles, BM25 placed a related title first for
+**66.83%** of the 16,100 eligible queries, compared with **65.88%** for
+TF-IDF. NDCG@10 ↑ rose from **0.5871 to 0.5958**. The full export took
+**766.85 vs 801.92 ms ↓**, at **21.953 vs 22.133 MiB ↓** peak RAM.
+
 **[Probabilities and embeddings together](text-pair.md#compare-one-message).**
 On 67,257 June headlines, one ReLU 32 call instead of two reduced warm
 time from **680.3 to 429.7 ns/message ↓** and p99 from **1,166 to 750 ns ↓**.

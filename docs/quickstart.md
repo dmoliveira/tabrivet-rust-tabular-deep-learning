@@ -570,3 +570,7 @@ Why is there no row for `Orchard`?
 
 Both ferry titles score **1.112357**. The earlier catalog row wins
 the tie. No title contains `Orchard`, so `empty_lists` is **1**.
+
+[Compare two lists of real news headlines](story-search.md#follow-one-query).
+For June query 0, both methods find two related titles in the first five.
+Which method finds two more when you show ten?

@@ -515,6 +515,10 @@ I due titoli sul traghetto ottengono entrambi **1,112357** punti. A parità
 di punteggio, prevale la riga che viene prima nel catalogo. Nessun titolo
 contiene `Orchard`, quindi `empty_lists` vale **1**.
 
+[Confronta due elenchi di notizie reali](story-search.md#follow-one-query).
+Per la ricerca 0 di giugno, entrambi i metodi trovano due titoli sullo
+stesso evento tra i primi cinque. Quale ne trova altri due se ne mostri dieci?
+
 ## 13. Quanto dura il suono della campana?
 
 Una campana immaginaria suona per 6, 6, 2 e 10 secondi. L’ingresso è

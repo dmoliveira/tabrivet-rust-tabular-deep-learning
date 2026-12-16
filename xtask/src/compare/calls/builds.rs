@@ -175,8 +175,8 @@ pub(in crate::compare) fn read<T: DeserializeOwned>(
     let mut compressed = BufReader::new(File::open(file)?);
     let mut reader = BufReader::new(GzDecoder::new(&mut compressed)).take(32 << 20);
     let study = serde_json::from_reader(&mut reader)?;
-    ensure!(reader.limit() > 0, "oversized call study");
-    ensure!(compressed.fill_buf()?.is_empty(), "trailing call data");
+    ensure!(reader.limit() > 0, "oversized {name}");
+    ensure!(compressed.fill_buf()?.is_empty(), "trailing data in {name}");
     Ok(study)
 }
 

@@ -513,6 +513,11 @@ Feribotla ilgili iki başlığın da puanı **1,112357**. Puanlar eşitse
 katalogda önce gelen satır öne çıkar. Hiçbir başlıkta `Orchard`
 geçmediği için `empty_lists` değeri **1** olur.
 
+[Gerçek haberlerden oluşan iki listeyi karşılaştırın](story-search.md#follow-one-query).
+Haziran ayındaki 0 numaralı sorguda iki yöntem de ilk beş sonuçta aynı
+olayla ilgili iki başlık buluyor. On sonuç gösterdiğinizde hangi yöntem
+iki başlık daha buluyor?
+
 ## 13. Çan kaç saniye çalar?
 
 Hayalî bir çan sırasıyla 6, 6, 2 ve 10 saniye çalıyor. Girdi hep aynı.

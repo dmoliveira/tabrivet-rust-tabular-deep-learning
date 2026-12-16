@@ -526,6 +526,10 @@ Les deux titres sur le ferry obtiennent **1,112357** point. À score égal,
 la ligne qui apparaît en premier dans le catalogue l’emporte. Aucun titre
 ne contient `Orchard`, donc `empty_lists` vaut **1**.
 
+[Comparez deux listes de vraies dépêches](story-search.md#follow-one-query).
+Pour la requête 0 de juin, les deux méthodes trouvent deux titres sur le même
+événement parmi les cinq premiers. Laquelle en trouve deux de plus si vous en affichez dix ?
+
 ## 13. Combien de temps la cloche sonne-t-elle ?
 
 Une cloche imaginaire sonne pendant 6, 6, 2 et 10 secondes. L’entrée

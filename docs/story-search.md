@@ -6,6 +6,11 @@ Two common ways to rank text give different answers.
 
 <img class="tr-cover" src="assets/story-search.webp" width="1200" height="400" alt="An orange bird follows a thread from a lighthouse sketch to a second picture of the same lighthouse in a news archive.">
 
+**Try BM25 first for short news titles.** On two [UCI news archives](#find-the-same-story),
+it placed more titles about the same story near the top on average.
+It also lost to TF-IDF on **4,456 of 16,100** eligible test queries.
+[Look at one of those lists](#follow-one-query) before choosing a score.
+
 ## Try three queries
 
 Start with six invented titles. The only column you need is `title`.
@@ -148,3 +153,157 @@ unused vector capacity and the session. A separate eight-byte-per-title
 length array must fit the same budget on its own. Each session uses up
 to 4 MiB of direct lookup slots, switching to a sparse map above
 1,048,576 titles, plus buffers that grow with the matches.
+
+## Find the same story
+
+Two articles can both be about technology yet cover different events.
+Here a hit means the two headlines belong to **the same story** in
+Fabio Gasparetti’s [News Aggregator](https://doi.org/10.24432/C5F61C)
+([UCI, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+The search sees only the title. Story IDs are used to check the answers.
+
+We used [the same cleaned headlines](news.md) as the topic classifier.
+From 422,937 original titles, the preparation removed duplicates and
+filtered earlier stories and near copies across time windows. This
+experiment uses **67,257 June** and **80,508 July–August** titles
+from 2014. In each window, rows 5, 10, 15, … became queries. All other
+rows formed that window’s catalog, in file order.
+
+The catalogs are static. A match may have been published **after**
+the query. This measures retrieval in an archive. It cannot tell us
+whether someone would click the result.
+
+The byte counts below measure the **index**. The matches count
+all exported results, including unrelated articles.
+
+{{#include ../design/story-search-sizes.md}}
+
+**NDCG@10 ↑** rewards matching articles near the top. A hit at rank
+one earns 1; rank two earns about 0.63. Divide the sum by what the
+best ten results could have earned, counting every available match in
+the catalog. Average over queries. One query in each window had no
+possible hit, so we skipped it in the averages. A query that could
+have matched but returned nothing scores zero.
+
+* **Validation, June:** BM25 scored **0.598272**, ahead of TF-IDF
+  at **0.588419**. The [selection rule](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/6a337c0/benchmarks/story-search-protocol.md)
+  picked BM25 before we evaluated July–August.
+* **Test, July–August:** BM25 scored **0.595836** versus **0.587069**.
+  Counting only the first result, BM25 found the same story **66.83%**
+  of the time, compared with **65.88%** for TF-IDF.
+
+<div class="tr-figures">
+<img src="assets/benchmark-story-ndcg.svg" loading="lazy" alt="NDCG@10 ↑ improved with BM25 from 0.5884 to 0.5983 in June and from 0.5871 to 0.5958 in July–August.">
+<img src="assets/benchmark-story-hits.svg" loading="lazy" alt="Hit rate@10 ↑ was above 91% for both methods in each archive. BM25 reached 91.95% in July–August.">
+</div>
+
+## Follow one query
+
+Choose **Better**, **Tied** or **Worse** to see the first eligible
+query with that outcome for BM25 at ten. Shorten the list to **1**
+or **3**. Can two methods tie at the first result but disagree by ten?
+The numbers below the lists are averages over the **whole archive**.
+
+<div class="tr-response" data-story-search role="group" aria-label="Compare two ranked lists for one query and the mean score across queries" hidden>
+<template><!--
+{{#include ../design/story-search.json}}
+--></template>
+</div>
+
+**June · Better · Query 0.** Both methods put a related title first
+and another second. Neither finds a third hit by rank five. BM25 then
+finds two more, at ranks **8 and 9**. That moves NDCG@10 from **0.4125
+to 0.5685**. Switch to **Worse**: in query 3, TF-IDF finds eight hits
+and BM25 finds seven.
+
+Many headlines can describe a single event. To reduce the influence
+of heavily covered stories, we also averaged within each story, then
+gave each story one vote. The order held in both archives.
+Arrows below read **TF-IDF → BM25**. Each query comparison uses
+the unrounded score. The queries within a story are related.
+
+{{#include ../design/story-search-decisions.md}}
+
+## What if one hit is enough?
+
+On test, BM25 found **at least one** related title in the first ten
+for **91.95%** of eligible queries. Yet mean **recall** was only **10.63%**.
+Many stories have far more than ten related titles. The two measurements
+answer different questions.
+
+<details>
+<summary>Compare seven scores at 1, 3, 5 and 10 results ↑</summary>
+
+**Hit rate** counts queries with a match. **Precision** divides hits
+by the number actually returned. **Recall** uses all related titles.
+**MRR** rewards the first hit. [**MAP**](rank-map.md) adds precision
+at each hit and divides by the smaller of *k* and all catalog positives.
+**MAP all** instead divides by all catalog positives even when there are
+more than *k*. Both include unretrieved positives in the denominator.
+Each column averages the resulting query scores. **Higher is better.**
+
+{{#include ../design/story-search-quality.md}}
+
+</details>
+
+## Compare time and RAM
+
+**July–August:** BM25 finished faster in all six pairs. Median wall
+time fell from **801.92 to 766.85 ms ↓** and peak RAM from **22.133
+to 21.953 MiB ↓**. Select **Peak RAM**, then **Round 3**. That was the
+one pair in which BM25 used more memory.
+
+**June:** each method finished first three times. Although the BM25
+index held fewer bytes, the full process used **0.398 MiB more** at
+the median. The index size alone cannot predict peak RAM.
+
+Each measurement runs `text search` from start to finish. It reads
+the catalog, builds the index, searches the query CSV and writes all
+matches. **Operation** times that work inside the CLI. **Wall time**
+also includes starting the process and exiting. **Peak RAM** is the
+highest resident memory of the whole process through exit. These
+measurements do not predict the latency of a single warm search.
+
+<div class="tr-response" data-story-costs role="group" aria-label="Compare wall time, operation time and peak memory for six pairs of processes" hidden>
+<template><!--
+{{#include ../design/story-search-costs.json}}
+--></template>
+</div>
+
+<div class="tr-figures">
+<img src="assets/benchmark-story-time.svg" loading="lazy" alt="Wall time ↓ in milliseconds for each full archive. The table gives medians and paired changes.">
+<img src="assets/benchmark-story-ram.svg" loading="lazy" alt="Peak RAM ↓ in MiB for the full CLI, including building the index. Exact bytes follow.">
+</div>
+
+We ran on one Apple M5 Pro CPU thread, with a 64 MiB logical limit for each
+index. We discarded one warm-up per method, then ran six pairs,
+alternating which method went first. **Paired Δ** is the median
+of the six differences, BM25 minus TF-IDF. It can differ from
+subtracting the two medians. For all four measures, **↓ lower is better**.
+
+{{#include ../design/story-search-costs.md}}
+
+## Replay the comparison
+
+With the Rust dependencies installed, these commands work offline.
+They check the ordered IDs,
+scores, story labels, file hashes and measurements. `--json` includes
+each timing pair and all six example queries.
+
+```sh
+cargo xtask story-search --archive
+cargo xtask story-search --archive --json
+```
+
+To run your own comparison, start with a new folder. The preparation
+command downloads the UCI archive, or reads a local ZIP if you set
+`NEWS_ARCHIVE`. It writes the same input files as the topic study.
+
+```sh
+cargo xtask news data/headlines --include-test
+cargo xtask story-search --news data/headlines/news
+```
+
+The driver checks TF-IDF against the original sparse matrix product
+and compares both methods to independently computed top-ten results.
+See the [protocol, full record and audit notes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#same-story-search).

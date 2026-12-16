@@ -1081,6 +1081,122 @@ the recorded evidence; only fresh collection runs the models. The
 original texts and trained weights stay local. See [source credits and
 split details for reviews](#sentiment-transfer) and [headlines](#news-aggregator).
 
+## Same-story search
+
+[Explore two lists](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html#follow-one-query) ·
+[Frozen protocol](story-search-protocol.md) · [Original sparse path](native/story_reference.rs) ·
+[Lists and measurements](results/native-story-search.json.gz)
+
+**Question.** Can a title retrieve another headline about the same
+event? Use the [UCI News Aggregator preparation](#news-aggregator),
+Fabio Gasparetti, [DOI 10.24432/C5F61C](https://doi.org/10.24432/C5F61C),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Use the two held-out periods from the earlier topic study. These are
+static archives: titles can predate or postdate their query. Story IDs
+define relevance. They are neither model features nor user preferences.
+
+| 2014 | Clean titles | Stories | Catalog | Queries | With a match available | With no match available |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| June · validation | 67,257 | 1,125 | 53,806 | 13,451 | 13,450 | 1 |
+| July–August · test | 80,508 | 1,383 | 64,407 | 16,101 | 16,100 | 1 |
+
+Hold out every fifth row starting at five, preserving order. Each
+catalog defines its own vocabulary, document frequencies and mean
+length. Neither method uses March–May, the topics or the classifier.
+Split Unicode alphanumeric runs and lowercase each word. No stop
+list, stemming or frequency filter. TF-IDF uses smoothed IDF,
+occurrence counts and cosine. BM25 uses one copy of each query
+word, exact document lengths, `k1 = 1.2` and `b = 0.75`. Both store
+`f32` weights formed in `f64` and add products in lexical order in
+`f32`. Rank only positive scores; prefer earlier catalog rows on ties.
+
+| NDCG@10 ↑ | TF-IDF | BM25 | Δ | BM25 better / tied / worse |
+| --- | ---: | ---: | ---: | ---: |
+| June | 0.588419 | **0.598272** | +0.009852 | 4,980 / 4,858 / 3,612 |
+| July–August | 0.587069 | **0.595836** | +0.008767 | 5,765 / 5,879 / 4,456 |
+
+**Selection:** higher unrounded June mean, TF-IDF on an exact tie.
+We recorded the BM25 decision before reading the test titles. No
+parameter or seed sweep. Averaging within story before giving each
+story equal weight also favored BM25 on test, **0.530430 → 0.538875**
+over 1,353 stories. Headlines within stories are dependent. These are
+descriptive differences on two fixed archives.
+
+* [Four cutoffs](../design/story-search-quality.md): hit rate, precision,
+  recall, MRR, MAP and NDCG ↑. Means weight each eligible query equally.
+  An empty answer scores zero. Precision uses actual returned length.
+  Recall counts every catalog positive. MAP divides by the smaller of
+  the cutoff and the full positive count, following the Rust SDK.
+  `map_all` also reports the version divided by the full count.
+* [Catalog sizes](../design/story-search-sizes.md) and
+  [equal-story results](../design/story-search-decisions.md).
+  The logical size includes postings, offsets, vocabulary headers and
+  bytes, and one `f64` query weight per term for TF-IDF.
+* [All costs](../design/story-search-costs.md): 28 fresh release
+  processes, including four warm-ups excluded from the medians.
+  One thread, `--no-default-features`, 64 MiB index limit. Alternate
+  order for six pairs per archive, starting with TF-IDF. Operation
+  covers CLI input, construction, search and CSV publication. Wall time
+  and exit peak RSS include the entire child. Missing peaks are null.
+  Paired Δ is median(BM25 − TF-IDF), calculated within round first.
+
+### Cost of returning the first ten matches
+
+16 December 2026, Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, CLI
+source `f203409`. Read each pair **TF-IDF → BM25**. Medians cover
+the complete export, including queries with no relevant title.
+
+| Archive | Operation ms ↓ | Wall ms ↓ | Peak RSS MiB ↓ | BM25 faster by wall time |
+| --- | ---: | ---: | ---: | ---: |
+| June | 457.51 → 456.75 | 459.93 → 459.07 | 19.750 → 20.148 | 3/6 |
+| July–August | 798.97 → 763.58 | 801.92 → 766.85 | 22.133 → 21.953 | 6/6 |
+
+The test catalog generated **160,987** results per run. The median
+paired wall change was **−35.16 ms**, with individual TF-IDF times
+spanning **697–955 ms**. June was close on time, and BM25 used
+**417,792 more bytes** at peak in the median pair. On test the median
+paired change was **−188,416 bytes**. These are two observations of
+batch jobs on one machine, not estimates of warm request latency.
+
+We retained the [preliminary run](results/excluded-build-overlap/native-story-search.json.gz)
+separately: build processes were present at the end of the test window.
+We excluded the whole run, then used the first complete run with clear
+build checks before validation, between windows and after test. The two
+runs returned identical ordered IDs, score bits and CSVs. To inspect
+the excluded run use `cargo xtask story-search --archive benchmarks/results/excluded-build-overlap`.
+
+### Verify the results
+
+```sh
+cargo xtask story-search --archive
+cargo xtask story-search --archive --json
+
+# Collect again. NEWS_ARCHIVE can point to the original local ZIP.
+cargo xtask news data/headlines --include-test
+cargo xtask story-search --news data/headlines/news
+cargo xtask story-search --archive runs/story-search.YOUR_ID --json
+```
+
+The [collector](../xtask/src/compare/story_search/collect.rs) verifies
+the CSV and first-seen story ordinal hashes against the published
+topic manifest. Only one-column title files go into the CLI. The
+untimed original `Tfidf` → `mul_sparse_top_k` worker and every native
+TF-IDF export must agree byte for byte. Each method must reproduce
+its first CSV in every process, including the warm-up.
+
+The compressed JSON binds both worker hashes, protocol, sources,
+layouts, ordered lists, exports and clocks. Each list holds ordered
+`[catalog_id, f32_score_bits]` pairs. Source-order `u16` ordinals
+recover all relevance denominators without original titles or story
+IDs. Replay compares the lists with fingerprints from a separate Rust
+implementation that updated a score array from word counts and scanned
+the **full** catalog in ID order. The SHA-256 stream contains a one-byte length per
+query and each pair as two little-endian `u32`s, including queries
+without positives. All **590,978** IDs and score bits matched.
+An independent audit of both runs also recomputed the denominators,
+the seven measures at each cutoff, the equal-story means, the six
+example selections, process order, export digests and paired costs.
+
 ## Sparse model files
 
 [Explore the six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bundles.html#measure-save-and-load) · [Protocol](bundles-protocol.md) · [Rust worker](native/bundle.rs) · [Measurements](results/native-bundles.json)

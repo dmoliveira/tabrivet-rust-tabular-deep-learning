@@ -521,6 +521,11 @@ Kedua judul tentang kapal feri mendapat skor **1,112357**. Jika skornya
 sama, baris yang lebih awal di katalog didahulukan. Tidak ada judul yang
 memuat `Orchard`, jadi `empty_lists` bernilai **1**.
 
+[Bandingkan dua daftar berita nyata](story-search.md#follow-one-query).
+Untuk kueri 0 pada bulan Juni, kedua metode menemukan dua judul tentang
+peristiwa yang sama di antara lima hasil pertama. Metode mana yang
+menemukan dua lagi jika Anda menampilkan sepuluh hasil?
+
 ## 13. Berapa lama lonceng berbunyi?
 
 Bayangkan sebuah lonceng berbunyi selama 6, 6, 2, dan 10 detik.

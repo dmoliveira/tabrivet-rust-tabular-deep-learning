@@ -519,6 +519,11 @@ Beide Schlagzeilen zur Fähre erhalten **1,112357** Punkte. Bei Gleichstand
 steht die frühere Katalogzeile vorn. Keine Schlagzeile enthält `Orchard`,
 also hat `empty_lists` den Wert **1**.
 
+[Vergleiche zwei Listen mit echten Nachrichten](story-search.md#follow-one-query).
+Bei der Juni-Suchanfrage 0 finden beide Verfahren unter den ersten fünf
+Treffern zwei Schlagzeilen zum selben Ereignis. Welches findet zwei weitere,
+wenn du zehn Treffer anzeigen lässt?
+
 ## 13. Wie lange klingt die Glocke?
 
 Eine erfundene Glocke klingt 6, 6, 2 und 10 Sekunden lang. Die Eingabe

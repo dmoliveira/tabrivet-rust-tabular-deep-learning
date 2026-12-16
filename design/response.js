@@ -2483,6 +2483,56 @@
       first_ns: [`First ${unit}`, "ns", 1],
     };
   }
+  // Show the first eligible query in each NDCG@10 outcome, in file order.
+  // Changing k shortens the same two lists; it never selects another query.
+  function storySearch(root, windows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const archive = choose("Archive", windows.map((w, i) => [i, w.name]));
+    const outcome = choose("BM25 at ten", [[0, "Better"], [1, "Tied"], [2, "Worse"]]);
+    const cutoff = choose("Show first", [1, 3, 5, 10].map(k => [k, k]));
+    cutoff.value = "10";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), size = element("span");
+    heading.append(title, size);
+    const key = element("p", "✓ Same story · × Other story · Numbers are catalog IDs.", "tr-meaning");
+    plot.append(heading, key);
+    const methods = ["TF-IDF", "BM25"];
+    const lists = methods.map(method => {
+      const score = element("strong"), list = element("ol", undefined, "tr-story-list");
+      list.setAttribute("aria-label", method + " results");
+      plot.append(score, list);
+      return { score, list };
+    });
+    const mean = element("strong", undefined, "tr-size");
+    plot.append(mean);
+    const bars = [bar(plot, "text", methods[0]), bar(plot, "hybrid", methods[1])];
+    function draw() {
+      const w = windows[archive.selectedIndex], q = w.examples[outcome.selectedIndex];
+      const k = Number(cutoff.value);
+      title.textContent = `${w.name} · Query ${number(q.query_index)}`;
+      size.textContent = `${number(q.positives)} same-story titles in the catalog`;
+      const gain = hits => hits.reduce((sum, hit, i) => sum + (hit ? 1 / Math.log2(i + 2) : 0), 0);
+      const ideal = gain(Array(Math.min(k, q.positives)).fill(true));
+      for (const [i, { score, list }] of lists.entries()) {
+        const hits = q.relevant[i].slice(0, k);
+        const count = hits.filter(Boolean).length;
+        score.textContent = `${methods[i]} · ${count} of ${hits.length} matched · NDCG@${k} ${number(gain(hits) / ideal, 4)}`;
+        list.replaceChildren(...hits.map((hit, j) => {
+          const id = q.catalog_ids[i][j], cell = element("li");
+          cell.dataset.hit = hit;
+          cell.setAttribute("aria-label", `Rank ${j + 1}, catalog ID ${id}, ${hit ? "same" : "other"} story`);
+          cell.append(element("b", hit ? "✓" : "×"), element("span", id));
+          return cell;
+        }));
+        const value = w.scores[i][cutoff.selectedIndex].ndcg;
+        bars[i](value, number(value, 6));
+      }
+      mean.textContent = `All ${number(w.eligible)} eligible queries · mean NDCG@${k} ↑`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function textPair(root, studies) {
     pairedProcesses(root, studies, {
       task: "Input and model", control: "Separate", after: "Together",
@@ -4630,6 +4680,12 @@
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-text-pair")) return textPair(root, JSON.parse(source));
+    if (root.hasAttribute("data-story-search")) return storySearch(root, JSON.parse(source));
+    if (root.hasAttribute("data-story-costs")) return pairedProcesses(root, JSON.parse(source), {
+      task: "Archive", control: "TF-IDF", after: "BM25", name: w => w.name,
+      size: w => `${number(w.catalog)} titles · ${number(w.queries)} queries`,
+      measures: { wall_ms: ["Wall time", "ms", 2], operation_ms: ["Operation", "ms", 2], peak_mib: ["Peak RAM", "MiB", 3] },
+    });
     if (root.matches("[data-rank-session],[data-ensemble-session],[data-rank-projection],[data-rank-inputs],[data-row-projection],[data-ensemble-inputs]")) return inferenceCalls(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));

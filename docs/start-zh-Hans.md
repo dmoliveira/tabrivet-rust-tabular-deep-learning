@@ -385,6 +385,10 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 两条关于渡轮的标题得分都是 **1.112357**。得分相同时，目录中靠前的行优先。
 没有标题包含 `Orchard`，所以 `empty_lists` 的值为 **1**。
 
+[比较两组真实新闻的搜索结果](story-search.md#follow-one-query)。
+在 6 月的第 0 号查询中，两种方法都在前 5 条结果中找到了 2 条关于同一事件的标题。
+如果显示前 10 条，哪种方法能再找到 2 条？
+
 ## 13. 钟声能持续几秒？
 
 假设一口钟响了四次，分别持续 6 秒、6 秒、2 秒和 10 秒。每次的输入都一样。如果只能给出一个预测值，你会选几秒？

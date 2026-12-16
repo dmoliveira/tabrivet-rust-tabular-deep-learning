@@ -506,6 +506,10 @@ As duas manchetes sobre a balsa recebem **1,112357** pontos. Em caso de
 empate, ganha a linha que aparece primeiro no catálogo. Nenhuma manchete
 contém `Orchard`, então o valor de `empty_lists` é **1**.
 
+[Compare duas listas de notícias reais](story-search.md#follow-one-query).
+Na consulta 0 de junho, os dois métodos encontram duas manchetes sobre
+o mesmo fato entre as cinco primeiras. Qual encontra mais duas ao exibir dez?
+
 ## 13. Quanto tempo dura o som do sino?
 
 Um sino imaginário toca por 6, 6, 2 e 10 segundos. A entrada é sempre
