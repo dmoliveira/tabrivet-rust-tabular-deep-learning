@@ -15,6 +15,10 @@ For grouped cross-validation, [hold out a bus stop](stops/README.md).
 Start with nine invented trips, compare three ways to combine errors,
 then fit on one stop and test on the other.
 
+For text, [classify six restaurant reviews and find a similar sentence](reviews/README.md#find-an-earlier-review).
+The [Rust example](review_neighbors.rs) shares one encoding between
+the classifier and the search query.
+
 | Folder | Credit and original archive | Train / validation / test | Changes |
 | --- | --- | --- | --- |
 | `wine` | S. Aeberhard and M. Forina, [Wine](https://doi.org/10.24432/C5PC7J) (1992), UCI [archive](https://archive.ics.uci.edu/static/public/109/wine.zip) | 109 / 35 / 34 | Add a header; subtract one from the cultivar ID. Sort by SHA-256 of the original line. Within each class, assign three of each five rows to train, one to validation, one to test. |

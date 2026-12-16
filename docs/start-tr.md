@@ -477,6 +477,14 @@ değerleri aynı mı?
 
 Evet, ikisi de **%94,01**. İkinci mesajın değeri ise **%3,14**.
 
+[Olasılıkları ve vektörleri tek seferde hesapla](text-pair.md#read-the-two-scores).
+`runs/soup-vectors.csv` dosyasında `embedding_0` ile `embedding_1`
+değerlerini karşılaştır. İkinci yorumda hangi puan daha yüksek?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

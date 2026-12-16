@@ -484,6 +484,14 @@ dritte Wert für `p_positive` überein?
 
 Ja, beide liegen bei **94,01 %**, der mittlere bei **3,14 %**.
 
+[Berechne Wahrscheinlichkeiten und Vektoren in einem Durchlauf](text-pair.md#read-the-two-scores).
+Vergleiche `embedding_0` und `embedding_1` in `runs/soup-vectors.csv`.
+Welcher Wert ist bei der zweiten Bewertung höher?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

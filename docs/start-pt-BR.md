@@ -471,6 +471,14 @@ para a primeira e a terceira mensagem?
 
 Sim, o valor é **94,01%** para as duas e **3,14%** para a segunda.
 
+[Obtenha as probabilidades e os vetores de uma só vez](text-pair.md#read-the-two-scores).
+Compare `embedding_0` e `embedding_1` em `runs/soup-vectors.csv`.
+Qual pontuação é maior na segunda avaliação?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

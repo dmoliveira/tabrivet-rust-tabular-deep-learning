@@ -146,6 +146,9 @@ On the news ReLU model, median warm time fell from **679 to 443 ns/call**
 and peak RAM from **13.35 to 13.11 MiB**. All six models matched the saved
 probabilities bit for bit. [Try a deadline](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/messages.html#try-a-deadline)
 or replay the measurements with `cargo xtask text-calls --archive`.
+Need a vector too? `session.predict_with_embedding(text)?` returns both
+in one pass. [Find the closest training review](examples/review_neighbors.rs)
+or append vectors to a CSV with [`text predict --with-embeddings`](docs/text-pair.md).
 
 [Which file should my application load?](docs/bundles.md) See how to
 distinguish a predictor from a training checkpoint and [check a text model’s

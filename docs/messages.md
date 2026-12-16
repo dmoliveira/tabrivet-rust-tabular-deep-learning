@@ -57,6 +57,8 @@ fn main() -> anyhow::Result<()> {
 | --- | --- | --- |
 | One independent answer | `model.predict_one(text)?` | An owned `Vec<f32>` |
 | A score you can use immediately | `session.predict_one(text)?` | A borrowed `&[f32]` |
+| A vector for a search catalog | `session.embed_one(text)?` | Logits or hidden activations |
+| [A score and a search vector](text-pair.md) | `session.predict_with_embedding(text)?` | Two slices from one encoding |
 | Just one number to keep | `session.predict_one(text)?[i]` | One copied `f32`; find `i` in `model.labels()` |
 | A file of answers | [`text predict`](classification.md#evaluate-labeled-text) | A CSV written in batches |
 

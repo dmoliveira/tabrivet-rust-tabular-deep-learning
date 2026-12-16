@@ -657,6 +657,18 @@ pub fn guide() -> Result<()> {
         letters_baseline.is_none(),
         "missing adjusted Letters evaluation"
     );
+    let mut paired = csv::Reader::from_path(dir.join("soup-vectors.csv"))?;
+    ensure!(
+        paired.headers()?.iter().eq([
+            "prediction",
+            "p_negative",
+            "p_positive",
+            "embedding_0",
+            "embedding_1",
+        ]),
+        "wrong paired review columns"
+    );
+    let mut paired = paired.records();
     for (file, rows, columns) in [
         ("flowers/predictions.csv", 30, 4),
         ("flowers/top2.csv", 30, 4),
@@ -693,11 +705,15 @@ pub fn guide() -> Result<()> {
                     "unexpected duration in {file}"
                 );
             }
-            if file == "soup.csv" && n < 2 {
+            if file == "soup.csv" {
+                let both = paired.next().context("missing review vector")??;
                 let p = row[2].parse::<f64>()?;
+                let log_odds = both[4].parse::<f64>()? - both[3].parse::<f64>()?;
                 ensure!(
-                    (p - [0.9401, 0.0314][n]).abs() < 0.00005,
-                    "changed soup prediction"
+                    both.iter().take(3).eq(row.iter())
+                        && (1. / (1. + (-log_odds).exp()) - p).abs() < 1e-6
+                        && (n >= 2 || (p - [0.9401, 0.0314][n]).abs() < 0.00005),
+                    "changed soup prediction or logits"
                 );
             }
             Ok(n + 1)
@@ -705,6 +721,7 @@ pub fn guide() -> Result<()> {
         ensure!(count == rows, "wrong row count in {file}");
         println!("{file}: {rows} rows × {columns} columns");
     }
+    ensure!(paired.next().is_none(), "extra review vector");
     // Exercise the borrowed SDK result against the same file and expected
     // identity as the CSV example. Only the formatting rounds the outputs.
     let replay = Command::new(super::artifact("load_text", &["--no-default-features"])?)

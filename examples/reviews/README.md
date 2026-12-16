@@ -13,6 +13,7 @@ cargo tabrivet text evaluate triples.safetensors examples/reviews/validation.csv
 cargo tabrivet text evaluate triples.safetensors examples/reviews/grouped.csv --group-by focus --group-chart focus.svg
 cargo tabrivet text predict triples.safetensors examples/reviews/new.csv -o dishes.csv
 cargo tabrivet text embed triples.safetensors examples/reviews/new.csv -o vectors.csv
+cargo tabrivet text predict triples.safetensors examples/reviews/new.csv --with-embeddings -o both.csv
 cargo run --locked --no-default-features --example load_text -- triples.safetensors "Delightful soup" "Disappointing soup" "Delightful soup"
 ```
 
@@ -27,7 +28,8 @@ Class probabilities follow the label order in `triples.yaml`.
 868 parameters, then try `cargo run --locked --no-default-features --example load_text -- triples.safetensors "Delightful soup"`.
 `vectors.csv`
 contains the two raw class scores. Set `hidden: 32` to export 32
-post-ReLU activations instead.
+post-ReLU activations instead. `both.csv` contains the columns of
+`dishes.csv` followed by those of `vectors.csv`, in one pass.
 
 `text evaluate` scores exactly the probabilities you can export. Open
 `confidence.svg` to see how often the most confident predictions were
@@ -38,6 +40,20 @@ to check a model you plan to deploy.
 Open `focus.svg` to [compare the two topics](../../docs/groups.md#six-reviews).
 The model got all four dish reviews right but missed one of the two that
 also mention service.
+
+## Find an earlier review
+
+```sh
+cargo tabrivet text train examples/reviews/hidden.yaml -o hidden.safetensors
+cargo run --locked --no-default-features --example review_neighbors -- hidden.safetensors
+```
+
+The [example](../review_neighbors.rs) indexes training sentences
+with `session.embed_one`. For each new message, it uses one call to
+`session.predict_with_embedding` to get the probabilities and a vector
+for a [cosine search](../../docs/text-pair.md#search-past-reviews).
+The classifier learned to separate positive from negative sentences,
+so a near neighbor may discuss a different subject.
 
 ## Which word changed the prediction?
 

@@ -109,6 +109,10 @@ original prediction with one **column** switched off. A `~` prefix
 marks a triple. To remove a whole word, edit a copy of the input CSV
 and predict again.
 
+To see the raw class scores too, add `--with-embeddings` to
+`text predict` and choose a new output file. [Compare the two scores
+with the probabilities](text-pair.md#read-the-two-scores).
+
 Here is the recipe. The CSV paths start beside the YAML file.
 
 ```yaml

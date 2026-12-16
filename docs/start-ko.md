@@ -360,6 +360,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 네, 둘 다 **94.01%**예요. 두 번째 메시지는 **3.14%**예요.
 
+[확률과 벡터를 한 번에 구해 보세요](text-pair.md#read-the-two-scores).
+`runs/soup-vectors.csv`에서 `embedding_0`과 `embedding_1`을 비교하세요.
+두 번째 리뷰에서는 어느 점수가 더 높은가요?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

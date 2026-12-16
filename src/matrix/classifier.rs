@@ -35,6 +35,7 @@ use anyhow::{Context, Result, ensure};
 use rand::{RngExt, SeedableRng, seq::SliceRandom};
 #[cfg(feature = "train")]
 use rand_chacha::ChaCha8Rng;
+pub use scoring::PredictionWithEmbedding;
 pub(crate) use scoring::Scorer;
 pub use storage::{Inference, Inspection};
 

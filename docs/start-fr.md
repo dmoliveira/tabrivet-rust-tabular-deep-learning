@@ -491,6 +491,14 @@ et du troisième message sont-elles identiques ?
 
 Oui, toutes deux valent **94,01 %**, contre **3,14 %** pour le deuxième message.
 
+[Obtenez les probabilités et les vecteurs en un seul passage](text-pair.md#read-the-two-scores).
+Comparez `embedding_0` et `embedding_1` dans `runs/soup-vectors.csv`.
+Quel score est le plus élevé pour le deuxième avis ?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

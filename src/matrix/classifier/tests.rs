@@ -98,6 +98,33 @@ fn stream_and_checkpoint_round_trip() -> Result<()> {
 }
 
 #[test]
+fn paired_stream_bounds_memory_and_stops_on_the_first_callback_error() -> Result<()> {
+    let x = CsrMatrix::from_sorted_rows(3, [vec![(0, -0.75), (2, 2.5)], vec![], vec![(1, 1.)]])?;
+    for (architecture, limit) in [(Logistic, 48), (Relu { hidden: 3 }, 72)] {
+        let model = known(architecture)?;
+        let probabilities = model.predict_proba(&x, 128)?;
+        let vectors = model.embed(&x, 128)?;
+        let mut visited = Vec::new();
+        let too_small = model.stream_with_embeddings(&x, limit - 1, |i, _| {
+            visited.push(i);
+            Ok(())
+        });
+        assert!(too_small.is_err());
+        assert!(visited.is_empty());
+        let result = model.stream_with_embeddings(&x, limit, |i, pair| {
+            visited.push(i);
+            assert_eq!(pair.probabilities, probabilities.row(i)?);
+            assert_eq!(pair.embedding, vectors.row(i)?);
+            anyhow::ensure!(i != 1, "stop on the bias-only row");
+            Ok(())
+        });
+        assert_eq!(result.unwrap_err().to_string(), "stop on the bias-only row");
+        assert_eq!(visited, [0, 1]);
+    }
+    Ok(())
+}
+
+#[test]
 fn best_validation_checkpoint_is_not_last_and_matches_first_adagrad_step() -> Result<()> {
     let train = CsrMatrix::from_sorted_rows(2, [[(0, 2.)]])?;
     let valid = CsrMatrix::from_sorted_rows(2, [[(0, 1.)]])?;

@@ -16,6 +16,7 @@
 //! ```
 mod rows;
 mod session;
+pub use crate::matrix::classifier::PredictionWithEmbedding;
 pub use session::Session;
 #[cfg(feature = "train")]
 mod train;
@@ -130,6 +131,9 @@ pub enum Export<'a> {
     Probabilities,
     /// One post-ReLU vector per input, or class logits for logistic regression.
     Embeddings,
+    /// Prediction and probability columns followed by the embedding columns.
+    /// Encode and project each row once, as in [`Session::predict_with_embedding`].
+    ProbabilitiesAndEmbeddings,
     /// Delete each active **column** separately. With character features,
     /// disabling a word column keeps all its triples. Limits apply per input row.
     Effects {
@@ -374,14 +378,16 @@ impl Predictor {
                 .has_headers(false)
                 .from_writer(file);
             let mut class = 0;
+            let probabilities = std::iter::once("prediction".to_owned())
+                .chain(self.labels.iter().map(|label| format!("p_{label}")));
+            let embeddings =
+                (0..self.model.shape().embedding_width()).map(|i| format!("embedding_{i}"));
             match mode {
-                Export::Probabilities => writer.write_record(
-                    std::iter::once("prediction".to_owned())
-                        .chain(self.labels.iter().map(|label| format!("p_{label}"))),
-                )?,
-                Export::Embeddings => writer.write_record(
-                    (0..self.model.shape().embedding_width()).map(|i| format!("embedding_{i}")),
-                )?,
+                Export::Probabilities => writer.write_record(probabilities)?,
+                Export::Embeddings => writer.write_record(embeddings)?,
+                Export::ProbabilitiesAndEmbeddings => {
+                    writer.write_record(probabilities.chain(embeddings))?
+                }
                 Export::Effects { label, .. } => {
                     class = self
                         .labels
@@ -411,6 +417,17 @@ impl Predictor {
                         self.model
                             .stream(x, Output::Embedding, OUTPUT_BYTES, |_, v| {
                                 Ok(writer.serialize(v)?)
+                            })?
+                    }
+                    Export::ProbabilitiesAndEmbeddings => {
+                        self.model
+                            .stream_with_embeddings(x, OUTPUT_BYTES, |_, row| {
+                                let best = crate::metrics::best_class(row.probabilities);
+                                Ok(writer.serialize((
+                                    &self.labels[best],
+                                    row.probabilities,
+                                    row.embedding,
+                                ))?)
                             })?
                     }
                     Export::Effects { label, budget } => {

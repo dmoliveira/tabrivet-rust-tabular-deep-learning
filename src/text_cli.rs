@@ -24,7 +24,13 @@ pub(super) enum Action {
     /// Verify a text model and report labels, vocabulary counts, dimensions and SHA-256.
     Inspect { model: PathBuf },
     /// Predict labels and class probabilities. The input labels are ignored.
-    Predict(Input),
+    Predict {
+        #[command(flatten)]
+        input: Input,
+        /// Append the same vector columns as `text embed` in a single pass.
+        #[arg(long)]
+        with_embeddings: bool,
+    },
     /// Evaluate the exported probabilities against exact CSV labels.
     Evaluate {
         #[command(flatten)]
@@ -103,7 +109,17 @@ impl Action {
                 print_measured(report, start)
             }
             Self::Inspect { model } => print_measured(text::inspect(&model)?, start),
-            Self::Predict(input) => input.export(Export::Probabilities, start),
+            Self::Predict {
+                input,
+                with_embeddings,
+            } => input.export(
+                if with_embeddings {
+                    Export::ProbabilitiesAndEmbeddings
+                } else {
+                    Export::Probabilities
+                },
+                start,
+            ),
             Self::Evaluate {
                 data,
                 target,

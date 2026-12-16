@@ -538,6 +538,14 @@ The first message comes up again at the end. Do the first and third
 
 Yes. Both score **94.01%**. The middle message scores **3.14%**.
 
+[Get probabilities and vectors together](text-pair.md#read-the-two-scores).
+In `runs/soup-vectors.csv`, compare `embedding_0` and `embedding_1`.
+Which raw score is higher for the second review?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

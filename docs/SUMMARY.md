@@ -38,6 +38,7 @@
 - [Score one row or a batch](row-projection.md)
 - [Share one input across three models](ensemble-inputs.md)
 - [Score one message at a time](messages.md)
+- [Score a review and find a neighbor](text-pair.md)
 - [Score sparse inputs](sparse-inputs.md)
 - [Reuse learned vectors](embedding-reuse.md)
 - [Find similar letters](letter-neighbors.md)

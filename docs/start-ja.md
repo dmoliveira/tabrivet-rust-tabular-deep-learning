@@ -359,6 +359,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 はい、どちらも **94.01%** です。2 件目は **3.14%** です。
 
+[確率とベクトルを一度に求めましょう](text-pair.md#read-the-two-scores)。
+`runs/soup-vectors.csv` の `embedding_0` と `embedding_1` を比べてください。
+2 件目のレビューでは、どちらのスコアが高いでしょうか。
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

@@ -418,6 +418,19 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 نعم، النتيجة **٩٤٫٠١٪** لكلّ منهما، مقابل **٣٫١٤٪** للرسالة الثانية.
 
+[احصل على الاحتمالات والمتجهات في خطوة واحدة](text-pair.md#read-the-two-scores).
+قارن <bdi dir="ltr">`embedding_0`</bdi> و<bdi dir="ltr">`embedding_1`</bdi>
+في ملف <bdi dir="ltr">`runs/soup-vectors.csv`</bdi>.
+أيّ الدرجتين أعلى في المراجعة الثانية؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
+</div>
+
 <div dir="ltr">
 
 ```sh

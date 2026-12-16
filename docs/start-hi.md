@@ -364,6 +364,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 हाँ, दोनों के लिए **94.01%** है। दूसरे संदेश के लिए **3.14%** है।
 
+[एक ही बार में प्रायिकताएँ और वेक्टर निकालें](text-pair.md#read-the-two-scores)।
+`runs/soup-vectors.csv` में `embedding_0` और `embedding_1` की तुलना करें।
+दूसरी समीक्षा में कौन सा स्कोर ज़्यादा है?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

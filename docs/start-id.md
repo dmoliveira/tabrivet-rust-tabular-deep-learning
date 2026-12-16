@@ -485,6 +485,14 @@ pesan pertama dan ketiga sama?
 
 Ya, keduanya **94,01%**. Nilai untuk pesan kedua **3,14%**.
 
+[Dapatkan probabilitas dan vektor sekaligus](text-pair.md#read-the-two-scores).
+Bandingkan `embedding_0` dan `embedding_1` di `runs/soup-vectors.csv`.
+Skor mana yang lebih tinggi untuk ulasan kedua?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

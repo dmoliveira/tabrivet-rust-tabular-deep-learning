@@ -471,6 +471,14 @@ valor de `p_positive`?
 
 Sí, ambos son del **94,01 %**. El del segundo mensaje es del **3,14 %**.
 
+[Obtén las probabilidades y los vectores en una sola pasada](text-pair.md#read-the-two-scores).
+Compara `embedding_0` y `embedding_1` en `runs/soup-vectors.csv`.
+¿Qué puntuación es mayor en la segunda reseña?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

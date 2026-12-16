@@ -479,6 +479,14 @@ e del terzo messaggio coincidono?
 
 Sì, entrambi sono pari al **94,01%**. Il secondo messaggio ottiene il **3,14%**.
 
+[Ottieni probabilità e vettori in un solo passaggio](text-pair.md#read-the-two-scores).
+Confronta `embedding_0` ed `embedding_1` in `runs/soup-vectors.csv`.
+Quale punteggio è più alto nella seconda recensione?
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

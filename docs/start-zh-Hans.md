@@ -352,6 +352,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 相同，都是 **94.01%**。第二条消息的值是 **3.14%**。
 
+[一次计算同时得到概率和向量](text-pair.md#read-the-two-scores)。
+比较 `runs/soup-vectors.csv` 中的 `embedding_0` 和 `embedding_1`。
+对第二条评论来说，哪个原始分数更高？
+
+```sh
+{{#include ../design/start.txt:withvector}}
+```
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

@@ -216,3 +216,10 @@ three menu cards in one wooden rail. The Codex subscription image tool
 generated the 2172 × 724 original. `cwebp -q 90 -m 6 -metadata none
 -resize 1200 400` produced the web version. The charts and round
 selector use recorded measurements, independently of the illustration.
+
+## One message, two outputs
+
+The [kingfisher and the printing rollers](../docs/assets/text-pair.webp)
+show one card producing two strips of paper. The Codex subscription
+image tool generated the original 2172 × 724 illustration. The web
+copy uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.

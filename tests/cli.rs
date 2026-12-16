@@ -180,6 +180,40 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
         reject(root, &args, "exists")?;
     }
     assert_eq!(reports[0]["input"], reports[2]["input"]);
+    let combined = [
+        "text",
+        "predict",
+        model,
+        input,
+        "--text",
+        "body",
+        "--batch-size",
+        "2",
+        "--with-embeddings",
+        "-o",
+        "both.csv",
+    ];
+    let report = run(root, &combined)?;
+    for key in [
+        "input",
+        "labels",
+        "content_sha256",
+        "active_entries",
+        "empty_rows",
+        "output_rows",
+    ] {
+        assert_eq!(report[key], reports[0][key]);
+    }
+    // The simple labels in this fixture contain no separators or quotes.
+    let preds = fs::read_to_string(root.join("predict.csv"))?;
+    let vectors = fs::read_to_string(root.join("embed.csv"))?;
+    let expected: String = preds
+        .lines()
+        .zip(vectors.lines())
+        .map(|(p, v)| format!("{p},{v}\n"))
+        .collect();
+    assert_eq!(fs::read_to_string(root.join("both.csv"))?, expected);
+    reject(root, &combined, "exists")?;
     let mut out = csv::Reader::from_path(root.join("predict.csv"))?;
     assert!(
         out.headers()?
@@ -275,6 +309,22 @@ fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Resul
         "work units",
     )?;
     fs::write(root.join(input), "text\nexcellent\n\"truncated")?;
+    reject(
+        root,
+        &[
+            "text",
+            "predict",
+            model,
+            input,
+            "--with-embeddings",
+            "--batch-size",
+            "1",
+            "-o",
+            bad,
+        ],
+        "unterminated",
+    )?;
+    assert!(!root.join(bad).exists());
     reject(
         root,
         &[

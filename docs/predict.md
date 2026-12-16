@@ -232,6 +232,13 @@ once per caller. `session.predict_one(text)?` returns `&[f32]` and
 `session.buffer_bytes()` reports the retained buffer capacity.
 [Compare the two APIs on the same messages](messages.md).
 
+For a classifier that also powers a search, use
+`session.predict_with_embedding(text)?`. The returned
+`text::PredictionWithEmbedding` holds borrowed `probabilities` and
+`embedding` slices. [Search earlier reviews](text-pair.md#search-past-reviews)
+before reusing the session. Use `session.embed_one(text)?` to build
+the catalog without computing probabilities.
+
 For a whole file, use `text::Predictor::export_csv` or
 `text::Predictor::evaluate_csv`. To score predictions you already have,
 pass each labeled row to

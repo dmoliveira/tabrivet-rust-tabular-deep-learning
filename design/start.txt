@@ -114,6 +114,10 @@ cargo tabrivet text predict runs/soup.safetensors examples/reviews/new.csv -o ru
 cargo run --locked --no-default-features --example load_text -- runs/soup.safetensors "Delightful soup" "Disappointing soup" "Delightful soup"
 # ANCHOR_END: messages
 
+# ANCHOR: withvector
+cargo tabrivet text predict runs/soup.safetensors examples/reviews/new.csv --with-embeddings -o runs/soup-vectors.csv
+# ANCHOR_END: withvector
+
 # ANCHOR: groups
 cargo tabrivet text evaluate runs/soup.safetensors examples/reviews/grouped.csv --group-by focus --review-percent 25,50 --group-chart runs/focus.svg
 # ANCHOR_END: groups
