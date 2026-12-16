@@ -518,6 +518,15 @@ Haziran ayındaki 0 numaralı sorguda iki yöntem de ilk beş sonuçta aynı
 olayla ilgili iki başlık buluyor. On sonuç gösterdiğinizde hangi yöntem
 iki başlık daha buluyor?
 
+[Dizini kaydedip aramayı tekrarlayın](story-search.md#save-the-index-for-later).
+`text query` katalog yerine dizini okur. `runs/reopened.csv` ile
+`runs/harbor.csv` dosyalarını karşılaştırın. Dört sonuç da puanlar ve
+eşit puanlı başlıkların sırası dâhil aynı olmalıdır.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
 ## 13. Çan kaç saniye çalar?
 
 Hayalî bir çan sırasıyla 6, 6, 2 ve 10 saniye çalıyor. Girdi hep aynı.

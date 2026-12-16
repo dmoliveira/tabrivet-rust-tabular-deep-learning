@@ -389,6 +389,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 在 6 月的第 0 号查询中，两种方法都在前 5 条结果中找到了 2 条关于同一事件的标题。
 如果显示前 10 条，哪种方法能再找到 2 条？
 
+[保存索引，再搜索一次](story-search.md#save-the-index-for-later)。
+`text query` 直接读取索引，无需再读取目录。比较 `runs/reopened.csv` 和
+`runs/harbor.csv`。4 条结果应该完全一致，包括分数和同分时的排列顺序。
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
 ## 13. 钟声能持续几秒？
 
 假设一口钟响了四次，分别持续 6 秒、6 秒、2 秒和 10 秒。每次的输入都一样。如果只能给出一个预测值，你会选几秒？

@@ -530,6 +530,15 @@ ne contient `Orchard`, donc `empty_lists` vaut **1**.
 Pour la requête 0 de juin, les deux méthodes trouvent deux titres sur le même
 événement parmi les cinq premiers. Laquelle en trouve deux de plus si vous en affichez dix ?
 
+[Enregistrez l’index et relancez la recherche](story-search.md#save-the-index-for-later).
+`text query` lit l’index au lieu du catalogue. Comparez `runs/reopened.csv`
+à `runs/harbor.csv`. Vous devriez retrouver les quatre mêmes résultats,
+avec les mêmes scores et le même ordre en cas d’égalité.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
 ## 13. Combien de temps la cloche sonne-t-elle ?
 
 Une cloche imaginaire sonne pendant 6, 6, 2 et 10 secondes. L’entrée

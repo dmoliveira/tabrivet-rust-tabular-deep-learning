@@ -524,6 +524,15 @@ Bei der Juni-Suchanfrage 0 finden beide Verfahren unter den ersten fünf
 Treffern zwei Schlagzeilen zum selben Ereignis. Welches findet zwei weitere,
 wenn du zehn Treffer anzeigen lässt?
 
+[Speichere den Index und durchsuche ihn erneut](story-search.md#save-the-index-for-later).
+`text query` liest den Index statt des Katalogs. Vergleiche `runs/reopened.csv`
+mit `runs/harbor.csv`. Alle vier Treffer sollten übereinstimmen, auch die
+Punktzahlen und die Reihenfolge bei Gleichstand.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
 ## 13. Wie lange klingt die Glocke?
 
 Eine erfundene Glocke klingt 6, 6, 2 und 10 Sekunden lang. Die Eingabe

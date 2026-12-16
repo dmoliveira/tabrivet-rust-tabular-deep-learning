@@ -18,7 +18,9 @@ then fit on one stop and test on the other.
 For unlabeled titles, `cargo run --locked --no-default-features --example story_search`
 compares BM25 and TF-IDF on [six fictional harbor headlines](harbor/catalog.csv).
 Edit [search.yaml](harbor/search.yaml) to change the second search.
-The [walkthrough](../docs/story-search.md) includes a CSV command and explains the scores.
+The example saves both indexes in temporary files and checks every result
+after reopening. To keep an index for another run, follow the
+[three CLI commands](../docs/story-search.md#save-the-index-for-later).
 
 For labeled text, [classify six restaurant reviews and find a similar sentence](reviews/README.md#find-an-earlier-review).
 The [Rust example](review_neighbors.rs) shares one encoding between

@@ -1,6 +1,7 @@
 //! Lexical retrieval. Store one sparse posting per (term, document), never
 //! the original documents or the document × document score matrix.
 mod build;
+mod file;
 #[cfg(test)]
 mod tests;
 
@@ -13,6 +14,7 @@ use crate::{
     storage,
 };
 use anyhow::{Context, Result, ensure};
+pub use file::SearchIndexInfo;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -43,6 +45,26 @@ impl Default for SearchMethod {
     }
 }
 
+impl SearchMethod {
+    fn validate(self) -> Result<()> {
+        if let Self::Bm25 { k1, b } = self {
+            ensure!(k1.is_finite() && k1 >= 0., "expected finite k1 >= 0");
+            ensure!((0.0..=1.).contains(&b), "expected b in 0..=1");
+        }
+        Ok(())
+    }
+}
+
+/// Catalog identity for an index built by [`SearchIndex::from_csv`].
+/// The digest covers the whole file, including its header and unused columns.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchSource {
+    pub catalog: Dataset,
+    /// Column from which terms and posting weights were computed.
+    pub text: String,
+}
+
 /// An immutable, in-memory catalog. Row IDs follow input order, including
 /// empty rows. Split on non-alphanumeric characters, then lowercase each
 /// Unicode word, as in [`crate::features::Tfidf`]. There is no stemming,
@@ -60,6 +82,8 @@ impl Default for SearchMethod {
 /// ```
 #[derive(Debug)]
 pub struct SearchIndex {
+    method: SearchMethod,
+    source: Option<SearchSource>,
     terms: Vec<String>,
     // BM25 incorporates IDF in the postings. Only TF-IDF queries need this.
     idfs: Vec<f64>,
@@ -80,6 +104,37 @@ impl SearchIndex {
         max_bytes: usize,
     ) -> Result<Self> {
         Self::try_new(documents.into_iter().map(Ok), method, max_bytes)
+    }
+
+    /// Index one named column and retain its name and the file fingerprint.
+    /// Document IDs count CSV records in order, starting at zero.
+    pub fn from_csv(
+        catalog: &Path,
+        text: &str,
+        method: SearchMethod,
+        max_bytes: usize,
+    ) -> Result<Self> {
+        let mut docs = rows::open(catalog, text, None)?;
+        let mut index = Self::try_new(
+            docs.by_ref().map(|row| row.map(|(s, _)| s)),
+            method,
+            max_bytes,
+        )?;
+        index.source = Some(SearchSource {
+            catalog: docs.finish()?,
+            text: text.into(),
+        });
+        Ok(index)
+    }
+
+    /// Scoring method fixed at construction, including any BM25 parameters.
+    pub fn method(&self) -> SearchMethod {
+        self.method
+    }
+
+    /// CSV identity, or `None` for an index built from an iterator.
+    pub fn source(&self) -> Option<&SearchSource> {
+        self.source.as_ref()
     }
 
     /// Catalog terms in posting row order, sorted by Rust string comparison.
@@ -162,7 +217,7 @@ impl SearchSession<'_> {
             Ok(())
         })?;
         self.columns.sort_unstable();
-        if self.index.idfs.is_empty() {
+        if self.index.method != SearchMethod::Tfidf {
             self.columns.dedup();
             self.query.extend(self.columns.iter().map(|&id| (id, 1.)));
         } else {
@@ -233,6 +288,15 @@ pub struct SearchReport {
     pub output_rows: u64,
 }
 
+/// Result of exporting a separate query CSV against an existing index.
+#[derive(Debug, Serialize)]
+pub struct SearchExport {
+    pub queries: Dataset,
+    pub k: usize,
+    pub empty_lists: u64,
+    pub output_rows: u64,
+}
+
 impl SearchOptions {
     /// Read a catalog, then stream queries in order. Use the named column
     /// in both CSVs. `None` searches each catalog row against **other**
@@ -251,51 +315,84 @@ impl SearchOptions {
     ) -> Result<SearchReport> {
         check_k(self.k)?;
         storage::atomic(output, false, |file| {
-            let mut docs = rows::open(catalog, text, None)?;
-            let index = SearchIndex::try_new(
-                docs.by_ref().map(|row| row.map(|(s, _)| s)),
-                self.method,
-                self.max_index_bytes,
+            let index = SearchIndex::from_csv(catalog, text, self.method, self.max_index_bytes)?;
+            let export = index.export(
+                queries.unwrap_or(catalog),
+                text,
+                self.k,
+                queries.is_none(),
+                file,
             )?;
-            let query_path = queries.unwrap_or(catalog);
-            let catalog = docs.finish()?;
-            let mut input = rows::open(query_path, text, None)?;
-            let exclude_self = queries.is_none();
-            let mut session = index.session();
-            let mut csv = csv::Writer::from_writer(file);
-            csv.write_record(["query_index", "rank", "index", "score"])?;
-            let (mut empty_lists, mut output_rows) = (0, 0);
-            for (i, row) in input.by_ref().enumerate() {
-                let (s, _) = row?;
-                let list = if exclude_self {
-                    session.search_excluding(&s, &[u32::try_from(i)?], self.k)
-                } else {
-                    session.search(&s, self.k)
-                }
-                .with_context(|| format!("searching query {}", i + 1))?;
-                empty_lists += u64::from(list.is_empty());
-                for (rank, &(id, score)) in list.iter().enumerate() {
-                    csv.serialize((i, rank + 1, id, score))?;
-                    output_rows += 1;
-                }
-            }
-            let queries = input.finish()?;
+            let catalog = index.source.context("missing catalog identity")?.catalog;
             ensure!(
-                !exclude_self || queries == catalog,
+                queries.is_some() || export.queries == catalog,
                 "catalog changed during search"
             );
-            csv.flush()?;
             Ok(SearchReport {
                 catalog,
-                queries,
+                queries: export.queries,
                 options: self,
-                exclude_self,
+                exclude_self: queries.is_none(),
                 terms: index.terms.len(),
                 postings: index.postings.summary().nonzero,
-                index_bytes: index.storage_bytes(),
-                empty_lists,
-                output_rows,
+                index_bytes: index.bytes,
+                empty_lists: export.empty_lists,
+                output_rows: export.output_rows,
             })
+        })
+    }
+}
+
+impl SearchIndex {
+    /// Stream a separate CSV of queries against this index. The text
+    /// column may differ from the catalog's. Self-matches are eligible.
+    /// Uses the same atomic output format as [`SearchOptions::search_csv`].
+    pub fn search_csv(
+        &self,
+        queries: &Path,
+        text: &str,
+        k: usize,
+        output: &Path,
+    ) -> Result<SearchExport> {
+        check_k(k)?;
+        storage::atomic(output, false, |file| {
+            self.export(queries, text, k, false, file)
+        })
+    }
+
+    fn export(
+        &self,
+        path: &Path,
+        text: &str,
+        k: usize,
+        exclude_self: bool,
+        file: &mut std::fs::File,
+    ) -> Result<SearchExport> {
+        let mut input = rows::open(path, text, None)?;
+        let mut session = self.session();
+        let mut csv = csv::Writer::from_writer(file);
+        csv.write_record(["query_index", "rank", "index", "score"])?;
+        let (mut empty_lists, mut output_rows) = (0, 0);
+        for (i, row) in input.by_ref().enumerate() {
+            let (s, _) = row?;
+            let list = if exclude_self {
+                session.search_excluding(&s, &[u32::try_from(i)?], k)
+            } else {
+                session.search(&s, k)
+            }
+            .with_context(|| format!("searching query {}", i + 1))?;
+            empty_lists += u64::from(list.is_empty());
+            for (rank, &(id, score)) in list.iter().enumerate() {
+                csv.serialize((i, rank + 1, id, score))?;
+                output_rows += 1;
+            }
+        }
+        csv.flush()?;
+        Ok(SearchExport {
+            queries: input.finish()?,
+            k,
+            empty_lists,
+            output_rows,
         })
     }
 }

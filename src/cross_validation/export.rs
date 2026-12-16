@@ -5,7 +5,7 @@ use crate::{
     Schema,
     data::{CsvFolds, Scale},
     predict::FoldWriter,
-    storage::{self, DigestWriter},
+    storage::{self, DigestStream},
 };
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -90,7 +90,7 @@ impl Spool {
         );
         let path = run.join("out-of-fold.csv");
         let (bytes, sha256) = storage::atomic(&path, false, |output| {
-            let mut digest = DigestWriter::new(output);
+            let mut digest = DigestStream::new(output);
             let mut csv = FoldWriter::new(&mut digest, schema)?;
             let mut logits = vec![0.; schema.outputs()];
             plan.source_order(&check, |row, fold| {

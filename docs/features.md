@@ -23,10 +23,11 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Mostly zero model inputs | `model.transform_sparse(&rows, budget)` writes CSR for [CPU prediction and embeddings](predict.md#score-sparse-inputs-on-cpu). [Watch the columns move](sparse-inputs.md#follow-one-visitor). |
 | Unordered `(row, column, weight)` triples | `CsrMatrix::from_triplets(rows, columns, entries)` sums duplicates and removes zeros. |
 | A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
+| Existing CSR buffers | `CsrMatrix::from_csr_parts(columns, offsets, pairs)` checks and takes ownership of sorted rows without copying. `csr_parts()` borrows both slices. |
 | Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |
 | Learned product embeddings | `model.embed_batch(&rows)` returns a `DenseMatrix`. [Reuse it for predictions](embedding-reuse.md) before normalizing. Keep one model and a consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
-| Searchable titles | [`text::SearchIndex`](story-search.md) builds a word × document index with BM25 or TF-IDF weights. |
+| Searchable titles | [`text::SearchIndex`](story-search.md) builds a word × document index with BM25 or TF-IDF weights. [Save it for another process](story-search.md#save-the-index-for-later). |
 | A single sparse query | `postings.search_session()` [borrows a CSR index](story-search.md#bring-your-own-weights) and reuses the search buffers. |
 | Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows), optionally adding [character triples](#recognize-part-of-a-new-word). |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |

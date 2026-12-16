@@ -400,13 +400,13 @@ impl CsvFolds {
         output: &Path,
         check: impl Fn() -> Result<()>,
     ) -> Result<[String; 2]> {
-        use crate::storage::DigestWriter;
+        use crate::storage::DigestStream;
         fs::create_dir(output)?;
         let open = |name| -> Result<_> {
             let file = fs::File::create_new(output.join(name))?;
-            Ok(Writer::from_writer(DigestWriter::new(file)))
+            Ok(Writer::from_writer(DigestStream::new(file)))
         };
-        let finish = |writer: Writer<DigestWriter<fs::File>>| -> Result<String> {
+        let finish = |writer: Writer<DigestStream<fs::File>>| -> Result<String> {
             let (file, hash) = writer
                 .into_inner()
                 .map_err(csv::IntoInnerError::into_error)?

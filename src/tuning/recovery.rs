@@ -103,7 +103,7 @@ impl Identity {
 }
 
 fn digest(value: &impl Serialize) -> Result<String> {
-    let mut writer = storage::DigestWriter::new(io::sink());
+    let mut writer = storage::DigestStream::new(io::sink());
     serde_json::to_writer(&mut writer, value)?;
     Ok(writer.finish().1)
 }

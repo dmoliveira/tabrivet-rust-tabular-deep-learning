@@ -519,6 +519,15 @@ contiene `Orchard`, quindi `empty_lists` vale **1**.
 Per la ricerca 0 di giugno, entrambi i metodi trovano due titoli sullo
 stesso evento tra i primi cinque. Quale ne trova altri due se ne mostri dieci?
 
+[Salva l’indice e ripeti la ricerca](story-search.md#save-the-index-for-later).
+`text query` legge l’indice al posto del catalogo. Confronta `runs/reopened.csv`
+con `runs/harbor.csv`. I quattro risultati dovrebbero coincidere, compresi
+i punteggi e l’ordine a parità di punteggio.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
 ## 13. Quanto dura il suono della campana?
 
 Una campana immaginaria suona per 6, 6, 2 e 10 secondi. L’ingresso è

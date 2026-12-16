@@ -31,6 +31,25 @@ fn main() -> Result<()> {
         let first = session.search(&queries[0], 1)?[0].0;
         let remaining = session.search_excluding(&queries[0], &[first], settings.k)?;
         println!("Without #{first}: {remaining:?}");
+
+        // ANCHOR: save
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("headlines.safetensors");
+        let saved = index.save(&path)?;
+        let (reopened, info) = SearchIndex::load_with_info(&path, settings.max_index_bytes)?;
+        assert_eq!(saved.content_sha256, info.content_sha256);
+        let mut other = reopened.session();
+        for query in &queries {
+            assert_eq!(
+                other.search(query, settings.k)?,
+                session.search(query, settings.k)?
+            );
+        }
+        println!(
+            "{} bytes on disk · all queries matched",
+            info.artifact_bytes
+        );
+        // ANCHOR_END: save
     }
     Ok(())
 }

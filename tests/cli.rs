@@ -154,6 +154,88 @@ fn text_search_keeps_empty_queries_and_excludes_only_the_requested_rows() -> Res
 }
 
 #[test]
+fn text_index_is_portable_and_does_not_need_the_original_catalog() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let csv = "id,title\n1,Tea\n2,green tea\n3,tea\n4,\n";
+    fs::write(p.join("queries"), "word\nTea tea\nunknown\n\"\"\n")?;
+    fs::write(p.join("same"), "title\nTea tea\nunknown\n\"\"\n")?;
+    for method in ["tfidf", "bm25"] {
+        fs::write(p.join("catalog"), csv)?;
+        let create = [
+            "text", "index", "catalog", "--text", "title", "--method", method, "-o", "saved",
+        ];
+        let saved = run(p, &create)?;
+        check_peak_ram(&saved);
+        reject(p, &create, "exists")?;
+        let before = run(
+            p,
+            &[
+                "text", "search", "catalog", "--query", "same", "--text", "title", "--method",
+                method, "-o", "expected",
+            ],
+        )?;
+        fs::remove_file(p.join("catalog"))?;
+        fs::rename(p.join("saved"), p.join("moved"))?;
+        let info = run(p, &["text", "inspect-index", "moved"])?;
+        assert_eq!(info["catalog"], before["catalog"]);
+        assert_eq!(info["documents"], 4);
+        assert_eq!(info["text"], "title");
+        assert_eq!(info["method"], before["options"]["method"]);
+        let after = run(
+            p,
+            &[
+                "text", "query", "moved", "queries", "--text", "word", "-o", "result",
+            ],
+        )?;
+        assert_eq!(after["query_text"], "word");
+        assert_eq!(after["empty_lists"], 2);
+        assert_eq!(after["output_rows"], 3);
+        for field in [
+            "catalog",
+            "method",
+            "index_bytes",
+            "content_sha256",
+            "artifact_bytes",
+        ] {
+            assert_eq!(saved[field], info[field]);
+            assert_eq!(after[field], info[field]);
+        }
+        let default = run(p, &["text", "query", "moved", "same", "-o", "inferred"])?;
+        assert_eq!(default["queries"], before["queries"]);
+        for name in ["inferred", "result"] {
+            assert_eq!(fs::read(p.join("expected"))?, fs::read(p.join(name))?);
+        }
+        let search = ["text", "query", "moved", "same", "-o", "new"];
+        reject(
+            p,
+            &[&search[..], &["--max-index-mib", "0"]].concat(),
+            "budget",
+        )?;
+        reject(
+            p,
+            &[&search[..], &["--method", "bm25"]].concat(),
+            "unexpected argument",
+        )?;
+        fs::write(p.join("bad"), "title\nTea\nTea,unexpected\n")?;
+        reject(
+            p,
+            &["text", "query", "moved", "bad", "-o", "new"],
+            "columns",
+        )?;
+        let mut bytes = fs::read(p.join("moved"))?;
+        *bytes.last_mut().unwrap() = b'b';
+        fs::write(p.join("moved"), bytes)?;
+        reject(p, &search, "checksum")?;
+        assert!(!p.join("new").exists());
+        for name in ["expected", "moved", "inferred", "result"] {
+            fs::remove_file(p.join(name))?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let root = dir.path();

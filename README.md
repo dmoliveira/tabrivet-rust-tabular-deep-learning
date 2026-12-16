@@ -141,6 +141,8 @@ reuses one index across queries and excludes a previous match before selecting t
 On **16,100** eligible news queries, BM25 improved NDCG@10 ↑ from **0.5871 to 0.5958**.
 [Inspect a query where TF-IDF won](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html#follow-one-query)
 or replay the results offline with `cargo xtask story-search --archive`.
+For a recurring search, [save an index once](docs/story-search.md#save-the-index-for-later)
+with `text index`, then run `text query` without the original catalog.
 
 For a larger text example, [follow one news desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk).
 Run `cargo xtask topics --archive` to replay [News Aggregator](benchmarks/README.md#news-aggregator)

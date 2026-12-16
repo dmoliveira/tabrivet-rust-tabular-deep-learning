@@ -33,6 +33,7 @@ CLI or Rust caller
 | `text.rs`, `text/train.rs`, `text_cli.rs` | Connect the sparse encoder, classifier, CSV exports and reports to Rust and the CLI |
 | `text/session.rs`, `matrix/classifier/scoring.rs` | Reuse a binary feature row and the classifier’s working memory for individual messages |
 | `text/search.rs`, `text/search/build.rs` | Count words in one catalog pass, then create [BM25 or TF-IDF posting lists](story-search.md#how-the-scores-work) |
+| `text/search/file.rs`, `text/search/file/payload.rs` | Validate the [saved index](story-search.md#save-the-index-for-later) layout, then stream the weights and vocabulary directly into the final buffers |
 | `matrix/sparse_product/search.rs` | Borrow a feature × item index, validate a query and reuse one caller’s scratch across searches |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `matrix/sparse_product/fusion.rs` | Combine aligned lists with weighted reciprocal rank fusion before truncating |

@@ -5,30 +5,39 @@ use std::io::{Read, Write};
 use std::path::Path;
 use tempfile::NamedTempFile;
 
-/// Hash exactly the bytes accepted by the destination, including short writes.
-#[cfg(feature = "train")]
-pub(crate) struct DigestWriter<W> {
-    inner: W,
+/// Hash exactly the bytes read or accepted by the destination, including
+/// short reads and writes. Buffer *outside* this wrapper for large transfers.
+pub(crate) struct DigestStream<S> {
+    inner: S,
     hash: sha2::Sha256,
 }
 
-#[cfg(feature = "train")]
-impl<W> DigestWriter<W> {
-    pub fn new(inner: W) -> Self {
-        Self {
-            inner,
-            hash: Default::default(),
-        }
+impl<S> DigestStream<S> {
+    #[cfg(feature = "train")]
+    pub fn new(inner: S) -> Self {
+        Self::with_hash(inner, Default::default())
     }
 
-    pub fn finish(self) -> (W, String) {
+    pub fn with_hash(inner: S, hash: sha2::Sha256) -> Self {
+        Self { inner, hash }
+    }
+
+    pub fn finish(self) -> (S, String) {
         use sha2::Digest;
         (self.inner, hex::encode(self.hash.finalize()))
     }
 }
 
-#[cfg(feature = "train")]
-impl<W: Write> Write for DigestWriter<W> {
+impl<R: Read> Read for DigestStream<R> {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        use sha2::Digest;
+        let n = self.inner.read(bytes)?;
+        self.hash.update(&bytes[..n]);
+        Ok(n)
+    }
+}
+
+impl<W: Write> Write for DigestStream<W> {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         use sha2::Digest;
         let n = self.inner.write(bytes)?;

@@ -15,7 +15,7 @@ pub use search::SparseSearch;
 
 type Cell = (u32, f32);
 
-fn validate_row(row: &[Cell], width: usize) -> Result<()> {
+pub(super) fn validate_row(row: &[Cell], width: usize) -> Result<()> {
     let mut previous = None;
     for &(item, weight) in row {
         ensure!(

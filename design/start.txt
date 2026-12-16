@@ -126,6 +126,12 @@ cargo tabrivet text evaluate runs/soup.safetensors examples/reviews/grouped.csv 
 cargo tabrivet text search examples/harbor/catalog.csv --query examples/harbor/queries.csv --text title --top-k 2 -o runs/harbor.csv
 # ANCHOR_END: story
 
+# ANCHOR: savedstory
+cargo tabrivet text index examples/harbor/catalog.csv --text title -o runs/harbor.safetensors
+cargo tabrivet text inspect-index runs/harbor.safetensors
+cargo tabrivet text query runs/harbor.safetensors examples/harbor/queries.csv --top-k 2 -o runs/reopened.csv
+# ANCHOR_END: savedstory
+
 # ANCHOR: bells
 cargo tabrivet check examples/bells/weighted.yaml
 cargo tabrivet train examples/bells/plain.yaml --run runs/bells-plain

@@ -173,6 +173,60 @@ pub struct CsrMatrix {
 }
 
 impl CsrMatrix {
+    fn check_dimensions(rows: usize, columns: usize) -> Result<()> {
+        let axis = 1..=i32::MAX as usize;
+        ensure!(
+            axis.contains(&rows) && axis.contains(&columns),
+            "invalid sparse dimensions"
+        );
+        Ok(())
+    }
+
+    /// Take ownership of canonical CSR buffers without sorting or copying.
+    /// For `n` rows supply `n + 1` nondecreasing offsets from zero through
+    /// `entries.len()`. Stored values must be finite and nonzero. Column
+    /// IDs must be in bounds and strictly increasing within each row.
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let x = CsrMatrix::from_csr_parts(4, vec![0, 1, 1, 3],
+    ///     vec![(3, 1.), (0, 2.), (2, -1.)])?;
+    /// assert!(x.row(1)?.is_empty());
+    /// assert_eq!(x.csr_parts().0, [0, 1, 1, 3]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn from_csr_parts(
+        columns: usize,
+        offsets: Vec<usize>,
+        entries: Vec<(u32, f32)>,
+    ) -> Result<Self> {
+        let rows = offsets
+            .len()
+            .checked_sub(1)
+            .context("missing CSR offsets")?;
+        Self::check_dimensions(rows, columns)?;
+        ensure!(
+            offsets.first() == Some(&0)
+                && offsets.last() == Some(&entries.len())
+                && offsets.is_sorted(),
+            "invalid CSR offsets"
+        );
+        for pair in offsets.windows(2) {
+            sparse_product::validate_row(&entries[pair[0]..pair[1]], columns)?;
+        }
+        Ok(Self {
+            width: columns,
+            offsets,
+            entries,
+        })
+    }
+
+    /// Borrow the row offsets and flat `(column, value)` pairs in the
+    /// layout accepted by [`Self::from_csr_parts`]. Width is `self.shape().1`.
+    pub fn csr_parts(&self) -> (&[usize], &[(u32, f32)]) {
+        (&self.offsets, &self.entries)
+    }
+
     /// Build from a stream of rows with strictly increasing column indices.
     /// Unlike [`Self::from_triplets`], this needs no global sort or scratch copy.
     /// For fallible input or a byte budget, use [`CsrBuilder`].
@@ -195,11 +249,7 @@ impl CsrMatrix {
         columns: usize,
         entries: impl IntoIterator<Item = (usize, usize, f32)>,
     ) -> Result<Self> {
-        let axis = 1..=i32::MAX as usize;
-        ensure!(
-            axis.contains(&rows) && axis.contains(&columns),
-            "invalid sparse dimensions"
-        );
+        Self::check_dimensions(rows, columns)?;
         let mut coordinates = Vec::new();
         for (r, c, x) in entries {
             ensure!(
@@ -491,6 +541,25 @@ mod tests {
                     prop_assert_eq!(value, y.row(i).unwrap()[k]);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn csr_parts_reject_invalid_boundaries_and_noncanonical_rows() {
+        for offsets in [vec![], vec![0], vec![1, 1], vec![0, 3, 1], vec![0, 0]] {
+            assert!(CsrMatrix::from_csr_parts(2, offsets, vec![(0, 1.)]).is_err());
+        }
+        for width in [0, usize::MAX] {
+            assert!(CsrMatrix::from_csr_parts(width, vec![0, 0], vec![]).is_err());
+        }
+        for row in [
+            [(0, 1.), (0, 1.)],
+            [(1, 1.), (0, 1.)],
+            [(0, 1.), (2, 1.)],
+            [(0, 1.), (1, -0.)],
+            [(0, 1.), (1, f32::NAN)],
+        ] {
+            assert!(CsrMatrix::from_csr_parts(2, vec![0, 2], row.to_vec()).is_err());
         }
     }
 

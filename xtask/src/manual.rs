@@ -64,6 +64,7 @@ pub fn guide() -> Result<()> {
     let mut steps = 0;
     let mut letters_baseline: Option<(f64, serde_json::Value)> = None;
     let mut review_model = None;
+    let mut harbor_index = None;
     for line in guide_commands() {
         let mut args = line.split_ascii_whitespace().skip(2);
         let verb = args.next().context("missing quickstart subcommand")?;
@@ -132,6 +133,38 @@ pub fn guide() -> Result<()> {
                             ],
                     "changed harbor ranking, tie order or empty query"
                 );
+            }
+            "text" if line.contains("runs/harbor.safetensors") => {
+                let digest = report["content_sha256"]
+                    .as_str()
+                    .context("missing index ID")?;
+                ensure!(
+                    report["documents"] == 6
+                        && report["terms"] == 16
+                        && report["postings"] == 22
+                        && report["text"] == "title"
+                        && report["catalog"]["sha256"]
+                            == crate::compare::digest(Path::new("examples/harbor/catalog.csv"))?
+                        && report["artifact_bytes"]
+                            == dir.join("harbor.safetensors").metadata()?.len(),
+                    "unexpected saved harbor catalog"
+                );
+                if line.contains("text index ") {
+                    harbor_index = Some(digest.to_owned());
+                } else {
+                    ensure!(
+                        harbor_index.as_deref() == Some(digest),
+                        "different harbor index"
+                    );
+                }
+                if line.contains("text query ") {
+                    ensure!(
+                        report["empty_lists"] == 1
+                            && fs::read(dir.join("reopened.csv"))?
+                                == fs::read(dir.join("harbor.csv"))?,
+                        "reopened result differs from one-shot search"
+                    );
+                }
             }
             "text" => {
                 let digest = report["content_sha256"]

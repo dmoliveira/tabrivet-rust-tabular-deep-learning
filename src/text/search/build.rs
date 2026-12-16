@@ -87,10 +87,7 @@ impl SearchIndex {
         method: SearchMethod,
         max_bytes: usize,
     ) -> Result<Self> {
-        if let SearchMethod::Bm25 { k1, b } = method {
-            ensure!(k1.is_finite() && k1 >= 0., "expected finite k1 >= 0");
-            ensure!((0.0..=1.).contains(&b), "expected b in 0..=1");
-        }
+        method.validate()?;
         let mut data = Catalog {
             counts: Counts::new(),
             lengths: vec![],
@@ -139,6 +136,8 @@ impl SearchIndex {
             }))?;
         }
         Ok(Self {
+            method,
+            source: None,
             terms,
             idfs,
             postings: postings.finish()?,

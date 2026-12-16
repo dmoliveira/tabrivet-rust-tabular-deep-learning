@@ -574,3 +574,12 @@ the tie. No title contains `Orchard`, so `empty_lists` is **1**.
 [Compare two lists of real news headlines](story-search.md#follow-one-query).
 For June query 0, both methods find two related titles in the first five.
 Which method finds two more when you show ten?
+
+[Save the index and search it again](story-search.md#save-the-index-for-later).
+`text query` reads the index instead of the catalog. Compare
+`runs/reopened.csv` with `runs/harbor.csv`. All four results should match,
+including the scores and the tie order.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```

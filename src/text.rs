@@ -1,5 +1,6 @@
 //! Short-text search and classification. For unlabeled documents, create
-//! a [`SearchIndex`] and find similar text with BM25 or TF-IDF. For
+//! a [`SearchIndex`] and find similar text with BM25 or TF-IDF. You can
+//! [save the index](SearchIndex::save) for use in another process. For
 //! classification with a frozen binary vocabulary, learn from
 //! labeled CSVs with `text::Config` in training builds. The saved
 //! SafeTensors file contains the ordered terms, labels and weights.
@@ -20,7 +21,10 @@ mod rows;
 mod search;
 mod session;
 pub use crate::matrix::classifier::PredictionWithEmbedding;
-pub use search::{SearchIndex, SearchMethod, SearchOptions, SearchReport, SearchSession};
+pub use search::{
+    SearchExport, SearchIndex, SearchIndexInfo, SearchMethod, SearchOptions, SearchReport,
+    SearchSession, SearchSource,
+};
 pub use session::Session;
 #[cfg(feature = "train")]
 mod train;

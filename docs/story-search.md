@@ -57,6 +57,39 @@ file explicitly as `--query` allows self-matches.
 cargo tabrivet text search examples/harbor/catalog.csv --text title --top-k 2 -o runs/related-titles.csv
 ```
 
+## Save the index for later
+
+If several batches of queries use the same catalog, build the index
+once. You can close the terminal between these commands. The last two
+need only the saved file and, for `query`, the new queries.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
+`runs/reopened.csv` should match `runs/harbor.csv` byte for byte:
+four results, the same ferry tie and no row for *Orchard*. Check that
+all three reports give the same `content_sha256`. It covers the settings,
+catalog identity and tensor data. The order of the outer metadata keys
+can change the file hash without changing the contents.
+
+* **At build time**, choose `--method tfidf` or keep BM25. The index
+  remembers the method and BM25 settings. To change them or update
+  the catalog, write a new file.
+* **At query time**, choose `--top-k` and, if needed, a different query
+  column with `--text`. The default is the saved column name. As with
+  an explicit `--query`, matching a title to itself is allowed.
+* **When displaying results**, use the original catalog order. The file
+  stores words, document IDs and weights, not the original titles.
+  Check `catalog.sha256` against the entire CSV, including its header
+  and unused columns, before joining IDs to titles.
+
+`inspect-index` loads and verifies the whole file. Both it and `query`
+check the tensor layout, sorted terms, posting lists and SHA-256.
+`index_bytes` counts the logical index in memory. `artifact_bytes`
+counts the complete SafeTensors file on disk. The default logical
+budget is 64 MiB; saved indexes support up to 256 MiB.
+
 ## Reuse the index in Rust
 
 `cargo run --locked --no-default-features --example story_search`
@@ -90,6 +123,19 @@ Use `SearchIndex::try_new` for a fallible iterator. For files,
 counts, input SHA-256 fingerprints, settings and logical index size.
 `queries` is `Some(path)` for a separate file or `None` to exclude
 self-matches. The CLI and SDK publish a new CSV only after a complete scan.
+
+The same example checks both methods across a save and reload. It uses
+a temporary directory so you can run it again.
+
+```rust,ignore
+{{#include ../examples/story_search.rs:save}}
+```
+
+Use `SearchIndex::from_csv(path, "title", method, limit)` to keep a CSV
+fingerprint. `index.source()` returns `None` for an iterator of titles.
+`SearchIndex::load(path, limit)` verifies the file and returns just the
+index. To export a new batch, call
+`index.search_csv(queries, "title", k, output)` on either kind of index.
 
 ## How the scores work
 

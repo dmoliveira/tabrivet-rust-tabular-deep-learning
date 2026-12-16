@@ -526,6 +526,15 @@ Untuk kueri 0 pada bulan Juni, kedua metode menemukan dua judul tentang
 peristiwa yang sama di antara lima hasil pertama. Metode mana yang
 menemukan dua lagi jika Anda menampilkan sepuluh hasil?
 
+[Simpan indeks dan ulangi pencarian](story-search.md#save-the-index-for-later).
+`text query` membaca indeks sebagai pengganti katalog. Bandingkan
+`runs/reopened.csv` dengan `runs/harbor.csv`. Keempat hasilnya seharusnya
+sama, termasuk skor dan urutan judul yang skornya sama.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
 ## 13. Berapa lama lonceng berbunyi?
 
 Bayangkan sebuah lonceng berbunyi selama 6, 6, 2, dan 10 detik.

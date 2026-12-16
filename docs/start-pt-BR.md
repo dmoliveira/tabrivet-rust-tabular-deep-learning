@@ -510,6 +510,15 @@ contém `Orchard`, então o valor de `empty_lists` é **1**.
 Na consulta 0 de junho, os dois métodos encontram duas manchetes sobre
 o mesmo fato entre as cinco primeiras. Qual encontra mais duas ao exibir dez?
 
+[Salve o índice e repita a busca](story-search.md#save-the-index-for-later).
+`text query` lê o índice em vez do catálogo. Compare `runs/reopened.csv`
+com `runs/harbor.csv`. Os quatro resultados devem ser iguais, inclusive
+as pontuações e a ordem em caso de empate.
+
+```sh
+{{#include ../design/start.txt:savedstory}}
+```
+
 ## 13. Quanto tempo dura o som do sino?
 
 Um sino imaginário toca por 6, 6, 2 e 10 segundos. A entrada é sempre
