@@ -1,5 +1,6 @@
 //! Compare a full or sampled Cartesian grid on a fixed training/validation split.
-//! Each trial gets the same seeds and each fit owns its normal run directory.
+//! Each trial gets the same seeds. A larger sample can import completed
+//! inference bundles and results without copying training checkpoints.
 mod plan;
 mod recovery;
 use crate::{
@@ -184,13 +185,56 @@ impl Grid {
         path: &Path,
         options: TuningOptions<'_>,
     ) -> Result<TuningOutcome> {
-        let plan = self.plan(base)?;
+        self.execute(base, path, options, None)
+    }
+
+    /// Grow a **completed** sampled search into a new, independent directory.
+    /// The only grid change allowed is a larger `sample.trials`. Every original
+    /// fit is verified and copied before training the added trials. The new
+    /// directory needs only the fitted inference bundles, not the old optimizer
+    /// checkpoints or logs. The original directory is read-only.
+    ///
+    /// `max_fits` counts new fits only. After a pause call [`Self::run_with`]
+    /// with `resume: true` on the new directory and the larger grid.
+    ///
+    /// ```no_run
+    /// use tabrivet::{Config, Grid, TuningOptions, TuningOutcome};
+    /// let base = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
+    /// let grid = Grid::load("examples/restaurants/search.yaml".as_ref())?;
+    /// let four = std::path::Path::new("runs/four");
+    /// grid.run(&base, four, None)?;
+    /// let six = grid.with_trials(6)?;
+    /// let out = six.extend_from(&base, four, "runs/six".as_ref(), TuningOptions::default())?;
+    /// if let TuningOutcome::Complete(report) = out {
+    ///     assert_eq!(report.leaderboard.len(), 6);
+    /// }
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn extend_from(
+        &self,
+        base: &Config,
+        source: &Path,
+        path: &Path,
+        options: TuningOptions<'_>,
+    ) -> Result<TuningOutcome> {
+        ensure!(!options.resume, "use resume or extend_from, not both");
+        self.execute(base, path, options, Some(source))
+    }
+
+    fn execute(
+        &self,
+        base: &Config,
+        path: &Path,
+        options: TuningOptions<'_>,
+        source: Option<&Path>,
+    ) -> Result<TuningOutcome> {
+        let mut plan = self.plan(base)?;
         let sampling = plan.sampling();
-        let seeds = &plan.seeds;
         let mut config = base.clone();
         config.data.train = config.data.train.canonicalize()?;
         config.data.validation = config.data.validation.canonicalize()?;
-        let mut search = recovery::Search::open(path, &config, self, &plan, options)?;
+        let mut search = recovery::Search::open(path, &config, self, &mut plan, options, source)?;
+        let seeds = &plan.seeds;
         let mut inputs: Option<Inputs> = None;
         let mut leaderboard = Vec::with_capacity(plan.trials.len());
         for trial in plan.trials {
@@ -251,15 +295,11 @@ impl Grid {
                 mean_score,
                 stddev: variance.sqrt(),
             });
+            search.finish_import(&leaderboard, base)?;
         }
-        leaderboard.sort_by(|a, b| a.mean_score.total_cmp(&b.mean_score));
+        leaderboard.sort_by(trial_order);
         let winner = &leaderboard[0];
-        config.model = winner.model;
-        config.schema = subset(&base.schema, &winner.drop_features)?;
-        if let Some(scaling) = winner.target_scaling {
-            config.schema.target_scaling = scaling;
-        }
-        config.training.clone_from(&winner.training);
+        winner.select(&mut config, &base.schema)?;
         let report = TuningReport {
             inputs: inputs.context("empty tuning grid")?,
             sampling,
@@ -284,6 +324,25 @@ impl Grid {
         })?;
         Ok(TuningOutcome::Complete(Box::new(report)))
     }
+}
+
+impl Trial {
+    fn select(&self, config: &mut Config, schema: &Schema) -> Result<()> {
+        config.model = self.model;
+        config.schema = subset(schema, &self.drop_features)?;
+        if let Some(scaling) = self.target_scaling {
+            config.schema.target_scaling = scaling;
+        }
+        config.training.clone_from(&self.training);
+        Ok(())
+    }
+}
+
+// Imports can execute before an earlier-numbered trial with the same score.
+fn trial_order(a: &Trial, b: &Trial) -> std::cmp::Ordering {
+    a.mean_score
+        .total_cmp(&b.mean_score)
+        .then(a.number.cmp(&b.number))
 }
 
 /// Select settings by the mean validation score over a fixed list of seeds.

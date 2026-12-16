@@ -86,6 +86,10 @@ cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurant
 cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --run runs/diner-stages --resume
 # ANCHOR_END: recovery
 
+# ANCHOR: extend
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --trials 6 --extend-from runs/diner-stages --run runs/diner-six
+# ANCHOR_END: extend
+
 # ANCHOR: shoppers
 cargo notebooks shoppers
 cargo xtask shoppers --archive

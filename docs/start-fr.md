@@ -353,6 +353,14 @@ Repérez `recovery: "reused"` pour les configurations 1 et 3.
 Reprendre plutôt que tout recommencer a fait gagner **2,93 s** en médiane.
 Pourquoi les six modèles enregistrés ne totalisaient-ils que 30 des 88 époques ?
 
+[Passez à six configurations](tuning.md#grow-a-completed-search).
+Les 12 modèles sont copiés dans le nouveau dossier. Seules les configurations
+4 et 10 restent à entraîner. Laquelle bat la gagnante précédente ?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

@@ -335,6 +335,14 @@ configurações 1 e 3.
 Ao retomar a busca em vez de recomeçar, a economia mediana foi de **2,93 s**.
 Por que os seis modelos salvos somavam apenas 30 das 88 épocas?
 
+Agora [amplie a busca para seis configurações](tuning.md#grow-a-completed-search).
+A nova pasta recebe cópias dos 12 modelos. Só as configurações 4 e 10
+precisam de treino. Qual delas supera a vencedora anterior?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).

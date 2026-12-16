@@ -93,6 +93,14 @@ fn budget_bounds_fit_count_not_the_product_and_checks_undrawn_settings() -> Resu
     let plan = grid.plan(&base())?;
     assert_eq!(plan.total_trials, 4_278_190_080);
     assert_eq!(plan.trials.len(), 2);
+    let mut larger = grid.clone().with_trials(256)?.plan(&base())?;
+    larger.imports_first(2)?;
+    assert_eq!(larger.trials[..2], plan.trials);
+    assert!(
+        larger.trials[2..]
+            .windows(2)
+            .all(|w| w[0].number < w[1].number)
+    );
     grid.patience.as_mut().unwrap().push(255);
     assert!(
         grid.plan(&base())

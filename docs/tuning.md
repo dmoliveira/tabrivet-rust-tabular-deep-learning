@@ -344,9 +344,11 @@ cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurant
 ```
 
 - **`sample.seed`** chooses settings uniformly without replacement.
-  `sampling.numbers` in `report.json` gives their execution order.
-  Raise `sample.trials` with the same seed and lists to keep those
-  settings and draw more. Use a new output directory; every fit starts fresh.
+  `sampling.numbers` in `report.json` lists them in grid order.
+  Raise `sample.trials` or pass `--trials N` with the same seed and
+  lists to keep those settings and draw more. Use a new output directory.
+  By default every fit starts fresh. [Reuse a finished search](#grow-a-completed-search)
+  to train only the additional settings.
 - **`seeds`** controls initialization and training. Each selected
   setting gets all three seeds, and the first seed of the winning
   setting supplies the model. Exact ties keep the lower trial number.
@@ -358,14 +360,13 @@ cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurant
 ### Preview the same search in Rust
 
 ```rust
-use tabrivet::{Config, Grid, TrialSample};
+use tabrivet::{Config, Grid};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let base = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
-    let mut grid = Grid::load("examples/restaurants/search.yaml".as_ref())?;
+    let grid = Grid::load("examples/restaurants/search.yaml".as_ref())?;
     for budget in [4, 6] {
-        grid.sample = Some(TrialSample { trials: budget, seed: 2026 });
-        let plan = grid.plan(&base)?;
+        let plan = grid.clone().with_trials(budget)?.plan(&base)?;
         let ids: Vec<_> = plan.trials.iter().map(|t| t.number).collect();
         println!("{} fits for trials {ids:?}", plan.fits);
     }
@@ -373,8 +374,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Call `tabrivet::tune(&base, &grid, "runs/diners-six")?` to fit the last
-plan. For exact replay keep `Cargo.lock` with your grid and recipe.
+Call `tabrivet::tune(&base, &grid.with_trials(6)?, "runs/diners-six")?`
+to fit all six from scratch. Keep `Cargo.lock` with your grid and recipe.
 
 ## Finish a search in stages
 
@@ -492,6 +493,72 @@ build and a separate timing session. Compare times within each experiment.
 Check the [measurements and file hashes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#search-recovery)
 offline with `cargo xtask search-recovery --archive`. Omit `--archive`
 to repeat the comparison. The test split stays closed.
+
+## Grow a completed search
+
+You have a winner for four settings and time to try two more. Start
+with the **completed** `runs/diner-stages` from [the two sessions](#finish-a-search-in-stages).
+Keep the same YAML. `--trials 6` replaces just `sample.trials`.
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --trials 6 --dry-run
+{{#include ../design/start.txt:extend}}
+```
+
+The preview counts **all 18 fits**. The second command verifies and
+copies **12** of them into `runs/diner-six`, then trains **6**:
+
+| Trials in full-grid order | Fits | What happens |
+| --- | ---: | --- |
+| 1, 3, 6, 8 | 12 | Copy the original models and results. Look for `recovery: "reused"`. |
+| 4, 10 | 6 | Train on the same three seeds, starting from fresh weights. |
+
+Trial **10** wins the larger search. Its mean validation NDCG@10 ↑ is
+**0.865800**, up from **0.859942** for trial 6. Trials 3 and 4 tie, so
+3 ranks first among those two. The order of the copied files never
+breaks a tie. The model to serve is `runs/diner-six/trial-010/seed-42/best.safetensors`.
+
+**Which command do I need?**
+
+| Situation | Command options |
+| --- | --- |
+| Four settings finished, try six | `--trials 6 --extend-from runs/diner-stages --run runs/diner-six` |
+| Time for just one new fit | Add `--max-fits 1`. Expect 13 of 18 complete, then trial 4, seed 7. |
+| Finish that paused search | `--trials 6 --run runs/diner-six --resume` |
+| Try another split, grid axis or seed list | Start a new search in a fresh directory. |
+
+The larger run owns its model files. Once it pauses or completes you
+can move the old folder. Keep both CSVs at the same paths. Each imported
+fit has a recipe, a result bound to the new plan, a lock file and the
+verified inference bundle. Training logs and optimizer checkpoints stay
+in the original folder. If validation fails during import, correct the
+source and retry the extension with a new destination. After `search.json`
+has been written in the new directory, use `--resume` there.
+
+### Grow a sample in Rust
+
+```rust
+use std::path::Path;
+use tabrivet::{Config, Grid, TuningOptions, TuningOutcome};
+
+let base = Config::load(Path::new("examples/restaurants/ranking.yaml"))?;
+let grid = Grid::load(Path::new("examples/restaurants/search.yaml"))?;
+let six = grid.with_trials(6)?;
+let old = Path::new("runs/diner-stages");
+let new = Path::new("runs/diner-six-sdk");
+let options = TuningOptions { max_fits: Some(1), ..Default::default() };
+if let TuningOutcome::Paused(p) = six.extend_from(&base, old, new, options)? {
+    println!("{} of {} fits complete", p.completed_fits, p.fits);
+    let rest = TuningOptions { resume: true, ..Default::default() };
+    six.run_with(&base, new, rest)?;
+}
+```
+
+`Grid::extend_from` requires a completed sampled grid, identical input
+bytes, the same backend, the same seed order and identical axis lists,
+including values the smaller sample missed. To grow all the way to the
+full grid, keep the sample seed and set the trial count to `total_trials`
+if the plan fits the 256-fit limit.
 
 ## What did four trials miss?
 

@@ -228,6 +228,55 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Restaurants: checked pair counts and input differences for U1010");
             }
+            "tune" if line.contains("--extend-from") => {
+                let previous: serde_json::Value =
+                    serde_json::from_slice(&fs::read(dir.join("diner-stages/report.json"))?)?;
+                let old = previous["leaderboard"]
+                    .as_array()
+                    .context("missing old trials")?;
+                let trials = report["leaderboard"]
+                    .as_array()
+                    .context("missing new trials")?;
+                ensure!(
+                    report["sampling"]["numbers"] == serde_json::json!([1, 3, 4, 6, 8, 10])
+                        && trials
+                            .iter()
+                            .map(|t| t["number"].as_u64())
+                            .eq([10, 6, 8, 3, 4, 1].map(Some))
+                        && report["selected_model"] == trials[0]["runs"][0]["model"]
+                        && trials[0]["runs"][0]["seed"] == 42,
+                    "unexpected six-trial search"
+                );
+                for trial in trials {
+                    let prior = old.iter().find(|t| t["number"] == trial["number"]);
+                    let runs = trial["runs"].as_array().context("missing runs")?;
+                    ensure!(runs.len() == 3);
+                    for (i, fit) in runs.iter().enumerate() {
+                        let model = Path::new(fit["model"].as_str().context("missing model")?);
+                        ensure!(model.starts_with(dir.join("diner-six")) && model.is_file());
+                        if let Some(t) = prior {
+                            let source = &t["runs"][i];
+                            ensure!(
+                                fit["recovery"] == "reused"
+                                    && fit["elapsed_seconds"] == source["elapsed_seconds"]
+                                    && fit["metrics"] == source["metrics"]
+                                    && fs::read(model)?
+                                        == fs::read(
+                                            source["model"]
+                                                .as_str()
+                                                .context("missing source model")?
+                                        )?,
+                                "original fit changed during import"
+                            );
+                        } else {
+                            ensure!(fit.get("recovery").is_none());
+                        }
+                    }
+                }
+                println!(
+                    "Restaurants: extended four trials to six, checked twelve copies and six new fits"
+                );
+            }
             "tune" if line.contains("diner-stages") && line.contains("--max-fits") => {
                 let root = dir.join("diner-stages");
                 ensure!(

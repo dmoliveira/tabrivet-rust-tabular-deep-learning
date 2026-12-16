@@ -746,6 +746,17 @@ In a [separate six-pair benchmark](benchmarks/README.md#search-recovery),
 resuming took **5.22 s** versus **8.15 s** to start over, with identical
 models and a slightly higher median peak (**11.64 vs 11.54 MiB**).
 
+**Try two more settings.** Once `runs/diner-stages` is complete,
+[extend that sample](docs/tuning.md#grow-a-completed-search) into a new folder:
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --trials 6 --extend-from runs/diner-stages --run runs/diner-six
+```
+
+This verifies and copies twelve earlier models, then trains six new ones.
+The new folder can be used independently. In Rust, call `grid.with_trials(6)?`
+and `Grid::extend_from`.
+
 For a full search, omit `sample` and give `--run` a fresh directory:
 
 ```sh

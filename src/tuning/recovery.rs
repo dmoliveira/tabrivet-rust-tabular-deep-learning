@@ -1,7 +1,8 @@
 //! The search owns the order of fits. The trainer owns the one unfinished
 //! checkpoint. A completed fit needs only its committed result and verified
 //! inference model; recovery never reloads its optimizer or replays its log.
-use super::{Grid, SeedResult, TuningPlan, TuningReport};
+mod extend;
+use super::{Grid, SeedResult, Trial, TuningPlan, TuningReport};
 use crate::{
     Config,
     artifact::{self, Validation},
@@ -65,6 +66,40 @@ struct Identity {
     version: u8,
     fits: usize,
     plan_sha256: String,
+    // Omit for ordinary plans to preserve the v1 fit and checkpoint keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    imported_trials: Option<usize>,
+}
+
+impl Identity {
+    fn new(base: &Config, grid: &Grid, plan: &TuningPlan) -> Result<Self> {
+        Ok(Self {
+            version: 1,
+            fits: plan.fits,
+            // Include even undrawn axes, seed order and the resolved device.
+            plan_sha256: digest(&(
+                base,
+                grid,
+                plan,
+                base.training.device.resolve()?,
+                cfg!(feature = "torch"),
+            ))?,
+            imported_trials: None,
+        })
+    }
+
+    fn check(&self, saved: &Self, plan: &mut TuningPlan) -> Result<()> {
+        ensure!(
+            self.version == saved.version
+                && self.fits == saved.fits
+                && self.plan_sha256 == saved.plan_sha256,
+            "tuning plan differs from the saved search"
+        );
+        if let Some(n) = saved.imported_trials {
+            plan.imports_first(n)?;
+        }
+        Ok(())
+    }
 }
 
 fn digest(value: &impl Serialize) -> Result<String> {
@@ -187,9 +222,52 @@ pub(super) struct Fit {
     pub result: SeedResult,
 }
 
+enum Directory<'a> {
+    Import(extend::Import<'a>),
+    Local { _lock: File },
+}
+
+fn local(root: &Path) -> Result<()> {
+    ensure!(
+        !root.is_symlink()
+            && !root.join("search.lock").is_symlink()
+            && !root.join("search.json").is_symlink(),
+        "expected a local tuning directory"
+    );
+    Ok(())
+}
+
+impl Directory<'_> {
+    fn create(root: &Path, identity: &Identity, staged: Option<(&Path, &[Trial])>) -> Result<Self> {
+        if let Some(parent) = root.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        // Reserve a new name instead of renaming over a competing directory.
+        fs::create_dir(root)
+            .with_context(|| format!("choose a new tuning directory: {}", root.display()))?;
+        let lock = File::options()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(root.join("search.lock"))?;
+        lock.try_lock().context("tuning search already in use")?;
+        if let Some((stage, trials)) = staged {
+            for trial in trials {
+                let key = format!("trial-{:03}", trial.number);
+                fs::rename(stage.join(&key), root.join(key))?;
+            }
+        }
+        // This is the commit point. No new training can start before it.
+        storage::atomic(&root.join("search.json"), false, |f| {
+            Ok(serde_json::to_writer(f, identity)?)
+        })?;
+        Ok(Self::Local { _lock: lock })
+    }
+}
+
 pub(super) struct Search<'a> {
     root: &'a Path,
-    _lock: File,
+    directory: Directory<'a>,
     identity: Identity,
     options: TuningOptions<'a>,
     prior: usize,
@@ -201,68 +279,61 @@ impl<'a> Search<'a> {
         root: &'a Path,
         base: &Config,
         grid: &Grid,
-        plan: &TuningPlan,
+        plan: &mut TuningPlan,
         options: TuningOptions<'a>,
+        source: Option<&'a Path>,
     ) -> Result<Self> {
         ensure!(options.max_fits != Some(0), "max-fits must be positive");
-        let identity = Identity {
-            version: 1,
-            fits: plan.fits,
-            // Include even undrawn axes, seed order and the resolved device.
-            plan_sha256: digest(&(
-                base,
-                grid,
-                plan,
-                base.training.device.resolve()?,
-                cfg!(feature = "torch"),
-            ))?,
-        };
-        if !options.resume {
-            if let Some(parent) = root.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            fs::create_dir(root)
-                .with_context(|| format!("choose a new tuning directory: {}", root.display()))?;
-        }
-        let lock = root.join("search.lock");
-        let manifest = root.join("search.json");
-        ensure!(
-            !root.is_symlink() && !lock.is_symlink() && !manifest.is_symlink(),
-            "expected a local tuning directory"
-        );
-        let lock = File::options()
-            .read(true)
-            .write(true)
-            .create_new(!options.resume)
-            .open(lock)
-            .context("missing search.lock, expected a resumable tuning directory")?;
-        lock.try_lock().context("tuning search already in use")?;
-        let prior = if options.resume {
+        let mut identity = Identity::new(base, grid, plan)?;
+        let (directory, prior) = if let Some(source) = source {
+            let old = extend::Import::open(source, root, base, grid, plan)?;
+            let fits = old.identity.fits;
+            identity.imported_trials = Some(fits / plan.seeds.len());
+            (Directory::Import(old), fits)
+        } else if options.resume {
+            local(root)?;
+            let lock = File::options()
+                .read(true)
+                .write(true)
+                .open(root.join("search.lock"))
+                .context("missing search.lock, expected a resumable tuning directory")?;
+            lock.try_lock().context("tuning search already in use")?;
             let report = root.join("report.json");
             ensure!(
                 !report.is_symlink() && !report.try_exists()?,
                 "tuning search already complete"
             );
-            let saved: Identity = storage::read_sidecar(&manifest, "tuning plan")?;
+            let saved = storage::read_sidecar(&root.join("search.json"), "tuning plan")?;
+            identity.check(&saved, plan)?;
+            identity = saved;
+            let prior = prefix(root, plan)?;
             ensure!(
-                identity == saved,
-                "tuning plan differs from the saved search"
+                prior >= identity.imported_trials.unwrap_or(0) * plan.seeds.len(),
+                "incomplete imported trial"
             );
-            prefix(root, plan)?
+            (Directory::Local { _lock: lock }, prior)
         } else {
-            storage::atomic(&manifest, false, |f| {
-                Ok(serde_json::to_writer(f, &identity)?)
-            })?;
-            0
+            (Directory::create(root, &identity, None)?, 0)
         };
         Ok(Self {
             root,
-            _lock: lock,
+            directory,
             identity,
             options,
             prior,
             completed: 0,
         })
+    }
+
+    pub(super) fn finish_import(&mut self, trials: &[Trial], base: &Config) -> Result<()> {
+        if let Directory::Import(old) = &self.directory
+            && self.completed == self.prior
+        {
+            old.check_winner(trials, base)?;
+            self.directory =
+                Directory::create(self.root, &self.identity, Some((old.stage.path(), trials)))?;
+        }
+        Ok(())
     }
 
     pub(super) fn pause(&self, next_trial: usize, next_seed: u64) -> TuningPause {
@@ -286,6 +357,7 @@ impl<'a> Search<'a> {
         run: &Path,
         config: &Config,
         expected: train::SearchFit<'_>,
+        copy: Option<&Path>,
     ) -> Result<(Record, TrainingBuffers, Option<HuberThreshold>)> {
         ensure!(!self.interrupted(), "tuning input check interrupted");
         let lock = File::open(run.join("run.lock"))?;
@@ -306,7 +378,11 @@ impl<'a> Search<'a> {
                 Ok(())
             })?;
         }
-        let info = artifact::inspect(&run.join("best.safetensors"))?;
+        let model = run.join("best.safetensors");
+        let info = match copy {
+            Some(dir) => artifact::copy_verified(&model, &dir.join("best.safetensors"))?,
+            None => artifact::inspect(&model)?,
+        };
         let profile = info.header.profile;
         ensure!(
             info.content_sha256 == r.content_sha256
@@ -327,11 +403,29 @@ impl<'a> Search<'a> {
         inputs: Option<&Inputs>,
     ) -> Result<Option<Fit>> {
         let seed = config.training.seed;
-        let run = self.root.join(format!("trial-{trial:03}/seed-{seed}"));
+        let name = format!("trial-{trial:03}/seed-{seed}");
+        let run = self.root.join(&name);
         let id = digest(&(&self.identity, trial, seed))?;
         let expected = train::SearchFit { id: &id, inputs };
         let (record, buffers, huber, recovery) = if self.completed < self.prior {
-            let (r, buffers, huber) = self.reuse(&run, config, expected)?;
+            let (r, buffers, huber) = match &self.directory {
+                Directory::Local { .. } => self.reuse(&run, config, expected, None)?,
+                Directory::Import(old) => {
+                    let old_id = digest(&(&old.identity, trial, seed))?;
+                    let from = train::SearchFit {
+                        id: &old_id,
+                        inputs,
+                    };
+                    let to = old.stage.path().join(&name);
+                    fs::create_dir_all(&to)?;
+                    let (r, buffers, huber) =
+                        self.reuse(&old.source.join(&name), config, from, Some(&to))?;
+                    File::create_new(to.join("run.lock"))?;
+                    config.write_new(&to.join("config.toml"))?;
+                    let r = Receipt::save(&to.join("result.json"), &id, r)?;
+                    (r, buffers, huber)
+                }
+            };
             (r, buffers, huber, Some(FitRecovery::Reused))
         } else {
             let added = self.completed - self.prior;

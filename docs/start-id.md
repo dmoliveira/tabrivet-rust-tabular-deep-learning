@@ -346,6 +346,14 @@ Cari `recovery: "reused"` pada hasil konfigurasi 1 dan 3.
 Melanjutkan pencarian menghemat waktu dengan median **2,93 detik** dibandingkan
 mengulang dari awal. Mengapa enam model yang tersimpan hanya memakai 30 dari 88 epoch?
 
+[Perluas pencarian menjadi enam konfigurasi](tuning.md#grow-a-completed-search).
+Kedua belas model disalin ke folder baru. Hanya konfigurasi 4 dan 10 yang
+perlu dilatih. Mana yang mengalahkan pemenang sebelumnya?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

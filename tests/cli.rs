@@ -16,6 +16,8 @@ mod cross_validation;
 mod grouped;
 #[path = "cli/search.rs"]
 mod search;
+#[path = "cli/search_extension.rs"]
+mod search_extension;
 #[path = "cli/stopping.rs"]
 mod stopping;
 

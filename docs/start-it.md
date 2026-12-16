@@ -343,6 +343,14 @@ Cerca `recovery: "reused"` nelle configurazioni 1 e 3.
 Riprendendo la ricerca invece di ricominciare, il risparmio mediano è stato
 di **2,93 s**. Perché i sei modelli salvati hanno richiesto solo 30 delle 88 epoche?
 
+[Estendi la ricerca a sei configurazioni](tuning.md#grow-a-completed-search).
+I 12 modelli vengono copiati nella nuova cartella. Restano da addestrare
+solo le configurazioni 4 e 10. Quale supera la vincitrice precedente?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

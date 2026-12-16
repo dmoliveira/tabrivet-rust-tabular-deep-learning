@@ -41,6 +41,7 @@
 //! - With `train`, `Grid::plan` previews the settings and fit count for
 //!   `tune`. Use `TrialSample` to cap the search while retaining paired seeds.
 //!   `Grid::run_with` accepts `TuningOptions` to pause and resume that plan.
+//!   Use `Grid::with_trials` and `Grid::extend_from` to grow a completed sample.
 //! - [`data::describe`] compares incoming features with the training distribution.
 //! - [`data::baseline`] scores a constant prediction or a random ordering before training.
 //! - [`data::CsvFolds`] splits a training CSV by customer, subject or query.

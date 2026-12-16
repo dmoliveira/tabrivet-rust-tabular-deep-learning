@@ -336,6 +336,14 @@ Busca `recovery: "reused"` en las configuraciones 1 y 3.
 Al reanudar, el ahorro mediano frente a empezar de nuevo fue de **2,93 s**.
 ¿Por qué los seis modelos ya guardados solo sumaban 30 de las 88 épocas?
 
+Ahora [amplía la búsqueda a seis configuraciones](tuning.md#grow-a-completed-search).
+Se copian los 12 modelos a la nueva carpeta. Solo hace falta entrenar
+las configuraciones 4 y 10. ¿Cuál supera a la ganadora anterior?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

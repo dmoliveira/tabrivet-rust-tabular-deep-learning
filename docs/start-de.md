@@ -346,6 +346,14 @@ steht `recovery: "reused"`.
 Gegenüber einem Neustart sparte die Fortsetzung im Median **2,93 s**.
 Warum entfielen auf die sechs gespeicherten Modelle nur 30 der 88 Epochen?
 
+[Erweitere die Suche auf sechs Einstellungen](tuning.md#grow-a-completed-search).
+Die 12 Modelle werden in den neuen Ordner kopiert. Nur für die Einstellungen
+4 und 10 ist neues Training nötig. Welche schlägt die bisher beste?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

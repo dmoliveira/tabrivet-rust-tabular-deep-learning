@@ -482,6 +482,17 @@ add `--max-fits 6` to the second command on a fresh directory. When
 `next_trial` is 6, run it again with `--resume` in place of `--max-fits 6`.
 Look for `recovery: "reused"` on all three seeds of trials 1 and 3.
 
+After `runs/diner-search` finishes, [grow the sample](../docs/tuning.md#grow-a-completed-search):
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --trials 6 --dry-run
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --trials 6 --extend-from runs/diner-search --run runs/diner-six
+```
+
+The preview lists all 18 fits. The second command copies the 12 earlier
+models and trains only trials 4 and 10, each on the same three seeds.
+Keep `--trials 6` when resuming `runs/diner-six` after an interruption.
+
 ## Predict the next news section
 
 D. Heckerman, [MSNBC.com Anonymous Web Data](https://doi.org/10.24432/C5390X)

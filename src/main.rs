@@ -380,6 +380,12 @@ enum Training {
         /// YAML or TOML axes, model seeds and optional sample budget.
         #[arg(long)]
         grid: PathBuf,
+        /// Override sample.trials while retaining the search seed and axes.
+        #[arg(long)]
+        trials: Option<usize>,
+        /// Import a completed smaller sample into a new --run directory.
+        #[arg(long, conflicts_with_all = ["dry_run", "resume"])]
+        extend_from: Option<PathBuf>,
         /// Print the selected settings and fit count without training or writing files.
         #[arg(long, conflicts_with_all = ["run", "max_fits", "resume"])]
         dry_run: bool,
@@ -872,12 +878,17 @@ fn fit(command: Training) -> Result<()> {
         Training::Tune {
             config,
             grid,
+            trials,
+            extend_from,
             run,
             resume,
             max_fits,
             ..
         } => {
-            let grid = tabrivet::Grid::load(&grid)?;
+            let mut grid = tabrivet::Grid::load(&grid)?;
+            if let Some(n) = trials {
+                grid = grid.with_trials(n)?;
+            }
             let base = Config::load(&config)?;
             let Some(run) = run else {
                 return print_json(&grid.plan(&base)?);
@@ -887,7 +898,11 @@ fn fit(command: Training) -> Result<()> {
                 max_fits,
                 interrupt: Some(&stop),
             };
-            return print_json(&grid.run_with(&base, &run, options)?);
+            let result = match extend_from {
+                Some(source) => grid.extend_from(&base, &source, &run, options)?,
+                None => grid.run_with(&base, &run, options)?,
+            };
+            return print_json(&result);
         }
         Training::CrossValidate {
             config,

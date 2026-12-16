@@ -81,6 +81,30 @@ impl TuningPlan {
             numbers: self.trials.iter().map(|t| t.number).collect(),
         })
     }
+
+    // Reconstruct the smaller draw, which can be interleaved with new trials.
+    // Only change execution order, after computing the canonical plan identity
+    // and sampling summary. The existing recovery cursor then works unchanged.
+    pub(super) fn imports_first(&mut self, count: usize) -> Result<()> {
+        let mut sample = self.sample.context("extension requires a sampled grid")?;
+        ensure!(
+            (1..sample.trials).contains(&count) && count * self.seeds.len() >= 2,
+            "expected a smaller completed sample"
+        );
+        sample.trials = count;
+        let old = sample.positions(self.total_trials as u32);
+        self.trials
+            .sort_by_key(|t| old.binary_search(&(t.number - 1)).is_err());
+        ensure!(
+            self.trials
+                .iter()
+                .take(count)
+                .map(|t| t.number)
+                .eq(old.iter().map(|i| i + 1)),
+            "larger draw must include the entire smaller sample"
+        );
+        Ok(())
+    }
 }
 
 impl TrialSample {
@@ -185,6 +209,17 @@ impl<'a> Space<'a> {
 }
 
 impl Grid {
+    /// Replace only the trial budget, preserving the search seed and all axes.
+    /// [`Self::plan`] checks the resulting fit count against the grid.
+    pub fn with_trials(mut self, trials: usize) -> Result<Self> {
+        ensure!(trials > 0, "sample.trials must be positive");
+        self.sample
+            .as_mut()
+            .context("trials requires a sampled grid")?
+            .trials = trials;
+        Ok(self)
+    }
+
     /// Resolve the full or sampled search without reading data, allocating a
     /// model or creating files. Validates all axis values and static limits.
     /// Training still checks the actual fitted input widths and data.

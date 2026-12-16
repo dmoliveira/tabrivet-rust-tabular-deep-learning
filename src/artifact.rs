@@ -342,7 +342,11 @@ pub(crate) fn with_verified<T>(
     read: impl FnOnce(Verified<'_>) -> Result<T>,
 ) -> Result<T> {
     let bytes = read_bounded(path, MAX_BYTES, MAX_HEADER)?;
-    let (_, metadata) = SafeTensors::read_metadata(&bytes).context("invalid SafeTensors header")?;
+    read(verify_bytes(&bytes)?)
+}
+
+fn verify_bytes(bytes: &[u8]) -> Result<Verified<'_>> {
+    let (_, metadata) = SafeTensors::read_metadata(bytes).context("invalid SafeTensors header")?;
     let info = metadata
         .metadata()
         .as_ref()
@@ -357,7 +361,7 @@ pub(crate) fn with_verified<T>(
     let expected = info.get("sha256").context("missing artifact checksum")?;
     let header: Header = serde_json::from_str(raw_header).context("invalid model metadata")?;
     header.validate()?;
-    let data = SafeTensors::deserialize(&bytes)?;
+    let data = SafeTensors::deserialize(bytes)?;
     let layout = model::shapes(&header.profile);
     let prefixes = header.groups();
     ensure!(
@@ -387,7 +391,7 @@ pub(crate) fn with_verified<T>(
     }
     let content_sha256 = hex::encode(hash.finalize());
     ensure!(content_sha256 == *expected, "artifact checksum mismatch");
-    read(Verified {
+    Ok(Verified {
         header,
         content_sha256,
         groups,
@@ -494,12 +498,26 @@ pub struct Inspection {
 /// # Ok::<(), anyhow::Error>(())
 /// ```
 pub fn inspect(path: &Path) -> Result<Inspection> {
-    with_verified(path, |state| {
-        Ok(Inspection {
+    with_verified(path, |state| Ok(state.into()))
+}
+
+impl From<Verified<'_>> for Inspection {
+    fn from(state: Verified<'_>) -> Self {
+        Self {
             header: state.header,
             content_sha256: state.content_sha256,
-        })
-    })
+        }
+    }
+}
+
+/// Snapshot the same bounded buffer we checked, without reopening the source
+/// or decoding a second copy of the tensors.
+#[cfg(feature = "train")]
+pub(crate) fn copy_verified(path: &Path, to: &Path) -> Result<Inspection> {
+    let bytes = read_bounded(path, MAX_BYTES, MAX_HEADER)?;
+    let info = verify_bytes(&bytes)?;
+    storage::atomic(to, false, |file| Ok(file.write_all(&bytes)?))?;
+    Ok(info.into())
 }
 
 #[cfg(test)]

@@ -28,6 +28,8 @@ On Restaurants it checks six fits against two stopping rules, a
 [same plan in two sessions](tuning.md#finish-a-search-in-stages).
 The first session must stop without a winner. The second must reuse
 the first six fits and pick trial 6 from all twelve.
+The guide then [adds two trials](tuning.md#grow-a-completed-search)
+and checks the twelve copied models, original fit times and new winner.
 `cargo notebooks --check` compares
 the `.ipynb` files with the Rust lessons in `notebooks/src/` and runs
 each lesson. It also compares the Bookshelf lesson’s `formats.csv` with

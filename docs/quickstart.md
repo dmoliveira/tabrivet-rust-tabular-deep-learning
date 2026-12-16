@@ -156,6 +156,14 @@ six and picks trial **6**. Look for `recovery: "reused"` under trials 1 and 3.
 Resuming saved a median **2.93 s** over starting again. Why did those six
 saved fits account for only 30 of 88 epochs?
 
+Now [grow the search to six settings](tuning.md#grow-a-completed-search).
+The new folder gets copies of the 12 models. Only settings 4 and 10
+need training. Which one beats the earlier winner?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

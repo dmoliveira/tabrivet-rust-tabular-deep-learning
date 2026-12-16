@@ -336,6 +336,14 @@ Baştan başlamak yerine kaldığın yerden devam ettiğinde ortanca zaman
 kazancı **2,93 saniye** oldu. Kaydedilen altı model için neden 88 eğitim
 turunun yalnızca 30’u gerekti?
 
+[Aramayı altı ayara genişlet](tuning.md#grow-a-completed-search).
+12 model yeni klasöre kopyalanır. Yalnızca 4 ve 10 numaralı ayarlar için
+eğitim gerekir. Hangisi önceki en iyi sonucu geçiyor?
+
+```sh
+{{#include ../design/start.txt:extend}}
+```
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).
