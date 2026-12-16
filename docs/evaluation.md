@@ -37,6 +37,12 @@ from **8.15 to 5.22 seconds** and raised peak RAM from **11.54 to 11.64 MiB**.
 Every pair selected the same model. When we included the first session,
 splitting the work took longer than one uninterrupted run in four of six pairs.
 
+**[Add two more settings](tuning.md#is-it-faster-to-extend-the-search).**
+With four restaurant settings finished, trying six took **1.72 s** by
+extension versus **4.19 s** from scratch. Peak RAM rose by **0.03 MiB**.
+The new winner scored higher on average but lower for the first seed.
+[Compare the models you would serve](tuning.md#does-a-better-mean-give-you-a-better-model).
+
 **[Who gets a vote?](weighted-evaluation.md#which-seed-wins)** On 875
 Spambase messages, seed 42 beat 123 on validation log loss ↓ by message
 (**0.155052 vs 0.156316**). With one vote per class, seed 123 won

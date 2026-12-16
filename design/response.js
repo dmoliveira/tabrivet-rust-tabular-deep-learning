@@ -3294,13 +3294,19 @@
     draw();
     root.hidden = false;
   }
-  // Setup is shared. Count it on neither side, just the staged side, or
-  // both. The Rust replay adds times and takes maxima of sequential peaks.
-  function searchRecovery(root, data) {
+  // Both experiments use a setup and two timed commands. Rust adds each
+  // session's new fit times and file sizes, but takes the higher RAM peak.
+  function searchCosts(root, data) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
     const [done, left] = data.epochs, all = done + left;
-    const scopes = {
+    const growing = root.hasAttribute("data-search-extension");
+    const scopes = growing ? {
+      incremental: ["Next command", "Fresh", "Extend", all, left,
+        "Four settings are finished. Train six settings again, or copy twelve models and train only the two new settings."],
+      from_start: ["Plan from scratch", "One run", "Two runs", all, all,
+        "Compare six settings in one search with four settings followed by two more. Count both output folders for the two runs."],
+    } : {
       second_session: ["Work after the pause", "Restart", "Resume", all, left,
         "The first six fits have already finished. Count only what happens next."],
       from_start: ["Plan from scratch", "One run", "Two runs", all, all,
@@ -3308,8 +3314,11 @@
       including_sunk: ["Include earlier work", "Restart", "Resume", done + all, all,
         "Count the first six fits on both sides. Starting over repeats them."],
     };
+    const order = growing ? ["fresh", "extend"] : ["restart", "resume"];
     const scope = choose("What counts?", Object.entries(scopes).map(([k, [label]]) => [k, label]));
-    const metric = choose("Measure", [["wall_ms", "Wall time"], ["operation_ms", "Fit time"], ["peak_mib", "Peak RAM"]]);
+    const measures = [["wall_ms", "Wall time"], ["operation_ms", "Fit time"], ["peak_mib", "Peak RAM"]];
+    if (growing) measures.push(["output_bytes", "Output size"]);
+    const metric = choose("Measure", measures);
     const round = choose("Round", [[0, "Median"], ...Array.from({ length: 6 }, (_, i) => [i + 1, i + 1])]);
     const heading = element("div", undefined, "tr-plot-heading");
     const title = element("strong");
@@ -3322,16 +3331,21 @@
     function draw() {
       const [, a, b, passesA, passesB, meaning] = scopes[scope.value];
       const key = metric.value, r = round.selectedIndex, ram = key === "peak_mib";
-      const m = data[scope.value][key], unit = ram ? "MiB" : "ms", digits = ram ? 3 : 2;
+      const files = key === "output_bytes";
+      const unit = files ? "KiB" : ram ? "MiB" : "ms", digits = ram ? 3 : 2;
+      const format = n => number(files ? n / 1024 : n, digits);
+      const bytes = n => number(n, Number.isInteger(n) ? 0 : 1);
+      const m = data[scope.value][key];
       const [x, y] = r ? m.pairs[r - 1] : [m.previous, m.current];
       const max = Math.max(...m.pairs.flat());
       title.textContent = `${metric.selectedOptions[0].text} (${unit})`;
-      note.textContent = `${meaning} ${r ? `Round ${r}: setup, then ${r % 2 ? "restart and resume" : "resume and restart"}.` : "Medians of six pairs."}`;
-      first(x / max, number(x, digits), `${a} · ${passesA} epochs`);
-      second(y / max, number(y, digits), `${b} · ${passesB} epochs`);
+      note.textContent = `${meaning} ${r ? `Round ${r}: setup, then ${order[1 - r % 2]} and ${order[r % 2]}.` : "Medians of six pairs."}`;
+      first(x / max, format(x), `${a} · ${passesA} epochs`);
+      second(y / max, format(y), `${b} · ${passesB} epochs`);
       const d = r ? y - x : m.paired_delta;
-      delta.textContent = `${r ? "Change" : "Median paired change"}: ${d > 0 ? "+" : ""}${number(d, digits)} ${unit}. ${b} was lower in ${m.wins} of 6 pairs.`;
-      detail.textContent = ram ? `Peak bytes: ${number(x * 1048576)} → ${number(y * 1048576)}. For two sessions, take the higher peak.`
+      delta.textContent = `${r ? "Change" : "Median paired change"}: ${d > 0 ? "+" : ""}${format(d)} ${unit}. ${b} was lower in ${m.wins} of 6 pairs.`;
+      detail.textContent = files ? `Logical file bytes: ${bytes(x)} → ${bytes(y)}. The new folder skips old logs and optimizer checkpoints. Physical disk use can differ.`
+        : ram ? `Peak bytes: ${bytes(x * 1048576)} → ${bytes(y * 1048576)}. For two sessions, take the higher peak.`
         : key === "wall_ms" ? "Wall time includes startup, input scans, verification, training and output through exit."
         : "Sum the training, validation and checkpoint times of the fits actually run. Reused fits cost no new training time.";
     }
@@ -4497,7 +4511,7 @@
     if (root.hasAttribute("data-stops")) return stops(root, source);
     if (root.hasAttribute("data-stopping")) return stopping(root, JSON.parse(source));
     if (root.hasAttribute("data-search-budget")) return searchBudget(root, JSON.parse(source));
-    if (root.hasAttribute("data-search-recovery")) return searchRecovery(root, JSON.parse(source));
+    if (root.matches("[data-search-recovery], [data-search-extension]")) return searchCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-cv")) return crossValidation(root, JSON.parse(source));
     if (root.hasAttribute("data-listeners")) return listeners(root, source);
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));

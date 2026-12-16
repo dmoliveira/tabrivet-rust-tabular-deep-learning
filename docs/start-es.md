@@ -344,6 +344,11 @@ las configuraciones 4 y 10. ¿Cuál supera a la ganadora anterior?
 {{#include ../design/start.txt:extend}}
 ```
 
+[Compara las dos ganadoras](tuning.md#is-it-faster-to-extend-the-search).
+Ampliar la búsqueda llevó **1,72 s** frente a **4,19 s** al repetir todo
+el entrenamiento. La configuración 10 gana en promedio. ¿Cuál ordena mejor
+los restaurantes con la semilla 42?
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

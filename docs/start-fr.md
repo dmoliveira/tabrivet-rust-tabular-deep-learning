@@ -361,6 +361,11 @@ Les 12 modèles sont copiés dans le nouveau dossier. Seules les configurations
 {{#include ../design/start.txt:extend}}
 ```
 
+[Comparez les deux gagnantes](tuning.md#is-it-faster-to-extend-the-search).
+Il a fallu **1,72 s** pour élargir la recherche, contre **4,19 s** pour
+tout réentraîner. La configuration 10 gagne en moyenne. Laquelle classe
+le mieux les restaurants avec la graine 42 ?
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

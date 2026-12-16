@@ -252,6 +252,10 @@
 {{#include ../design/start.txt:extend}}
 ```
 
+[比较两次搜索选出的配置](tuning.md#is-it-faster-to-extend-the-search)。
+扩大搜索范围用了 **1.72 秒**，从头训练所有模型用了 **4.19 秒**。
+第 10 组的平均分更高。如果只看随机种子 42，哪组给餐厅排序更准确？
+
 ### 为每位顾客推荐三家餐厅
 
 先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。

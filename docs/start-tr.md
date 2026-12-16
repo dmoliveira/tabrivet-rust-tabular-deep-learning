@@ -344,6 +344,11 @@ eğitim gerekir. Hangisi önceki en iyi sonucu geçiyor?
 {{#include ../design/start.txt:extend}}
 ```
 
+[İki kazananı karşılaştır](tuning.md#is-it-faster-to-extend-the-search).
+Aramayı genişletmek **1,72 sn**, tüm modelleri yeniden eğitmek **4,19 sn**
+sürdü. Ortalamada 10 numaralı ayar kazanıyor. Rastgelelik tohumu 42
+olduğunda hangisi restoranları daha iyi sıralıyor?
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

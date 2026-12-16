@@ -757,6 +757,12 @@ This verifies and copies twelve earlier models, then trains six new ones.
 The new folder can be used independently. In Rust, call `grid.with_trials(6)?`
 and `Grid::extend_from`.
 
+[Extending the search](benchmarks/README.md#search-extension) took **1.72 s**
+versus **4.19 s** to retrain, with median peak RAM of **11.88 vs 11.84 MiB**.
+If you know you want six trials, one run was faster than two in five of six
+pairs. [Compare the winners](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#does-a-better-mean-give-you-a-better-model):
+mean validation NDCG@10 ↑ improved, but the seed-42 model scored lower.
+
 For a full search, omit `sample` and give `--run` a fresh directory:
 
 ```sh

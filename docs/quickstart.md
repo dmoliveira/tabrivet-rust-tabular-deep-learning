@@ -164,6 +164,10 @@ need training. Which one beats the earlier winner?
 {{#include ../design/start.txt:extend}}
 ```
 
+[Compare the two winners](tuning.md#is-it-faster-to-extend-the-search).
+Extension took **1.72 s** versus **4.19 s** to retrain. Trial 10 wins on
+average. Which winner ranks restaurants better at seed 42?
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

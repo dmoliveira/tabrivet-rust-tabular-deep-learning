@@ -257,6 +257,10 @@
 {{#include ../design/start.txt:extend}}
 ```
 
+[두 탐색에서 선택한 설정을 비교해 보세요](tuning.md#is-it-faster-to-extend-the-search).
+탐색 범위를 넓히는 데 **1.72초**, 처음부터 다시 학습하는 데 **4.19초**가 걸렸습니다.
+평균 점수는 설정 10이 더 높습니다. 시드 42에서는 어느 설정이 식당 순위를 더 정확히 매길까요?
+
 ### 한 사람당 식당 세 곳 추천하기
 
 모델을 학습시킨 다음 [고객별로 후보 식당에 순위를 매겨 보세요](ranking.md#serve-one-list-at-a-time).

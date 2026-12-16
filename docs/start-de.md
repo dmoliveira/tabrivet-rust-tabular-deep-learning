@@ -354,6 +354,11 @@ Die 12 Modelle werden in den neuen Ordner kopiert. Nur für die Einstellungen
 {{#include ../design/start.txt:extend}}
 ```
 
+[Vergleiche die beiden Sieger](tuning.md#is-it-faster-to-extend-the-search).
+Die Erweiterung dauerte **1,72 s**, ein kompletter Neustart **4,19 s**.
+Im Mittel gewinnt Einstellung 10. Welche sortiert die Restaurants mit
+Seed 42 besser?
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

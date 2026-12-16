@@ -124,7 +124,11 @@ fn paired_costs(table: &mut String, cost: &Value, prefix: &str, operation: &str)
         ("operation_ms", operation, 2),
         ("peak_bytes", "Exit peak bytes ↓", 0),
         ("peak_mib", "Exit peak MiB ↓", 3),
+        ("output_bytes", "Logical output bytes ↓", 1),
     ] {
+        if key == "output_bytes" && cost.get(key).is_none() {
+            continue;
+        }
         let v = &cost[key];
         writeln!(
             table,
@@ -250,7 +254,11 @@ fn labeled_panel(
                 "Fold mean" if group.bars[0].0 == "Pooled" => "trees",
                 "Windows" if group.bars.last().is_some_and(|bar| bar.0 == "People") => "trees",
                 "Mean of F1s" | "CSV column" | "Report only" | "Margin 0.01" => "trees",
-                "Restart" | "One run" if subtitle.starts_with("Restaurants ·") => "trees",
+                "Restart" | "One run" | "Fresh" | "4 trials"
+                    if subtitle.starts_with("Restaurants ·") =>
+                {
+                    "trees"
+                }
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };
@@ -531,6 +539,10 @@ pub(crate) fn published(write: bool) -> Result<()> {
     )?);
     figures.extend(search_budget::recovery(
         &super::search_budget::recovery::verify(data)?,
+        write,
+    )?);
+    figures.extend(search_budget::extension(
+        &super::search_budget::extension::verify(data)?,
         write,
     )?);
     figures.extend(group_costs::figures(data, write)?);

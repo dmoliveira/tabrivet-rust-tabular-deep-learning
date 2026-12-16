@@ -354,6 +354,11 @@ perlu dilatih. Mana yang mengalahkan pemenang sebelumnya?
 {{#include ../design/start.txt:extend}}
 ```
 
+[Bandingkan kedua pemenang](tuning.md#is-it-faster-to-extend-the-search).
+Memperluas pencarian butuh **1,72 detik**, sedangkan melatih ulang semua
+model butuh **4,19 detik**. Konfigurasi 10 unggul secara rata-rata.
+Mana yang mengurutkan restoran lebih baik dengan seed 42?
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

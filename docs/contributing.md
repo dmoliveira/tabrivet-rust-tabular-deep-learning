@@ -49,6 +49,7 @@ For a single component:
 | Comparison calculations | `cargo test --locked -p xtask compare::` |
 | [Full and sampled restaurant searches](tuning.md#what-did-four-trials-miss) | `cargo xtask search-budget --archive` |
 | [Resume or restart a search](tuning.md#finish-a-search-in-stages) | `cargo xtask search-recovery --archive` |
+| [Extend a completed search](tuning.md#is-it-faster-to-extend-the-search) | `cargo xtask search-extension --archive` |
 | [Detailed and grouped reports](groups.md#what-does-grouping-cost) | `cargo xtask group-costs --archive` |
 | [Purchase history and paired buyer scores](decay.md) | `cargo xtask decay --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |

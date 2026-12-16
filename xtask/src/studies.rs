@@ -63,6 +63,8 @@ pub(crate) enum Study {
     SearchBudget(compare::search_budget::Args),
     /// Compare finishing a half-complete search with starting over.
     SearchRecovery(compare::search_budget::recovery::Args),
+    /// Add two restaurant trials to a finished four-trial search.
+    SearchExtension(compare::search_budget::extension::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(paired::sections::Args),
     /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
@@ -148,6 +150,7 @@ impl Study {
             Self::StoppingReplay(args) => compare::stopping_replay::run(args),
             Self::SearchBudget(args) => compare::search_budget::run(args),
             Self::SearchRecovery(args) => compare::search_budget::recovery::run(args),
+            Self::SearchExtension(args) => compare::search_budget::extension::run(args),
             Self::Sections(args) => paired::sections::run(args),
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),

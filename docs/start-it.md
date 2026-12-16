@@ -351,6 +351,11 @@ solo le configurazioni 4 e 10. Quale supera la vincitrice precedente?
 {{#include ../design/start.txt:extend}}
 ```
 
+[Confronta le due vincitrici](tuning.md#is-it-faster-to-extend-the-search).
+Estendere la ricerca ha richiesto **1,72 s**, contro **4,19 s** per ripetere
+da zero l’addestramento. La configurazione 10 vince in media. Quale ordina
+meglio i ristoranti con il seed 42?
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

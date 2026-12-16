@@ -343,6 +343,11 @@ precisam de treino. Qual delas supera a vencedora anterior?
 {{#include ../design/start.txt:extend}}
 ```
 
+[Compare as duas vencedoras](tuning.md#is-it-faster-to-extend-the-search).
+Ampliar a busca levou **1,72 s**, contra **4,19 s** para treinar tudo de
+novo. A configuração 10 vence na média. Qual ordena melhor os restaurantes
+com a semente 42?
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).

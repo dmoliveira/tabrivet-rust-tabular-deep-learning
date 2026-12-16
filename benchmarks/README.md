@@ -1689,6 +1689,102 @@ recipe and all six best, latest and previous bundle identities. The
 recover from a partial epoch and compare the final tensors. These checks
 are outside the timings.
 
+## Search extension
+
+[Run the example](../docs/tuning.md#grow-a-completed-search) ·
+[Frozen protocol](search-extension-protocol.md) ·
+[Process records](results/native-search-extension.json) ·
+[Full cost table](../design/search-extension-costs.md) ·
+[Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#is-it-faster-to-extend-the-search)
+
+```sh
+cargo xtask search-extension --archive
+cargo xtask search-extension --archive --json
+cargo xtask search-extension
+```
+
+The first two commands check the stored results offline. The last builds
+the release CLI and runs the study. Pass `--archive runs/search-extension.SUFFIX`
+to check your own archive. Keep the [original trial records](results/native-search-budget.json)
+in the checkout. They supply the validation curves and model hashes.
+
+**Question.** Four settings have already produced a winner. How much does
+it cost to try two more? [UCI Restaurant & consumer data](https://doi.org/10.24432/C5DP41),
+CC BY 4.0. Rank rated venues for each diner. Fit three preference and
+five venue features on 610 ratings from 72 training diners. Validate on
+238 ratings from 28 others. Five have no positive gain, leaving 23 for
+NDCG@10 ↑. The test split stayed closed.
+
+**Protocol.** Same [RankNet recipe and grid](#budgeted-search), one CPU
+thread, search seed 2026, model seeds 42, 7, 123. Only `sample.trials`
+changes. Each round runs setup first. A and B use separate new folders.
+
+| Command | Trial numbers trained | Fits trained / copied | Selected / completed epochs trained |
+| --- | --- | ---: | ---: |
+| Setup · finish four trials | 1, 3, 6, 8 | 12 / 0 | 46 / 88 |
+| A · fresh six-trial search | 1, 3, 4, 6, 8, 10 | 18 / 0 | 66 / 138 |
+| B · extend four to six | 4, 10 | 6 / 12 | 20 / 50 |
+
+**Result.** Setup ranked **6, 8, 3, 1**. A and B ranked **10, 6, 8, 3, 4, 1**
+with identical selected models for all 18 fits. Trial 4 waited nine more
+epochs across three seeds than trial 3. All three selected bundles
+matched, so trial 3 won their tie by grid number. Trial 10 (width 16,
+learning rate 0.003, patience 5) won on mean validation NDCG@10 ↑,
+**0.865800** versus trial 6's **0.859942**. For seed 42, the predeclared
+deployment seed, the [scores](../design/search-budget-trials.md) moved
+the other way, **0.871349 → 0.855710**. Both six-trial searches selected
+`e71d7f2ecca3963e453c41b85f4ca0513a4cb8f264a8d42d5eb15727d7a04c33`.
+
+**Measurements.** First complete study, Apple M5 Pro, macOS 26.4.1, Rust
+1.100.1, native release CLI at `995594e`. All processes ran serially.
+Exclude setup + AB in round zero. Alternate AB, BA three times. Compare
+A with B alone for the **next command** and A with setup + B for the
+**whole search**. Columns are medians across six rounds; paired Δ is the
+median of the six right-minus-left differences. Count strict wins.
+
+| Boundary and measure ↓ | A | B or setup + B | Paired Δ | Lower |
+| --- | ---: | ---: | ---: | ---: |
+| Next · wall ms | 4189.24 | 1715.57 | −2475.61 | 6/6 |
+| Next · new fit ms | 3611.24 | 1249.72 | −2358.51 | 6/6 |
+| Next · exit peak bytes | 12,419,072 | 12,451,840 | +32,768 | 2/6 |
+| Next · exit peak MiB | 11.844 | 11.875 | +0.031 | 2/6 |
+| Next · output bytes | 619,419.5 | 295,455 | −323,964.5 | 6/6 |
+| Whole · wall ms | 4189.24 | 4426.82 | +161.80 | 1/6 |
+| Whole · new fit ms | 3611.24 | 3589.97 | −95.22 | 4/6 |
+| Whole · exit peak bytes | 12,419,072 | 12,517,376 | +139,264 | 0/6 |
+| Whole · exit peak MiB | 11.844 | 11.938 | +0.133 | 0/6 |
+| Whole · output bytes | 619,419.5 | 688,808.5 | +69,390.5 | 0/6 |
+
+The extension command took **59.0% less wall time** (ratio of medians),
+including input checks, model verification, copying, training and output
+through process exit. The fit timer includes training, validation and
+checkpoints for newly executed fits. Omit the 12 copied durations from
+B. For sequential processes, sum times and take the larger exit peak RSS
+within each round. One whole-search peak tied; five increased. Omit a RAM
+comparison if any required measured exit peak is unavailable.
+
+The new folder was **52.3% smaller** than A because copied fits omit
+optimizer checkpoints and training logs. Keeping **both** folders took
+**11.2% more** than A. These are sums of logical file lengths including
+reports and recipes. Sizes can vary with paths and printed durations.
+Half bytes arise from averaging two middle observations. Setup alone:
+2706.41 ms wall, 2318.50 ms fit time, 12,460,032 peak bytes (11.883 MiB)
+and 393,353 output bytes.
+
+**Verification.** The [collector](../xtask/src/compare/search_budget/extension/collect.rs)
+checked the two dry runs against an independent shuffle. It hashed all
+100 setup files before and after each pair. A tree digest covers a
+sorted map of relative paths to `[logical bytes, SHA-256]`. Each round
+binds `[protocol SHA-256, reference SHA-256, CLI SHA-256, round, setup
+digest before, commands]` in compact JSON with sorted object keys.
+Commands follow wall-clock order; fit durations follow grid number then
+declared seed. Independent Rust checks matched **21** reports, **336**
+receipts and models, **252** training histories (**1,932 epochs**),
+**84** independent copies, **2,436** file lengths and hashes, and all
+seven bindings including warm-up. Recomputing from nanoseconds and bytes
+matched the paired times within `1e-8` ms and the memory and size values
+exactly.
+
 ## Stopping replay
 
 [Try the example](../docs/stopping.md#replay-a-saved-run) ·

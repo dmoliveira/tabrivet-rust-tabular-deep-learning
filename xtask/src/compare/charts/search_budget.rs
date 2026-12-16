@@ -209,3 +209,92 @@ pub(super) fn recovery(study: &Value, write: bool) -> Result<Vec<(&'static str, 
         ),
     ])
 }
+
+pub(super) fn extension(study: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let mut table = String::from(
+        "| Work counted | Fresh | Extend | Paired Δ | Extend lower |\n| --- | ---: | ---: | ---: | ---: |\n",
+    );
+    let mut view = json!({"epochs":[study["epochs"][0][1],study["epochs"][1][1]]});
+    for (name, label) in [("incremental", "Next · "), ("from_start", "All · ")] {
+        let cost = &study[name];
+        paired_costs(&mut table, cost, label, "New fit times (ms) ↓")?;
+        for key in ["wall_ms", "operation_ms", "peak_mib", "output_bytes"] {
+            view[name][key] = cost[key].clone();
+        }
+    }
+    generated("design/search-extension-costs.md", &table, write)?;
+    generated(
+        "design/search-extension-view.json",
+        &format!("{view}\n"),
+        write,
+    )?;
+
+    let mut charts = vec![];
+    for (name, title, key, scale, digits) in [
+        ("search-extension-time", "Wall time (ms)", "wall_ms", 1., 2),
+        ("search-extension-ram", "Peak RAM (MiB)", "peak_mib", 1., 3),
+        (
+            "search-extension-output",
+            "Output (KiB)",
+            "output_bytes",
+            1024.,
+            1,
+        ),
+    ] {
+        let bars = |scope: &str, a, b| -> Result<_> {
+            let cost = &study[scope][key];
+            Ok(vec![
+                (a, number(&cost["previous"])? / scale),
+                (b, number(&cost["current"])? / scale),
+            ])
+        };
+        let groups = [
+            Group {
+                title: "Four trials done: next command",
+                bars: bars("incremental", "Fresh", "Extend")?,
+            },
+            Group {
+                title: "All six trials: include the first four",
+                bars: bars("from_start", "One run", "Two runs")?,
+            },
+        ];
+        charts.push((
+            name,
+            panel(
+                title,
+                "Restaurants · median of six pairs",
+                false,
+                digits,
+                &groups,
+            )?,
+        ));
+    }
+    let winners = &study["winners"];
+    let quality = |key: &str| -> Result<_> {
+        Ok(vec![
+            ("4 trials", number(&winners[0][key])?),
+            ("6 trials", number(&winners[1][key])?),
+        ])
+    };
+    charts.push((
+        "search-extension-quality",
+        scaled_panel(
+            "NDCG@10",
+            "Restaurants · validation for each winner",
+            true,
+            5,
+            &[
+                Group {
+                    title: "Selection: mean over three seeds",
+                    bars: quality("ndcg")?,
+                },
+                Group {
+                    title: "Deployment: seed 42",
+                    bars: quality("first_ndcg")?,
+                },
+            ],
+            1.,
+        )?,
+    ));
+    Ok(charts)
+}

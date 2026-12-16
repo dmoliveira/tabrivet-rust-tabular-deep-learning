@@ -516,7 +516,9 @@ copies **12** of them into `runs/diner-six`, then trains **6**:
 Trial **10** wins the larger search. Its mean validation NDCG@10 ↑ is
 **0.865800**, up from **0.859942** for trial 6. Trials 3 and 4 tie, so
 3 ranks first among those two. The order of the copied files never
-breaks a tie. The model to serve is `runs/diner-six/trial-010/seed-42/best.safetensors`.
+breaks a tie. The selected model is `runs/diner-six/trial-010/seed-42/best.safetensors`.
+[Check the score for this seed](#does-a-better-mean-give-you-a-better-model)
+before you decide which model to serve.
 
 **Which command do I need?**
 
@@ -559,6 +561,78 @@ bytes, the same backend, the same seed order and identical axis lists,
 including values the smaller sample missed. To grow all the way to the
 full grid, keep the sample seed and set the trial count to `total_trials`
 if the plan fits the 256-fit limit.
+
+### Is it faster to extend the search?
+
+**Already finished four trials?** Extending the search took **1.72 s**
+at the median, including checks and copies. A fresh six-trial search
+took **4.19 s**. Extension was faster in all six pairs. Peak RAM was
+close: **11.875 MiB** for extension and **11.844 MiB** for a fresh run.
+Both paths produced the same six-trial ranking and the same model for
+each setting and seed.
+
+**Know the budget before starting?** Run all six together. Both paths
+train 18 models over 138 epochs. The two commands together took **4.43 s**
+at the median and lost to one command in five of six pairs.
+
+Try **Output size**. Switch from **Next command** to **Plan from scratch**.
+The extension folder is smaller because it skips the earlier training
+logs and optimizer checkpoints. Keep both folders and you also keep two
+copies of the original twelve models.
+
+<div class="tr-response tr-paired" data-search-extension role="group" aria-label="Compare a fresh six-trial search with extending four trials to six" hidden>
+<template><!--
+{{#include ../design/search-extension-view.json}}
+--></template>
+</div>
+
+<div class="tr-figures">
+<img src="assets/benchmark-search-extension-time.svg" alt="Median wall time: 4,189 ms for a fresh search, 1,716 ms to extend, 4,427 ms for both stages together.">
+<img src="assets/benchmark-search-extension-ram.svg" alt="Median peak RSS: 11.844 MiB fresh, 11.875 MiB to extend, 11.938 MiB across both stages.">
+</div>
+
+<details>
+<summary>Exact bytes, summed fit times and paired changes</summary>
+
+**Next** compares a fresh search with the extension command alone.
+**All** adds the initial four trials to the extension side. Sum times
+and file sizes, take the higher RAM peak, then find the median across
+six rounds. Paired Δ is the median of **extend − fresh** within rounds.
+File sizes are logical bytes. With six measurements, the middle two
+sizes can average to half a byte.
+
+{{#include ../design/search-extension-costs.md}}
+
+One Apple M5 Pro CPU thread. Each round used three new processes.
+We excluded the warm-up round, then alternated which command followed
+the initial search. Only the 50 epochs on settings 4 and 10 counted
+toward new training time in the extension.
+
+</details>
+
+### Does a better mean give you a better model?
+
+Here the answer depends on the seed. Trial 10 improved most at seed
+123, enough to raise the mean. But the first seed, **42**, is the one
+saved as `selected_model`. Its validation score **fell**.
+
+| Validation NDCG@10 ↑ | Seed 42 | Seed 7 | Seed 123 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Four trials · winner 6 | **0.871349** | 0.857042 | 0.851435 | 0.859942 |
+| Six trials · winner 10 | 0.855710 | **0.859565** | **0.882126** | **0.865800** |
+
+<div class="tr-figures">
+<img src="assets/benchmark-search-extension-quality.svg" alt="Mean validation NDCG at ten rose from 0.85994 to 0.86580. For the model served at seed 42 it fell from 0.87135 to 0.85571.">
+<img src="assets/benchmark-search-extension-output.svg" alt="The extension folder was 289 KiB, smaller than 605 KiB for a fresh search. Both stages together used 673 KiB of logical file bytes.">
+</div>
+
+Set your selection and deployment rules in advance. These scores come
+from the same **23 validation diners** with positive ratings. They do
+not measure performance on new diners. The test split stayed closed.
+
+Run `cargo xtask search-extension --archive` to check
+[the measured pairs and model identities](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#search-extension)
+offline. Omit `--archive` to repeat the comparison.
 
 ## What did four trials miss?
 
@@ -614,8 +688,8 @@ count all training passes, including the wait for improvement. Trials
 There are **495** ways to choose four of twelve settings. Exactly **165**
 include trial 12. Another **120** include trial 11 without trial 12.
 So **285 of 495** choices give the same seed-42 model here. These counts
-and the other budgets in the viewer replay the full leaderboard. Only
-the three four-trial samples and the full grid were timed. The samples
+and the other budgets in the viewer replay the full leaderboard. In this
+study we timed the three four-trial samples and the full grid. The samples
 overlap and share one validation split. The test set stayed closed.
 
 ### Time and peak RAM per search

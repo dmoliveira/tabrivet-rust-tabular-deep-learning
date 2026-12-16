@@ -63,7 +63,10 @@ fn check_trial(trial: &Value, id: usize) -> Result<()> {
 }
 
 pub(super) fn board(study: &Archive, seed: Option<u64>) -> Value {
-    let ids = numbers(seed);
+    ranked(study, seed, numbers(seed))
+}
+
+pub(super) fn ranked(study: &Archive, seed: Option<u64>, ids: Vec<usize>) -> Value {
     let mut trials = ids
         .iter()
         .map(|&n| &study.trials[n - 1])
