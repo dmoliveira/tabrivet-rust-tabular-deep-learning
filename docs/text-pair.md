@@ -11,6 +11,8 @@ one call took **429.7 ns** per message with a 32-unit neural network,
 down from **680.3 ns** for two calls. Both gave exactly the same
 probabilities and vectors. If you only need a score, use
 [`session.predict_one`](messages.md).
+If you want to match words without training a classifier, try
+[BM25 and TF-IDF](story-search.md).
 
 ## Read the two scores
 

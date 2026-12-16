@@ -475,7 +475,7 @@ enum Assessment {
     },
     /// Blend class probabilities with labels from the closest training embeddings.
     ClassifyNeighbors(ClassifyNeighbors),
-    /// Classify short texts, export embeddings and explain individual predictions.
+    /// Search text, classify messages, export embeddings and explain predictions.
     #[command(subcommand)]
     Text(text_cli::Action),
     /// Fit sparse next-event counts using a classifier recipe's training CSV.

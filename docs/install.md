@@ -69,6 +69,7 @@ offers `init`, `check`, `describe`, `baseline`, `group-folds`, `inspect`, `predi
 `benchmark`, `rank`, `recommend`, `fit-history` and `predict-history`.
 For [saved text models](bundles.md#check-the-class-order), use `text inspect`,
 `text predict`, `text evaluate`, `text embed` and `text explain`.
+For a catalog without labels, use [`text search`](story-search.md).
 It accepts CPU and resolves `auto` to CPU.
 
 For a Rust application, set

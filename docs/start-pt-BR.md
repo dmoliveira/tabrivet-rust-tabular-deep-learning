@@ -492,6 +492,20 @@ Abra `runs/focus.svg` e [compare as seis avaliações por tema](groups.md#six-re
 O modelo acertou as quatro de `dish`, mas só uma das duas de `mixed`.
 Qual grupo tem a maior **perda logarítmica ↓**?
 
+**Qual manchete aparece primeiro?**
+
+[Faça uma busca em seis manchetes fictícias com BM25](story-search.md#try-three-queries).
+Abra `runs/harbor.csv`. Ao buscar `Ferry`, por que o número 2 aparece antes
+do 4 na coluna `index`? Por que não há nenhuma linha para `Orchard`?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+As duas manchetes sobre a balsa recebem **1,112357** pontos. Em caso de
+empate, ganha a linha que aparece primeiro no catálogo. Nenhuma manchete
+contém `Orchard`, então o valor de `empty_lists` é **1**.
+
 ## 13. Quanto tempo dura o som do sino?
 
 Um sino imaginário toca por 6, 6, 2 e 10 segundos. A entrada é sempre

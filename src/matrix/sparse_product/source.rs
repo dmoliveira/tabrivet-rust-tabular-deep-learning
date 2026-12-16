@@ -1,12 +1,12 @@
-//! Retrieve one list before fusion. Reuse the vote buffer for partial sums,
+//! Retrieve one list for direct search or fusion. Reuse scratch for partial sums,
 //! and the product lookup table for scores if the postings become broad.
-use super::super::{Cell, CsrMatrix, EMPTY, Positions, keep_positive};
+use super::{Cell, CsrMatrix, EMPTY, Positions, keep_positive};
 use anyhow::{Result, ensure};
 
-pub(super) struct Source<'a> {
+pub(super) struct Source<'a, E> {
     pub positions: &'a mut Positions,
     pub work: &'a mut Vec<Cell>,
-    pub excluded: &'a [Cell],
+    pub excluded: E,
     pub i: usize,
     pub k: usize,
 }
@@ -82,7 +82,7 @@ fn add_prefix(slots: &[u32], work: &mut [Cell], posting: &[Cell], weight: f32) -
     matched
 }
 
-impl Source<'_> {
+impl<E: Iterator<Item = u32> + Clone> Source<'_, E> {
     pub(super) fn shortlist(
         &mut self,
         input: &[Cell],
@@ -93,7 +93,7 @@ impl Source<'_> {
         let slots = match &mut *self.positions {
             Positions::Direct(v) if v.len() >= 512 && k <= v.len() / 4 => v,
             other => {
-                other.product(input, rhs, self.excluded, row, i)?;
+                other.product(input, rhs, self.excluded.clone(), row, i)?;
                 keep_positive(row, k);
                 return Ok(());
             }
@@ -146,7 +146,7 @@ impl Source<'_> {
         // Exclusions apply before selection but cannot hide overflow.
         let mut bad = false;
         if dense {
-            for &(id, _) in self.excluded {
+            for id in self.excluded.clone() {
                 let slot = &mut slots[id as usize];
                 bad |= !f32::from_bits(*slot).is_finite();
                 *slot = 0;
@@ -154,7 +154,7 @@ impl Source<'_> {
             bad |= !dense_candidates(slots, work, row, k);
             slots.fill(EMPTY);
         } else {
-            for &(id, _) in self.excluded {
+            for id in self.excluded.clone() {
                 let offset = slots[id as usize];
                 if offset != EMPTY {
                     let score = &mut work[offset as usize].1;

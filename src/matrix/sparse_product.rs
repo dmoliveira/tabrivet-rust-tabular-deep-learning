@@ -8,9 +8,28 @@ use std::collections::HashMap;
 mod fusion;
 mod hybrid;
 mod prefix;
+mod search;
+mod source;
 pub use hybrid::{HybridIndex, HybridQuery, HybridSession};
+pub use search::SparseSearch;
 
 type Cell = (u32, f32);
+
+fn validate_row(row: &[Cell], width: usize) -> Result<()> {
+    let mut previous = None;
+    for &(item, weight) in row {
+        ensure!(
+            (item as usize) < width && previous.is_none_or(|p| p < item),
+            "expected unique, sorted item IDs in bounds"
+        );
+        ensure!(
+            weight.is_finite() && weight != 0.,
+            "expected a finite nonzero item weight"
+        );
+        previous = Some(item);
+    }
+    Ok(())
+}
 
 fn highest_first(a: &Cell, b: &Cell) -> std::cmp::Ordering {
     b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0))
@@ -100,7 +119,7 @@ impl Positions {
         &mut self,
         input: &[Cell],
         rhs: &CsrMatrix,
-        excluded: &[Cell],
+        excluded: impl IntoIterator<Item = u32>,
         row: &mut Vec<Cell>,
         i: usize,
     ) -> Result<()> {
@@ -112,7 +131,7 @@ impl Positions {
         // Resolve exclusions through the live accumulator, without a second
         // width-sized bitmap or a lookup per multiply. The top-k selector
         // drops zeros before truncation. Reject overflow even in hidden cells.
-        for &(col, _) in excluded {
+        for col in excluded {
             let slot = match self {
                 Self::Direct(index) => index[col as usize],
                 Self::Sparse(index) => index.get(&col).copied().unwrap_or(EMPTY),
@@ -419,7 +438,7 @@ impl CsrMatrix {
                 Some(mask) => mask.row(i)?,
                 None => &[],
             };
-            positions.product(self.row(i)?, rhs, excluded, row, i)
+            positions.product(self.row(i)?, rhs, excluded.iter().map(|e| e.0), row, i)
         })
     }
 }

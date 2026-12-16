@@ -74,6 +74,7 @@ predict	Rust inference and model evaluation · TabRivet	Load a SafeTensors model
 row-projection	Score one row or a batch in Rust · TabRivet	Time a width-32 network on shells, airfoil noise and bank calls. Compare dense and sparse requests, rows per second, p99 latency, allocations and peak RAM.
 messages	Score one message at a time in Rust · TabRivet	Reuse a text classifier across requests. Compare owned and borrowed predictions on six models, set a latency deadline and check allocation counts and peak RAM.
 text-pair	Predict and embed text together in Rust · TabRivet	Classify a restaurant review and find its nearest neighbor in one Rust example. Export probabilities and vectors together and learn what the coordinates mean.
+story-search	Find matching headlines with BM25 and TF-IDF · TabRivet	Search a CSV of titles without labels. Compare two rankings, handle ties and missing matches, and reuse a sparse index for individual queries in Rust.
 scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.
 evaluation	Benchmarks and results · TabRivet	Compare native Rust and XGBoost on held-out RMSE, log loss and accuracy, plus latency, throughput and peak RAM for training and inference.
 atlas	Dataset benchmark atlas · TabRivet	Explore 27 neural fits on 21 tables. Inspect the split sizes, no-feature baselines, validation and test scores, runtime and peak RAM for each recipe.

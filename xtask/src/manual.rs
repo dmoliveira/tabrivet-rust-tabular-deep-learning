@@ -113,6 +113,26 @@ pub fn guide() -> Result<()> {
                     "changed bookmark positions"
                 );
             }
+            "text" if line.contains("text search ") => {
+                let mut csv = csv::Reader::from_path(dir.join("harbor.csv"))?;
+                let hits = csv
+                    .deserialize::<(usize, usize, usize, f32)>()
+                    .collect::<csv::Result<Vec<_>>>()?;
+                ensure!(
+                    report["catalog"]["rows"] == 6
+                        && report["queries"]["rows"] == 3
+                        && report["empty_lists"] == 1
+                        && report["output_rows"] == 4
+                        && hits
+                            == [
+                                (0, 1, 0, 1.3669164),
+                                (0, 2, 1, 1.2648116),
+                                (1, 1, 2, 1.1123567),
+                                (1, 2, 4, 1.1123567)
+                            ],
+                    "changed harbor ranking, tie order or empty query"
+                );
+            }
             "text" => {
                 let digest = report["content_sha256"]
                     .as_str()

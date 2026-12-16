@@ -505,6 +505,20 @@ nach der Aufwärmphase **37,25 %** der Zeit pro Nachricht.
 Bei `dish` ordnet das Modell alle vier Rezensionen richtig ein, bei
 `mixed` nur eine von zwei. Welche Gruppe hat den höheren **Log Loss ↓**?
 
+**Welche Schlagzeile steht an erster Stelle?**
+
+[Durchsuche sechs erfundene Schlagzeilen mit BM25](story-search.md#try-three-queries).
+Öffne `runs/harbor.csv`. Warum steht bei `Ferry` in der Spalte `index` die 2 vor der 4?
+Warum gibt es für `Orchard` keine Zeile?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+Beide Schlagzeilen zur Fähre erhalten **1,112357** Punkte. Bei Gleichstand
+steht die frühere Katalogzeile vorn. Keine Schlagzeile enthält `Orchard`,
+also hat `empty_lists` den Wert **1**.
+
 ## 13. Wie lange klingt die Glocke?
 
 Eine erfundene Glocke klingt 6, 6, 2 und 10 Sekunden lang. Die Eingabe

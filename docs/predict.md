@@ -32,7 +32,10 @@ For ordered events, [predict the next click](clicks.md#fit-and-reuse-history-cou
 with `predict-history`. Use counts alone or add `--network` to
 [blend two sets of probabilities](suffix.md#mix-two-predictions).
 
-For documents, use `text predict` with a model from `text train`.
+To retrieve matching documents from words alone, use
+[`text search` or `text::SearchIndex`](story-search.md#try-three-queries).
+
+For classification, use `text predict` with a model from `text train`.
 The saved file includes the word or character dictionary and label order.
 Run [`text inspect`](bundles.md#check-the-class-order) to see both counts
 and the order of the probability columns.

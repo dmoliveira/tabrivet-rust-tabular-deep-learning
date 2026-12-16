@@ -107,6 +107,53 @@ fn group_folds_preview_and_portable_ranking_split() -> Result<()> {
 }
 
 #[test]
+fn text_search_keeps_empty_queries_and_excludes_only_the_requested_rows() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    fs::write(
+        root.join("docs.csv"),
+        "id,title\na,Tea\nb,tea\nc,ice\nd,---\n",
+    )?;
+    let args = [
+        "text", "search", "docs.csv", "--text", "title", "--top-k", "1", "-o", "out.csv",
+    ];
+    let report = run(root, &args)?;
+    check_peak_ram(&report);
+    assert_eq!(report["catalog"], report["queries"]);
+    assert_eq!(report["catalog"]["rows"], 4);
+    assert_eq!(report["empty_lists"], 2);
+    assert_eq!(report["output_rows"], 2);
+    assert_eq!(report["exclude_self"], true);
+    assert_eq!(report["options"]["method"]["bm25"]["b"], 0.75);
+    let hits = fs::read_to_string(root.join("out.csv"))?;
+    assert!(hits.starts_with("query_index,rank,index,score\n0,1,1,"));
+    assert!(hits.contains("\n1,1,0,"));
+    reject(root, &args, "exists")?;
+    let mut args = args.to_vec();
+    args.pop();
+    args.extend(["matches.csv", "--query", "q.csv", "--method", "tfidf"]);
+    fs::write(root.join("q.csv"), "title\nTea\nunknown\n\n\"\"\nice\n")?;
+    let report = run(root, &args)?;
+    assert_eq!(report["empty_lists"], 2);
+    assert_eq!(report["queries"]["rows"], 4);
+    assert_eq!(
+        fs::read_to_string(root.join("matches.csv"))?,
+        "query_index,rank,index,score\n0,1,0,1.0\n3,1,2,1.0\n"
+    );
+    fs::remove_file(root.join("matches.csv"))?;
+    fs::write(
+        root.join("q.csv"),
+        format!("title\nTea\n{}\n", "x".repeat(257)),
+    )?;
+    reject(root, &args, "term exceeds")?;
+    assert!(!root.join("matches.csv").exists());
+    args.extend(["--b", "0.5"]);
+    reject(root, &args, "require BM25")?;
+    assert_eq!(fs::read_to_string(root.join("out.csv"))?, hits);
+    Ok(())
+}
+
+#[test]
 fn text_exports_match_individual_reviews_and_leave_no_partial_results() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let root = dir.path();

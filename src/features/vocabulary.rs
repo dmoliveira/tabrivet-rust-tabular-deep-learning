@@ -59,7 +59,7 @@ struct Tokens {
 // Keep the whole-string behavior of str::to_lowercase. Capital sigma is
 // Unicode's only language-independent contextual lowercase mapping. Delegate
 // that case to Rust, including combining marks on either side of the sigma.
-fn lowercase<'a>(text: &str, buffer: &'a mut String) -> Result<Cow<'a, str>> {
+pub(crate) fn lowercase<'a>(text: &str, buffer: &'a mut String) -> Result<Cow<'a, str>> {
     let ascii = text.is_ascii();
     if !ascii && text.contains('Σ') {
         return Ok(Cow::Owned(text.to_lowercase()));

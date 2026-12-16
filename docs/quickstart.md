@@ -557,3 +557,16 @@ On June headlines with ReLU 32, one call saved **37.25%** of warm time.
 Open `runs/focus.svg`. [Compare the same six reviews by topic](groups.md#six-reviews).
 The model got all four `dish` labels right but only one of the two
 `mixed` labels. Which group has higher **log loss ↓**?
+
+## Which headline comes first?
+
+[Search six invented titles with BM25](story-search.md#try-three-queries).
+Open `runs/harbor.csv`. Why does `Ferry` return `index` 2 before 4?
+Why is there no row for `Orchard`?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+Both ferry titles score **1.112357**. The earlier catalog row wins
+the tie. No title contains `Orchard`, so `empty_lists` is **1**.

@@ -32,10 +32,12 @@ CLI or Rust caller
 | `matrix/classifier.rs`, `matrix/classifier/` | Sparse logistic and ReLU training, inference, exact feature deletion and SafeTensors storage |
 | `text.rs`, `text/train.rs`, `text_cli.rs` | Connect the sparse encoder, classifier, CSV exports and reports to Rust and the CLI |
 | `text/session.rs`, `matrix/classifier/scoring.rs` | Reuse a binary feature row and the classifier’s working memory for individual messages |
+| `text/search.rs`, `text/search/build.rs` | Count words in one catalog pass, then create [BM25 or TF-IDF posting lists](story-search.md#how-the-scores-work) |
+| `matrix/sparse_product/search.rs` | Borrow a feature × item index, validate a query and reuse one caller’s scratch across searches |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `matrix/sparse_product/fusion.rs` | Combine aligned lists with weighted reciprocal rank fusion before truncating |
 | `matrix/sparse_product/hybrid.rs` | Reuse the item graph and text index, compute scores per shopper and emit parallel results in query order |
-| `matrix/sparse_product/hybrid/source.rs` | Reuse compact offsets or direct scores, then select [exact top-k across blocks of 16 products](shelves.md#why-can-we-skip-a-shelf) |
+| `matrix/sparse_product/source.rs` | Reuse compact offsets or direct scores for single-source and hybrid search, then select [exact top-k across blocks of 16 products](shelves.md#why-can-we-skip-a-shelf) |
 | `matrix/presence.rs` | Find nearest columns by shared rows, with minimum support and no diagonal matches |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |
 | `baskets.rs` | Freeze purchase history, separate future labels, export all products or a CSR shortlist with the same features |

@@ -1,5 +1,5 @@
 //! A request borrows its history and any source-specific overrides.
-use super::{Cell, CsrMatrix};
+use super::{Cell, CsrMatrix, validate_row};
 use anyhow::{Result, ensure};
 
 /// Choose different item signals for content and behavioral retrieval.
@@ -97,29 +97,14 @@ impl<'a> HybridQuery<&'a [Cell]> {
     }
 
     pub(super) fn check_rows(self, width: usize) -> Result<()> {
-        let validate = |row: &[Cell]| -> Result<()> {
-            let mut previous = None;
-            for &(item, weight) in row {
-                ensure!(
-                    (item as usize) < width && previous.is_none_or(|p| p < item),
-                    "expected unique, sorted item IDs in bounds"
-                );
-                ensure!(
-                    weight.is_finite() && weight != 0.,
-                    "expected a finite nonzero item weight"
-                );
-                previous = Some(item);
-            }
-            Ok(())
-        };
-        validate(self.history)?;
+        validate_row(self.history, width)?;
         if let Some(row) = self.content {
-            validate(row)?;
+            validate_row(row, width)?;
         }
         if let Some(row) = self.behavior
             && !std::ptr::eq(row, self.content())
         {
-            validate(row)?;
+            validate_row(row, width)?;
         }
         Ok(())
     }

@@ -122,6 +122,10 @@ cargo tabrivet text predict runs/soup.safetensors examples/reviews/new.csv --wit
 cargo tabrivet text evaluate runs/soup.safetensors examples/reviews/grouped.csv --group-by focus --review-percent 25,50 --group-chart runs/focus.svg
 # ANCHOR_END: groups
 
+# ANCHOR: story
+cargo tabrivet text search examples/harbor/catalog.csv --query examples/harbor/queries.csv --text title --top-k 2 -o runs/harbor.csv
+# ANCHOR_END: story
+
 # ANCHOR: bells
 cargo tabrivet check examples/bells/weighted.yaml
 cargo tabrivet train examples/bells/plain.yaml --run runs/bells-plain

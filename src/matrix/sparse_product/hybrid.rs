@@ -1,17 +1,16 @@
 //! Reuse a catalog, its inverted index and a behavioral graph. Fuse a
 //! query's two lists before moving on, instead of storing either matrix.
 mod query;
-mod source;
 
 use super::{
     Cell, CsrMatrix, Output, Positions, fusion, highest_first, keep_positive, length, output_limit,
-    validate_k,
+    source::{Source, rank_key},
+    validate_k, validate_row,
 };
 use crate::model;
 use anyhow::{Context, Result, ensure};
 pub use query::HybridQuery;
 use rayon::prelude::*;
-use source::{Source, rank_key};
 
 // See proofs/Workers.lean for per-lane row and pair bounds, including tails.
 fn block_size(workers: usize, k: usize) -> usize {
@@ -335,13 +334,15 @@ impl Scratch {
                 query.history
             } else {
                 &[]
-            },
+            }
+            .iter()
+            .map(|e| e.0),
             i,
             k,
         };
         if index.weights[0] > 0. {
             self.features
-                .product(query.content(), &index.items, &[], &mut self.profile, i)?;
+                .product(query.content(), &index.items, [], &mut self.profile, i)?;
             // The materialized CSR path normalizes in feature ID order and
             // drops both exact cancellations and weights rounded to zero.
             self.profile.retain(|e| e.1 != 0.);

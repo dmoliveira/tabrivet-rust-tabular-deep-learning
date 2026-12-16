@@ -15,7 +15,12 @@ For grouped cross-validation, [hold out a bus stop](stops/README.md).
 Start with nine invented trips, compare three ways to combine errors,
 then fit on one stop and test on the other.
 
-For text, [classify six restaurant reviews and find a similar sentence](reviews/README.md#find-an-earlier-review).
+For unlabeled titles, `cargo run --locked --no-default-features --example story_search`
+compares BM25 and TF-IDF on [six fictional harbor headlines](harbor/catalog.csv).
+Edit [search.yaml](harbor/search.yaml) to change the second search.
+The [walkthrough](../docs/story-search.md) includes a CSV command and explains the scores.
+
+For labeled text, [classify six restaurant reviews and find a similar sentence](reviews/README.md#find-an-earlier-review).
 The [Rust example](review_neighbors.rs) shares one encoding between
 the classifier and the search query.
 

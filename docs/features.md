@@ -26,6 +26,8 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |
 | Learned product embeddings | `model.embed_batch(&rows)` returns a `DenseMatrix`. [Reuse it for predictions](embedding-reuse.md) before normalizing. Keep one model and a consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
+| Searchable titles | [`text::SearchIndex`](story-search.md) builds a word × document index with BM25 or TF-IDF weights. |
+| A single sparse query | `postings.search_session()` [borrows a CSR index](story-search.md#bring-your-own-weights) and reuses the search buffers. |
 | Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows), optionally adding [character triples](#recognize-part-of-a-new-word). |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |

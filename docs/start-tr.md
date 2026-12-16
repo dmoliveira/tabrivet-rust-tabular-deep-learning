@@ -499,6 +499,20 @@ Model `dish` grubundaki dört yorumun tümünü, `mixed` grubundaki iki
 yorumdan ise yalnızca birini doğru sınıflandırdı. Hangi grubun
 **logaritmik kaybı ↓** daha yüksek?
 
+**Hangi haber başlığı önce gelir?**
+
+[BM25 ile altı hayalî haber başlığında arama yapın](story-search.md#try-three-queries).
+`runs/harbor.csv` dosyasını açın. `Ferry` aramasında `index` sütununda
+neden 2, 4’ten önce geliyor? `Orchard` için neden hiç satır yok?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+Feribotla ilgili iki başlığın da puanı **1,112357**. Puanlar eşitse
+katalogda önce gelen satır öne çıkar. Hiçbir başlıkta `Orchard`
+geçmediği için `empty_lists` değeri **1** olur.
+
 ## 13. Çan kaç saniye çalar?
 
 Hayalî bir çan sırasıyla 6, 6, 2 ve 10 saniye çalıyor. Girdi hep aynı.

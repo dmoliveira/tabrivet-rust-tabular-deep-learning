@@ -134,6 +134,11 @@ Then [evaluate a labeled CSV](docs/classification.md#evaluate-labeled-text) or
 For real reviews, `cargo xtask sentiment --archive` replays the
 [Amazon, IMDb and Yelp comparison](benchmarks/README.md#sentiment-transfer).
 
+Have titles but no labels? [Search a CSV with BM25 or TF-IDF](docs/story-search.md).
+Try `cargo run --locked --no-default-features --example story_search` to see
+why the methods rank two lighthouse headlines differently. The [Rust example](examples/story_search.rs)
+reuses one index across queries and excludes a previous match before selecting the next two.
+
 For a larger text example, [follow one news desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk).
 Run `cargo xtask topics --archive` to replay [News Aggregator](benchmarks/README.md#news-aggregator)
 offline. On 253,441 training titles, the word matrix used **19.79 MiB**

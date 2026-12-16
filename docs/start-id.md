@@ -507,6 +507,20 @@ Model berhasil mengelompokkan keempat ulasan `dish` dengan benar,
 tetapi hanya satu dari dua ulasan `mixed`. Kelompok mana yang memiliki
 **log loss ↓** lebih tinggi?
 
+**Judul berita mana yang muncul lebih dulu?**
+
+[Lakukan pencarian di enam judul berita rekaan dengan BM25](story-search.md#try-three-queries).
+Buka `runs/harbor.csv`. Saat Anda mencari `Ferry`, mengapa angka 2 muncul
+sebelum 4 di kolom `index`? Mengapa tidak ada baris untuk `Orchard`?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+Kedua judul tentang kapal feri mendapat skor **1,112357**. Jika skornya
+sama, baris yang lebih awal di katalog didahulukan. Tidak ada judul yang
+memuat `Orchard`, jadi `empty_lists` bernilai **1**.
+
 ## 13. Berapa lama lonceng berbunyi?
 
 Bayangkan sebuah lonceng berbunyi selama 6, 6, 2, dan 10 detik.

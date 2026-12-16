@@ -111,7 +111,7 @@ fn reused_sources_match_full_products_after_partial_runs_and_cancellation() -> R
                     Source {
                         positions: &mut positions,
                         work: &mut work,
-                        excluded,
+                        excluded: excluded.iter().map(|e| e.0),
                         i: 0,
                         k,
                     }

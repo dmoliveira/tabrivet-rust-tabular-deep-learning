@@ -29,7 +29,7 @@ use std::collections::BTreeMap;
 pub(crate) use suffix::MAX_ORDER;
 pub use suffix::{SuffixBuilder, SuffixMatch, SuffixModel, SuffixSource};
 pub use transitions::Transitions;
-pub(crate) use vocabulary::BinaryRow;
+pub(crate) use vocabulary::{BinaryRow, lowercase};
 pub use vocabulary::{BinaryVocabulary, TextFeatures, VocabularyLimits};
 
 /// A bounded, deterministic term frequency × inverse document frequency encoder.
@@ -40,10 +40,17 @@ pub struct Tfidf {
     terms: BTreeMap<String, (usize, f64)>,
 }
 
-fn words(text: &str) -> impl Iterator<Item = String> + '_ {
+pub(crate) fn word_parts(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
+}
+
+fn words(text: &str) -> impl Iterator<Item = String> + '_ {
+    word_parts(text).map(str::to_lowercase)
+}
+
+pub(crate) fn tfidf_idf(n: usize, frequency: usize) -> f64 {
+    1. + ((n as f64 + 1.) / (frequency as f64 + 1.)).ln()
 }
 
 impl Tfidf {
@@ -75,7 +82,7 @@ impl Tfidf {
             .into_iter()
             .enumerate()
             .map(|(i, (word, (_, frequency)))| {
-                let idf = 1. + ((n as f64 + 1.) / (frequency as f64 + 1.)).ln();
+                let idf = tfidf_idf(n, frequency);
                 (word, (i, idf))
             })
             .collect();

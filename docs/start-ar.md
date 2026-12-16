@@ -450,6 +450,24 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 لكنه أصاب في مراجعة واحدة فقط من أصل اثنتين في مجموعة <span dir="ltr">`mixed`</span>.
 في أيّ المجموعتين كانت **الخسارة اللوغاريتمية ↓** أعلى؟
 
+**أيّ عنوان يظهر أولًا؟**
+
+[ابحث في ستة عناوين خيالية باستخدام <span dir="ltr">BM25</span>](story-search.md#try-three-queries).
+افتح <span dir="ltr">`runs/harbor.csv`</span>. لماذا تظهر القيمة ٢ قبل القيمة ٤ في عمود <span dir="ltr">`index`</span>
+عند البحث عن <span dir="ltr">`Ferry`</span>؟ ولماذا لا يظهر أيّ صف عند البحث عن <span dir="ltr">`Orchard`</span>؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+</div>
+
+حصل كلا العنوانين عن العبّارة على **١٫١١٢٣٥٧** نقطة. عند التعادل، يتقدّم الصف
+الذي يرد أولًا في الفهرس. لا يحتوي أيّ عنوان على <span dir="ltr">`Orchard`</span>،
+لذا فقيمة <span dir="ltr">`empty_lists`</span> هي **١**.
+
 ## ١٣. كم ثانية يستمرّ رنين الجرس؟
 
 تخيّل جرسًا يرنّ أربع مرات، لمدة ٦ و٦ و٢ و١٠ ثوانٍ على الترتيب. المُدخل واحد في كل مرة. لو اخترت مدة واحدة للمرات الأربع، فكم ثانية تختار؟

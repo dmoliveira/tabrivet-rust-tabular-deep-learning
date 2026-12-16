@@ -1,4 +1,6 @@
-//! Short-text classification with a frozen binary vocabulary. Learn from
+//! Short-text search and classification. For unlabeled documents, create
+//! a [`SearchIndex`] and find similar text with BM25 or TF-IDF. For
+//! classification with a frozen binary vocabulary, learn from
 //! labeled CSVs with `text::Config` in training builds. The saved
 //! SafeTensors file contains the ordered terms, labels and weights.
 //! [Inspection](inspect), prediction, evaluation, embeddings and single-column
@@ -15,8 +17,10 @@
 //! # Ok(()) }
 //! ```
 mod rows;
+mod search;
 mod session;
 pub use crate::matrix::classifier::PredictionWithEmbedding;
+pub use search::{SearchIndex, SearchMethod, SearchOptions, SearchReport, SearchSession};
 pub use session::Session;
 #[cfg(feature = "train")]
 mod train;

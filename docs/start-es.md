@@ -492,6 +492,20 @@ Abre `runs/focus.svg` y [compara las seis reseñas por tema](groups.md#six-revie
 El modelo acertó las cuatro de `dish`, pero solo una de las dos de `mixed`.
 ¿En qué grupo es mayor la **pérdida logarítmica ↓**?
 
+**¿Qué titular aparece primero?**
+
+[Busca en seis titulares inventados con BM25](story-search.md#try-three-queries).
+Abre `runs/harbor.csv`. Al buscar `Ferry`, ¿por qué aparece el 2 antes
+que el 4 en la columna `index`? ¿Por qué no hay ninguna fila para `Orchard`?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+Los dos titulares sobre el ferry obtienen **1,112357** puntos. En caso de
+empate, gana la fila que aparece antes en el catálogo. Ningún titular
+contiene `Orchard`, así que `empty_lists` vale **1**.
+
 ## 13. ¿Cuánto dura el sonido de la campana?
 
 Una campana imaginaria suena durante 6, 6, 2 y 10 segundos. La entrada

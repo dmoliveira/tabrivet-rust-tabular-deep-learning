@@ -1,0 +1,36 @@
+//! Compare two ways to retrieve titles from the same six-row catalog.
+//! Run `cargo run --locked --no-default-features --example story_search`.
+use anyhow::Result;
+use tabrivet::text::{SearchIndex, SearchMethod, SearchOptions};
+
+fn titles(csv: &str) -> Result<Vec<String>> {
+    Ok(csv::Reader::from_reader(csv.as_bytes())
+        .deserialize::<String>()
+        .collect::<Result<_, _>>()?)
+}
+
+fn main() -> Result<()> {
+    let catalog = titles(include_str!("harbor/catalog.csv"))?;
+    let queries = titles(include_str!("harbor/queries.csv"))?;
+    let settings: SearchOptions = serde_saphyr::from_str(include_str!("harbor/search.yaml"))?;
+
+    for method in [SearchMethod::default(), settings.method] {
+        // ANCHOR: search
+        let index = SearchIndex::new(&catalog, method, settings.max_index_bytes)?;
+        let mut session = index.session();
+        println!("{method:?} · {} index bytes", index.storage_bytes());
+        for query in &queries {
+            let hits = session.search(query, settings.k)?;
+            println!("{query} → {} matches", hits.len());
+            for &(id, score) in hits {
+                println!("  {score:.6} · {}", catalog[id as usize]);
+            }
+        }
+        // ANCHOR_END: search
+        // Hide the first match before selecting, so another can take its place.
+        let first = session.search(&queries[0], 1)?[0].0;
+        let remaining = session.search_excluding(&queries[0], &[first], settings.k)?;
+        println!("Without #{first}: {remaining:?}");
+    }
+    Ok(())
+}

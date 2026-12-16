@@ -1,5 +1,5 @@
-use super::{print_measured, report_cli::Diagnostics};
-use anyhow::Result;
+use super::{index_limit, print_measured, report_cli::Diagnostics};
+use anyhow::{Result, ensure};
 use clap::{Args, Subcommand};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
@@ -10,6 +10,34 @@ use tabrivet::{
 
 #[derive(Subcommand)]
 pub(super) enum Action {
+    /// Search an unlabeled catalog with BM25 or TF-IDF. No model required.
+    Search {
+        /// Catalog CSV in tie-breaking order.
+        catalog: PathBuf,
+        /// Query CSV. Omit to find other rows for each catalog entry.
+        #[arg(long)]
+        query: Option<PathBuf>,
+        /// Text column in both files.
+        #[arg(long, default_value = "text")]
+        text: String,
+        #[arg(long, default_value = "bm25", value_parser = ["bm25", "tfidf"])]
+        method: String,
+        /// BM25 term saturation (default: 1.2).
+        #[arg(long)]
+        k1: Option<f64>,
+        /// BM25 length normalization (default: 0.75).
+        #[arg(long)]
+        b: Option<f64>,
+        /// Maximum positive matches per query (1–65,536).
+        #[arg(long, default_value_t = 10)]
+        top_k: usize,
+        /// Logical size limit for vocabulary and postings.
+        #[arg(long, default_value_t = 64)]
+        max_index_mib: usize,
+        /// New CSV of zero-based row indices, ranks and scores.
+        #[arg(long, short)]
+        output: PathBuf,
+    },
     /// Fit the vocabulary and inspect both labeled CSVs without training.
     #[cfg(feature = "train")]
     Check { config: PathBuf },
@@ -98,6 +126,38 @@ impl Action {
     pub(super) fn run(self) -> Result<()> {
         let start = Instant::now();
         match self {
+            Self::Search {
+                catalog,
+                query,
+                text,
+                method,
+                k1,
+                b,
+                top_k,
+                max_index_mib,
+                output,
+            } => {
+                let method = if method == "bm25" {
+                    text::SearchMethod::Bm25 {
+                        k1: k1.unwrap_or(1.2),
+                        b: b.unwrap_or(0.75),
+                    }
+                } else {
+                    ensure!(k1.is_none() && b.is_none(), "--k1 and --b require BM25");
+                    text::SearchMethod::Tfidf
+                };
+                let options = text::SearchOptions {
+                    method,
+                    k: top_k,
+                    max_index_bytes: index_limit(max_index_mib)?,
+                };
+                // Validate the JSON path before publishing the file.
+                let name = serde_json::to_value(&output)?;
+                let report = options.search_csv(&catalog, query.as_deref(), &text, &output)?;
+                let mut report = serde_json::to_value(report)?;
+                report["output"] = name;
+                print_measured(report, start)
+            }
             #[cfg(feature = "train")]
             Self::Check { config } => print_measured(text::Config::load(&config)?.check()?, start),
             #[cfg(feature = "train")]

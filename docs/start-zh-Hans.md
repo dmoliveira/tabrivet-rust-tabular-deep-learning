@@ -372,6 +372,19 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 `dish` 组的四条评论都分对了，`mixed` 组的两条评论只分对了一条。
 哪一组的**对数损失 ↓** 更高？
 
+**哪条新闻标题排在前面？**
+
+[用 BM25 搜索六条虚构的新闻标题](story-search.md#try-three-queries)。
+打开 `runs/harbor.csv`。搜索 `Ferry` 时，为什么 `index` 列中的 2 排在 4 前面？
+搜索 `Orchard` 时，为什么一行结果也没有？
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+两条关于渡轮的标题得分都是 **1.112357**。得分相同时，目录中靠前的行优先。
+没有标题包含 `Orchard`，所以 `empty_lists` 的值为 **1**。
+
 ## 13. 钟声能持续几秒？
 
 假设一口钟响了四次，分别持续 6 秒、6 秒、2 秒和 10 秒。每次的输入都一样。如果只能给出一个预测值，你会选几秒？

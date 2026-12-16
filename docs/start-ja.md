@@ -380,6 +380,20 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 `dish` では 4 件すべてを正しく分類できましたが、`mixed` では 2 件のうち
 1 件だけでした。**対数損失 ↓** が大きいのはどちらでしょうか。
 
+**どちらの見出しが先に表示される？**
+
+[架空の見出し 6 件を BM25 で検索してみましょう](story-search.md#try-three-queries)。
+`runs/harbor.csv` を開きます。`Ferry` で検索すると、なぜ `index` 列に
+4 より先に 2 が表示されるのでしょうか。`Orchard` の結果が 1 行もないのはなぜでしょうか。
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+フェリーに関する 2 件の見出しのスコアは、どちらも **1.112357** です。
+同点なら、カタログで先に出てくる行が優先されます。
+`Orchard` を含む見出しはないので、`empty_lists` は **1** です。
+
 ## 13. 鐘の音は何秒続く？
 
 架空の鐘が 6 秒、6 秒、2 秒、10 秒鳴りました。入力は毎回同じです。4 回とも同じ長さを予測するなら、何秒にしますか。

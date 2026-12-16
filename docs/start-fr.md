@@ -512,6 +512,20 @@ Ouvrez `runs/focus.svg` et [comparez les six avis par thème](groups.md#six-revi
 Le modèle a bien classé les quatre avis de `dish`, mais un seul des deux
 avis de `mixed`. Quel groupe a la **perte logarithmique ↓** la plus élevée ?
 
+**Quel titre apparaît en premier ?**
+
+[Lancez une recherche sur six titres fictifs avec BM25](story-search.md#try-three-queries).
+Ouvrez `runs/harbor.csv`. Pour `Ferry`, pourquoi le 2 apparaît-il
+avant le 4 dans la colonne `index` ? Pourquoi n’y a-t-il aucune ligne pour `Orchard` ?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+Les deux titres sur le ferry obtiennent **1,112357** point. À score égal,
+la ligne qui apparaît en premier dans le catalogue l’emporte. Aucun titre
+ne contient `Orchard`, donc `empty_lists` vaut **1**.
+
 ## 13. Combien de temps la cloche sonne-t-elle ?
 
 Une cloche imaginaire sonne pendant 6, 6, 2 et 10 secondes. L’entrée

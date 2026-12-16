@@ -1,0 +1,3 @@
+method: tfidf
+k: 2
+max_index_bytes: 1048576

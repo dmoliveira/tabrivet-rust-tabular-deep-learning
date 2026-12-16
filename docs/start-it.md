@@ -501,6 +501,20 @@ Il modello ha classificato correttamente tutte e quattro le recensioni
 di `dish`, ma solo una delle due di `mixed`. Quale gruppo ha la
 **perdita logaritmica ↓** più alta?
 
+**Quale titolo compare per primo?**
+
+[Cerca tra sei titoli inventati con BM25](story-search.md#try-three-queries).
+Apri `runs/harbor.csv`. Quando cerchi `Ferry`, perché nella colonna `index`
+il 2 compare prima del 4? Perché non c’è nessuna riga per `Orchard`?
+
+```sh
+{{#include ../design/start.txt:story}}
+```
+
+I due titoli sul traghetto ottengono entrambi **1,112357** punti. A parità
+di punteggio, prevale la riga che viene prima nel catalogo. Nessun titolo
+contiene `Orchard`, quindi `empty_lists` vale **1**.
+
 ## 13. Quanto dura il suono della campana?
 
 Una campana immaginaria suona per 6, 6, 2 e 10 secondi. L’ingresso è
