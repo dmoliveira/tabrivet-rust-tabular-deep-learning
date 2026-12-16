@@ -367,6 +367,20 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 </div>
 
+في [الدرس ٣٦](cross-validation.md#nine-trips-two-stops) نتوقّع دائمًا أن ننتظر الحافلة ٤ دقائق، ثم ندرّب نموذجين.
+في محطة <span dir="ltr">Market</span> بلغ الخطأ دقيقة واحدة في كل مرة من المرات الثماني، وفي محطة <span dir="ltr">Hill</span> بلغ ٧ دقائق في المرة الوحيدة.
+للرحلات التسع معًا، تبلغ قيمة <span dir="ltr">**RMSE ↓**</span> نحو ٢٫٥١٧ دقيقة، ومتوسط قيمتَي المحطتين ٤ دقائق.
+إذا أعطينا المحطتين الوزن نفسه قبل حساب الجذر التربيعي، نحصل على ٥ دقائق.
+جرّب تغيير خطأ <span dir="ltr">Hill</span> إلى دقيقة واحدة في التمرين التفاعلي لترى كيف تتساوى النتائج الثلاث.
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
+</div>
+
 شغّل <span dir="ltr">`cargo xtask sections --archive --by-section`</span> ثم [قارن بين قسمين للأخبار](sections.md#follow-one-section).
 في بيانات التدريب، وصل **٢٩٬٨٢٦** زائرًا إلى `frontpage` و**٤٠١** إلى `bbs` عند النقرة الخامسة.
 إذا أعطينا كل قسم الوزن الإجمالي نفسه، فهل تنخفض **الخسارة اللوغاريتمية ↓** عند توقّع النقرة السادسة لدى المجموعتين؟

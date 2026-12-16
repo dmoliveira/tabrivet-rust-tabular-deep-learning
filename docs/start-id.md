@@ -446,6 +446,19 @@ untuk prediksi 6 detik?
 {{#include ../design/start.txt:listeners}}
 ```
 
+Dalam [pelajaran 36](cross-validation.md#nine-trips-two-stops), papan
+selalu menunjukkan waktu tunggu bus 4 menit. Di Market, perkiraan
+meleset 1 menit setiap kali kita menunggu, sebanyak delapan kali.
+Di Hill, kita menunggu sekali dan perkiraan meleset 7 menit.
+**RMSE ↓** gabungan 2,517 menit, sedangkan rata-rata RMSE kedua halte
+4 menit. Jika bobot kedua halte disamakan sebelum menghitung akar
+kuadrat, hasilnya 5 menit. Ubah selisih di Hill menjadi 1 menit dalam
+latihan interaktif. Apakah ketiga hasilnya sama?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 Jalankan `cargo xtask sections --archive --by-section` dan [bandingkan dua rubrik berita](sections.md#follow-one-section).
 Dalam data latih, pada klik kelima **29.826** pengunjung berada di `frontpage`
 dan **401** di `bbs`. Jika tiap rubrik mendapat bobot total yang sama,

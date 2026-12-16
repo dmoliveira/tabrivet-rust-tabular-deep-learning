@@ -314,6 +314,16 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:listeners}}
 ```
 
+[36과](cross-validation.md#nine-trips-two-stops)에서는 안내판에 버스가 항상 4분 뒤에 도착한다고 나옵니다.
+Market 정류장에서는 여덟 번 모두 1분씩 빗나갔고, Hill 정류장에서는 딱 한 번 기다렸는데 7분 빗나갔습니다.
+아홉 번을 한데 모아 계산한 **RMSE ↓**는 2.517분이고, 두 정류장의 RMSE를 평균하면 4분입니다.
+제곱근을 구하기 전에 두 정류장에 같은 가중치를 주면 5분입니다.
+대화형 실습에서 Hill의 오차를 1분으로 바꿔 세 값이 같아지는지 확인해 보세요.
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 `cargo xtask sections --archive --by-section`을 실행하고 [뉴스 섹션 두 개를 비교해 보세요](sections.md#follow-one-section).
 훈련 데이터에서 다섯 번째 클릭으로 `frontpage`를 연 사람은 **29,826명**, `bbs`를 연 사람은 **401명**입니다.
 섹션별 가중치의 합을 같게 하면 여섯 번째 클릭을 예측할 때 두 그룹 모두 **로그 손실 ↓**이 줄어들까요?

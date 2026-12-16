@@ -86,6 +86,7 @@ Use the basic `evaluate` mode for weights. Run detailed diagnostics,
 thresholds, temperature adjustments or calibration separately. To see
 **individual groups** in a classifier, use [a grouped report](groups.md).
 For rankings, [each eligible query](rank-map.md) already gets one vote.
+For grouped cross-validation, compare [one vote per person, window or fold](cross-validation.md#count-windows-or-folds).
 
 ## Score another library’s predictions
 

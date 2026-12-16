@@ -105,3 +105,9 @@ cargo tabrivet score-predictions examples/bells/listeners.csv --target seconds -
 cargo tabrivet score-predictions examples/bells/listeners.csv --target seconds --prediction long --weight-column listeners
 cargo notebooks listeners
 # ANCHOR_END: listeners
+
+# ANCHOR: stops
+cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast
+cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast --weight-column share
+cargo notebooks stops
+# ANCHOR_END: stops

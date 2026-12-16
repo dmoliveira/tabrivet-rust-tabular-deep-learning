@@ -12,6 +12,12 @@ Jump to [classification](atlas-classes.md), [forecasts and counts](atlas-numbers
 or [ranking and recommendations](atlas-ranking.md). The atlas runs each
 listed recipe once; the comparisons below use repeated seeds or timings.
 
+**[Grouped cross-validation](cross-validation.md#compare-three-training-seeds).**
+On Motion, giving each fold equal weight changed mean log loss ↓ from
+**0.462930 to 0.454819**. The same rule lowered Cars NDCG@10 ↑ slightly
+and raised it on Restaurants. [Inspect all 45 fits](cross-validation.md#count-windows-or-folds)
+and the [time, memory and disk costs](cross-validation.md#time-and-peak-ram).
+
 **[Who gets a vote?](weighted-evaluation.md#which-seed-wins)** On 875
 Spambase messages, seed 42 beat 123 on validation log loss ↓ by message
 (**0.155052 vs 0.156316**). With one vote per class, seed 123 won

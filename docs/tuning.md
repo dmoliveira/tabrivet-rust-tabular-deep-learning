@@ -94,6 +94,8 @@ scored once. [Compare predictions on new people and new rows](folds.md).
 ### Read a cross-validation report
 
 Open `runs/new-people/report.json`. The CLI also prints this report.
+Start with [nine trips at two bus stops](cross-validation.md#nine-trips-two-stops)
+to see why the three RMSE summaries can differ.
 
 - **`pooled`** computes one score across all held-out predictions. RMSE
   takes one square root after combining squared errors. Macro F1 uses

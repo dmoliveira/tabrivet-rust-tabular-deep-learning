@@ -3,7 +3,7 @@
 **Roadmap · 16 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [35 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
+with the [36 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [repeat probabilities with hashed keys](hash-buckets.md),
@@ -27,10 +27,10 @@ or [section weights](sections.md).
 | Data and scale | Streaming CSV, [correlations](analysis.md), [raw and encoded category shifts](analysis.md#plot-category-shift), [dense and sparse feature engineering](features.md), TF-IDF, bounded vocabularies, [direct sparse classification](headlines.md), CPU threads and [checkpoint replay](scale.md) | Add Parquet projection and shard-aware resume. Verify CUDA on hardware. |
 | Deployment | [Rust batch and single-row inference](predict.md), [prediction averaging](ensemble.md), [sparse CPU scoring](sparse-inputs.md), [embedding reuse](embedding-reuse.md), [streamed sparse files and v1 checks](bundles.md), unlabeled input comparisons and an inference-only build | Test upgrades across releases, monitor changes over time and measure service-level tail latency. |
 
-For a first contribution, try **equal person weights** on the
-[phone windows](folds.md). Give each person a total weight of one,
-then compare [weighted log loss](weighted-evaluation.md) with a vote
-per window and a vote per fold on the same predictions.
+[Lesson 36](cross-validation.md#count-windows-or-folds) compares phone
+activity predictions per window, per person and per fold. A useful next
+experiment is to compare those summaries across several group assignments
+while keeping the model seed fixed.
 
 Keep XGBoost boosted decision trees in each model comparison. Use the
 same inputs and seeds, then report quality, p50, p95, p99, throughput and

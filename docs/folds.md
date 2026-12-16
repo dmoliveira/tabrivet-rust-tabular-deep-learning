@@ -38,6 +38,9 @@ higher loss when all of this participant’s windows are held out.
 
 ## Compare the same windows
 
+To run all five fits yourself and see how the score changes when each
+fold gets one vote, try [grouped cross-validation](cross-validation.md#count-windows-or-folds).
+
 Each [phone window](motion.md#from-1152-readings-to-36-inputs) lasts
 2.56 seconds. Adjacent windows can share **64 of 128 readings**. Holding
 out people prevents those signals from crossing the split. It also changes

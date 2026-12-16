@@ -24,6 +24,7 @@
 - [Tune across seeds](tuning.md)
 - [Average three predictions](ensemble.md)
 - [Split by person or by row?](folds.md)
+- [Compare cross-validation scores](cross-validation.md)
 - [Mix rows in a batch](packing.md)
 - [Forecast a meter reading](energy.md)
 - [Predict airfoil noise](airfoil.md)

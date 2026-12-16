@@ -433,6 +433,19 @@ RMSE 2,646 saniyeye düşer. `--prediction short` seçeneğini deneyin.
 {{#include ../design/start.txt:listeners}}
 ```
 
+[36. derste](cross-validation.md#nine-trips-two-stops) tabelada otobüsün
+hep 4 dakika sonra geleceği yazıyor. Market durağında sekiz seferin
+her birinde 1 dakika, Hill durağındaki tek seferde ise 7 dakika
+yanılıyoruz. Dokuz seferin tamamı için **RMSE ↓** 2,517 dakika, iki
+durağın RMSE değerlerinin ortalaması ise 4 dakika. Karekök almadan
+önce duraklara eşit ağırlık verirsek sonuç 5 dakika oluyor.
+Etkileşimli alıştırmada Hill’deki hatayı 1 dakikaya indirin.
+Üç sonuç da eşit mi?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 `cargo xtask sections --archive --by-section` komutunu çalıştırıp [iki haber bölümünü karşılaştırın](sections.md#follow-one-section).
 Eğitim verilerinde beşinci tıklamada **29.826** ziyaretçi `frontpage`,
 **401** ziyaretçi ise `bbs` bölümündeydi. Her bölüme eşit toplam ağırlık

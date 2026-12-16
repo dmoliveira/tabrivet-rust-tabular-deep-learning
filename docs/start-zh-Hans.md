@@ -309,6 +309,16 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:listeners}}
 ```
 
+在[第 36 课](cross-validation.md#nine-trips-two-stops)中，公交站的显示屏总是提示还要等 4 分钟。
+在 Market 站等了 8 次，每次预测都差 1 分钟；在 Hill 站只等了 1 次，预测差了 7 分钟。
+把 9 次等车记录合在一起算，**RMSE ↓** 为 2.517 分钟；两个车站各自的 RMSE 取平均则是 4 分钟。
+如果在开平方之前给两个车站相同的权重，结果就是 5 分钟。
+在互动练习中，把 Hill 站的误差改成 1 分钟，看看三个结果是不是一样了。
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 运行 `cargo xtask sections --archive --by-section`，[比较两个新闻栏目](sections.md#follow-one-section)。
 在训练数据中，第五次点击时有 **29,826** 人打开了 `frontpage`，**401** 人打开了 `bbs`。
 让每个栏目的总权重相同后，预测第六次点击时，两组的**对数损失 ↓** 都会降低吗？

@@ -480,9 +480,10 @@ body, .menu-title, .sidebar, .content {
 .tr-response.tr-paired .tr-controls label { grid-column: auto; }
 .tr-response.tr-paired .tr-plot { margin-bottom: 0; }
 .tr-response.tr-paired .tr-bar[hidden] { display: none; }
-.tr-response:is([data-listeners],[data-weighted-evaluation]) { font-variant-numeric: tabular-nums; }
-.tr-response[data-listeners] .tr-controls { grid-template-columns: repeat(3, 1fr); }
+.tr-response:is([data-listeners],[data-weighted-evaluation],[data-stops],[data-cv]) { font-variant-numeric: tabular-nums; }
+.tr-response:is([data-listeners],[data-stops]) .tr-controls { grid-template-columns: repeat(3, 1fr); }
 .tr-response[data-weighted-evaluation] .tr-controls { grid-template-columns: 1fr 1fr .85fr 1.25fr; }
+.tr-response[data-cv] .tr-controls { grid-template-columns: 1.3fr 1fr 1.25fr .9fr; }
 .tr-response:is([data-rank-map],[data-bookmarks]) { font-variant-numeric: tabular-nums; }
 .tr-response:is([data-rank-map],[data-bookmarks]) .tr-controls { grid-template-columns: 1.25fr 1fr 1fr; }
 .tr-response[data-bookmarks] .tr-order [data-hit=true] b::before {
@@ -505,7 +506,7 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-ramps] input:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 3px; }
 .tr-response[data-ramps] .tr-plot { margin-top: 8px; }
 @container (max-width: 675px) {
-  .tr-response[data-weighted-evaluation] .tr-controls { grid-template-columns: 1fr 1fr; }
+  .tr-response:is([data-weighted-evaluation],[data-cv]) .tr-controls { grid-template-columns: 1fr 1fr; }
   .tr-response[data-ensemble] .tr-controls { grid-template-columns: 1fr 1fr; }
   .tr-response[data-ensemble] .tr-controls label:nth-child(n+4) { grid-column: 1/-1; }
   .tr-response:is([data-piecewise],[data-row-projection],[data-ensemble-inputs]) .tr-controls { grid-template-columns: 1fr 1fr; }
@@ -521,7 +522,7 @@ body, .menu-title, .sidebar, .content {
   .tr-response.tr-paired .tr-controls { grid-template-columns: 1fr 1fr; }
   .tr-response.tr-paired:not([data-adaptive]) .tr-controls label:first-child { grid-column: 1 / -1; }
   .tr-response[data-rank-map] .tr-controls label:nth-child(4) { grid-column: 1 / -1; }
-  .tr-response[data-weighted-evaluation] .tr-controls label:last-child { grid-column: 1/-1; }
+  .tr-response:is([data-weighted-evaluation],[data-cv]) .tr-controls label:last-child { grid-column: 1/-1; }
 }
 @container (max-width: 308px) {
   .tr-response.tr-paired .tr-controls { grid-template-columns: 1fr; }

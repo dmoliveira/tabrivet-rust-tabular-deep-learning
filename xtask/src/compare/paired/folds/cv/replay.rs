@@ -175,7 +175,8 @@ fn summary(dataset: &str, engine: &str, scores: &[Value]) -> Result<Value> {
         "pooled":pooled,"equal_fold":equal,"delta":delta}))
 }
 
-pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
+/// Both chart sets can use the same verified traversal of the historical trace.
+pub(in crate::compare) fn verified(root: &Path) -> Result<(Value, folds::Study)> {
     let reference = reference()?;
     let file = root.join(FILE);
     if root == Path::new(RESULTS) {
@@ -265,9 +266,10 @@ pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
     let comparison = json!({"changed_epochs":motion.changed_epochs,"changed_models":motion.changed_models,
         "changed_classes":motion.changed_classes,"changed_probabilities":motion.changed_values,
         "max_probability_delta":motion.max_delta});
-    Ok(
+    Ok((
         json!({"archive":archive,"summaries":summaries,"previous_motion":previous,"motion_comparison":comparison}),
-    )
+        old,
+    ))
 }
 
 #[test]

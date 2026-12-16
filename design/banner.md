@@ -191,3 +191,12 @@ the subscription (`--provider codex`). Rust resized it to 1200 × 400 with
 Lanczos3, rounded the RGB channels to multiples of four and verified all
 480,000 pixels after decoding the WebP. The cards are illustrative. The
 fold counts in the viewer come from the original phone data.
+
+## Bus stops
+
+The [bus leaving the market](../docs/assets/cross-validation.webp)
+illustrates the two stops and the separate bridge in lesson 36. Codex
+generated the 2172 × 724 original through the subscription image tool.
+The Rust converter resized it to 1200 × 400 and checked all 480,000 RGB
+pixels after decoding the WebP. The interactive exercise uses the
+[nine invented trips](../examples/stops/train.csv).

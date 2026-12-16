@@ -429,6 +429,18 @@ la predicción de 6 s da un RMSE de 3 s en ambos casos?
 {{#include ../design/start.txt:listeners}}
 ```
 
+En la [lección 36](cross-validation.md#nine-trips-two-stops), el cartel
+siempre anuncia 4 minutos de espera para el autobús. En Market se equivoca
+por 1 minuto las ocho veces y en Hill por 7 la única vez. El **RMSE ↓**
+global es de 2,517 minutos. El promedio de los dos RMSE por parada es
+de 4 minutos. Si damos a cada parada el mismo peso antes de calcular
+la raíz cuadrada, obtenemos 5 minutos. En el ejercicio interactivo,
+cambia el error de Hill a 1 minuto. ¿Coinciden los tres resultados?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 Ejecuta `cargo xtask sections --archive --by-section` y [compara dos secciones de noticias](sections.md#follow-one-section).
 En los datos de entrenamiento, **29.826** visitantes estaban en `frontpage`
 en el quinto clic y **401** en `bbs`. Si ambas secciones reciben el mismo

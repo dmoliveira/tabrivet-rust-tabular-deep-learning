@@ -1,0 +1,8 @@
+version: 1
+data: {train: train.csv, validation: selection.csv}
+schema:
+  task: regression
+  target: minutes
+  features: [rain]  # No stop ID, fixed forecast or evaluation weight.
+model: {width: 4, blocks: 0}
+training: {batch_size: 4, epochs: 12, patience: 3, seed: 42}

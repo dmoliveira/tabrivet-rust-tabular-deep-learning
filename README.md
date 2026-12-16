@@ -119,8 +119,9 @@ to count affected rows once, even when several features change together.
 | [33 · Three predictions](notebooks/ensemble.ipynb) | Average the answers from three seeds and [check where the error grows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble.html) | `cargo notebooks ensemble` |
 | [34 · Bookmarks](notebooks/bookmarks.ipynb) | [Move the second match](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-map.html) and score predictions from another ranker | `cargo notebooks bookmarks` |
 | [35 · Listeners](notebooks/listeners.ipynb) | [Give each listener a vote](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/weighted-evaluation.html) and see why two classifiers swap places | `cargo notebooks listeners` |
+| [36 · Bus stops](notebooks/stops.ipynb) | [Hold out an entire stop](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/cross-validation.html) and compare scores per window, fold and person | `cargo notebooks stops` |
 
-Run all 35 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 36 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -683,6 +684,13 @@ On the [same 5,962 phone windows](docs/folds.md), shuffled rows gave
 XGBoost lower log loss ↓ (0.11015 vs 0.38875). With whole people held
 out, TabRivet had lower loss (0.46293 vs 0.52087) and XGBoost still
 had higher accuracy ↑ (83.83% vs 82.35%). [Replay all 60 fits](benchmarks/README.md#five-fold-validation).
+
+With seed 42 the [same predictions score three ways](docs/cross-validation.md#count-windows-or-folds):
+log loss ↓ **0.489616** per window, **0.477767** per fold and
+**0.493032** per person. Five Motion fits took a median **1.77 s**
+at **12.53 MiB** peak RAM on an Apple M5 Pro. Run
+`cargo xtask cross-validation --archive` to [check 45 fits](benchmarks/README.md#grouped-cross-validation)
+across Motion, Cars and Restaurants.
 
 Start with [AdamW weight decay and early stopping](docs/config.md#regularization-and-optimization).
 Try dropout or classifier label smoothing to reduce overfitting. Control

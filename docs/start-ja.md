@@ -313,6 +313,16 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:listeners}}
 ```
 
+[レッスン 36](cross-validation.md#nine-trips-two-stops) では、案内板にいつも「バス到着まであと 4 分」と表示されます。
+Market では 8 回とも予測が 1 分ずつ外れ、Hill では唯一の予測が 7 分外れました。
+全 9 回をまとめた **RMSE ↓** は 2.517 分、停留所ごとの RMSE の平均は 4 分です。
+平方根を取る前に両方の停留所に同じ重みを与えると 5 分になります。
+画面上の演習で Hill の誤差を 1 分に変えて、3 つの値が一致することを確かめましょう。
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 `cargo xtask sections --archive --by-section` を実行し、[ニュースの 2 つの欄を比べてみましょう](sections.md#follow-one-section)。
 学習データでは、5 回目のクリックで `frontpage` を開いた人は **29,826 人**、`bbs` を開いた人は **401 人**です。
 各欄の重みの合計をそろえると、6 回目のクリックを予測する際の **対数損失 ↓** は両方のグループで下がるでしょうか。

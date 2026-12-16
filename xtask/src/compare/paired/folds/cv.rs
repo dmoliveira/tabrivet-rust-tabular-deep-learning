@@ -352,7 +352,7 @@ pub fn run(args: Args) -> Result<()> {
         Some(path) => path,
         None => collect()?,
     };
-    let out = verified(&root)?;
+    let (out, _) = verified(&root)?;
     if args.json {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());

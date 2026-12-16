@@ -319,6 +319,16 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:listeners}}
 ```
 
+[पाठ 36](cross-validation.md#nine-trips-two-stops) में बोर्ड हमेशा दिखाता है कि बस 4 मिनट में आएगी।
+Market पर आठों बार अनुमान 1 मिनट से चूका। Hill पर सिर्फ़ एक बार इंतज़ार किया और अनुमान 7 मिनट से चूका।
+सभी यात्राओं का **RMSE ↓** 2.517 मिनट है और दोनों स्टॉप के RMSE का औसत 4 मिनट है।
+वर्गमूल निकालने से पहले दोनों स्टॉप को बराबर भार दें तो 5 मिनट मिलते हैं।
+इंटरैक्टिव अभ्यास में Hill की चूक 1 मिनट करके देखें। क्या तीनों नतीजे बराबर हैं?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 `cargo xtask sections --archive --by-section` चलाकर [खबरों के दो अनुभागों की तुलना करें](sections.md#follow-one-section)।
 प्रशिक्षण डेटा में पाँचवें क्लिक पर **29,826** लोगों ने `frontpage` खोला और **401** ने `bbs`।
 अगर हर अनुभाग का कुल वज़न बराबर कर दें, तो क्या छठे क्लिक के अनुमान में दोनों समूहों का **लॉग लॉस ↓** घटता है?

@@ -1,0 +1,263 @@
+# How should five folds count?
+
+A busy bus stop has eight trips. A quiet one has just one. A sign
+predicts the wait at both stops. **Should the quiet stop count for
+one ninth of the score, or half?**
+
+<img class="tr-cover" src="assets/cross-validation.webp" width="1200" height="400" alt="A red bus climbs from a busy market stop toward one person waiting under a yellow umbrella. A bridge crosses the river behind them.">
+
+## Nine trips, two stops
+
+The sign always says **4 minutes**. At Market, the bus arrives in 3 or
+5 minutes. At Hill, it arrives in 11. In this [invented CSV](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/stops/train.csv)
+we know all nine errors before we train anything.
+
+| Stop | Trips | Error on each trip | Weight per trip for equal stops |
+| --- | ---: | ---: | ---: |
+| Market | 8 | 1 min | 1/8 |
+| Hill | 1 | 7 min | 1 |
+
+**RMSE ↓** squares the errors, averages them and takes a square root.
+Lower is better. Try setting the Hill error to **1 minute**. Then put
+it back at 7 and reduce Market to one trip. Which two scores agree now?
+
+<div class="tr-response tr-paired" data-stops role="group" aria-label="Change the trip count and Hill error to compare three ways of averaging" hidden>
+<template><!--
+{{#include ../examples/stops/train.csv}}
+--></template>
+</div>
+
+| Question | Calculation | RMSE ↓ |
+| --- | --- | ---: |
+| How large is the error across trips? | √((8 × 1² + 7²) / 9) | 2.517 min |
+| What is the average of the two stop scores? | (1 + 7) / 2 | 4.000 min |
+| How large is the error if stops have equal weight? | √((1² + 7²) / 2) | 5.000 min |
+
+At one trip per stop, the first and last answers are both **5**.
+The middle answer stays at **4** because it averages two *finished*
+RMSEs. Switch to **MAE ↓** to remove the squaring and square root.
+The two ways of counting stops equally now agree for any trip count.
+
+From the repository root, score the sign twice and run
+[lesson 36](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/stops.ipynb):
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
+## Predict at a new stop
+
+Replace the sign with a model. We want to know how it does at a stop
+it has never seen. **Grouped cross-validation** keeps all trips from
+one stop together. Each turn holds out a different group of rows, called
+a *fold*. Each trip receives one prediction from a model trained elsewhere.
+
+```sh
+cargo tabrivet cross-validate examples/stops/wait.yaml --group stop --folds 2 --weight-column share --run runs/stops
+```
+
+<details>
+<summary>See the complete recipe and the two rows that choose the checkpoint</summary>
+
+```yaml
+{{#include ../examples/stops/wait.yaml}}
+```
+
+```csv
+{{#include ../examples/stops/selection.csv}}
+```
+
+</details>
+
+Both models see only `rain` as input. A third stop, **Bridge**, provides
+the validation rows that select an epoch. Neither held-out stop gets to
+choose the model that will predict its wait.
+
+| Fold | Train on | Choose epoch on | Score on | RMSE ↓ |
+| ---: | --- | --- | --- | ---: |
+| 0 | Hill · 1 trip | Bridge · epoch 1 | Market · 8 trips | 6.937 min |
+| 1 | Market · 8 trips | Bridge · epoch 12 | Hill · 1 trip | 6.660 min |
+
+Read `runs/stops/report.json`. The three questions above correspond to:
+
+- **`pooled.rmse` = 6.907 min**. Pool the nine squared errors, then
+  take one square root.
+- **`equal_fold.rmse` = 6.799 min**. Average the two RMSEs. Each
+  fold happens to contain just one stop.
+- **`weighted.pooled.rmse` = 6.800 min**. Each stop has one unit of
+  total weight. `share` changes only the extra evaluation.
+
+The sign wins all three comparisons. The first model learned from a
+single rainy trip with an 11-minute wait. That same trip is the entire
+second holdout, so its target has no variation: the second fold’s R²
+and the mean of the fold R² values are both `null`.
+
+## Count windows or folds
+
+For a larger example, classify [six activities from phone motion](motion.md).
+Each of 17 people supplied hundreds of windows. Neighboring windows
+can share sensor readings, so keep [each person together](folds.md).
+Split only `train.csv`. Four **other** people in `validation.csv`
+select the checkpoint for each of the five fits.
+
+```sh
+cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
+cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --run runs/new-people
+```
+
+Start with **Motion, seed 42, log loss ↓**. Folds 2 and 4 have the
+most windows. Their losses, **0.657780** and **0.546334**, are both
+above the pooled loss. Together they account for **45.8%** of the
+windows but only **40%** of the fold mean.
+
+<div class="tr-response tr-paired" data-cv role="group" aria-label="Inspect held-out scores, group sizes and checkpoint selection for all 45 fits" hidden>
+<template><!--
+{{#include ../design/cv-view.json}}
+--></template>
+</div>
+
+The number beside each fold is the count of windows, car queries or
+diners. Choose **Inspect fold** to compare the selection and held-out
+scores for one checkpoint.
+
+| Motion · seed 42 | What counts equally? | Log loss ↓ |
+| --- | --- | ---: |
+| `pooled` | 5,962 windows | 0.489616 |
+| `equal_fold` | 5 folds | 0.477767 |
+| `weighted.pooled` in lesson 36 | 17 people | 0.493032 |
+
+**One fold is not one person.** Folds contain three or four people.
+In step 5 of the notebook, each window gets weight `1 / windows_for_this_person`.
+Step 6 reloads each selected model, computes a [separate log loss per person](groups.md)
+and checks that their average matches the weighted result. All five
+model digests match the unweighted run. The score changed because the
+question changed.
+
+## Compare three training seeds
+
+Keep the same five folds, vary only the training seed (42, 7, 123),
+then average **scores** across seeds. Δ is fold mean minus pooled,
+calculated before rounding. The three recipes use the bundled
+[UCI data and splits](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md).
+
+{{#include ../design/cv-means.md}}
+
+For **macro F1 ↑**, the pooled score uses global counts for each class.
+Even weighting the five F1 scores by fold size generally cannot recover it.
+For **ranking**, each eligible query gets a vote, regardless of how many
+rows it contains. Cars has 32 queries of 36 options. Restaurants has
+72 diners with 610 ratings. Every held-out query had positive gain.
+
+<div class="tr-figures">
+<img src="assets/benchmark-cv-ndcg.svg" alt="NDCG at ten. Giving folds equal weight lowers the Cars score by 0.000792 and raises the Restaurants score by 0.000419.">
+<img src="assets/benchmark-cv-mrr.svg" alt="Reciprocal rank at ten. The fold mean is slightly lower for Cars and slightly higher for Restaurants.">
+</div>
+
+Try **Cars, seed 123, MRR@10 ↑**. In fold 2 one of six queries finds
+its first match in second place. That miss costs `0.5 / 32` in the
+pooled score and `0.5 / 6 / 5` in the fold mean.
+
+<details>
+<summary>Compare the three seeds separately</summary>
+
+{{#include ../design/cv-seeds.md}}
+
+</details>
+
+<details>
+<summary>Inspect all 45 checkpoints, selection scores and held-out scores</summary>
+
+Best / run shows the selected epoch and total epochs completed.
+The last two columns are NDCG@10 ↑ for Cars and Restaurants and
+log loss ↓ for Motion. Selection always uses the original validation file.
+
+{{#include ../design/cv-fits.md}}
+
+</details>
+
+## Compare with XGBoost
+
+On the same held-out people, **TabRivet assigned better probabilities**
+by log loss ↓. **XGBoost predicted more activities correctly** and
+scored higher on macro F1 ↑. Both conclusions hold for either summary.
+
+<div class="tr-figures">
+<img src="assets/benchmark-cv-loss.svg" alt="Lower log loss is better. TabRivet leads XGBoost under both averaging rules.">
+<img src="assets/benchmark-cv-f1.svg" alt="Higher macro F1 is better. XGBoost leads TabRivet under both averaging rules.">
+</div>
+
+{{#include ../design/cv-paired.md}}
+
+Both sides use the [earlier paired exports](folds.md#compare-the-same-windows),
+including the same row normalization and probability floor. The new
+Rust command reproduced all 15 selected Motion model digests, 17,886
+predicted classes and 107,316 probabilities exactly. The official test
+set stayed closed. The folds share training data, so these five scores
+are not five independent experiments.
+
+## Time and peak RAM
+
+One command fits five models sequentially. The median Motion run took
+**1.77 seconds** and the median peak was **12.53 MiB**. Each median
+uses three fresh processes on an Apple M5 Pro, one CPU thread per fit.
+Wall time includes splitting, fitting, checkpoint writes, scoring,
+reporting and process exit.
+
+<div class="tr-figures">
+<img src="assets/benchmark-cv-wall.svg" alt="Median wall time for five fits. Restaurants took 1,227.7 ms, Motion 1,766.2 and Cars 1,777.5.">
+<img src="assets/benchmark-cv-ram.svg" alt="Peak RAM through exit ranged from 11.281 MiB for Restaurants to 12.531 MiB for Motion.">
+</div>
+
+{{#include ../design/cv-costs.md}}
+
+**Split bytes are disk space.** Five `train.csv` and `outer.csv` pairs
+hold about five copies of the source. The separate selection snapshot,
+checkpoints and model files also need space. Both time and RAM here
+describe TabRivet only.
+
+<details>
+<summary>See all nine runs, including the first start</summary>
+
+The CLI records its own time and peak RSS just before writing the
+report. The supervisor measures through exit. The first Cars command
+took 373.43 ms longer outside than inside the CLI.
+
+{{#include ../design/cv-processes.md}}
+
+</details>
+
+## Rust SDK and replay
+
+```rust
+use tabrivet::{Config, FoldOptions, cross_validate};
+
+let recipe = Config::load("examples/stops/wait.yaml".as_ref())?;
+let options = FoldOptions {
+    group: Some("stop"),
+    folds: 2,
+    weight_column: Some("share"),
+    ..Default::default()
+};
+let report = cross_validate(&recipe, &options, "runs/bus-sdk")?;
+println!("Per trip: {:.3}", report.pooled.score());
+println!("Mean of folds: {:.3}", report.equal_fold.score());
+if let Some(weighted) = &report.weighted {
+    println!("Equal stop weights: {:.3}", weighted.pooled.metrics.score());
+}
+```
+
+Use a fresh output directory. For [ranking](ranking.md), the recipe
+supplies the query column. To run the [restaurant SDK example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/cross_validate.rs)
+and verify the archived predictions offline:
+
+```sh
+cargo run --locked --release --example cross_validate
+cargo xtask cross-validation --archive
+cargo xtask cross-validation --archive --json
+```
+
+See [report fields and constraints](tuning.md#read-a-cross-validation-report),
+[the protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/cross-validation-protocol.md)
+and [how to reproduce the measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#grouped-cross-validation).
+If the results guide a recipe change, reserve a separate test set to
+evaluate the final model.

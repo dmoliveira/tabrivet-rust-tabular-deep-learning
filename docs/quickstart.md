@@ -178,6 +178,17 @@ Try `--prediction short`. Why does predicting 6 s give 3 s either way?
 {{#include ../design/start.txt:listeners}}
 ```
 
+In [lesson 36](cross-validation.md#nine-trips-two-stops), a bus sign
+always says 4 minutes. It misses by 1 minute eight times at Market and
+by 7 minutes once at Hill. **RMSE ↓** is 2.517 minutes across all trips,
+4 minutes if you average the two stop scores, or 5 minutes if you
+weight the stops equally before taking the square root. Try changing
+the Hill error to 1 minute in the interactive example.
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 Try `cargo xtask sections --archive --by-section` to [compare two news sections](sections.md#follow-one-section).
 In training, **29,826** visitors were on `frontpage` at the fifth click
 and **401** on `bbs`. Give both sections equal total weight. Does that

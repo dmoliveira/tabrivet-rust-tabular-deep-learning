@@ -437,6 +437,18 @@ Perché con la previsione di 6 s ottieni un RMSE di 3 s in entrambi i casi?
 {{#include ../design/start.txt:listeners}}
 ```
 
+Nella [lezione 36](cross-validation.md#nine-trips-two-stops) il
+tabellone indica sempre 4 minuti di attesa per l’autobus. A Market
+sbaglia di 1 minuto tutte e otto le volte, a Hill di 7 minuti nell’unica
+attesa. L’**RMSE ↓** complessivo è di 2,517 minuti, la media degli RMSE
+delle due fermate è di 4 minuti. Se diamo lo stesso peso alle fermate
+prima di estrarre la radice quadrata, otteniamo 5 minuti. Nell’esercizio
+interattivo, porta l’errore a Hill a 1 minuto. I tre risultati coincidono?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 Esegui `cargo xtask sections --archive --by-section` e [confronta due sezioni di notizie](sections.md#follow-one-section).
 Nei dati di addestramento, al quinto clic **29.826** visitatori erano su
 `frontpage` e **401** su `bbs`. Se dai lo stesso peso totale a ogni sezione,

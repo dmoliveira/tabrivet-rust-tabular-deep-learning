@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-35 with `cargo notebooks`. Each lesson trains on included data,
+36 with `cargo notebooks`. Each lesson trains on included data,
 prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -45,6 +45,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [33 · Three predictions](ensemble.ipynb) | Is the mean closer to the microphone reading? | `ensemble` |
 | [34 · Bookmarks](bookmarks.ipynb) | Which list finds [both matches](../docs/rank-map.md) early? | `bookmarks` |
 | [35 · Listeners](listeners.ipynb) | How does [counting each listener](../docs/weighted-evaluation.md) change the better prediction? | `listeners` |
+| [36 · Bus stops](stops.ipynb) | Should you [pool the trips or average the stops](../docs/cross-validation.md)? | `stops` |
 
 ## Read the output
 
@@ -142,6 +143,11 @@ In [Listeners](listeners.ipynb), change `audience` from `3.` to `2.`
 and then `1.` in step 2. When do the two predictions tie? Compare
 `bell.svg` with `mail.svg`. Why do seeds 42 and 123 swap places
 when every class gets one vote?
+
+In [Bus stops](stops.ipynb), change `hill` to `1.` in step 2. Check
+`sign.svg` before comparing the two trained models in `bus.svg`.
+Steps 5 and 6 hold out whole people. Compare the three losses in
+`motion.svg` with the [five individual folds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/cross-validation.html#count-windows-or-folds).
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

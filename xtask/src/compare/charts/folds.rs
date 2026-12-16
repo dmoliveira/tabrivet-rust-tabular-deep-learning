@@ -1,12 +1,12 @@
 //! Per-window and per-person summaries from the same verified out-of-fold forecasts.
 use super::{Group, generated, grouped, scaled_panel};
 use crate::compare::{
-    paired::folds::{self, POLICIES, Score, Study},
+    paired::folds::{POLICIES, Score, Study},
     report::median,
 };
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
-use std::{fmt::Write, path::Path};
+use std::fmt::Write;
 
 const METHODS: [&str; 2] = ["TabRivet", "XGBoost"];
 const LABELS: [&str; 2] = ["Shuffled rows", "Whole people"];
@@ -110,10 +110,9 @@ fn people(study: &Study, write: bool) -> Result<()> {
     )
 }
 
-pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let study = folds::verified(data)?;
-    partitions(&study, write)?;
-    people(&study, write)?;
+pub(super) fn figures(study: &Study, write: bool) -> Result<Vec<(&'static str, String)>> {
+    partitions(study, write)?;
+    people(study, write)?;
     let mut summary = String::from(
         "| Split | Model | Log loss ↓ | Accuracy ↑ | Macro F1 ↑ | Loss per person ↓ |\n| --- | --- | ---: | ---: | ---: | ---: |\n",
     );

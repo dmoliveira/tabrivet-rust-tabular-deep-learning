@@ -3246,6 +3246,111 @@
     draw();
     root.hidden = false;
   }
+  // Lesson 36 starts with the sign's fixed forecast, before either fit.
+  function stops(root, source) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const rows = source.trim().split("\n").slice(1).map(row => row.split(","));
+    const errors = name => rows.filter(r => r[0] === name).map(r => Math.abs(r[2] - r[3]));
+    const market = errors("Market"), [hill] = errors("Hill");
+    const { choose, plot } = panel(root, draw);
+    const trips = choose("Market trips", market.map((_, i) => [i + 1, i + 1]));
+    const error = choose("Hill error", Array.from({ length: 9 }, (_, i) => [i, `${i} min`]));
+    const metric = choose("Error ↓", [["rmse", "RMSE"], ["mae", "MAE"]]);
+    trips.value = market.length;
+    error.value = hill;
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const formula = element("p", undefined, "tr-meaning");
+    plot.append(heading, formula);
+    const pooled = bar(plot, "network", "Per trip");
+    const mean = bar(plot, "text", "Mean of stops");
+    const weighted = bar(plot, "weighted", "Equal weight");
+    const note = element("p", undefined, "tr-size");
+    plot.append(note);
+    function draw() {
+      const n = Number(trips.value), h = Number(error.value);
+      const square = metric.value === "rmse";
+      const power = x => square ? x * x : x;
+      const finish = x => square ? Math.sqrt(x) : x;
+      const sum = market.slice(0, n).reduce((s, x) => s + power(x), 0);
+      const perTrip = finish((sum + power(h)) / (n + 1));
+      const perStop = (finish(sum / n) + h) / 2;
+      const balanced = finish((sum / n + power(h)) / 2);
+      title.textContent = `${square ? "RMSE" : "MAE"} ↓ · lower is better`;
+      count.textContent = `${n + 1} trips · 2 stops`;
+      const ratio = `(${sum} + ${power(h)}) / ${n + 1}`;
+      formula.textContent = `Per trip: ${square ? `√(${ratio})` : ratio} = ${number(perTrip, 3)} min. ` +
+        `Hill counts for ${number(100 / (n + 1), 1)}% of trips and 50% of stops.`;
+      const show = (update, value) => update(value / 8, `${number(value, 3)} min`);
+      show(pooled, perTrip);
+      show(mean, perStop);
+      show(weighted, balanced);
+      const why = h === 1 ? "Every trip has the same error. All three scores agree." :
+        square ? "Mean of stops takes two square roots first. Equal weight takes one square root at the end." :
+        "MAE uses no square root. Both ways of giving the stops equal weight agree.";
+      note.textContent = `${why} Scale: 0–8 min.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function crossValidation(root, tasks) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const data = choose("Dataset", tasks.map(t => [t.title, t.title]));
+    data.value = "Motion";
+    const seed = choose("Training seed", tasks[0].seeds.map(s => [s.seed, s.seed]));
+    const metric = choose("Measure", []);
+    const focus = choose("Inspect fold", tasks[0].seeds[0].folds.map((_, i) => [i, i]));
+    focus.value = "4";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const meaning = element("p", undefined, "tr-meaning");
+    plot.append(heading, meaning);
+    const pooled = bar(plot, "network", "Pooled"), equal = bar(plot, "text", "Fold mean");
+    const delta = element("p", undefined, "tr-size");
+    plot.append(delta);
+    const bars = Array.from(focus.options, () => bar(plot, "outer", ""));
+    const note = element("p", undefined, "tr-size");
+    plot.append(note);
+    let previous;
+    function draw() {
+      const task = tasks[data.selectedIndex];
+      if (task !== previous) {
+        const index = task.metrics.indexOf(metric.selectedOptions[0]?.text);
+        metric.replaceChildren(...task.metrics.map((m, i) => new Option(m, i)));
+        metric.selectedIndex = Math.max(0, index);
+        previous = task;
+      }
+      const run = task.seeds[seed.selectedIndex], k = metric.selectedIndex;
+      const sizes = run.folds.map(f => task.unit === "windows" ? f.rows : f.ids);
+      const total = sizes.reduce((a, b) => a + b);
+      const higher = task.metrics[k].endsWith("↑");
+      const max = higher ? 1 : Math.ceil(10 * Math.max(...task.seeds.flatMap(s =>
+        s.folds.map(f => f.outer[k])))) / 10;
+      title.textContent = `${task.metrics[k]} · ${higher ? "higher" : "lower"} is better`;
+      count.textContent = `${number(total)} ${task.unit} · seed ${run.seed}`;
+      const macro = task.metrics[k].startsWith("Macro");
+      meaning.textContent = (macro ? "Pooled F1 uses class counts across all five folds." :
+        `Pooling counts all ${task.unit} equally.`) + ` The fold mean gives each fold 20%. Scale: 0–${max}.`;
+      pooled(run.pooled[k] / max, number(run.pooled[k], 6));
+      equal(run.equal[k] / max, number(run.equal[k], 6));
+      const difference = run.equal[k] - run.pooled[k];
+      delta.textContent = `Fold mean minus pooled: ${difference > 0 ? "+" : ""}${number(difference, 6)}. Held-out scores:`;
+      const id = focus.selectedIndex, fold = run.folds[id];
+      bars.forEach((update, i) => {
+        const value = run.folds[i].outer[k];
+        update(value / max, number(value, 6), `${i === id ? "→ " : ""}Fold ${i} · ${number(sizes[i])}`);
+      });
+      note.textContent = `Fold ${id}: ${number(fold.rows)} rows from ${fold.ids} ${task.unit === "windows" ? "people" : task.unit} ` +
+        `(${number(100 * sizes[id] / total, 2)}% of all ${task.unit}). ` +
+        `The selection set chose epoch ${fold.epoch} by ${task.metrics[0]}. ` +
+        `${task.metrics[k]} at that epoch: ${number(fold.selection[k], 6)} on selection, ${number(fold.outer[k], 6)} on held-out data.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Read the two fixed takes from the same unquoted numeric CSV as lesson 35.
   function listeners(root, source) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -4225,6 +4330,8 @@
     // Keep embedded measurements out of the book's full-text search.
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
+    if (root.hasAttribute("data-stops")) return stops(root, source);
+    if (root.hasAttribute("data-cv")) return crossValidation(root, JSON.parse(source));
     if (root.hasAttribute("data-listeners")) return listeners(root, source);
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));

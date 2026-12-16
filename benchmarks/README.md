@@ -1174,6 +1174,7 @@ models. `cargo xtask charts` also checks the per-person viewer and tables.
 ## Grouped cross-validation
 
 [Protocol recorded before implementation](cross-validation-protocol.md) ·
+[Interactive figures](../docs/cross-validation.md) ·
 [All nine processes and 45 fits](results/native-cross-validation.json) ·
 [Outer predictions and selection history](results/cross-validation.jsonl.gz) ·
 [CLI and Rust API](../docs/tuning.md#read-a-cross-validation-report)
@@ -5342,17 +5343,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-listeners.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-stops.csv)
 
-The 35 lessons run sequentially in fresh processes, each using its
+The 36 lessons run sequentially in fresh processes, each using its
 recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **102 fits** (99 best neural models and
-three logistic classifiers) and **99 lesson SVGs**.
+On the Apple M5 Pro we counted **109 fits** (106 best neural models and
+three logistic classifiers) and **102 lesson SVGs**.
 The additional history table in lesson 21 is separate.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
@@ -5360,7 +5361,16 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 35 lessons took **91.026 s**. [Listeners](../docs/weighted-evaluation.md)
+- The 36 lessons took **105.949 s**. [Bus stops](../docs/cross-validation.md)
+  took **2.656 s** with **9,404,416 bytes (8.97 MiB)** peak RSS.
+  All 65 shared CSVs and 299 tensor files matched the previous suite
+  after accounting for generated paths and metadata order. The extra
+  scoring weights preserved all five Motion models and unweighted
+  scores. Mean log loss ↓ across the 17 individual people matched
+  `weighted.pooled` at **0.493031857320**. After adjusting cell scopes
+  for Evcxr, version 0.23.0 ran nine code cells, tried three edits and
+  reproduced the three Cargo SVGs, 17 CSVs, seven models and scores.
+- The [35 lessons through Listeners](results/notebooks-listeners.csv) took **91.026 s**. [Listeners](../docs/weighted-evaluation.md)
   took **1.034 s** with **9,224,192 bytes (8.80 MiB)** peak RSS. Both
   models, 1,750 validation predictions and 875 weighted rows matched
   the ensemble and weighted studies. All 62 shared CSVs and 293 tensor

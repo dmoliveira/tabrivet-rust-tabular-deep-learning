@@ -449,6 +449,19 @@ Pourquoi la prédiction de 6 s donne-t-elle une RMSE de 3 s dans les deux cas ?
 {{#include ../design/start.txt:listeners}}
 ```
 
+Dans la [leçon 36](cross-validation.md#nine-trips-two-stops), le panneau
+annonce toujours 4 minutes d’attente pour le bus. À Market, il se trompe
+de 1 minute à chacune des huit attentes, et à Hill, de 7 minutes pour
+la seule attente. Le **RMSE ↓** global est de 2,517 minutes. La moyenne
+des RMSE des deux arrêts est de 4 minutes. En donnant le même poids aux
+deux arrêts avant de prendre la racine carrée, on obtient 5 minutes.
+Dans l’exercice interactif, ramenez l’erreur à Hill à 1 minute.
+Les trois résultats sont-ils identiques ?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 Lancez `cargo xtask sections --archive --by-section` et [comparez deux rubriques](sections.md#follow-one-section).
 Dans les données d’entraînement, au cinquième clic, **29 826** visiteurs
 étaient sur `frontpage` et **401** sur `bbs`. Si chaque rubrique reçoit

@@ -43,6 +43,7 @@ mod shoppers;
 mod shuffle;
 mod similar;
 mod spam;
+mod stops;
 mod suffix;
 mod switches;
 mod tuning;
@@ -97,6 +98,7 @@ lessons!(
     ensemble,
     bookmarks,
     listeners,
+    stops,
 );
 
 #[derive(Parser)]

@@ -427,6 +427,18 @@ a previsão de 6 s dá um RMSE de 3 s nos dois casos?
 {{#include ../design/start.txt:listeners}}
 ```
 
+Na [lição 36](cross-validation.md#nine-trips-two-stops), o painel
+sempre indica 4 minutos de espera pelo ônibus. Em Market, o erro foi
+de 1 minuto nas oito vezes e, em Hill, de 7 minutos na única vez.
+O **RMSE ↓** geral é de 2,517 minutos e a média dos RMSE dos dois
+pontos é de 4 minutos. Se dermos o mesmo peso aos pontos antes de
+calcular a raiz quadrada, obtemos 5 minutos. No exercício interativo,
+mude o erro em Hill para 1 minuto. Os três resultados ficam iguais?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 Execute `cargo xtask sections --archive --by-section` e [compare duas seções de notícias](sections.md#follow-one-section).
 Nos dados de treino, **29.826** visitantes estavam em `frontpage` no
 quinto clique e **401** em `bbs`. Dar o mesmo peso total a cada seção

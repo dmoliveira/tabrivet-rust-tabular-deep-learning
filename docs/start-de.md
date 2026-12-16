@@ -439,6 +439,18 @@ aus. Warum beträgt der RMSE für die Vorhersage von 6 s in beiden Fällen 3 s?
 {{#include ../design/start.txt:listeners}}
 ```
 
+In [Lektion 36](cross-validation.md#nine-trips-two-stops) zeigt die
+Anzeige immer 4 Minuten Wartezeit an. Bei Market liegt sie achtmal um
+je 1 Minute daneben, bei Hill einmal um 7 Minuten. Der **RMSE ↓** aller
+Fahrten beträgt 2,517 Minuten, der Mittelwert der beiden Haltestellenwerte
+4 Minuten. Gewichten wir die Haltestellen vor dem Wurzelziehen gleich,
+erhalten wir 5 Minuten. Setze den Fehler bei Hill im interaktiven Beispiel
+auf 1 Minute. Stimmen jetzt alle drei Ergebnisse überein?
+
+```sh
+{{#include ../design/start.txt:stops}}
+```
+
 Starte `cargo xtask sections --archive --by-section` und [vergleiche zwei Nachrichtenrubriken](sections.md#follow-one-section).
 In den Trainingsdaten waren beim fünften Klick **29.826** Personen auf
 `frontpage` und **401** auf `bbs`. Wenn jede Rubrik das gleiche Gesamtgewicht

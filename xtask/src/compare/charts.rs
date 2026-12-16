@@ -16,6 +16,7 @@ mod candidates;
 mod clicks;
 mod compact;
 mod confidence;
+mod cross_validation;
 mod csv_speed;
 mod decay;
 mod dining;
@@ -225,6 +226,7 @@ fn labeled_panel(
                 "Parallel" | "Base net" | "MSE" | "Standard" | "CSR · 1" => "dim",
                 "Swap" if group.bars[0].0 == "Uniform" => "dim",
                 "Old robust" | "General 1" | "General 2" => "trees",
+                "Fold mean" if group.bars[0].0 == "Pooled" => "trees",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };
@@ -486,7 +488,9 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(text_calls::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
-    figures.extend(folds::figures(data, write)?);
+    let (cv, grouped_folds) = super::paired::folds::cv::verified(data)?;
+    figures.extend(folds::figures(&grouped_folds, write)?);
+    figures.extend(cross_validation::figures(&cv, write)?);
     figures.extend(group_costs::figures(data, write)?);
     figures.extend(report_speed::figures(data, write)?);
     figures.extend(csv_speed::figures(data, write)?);

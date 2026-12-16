@@ -8,7 +8,7 @@ models on bundled data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 35. Each prints settings, timings and
+Run `cargo notebooks` for all 36. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -327,7 +327,20 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks listeners</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/listeners.ipynb">Open listeners ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/cross-validation.webp" width="1200" height="400" loading="lazy" alt="A red bus leaves a busy market for a quiet hillside stop.">
+<div class="tr-eyebrow">36 / 9 trips · 17 people</div>
+<h3>How long until the bus?</h3>
+<p>Hold out one stop at a time. Then compare phone activity predictions per window, per fold and per person.</p>
+<div class="tr-reading"><span>Sign RMSE ↓ per trip <b>2.517 min</b></span><span>Mean of stops <b>4 min</b></span></div>
+<code>cargo notebooks stops</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/stops.ipynb">Open bus stops ↗</a>
+</article>
 </div>
+
+In [lesson 36](cross-validation.md#nine-trips-two-stops), change `hill`
+to `1.` in step 2. Which scores become equal? In step 6, compare
+the two largest folds with the pooled loss.
 
 In [lesson 35](weighted-evaluation.md#count-the-listeners), change
 `audience` to `2.` in step 2. Do the predictions tie? Try `1.` next.
@@ -452,16 +465,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-listeners.csv)
-on an Apple M5 Pro, the 35 lessons took **91.03 s** in total.
-**Listeners** trained and scored two classifiers in **1.03 s**, using **8.80 MiB** at peak.
-**Hash buckets** had the highest peak RAM at **20.53 MiB**.
-**Tuning** took the longest: **10.86 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-stops.csv)
+on an Apple M5 Pro, the 36 lessons took **105.95 s** in total.
+**Bus stops** trained and scored seven models in **2.66 s**, using **8.97 MiB** at peak.
+**Hash buckets** had the highest peak RAM at **20.03 MiB**.
+**Robust regression** took the longest: **12.10 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Listeners took 1.03 s and Tuning 10.86 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Listeners used 8.80 MiB and Hash buckets 20.53 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Bus stops took 2.66 s and Robust regression 12.10 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Bus stops used 8.97 MiB and Hash buckets 20.03 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -470,9 +483,9 @@ Other work was running on this machine.
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
-The **102 fits** include three logistic models in lessons 29 and 30.
+The **109 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table.
-The **99 charts** exclude the two summary plots. For the cost of
+The **102 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)
