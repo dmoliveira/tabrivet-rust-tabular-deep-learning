@@ -351,7 +351,7 @@ In [lesson 37](story-search.md#try-three-queries), change the query in
 step 5 to `Harbor lighthouse`. Which two titles remain when you hide
 rows 0 and 2? Compare the order in the two charts. Each has its own
 score scale. [Run the three Rust BM25 engines on the same six titles](story-engines.md#try-six-headlines)
-or [try saving a larger catalog](story-search.md#when-does-saving-pay-off).
+or [account for all 800 bytes in the BM25 index](story-build.md#check-your-own-catalog).
 
 In [lesson 36](cross-validation.md#nine-trips-two-stops), change `hill`
 to `1.` in step 2. Which scores become equal? In step 6, compare

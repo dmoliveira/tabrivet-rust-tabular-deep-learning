@@ -76,6 +76,7 @@ row-projection	Score one row or a batch in Rust · TabRivet	Time a width-32 netw
 messages	Score one message at a time in Rust · TabRivet	Reuse a text classifier across requests. Compare owned and borrowed predictions on six models, set a latency deadline and check allocation counts and peak RAM.
 text-pair	Predict and embed text together in Rust · TabRivet	Classify a restaurant review and find its nearest neighbor in one Rust example. Export probabilities and vectors together and learn what the coordinates mean.
 story-search	Find matching headlines with BM25 and TF-IDF · TabRivet	Search titles without labels, compare ranked results, save a Rust index and estimate how many batches make reopening faster than rebuilding.
+story-build	Budget a search index · TabRivet	Choose a BM25 or TF-IDF index budget, check the bytes on disk and compare heap requests, build time and peak RAM on four catalogs.
 story-engines	Compare three Rust BM25 engines · TabRivet	Follow one headline through TabRivet, Tantivy and the bm25 crate. Compare the top ten, ranking quality, build time and peak RAM on two news archives.
 story-filter	Search only available titles · TabRivet	See how a top-ten filter loses relevant results. Compare two exact Rust searches by query time, retained buffers and peak RAM on UCI News.
 scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.

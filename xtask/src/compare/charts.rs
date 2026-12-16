@@ -71,6 +71,7 @@ mod shoppers;
 mod shuffles;
 mod signals;
 mod sparse_inputs;
+mod story_build;
 mod story_engines;
 mod story_filter;
 mod story_index;
@@ -535,6 +536,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(story_search::figures(data, write)?);
     figures.extend(story_engines::figures(data, write)?);
     figures.extend(story_index::figures(data, write)?);
+    figures.extend(story_build::figures(data, write)?);
     figures.extend(story_filter::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);

@@ -25,6 +25,7 @@ on those predictions, or score another ranker’s CSV.
 For a separate content retrieval study, [find headlines about the same
 story](story-search.md#find-the-same-story) with BM25 and TF-IDF,
 then [compare three Rust implementations of BM25](story-engines.md).
+For the same catalogs, [see what the index budget covers](story-build.md).
 
 ## Car options
 

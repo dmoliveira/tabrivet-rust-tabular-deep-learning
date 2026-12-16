@@ -127,6 +127,7 @@ exported answers for the **same 256 queries** spread across the archive.
 The quality results above use all queries. These smaller timing runs
 measure a batch job, including CSV work. For a service with a ready
 index, see [warm searches](story-filter.md#which-list-should-i-pass).
+To plan a TabRivet build, [check the index size and peak RAM](story-build.md#choose-a-limit).
 
 * **Build** includes reading both input files, indexing and setting
   up a caller. **Search + CSV** includes preparing queries, ranking

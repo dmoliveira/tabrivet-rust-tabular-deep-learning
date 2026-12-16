@@ -406,6 +406,9 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 なぜ 10 位から 9 位に上がるのでしょうか？ 見出し 3859 よりも高いスコアを
 付けたのは `bm25` ライブラリだけです。ほかの 2 つでは同点になり、ID の小さいほうが先に並びます。
 
+[Unique カタログで上限を 3 MiB に設定してみましょう](story-build.md#choose-a-limit)。
+BM25 のインデックスは上限内に収まります。同じ見出しでも TF-IDF ではなぜ 395,272 バイト余分に必要なのでしょうか？
+
 [インデックスを保存して、もう一度検索してみましょう](story-search.md#save-the-index-for-later)。
 `text query` はカタログの代わりにインデックスを読み込みます。
 `runs/reopened.csv` と `runs/harbor.csv` を比べてください。

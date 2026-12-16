@@ -113,6 +113,12 @@ took **75.38, 107.97 and 946.41 ms ↓** for TabRivet, Tantivy and `bm25`,
 respectively. [Peak RAM ↓](story-engines.md#compare-time-and-memory)
 was **25.836, 23.914 and 37.898 MiB**.
 
+**[How much memory does a search index need?](story-build.md#choose-a-limit)**
+The 64,407-title BM25 index needs a 6 MiB logical budget. Keeping each
+word’s first count inline cut heap requests ↓ from **156,196 to 132,785**.
+Peak RAM ↓ went from **22.398 to 22.258 MiB**. No case met both
+[speed criteria](story-build.md#compare-time-and-peak-ram).
+
 **[What if only 252 titles are available?](story-filter.md#fill-the-empty-places)**
 Dropping unavailable titles from the top ten left **15,468** lists
 empty. Ranking available titles first left **157**. On 5,516 queries

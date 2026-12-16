@@ -519,6 +519,9 @@ Por que ela sobe do décimo para o nono lugar? Só a biblioteca `bm25`
 dá a ela uma pontuação maior que a da manchete 3859. Nos outros dois
 mecanismos há empate, e o menor identificador vem primeiro.
 
+[Teste o limite de 3 MiB no catálogo Unique](story-build.md#choose-a-limit).
+O índice BM25 cabe. Por que o TF-IDF precisa de mais 395.272 bytes para as mesmas manchetes?
+
 [Salve o índice e repita a busca](story-search.md#save-the-index-for-later).
 `text query` lê o índice em vez do catálogo. Compare `runs/reopened.csv`
 com `runs/harbor.csv`. Os quatro resultados devem ser iguais, inclusive

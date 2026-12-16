@@ -406,6 +406,9 @@ ReLU 32로 6월 기사 제목을 처리할 때 한 번에 호출하니 워밍업
 왜 10위에서 9위로 올라갔을까요? `bm25` 라이브러리만 이 제목에 3859번보다
 높은 점수를 줬습니다. 나머지 두 엔진에서는 점수가 같아서 번호가 작은 제목이 먼저 나옵니다.
 
+[Unique 카탈로그의 색인 크기를 3 MiB로 제한해 보세요](story-build.md#choose-a-limit).
+BM25 색인은 이 한도를 넘지 않습니다. 같은 제목인데 TF-IDF는 왜 395,272바이트가 더 필요할까요?
+
 [색인을 저장하고 다시 검색해 보세요](story-search.md#save-the-index-for-later).
 `text query`는 목록 대신 색인을 읽습니다. `runs/reopened.csv`와
 `runs/harbor.csv`를 비교해 보세요. 검색 결과 네 개의 점수와 동점일 때의

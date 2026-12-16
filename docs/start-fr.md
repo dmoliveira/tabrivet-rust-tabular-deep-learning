@@ -540,6 +540,9 @@ bibliothèque `bm25` lui donne un score supérieur à celui du titre 3859.
 Les deux autres moteurs départagent les ex æquo en plaçant le plus
 petit identifiant en premier.
 
+[Essayez une limite de 3 Mio pour le catalogue Unique](story-build.md#choose-a-limit).
+L’index BM25 tient dans cet espace. Pourquoi faut-il 395 272 octets de plus avec TF-IDF pour les mêmes titres ?
+
 [Enregistrez l’index et relancez la recherche](story-search.md#save-the-index-for-later).
 `text query` lit l’index au lieu du catalogue. Comparez `runs/reopened.csv`
 à `runs/harbor.csv`. Vous devriez retrouver les quatre mêmes résultats,

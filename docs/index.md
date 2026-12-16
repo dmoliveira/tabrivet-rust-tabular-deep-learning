@@ -71,6 +71,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <img width="1200" height="400" src="assets/story-engines.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Field study / Rust search</span><strong>Do three BM25 engines agree? →</strong>Follow one headline from tenth place to ninth. Compare TabRivet, Tantivy and the bm25 crate on quality, time and peak RAM.</span>
 </a>
+<a class="tr-study" href="story-build.html">
+<img width="1200" height="400" src="assets/story-build.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Try it / Index memory</span><strong>Will 32,768 titles fit in 3 MiB? →</strong>Change a search method and check the bytes left over. Compare file size, build time and peak RAM.</span>
+</a>
 <a class="tr-study" href="piecewise.html">
 <img width="1200" height="400" src="assets/ramps.webp" alt="">
 <span><span class="tr-eyebrow">Try it / Numerical features</span><strong>How far up the ramp is 500 Hz? →</strong>Move from 400 to 500 Hz and watch the inputs change. Check whether wider models improve predictions on three datasets.</span>

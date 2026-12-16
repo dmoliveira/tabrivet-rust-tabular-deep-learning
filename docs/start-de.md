@@ -534,6 +534,9 @@ Warum rückt sie von Platz zehn auf Platz neun vor? Nur die Bibliothek
 `bm25` gibt ihr mehr Punkte als der Schlagzeile 3859. Bei den beiden
 anderen entscheidet bei Punktgleichheit die kleinere ID.
 
+[Teste ein Limit von 3 MiB für den Katalog Unique](story-build.md#choose-a-limit).
+Der BM25-Index passt. Warum braucht TF-IDF für dieselben Schlagzeilen 395.272 Byte mehr?
+
 [Speichere den Index und durchsuche ihn erneut](story-search.md#save-the-index-for-later).
 `text query` liest den Index statt des Katalogs. Vergleiche `runs/reopened.csv`
 mit `runs/harbor.csv`. Alle vier Treffer sollten übereinstimmen, auch die

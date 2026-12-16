@@ -528,6 +528,9 @@ Neden onuncu sıradan dokuzuncu sıraya yükseliyor? Yalnızca `bm25`
 kütüphanesi bu başlığa 3859 numaralı başlıktan daha yüksek puan veriyor.
 Diğer iki motorda puanlar eşit olduğu için küçük numaralı başlık önce geliyor.
 
+[Unique kataloğunda 3 MiB sınırını deneyin](story-build.md#choose-a-limit).
+BM25 dizini bu sınıra sığar. TF-IDF aynı başlıklar için neden 395.272 bayt daha gerektiriyor?
+
 [Dizini kaydedip aramayı tekrarlayın](story-search.md#save-the-index-for-later).
 `text query` katalog yerine dizini okur. `runs/reopened.csv` ile
 `runs/harbor.csv` dosyalarını karşılaştırın. Dört sonuç da puanlar ve

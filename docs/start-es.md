@@ -519,6 +519,9 @@ mismo suceso entre los cinco primeros. ¿Cuál encuentra dos más al mostrar die
 da más puntos que al 3859. Los otros dos motores deshacen el empate
 colocando primero el identificador menor.
 
+[Prueba un límite de 3 MiB en el catálogo Unique](story-build.md#choose-a-limit).
+El índice BM25 cabe. ¿Por qué necesita TF-IDF 395 272 bytes más para los mismos titulares?
+
 [Guarda el índice y vuelve a buscar](story-search.md#save-the-index-for-later).
 `text query` lee el índice en lugar del catálogo. Compara `runs/reopened.csv`
 con `runs/harbor.csv`. Los cuatro resultados deben coincidir, incluidas

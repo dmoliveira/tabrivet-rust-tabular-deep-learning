@@ -481,6 +481,9 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 أعطته درجة أعلى من العنوان ٣٨٥٩. في المحرّكين الآخرين تساوت الدرجتان،
 فجاء العنوان ذو الرقم الأصغر أولًا.
 
+[جرّب حدًّا قدره <bdi dir="ltr">3 MiB</bdi> مع مجموعة <bdi dir="ltr">Unique</bdi>](story-build.md#choose-a-limit).
+يتّسع الحدّ لفهرس <bdi dir="ltr">BM25</bdi>. لماذا يحتاج <bdi dir="ltr">TF-IDF</bdi> إلى ٣٩٥٬٢٧٢ بايت إضافيّة للعناوين نفسها؟
+
 [احفظ الفهرس ثم ابحث فيه من جديد](story-search.md#save-the-index-for-later).
 يقرأ الأمر <span dir="ltr">`text query`</span> الفهرس بدلًا من ملف العناوين.
 قارن <span dir="ltr">`runs/reopened.csv`</span> مع <span dir="ltr">`runs/harbor.csv`</span>.

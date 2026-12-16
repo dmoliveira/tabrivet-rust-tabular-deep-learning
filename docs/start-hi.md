@@ -411,6 +411,9 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 यह दसवें से नौवें स्थान पर क्यों आ गई? सिर्फ़ `bm25` लाइब्रेरी ने इसे सुर्खी 3859 से
 ज़्यादा अंक दिए। बाकी दोनों में अंक बराबर थे, इसलिए छोटी आईडी वाली सुर्खी पहले आई।
 
+[Unique कैटलॉग के लिए 3 MiB की सीमा आज़माएँ](story-build.md#choose-a-limit)।
+BM25 इंडेक्स इस सीमा में आ जाता है। उन्हीं सुर्खियों के लिए TF-IDF को 3,95,272 बाइट ज़्यादा क्यों चाहिए?
+
 [इंडेक्स सहेजें और फिर से खोजें](story-search.md#save-the-index-for-later)।
 `text query` कैटलॉग की जगह इंडेक्स पढ़ता है। `runs/reopened.csv` की तुलना
 `runs/harbor.csv` से करें। चारों नतीजे, उनके स्कोर और बराबर स्कोर वाले

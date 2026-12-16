@@ -1,0 +1,34 @@
+| Catalog | Measure ↓ | Before | Inline | Paired Δ | Paired % | Inline lower |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| June · TF-IDF | Operation ms | 101.976 | 101.244 | -1.605 | -1.45% | 3/6 |
+| June · TF-IDF | Wall ms | 105.314 | 104.857 | -1.644 | -1.45% | 3/6 |
+| June · TF-IDF | Peak bytes | 20717568 | 21078016 | +401408 | — | 2/6 |
+| June · TF-IDF | Peak MiB | 19.758 | 20.102 | +0.383 | — | 2/6 |
+| June · BM25 | Operation ms | 108.303 | 104.744 | -6.019 | -5.51% | 4/6 |
+| June · BM25 | Wall ms | 112.157 | 108.357 | -6.290 | -5.67% | 4/6 |
+| June · BM25 | Peak bytes | 21086208 | 20971520 | -73728 | — | 3/6 |
+| June · BM25 | Peak MiB | 20.109 | 20.000 | -0.070 | — | 3/6 |
+| July–August · TF-IDF | Operation ms | 108.031 | 103.365 | -9.781 | -8.26% | 4/6 |
+| July–August · TF-IDF | Wall ms | 111.423 | 106.140 | -10.146 | -8.30% | 4/6 |
+| July–August · TF-IDF | Peak bytes | 23101440 | 22994944 | -106496 | — | 5/6 |
+| July–August · TF-IDF | Peak MiB | 22.031 | 21.930 | -0.102 | — | 5/6 |
+| July–August · BM25 | Operation ms | 139.002 | 132.445 | -5.455 | -3.93% | 6/6 |
+| July–August · BM25 | Wall ms | 142.815 | 136.491 | -5.269 | -3.71% | 6/6 |
+| July–August · BM25 | Peak bytes | 23486464 | 23339008 | -196608 | — | 4/6 |
+| July–August · BM25 | Peak MiB | 22.398 | 22.258 | -0.188 | — | 4/6 |
+| Shared · TF-IDF | Operation ms | 32.351 | 31.904 | -0.228 | -0.65% | 4/6 |
+| Shared · TF-IDF | Wall ms | 36.840 | 35.664 | -0.331 | -0.87% | 5/6 |
+| Shared · TF-IDF | Peak bytes | 8929280 | 8986624 | +65536 | — | 1/6 |
+| Shared · TF-IDF | Peak MiB | 8.516 | 8.570 | +0.062 | — | 1/6 |
+| Shared · BM25 | Operation ms | 33.108 | 31.776 | -1.016 | -3.06% | 5/6 |
+| Shared · BM25 | Wall ms | 37.241 | 35.787 | -1.327 | -3.53% | 5/6 |
+| Shared · BM25 | Peak bytes | 8855552 | 8962048 | +188416 | — | 1/6 |
+| Shared · BM25 | Peak MiB | 8.445 | 8.547 | +0.180 | — | 1/6 |
+| Unique · TF-IDF | Operation ms | 46.318 | 44.557 | -1.022 | -2.18% | 4/6 |
+| Unique · TF-IDF | Wall ms | 50.182 | 48.872 | -1.085 | -2.14% | 4/6 |
+| Unique · TF-IDF | Peak bytes | 16261120 | 15867904 | -417792 | — | 4/6 |
+| Unique · TF-IDF | Peak MiB | 15.508 | 15.133 | -0.398 | — | 4/6 |
+| Unique · BM25 | Operation ms | 44.833 | 44.857 | +0.496 | +1.60% | 3/6 |
+| Unique · BM25 | Wall ms | 48.728 | 49.050 | +0.789 | +2.26% | 3/6 |
+| Unique · BM25 | Peak bytes | 15892480 | 15499264 | -598016 | — | 5/6 |
+| Unique · BM25 | Peak MiB | 15.156 | 14.781 | -0.570 | — | 5/6 |

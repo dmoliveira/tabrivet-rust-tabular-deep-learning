@@ -241,6 +241,11 @@ generated the 2172 × 724 original. We used `cwebp -q 90 -m 6 -metadata
 none -resize 1200 400` for the manual. The lists and scores below the
 illustration come from the three engines’ recorded exports.
 
+In [the index budget](../docs/assets/story-build.webp) the first card
+fits in a book pocket beside a drawer of cards. The Codex subscription
+image tool generated the 2172 × 724 illustration. We used `cwebp -q 90
+-m 6 -metadata none -resize 1200 400` for the web copy.
+
 ## Choosing from the shelf
 
 In [the stock exercise](../docs/assets/hybrid-stock.webp), a bird

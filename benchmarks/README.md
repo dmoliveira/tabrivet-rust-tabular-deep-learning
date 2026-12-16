@@ -1430,6 +1430,141 @@ All **56** short exports and **four** full exports matched the independent
 full scan. The full files cover **590,978** ordered matches. Titles,
 indexes and CSV exports stay local.
 
+## Building a lexical index
+
+[Try an index budget](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-build.html) ·
+[Frozen protocol](story-build-protocol.md) · [Rust probe](native/story_alloc.rs) ·
+[Collector and replay](../xtask/src/compare/story_search/build.rs) ·
+[Recorded builds](results/native-story-build.json.gz)
+
+**Decision: keep the first count inline.** In [the builder](../src/text/search/build.rs)
+we now allocate a list only when a word appears in a second document.
+Both methods made fewer heap requests across all four catalogs. No
+case met the two requirements for a speed claim. We measured construction
+and saving here. For repeated searches, see [reopening](#reopen-or-rebuild-a-search-index).
+
+### Inputs and equivalence
+
+Use the [same-story split](#same-story-search) of Fabio Gasparetti’s
+[UCI News Aggregator](https://doi.org/10.24432/C5F61C)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Process
+June before July–August. Withhold every fifth cleaned title: **13,451**
+and **16,101** queries. Then generate two controls of **32,768** rows
+each with [fixed templates and CSV digests](story-build-protocol.md#catalogs-in-order).
+Shared repeats 76 terms. Unique repeats one per-row code and uses one
+pier name per two rows. These controls isolate vocabulary shapes and
+do not represent real traffic.
+
+| Catalog | Documents | Terms | In one document only | Postings |
+| --- | ---: | ---: | ---: | ---: |
+| June | 53,806 | 20,732 | 7,564 | 506,176 |
+| July–August | 64,407 | 23,411 | 8,553 | 605,863 |
+| Shared | 32,768 | 76 | 0 | 196,608 |
+| Unique | 32,768 | 49,409 | 32,768 | 131,072 |
+
+Within each catalog run TF-IDF then BM25 (`k1=1.2`, `b=0.75`),
+`title` column, 64 MiB logical budget. Both builders used a single
+pass over the input, an ordered dictionary and the same checked CSR
+writer. Version A is the builder at `83e777d` with the probe added at
+`afcf5d6`. Version B is `4987a60`. Use Rust 1.100.1, Apple M5 Pro,
+macOS 26.4.1, one caller, inference release builds. Measured 17 December
+2026 (Sydney).
+
+* Compare [logical and saved sizes](../design/story-build-sizes.md),
+  method, source, dimensions and `content_sha256` with the [original
+  index study](results/native-story-index.json.gz) and pre-change
+  synthetic pins. The runner loads every output, including rejected
+  attempts. The whole-file digest can vary with outer metadata order.
+* A separate Python standard-library audit reconstructed all **2,879,438**
+  posting pairs across the eight cases from raw titles. It decoded
+  **145 SafeTensors files** and matched the vocabulary, offsets,
+  `u32` IDs, `f32` weights, `f64` query IDFs and digests bit for bit
+  on this host.
+* Export the full news queries from both warm-up indexes with `k=10`.
+  Across the eight CSVs, all **1,181,956** ranks, IDs and score bits
+  matched the [original answers](results/native-story-search.json.gz).
+  The [quality scores](#same-story-search) therefore carry over exactly.
+* Separately check each method and version at the smallest whole-MiB
+  budget and 1 MiB below it. For these inputs the threshold is
+  `ceil(max(index_bytes, 8 × documents) / 1048576)`. All **16** boundary
+  builds gave the expected index and all **16** smaller budgets failed
+  without publishing an output. This post-hoc CLI check serves the
+  interactive calculator.
+
+### Heap requests, time and RAM
+
+`stats_alloc` 0.1.10 counts `SearchIndex::from_csv` in **32** separate
+processes (ABBA in each case). The two [event vectors](../design/story-build-events.md)
+per version had to agree. Snapshot before saving or dropping the index.
+**Heap requests ↓** add allocations and reallocations. Each term saved
+one request: [one allocation or one resize](../design/story-build-requests.md).
+For July–August BM25 that was 8,553 allocations and 14,858 resizes. The
+allocated byte counter fell by **68,424 bytes**. It measures cumulative
+traffic including growth, not resident memory.
+
+| Before → Inline | Heap requests ↓ | Operation ms ↓ | Paired time | Lower | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| June · TF-IDF | 134,546 → 113,814 | 101.976 → 101.244 | −1.45% | 3/6 | 19.758 → 20.102 |
+| June · BM25 | 134,532 → 113,800 | 108.303 → 104.744 | −5.51% | 4/6 | 20.109 → 20.000 |
+| July–August · TF-IDF | 156,210 → 132,799 | 108.031 → 103.365 | −8.26% | 4/6 | 22.031 → 21.930 |
+| July–August · BM25 | 156,196 → 132,785 | 139.002 → 132.445 | −3.93% | 6/6 | 22.398 → 22.258 |
+| Shared · TF-IDF | 33,640 → 33,564 | 32.351 → 31.904 | −0.65% | 4/6 | 8.516 → 8.570 |
+| Shared · BM25 | 33,634 → 33,558 | 33.108 → 31.776 | −3.06% | 5/6 | 8.445 → 8.547 |
+| Unique · TF-IDF | 157,216 → 107,807 | 46.318 → 44.557 | −2.18% | 4/6 | 15.508 → 15.133 |
+| Unique · BM25 | 157,201 → 107,792 | 44.833 → 44.857 | +1.60% | 3/6 | 15.156 → 14.781 |
+
+[All clocks, exact bytes and paired differences](../design/story-build-costs.md).
+Use a fresh uninstrumented `text index` process and output per run.
+Operation includes reading, building and publishing. Wall includes
+startup through exit. The supervisor collects process peak RSS at exit.
+Discard one warm-up AB, then alternate AB and BA three times. Apply
+the [build guard](story-filter-isolation.md) to each pair. Unique BM25
+round five detected Cargo after the first side. Reject that partial
+pair, wait through 59 busy checks and rerun both sides in order. Retain
+the first clear pair in each slot: **112 processes** including **16**
+warm-ups. Boundary checks can miss other work.
+
+For each metric, take the median of six observations per version. For
+paired Δ use the median of the six differences B − A. For paired time
+use the median of `100 × (B − A) / A`. **Lower** counts strictly shorter
+operations. July–August BM25 cleared the primary 10% request reduction
+threshold at **14.99%**. Wall time ↓ went from **142.815 to 136.491 ms**,
+paired Δ **−5.269 ms**. Exit peak fell from **23,486,464 to 23,339,008
+bytes**, paired Δ **−196,608 bytes**. Peak increased in three cases,
+by up to **401,408** paired bytes. Unique BM25 took longer on both
+clocks. No case triggered the [regression rule](story-build-protocol.md#decision).
+No case combined at least 5% lower paired operation time with at least
+five wins. Treat the six pairs as descriptive on a shared host.
+
+### Reproduce the builds
+
+```sh
+# Offline replay with the Rust dependencies installed
+cargo xtask story-build --archive
+cargo xtask story-build --archive --json
+
+# Fresh run from 4987a60 on 64-bit Unix with ps.
+# Prepare a separate checkout of the earlier builder and the same probe.
+git worktree add --detach ../tabrivet-before-inline afcf5d6
+cargo build --manifest-path ../tabrivet-before-inline/Cargo.toml --locked --release --no-default-features --target-dir runs/before-inline --bin tabrivet
+cargo build --manifest-path ../tabrivet-before-inline/Cargo.toml --locked --release --no-default-features --target-dir runs/before-inline --example story_alloc
+cp runs/before-inline/release/examples/story_alloc runs/before-inline/release/
+
+# Skip preparation if the prepared news directory already exists.
+cargo xtask news data/headlines --include-test
+cargo xtask story-build --news data/headlines/news --previous runs/before-inline/release
+cargo xtask story-build --archive runs/story-build.YOUR_ID --json
+```
+
+The driver builds the current CLI and probe separately. Local run folders
+retain the files and `builds.jsonl` attempt histories. The published
+archive SHA-256 is `89c3c73c9a542baa55de7833c638094c5d62ff06023a84e95d21fe7c66215adb`.
+Each binding covers the plan, all four executable digests, case, probes,
+build observations and exports. A second calculation checked those
+bindings, the attempt schedule, allocator differences, clocks, RSS
+and decisions. The published JSON replay matched the local report
+byte for byte.
+
 ## Search only available titles
 
 [Follow a replacement at rank eight](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-filter.html#fill-the-empty-places) ·

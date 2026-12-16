@@ -535,6 +535,9 @@ Mengapa judul ini naik dari peringkat kesepuluh ke peringkat kesembilan?
 Hanya pustaka `bm25` yang memberinya skor lebih tinggi daripada judul 3859.
 Di dua mesin lainnya, skornya sama sehingga ID yang lebih kecil muncul lebih dahulu.
 
+[Coba batas 3 MiB untuk katalog Unique](story-build.md#choose-a-limit).
+Indeks BM25 muat. Mengapa TF-IDF perlu 395.272 bita lagi untuk judul yang sama?
+
 [Simpan indeks dan ulangi pencarian](story-search.md#save-the-index-for-later).
 `text query` membaca indeks sebagai pengganti katalog. Bandingkan
 `runs/reopened.csv` dengan `runs/harbor.csv`. Keempat hasilnya seharusnya

@@ -584,6 +584,9 @@ Why does it move from tenth to ninth? Compare its score with 3859’s.
 Only the `bm25` crate gives 14936 a higher score. The other engines
 break the tie by putting the smaller ID first.
 
+[Try a 3 MiB limit on the Unique catalog](story-build.md#choose-a-limit).
+BM25 fits. Why does TF-IDF need 395,272 more bytes for the same titles?
+
 [Save the index and search it again](story-search.md#save-the-index-for-later).
 `text query` reads the index instead of the catalog. Compare
 `runs/reopened.csv` with `runs/harbor.csv`. All four results should match,

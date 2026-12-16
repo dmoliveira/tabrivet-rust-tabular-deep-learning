@@ -256,6 +256,8 @@ for TF-IDF. The extra 128 bytes are 16 query weights of eight bytes each.
 also includes temporary counts, the dictionary under construction,
 unused vector capacity and the session. A separate eight-byte-per-title
 length array must fit the same budget on its own.
+Try [a 3 MiB budget on two indexes of the same titles](story-build.md#choose-a-limit)
+and see how the file size and peak RAM compare.
 
 `session.buffer_bytes()` reports the retained capacity for that caller.
 `search` and `search_excluding` allocate up to 4 MiB of lookup slots

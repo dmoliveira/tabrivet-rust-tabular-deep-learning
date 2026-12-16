@@ -397,6 +397,9 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 它为什么从第 10 名升到第 9 名？只有 `bm25` 库给它的分数比标题 3859 高。
 在另外两种引擎中，两条标题得分相同，编号较小的排在前面。
 
+[试试将 Unique 目录的索引上限设为 3 MiB](story-build.md#choose-a-limit)。
+BM25 索引没有超出上限。处理相同的标题，为什么 TF-IDF 需要多用 395,272 字节？
+
 [保存索引，再搜索一次](story-search.md#save-the-index-for-later)。
 `text query` 直接读取索引，无需再读取目录。比较 `runs/reopened.csv` 和
 `runs/harbor.csv`。4 条结果应该完全一致，包括分数和同分时的排列顺序。

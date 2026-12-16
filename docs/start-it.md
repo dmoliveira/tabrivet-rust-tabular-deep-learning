@@ -528,6 +528,9 @@ Perché sale dal decimo al nono posto? Solo la libreria `bm25` gli
 assegna un punteggio più alto di quello del titolo 3859. Negli altri
 due motori c’è parità e viene prima l’identificativo più piccolo.
 
+[Prova il limite di 3 MiB con il catalogo Unique](story-build.md#choose-a-limit).
+L’indice BM25 rientra nel limite. Perché TF-IDF richiede 395.272 byte in più per gli stessi titoli?
+
 [Salva l’indice e ripeti la ricerca](story-search.md#save-the-index-for-later).
 `text query` legge l’indice al posto del catalogo. Confronta `runs/reopened.csv`
 con `runs/harbor.csv`. I quattro risultati dovrebbero coincidere, compresi

@@ -2691,6 +2691,43 @@
     draw();
     root.hidden = false;
   }
+  // The CLI checks the logical index and document lengths independently.
+  // File size and observed RSS are context, never part of that decision.
+  function indexBudget(root, studies) {
+    if (location.pathname.endsWith("/print.html")) return;
+    root.classList.add("tr-paired");
+    const { choose, plot } = panel(root, draw);
+    const names = [...new Set(studies.map(s => s.name))];
+    const catalog = choose("Catalog", names.map(name => [name, name]));
+    const method = choose("Method", [["bm25", "BM25"], ["tfidf", "TF-IDF"]]);
+    const limit = choose("Limit (MiB)", [1, 2, 3, 4, 5, 6, 64].map(n => [n, n]));
+    catalog.value = "Unique";
+    limit.value = "3";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const status = element("strong"), minimum = element("span");
+    heading.append(status, minimum);
+    const summary = element("p", undefined, "tr-meaning");
+    plot.append(heading, summary);
+    const rows = ["Limit", "Index", "Lengths", "File"].map((label, i) =>
+      bar(plot, i === 0 ? "text" : "hybrid", label));
+    const margin = element("strong", undefined, "tr-size"), note = element("p");
+    plot.append(margin, note);
+    function draw() {
+      const s = studies.find(x => x.name === catalog.value && x.method === method.value);
+      const budget = Number(limit.value) * 1048576, lengths = s.titles * 8;
+      const need = Math.max(s.index, lengths), left = budget - need;
+      const values = [budget, s.index, lengths, s.file], max = Math.max(...values);
+      status.textContent = left >= 0 ? "Fits the index limit" : "Over the index limit";
+      minimum.textContent = `Minimum: --max-index-mib ${Math.ceil(need / 1048576)}`;
+      summary.textContent = `${number(s.titles)} titles · ${number(s.terms)} terms · ${number(s.postings)} postings`;
+      rows.forEach((update, i) => update(values[i] / max, number(values[i])));
+      margin.textContent = `${number(Math.abs(left))} bytes ${left >= 0 ? "to spare" : "short"} · scale: 0 to ${number(max)} bytes.`;
+      note.textContent = `Index and Lengths must each fit. File is for comparison. ` +
+        `With the 64 MiB limit, median peak RAM for the inline build was ${number(s.peak, 3)} MiB.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Compare a one-time cost with the accumulated paired saving. Subtracting
   // two independently sorted medians would give a different break-even rule.
   function savedSearch(root, studies) {
@@ -4881,6 +4918,12 @@
     if (root.matches("[data-story-search],[data-stock-examples]")) return rankExamples(root, JSON.parse(source));
     if (root.hasAttribute("data-engine-ranks")) return engineRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-engine-costs")) return engineCosts(root, JSON.parse(source));
+    if (root.hasAttribute("data-index-budget")) return indexBudget(root, JSON.parse(source));
+    if (root.hasAttribute("data-build-costs")) return pairedProcesses(root, JSON.parse(source), {
+      task: "Catalog and method", after: "Inline", name: s => s.name,
+      size: s => `${number(s.titles)} titles · heap requests in separate probes: ${number(s.requests[0])} → ${number(s.requests[1])}`,
+      measures: { operation_ms: ["Operation", "ms", 3], wall_ms: ["Wall time", "ms", 3], peak_mib: ["Peak RAM", "MiB", 3] },
+    });
     if (root.hasAttribute("data-replacements")) return storyReplacements(root, JSON.parse(source));
     if (root.hasAttribute("data-saved-search")) return savedSearch(root, JSON.parse(source));
     if (root.hasAttribute("data-stock-costs")) return pairedProcesses(root, JSON.parse(source), {
