@@ -1,6 +1,7 @@
 //! Native fold reports drive the viewer. Both models in the head-to-head
 //! figures use the earlier paired exports and their original scoring rules.
 pub(super) mod exports;
+pub(super) mod stopping;
 
 use super::{Group, generated, grouped, list, number, panel, scaled_panel};
 use anyhow::{Context, Result, ensure};

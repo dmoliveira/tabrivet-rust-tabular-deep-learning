@@ -20,6 +20,7 @@
 - [Edit a restaurant review](reviews.md)
 - [Test sentiment on a new site](sentiment.md)
 - [Train, resume, fine-tune](training.md)
+- [When should training stop?](stopping.md)
 - [Weight individual rows](row-weights.md)
 - [Tune across seeds](tuning.md)
 - [Average three predictions](ensemble.md)

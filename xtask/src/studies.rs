@@ -55,6 +55,8 @@ pub(crate) enum Study {
     EqualGroups(paired::folds::cv::equal::Args),
     /// Time source-ordered held-out exports and check each prediction against the original folds.
     OutOfFold(paired::folds::cv::out_of_fold::Args),
+    /// Measure early stopping against an absolute margin on the same grouped folds.
+    MinDelta(paired::folds::cv::min_delta::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(paired::sections::Args),
     /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
@@ -136,6 +138,7 @@ impl Study {
             Self::CrossValidation(args) => paired::folds::cv::run(args),
             Self::EqualGroups(args) => paired::folds::cv::equal::run(args),
             Self::OutOfFold(args) => paired::folds::cv::out_of_fold::run(args),
+            Self::MinDelta(args) => paired::folds::cv::min_delta::run(args),
             Self::Sections(args) => paired::sections::run(args),
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),

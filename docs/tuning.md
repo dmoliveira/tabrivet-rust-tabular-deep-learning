@@ -339,6 +339,8 @@ positive margin on validation**. It saves every strict improvement and
 can keep training longer. The leaderboard ranks by validation score
 alone. To decide whether the time saving is worthwhile, check quality
 on separate diners with [whole-group folds](#keep-each-person-together).
+On those folds, the shorter runs [improved held-out NDCG for all three
+restaurant seeds](stopping.md#did-shorter-training-help).
 
 ## How much data should I shuffle?
 

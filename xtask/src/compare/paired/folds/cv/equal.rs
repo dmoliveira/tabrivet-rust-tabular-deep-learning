@@ -25,6 +25,7 @@ const MOTION: usize = 2;
 const PAIR: Pair<'static> = Pair {
     dataset: MOTION,
     modes: &MODES,
+    margins: [0.; 2],
     context: PLAN,
 };
 
@@ -133,7 +134,7 @@ fn collect(inputs: &[Input; 2]) -> Result<PathBuf> {
     save(&dir.join(FILE), &serde_json::to_value(&archive)?)?;
     // Verify both physical files for all 70 splits outside the timers.
     for r in &archive.processes {
-        r.files(&dir, &worker, SOURCES[MOTION].name)?;
+        r.files(&dir, &worker, SOURCES[MOTION].name, 0.)?;
     }
     Ok(dir)
 }

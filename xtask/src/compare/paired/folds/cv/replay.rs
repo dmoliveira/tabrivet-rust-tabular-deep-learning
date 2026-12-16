@@ -62,27 +62,58 @@ fn exit_costs(rows: &[Observation], split_bytes: usize, selection_bytes: u64) ->
     )
 }
 
-pub(super) fn selection(name: &str, fit: &Value, history: &[f64]) -> Result<()> {
-    let super::Design {
-        epochs, patience, ..
-    } = design(name);
-    ensure!(!history.is_empty() && history.len() <= epochs);
-    let mut best = 0;
-    let cost = |v: f64| if name == "motion" { v } else { 1. - v };
-    for (i, &score) in history.iter().enumerate() {
-        ensure!(score >= 0. && (name == "motion" || score <= 1.) && i - best <= patience);
-        if cost(score) < cost(history[best]) {
-            best = i;
+#[derive(serde::Serialize)]
+pub(super) struct Choice {
+    pub accepted: Vec<usize>,
+    pub selected: usize,
+    pub completed: usize,
+}
+
+impl Choice {
+    /// A margin may end the run before the end of the historical trace.
+    /// Never inspect the scores after that point when selecting a model.
+    pub fn predict(name: &str, history: &[f64], margin: f64) -> Result<Self> {
+        let super::Design {
+            epochs, patience, ..
+        } = design(name);
+        let mut accepted = vec![];
+        let mut selected = 0;
+        let mut threshold = f64::INFINITY;
+        for (i, &score) in history.iter().enumerate() {
+            let completed = i + 1;
+            ensure!(score.is_finite() && score >= 0. && (name == "motion" || score <= 1.));
+            let loss = if name == "motion" { score } else { 1. - score };
+            if loss < threshold {
+                selected = completed;
+                accepted.push(selected);
+                threshold = loss - margin;
+            }
+            if completed == epochs || completed - selected == patience {
+                return Ok(Self {
+                    accepted,
+                    selected,
+                    completed,
+                });
+            }
         }
+        anyhow::bail!("selection history ended before patience or the epoch limit")
     }
-    ensure!(
-        fit["best_epoch"] == best + 1
-            && fit["completed_epochs"] == history.len()
-            && history.len() == epochs.min(best + 1 + patience)
-            && fit["selection"][metrics::fields(name)[0]] == history[best],
-        "expected earliest best on the fixed selection set"
-    );
-    Ok(())
+
+    pub fn check(&self, name: &str, fit: &Value, history: &[f64]) -> Result<()> {
+        ensure!(
+            fit["best_epoch"] == self.selected
+                && fit["completed_epochs"] == self.completed
+                && fit["selection"][metrics::fields(name)[0]] == history[self.selected - 1],
+            "wrong checkpoint or stopping epoch on the fixed selection set"
+        );
+        Ok(())
+    }
+}
+
+fn selection(name: &str, fit: &Value, history: &[f64]) -> Result<()> {
+    let choice = Choice::predict(name, history, 0.)?;
+    ensure!(choice.completed == history.len(), "unexpected extra epochs");
+    choice.check(name, fit, history)
 }
 
 #[derive(Default)]
@@ -180,14 +211,20 @@ fn summary(dataset: &str, engine: &str, scores: &[Value]) -> Result<Value> {
         "pooled":pooled,"equal_fold":equal,"delta":delta}))
 }
 
-/// Both chart sets can use the same verified traversal of the historical trace.
+/// One seed's five independently exported predictions and validation curves.
+pub(super) struct Trace {
+    pub predictions: Vec<Vec<f64>>,
+    pub histories: Vec<Vec<f64>>,
+}
+
+/// The chart sets share one verified traversal of the historical trace.
 pub(in crate::compare) fn verified(root: &Path) -> Result<(Value, folds::Study)> {
     verified_with(root, |_, _, _| Ok(()))
 }
 
 pub(super) fn verified_with(
     root: &Path,
-    mut visit: impl FnMut(&Table, &Observation, &[Vec<f64>]) -> Result<()>,
+    mut visit: impl FnMut(&Table, &Observation, Trace) -> Result<()>,
 ) -> Result<(Value, folds::Study)> {
     let reference = reference()?;
     let file = root.join(FILE);
@@ -235,6 +272,7 @@ pub(super) fn verified_with(
         for (j, row) in processes.iter().enumerate() {
             row.check_inputs(i, SEEDS[j], &audit)?;
             let mut predictions = Vec::new();
+            let mut histories = Vec::new();
             let r = &row.report;
             let binding = row.binding(&archive.cli_sha256)?;
             for (id, hash) in row.exports.iter().enumerate() {
@@ -253,10 +291,18 @@ pub(super) fn verified_with(
                     motion.compare(original, row.seed, id, fit, &item.values)?;
                 }
                 predictions.push(item.values);
+                histories.push(item.selection_history);
             }
             metrics::verify(name, &table, &predictions, r)
                 .with_context(|| format!("{name} seed {}", row.seed))?;
-            visit(&table, row, &predictions)?;
+            visit(
+                &table,
+                row,
+                Trace {
+                    predictions,
+                    histories,
+                },
+            )?;
             seeds.push(json!({"seed":row.seed,"pooled":r["pooled"],"equal_fold":r["equal_fold"]}));
         }
         let mut result = summary(name, "TabRivet", &seeds)?;
@@ -294,4 +340,14 @@ fn ties_keep_the_earliest_epoch_and_do_not_reset_patience() {
     assert!(selection("cars", &fit, &scores).is_err());
     fit["completed_epochs"] = 7.into();
     assert!(selection("cars", &fit, &[0.6, 0.8, 0.8, 0.7, 0.6, 0.8, 0.7]).is_err());
+}
+
+#[test]
+fn margin_replay_stops_on_the_boundary_without_peeking_at_later_scores() {
+    let scores = [0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.75, 0.8, 1.];
+    let result = Choice::predict("cars", &scores, 0.125).unwrap();
+    assert_eq!(result.accepted, [1, 4]);
+    assert_eq!(result.completed, 8);
+    assert!(Choice::predict("cars", &scores[..7], 0.125).is_err());
+    assert!(Choice::predict("cars", &scores, 0.).is_err());
 }

@@ -150,6 +150,8 @@ Even weighting the five F1 scores by fold size generally cannot recover it.
 For **ranking**, each eligible query gets a vote, regardless of how many
 rows it contains. Cars has 32 queries of 36 options. Restaurants has
 72 diners with 610 ratings. Every held-out query had positive gain.
+To see what happens when a small validation gain no longer resets
+patience, [compare early stopping on these exact folds](stopping.md).
 
 <div class="tr-figures">
 <img src="assets/benchmark-cv-ndcg.svg" alt="NDCG at ten. Giving folds equal weight lowers the Cars score by 0.000792 and raises the Restaurants score by 0.000419.">

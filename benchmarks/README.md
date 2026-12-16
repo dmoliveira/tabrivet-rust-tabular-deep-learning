@@ -1434,6 +1434,87 @@ positions and fold numbers, then compare ranking metrics to a stable
 full sort and classification scores to pooled scores within `1e-12`
 absolute. Averaging is over seed scores, never over predictions.
 
+## Early stopping margin
+
+[Frozen design](min-delta-protocol.md) · [Step through all 45 curves](../docs/stopping.md)
+· [Raw commands, reports and changed predictions](results/native-min-delta.json)
+· [Results by seed](../design/stopping-seeds.md) · [All costs](../design/stopping-costs.md)
+
+```sh
+cargo xtask min-delta --preview
+cargo xtask min-delta --archive
+cargo xtask min-delta --archive --json
+cargo xtask min-delta
+```
+
+The preview predicts which epochs qualify and when each fit will stop
+from the [earlier validation curves](results/cross-validation.jsonl.gz).
+The archive commands check the published run offline. The last command
+trains both settings from scratch. Replay your own run with
+`--archive runs/min-delta.EXAMPLE`. JSON includes the `forecast`,
+`archive.datasets[].processes` and `summaries` with per-seed curves,
+pooled and equal-fold metrics, and six cost pairs. `previous` is A,
+`current` is B. All changes below are **B − A**.
+
+**When is another pass worthwhile?** Reuse the [three UCI recipes,
+features and disjoint splits](#grouped-cross-validation). For both
+settings run `cross-validate --out-of-fold` on five whole-group folds,
+split seed 42, one CPU thread. A omits `min_delta` (zero). B sets
+`training.min_delta: 0.01` in the same YAML. After the first epoch,
+save a new best and reset patience only for a loss strictly below the
+last accepted loss minus the margin. Use `1 − NDCG@10` for ranking and
+log loss for Motion. Only `validation.csv` selects checkpoints.
+This is one fixed threshold in each metric’s units, with no tuning,
+refit or test data.
+
+| Dataset | Epochs ↓ A → B | Changed selections | Held-out metric | A · 0 | B · 0.01 | Δ |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| Cars | 222 → 138 | 14/15 | NDCG@10 ↑ | 0.981318 | 0.976869 | −0.004449 |
+| Restaurants | 169 → 116 | 11/15 | NDCG@10 ↑ | 0.821023 | 0.828883 | +0.007860 |
+| Motion | 179 → 179 | 0/15 | Log loss ↓ | 0.462930 | 0.462930 | 0.000000 |
+
+Count each fold and seed once. For quality, pool each seed’s held-out
+queries or windows, then average scores over seeds 42, 7 and 123.
+The margin saved **137 of 570 epochs**. All three seeds lost ranking
+quality on Cars and gained on Restaurants. MRR@10 ↑ changed from
+0.994792 to 0.989583 and from 0.876488 to 0.885913 respectively.
+Motion accuracy ↑ **0.823493** and macro F1 ↑ **0.815526** were
+unchanged. Results depend on the recipe and split. Zero stays the default.
+
+**Cost.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, release `dd66d8d`.
+First complete run: 42 serial commands, 210 fits, 2,314 epochs.
+Exclude one AB warm-up per dataset (seed 42). Alternate AB and BA over
+six pairs with seeds 42, 7, 123 twice. The 36 measured processes cover
+180 fits, 2,006 epochs and 92,688 held-out rows. A and B show medians.
+Paired Δ is the median of the six within-round differences, computed
+before rounding. Wins count strictly lower costs.
+
+| Five fits plus CSV | Wall ms ↓ A → B | Paired Δ ms | B lower | Exit peak MiB ↓ A → B | Paired Δ MiB | B lower |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cars | 1,490.35 → 953.50 | −614.44 | 6/6 | 11.344 → 11.367 | −0.055 | 4/6 |
+| Restaurants | 1,197.03 → 719.53 | −349.08 | 6/6 | 11.219 → 11.117 | −0.102 | 5/6 |
+| Motion | 1,907.54 → 1,850.41 | −45.73 | 5/6 | 12.648 → 12.750 | +0.078 | 2/6 |
+
+Wall time and peak RSS include exit. [CLI time and exact byte
+counts](../design/stopping-costs.md) show the other two comparisons:
+CLI time ends after CSV publication and before the report. A missing
+exit counter stays `null` and suppresses the paired RAM summary. Both
+ranking recipes were faster in every pair. Motion did the same work
+in both settings. The peak RAM changes were small and mixed.
+
+**Checks.** The [runner](../xtask/src/compare/paired/folds/cv/min_delta.rs)
+writes the forecast before training. All 45 decisions matched. Every
+margin history was an exact prefix of its strict counterpart. A reproduced
+the original model identities and prediction files. After timing, a
+separate `predict` command scored each of B’s 45 distinct models. All
+20 unchanged selections matched the original model contents and outputs.
+For the other 25, the archive adds 4,586 scores. [Offline replay](../xtask/src/compare/paired/folds/cv/min_delta/audit.rs)
+reconstructs each source-ordered CSV and checks its byte length and SHA-256.
+An independent Rust pass over all 42 physical CSVs (108,136 rows,
+11,919,294 bytes) used full stable query sorts and six-class counts.
+All 686 fold, pooled and equal-fold scores agreed within `1.89e-15`
+absolute, with exact counts.
+
 ## Airfoil Self-Noise
 
 [Interactive analysis](../docs/airfoil.md) · [Data and split rules](../examples/README.md#airfoil-self-noise)

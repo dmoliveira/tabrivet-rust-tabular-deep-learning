@@ -289,7 +289,7 @@ checkpoint_steps = 1000
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
 | Change `threads` | Large batches run slowly | Wall time and memory per job. Start with 1, then try 2 and 4. |
 | Lower `checkpoint_steps` | Preemption is likely | Write time, storage and maximum replay |
-| Raise `min_delta` | Tiny validation gains keep extending training | [Epochs saved and quality on new groups](training.md#how-much-improvement-counts) |
+| Raise `min_delta` | Tiny validation gains keep extending training | [Epochs saved and quality on new groups](stopping.md#how-much-work-did-it-save) |
 
 Run `cargo tabrivet check examples/msnbc/next.yaml` to see the
 [input budgets](scale.md#size-a-shuffle-block). `buffers.max_shuffle_batches`

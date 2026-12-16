@@ -3294,6 +3294,68 @@
     draw();
     root.hidden = false;
   }
+  // Step through the recorded decisions. Never extend a stopped run with
+  // observations from the longer one, or use held-out scores for selection.
+  function stopping(root, tasks) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const data = choose("Dataset", tasks.map(t => [t.title, t.title]));
+    const seed = choose("Training seed", tasks[0].seeds.map(s => [s.seed, s.seed]));
+    const fold = choose("Fold", tasks[0].seeds[0].folds.map((_, i) => [i, i]));
+    const epoch = choose("Epoch", []);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const meaning = element("p", undefined, "tr-meaning");
+    plot.append(heading, meaning);
+    const rules = ["Margin 0", "Margin 0.01"];
+    const waits = rules.map((rule, i) => {
+      const update = bar(plot, i ? "text" : "network", rule);
+      const decision = element("p");
+      plot.append(decision);
+      return { update, decision };
+    });
+    const result = element("p", undefined, "tr-size");
+    plot.append(result);
+    const outer = rules.map((rule, i) => bar(plot, i ? "text" : "network", rule));
+    const saved = element("p");
+    plot.append(saved);
+    let previous;
+    function draw() {
+      const task = tasks[data.selectedIndex];
+      const run = task.seeds[seed.selectedIndex].folds[fold.selectedIndex];
+      if (previous !== run) {
+        epoch.replaceChildren(...run.curve.map((_, i) => new Option(i + 1, i + 1)));
+        epoch.value = run.completed[1];
+        previous = run;
+      }
+      const step = Number(epoch.value), higher = task.metric.endsWith("↑");
+      title.textContent = `Validation ${task.metric} · ${number(run.curve[step - 1], 6)}`;
+      count.textContent = `Epoch ${step} · limit ${task.limit}`;
+      meaning.textContent = `${higher ? "Higher" : "Lower"} is better. The bars count epochs since a save. ` +
+        `At ${task.patience}, patience runs out.`;
+      for (const [i, { update, decision }] of waits.entries()) {
+        const end = run.completed[i], seen = Math.min(step, end);
+        const pick = run.accepted[i].findLast(e => e <= seen);
+        const age = seen - pick;
+        update(age / task.patience, `${age} / ${task.patience}`);
+        const action = step > end ? `Stopped at epoch ${end}.` :
+          age === task.patience ? "Patience exhausted." : step === task.limit ? "Epoch limit reached." :
+          age === 0 ? "Saved." : "Waiting.";
+        decision.textContent = `${action} Selected epoch ${pick} · ${number(run.curve[pick - 1], 6)}.`;
+      }
+      const max = higher ? 1 : Math.ceil(10 * Math.max(...task.seeds.flatMap(s =>
+        s.folds.flatMap(f => f.outer)))) / 10;
+      result.textContent = `Final held-out ${task.metric} · scale 0–${max}. Scored only after selection.`;
+      outer.forEach((update, i) => update(run.outer[i] / max, number(run.outer[i], 6)));
+      const [a, b] = run.completed;
+      saved.textContent = `Total epochs: ${a} → ${b}. ` +
+        (run.accepted[0].at(-1) === run.accepted[1].at(-1) ? "Both selected the same model." :
+        `The margin saved ${a - b} ${a - b === 1 ? "pass" : "passes"}.`);
+    }
+    draw();
+    root.hidden = false;
+  }
   function crossValidation(root, tasks) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -4331,6 +4393,7 @@
     const source = root.querySelector("template")?.content.firstChild?.data;
     if (!source) return;
     if (root.hasAttribute("data-stops")) return stops(root, source);
+    if (root.hasAttribute("data-stopping")) return stopping(root, JSON.parse(source));
     if (root.hasAttribute("data-cv")) return crossValidation(root, JSON.parse(source));
     if (root.hasAttribute("data-listeners")) return listeners(root, source);
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));

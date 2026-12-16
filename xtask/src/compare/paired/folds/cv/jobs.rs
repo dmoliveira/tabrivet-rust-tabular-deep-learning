@@ -1,4 +1,4 @@
-//! Shared AB/BA protocol for optional outputs of five-fold commands.
+//! Shared AB/BA protocol for matched five-fold commands.
 //! Run one warm-up per arm, then each seed once in each order.
 use super::{
     K, SEED, SEEDS, SELECTION, SOURCES, Worker, atlas, digest, read_json, recipe, relative_paths,
@@ -40,6 +40,7 @@ pub(super) fn print_costs(cost: &Value) {
 pub(super) struct Pair<'a> {
     pub dataset: usize,
     pub modes: &'static [&'static str; 2],
+    pub margins: [f64; 2],
     /// Include the dataset in multi-dataset protocols.
     pub context: &'a str,
 }
@@ -72,16 +73,28 @@ impl Observation {
     }
 
     /// Outside the timing boundary, check the physical inputs and outputs.
-    pub fn files(&self, dir: &Path, worker: &Worker, name: &str) -> Result<()> {
+    pub fn files(
+        &self,
+        dir: &Path,
+        worker: &Worker,
+        name: &str,
+        margin: f64,
+    ) -> Result<Vec<Vec<f64>>> {
         let base = dir.join(&self.mode);
         ensure!(digest(&base.join("train.csv"))? == self.report["source"]["sha256"]);
         ensure!(digest(&base.join(format!("{}.yaml", self.seed)))? == self.recipe_sha256);
         let run = base.join(format!("round-{}", self.round));
-        super::check_files(worker, &run, name, &self.report)?;
+        super::check_files(worker, &run, name, &self.report, margin)?;
+        let mut histories = Vec::with_capacity(K);
         for id in 0..K {
             let path = run.join(format!("fold-{id:03}"));
-            let scores = super::history(&path, name, self.seed)?;
-            replay::selection(name, &self.report["folds"][id], &scores)?;
+            histories.push(super::history(
+                &path,
+                name,
+                self.seed,
+                margin,
+                &self.report["folds"][id],
+            )?);
         }
         let path = run.join(CSV);
         if let Some(file) = self.report.get("out_of_fold") {
@@ -93,11 +106,26 @@ impl Observation {
         } else {
             ensure!(!path.try_exists()?, "unexpected predictions");
         }
-        Ok(())
+        Ok(histories)
     }
 }
 
 impl Pair<'_> {
+    fn recipe(&self, seed: u64, arm: usize) -> Result<String> {
+        let source = SOURCES[self.dataset];
+        let mut text = recipe(source, seed)?;
+        let margin = self.margins[arm];
+        if margin != 0. {
+            if source.name == "cars" {
+                text.push_str(&format!("  min_delta: {margin}\n"));
+            } else {
+                text = text.replace("training: {", &format!("training: {{min_delta: {margin}, "));
+            }
+            ensure!(text.matches("min_delta:").count() == 1);
+        }
+        Ok(text)
+    }
+
     fn schedule(&self) -> impl Iterator<Item = (usize, usize, usize)> {
         trials::schedule(self.modes).map(|(round, mode)| {
             let arm = usize::from(mode == self.modes[1]);
@@ -117,14 +145,14 @@ impl Pair<'_> {
         let validation = Path::new("examples")
             .join(source.name)
             .join("validation.csv");
-        for (mode, input) in self.modes.iter().zip(inputs) {
+        for (arm, (mode, input)) in self.modes.iter().zip(inputs).enumerate() {
             let base = dir.join(mode);
             fs::create_dir(&base)?;
             fs::write(base.join("train.csv"), input)?;
             fs::copy(&validation, base.join("validation.csv"))?;
             ensure!(digest(&base.join("validation.csv"))? == SELECTION[self.dataset]);
             for seed in SEEDS {
-                fs::write(base.join(format!("{seed}.yaml")), recipe(source, seed)?)?;
+                fs::write(base.join(format!("{seed}.yaml")), self.recipe(seed, arm)?)?;
             }
         }
         let mut processes = Vec::new();
@@ -193,11 +221,19 @@ impl Pair<'_> {
             // The seed-specific recipe was verified against the example
             // when replaying the original five-fold study.
             let original = &cv["archive"]["processes"][self.dataset * SEEDS.len() + index];
+            let expected = if self.margins[arm] == 0. {
+                original["recipe_sha256"]
+                    .as_str()
+                    .context("missing reference recipe")?
+                    .to_owned()
+            } else {
+                sha256(self.recipe(SEEDS[index], arm)?.as_bytes())?
+            };
             ensure!(
                 row.round == round
                     && row.mode == self.modes[arm]
                     && row.seed == SEEDS[index]
-                    && row.recipe_sha256 == original["recipe_sha256"]
+                    && row.recipe_sha256 == expected
                     && row.binding(self.context, cli)? == row.binding_sha256,
                 "changed order, worker, timing or report in round {round} {}",
                 self.modes[arm]
@@ -227,6 +263,7 @@ fn reject_transposed_observations_and_suppress_incomplete_peaks() -> Result<()> 
     let pair = Pair {
         dataset: 0,
         modes: &["column", "automatic"],
+        margins: [0.; 2],
         context: "fixture",
     };
     let cv =

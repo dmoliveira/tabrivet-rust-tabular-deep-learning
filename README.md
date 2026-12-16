@@ -701,6 +701,9 @@ Start with [AdamW weight decay](docs/config.md#regularization-and-optimization).
 For [early stopping](docs/training.md#how-much-improvement-counts), `patience`
 sets how long to wait and `min_delta` sets how much improvement counts.
 Compare [selected and completed epochs](docs/tuning.md#compare-stopping-rules).
+At `min_delta: 0.01`, [15 restaurant fits used 116 instead of 169 passes](docs/stopping.md)
+and held-out NDCG@10 ↑ rose from **0.8210 to 0.8289**. Cars trained
+faster too, but NDCG fell. The default remains zero.
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.
 

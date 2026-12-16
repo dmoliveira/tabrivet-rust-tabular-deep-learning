@@ -3,6 +3,7 @@
 pub(crate) mod equal;
 mod jobs;
 mod metrics;
+pub(crate) mod min_delta;
 pub(crate) mod out_of_fold;
 mod replay;
 
@@ -169,32 +170,59 @@ fn relative_paths(run: &Path, report: &mut Value) -> Result<()> {
     Ok(())
 }
 
-fn history(base: &Path, name: &str, seed: u64) -> Result<Vec<f64>> {
+fn history(base: &Path, name: &str, seed: u64, margin: f64, fit: &Value) -> Result<Vec<f64>> {
     let key = metrics::fields(name)[0];
     let mut scores = Vec::new();
+    let mut accepted = Vec::new();
+    let mut selected = Value::Null;
+    let mut started = false;
+    let mut stopped = false;
     for line in fs::read_to_string(base.join("fit/metrics.jsonl"))?.lines() {
         let row: Value = serde_json::from_str(line)?;
+        ensure!(!stopped, "event after training stopped");
         match row["event"].as_str() {
-            Some("start") => ensure!(row["warm_start"] == false && row["seed"] == seed),
+            Some("start") => {
+                ensure!(!started && row["warm_start"] == false && row["seed"] == seed);
+                started = true;
+            }
             Some("epoch") => {
-                ensure!(row["epoch"] == scores.len() + 1);
+                ensure!(started && row["epoch"] == scores.len() + 1);
                 scores.push(
                     row["validation"][key]
                         .as_f64()
                         .context("selection metric")?,
                 );
+                if row["improved"]
+                    .as_bool()
+                    .context("missing checkpoint decision")?
+                {
+                    accepted.push(scores.len());
+                    selected = row["validation"].clone();
+                }
             }
-            Some("checkpoint") => continue,
-            Some("stop") => ensure!(row["epoch"] == scores.len()),
+            Some("checkpoint") => ensure!(started),
+            Some("stop") => {
+                ensure!(row["epoch"] == scores.len());
+                stopped = true;
+            }
             _ => anyhow::bail!("unexpected training event"),
         }
     }
+    let choice = replay::Choice::predict(name, &scores, margin)?;
+    choice.check(name, fit, &scores)?;
+    ensure!(
+        stopped
+            && choice.accepted == accepted
+            && choice.completed == scores.len()
+            && fit["selection"] == selected,
+        "changed training events"
+    );
     Ok(scores)
 }
 
 /// Check the actual models after all timed commands have exited. The
 /// archive references content digests, not SafeTensors metadata order.
-fn check_files(worker: &Worker, run: &Path, name: &str, report: &Value) -> Result<()> {
+fn check_files(worker: &Worker, run: &Path, name: &str, report: &Value, margin: f64) -> Result<()> {
     let seed = &report["training_seed"];
     let selection = digest(&run.join("selection.csv"))?;
     ensure!(report["selection"]["sha256"] == selection);
@@ -205,6 +233,14 @@ fn check_files(worker: &Worker, run: &Path, name: &str, report: &Value) -> Resul
         epochs,
         patience,
     } = design(name);
+    let mut settings = json!({
+        "seed":seed,"threads":1,"device":"cpu","batch_size":size,
+        "shuffle_batches":shuffle,"epochs":epochs,"patience":patience,
+        "checkpoint_steps":1000,"learning_rate":0.003,"weight_decay":0.01
+    });
+    if margin != 0. {
+        settings["min_delta"] = margin.into();
+    }
     for id in 0..K {
         let fit = &report["folds"][id];
         let base = run.join(format!("fold-{id:03}"));
@@ -232,18 +268,35 @@ fn check_files(worker: &Worker, run: &Path, name: &str, report: &Value) -> Resul
                 && p["inputs"]["train"]["sha256"] == fit["train"]["sha256"]
                 && p["inputs"]["validation"]["sha256"] == selection
                 && best["profile"]["model"] == json!({"width":width,"blocks":1})
-                && p["settings"]
-                    == json!({
-                        "seed":seed,"threads":1,"device":"cpu","batch_size":size,
-                        "shuffle_batches":shuffle,"epochs":epochs,"patience":patience,
-                        "checkpoint_steps":1000,"learning_rate":0.003,"weight_decay":0.01
-                    })
+                && p["settings"] == settings
                 && p["device"] == "cpu",
             "checkpoint, report or recipe mismatch at fold {id}: {}",
             p["settings"]
         );
     }
     Ok(())
+}
+
+fn predict(worker: &Worker, run: &Path, name: &str, id: usize, fit: &Value) -> Result<Vec<f64>> {
+    let size = design(name).size;
+    let base = run.join(format!("fold-{id:03}"));
+    let out = base.join("predictions.csv");
+    let r = invoke(
+        worker
+            .command()
+            .arg("predict")
+            .arg(run.join(model(id)))
+            .arg(base.join("outer.csv"))
+            .args(["--threads", "1", "--batch-size", &size.to_string(), "-o"])
+            .arg(&out),
+    )?;
+    ensure!(
+        r["rows"] == fit["outer"]["rows"]
+            && r["model_content_sha256"] == fit["content_sha256"]
+            && r["batch_size"] == size
+            && r["threads"] == 1
+    );
+    fixtures::csv_predictions(&out)
 }
 
 fn export(
@@ -254,38 +307,19 @@ fn export(
     trace: &mut records::Writer,
 ) -> Result<()> {
     let seed = record.seed;
-    let size = design(&record.dataset).size;
     relative_paths(run, &mut record.report)?;
-    check_files(worker, run, &record.dataset, &record.report)?;
+    check_files(worker, run, &record.dataset, &record.report, 0.)?;
     let process_sha256 = record.binding(cli)?;
     for (id, hash) in record.exports.iter_mut().enumerate() {
         let fit = &record.report["folds"][id];
         let base = run.join(format!("fold-{id:03}"));
-        let path = run.join(model(id));
-        let held = base.join("outer.csv");
-        let out = base.join("predictions.csv");
-        let r = invoke(
-            worker
-                .command()
-                .arg("predict")
-                .arg(&path)
-                .arg(&held)
-                .args(["--threads", "1", "--batch-size", &size.to_string(), "-o"])
-                .arg(&out),
-        )?;
-        ensure!(
-            r["rows"] == fit["outer"]["rows"]
-                && r["model_content_sha256"] == fit["content_sha256"]
-                && r["batch_size"] == size
-                && r["threads"] == 1
-        );
         *hash = trace.line(&Predictions {
             dataset: record.dataset.clone(),
             seed,
             fold: id,
             process_sha256: process_sha256.clone(),
-            selection_history: history(&base, &record.dataset, seed)?,
-            values: fixtures::csv_predictions(&out)?,
+            selection_history: history(&base, &record.dataset, seed, 0., fit)?,
+            values: predict(worker, run, &record.dataset, id, fit)?,
         })?;
     }
     Ok(())

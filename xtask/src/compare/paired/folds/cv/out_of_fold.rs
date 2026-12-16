@@ -14,6 +14,7 @@ use crate::compare::{
 };
 use anyhow::{Context, Result, ensure};
 use reference::Reference;
+pub(super) use reference::reconstruct;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -22,7 +23,7 @@ use std::{
 };
 
 const PLAN: &str = "9088ff83ec9e9b927b0b507daf07fb3637e9ba21b573ffe70e3688d276e2b7b5";
-const AUDITED: &str = "e8fbd56561cedfb4fe3f217320c7efb022b04fddf4d610e6929d4e4ba58b78dd";
+pub(super) const AUDITED: &str = "e8fbd56561cedfb4fe3f217320c7efb022b04fddf4d610e6929d4e4ba58b78dd";
 const FILE: &str = "native-out-of-fold.json";
 const MODES: [&str; 2] = ["report", "export"];
 
@@ -89,6 +90,7 @@ fn collect() -> Result<PathBuf> {
         let pair = Pair {
             dataset,
             modes: &MODES,
+            margins: [0.; 2],
             context: &format!("{PLAN}/{}", source.name),
         };
         let processes = pair.measure(
@@ -119,7 +121,7 @@ fn collect() -> Result<PathBuf> {
     for (case, source) in archive.datasets.iter_mut().zip(SOURCES) {
         let dir = root.join(source.name);
         for row in &case.processes {
-            row.files(&dir, &worker, source.name)?;
+            row.files(&dir, &worker, source.name, 0.)?;
         }
         for index in 0..SEEDS.len() {
             case.rescored
@@ -159,6 +161,7 @@ fn verify(root: &Path, reference: &Reference) -> Result<Value> {
         let pair = Pair {
             dataset,
             modes: &MODES,
+            margins: [0.; 2],
             context: &format!("{PLAN}/{name}"),
         };
         let cost = pair.verify(
@@ -204,11 +207,23 @@ fn verify(root: &Path, reference: &Reference) -> Result<Value> {
     Ok(json!({"archive":archive, "summaries":summaries}))
 }
 
+pub(in crate::compare) struct Published {
+    pub cv: Value,
+    pub study: Study,
+    pub exports: Value,
+    pub(super) traces: Vec<replay::Trace>,
+}
+
 /// All grouped figures use one pass over the historical prediction traces.
-pub(in crate::compare) fn published() -> Result<(Value, Study, Value)> {
+pub(in crate::compare) fn published() -> Result<Published> {
     let (reference, study) = Reference::load()?;
     let exports = verify(Path::new(RESULTS), &reference)?;
-    Ok((reference.cv, study, exports))
+    Ok(Published {
+        cv: reference.cv,
+        study,
+        exports,
+        traces: reference.traces,
+    })
 }
 
 pub fn run(args: Args) -> Result<()> {

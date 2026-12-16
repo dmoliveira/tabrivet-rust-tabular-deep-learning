@@ -69,7 +69,7 @@ saved setting and wait count. To change either the margin or patience,
 start a new run.
 
 Try the [six-fit restaurant comparison](tuning.md#compare-stopping-rules)
-to see what you give up for a shorter run.
+or [step through two runs one epoch at a time](stopping.md).
 
 ## Pausing work
 
