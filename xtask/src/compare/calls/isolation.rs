@@ -18,7 +18,7 @@ impl Guard {
         Ok(Self(File::create_new(path)?))
     }
 
-    pub(super) fn pair<T: Serialize>(
+    pub(in crate::compare) fn pair<T: Serialize>(
         &mut self,
         histogram: bool,
         round: usize,
@@ -143,6 +143,7 @@ fn tools(text: &str, caller: u32) -> Result<Vec<String>> {
                         | "tabrivet"
                         | "story_reference"
                         | "story_filters"
+                        | "story_alloc"
                         | "hybrid_stock"
                         | "story-engines"
                 )

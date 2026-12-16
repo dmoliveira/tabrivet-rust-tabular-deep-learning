@@ -15,7 +15,7 @@ use std::{
 };
 
 const FILE: &str = "native-story-index.json.gz";
-const AUDITED: &str = "27c0576d5e8d8a3a25b837634bef8002ee083656944ca2333f11f95424b4ef11";
+pub(super) const AUDITED: &str = "27c0576d5e8d8a3a25b837634bef8002ee083656944ca2333f11f95424b4ef11";
 const PLAN: &str = "a5d96b83ef8df7c32d2f59f73a975d7ab6fedde10092ab43d04aa53cd013e704";
 const SHORT: [&str; 2] = [
     "8cf5ea7420d00b604a878fa4e7aede140ac013422e1476b49d8abbd057ceb249",

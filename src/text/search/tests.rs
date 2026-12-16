@@ -108,6 +108,44 @@ fn bm25_counts_repeats_once_in_the_query_and_includes_empty_documents() -> Resul
 }
 
 #[test]
+fn repeated_terms_across_gaps_charge_only_distinct_postings() -> Result<()> {
+    let docs = ["Tea TEA tea", "", "tea Tea", "TEA", "", "tea", "tea TEA"];
+    for method in [SearchMethod::default(), SearchMethod::Tfidf] {
+        let bytes = 2 * size_of::<usize>()
+            + size_of::<String>()
+            + 3
+            + 5 * 8
+            + if method == SearchMethod::Tfidf { 8 } else { 0 };
+        let index = SearchIndex::new(docs, method, bytes)?;
+        let hits = index.session().search("tea", 10)?.to_vec();
+        let expected = if method == SearchMethod::Tfidf {
+            [0, 2, 3, 5, 6]
+        } else {
+            [0, 2, 6, 3, 5]
+        };
+        assert_eq!(hits.iter().map(|p| p.0).collect::<Vec<_>>(), expected);
+        assert_eq!(index.storage_bytes(), bytes);
+
+        // Repeating in row 1 must succeed. A second posting needs eight
+        // more bytes, so fail at row 3 without reading a later source error.
+        let stream = docs[..3]
+            .iter()
+            .copied()
+            .map(Ok)
+            .chain(std::iter::from_fn(|| {
+                panic!("read after the first budget error")
+            }));
+        let err = SearchIndex::try_new(stream, method, bytes - 4 * 8).unwrap_err();
+        assert_eq!(err.to_string(), "indexing catalog row 3");
+        assert_eq!(
+            err.root_cause().to_string(),
+            "search index exceeds byte budget"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn exact_logical_budget_and_input_errors() -> Result<()> {
     for method in [SearchMethod::default(), SearchMethod::Tfidf] {
         // Two words, three postings. Repetition doesn't grow the index.

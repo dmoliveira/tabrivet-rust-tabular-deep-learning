@@ -99,6 +99,8 @@ pub(crate) enum Study {
     StorySearch(compare::story_search::Args),
     /// Compare saving, rebuilding and reopening a lexical index for 64 queries.
     StoryIndex(compare::story_search::index::Args),
+    /// Compare lexical index builds, heap requests and saved results across two builds.
+    StoryBuild(compare::story_search::build::Args),
     /// Compare excluding unavailable titles with ranking only eligible IDs.
     StoryFilter(compare::story_search::filter::Args),
     /// Compare TabRivet, Tantivy and bm25 on the same titles and timed query batches.
@@ -182,6 +184,7 @@ impl Study {
             Self::TextPair(args) => compare::text_speed::calls::pair::run(args),
             Self::StorySearch(args) => compare::story_search::run(args),
             Self::StoryIndex(args) => compare::story_search::index::run(args),
+            Self::StoryBuild(args) => compare::story_search::build::run(args),
             Self::StoryFilter(args) => compare::story_search::filter::run(args),
             Self::StoryEngines(args) => compare::story_search::engines::run(args),
             Self::Bundles(args) => compare::bundles::run(args),

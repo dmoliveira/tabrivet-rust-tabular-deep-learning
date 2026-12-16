@@ -3,48 +3,73 @@
 use super::{SearchIndex, SearchMethod, VocabularyLimits, visit, weight};
 use crate::{features::tfidf_idf, matrix::CsrBuilder};
 use anyhow::{Context, Result, ensure};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, slice};
 
-type Counts = BTreeMap<String, Vec<(u32, u32)>>;
+type Posting = (u32, u32);
+
+// Each term starts with one document, even if it occurs many times there.
+// Only a second distinct document needs a separately allocated count list.
+enum Counts {
+    One(Posting),
+    Many(Vec<Posting>),
+}
+
+impl Counts {
+    fn as_slice(&self) -> &[Posting] {
+        match self {
+            Self::One(first) => slice::from_ref(first),
+            Self::Many(list) => list,
+        }
+    }
+
+    fn record(&mut self, doc: u32, remaining: &mut usize) -> Result<()> {
+        let (last, count) = match self {
+            Self::One(first) => first,
+            Self::Many(list) => list.last_mut().expect("at least two documents"),
+        };
+        if *last == doc {
+            *count += 1;
+            return Ok(());
+        }
+        charge(remaining, size_of::<(u32, f32)>())?;
+        match self {
+            Self::One(first) => {
+                let mut list = Vec::new();
+                list.extend([*first, (doc, 1)]);
+                *self = Self::Many(list);
+            }
+            Self::Many(list) => list.push((doc, 1)),
+        }
+        Ok(())
+    }
+}
 
 struct Catalog {
-    counts: Counts,
+    counts: BTreeMap<String, Counts>,
     lengths: Vec<f64>,
     remaining: usize,
 }
 
-impl Catalog {
-    fn charge(&mut self, bytes: usize) -> Result<()> {
-        self.remaining = self
-            .remaining
-            .checked_sub(bytes)
-            .context("search index exceeds byte budget")?;
-        Ok(())
-    }
+fn charge(remaining: &mut usize, bytes: usize) -> Result<()> {
+    *remaining = remaining
+        .checked_sub(bytes)
+        .context("search index exceeds byte budget")?;
+    Ok(())
+}
 
+impl Catalog {
     fn add(&mut self, word: &str, doc: u32, tfidf: bool) -> Result<()> {
-        let bytes = size_of::<(u32, f32)>();
         if let Some(list) = self.counts.get_mut(word) {
-            if let Some((last, tf)) = list.last_mut()
-                && *last == doc
-            {
-                *tf += 1;
-            } else {
-                self.remaining = self
-                    .remaining
-                    .checked_sub(bytes)
-                    .context("search index exceeds byte budget")?;
-                list.push((doc, 1));
-            }
-        } else {
-            ensure!(
-                self.counts.len() < VocabularyLimits::default().max_terms,
-                "too many search terms"
-            );
-            let idf = if tfidf { size_of::<f64>() } else { 0 };
-            self.charge(bytes + size_of::<String>() + word.len() + idf + size_of::<usize>())?;
-            self.counts.insert(word.to_owned(), vec![(doc, 1)]);
+            return list.record(doc, &mut self.remaining);
         }
+        ensure!(
+            self.counts.len() < VocabularyLimits::default().max_terms,
+            "too many search terms"
+        );
+        let idf = if tfidf { size_of::<f64>() } else { 0 };
+        let term = size_of::<String>() + word.len() + idf + size_of::<usize>();
+        charge(&mut self.remaining, term + size_of::<(u32, f32)>())?;
+        self.counts.insert(word.to_owned(), Counts::One((doc, 1)));
         Ok(())
     }
 
@@ -62,7 +87,7 @@ impl Catalog {
             }
             SearchMethod::Tfidf => {
                 self.lengths.fill(0.);
-                for list in self.counts.values() {
+                for list in self.counts.values().map(Counts::as_slice) {
                     let idf = tfidf_idf(n, list.len());
                     idfs.push(idf);
                     for &(doc, count) in list {
@@ -89,11 +114,11 @@ impl SearchIndex {
     ) -> Result<Self> {
         method.validate()?;
         let mut data = Catalog {
-            counts: Counts::new(),
+            counts: BTreeMap::new(),
             lengths: vec![],
             remaining: max_bytes,
         };
-        data.charge(size_of::<usize>())?; // initial CSR offset
+        charge(&mut data.remaining, size_of::<usize>())?; // initial CSR offset
         let mut lower = String::new();
         for (i, doc) in documents.into_iter().enumerate() {
             let doc = doc.with_context(|| format!("reading catalog row {}", i + 1))?;
@@ -116,12 +141,13 @@ impl SearchIndex {
         let mut postings = CsrBuilder::new(n, max_bytes)?;
         for (column, (term, list)) in data.counts.into_iter().enumerate() {
             terms.push(term);
+            let list = list.as_slice();
             let df = list.len() as f64;
             let idf = match method {
                 SearchMethod::Bm25 { .. } => ((n as f64 - df + 0.5) / (df + 0.5)).ln_1p(),
                 SearchMethod::Tfidf => idfs[column],
             };
-            postings.push_row(list.into_iter().map(|(doc, count)| {
+            postings.push_row(list.iter().map(|&(doc, count)| {
                 let length = data.lengths[doc as usize];
                 let tf = f64::from(count);
                 let value = match method {

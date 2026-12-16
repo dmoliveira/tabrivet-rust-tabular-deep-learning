@@ -566,6 +566,10 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("text-pair", &["--sentiment", "reviews", "--topics", "news"]),
         ("story-search", &["--news", "data/text/news"]),
         ("story-index", &["--news", "data/text/news"]),
+        (
+            "story-build",
+            &["--news", "data/text/news", "--previous", "bin"],
+        ),
         ("story-filter", &["--news", "data/text/news"]),
         ("story-engines", &["--news", "data/text/news"]),
         ("hybrid-stock", &["--full", "data/shopping/retail-full"]),
