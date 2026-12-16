@@ -84,6 +84,7 @@
 //!   returns the best rows without storing every candidate's prediction.
 //! - [`Ensemble::ranking_report`] evaluates averaged candidate scores.
 //!   [`Ensemble::recommend_csv`] writes one stable shortlist per group.
+//!   [`Ensemble::rank_session`] reuses one workspace across resident rankers.
 //! - [`RankingScores`] and [`RankingCsv`] score another ranker's predictions
 //!   at multiple cutoffs, including MAP and graded NDCG.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
@@ -153,9 +154,10 @@ pub use metrics::{
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
-    DecisionMetrics, DecisionReport, Ensemble, ErrorCosts, NeighborClassifier, NeighborComparison,
-    NeighborMetrics, NeighborOptions, Predictor, RankSession, RankedRow, Region, RetrievalOptions,
-    RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled, Thresholded,
+    DecisionMetrics, DecisionReport, Ensemble, EnsembleRankSession, ErrorCosts, NeighborClassifier,
+    NeighborComparison, NeighborMetrics, NeighborOptions, Predictor, RankSession, RankedRow,
+    Region, RetrievalOptions, RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled,
+    Thresholded,
 };
 pub use ranking::{
     ExposureAtK, IndexPrecision, RankingAtK, RankingCsv, RankingCsvReport, RankingReport,

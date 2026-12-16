@@ -212,6 +212,54 @@ to reopen and verify each model per batch. Both share input encoding,
 use `f64` for the mean and keep only the top candidates for each group.
 Use `predict_batch` if you want each `Prediction::Ranking { score }` in memory.
 
+### Serve one diner at a time
+
+If your app already has a list of candidates, load the models once
+and call `Ensemble::rank_session(3)`. Give each caller its own session.
+The [Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/ensemble_session.rs)
+uses the same 28 diners to simulate 28 requests:
+
+```sh
+cargo run --locked --no-default-features --example ensemble_session -- runs/venues/trial-001
+```
+
+Compare the output with `rust-top3.csv`. The **84 recommendations**
+match, down to the last digit of every score. For `U1004`, **135028**
+and **135032** both score **−0.4068978304664294**. The first one in the
+input gets second place. The other gets third.
+
+```rust
+{{#include ../examples/ensemble_session.rs:session}}
+```
+
+Keep venue IDs beside the eight attributes. `hit.index` points into
+**this diner’s input**. Filter out unavailable venues before scoring.
+The result borrows the session until its next mutable use. Copy one
+`RankedRow` or call `.to_vec()` to keep a list. A rejected query does
+not affect the next call.
+
+| What you have | Method on `EnsembleRankSession` |
+| --- | --- |
+| Raw numbers and categories in schema order | `rank(&rows)` |
+| Fitted dense inputs | `rank_transformed(&dense)` |
+| Fitted sparse inputs, including empty rows | `rank_sparse(&csr)` |
+| Retained buffer capacity in bytes | `buffer_bytes()` |
+
+`models.resident_members()` returns the predictors in scoring order
+for `Ensemble::load`, and `None` for `Ensemble::stream`. Any resident
+member can prepare the shared inputs with `transform_batch` or
+`transform_sparse`. Hidden vectors belong to a particular model, so
+the ensemble accepts the inputs **before** the hidden layers.
+
+Pick `k` from 1 to 65,536. Each call takes one nonempty query within
+the [batch limits](predict.md#use-the-rust-api). The CPU session reuses
+one row of scratch space across members and keeps at most `k` results.
+This example retained **304 bytes** on a 64-bit Mac. That excludes
+weights, the caller’s rows, stack and allocator overhead. With `torch`,
+uncached weights are packed per session. LibTorch batch calls may round
+close scores differently. For a streamed ensemble or a query larger than
+one batch, use `recommend_csv`.
+
 ## Compare the three tasks
 
 We [set the rule before implementing averaging](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/a5b4e06/benchmarks/ensemble-protocol.md).

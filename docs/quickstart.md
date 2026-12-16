@@ -179,6 +179,14 @@ Validation **NDCG@10 ↑** for the combined lists is **0.8687**. The
 mean of the three separate metrics is **0.8658**. Higher is better.
 Which venue comes first for `U1004` in `runs/diner-six/top3.csv`?
 
+Now [reuse one Rust session](ensemble.md#serve-one-diner-at-a-time) for all
+28 diners. Compare the 84 recommendations with the CSV. Which two venues
+tie for `U1004`?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

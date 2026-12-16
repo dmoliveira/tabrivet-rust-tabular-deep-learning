@@ -360,6 +360,14 @@ En validación, el NDCG@10 ↑ de la lista combinada es **0,8687**, frente a
 **0,8658** de media para los tres modelos. Cuanto más alto, mejor.
 ¿Qué restaurante aparece primero para el comensal `U1004` en `runs/diner-six/top3.csv`?
 
+[Reutiliza una sesión de Rust](ensemble.md#serve-one-diner-at-a-time) para
+los 28 comensales. Compara las 84 recomendaciones con el CSV.
+¿Qué dos restaurantes empatan para `U1004`?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

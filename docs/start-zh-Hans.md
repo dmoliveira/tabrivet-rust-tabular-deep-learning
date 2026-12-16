@@ -265,6 +265,13 @@
 在验证集上，合并后的列表的 NDCG@10 ↑ 为 **0.8687**，而 3 个模型各自的 NDCG@10 平均为 **0.8658**。这个指标越高越好。
 在 `runs/diner-six/top3.csv` 中，哪家餐厅在顾客 `U1004` 的推荐列表中排第一？
 
+[复用同一个 Rust 会话](ensemble.md#serve-one-diner-at-a-time)，依次为 28 位顾客推荐餐厅。
+把这 84 条推荐与 CSV 文件逐条对照。对顾客 `U1004` 来说，哪两家餐厅得分相同？
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### 为每位顾客推荐三家餐厅
 
 先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。

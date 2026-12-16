@@ -270,6 +270,13 @@
 검증 데이터에서 통합 목록의 NDCG@10 ↑는 **0.8687**이고, 모델 3개의 NDCG@10 평균은 **0.8658**입니다. 높을수록 좋습니다.
 `runs/diner-six/top3.csv`에서 고객 `U1004`의 추천 목록 1위는 어느 식당일까요?
 
+고객 28명 모두에게 [하나의 Rust 세션을 재사용해 보세요](ensemble.md#serve-one-diner-at-a-time).
+추천 결과 84건을 CSV와 비교해 보세요. `U1004`에게 같은 점수를 받은 두 식당은 어디일까요?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### 한 사람당 식당 세 곳 추천하기
 
 모델을 학습시킨 다음 [고객별로 후보 식당에 순위를 매겨 보세요](ranking.md#serve-one-list-at-a-time).

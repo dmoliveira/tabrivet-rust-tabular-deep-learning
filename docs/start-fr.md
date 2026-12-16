@@ -377,6 +377,14 @@ En validation, le NDCG@10 ↑ du classement commun atteint **0,8687**,
 contre **0,8658** en moyenne pour les trois modèles. Plus il est élevé,
 mieux c’est. Quel restaurant arrive en tête pour `U1004` dans `runs/diner-six/top3.csv` ?
 
+[Réutilisez une seule session Rust](ensemble.md#serve-one-diner-at-a-time)
+pour les 28 clients. Comparez les 84 recommandations au fichier CSV.
+Quels sont les deux restaurants à égalité pour `U1004` ?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

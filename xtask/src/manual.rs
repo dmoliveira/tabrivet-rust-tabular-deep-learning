@@ -726,7 +726,20 @@ pub fn guide() -> Result<()> {
             .eq(["94.01%", "3.14%", "94.01%"]),
         "unexpected session predictions: {display}"
     );
-    println!("Checked {steps} quickstart commands and three messages through one Rust session.");
+    let served = Command::new(super::artifact(
+        "ensemble_session",
+        &["--no-default-features"],
+    )?)
+    .arg(dir.join("diner-six/trial-010"))
+    .output()?;
+    ensure!(
+        served.status.success() && served.stdout == fs::read(dir.join("diner-six/top3.csv"))?,
+        "session recommendations differ from the CLI: {}",
+        String::from_utf8_lossy(&served.stderr)
+    );
+    println!(
+        "Checked {steps} quickstart commands, three messages and 28 diner lists through Rust sessions."
+    );
     Ok(())
 }
 

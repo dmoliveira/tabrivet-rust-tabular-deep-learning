@@ -119,6 +119,14 @@ fn ensemble_restores_units_and_checks_streamed_content_before_publication() -> R
     let mean = Ensemble::load(&paths)?;
     let disk = Ensemble::stream(&paths)?;
     assert_eq!(mean.member_sha256(), disk.member_sha256());
+    assert!(disk.resident_members().is_none());
+    assert!(
+        mean.resident_members()
+            .unwrap()
+            .iter()
+            .map(Predictor::content_sha256)
+            .eq(mean.member_sha256())
+    );
     let input = p.join("rows.csv");
     let out = p.join("out.csv");
     fs::write(&input, "y,x\n-12,3\n-16,1\n")?;
@@ -287,6 +295,23 @@ fn rank_the_mean_in_f64_before_truncating_or_splitting_a_query() -> Result<()> {
     )?;
     let single = Ensemble::load(&files[1..2])?;
     assert_eq!(
+        single.rank_session(2)?.rank(&mixed)?,
+        model.rank_session(2)?.rank(&mixed)?
+    );
+    assert!(Ensemble::stream(&files)?.rank_session(1).is_err());
+    let loaded = Ensemble::load(&files)?;
+    for bad in [0, 65_537, usize::MAX] {
+        assert!(loaded.rank_session(bad).is_err());
+    }
+    let mut session = loaded.rank_session(1)?;
+    let best = [RankedRow {
+        index: 1,
+        score: 1. / 3.,
+    }];
+    assert_eq!(session.rank(&mixed)?, best);
+    assert_eq!(session.rank_transformed(&dense)?, best);
+    assert_eq!(session.rank_sparse(&sparse)?, best);
+    assert_eq!(
         single.ranking_report(&input, 1, &[1, 2])?,
         model.ranking_report(&input, 1, &[1, 2])?
     );
@@ -333,6 +358,123 @@ fn rank_the_mean_in_f64_before_truncating_or_splitting_a_query() -> Result<()> {
     assert!(mean.recommend_csv(&input, &out, 1, "g", "item", 1).is_err());
     assert!(!out.exists());
     assert!(mean.ranking_report(&input, 1, &[3]).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_candidate_below_every_individual_cutoff_can_win_the_mean() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let files = ["first", "second"].map(|name| dir.path().join(name));
+    let header = r#"{"version":1,"progress":null,"profile":{
+        "schema":{"task":"ranking","group":"g","target":"y","features":["a","b"]},
+        "model":{"width":1,"blocks":0},"columns":[{"mean":0.0,"std":1.0},{"mean":0.0,"std":1.0}],
+        "target":{"mean":0.0,"std":1.0}}}"#;
+    let rows = [
+        [Some(4.), Some(0.)],
+        [Some(0.), Some(4.)],
+        [Some(3.), Some(3.)],
+    ];
+    let rows = rows.each_ref().map(|x| Row::new(x, &[]));
+    for (i, path) in files.iter().enumerate() {
+        let mut w = vec![0.; 4];
+        w[i] = 32.;
+        write_layers(
+            path,
+            header,
+            [
+                ("model.input.weight", vec![1, 4], w),
+                ("model.input.bias", vec![1], vec![0.]),
+                ("model.output.weight", vec![1, 1], vec![1. / 32.]),
+                ("model.output.bias", vec![1], vec![0.]),
+            ],
+            None,
+        )?;
+        let member = Predictor::load(path, Backend::Cpu)?;
+        assert_eq!(member.rank_session(1)?.rank(&rows)?[0].index, i);
+    }
+    let mean = Ensemble::load(&files)?;
+    let mut session = mean.rank_session(1)?;
+    assert_eq!(
+        session.rank(&rows)?,
+        [RankedRow {
+            index: 2,
+            score: 3.
+        }]
+    );
+    // The second member overflows after a successful candidate. No result
+    // can be returned for this query, even if the first member was finite.
+    let bad = Row::new(&[None, Some(f32::MAX)], &[]);
+    let err = session.rank(&[rows[2], bad]).unwrap_err();
+    assert!(format!("{err:#}").contains("member 2"));
+    assert_eq!(
+        session.rank(&rows[..2])?,
+        [RankedRow {
+            index: 0,
+            score: 2.
+        }]
+    );
+    Ok(())
+}
+
+#[test]
+fn ensemble_session_reuses_mixed_scratch_and_checks_inputs_after_errors() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let files = ["one", "two", "three"].map(|name| dir.path().join(name));
+    let mut h = piecewise::mixed();
+    h["profile"]["schema"]["task"] = json!("ranking");
+    h["profile"]["schema"]["group"] = json!("q");
+    for (path, factor) in files.iter().zip([1., -1., 3.]) {
+        write_fixture(
+            path,
+            &h.to_string(),
+            (1..=24).map(|i| (i as f32 * factor) / 32.).collect(),
+            None,
+        )?;
+    }
+    let first = Predictor::load(&files[0], Backend::Cpu)?;
+    let mean = Ensemble::load(&files)?;
+    let rows = [
+        Row::new(&[Some(3.), Some(1.), Some(4.)], &[Some("ab")]),
+        Row::new(&[None, Some(3.), Some(-5.)], &[Some("foo")]),
+        Row::new(&[Some(8.), None, None], &[Some("hello")]),
+        Row::new(&[Some(10.), Some(3.), None], &[None]),
+        Row::new(&[Some(-1.), Some(3.), Some(7.)], &[Some("foo")]),
+    ];
+    let dense = first.transform_batch(&rows)?;
+    let csr = first.transform_sparse(&rows, 512)?;
+    assert!(csr.row(4)?.is_empty());
+    // Sparse batch prediction uses the same serial arithmetic with both
+    // native and LibTorch models. Sort every mean outside the selector.
+    let mut expected = mean
+        .predict_sparse(&csr)?
+        .into_iter()
+        .enumerate()
+        .map(|(index, p)| {
+            let Prediction::Ranking { score } = p else {
+                panic!()
+            };
+            RankedRow { index, score }
+        })
+        .collect::<Vec<_>>();
+    expected.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap());
+    let mut session = mean.rank_session(10)?;
+    let capacity = session.buffer_bytes();
+    for _ in 0..2 {
+        assert_eq!(session.rank(&rows)?, expected);
+        assert_eq!(session.rank_transformed(&dense)?, expected);
+        assert_eq!(session.rank_sparse(&csr)?, expected);
+        let bad = Row::new(rows[0].numeric, &[Some("bad\nkey")]);
+        assert!(session.rank(&[rows[0], bad]).is_err());
+        assert!(session.rank(&[]).is_err());
+        assert!(session.rank(&vec![rows[0]; 65_537]).is_err());
+        let wrong = DenseMatrix::from_flat(3, vec![0.; 6])?;
+        assert!(session.rank_transformed(&wrong).is_err());
+        assert!(session.rank_sparse(&wrong.to_sparse(128)?).is_err());
+        assert_eq!(session.buffer_bytes(), capacity);
+    }
+    constant(&files[0], "regression", &[0.])?;
+    assert!(Ensemble::load(&files[..1])?.rank_session(1).is_err());
+    assert_eq!(session.rank(&rows)?, expected);
     Ok(())
 }
 

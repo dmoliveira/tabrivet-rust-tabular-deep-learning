@@ -95,6 +95,10 @@ cargo tabrivet ensemble examples/restaurants/validation.csv --model runs/diner-s
 cargo tabrivet ensemble examples/restaurants/validation.csv --model runs/diner-six/trial-010/seed-42/best.safetensors --model runs/diner-six/trial-010/seed-7/best.safetensors --model runs/diner-six/trial-010/seed-123/best.safetensors --item venue --top-k 3 -o runs/diner-six/top3.csv
 # ANCHOR_END: rankmean
 
+# ANCHOR: rankserve
+cargo run --locked --no-default-features --example ensemble_session -- runs/diner-six/trial-010
+# ANCHOR_END: rankserve
+
 # ANCHOR: shoppers
 cargo notebooks shoppers
 cargo xtask shoppers --archive

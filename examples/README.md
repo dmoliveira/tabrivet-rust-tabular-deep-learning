@@ -405,6 +405,15 @@ cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/ensemble.y
 cargo run --locked --no-default-features --example rank_ensemble -- runs/three/trial-001 runs/three/top3.csv
 ```
 
+Now [serve the 28 diners one at a time](ensemble_session.rs). Reuse
+one CPU session for all three models. Compare the 84 recommendations
+on standard output with `runs/three/top3.csv`. The session prints
+its retained buffer size separately on standard error.
+
+```sh
+cargo run --locked --no-default-features --example ensemble_session -- runs/three/trial-001
+```
+
 Run `cargo run --example rank_weights` to compare the 17 pair weights
 for the first shuffled diner under a hypothetical all-tied score order.
 Then fit [both weighting rules](../docs/ranking.md#weight-the-first-ten-results)

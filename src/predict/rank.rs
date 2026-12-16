@@ -1,4 +1,7 @@
 //! Stable shortlists for CSV streams and reusable CPU sessions.
+mod ensemble;
+pub use ensemble::EnsembleRankSession;
+
 use super::{Kernel, Predictor, Profile, Row, data, ranking, storage};
 use crate::{
     Embeddings, Task,
@@ -237,14 +240,26 @@ impl RankSession<'_> {
         rows: usize,
         mut score: impl FnMut(&RowNetwork, &mut Scratch, usize, &mut [f32; 1]) -> Result<()>,
     ) -> Result<&[RankedRow]> {
+        let mut out = [0.];
+        self.select_by(rows, |net, s, i| {
+            score(net, s, i, &mut out)?;
+            Ok(f64::from(out[0]))
+        })
+    }
+
+    // A single head emits f32. A mean can carry additional bits that decide
+    // the cutoff, so accept it directly rather than going through that head.
+    fn select_by(
+        &mut self,
+        rows: usize,
+        mut score: impl FnMut(&RowNetwork, &mut Scratch, usize) -> Result<f64>,
+    ) -> Result<&[RankedRow]> {
         let net = self.kernel.cpu().expect("CPU checked at session setup");
         // A previous query may have failed between two candidate scores.
         self.top.clear();
         self.results.clear();
-        let mut out = [0.];
         for i in 0..rows {
-            score(net, &mut self.scratch, i, &mut out)?;
-            self.top.add(f64::from(out[0]), ())?;
+            self.top.add(score(net, &mut self.scratch, i)?, ())?;
         }
         self.top.with_sorted(|entries| {
             self.results.extend(entries.iter().map(|e| RankedRow {

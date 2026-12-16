@@ -17,7 +17,7 @@ pub use calibration::{Calibrated, Calibration, Coverage, Region};
 pub use ensemble::Ensemble;
 #[cfg(feature = "train")]
 pub(crate) use numeric::FoldWriter;
-pub use rank::{RankSession, RankedRow};
+pub use rank::{EnsembleRankSession, RankSession, RankedRow};
 pub use retrieval::{RetrievalOptions, RetrievalReport};
 pub use shortlist::ClassScore;
 pub use temperature::{Temperature, TemperatureFit, TemperatureScaled};

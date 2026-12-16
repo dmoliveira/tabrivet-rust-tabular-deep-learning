@@ -371,6 +371,14 @@ sedangkan rata-rata NDCG@10 ketiga model adalah **0,8658**. Makin tinggi,
 makin baik. Restoran mana yang menempati urutan pertama untuk pelanggan
 `U1004` di `runs/diner-six/top3.csv`?
 
+[Gunakan kembali satu sesi Rust](ensemble.md#serve-one-diner-at-a-time)
+untuk 28 pelanggan. Bandingkan 84 rekomendasi dengan isi berkas CSV.
+Restoran mana saja yang mendapat skor sama untuk `U1004`?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

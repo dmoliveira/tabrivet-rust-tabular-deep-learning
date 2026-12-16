@@ -361,6 +361,14 @@ Doğrulama verilerinde birleşik listenin NDCG@10 ↑ puanı **0,8687**,
 daha iyidir. `runs/diner-six/top3.csv` dosyasında `U1004` için hangi
 restoran ilk sırada?
 
+28 müşterinin tamamı için [aynı Rust oturumunu kullan](ensemble.md#serve-one-diner-at-a-time).
+84 öneriyi CSV dosyasıyla karşılaştır. `U1004` için hangi iki restoran
+aynı puanı aldı?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

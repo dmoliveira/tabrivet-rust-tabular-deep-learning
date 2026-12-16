@@ -360,6 +360,14 @@ média de **0,8658** para os três modelos. Quanto maior, melhor.
 Em `runs/diner-six/top3.csv`, qual restaurante aparece em primeiro lugar
 para o cliente `U1004`?
 
+[Reutilize uma sessão em Rust](ensemble.md#serve-one-diner-at-a-time) para
+os 28 clientes. Compare as 84 recomendações com o CSV. Quais são os dois
+restaurantes que empataram para `U1004`?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).

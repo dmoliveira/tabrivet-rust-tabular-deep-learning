@@ -130,6 +130,10 @@ faster in every round with cached vectors and slower in every round
 with raw Retail rows. The [new width-16 scoring loop](rank-projection.md)
 reduced warm time for both APIs on dense inputs, parsed rows and CSR.
 
+Have several fits? [Reuse one session across resident rankers](ensemble.md#serve-one-diner-at-a-time).
+`Ensemble::rank_session(k)` takes raw, dense or sparse inputs. It
+averages all members’ scores **before** deciding which items to keep.
+
 ## Rank car options
 
 The car recipe treats each combination of price, door count and boot size

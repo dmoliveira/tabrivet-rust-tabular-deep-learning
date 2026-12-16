@@ -124,6 +124,48 @@ impl Ensemble {
         &self.hashes
     }
 
+    /// Borrow the models from [`Self::load`] in accumulation order, for
+    /// example to inspect individual predictions or encode rows using
+    /// `members[0].transform_batch(rows)`. [`Self::stream`] returns `None`.
+    pub fn resident_members(&self) -> Option<&[Predictor]> {
+        match &self.members {
+            Members::Resident(models) => Some(models),
+            Members::Streamed { .. } => None,
+        }
+    }
+
+    /// Prepare a reusable top-k session for ranking one query at a time.
+    /// Requires resident rankers from [`Self::load`] and `k` in 1–65,536.
+    /// For streamed models use [`Self::recommend_csv`] or the batch APIs.
+    ///
+    /// Each candidate is scored by all members before selection. Scores
+    /// are averaged in `f64` in member order. One caller reuses one row of
+    /// scratch space and at most `k` results, independent of query length.
+    /// Uses the serial packed Rust CPU kernel, like [`Predictor::rank_session`].
+    /// With `torch`, uncached weights are packed once per session; LibTorch
+    /// batch operations can round close scores differently.
+    ///
+    /// ```no_run
+    /// # fn example(models: &tabrivet::Ensemble) -> anyhow::Result<()> {
+    /// use tabrivet::Row;
+    /// // A ranker with two numeric features and no categories.
+    /// let mut session = models.rank_session(1)?;
+    /// let ids = ["tea", "coffee"];
+    /// let rows = [
+    ///     Row::new(&[Some(2.), Some(0.8)], &[]),
+    ///     Row::new(&[None, Some(0.5)], &[]),
+    /// ];
+    /// let best = session.rank(&rows)?[0];
+    /// println!("{} · mean score {}", ids[best.index], best.score);
+    /// # Ok(()) }
+    /// ```
+    pub fn rank_session(&self, k: usize) -> Result<rank::EnsembleRankSession<'_>> {
+        let models = self
+            .resident_members()
+            .context("rank_session requires resident models; use Ensemble::load")?;
+        rank::EnsembleRankSession::new(models, k)
+    }
+
     /// Predict a nonempty batch in `schema.features` order, using `None`
     /// for missing numbers. For categorical inputs use [`Self::predict_mixed_batch`].
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {

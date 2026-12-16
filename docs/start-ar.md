@@ -308,6 +308,17 @@
 على بيانات التحقّق، بلغت قيمة <span dir="ltr">NDCG@10 ↑</span> للقائمة الموحّدة **٠٫٨٦٨٧** مقابل **٠٫٨٦٥٨** لمتوسط قيم النماذج الثلاثة. القيمة الأعلى أفضل.
 أيّ مطعم يتصدّر قائمة الزبون <bdi dir="ltr">`U1004`</bdi> في <bdi dir="ltr">`runs/diner-six/top3.csv`</bdi>؟
 
+[استخدم جلسة Rust واحدة](ensemble.md#serve-one-diner-at-a-time) للزبائن الـ٢٨ جميعًا.
+قارن التوصيات الـ٨٤ بمحتوى ملف CSV. أيّ مطعمين حصلا على الدرجة نفسها للزبون <bdi dir="ltr">`U1004`</bdi>؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
+</div>
+
 ### اقترح ثلاثة مطاعم لكل زبون
 
 درّب النموذج، ثم [رتّب قائمة كل زبون على حدة](ranking.md#serve-one-list-at-a-time).

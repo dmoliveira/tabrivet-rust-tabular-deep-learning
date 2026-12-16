@@ -371,6 +371,14 @@ Bei der Validierung erreicht die gemeinsame Liste einen NDCG@10 ↑ von
 Höher ist besser. Welches Restaurant steht in `runs/diner-six/top3.csv`
 für Gast `U1004` an erster Stelle?
 
+[Nutze dieselbe Rust-Sitzung](ensemble.md#serve-one-diner-at-a-time) für alle
+28 Gäste. Vergleiche die 84 Empfehlungen mit der CSV-Datei. Welche beiden
+Restaurants haben für `U1004` die gleiche Punktzahl?
+
+```sh
+{{#include ../design/start.txt:rankserve}}
+```
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).
