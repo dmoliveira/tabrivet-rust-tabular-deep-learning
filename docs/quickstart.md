@@ -378,6 +378,10 @@ In October–November, 38 buyers gained a first-time hit in the top ten
 on 2,877 products. Select **Over 30 days ago**: 36 of them were in this
 group. Why did NDCG@10 ↑ fall even as first-time hits rose?
 
+Try the [eight products in stock](features.md#recommend-only-available-products).
+Shopper 0 gets a lunch bag first. Remove `4` from `--within` and run
+the example again. Which product enters the first three?
+
 Run `cargo xtask hybrid-age --archive` and [change just the text search](hybrid-age.md#change-one-search).
 On 2,877 products, select **Text** and **Recall@50** ↑. Giving recent
 purchases more weight only in the text search raised recall from 30.35%

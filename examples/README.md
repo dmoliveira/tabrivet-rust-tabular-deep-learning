@@ -781,6 +781,21 @@ does not fill an empty slot. For a score-ordered CSV use a new path:
 cargo run --locked --release --no-default-features --example candidates -- --data data/shopping/retail-full --top-k 50 --output candidates.csv
 ```
 
+### Try a smaller set of available products
+
+```sh
+cargo run --locked --no-default-features --example hybrid_query -- --shopper 0 --within 0,4,8,12,16,20,24,28 --exclude-seen
+```
+
+[This example](hybrid_query.rs) uses the bundled 128 products. Change
+the sorted IDs after `--within` to try another set. Both the description
+and shared-buyer searches vote on available products only. Remove
+`--exclude-seen` to allow repeat purchases or omit `--within` to use
+the whole catalog. Compare the first three suggestions and the scores
+over all returning buyers. Recall counts every August–September purchase,
+including products that were unavailable. The [Rust API](../docs/features.md#recommend-only-available-products)
+also accepts an empty list and lets you change stock for each request.
+
 ### Find products with shared buyers
 
 ```sh

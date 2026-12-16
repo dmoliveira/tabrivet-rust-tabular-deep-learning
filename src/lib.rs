@@ -84,6 +84,8 @@
 //! - [`matrix::CsrMatrix::fuse_ranks`] combines differently scaled retrieval scores.
 //! - [`matrix::HybridIndex`] reuses text and neighbor indexes for parallel search.
 //! - [`matrix::HybridSession`] serves individual histories with reusable buffers.
+//! - [`matrix::HybridIndex::search_within`] limits both lists to available
+//!   items before they vote, without changing any shopper's history.
 //! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`Predictor::rank_session`] scores one complete query at a time and

@@ -5,6 +5,7 @@ use super::{CsrMatrix, DenseMatrix};
 use anyhow::{Context, Result, ensure};
 use std::collections::HashMap;
 
+mod candidates;
 mod fusion;
 mod hybrid;
 mod prefix;
@@ -67,6 +68,13 @@ enum Positions {
 }
 
 impl Positions {
+    fn buffer_bytes(&self) -> usize {
+        match self {
+            Self::Direct(ids) => ids.capacity() * size_of::<u32>(),
+            Self::Sparse(map) => map.capacity() * size_of::<(u32, u32)>(),
+        }
+    }
+
     fn new(width: usize) -> Self {
         if width <= DIRECT_COLUMNS {
             Self::Direct(vec![EMPTY; width])

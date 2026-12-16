@@ -1,9 +1,12 @@
 //! Reuse a catalog, its inverted index and a behavioral graph. Fuse a
 //! query's two lists before moving on, instead of storing either matrix.
 mod query;
+mod within;
 
 use super::{
-    Cell, CsrMatrix, Output, Positions, fusion, highest_first, keep_positive, length, output_limit,
+    Cell, CsrMatrix, Output, Positions,
+    candidates::{CandidateTable, Candidates},
+    fusion, highest_first, keep_positive, length, output_limit,
     source::{Source, rank_key},
     validate_k, validate_row,
 };
@@ -118,6 +121,7 @@ impl HybridIndex {
         HybridSession {
             index: self,
             scratch: Scratch::new(self),
+            table: CandidateTable::default(),
         }
     }
 
@@ -147,7 +151,7 @@ impl HybridIndex {
     ) -> Result<CsrMatrix> {
         self.validate(queries, k)?;
         let mut output = Output::new(queries.history.shape(), Some(k), max_bytes)?;
-        self.visit(queries, k, false, |_, row| output.push(row))?;
+        self.visit(queries, None, k, false, |_, row| output.push(row))?;
         Ok(output.matrix)
     }
 
@@ -175,7 +179,7 @@ impl HybridIndex {
         emit: impl FnMut(usize, &[(u32, f32)]) -> Result<()>,
     ) -> Result<()> {
         self.validate(queries, k)?;
-        self.visit(queries, k, true, emit)
+        self.visit(queries, None, k, true, emit)
     }
 
     fn validate(&self, queries: HybridQuery<&CsrMatrix>, k: usize) -> Result<()> {
@@ -190,13 +194,14 @@ impl HybridIndex {
     fn visit(
         &self,
         queries: HybridQuery<&CsrMatrix>,
+        candidates: Option<Candidates<'_>>,
         k: usize,
         ranked: bool,
         mut emit: impl FnMut(usize, &[Cell]) -> Result<()>,
     ) -> Result<()> {
         let rows = queries.history.shape().0;
         let query = |scratch: &mut Scratch, i| -> Result<()> {
-            scratch.score(self, queries.aligned_row(i)?, i, k, ranked)
+            scratch.score(self, queries.aligned_row(i)?, candidates, i, k, ranked)
         };
         let Some(pool) = self.pool.as_ref().filter(|_| rows > 1) else {
             let mut scratch = Scratch::new(self);
@@ -259,6 +264,7 @@ impl HybridIndex {
 pub struct HybridSession<'a> {
     index: &'a HybridIndex,
     scratch: Scratch,
+    table: CandidateTable,
 }
 
 impl HybridSession<'_> {
@@ -284,9 +290,25 @@ impl HybridSession<'_> {
         query: HybridQuery<&[(u32, f32)]>,
         k: usize,
     ) -> Result<&[(u32, f32)]> {
+        self.request(query, None, k)
+    }
+
+    fn request(
+        &mut self,
+        query: HybridQuery<&[Cell]>,
+        eligible: Option<&[u32]>,
+        k: usize,
+    ) -> Result<&[Cell]> {
         validate_k(k)?;
-        query.check_rows(self.index.graph.width)?;
-        if let Err(error) = self.scratch.score(self.index, query, 0, k, true) {
+        let width = self.index.graph.width;
+        query.check_rows(width)?;
+        let candidates = eligible
+            .map(|ids| self.table.prepare(ids, width))
+            .transpose()?;
+        if let Err(error) = self
+            .scratch
+            .score(self.index, query, candidates, 0, k, true)
+        {
             // A failed product or vote can leave partially filled lookup
             // tables. Never let a subsequent request see those positions.
             self.scratch = Scratch::new(self.index);
@@ -298,7 +320,7 @@ impl HybridSession<'_> {
 
 struct Scratch {
     features: Positions,
-    products: Positions,
+    products: Option<Positions>,
     profile: Vec<Cell>,
     scores: [Vec<Cell>; 2],
     votes: Vec<Cell>,
@@ -312,7 +334,7 @@ impl Scratch {
             } else {
                 index.items.width
             }),
-            products: Positions::new(index.graph.width),
+            products: None,
             profile: Vec::new(),
             scores: [Vec::new(), Vec::new()],
             votes: Vec::new(),
@@ -323,23 +345,11 @@ impl Scratch {
         &mut self,
         index: &HybridIndex,
         query: HybridQuery<&[Cell]>,
+        candidates: Option<Candidates<'_>>,
         i: usize,
         k: usize,
         ranked: bool,
     ) -> Result<()> {
-        let mut source = Source {
-            positions: &mut self.products,
-            work: &mut self.votes,
-            excluded: if index.exclude_seen {
-                query.history
-            } else {
-                &[]
-            }
-            .iter()
-            .map(|e| e.0),
-            i,
-            k,
-        };
         if index.weights[0] > 0. {
             self.features
                 .product(query.content(), &index.items, [], &mut self.profile, i)?;
@@ -352,20 +362,51 @@ impl Scratch {
                 *v = (f64::from(*v) / norm) as f32;
                 *v != 0.
             });
-            source.shortlist(&self.profile, &index.inverted, &mut self.scores[0])?;
         }
-        if index.weights[1] > 0. {
-            source.shortlist(query.behavior(), &index.graph, &mut self.scores[1])?;
-        }
-        self.votes.clear();
-        for (row, weight) in self.scores.iter_mut().zip(index.weights) {
-            if weight > 0. {
-                row.sort_unstable_by_key(rank_key);
-                fusion::votes(row, weight, index.constant, i)?;
-                self.products.accumulate(&mut self.votes, 1., row);
+        let seen = if index.exclude_seen {
+            query.history
+        } else {
+            &[]
+        };
+        let inputs = [
+            (self.profile.as_slice(), &index.inverted),
+            (query.behavior(), &index.graph),
+        ];
+        // Reuse the vote row for the full candidate product. Only the k
+        // survivors need to live across the two retrievals.
+        for ((row, weight), (input, rhs)) in self.scores.iter_mut().zip(index.weights).zip(inputs) {
+            if weight == 0. {
+                continue;
             }
+            let excluded = seen.iter().map(|e| e.0);
+            if let Some(set) = candidates {
+                set.shortlist(input, rhs, excluded, &mut self.votes, k)?;
+                row.clone_from(&self.votes);
+            } else {
+                Source {
+                    positions: self
+                        .products
+                        .get_or_insert_with(|| Positions::new(index.graph.width)),
+                    work: &mut self.votes,
+                    excluded,
+                    i,
+                    k,
+                }
+                .shortlist(input, rhs, row)?;
+            }
+            row.sort_unstable_by_key(rank_key);
+            fusion::votes(row, weight, index.constant, i)?;
         }
-        self.products.reset(&self.votes);
+        if let Some(set) = candidates {
+            set.fuse(&self.scores, &mut self.votes)?;
+        } else {
+            let products = self.products.as_mut().expect("at least one active source");
+            self.votes.clear();
+            for row in &self.scores {
+                products.accumulate(&mut self.votes, 1., row);
+            }
+            products.reset(&self.votes);
+        }
         ensure!(
             self.votes.iter().all(|e| e.1.is_finite()),
             "rank fusion overflow in row {i}"
@@ -425,6 +466,7 @@ mod tests {
             k in 1..=10usize,
             constant in 0..=u16::MAX,
             exclude_seen in any::<bool>(),
+            available in any::<[bool; 7]>(),
         ) {
             let matrix = |data: &[i8], width| CsrMatrix::from_sorted_rows(
                 width, data.chunks_exact(width).map(|r| r.iter().copied().map(f32::from).enumerate())
@@ -454,19 +496,20 @@ mod tests {
                     scores.push(t.row(id).unwrap().iter().map(|&(j,w)| p[j as usize] * w).sum::<f32>());
                 }
             }
-            let select = |mut scores: Vec<f32>| {
-                if exclude_seen {
-                    for (score, &input) in scores.iter_mut().zip(history) {
-                        if input != 0 { *score = 0.; }
-                    }
+            let select = |values: &[f32], within: bool| {
+                let mut scores = values.to_vec();
+                for (i, (score, &input)) in scores.iter_mut().zip(history).enumerate() {
+                    if (exclude_seen && input != 0) || (within && !available[i % 7]) { *score = 0.; }
                 }
                 DenseMatrix::from_flat(7, scores).unwrap().to_sparse_top_k(k, 1024).unwrap()
             };
-            let a = select(scores);
-            let b = select(z.mul_dense(&g.to_dense(1024).unwrap(), 1024).unwrap().into_flat());
-            let expected = CsrMatrix::fuse_ranks(
-                &[(&a, weights[0]), (&b, weights[1])], k, constant, 1024
+            let behavior = z.mul_dense(&g.to_dense(1024).unwrap(), 1024).unwrap().into_flat();
+            let fuse = |within| CsrMatrix::fuse_ranks(
+                &[(&select(&scores, within), weights[0]), (&select(&behavior, within), weights[1])], k, constant, 1024
             ).unwrap();
+            let expected = fuse(false);
+            let restricted = fuse(true);
+            let ids = (0..7).filter(|&id|available[id as usize]).collect::<Vec<u32>>();
             let index = HybridIndex::new(t, g, 2048).unwrap().with_fusion(weights, constant).unwrap();
             let index = if exclude_seen { index.exclude_seen() } else { index };
             let size = expected.summary().sparse_bytes;
@@ -478,7 +521,13 @@ mod tests {
                 if !overrides.contains(&true) {
                     prop_assert_eq!(session.search(h.row(i).unwrap(), k).unwrap(), &row);
                 }
+                let mut subset = restricted.row(i).unwrap().to_vec();
+                subset.sort_unstable_by(highest_first);
+                prop_assert_eq!(session.search_within(query.row(i).unwrap(), &ids, k).unwrap(), &subset);
             }
+            let bound = restricted.summary().sparse_bytes;
+            prop_assert_eq!(index.search_within(query, &ids, k, bound).unwrap(), restricted);
+            prop_assert!(index.search_within(query, &ids, k, bound - 1).is_err());
             prop_assert_eq!(index.search_with(query, k, size).unwrap(), expected);
             prop_assert!(index.search_with(query, k, size - 1).is_err());
         }

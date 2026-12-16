@@ -178,6 +178,10 @@ aciertos en primeras compras a uno o más entre las diez sugerencias.
 Elige **Over 30 days ago**: 36 llevaban más de 30 días sin comprar.
 ¿Por qué bajó el NDCG@10 ↑?
 
+Prueba con [ocho productos disponibles](features.md#recommend-only-available-products).
+La primera sugerencia para el cliente 0 es una bolsa para el almuerzo.
+Quita `4` de `--within` y repite el ejemplo. ¿Qué producto entra entre los tres primeros?
+
 Ejecuta `cargo xtask hybrid-age --archive` y [cambia solo la búsqueda por texto](hybrid-age.md#change-one-search).
 Con 2.877 productos, elige **Text** y **Recall@50** ↑.
 Al dar más peso a las compras recientes solo en la búsqueda por texto, el recall subió del 30,35 % al 31,23 %.

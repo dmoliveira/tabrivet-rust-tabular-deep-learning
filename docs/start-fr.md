@@ -191,6 +191,10 @@ dans le groupe 159. Sélectionnez **Hash 1,024**. Quel produit le client
 a-t-il le plus de chances de racheter ? Les arbres de XGBoost donnent-ils
 la même réponse ?
 
+Essayez avec [huit produits en stock](features.md#recommend-only-available-products).
+Le premier article proposé au client 0 est un sac à déjeuner. Retirez
+`4` de `--within` et relancez l’exemple. Quel article rejoint les trois premiers ?
+
 Lancez `cargo xtask hybrid-age --archive` et [modifiez uniquement la recherche textuelle](hybrid-age.md#change-one-search).
 Avec 2 877 produits, sélectionnez **Text** et **Recall@50** ↑.
 En donnant plus de poids aux achats récents dans la recherche textuelle uniquement, le rappel passe de 30,35 % à 31,23 %.

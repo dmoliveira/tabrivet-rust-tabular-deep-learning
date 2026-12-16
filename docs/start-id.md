@@ -184,6 +184,10 @@ jumlah prediksi pembelian pertama yang tepat di 10 saran teratas naik dari
 nol menjadi setidaknya satu. Pilih **Over 30 days ago**: 36 di antaranya
 terakhir berbelanja lebih dari 30 hari lalu. Mengapa NDCG@10 ↑ turun?
 
+Coba [delapan produk yang tersedia](features.md#recommend-only-available-products).
+Saran pertama untuk pelanggan 0 adalah tas bekal. Hapus `4` dari daftar
+`--within`, lalu jalankan lagi contohnya. Produk apa yang masuk tiga besar?
+
 Jalankan `cargo xtask hybrid-age --archive` dan [ubah hanya pencarian teks](hybrid-age.md#change-one-search).
 Untuk 2.877 produk, pilih **Text** dan **Recall@50** ↑.
 Saat pembelian terbaru diberi bobot lebih besar hanya pada pencarian teks, nilai recall naik dari 30,35% menjadi 31,23%.

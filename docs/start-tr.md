@@ -176,6 +176,11 @@ ilk kez alınan ürünlere yönelik isabet sayısı sıfırdan en az bire çıkt
 **Over 30 days ago** seçeneğini seç: Bu müşterilerin 36’sı en son 30 günden
 uzun süre önce alışveriş yapmıştı. NDCG@10 ↑ neden düştü?
 
+[Stoktaki sekiz ürünle](features.md#recommend-only-available-products) dene.
+0 numaralı müşteriye ilk olarak bir beslenme çantası öneriliyor.
+`--within` listesinden `4` değerini çıkar ve örneği tekrar çalıştır.
+İlk üçe hangi ürün giriyor?
+
 `cargo xtask hybrid-age --archive` komutunu çalıştır ve [yalnızca metin aramasını değiştir](hybrid-age.md#change-one-search).
 2.877 ürün için **Text** ve **Recall@50** ↑ seçeneklerini seç.
 Yalnızca metin aramasında yakın tarihli alışverişlere daha fazla ağırlık verildiğinde hatırlama oranı %30,35’ten %31,23’e yükseldi.

@@ -183,6 +183,10 @@ hanno previsto almeno un primo acquisto invece di nessuno.
 Seleziona **Over 30 days ago**: 36 di loro non compravano da più di 30 giorni.
 Perché l’NDCG@10 ↑ è sceso?
 
+Prova con [otto prodotti disponibili](features.md#recommend-only-available-products).
+Il primo suggerimento per il cliente 0 è una borsa portapranzo.
+Togli `4` da `--within` e ripeti l’esempio. Quale prodotto entra nei primi tre?
+
 Esegui `cargo xtask hybrid-age --archive` e [modifica solo la ricerca testuale](hybrid-age.md#change-one-search).
 Con 2.877 prodotti, seleziona **Text** e **Recall@50** ↑.
 Dando più peso agli acquisti recenti solo nella ricerca testuale, la recall è salita dal 30,35% al 31,23%.

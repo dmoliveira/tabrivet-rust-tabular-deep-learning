@@ -23,6 +23,12 @@ struct Args {
     /// Show the first three suggestions for a local shopper ID.
     #[arg(long)]
     shopper: Option<u64>,
+    /// Sorted available product IDs, e.g. --within 0,4,8,12. Omit for all products.
+    #[arg(long, value_delimiter = ',')]
+    within: Option<Vec<u32>>,
+    /// Hide earlier purchases from both sources before voting.
+    #[arg(long)]
+    exclude_seen: bool,
 }
 
 fn main() -> Result<()> {
@@ -45,6 +51,12 @@ fn main() -> Result<()> {
         ("Buyers", count.with_behavior(&recent)),
     ];
     // ANCHOR_END: queries
+    let index = if args.exclude_seen {
+        index.exclude_seen()
+    } else {
+        index
+    };
+    let available = args.within.as_deref();
     let labels = log.labels_until(&past, 304)?;
     let row = args
         .shopper
@@ -64,10 +76,22 @@ fn main() -> Result<()> {
         "Half-life {half_life_days} days · extra CSR {} bytes",
         recent.summary().sparse_bytes
     );
+    if let Some(ids) = available {
+        println!(
+            "{} available products · all future purchases count toward recall",
+            ids.len()
+        );
+    }
+    if args.exclude_seen {
+        println!("Exclude all products in the original history before voting");
+    }
     println!("Recent in   NDCG@10 ↑   Recall@50 ↑   Buyers with a first-time hit@10 ↑");
     for (name, query) in queries {
         // ANCHOR: batch
-        let pool = index.search_with(query, 50, budget)?;
+        let pool = match available {
+            Some(ids) => index.search_within(query, ids, 50, budget)?,
+            None => index.search_with(query, 50, budget)?,
+        };
         let report = report_discovery(history, &labels, pool.ranked_columns(), &[10, 50])?;
         // ANCHOR_END: batch
         let ranking = &report.recommendations.ranking.at_k;
@@ -78,14 +102,17 @@ fn main() -> Result<()> {
             report.at_k[0].groups_with_new_hit
         );
         if let Some(i) = row {
-            let hits = session.search_with(query.row(i)?, 50)?;
+            let hits = match available {
+                Some(ids) => session.search_within(query.row(i)?, ids, 50)?,
+                None => session.search_with(query.row(i)?, 50)?,
+            };
             ensure!(
                 hits.iter()
                     .map(|p| p.0)
                     .eq(pool.ranked_columns().nth(i).unwrap())
             );
             for &(id, score) in hits.iter().take(3) {
-                println!("  {score:.5}  {}", names[id as usize]);
+                println!("  {score:.5}  {id:>4}  {}", names[id as usize]);
             }
         }
     }

@@ -37,6 +37,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |
 | Repeated hybrid searches | `HybridIndex::new(text, graph, budget)?` [reuses both indexes](#7-reuse-the-catalog-across-batches) across batches. |
 | Different interests per search | `HybridQuery::new(history).with_content(recent)` [changes only the text profile](#different-signals-for-text-and-buyers). |
+| Some products sold out | [`search_within`](#recommend-only-available-products) limits both sources before their top votes. |
 | A single shopper | `index.session()` [reuses one caller’s buffers](indexing.md#one-shopper-at-a-time). |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 | Recent history | `SuffixBuilder` [counts next events](#use-more-than-one-click) after paths of different lengths, storing only observed combinations. |
@@ -676,6 +677,42 @@ The best-first slice borrows the session until its next use.
 [Compare p50, p99 and peak RAM](requests.md#one-shopper-at-a-time)
 with starting a separate search for each row.
 
+### Recommend only available products
+
+Keep your catalog and its original IDs. Give both searches the same
+**increasing list of available products**. The next match can then
+take the place of a sold-out item in each list. Both lists vote again,
+so even the order of products still in stock can change.
+
+```sh
+cargo run --locked --no-default-features --example hybrid_query -- --shopper 0 --within 0,4,8,12,16,20,24,28 --exclude-seen
+```
+
+Remove `--exclude-seen` to allow repeats. A past purchase still helps
+find similar products even if you cannot sell it today.
+For shopper **0**, the **Count** list starts with product **4** (a lunch
+bag), **28** (a harmonica) and **12** (a metal sign). Remove `4` from the
+command and check which product moves into the first three.
+
+```rust,ignore
+use tabrivet::matrix::HybridQuery;
+
+let available = &[0, 4, 8, 12, 16, 20, 24, 28];
+let query = HybridQuery::new(history);
+let pool = index.search_within(query, available, 50, budget)?;
+let mut session = index.session();
+let best = session.search_within(query.row(0)?, available, 50)?;
+```
+
+The batch returns a CSR matrix in original product order. To stream
+best-first lists in shopper order, use
+`index.search_each_within(query, available, 50, emit)?`. Both share
+the same candidate lookup across workers. For different stock per
+shopper, change the slice on each session call. `&[]` means nothing
+is available. A repeated, decreasing or out-of-range ID is an error.
+`session.buffer_bytes()` reports retained capacity, excluding the
+borrowed IDs and the shared index.
+
 ### Different signals for text and buyers
 
 Imagine a shopper who buys coffee every month and started buying tea
@@ -707,6 +744,7 @@ how much a rank counts **after** retrieval.
 
 ```rust,ignore
 let labels = log.labels_until(&past, 304)?;
+let available: Option<&[u32]> = None; // or Some(&[0, 4, 8])
 for (name, query) in queries {
 {{#include ../examples/hybrid_query.rs:batch}}
     println!("{name}: {} new hits", report.at_k[0].new_hits);

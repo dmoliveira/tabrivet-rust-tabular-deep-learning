@@ -128,6 +128,10 @@
 用 2,877 件商品预测 10 月和 11 月的购买行为时，38 位买家在前 10 个推荐位中的首次购买命中数从 0 次增至至少 1 次。
 选择 **Over 30 days ago**：其中 36 位买家距离上次购买已超过 30 天。为什么 NDCG@10 ↑ 反而下降了？
 
+试试[只推荐有库存的 8 件商品](features.md#recommend-only-available-products)。
+给买家 0 的第一条推荐是午餐袋。从 `--within` 列表中去掉 `4`，再运行一次。
+哪件商品新进入了前三名？
+
 运行 `cargo xtask hybrid-age --archive`，[只调整文本搜索](hybrid-age.md#change-one-search)。
 在 2,877 件商品上测试时，选择 **Text** 和 **Recall@50** ↑。
 仅在文本搜索中提高近期购买记录的权重后，召回率从 30.35% 升至 31.23%。

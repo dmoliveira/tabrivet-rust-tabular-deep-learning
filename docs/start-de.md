@@ -185,6 +185,11 @@ zehn Vorschlägen nun mindestens einen Treffer bei Erstkäufen statt zuvor
 keinen. Wähle **Over 30 days ago**: Bei 36 von ihnen lag der letzte Kauf
 mehr als 30 Tage zurück. Warum sank der NDCG@10 ↑?
 
+Probiere es mit [acht lieferbaren Produkten](features.md#recommend-only-available-products).
+Kunde 0 bekommt zuerst eine Mittagstasche vorgeschlagen. Entferne `4`
+aus der Liste hinter `--within` und starte das Beispiel erneut. Welches
+Produkt rückt unter die ersten drei?
+
 Starte `cargo xtask hybrid-age --archive` und [ändere nur die Textsuche](hybrid-age.md#change-one-search).
 Wähle bei 2.877 Produkten **Text** und **Recall@50** ↑.
 Als jüngere Käufe nur bei der Textsuche stärker gewichtet wurden, stieg der Recall von 30,35 % auf 31,23 %.

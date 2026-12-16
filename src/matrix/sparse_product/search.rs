@@ -3,10 +3,11 @@ mod within;
 
 use super::{
     Cell, CsrMatrix, Positions,
+    candidates::{CandidateTable, validate_ids},
     source::{Source, rank_key},
     validate_k, validate_row,
 };
-use anyhow::{Result, ensure};
+use anyhow::Result;
 
 /// Search a borrowed feature × item matrix with one sparse row at a time.
 /// Create with [`CsrMatrix::search_session`]. Each caller reuses its own
@@ -14,7 +15,7 @@ use anyhow::{Result, ensure};
 pub struct SparseSearch<'a> {
     index: &'a CsrMatrix,
     positions: Option<Positions>,
-    blocks: Vec<within::Block>,
+    table: CandidateTable,
     work: Vec<Cell>,
     hits: Vec<Cell>,
 }
@@ -44,7 +45,7 @@ impl CsrMatrix {
         SparseSearch {
             index: self,
             positions: None,
-            blocks: Vec::new(),
+            table: CandidateTable::default(),
             work: Vec::new(),
             hits: Vec::new(),
         }
@@ -57,13 +58,8 @@ impl SparseSearch<'_> {
     /// Excludes the index, input slices, stack, hash-table housekeeping
     /// and allocator overhead. Drop the session to release the buffers.
     pub fn buffer_bytes(&self) -> usize {
-        let lookup = match &self.positions {
-            None => 0,
-            Some(Positions::Direct(ids)) => ids.capacity() * size_of::<u32>(),
-            Some(Positions::Sparse(map)) => map.capacity() * size_of::<(u32, u32)>(),
-        };
-        lookup
-            + self.blocks.capacity() * size_of::<within::Block>()
+        self.positions.as_ref().map_or(0, Positions::buffer_bytes)
+            + self.table.buffer_bytes()
             + (self.work.capacity() + self.hits.capacity()) * size_of::<Cell>()
     }
 
@@ -87,7 +83,7 @@ impl SparseSearch<'_> {
     ) -> Result<&[(u32, f32)]> {
         validate_k(k)?;
         validate_row(query, self.index.shape().0)?;
-        self.validate_ids(excluded, "excluded")?;
+        validate_ids(excluded, self.index.width, "excluded")?;
         let mut source = Source {
             positions: self
                 .positions
@@ -104,16 +100,6 @@ impl SparseSearch<'_> {
         }
         self.hits.sort_unstable_by_key(rank_key);
         Ok(&self.hits)
-    }
-
-    fn validate_ids(&self, ids: &[u32], kind: &str) -> Result<()> {
-        ensure!(
-            ids.last()
-                .is_none_or(|&id| (id as usize) < self.index.width)
-                && ids.windows(2).all(|w| w[0] < w[1]),
-            "expected unique, sorted {kind} IDs in bounds"
-        );
-        Ok(())
     }
 }
 
