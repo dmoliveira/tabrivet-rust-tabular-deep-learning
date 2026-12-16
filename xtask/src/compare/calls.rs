@@ -1,6 +1,8 @@
 //! Fresh-process call measurements, in control then candidate order.
 pub(super) mod builds;
+mod isolation;
 mod report;
+pub(super) use isolation::Guard;
 pub(super) use report::print_json;
 
 use super::{
@@ -53,9 +55,22 @@ pub(in crate::compare) fn measure(
     passes: usize,
     output: &Value,
 ) -> Result<[Vec<Sample>; 2]> {
-    let clock = |histogram: bool| -> Result<Vec<Sample>> {
+    measure_by_side(command, sides, apis, passes, [output; 2], None)
+}
+
+/// Check each side against its own reference. They may have different
+/// input fingerprints, or intentionally produce different ranked lists.
+pub(in crate::compare) fn measure_by_side(
+    command: impl Fn(usize) -> Command,
+    sides: &'static [&'static str; 2],
+    apis: [&str; 2],
+    passes: usize,
+    outputs: [&Value; 2],
+    mut guard: Option<Guard>,
+) -> Result<[Vec<Sample>; 2]> {
+    let mut clock = |histogram: bool| -> Result<Vec<Sample>> {
         let mut samples = vec![];
-        for (round, mode) in trials::schedule(sides) {
+        let measure = |(round, mode): (usize, &str)| -> Result<Sample> {
             let side = usize::from(mode == sides[1]);
             let mut cmd = command(side);
             cmd.arg(apis[side]).arg(passes.to_string());
@@ -67,15 +82,26 @@ pub(in crate::compare) fn measure(
             let mut result = job["result"].take();
             let fields = result.as_object_mut().context("missing worker result")?;
             ensure!(
-                fields.remove("output").as_ref() == Some(output),
-                "different model or scores: {mode}, round {round}"
+                fields.remove("output").as_ref() == Some(outputs[side]),
+                "different inputs or scores: {mode}, round {round}"
             );
             // Use the supervisor's peak through exit where available.
             fields.remove("peak_rss_bytes");
-            samples.push(Sample {
+            Ok(Sample {
                 trial,
                 timing: serde_json::from_value(result)?,
-            });
+            })
+        };
+        let schedule = trials::schedule(sides).collect::<Vec<_>>();
+        let (pairs, rest) = schedule.as_chunks::<2>();
+        ensure!(rest.is_empty(), "incomplete call pair");
+        for pair in pairs {
+            let trials = if let Some(guard) = &mut guard {
+                guard.pair(histogram, pair[0].0, |i| measure(pair[i]))?
+            } else {
+                [measure(pair[0])?, measure(pair[1])?]
+            };
+            samples.extend(trials);
         }
         Ok(samples)
     };

@@ -130,6 +130,9 @@ You can also add `--within` to `text search`. The restriction applies to
 matches, never to the input queries. Without `--query`, all six rows
 still run as queries and each skips its own ID. Both commands keep the
 original scores, including word frequencies from the full catalog.
+On a larger catalog, [follow a hit that would have been lost](story-filter.md#fill-the-empty-places)
+and compare the time and RAM for handing the search a short list of
+available IDs or a long list of unavailable ones.
 
 ## Reuse the index in Rust
 

@@ -69,6 +69,10 @@ name = "story_reference"
 path = "benchmarks/native/story_reference.rs"
 
 [[example]]
+name = "story_filters"
+path = "benchmarks/native/story_filters.rs"
+
+[[example]]
 name = "rank_calls"
 path = "benchmarks/native/rank_calls.rs"
 

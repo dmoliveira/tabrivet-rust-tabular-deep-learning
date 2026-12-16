@@ -99,6 +99,8 @@ pub(crate) enum Study {
     StorySearch(compare::story_search::Args),
     /// Compare saving, rebuilding and reopening a lexical index for 64 queries.
     StoryIndex(compare::story_search::index::Args),
+    /// Compare excluding unavailable titles with ranking only eligible IDs.
+    StoryFilter(compare::story_search::filter::Args),
     /// Compare sparse model saves and loads across two builds, then verify streaming inspection.
     Bundles(compare::bundles::Args),
     /// Compare raw and logged airfoil inputs on complete frequency sweeps.
@@ -178,6 +180,7 @@ impl Study {
             Self::TextPair(args) => compare::text_speed::calls::pair::run(args),
             Self::StorySearch(args) => compare::story_search::run(args),
             Self::StoryIndex(args) => compare::story_search::index::run(args),
+            Self::StoryFilter(args) => compare::story_search::filter::run(args),
             Self::Bundles(args) => compare::bundles::run(args),
             Self::Noise(args) => paired::run(args, paired::noise::PAIRED),
             Self::NoiseGrid { archive } => paired::grid::compare(archive, paired::noise::GRID),

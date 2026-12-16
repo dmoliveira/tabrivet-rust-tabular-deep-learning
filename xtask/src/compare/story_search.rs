@@ -1,6 +1,7 @@
 //! Same-story recommendations. Keep exact scores and story ordinals so an
 //! offline replay can reconstruct every ranking metric and every export.
 mod collect;
+pub(crate) mod filter;
 pub(crate) mod index;
 mod quality;
 

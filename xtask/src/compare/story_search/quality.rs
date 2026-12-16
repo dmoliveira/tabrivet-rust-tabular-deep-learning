@@ -146,9 +146,143 @@ pub(super) fn score(stories: &[u16], answers: &[Answers; 2]) -> Result<Value> {
     )
 }
 
+// Count every list for coverage. Only skip queries without any available
+// same-story article when scoring relevance. Both methods have the same
+// ideal ranking, regardless of how many answers each one actually found.
+#[derive(Default, Serialize)]
+struct Filtered {
+    matches: usize,
+    empty_lists: usize,
+    full_lists: usize,
+    at_10: AtK,
+}
+
+pub(super) fn filtered(
+    stories: &[u16],
+    original: &Answers,
+    exact: &Answers,
+    stride: usize,
+) -> Result<Value> {
+    ensure!(stride > 0 && original.len() == exact.len() && exact.len() == stories.len() / 5);
+    let mut catalog = Vec::new();
+    let mut counts = BTreeMap::new();
+    for (i, &story) in stories.iter().enumerate() {
+        if !is_query(i) {
+            if catalog.len().is_multiple_of(stride) {
+                *counts.entry(story).or_insert(0usize) += 1;
+            }
+            catalog.push(story);
+        }
+    }
+    let mut records = [(); 2].map(|_| Filtered {
+        at_10: AtK {
+            k: 10,
+            ..AtK::default()
+        },
+        ..Filtered::default()
+    });
+    let mut eligible = 0;
+    let mut comparison = [0usize; 3];
+    let mut first_recovered = Value::Null;
+    for (q, (all, hits)) in original.iter().zip(exact).enumerate() {
+        let mut kept = 0;
+        for hit in all.iter().filter(|h| (h.0 as usize).is_multiple_of(stride)) {
+            ensure!(
+                hits.get(kept) == Some(hit),
+                "filtered top ten is not a prefix at query {q}"
+            );
+            kept += 1;
+        }
+        if let Some(&(id, bits)) = hits.get(kept) {
+            ensure!(
+                all.len() == 10 && (bits, !id) < (all[9].1, !all[9].0),
+                "replacement outranks original cutoff at query {q}"
+            );
+        }
+        let story = stories[5 * q + 4];
+        let positives = counts.get(&story);
+        let mut scores = [0.; 2];
+        for (i, list) in [&hits[..kept], &hits[..]].into_iter().enumerate() {
+            let r = &mut records[i];
+            r.matches += list.len();
+            r.empty_lists += usize::from(list.is_empty());
+            r.full_lists += usize::from(list.len() == 10);
+            if let Some(&n) = positives {
+                let relevant: Vec<_> = list
+                    .iter()
+                    .map(|p| catalog[p.0 as usize] == story)
+                    .collect();
+                scores[i] = r.at_10.add(&relevant, n);
+            }
+        }
+        if positives.is_some() {
+            eligible += 1;
+            // Illustrate the first query in file order that only gets a
+            // same-story match when the remaining positions are filled.
+            if first_recovered.is_null() && scores[0] == 0. && scores[1] > 0. {
+                first_recovered = json!({
+                    "query":q, "positives":positives, "kept":kept,
+                    "original":all.iter().map(|p|p.0).collect::<Vec<_>>(),
+                    "exact":hits.iter().map(|p|p.0).collect::<Vec<_>>(),
+                    "relevant":hits.iter().map(|p|catalog[p.0 as usize]==story).collect::<Vec<_>>()
+                });
+            }
+            let outcome = match scores[1].total_cmp(&scores[0]) {
+                Ordering::Greater => 0,
+                Ordering::Equal => 1,
+                Ordering::Less => 2,
+            };
+            comparison[outcome] += 1;
+        }
+    }
+    ensure!(eligible > 0, "no available same-story titles");
+    for r in &mut records {
+        r.at_10.finish(eligible);
+    }
+    Ok(json!({
+        "eligible_queries":eligible, "skipped_queries":exact.len()-eligible,
+        "shortcut":records[0], "exact":records[1], "exact_win_tie_loss":comparison,
+        "first_recovered":first_recovered
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filtering_counts_empty_lists_and_unreturned_available_positives() -> Result<()> {
+        // Four available titles (0, 3, 6, 9), two about the first story.
+        // The third query has no available positive, but still returns a hit.
+        let stories = [1, 2, 2, 2, 1, 2, 2, 1, 2, 1, 2, 2, 2, 2, 3];
+        let all = vec![
+            [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]
+                .into_iter()
+                .map(|id| (id, 4))
+                .collect(),
+            vec![],
+            vec![(0, 2)],
+        ];
+        let mut hits = vec![vec![(3, 4), (9, 4), (6, 3)], vec![], vec![(0, 2)]];
+        let r = filtered(&stories, &all, &hits, 3)?;
+        assert_eq!(r["exact"]["matches"], 4);
+        assert_eq!(r["exact"]["empty_lists"], 1);
+        assert_eq!(r["shortcut"]["at_10"]["recall"], 0.);
+        assert_eq!(r["exact"]["at_10"]["recall"], 0.25);
+        assert_eq!(r["skipped_queries"], 1);
+        assert_eq!(r["exact_win_tie_loss"], json!([1, 1, 0]));
+        assert_eq!(r["first_recovered"]["query"], 0);
+        assert_eq!(r["first_recovered"]["kept"], 2);
+        assert_eq!(
+            r["first_recovered"]["relevant"],
+            json!([false, false, true])
+        );
+        hits[0][2].1 = 5;
+        assert!(filtered(&stories, &all, &hits, 3).is_err());
+        hits[0].swap(0, 1);
+        assert!(filtered(&stories, &all, &hits, 3).is_err());
+        Ok(())
+    }
 
     #[test]
     fn a_short_list_still_competes_with_the_full_catalog() -> Result<()> {

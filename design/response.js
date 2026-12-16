@@ -2533,6 +2533,68 @@
     draw();
     root.hidden = false;
   }
+  // Keep the original ten visible while the reader fills the available
+  // list. Both the denominator and the positions of retained hits stay put.
+  function storyReplacements(root, examples) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const example = choose("Example", examples.map((e, i) => [i, e.name]));
+    example.selectedIndex = examples.length - 1;
+    const count = choose("Available results", [[0, "Shortcut only"],
+      ...Array.from({ length: 10 }, (_, i) => [i + 1, `Fill to ${i + 1}`])]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), score = element("span");
+    heading.append(title, score);
+    const note = element("p", undefined, "tr-meaning");
+    plot.append(heading, note);
+    const list = name => {
+      const row = element("ol", undefined, "tr-story-list");
+      row.setAttribute("aria-label", name);
+      plot.append(element("strong", name), row);
+      return row;
+    };
+    const original = list("Original top ten · keep the circled IDs");
+    const result = list("Available titles · ✓ same story · × other story");
+    const report = element("strong", undefined, "tr-size");
+    plot.append(report);
+    function card(rank, id, symbol, label, hit) {
+      const cell = element("li");
+      cell.dataset.hit = hit;
+      cell.setAttribute("aria-label", `Rank ${rank}, ${id == null ? "empty" : `catalog ID ${id}, ${label}`}`);
+      cell.append(element("b", symbol), element("span", id ?? "—"));
+      return cell;
+    }
+    function draw() {
+      const q = examples[example.selectedIndex], n = Math.min(q.exact.length, Math.max(Number(count.value), q.kept));
+      title.textContent = `Query ${q.query} · ${n} of 10 places filled`;
+      note.textContent = `${q.positives} available ${q.positives === 1 ? "title covers" : "titles cover"} the same story. ` +
+        `Only IDs divisible by ${q.stride} are available.`;
+      if (original.dataset.example !== example.value) {
+        original.dataset.example = example.value;
+        original.replaceChildren(...q.original.map((id, i) => {
+          const keep = id % q.stride === 0;
+          return card(i + 1, id, keep ? "○" : "–", keep ? "keep" : "unavailable", keep);
+        }));
+      }
+      let gain = 0, ideal = 0, hits = 0;
+      for (let i = 0; i < 10; i++) {
+        const id = i < n ? q.exact[i] : null, hit = i < n && q.relevant[i];
+        const discount = 1 / Math.log2(i + 2);
+        if (i < q.positives) ideal += discount;
+        if (hit) { gain += discount; hits++; }
+        const current = result.children[i], key = `${id}:${hit}`;
+        if (current?.dataset.key === key) continue;
+        const cell = card(i + 1, id, id == null ? "·" : hit ? "✓" : "×", hit ? "same story" : "other story", hit);
+        cell.dataset.key = key;
+        if (current) current.replaceWith(cell);
+        else result.append(cell);
+      }
+      score.textContent = `NDCG@10 ↑ ${number(gain / ideal, 4)}`;
+      report.textContent = `${q.kept} kept from the original ten · ${n - q.kept} added · ${hits} same-story ${hits === 1 ? "hit" : "hits"}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Compare a one-time cost with the accumulated paired saving. Subtracting
   // two independently sorted medians would give a different break-even rule.
   function savedSearch(root, studies) {
@@ -4721,7 +4783,16 @@
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-text-pair")) return textPair(root, JSON.parse(source));
     if (root.hasAttribute("data-story-search")) return storySearch(root, JSON.parse(source));
+    if (root.hasAttribute("data-replacements")) return storyReplacements(root, JSON.parse(source));
     if (root.hasAttribute("data-saved-search")) return savedSearch(root, JSON.parse(source));
+    if (root.hasAttribute("data-filter-costs")) return pairedProcesses(root, JSON.parse(source), {
+      task: "Archive and availability", control: "Exclude", after: "Within", name: s => s.name,
+      size: s => `${number(s.available)} titles available · ${number(s.calls)} queries · session bytes: ${number(s.buffers[0])} → ${number(s.buffers[1])}`,
+      measures: {
+        ...callMeasures("query", { queries_per_second: ["Throughput", "queries/s", 0, true] }),
+        load_us: ["Index load", "µs", 3], setup_ns: ["Setup with IDs", "ns", 1],
+      },
+    });
     if (root.hasAttribute("data-story-costs")) return pairedProcesses(root, JSON.parse(source), {
       task: "Archive", control: "TF-IDF", after: "BM25", name: w => w.name,
       size: w => `${number(w.catalog)} titles · ${number(w.queries)} queries`,

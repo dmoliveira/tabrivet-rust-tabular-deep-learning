@@ -223,3 +223,14 @@ The [kingfisher and the printing rollers](../docs/assets/text-pair.webp)
 show one card producing two strips of paper. The Codex subscription
 image tool generated the original 2172 × 724 illustration. The web
 copy uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
+
+## Searching a news archive
+
+In [matching headlines](../docs/assets/story-search.webp) a bird follows
+two descriptions of the same lighthouse. In [available titles](../docs/assets/story-filter.webp)
+it chooses from a tray with just three cards: a lighthouse, a market
+and a ferry, the three titles in the Harbor exercise. Both illustrations
+were generated through the Codex subscription image tool. The second
+used a 2172 × 724 source and `cwebp -q 90 -m 6 -metadata none -resize
+1200 400`. The numbered cards in the interactive example come from
+the measured news searches.

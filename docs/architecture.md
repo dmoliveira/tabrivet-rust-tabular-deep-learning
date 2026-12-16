@@ -35,10 +35,12 @@ CLI or Rust caller
 | `text/search.rs`, `text/search/build.rs` | Count words in one catalog pass, then create [BM25 or TF-IDF posting lists](story-search.md#how-the-scores-work) |
 | `text/search/file.rs`, `text/search/file/payload.rs` | Validate the [saved index](story-search.md#save-the-index-for-later) layout, then stream the weights and vocabulary directly into the final buffers |
 | `matrix/sparse_product/search.rs` | Borrow a feature × item index, validate a query and reuse one caller’s scratch across searches |
-| `matrix/sparse_product/search/within.rs`, `text/search/candidates.rs` | [Score only available IDs](story-search.md#search-only-available-titles) with a compact bit table or binary search. Read one bounded, fingerprinted list for a CSV batch. |
+| `matrix/sparse_product/candidates.rs` | Share a compact ID table across search sources and batch workers. Fall back to binary searches for scattered IDs. |
+| `matrix/sparse_product/search/within.rs`, `text/search/candidates.rs` | [Score only available IDs](story-search.md#search-only-available-titles). Read one bounded, fingerprinted list for a CSV batch. |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
 | `matrix/sparse_product/fusion.rs` | Combine aligned lists with weighted reciprocal rank fusion before truncating |
 | `matrix/sparse_product/hybrid.rs` | Reuse the item graph and text index, compute scores per shopper and emit parallel results in query order |
+| `matrix/sparse_product/hybrid/within.rs` | [Restrict each source](features.md#recommend-only-available-products) before selection and rank voting. Report per-caller capacity separately from the shared index. |
 | `matrix/sparse_product/source.rs` | Reuse compact offsets or direct scores for single-source and hybrid search, then select [exact top-k across blocks of 16 products](shelves.md#why-can-we-skip-a-shelf) |
 | `matrix/presence.rs` | Find nearest columns by shared rows, with minimum support and no diagonal matches |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |

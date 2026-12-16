@@ -1275,6 +1275,145 @@ All **56** short exports and **four** full exports matched the independent
 full scan. The full files cover **590,978** ordered matches. Titles,
 indexes and CSV exports stay local.
 
+## Search only available titles
+
+[Follow a replacement at rank eight](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-filter.html#fill-the-empty-places) ·
+[Protocol](story-filter-protocol.md) · [Build isolation](story-filter-isolation.md) ·
+[Continuation record](story-filter-continuation.md) ·
+[Worker](native/story_filters.rs) · [Collector and replay](../xtask/src/compare/story_search/filter.rs) ·
+[Ordered results and clocks](results/native-story-filter.json.gz)
+
+**Question.** Which ten titles can a reader open? Retain the two
+[same-story catalogs](#same-story-search) from UCI News Aggregator
+(Fabio Gasparetti, [DOI 10.24432/C5F61C](https://doi.org/10.24432/C5F61C),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Of 422,937
+original headlines, use the 67,257 prepared June 2014 titles for
+validation and 80,508 July–August titles for test. Withhold every
+fifth title as a query. Keep one complete saved BM25 index per case
+(`k1 = 1.2`, `b = 0.75`, 64 MiB limit, original corpus statistics).
+The index takes only titles. Mark zero-based catalog rows divisible by
+256 or by 16 as available. These synthetic rules use neither text nor
+labels. They do not describe actual readers or live publication order.
+
+**Quality.** The shortcut drops unavailable titles from the original
+ten. Exact finds up to ten available titles with positive scores.
+Count empty and full lists over **all** queries. For ranking metrics
+skip only queries with no available same-story title. Count every
+available positive in the denominator, and give eligible empty
+lists zero credit.
+
+| Window · stride | Available / all | Scored / all queries | NDCG@10 ↑ shortcut → exact | Empty lists ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| June · 256 | 211 / 53,806 | 4,665 / 13,451 | 0.063985 → 0.650954 | 12,902 → 120 |
+| June · 16 | 3,363 / 53,806 | 13,223 / 13,451 | 0.138897 → 0.514448 | 6,840 → 2 |
+| July–August · 256 | 252 / 64,407 | 5,516 / 16,101 | 0.066756 → 0.648643 | 15,468 → 157 |
+| July–August · 16 | 4,026 / 64,407 | 15,849 / 16,101 | 0.141944 → 0.505802 | 8,073 → 4 |
+
+[All scores and list sizes](../design/story-filter-scores.md) ·
+[Wins and skipped queries](../design/story-filter-queries.md). The
+shortcut was always a prefix. Adding results never reduced NDCG, but
+could lower precision (hits divided by actual results, zero for an
+empty list). At stride 16, mean precision@10 ↑ fell **0.297085 →
+0.265586** in June and **0.294014 → 0.254081** in July–August. The
+first recovered example per case is the first query in file order
+with a hit only in the additional results. Stories repeat across
+queries; the examples illustrate the mechanism, not the average.
+
+**Speed.** Time only the two exact paths: `search_excluding` with
+the sorted complement and `search_within` with the sorted available
+IDs. Precompute only the current side’s list. Each fresh process loads
+and verifies the index, creates a session, constructs and hashes its
+IDs, makes one first call, fingerprints a full pass, then times another
+pass in input order. The warm clock includes tokenization, validation
+of the ID slice on every call, scoring, selection and `black_box` of
+the borrowed output. It excludes CSV parsing, setup and fingerprinting.
+
+* [Warm ns/query ↓ and queries/s ↑](../design/story-filter-warm.md):
+  median over six processes per side. Require five strict warm wins,
+  median paired reduction ≥10% of the Exclude median, paired p99
+  increase ≤5% of its Exclude median and paired peak increase ≤1 MiB
+  with all peaks present. Choose separately for each case.
+* [Latency ↓](../design/story-filter-latency.md): separate processes
+  collect integer nanosecond histograms, including zero ticks. Take
+  nearest-rank percentiles within each process, then medians. Report
+  [startup costs ↓](../design/story-filter-startup.md) separately.
+* [Wall ms and peak RSS MiB ↓](../design/story-filter-process.md):
+  measure the entire throughput process through exit. Missing counters
+  remain null. [Bytes](../design/story-filter-bytes.md) distinguish
+  the shared logical index, ID slice, retained session capacity and
+  exit peak. Δ is the median of Within minus Exclude within each pair.
+
+**Results, Exclude → Within.** Both methods returned the same ordered
+IDs and score bits for all **59,104** query and availability combinations.
+Within passed the frozen rule in all four cases and won all **24** warm,
+**24** p99 and **24** wall-time pairs. No calls took zero ticks.
+
+| Window · stride | Warm µs/query ↓ | Paired change | p99 µs ↓ | Wall ms ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| June · 256 | 179.49 → 25.19 | −87.22% | 338.06 → 55.40 | 4,710.83 → 687.86 | 9.336 → 8.703 |
+| June · 16 | 174.94 → 52.22 | −70.17% | 294.46 → 100.06 | 4,658.37 → 1,374.39 | 9.664 → 8.766 |
+| July–August · 256 | 86.23 → 9.39 | −89.16% | 175.02 → 21.10 | 2,790.99 → 316.79 | 10.539 → 9.836 |
+| July–August · 16 | 103.08 → 29.48 | −71.70% | 347.40 → 97.17 | 3,370.75 → 974.34 | 10.531 → 9.883 |
+
+**Primary: July–August, stride 256.** Throughput ↑ went from **11,597
+to 106,658 queries/s**. Median paired differences were **−76.89 µs**
+warm, **−153.02 µs** p99, **−2,482.82 ms** wall and **−0.695 MiB** peak.
+Median peaks were **11,051,008 → 10,313,728 bytes**. The shared index
+took 5,755,980 bytes. ID slices took 256,620 → 1,008 bytes and retained
+sessions 520,204 → 18,440 bytes. Across all four cases peak RAM was
+lower in **22/24** pairs. It rose 65,536 bytes in June stride 256
+round 4 and 360,448 in July–August stride 16 round 6. Loading the
+same index took longer for Within in all six June stride 256 pairs.
+
+**Host.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, native library
+`a0f77bc`, `--release --no-default-features`, one CPU caller. For each
+case and each clock, warm Exclude then Within once in fresh processes,
+then alternate order for six pairs starting with Exclude. This gives
+**112 retained processes**: 16 warm-ups excluded from summaries and 96
+timed processes. Four separate direct-product references run untimed.
+
+```sh
+# No news CSVs, network or index files needed for replay.
+cargo xtask story-filter --archive
+cargo xtask story-filter --archive --json
+
+# Fresh run. Skip preparation if the previous study already made these files.
+cargo xtask news data/headlines --include-test
+cargo xtask story-filter --news data/headlines/news --guard-builds
+cargo xtask story-filter --archive runs/story-filter.YOUR_ID --json
+```
+
+The `--guard-builds` option uses Unix `ps` outside both clocks; omit
+it on other systems. It allows up to an hour to start a clear pair and
+retries both sides if a competing build appears after either side. Attempt logs
+stay in `SPLIT/STRIDE-builds.jsonl`. Boundary checks can miss a job
+that starts and ends between them.
+
+The worker verifies list lengths and little-endian pairs of original
+IDs and `f32` bits against a direct product. Each case binds both ID
+digests, results, process schedules, worker hash and protocol. Offline
+replay uses [the full-catalog answers and story ordinals](results/native-story-search.json.gz)
+to reconstruct the shortcut and every relevance denominator. The
+compressed records contain no headlines or original story keys.
+
+**Collection history.** Discarded the entire first collection’s timings
+after detecting unrelated Rust builds. On the guarded run, the original
+ten-minute wait expired **before** the first July–August warm-up.
+[Pinned both June attempt logs](story-filter-continuation.md) and
+continued at the first missing pair after a break, keeping the same
+worker, Rust measurement supervisor, saved index and acceptance checks.
+The June runs and July–August runs were in different sessions. Compare
+methods within the same workload and round.
+
+The guard rejected **six attempts**: June stride 256 latency round 5,
+June stride 16 throughput warm-up, then July–August stride 16 throughput
+round 6, latency round 4 twice and latency round 6. An independent
+recalculation from the source titles checked BM25 weights, all **571,032**
+ranked ID and score pairs, the four saved indexes, relevance counts,
+first clear pairs in the logs, all 112 retained processes and all four
+case bindings. The compressed archive SHA-256 is
+`132d62411bcefeab072381c2d21af25937c3944b8affe7c3be036cd4846c936b`.
+
 ## Sparse model files
 
 [Explore the six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bundles.html#measure-save-and-load) · [Protocol](bundles-protocol.md) · [Rust worker](native/bundle.rs) · [Measurements](results/native-bundles.json)

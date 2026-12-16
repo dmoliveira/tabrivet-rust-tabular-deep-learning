@@ -105,6 +105,15 @@ For a separate batch of 64 queries, [reopening a saved BM25 index](story-search.
 cut wall time from **83.16 to 18.58 ms ↓** and peak RAM from **21.891
 to 10.789 MiB ↓** compared with rebuilding from the same catalog.
 
+**[What if only 252 titles are available?](story-filter.md#fill-the-empty-places)**
+Dropping unavailable titles from the top ten left **15,468** lists
+empty. Ranking available titles first left **157**. On 5,516 queries
+with a possible match, NDCG@10 ↑ rose from **0.0668 to 0.6486**.
+For the same exact results on all 16,101 queries, supplying available
+IDs instead of excluded IDs cut warm time ↓ from **86.23 to 9.39 µs/query**
+and peak RAM ↓ from **10.539 to 9.836 MiB**. See the [other list sizes
+and precision losses](story-filter.md#how-many-stories-did-we-find).
+
 **[Probabilities and embeddings together](text-pair.md#compare-one-message).**
 On 67,257 June headlines, one ReLU 32 call instead of two reduced warm
 time from **680.3 to 429.7 ns/message ↓** and p99 from **1,166 to 750 ns ↓**.

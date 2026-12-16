@@ -52,7 +52,7 @@ pub(super) fn partition(path: &Path, output: &Path, source: &topics::Input) -> R
     Ok(ordinals)
 }
 
-fn read(path: &Path, n: usize) -> Result<Answers> {
+pub(super) fn read(path: &Path, n: usize) -> Result<Answers> {
     let mut reader = csv::Reader::from_path(path)?;
     ensure!(
         reader
