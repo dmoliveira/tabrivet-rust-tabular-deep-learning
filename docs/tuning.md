@@ -76,25 +76,86 @@ cargo tabrivet evaluate runs/grades-final/best.safetensors examples/cars/test.cs
 On [phone motion](motion.md#keep-each-person-in-one-split), consecutive
 windows can share half their sensor readings. To measure performance on
 **new people**, put every window from one person in the same fold.
-Each fold takes a turn as validation while the other folds supply training
-rows. Start with just the training file in the recipe.
+`cross-validate` splits the recipe’s **training** file. It holds out one
+fold at a time and trains on the others. The **validation** file stays
+separate: four other people choose the best epoch for every fit.
 
 ```sh
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
+cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --run runs/new-people
+```
+
+Fold 0 holds out **1,078 windows from three people**. The other 14
+people supply 4,884 training windows. The model fits its transformations
+on those 4,884 windows. It scores the 1,078 only after choosing a
+checkpoint. Repeat for the other folds: each of the 5,962 windows is
+scored once. [Compare predictions on new people and new rows](folds.md).
+
+### Read a cross-validation report
+
+Open `runs/new-people/report.json`. The CLI also prints this report.
+
+- **`pooled`** computes one score across all held-out predictions. RMSE
+  takes one square root after combining squared errors. Macro F1 uses
+  global class counts. Ranking gives each eligible query one vote.
+- **`equal_fold`** averages each of the five finalized scores. Each
+  fold counts equally, even when its size differs. Counts are totals.
+  R² is `null` if it is undefined in any fold.
+- **`folds[i].metrics`** scores the held-out rows. **`selection`** inside
+  each fold describes the separate validation performance at `best_epoch`.
+  At the top level `source` and `selection` identify the original files
+  by SHA-256, rows and distinct IDs.
+- **`--weight-column visits`** also computes `weighted.pooled` and
+  `weighted.equal_fold` using [explicit row weights](weighted-evaluation.md)
+  in the source file. Every fold needs positive mass. Training weights
+  apply to fitting only. Ranking uses whole queries and rejects row weights.
+
+Set `--folds` (default 5) and `--split-seed` (default 42) independently
+of `training.seed`. Both CSVs need the same ID column and **no shared
+IDs**. Keep IDs separate from features, targets and weight columns.
+For ranking, omit `--group` to use `schema.group`. Sort each file by
+query and include at least two relevance levels in every source query:
+each query will train other folds. Each classification complement must
+contain every declared class.
+
+Fits run one at a time. A fresh directory holds `selection.csv` and
+`fold-000/`, `fold-001/`, … with `train.csv`, `outer.csv` and `fit/`
+including `best.safetensors`. Allow about five times the source CSV
+size on disk for five pairs, plus the snapshot, models and checkpoints.
+An interrupted run can leave individual fits; only a complete run
+publishes the summary. If you use these scores to change the recipe,
+evaluate the final fit on a fresh test set.
+
+### Fit all folds in Rust
+
+```rust
+use tabrivet::{Config, FoldOptions, cross_validate};
+
+let recipe = Config::load("examples/motion/classifier.yaml".as_ref())?;
+let options = FoldOptions { group: Some("subject"), ..Default::default() };
+let report = cross_validate(&recipe, &options, "runs/people-sdk")?;
+println!("All windows: {:?}", report.pooled);
+println!("Mean of five scores: {:?}", report.equal_fold);
+```
+
+For cancellable fits use `options.run(&recipe, path, Some(&stop))` with
+an `AtomicBool`. For a runnable ranking example:
+
+```sh
+cargo run --release --example cross_validate
+```
+
+### Save one split
+
+To use a held-out fold **for checkpoint selection**, save its own recipe:
+
+```sh
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject --holdout 0 -o runs/people-0
 cargo tabrivet train runs/people-0/config.yaml --run runs/fit-0
 ```
 
-The preview lists all five validation sizes. Fold 0 holds out **1,078
-windows from three people**. The other 14 people supply 4,884 training
-windows. Repeat with `--holdout 1` through `4` and new directories.
-Fit preprocessing from scratch on each training file. Using the same
-fold for early stopping and scoring gives a **validation** score. Keep
-separate data for a final evaluation.
-
-[Compare five folds on the same 5,962 windows](folds.md). This example
-uses four other people for early stopping, so a held-out window never
-chooses its own model.
+The fold now helps select its model. Treat the result as a validation
+score and keep separate data for a final evaluation.
 
 The command writes `train.csv`, `validation.csv` and a checked
 `config.yaml` with relative paths. If a fold loses a training class,

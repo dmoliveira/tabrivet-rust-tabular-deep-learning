@@ -1,0 +1,324 @@
+use super::{Backend, Path, Predictor, Result, Value, check_peak_ram, fs, reject, run};
+use std::sync::atomic::AtomicBool;
+use tabrivet::{Config, FoldOptions, Metrics, Schema, Task, WeightedScores, cross_validate};
+
+fn recipe(dir: &Path, task: Task) -> Result<Config> {
+    let mut schema = Schema::new(task, "y", vec!["x".into()]);
+    schema.quantile = (task == Task::Quantile).then_some(0.8);
+    schema.classes = (task == Task::Multiclass).then_some(3);
+    // Interleaved groups, a partial batch, a zero-mass batch and a
+    // constant-target fold. IDs "01" and "1" must remain distinct.
+    let mut csv = String::from("id,x,y,w\n");
+    for (i, (id, label, w)) in [
+        ("01", 0, 0),
+        ("1", 0, 2),
+        ("山", 0, 1),
+        ("01", 1, 0),
+        ("1", 2, 3),
+        ("01", 2, 1),
+        ("山", 0, 0),
+        ("01", 1, 1),
+        ("1", 1, 3),
+        ("01", 0, 3),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let y = if task == Task::Binary {
+            label % 2
+        } else {
+            label
+        };
+        csv.push_str(&format!("{id},{i},{y},{w}\n"));
+    }
+    let mut c = Config::new(schema, dir.join("train.csv"), dir.join("select.csv"));
+    fs::write(&c.data.train, csv)?;
+    fs::write(&c.data.validation, "x,id,y\n2,other,1\n5,other,0\n")?;
+    c.model.width = 8;
+    c.training.epochs = 2;
+    c.training.batch_size = 2;
+    c.training.seed = 7;
+    Ok(c)
+}
+
+fn options() -> FoldOptions<'static> {
+    FoldOptions {
+        group: Some("id"),
+        folds: 3,
+        split_seed: 83,
+        weight_column: Some("w"),
+    }
+}
+
+fn near(a: &Metrics, b: &Metrics) -> Result<()> {
+    let (a, b) = (serde_json::to_value(a)?, serde_json::to_value(b)?);
+    for (key, val) in a.as_object().unwrap() {
+        if let Some(x) = val.as_f64() {
+            assert!((x - b[key].as_f64().unwrap()).abs() < 1e-11, "{a} vs {b}");
+        } else {
+            assert_eq!(val, &b[key]);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn pooled_metrics_match_scoring_all_outer_exports_together() -> Result<()> {
+    for task in [
+        Task::Regression,
+        Task::Poisson,
+        Task::Quantile,
+        Task::Binary,
+        Task::Multiclass,
+    ] {
+        let tmp = tempfile::tempdir()?;
+        let c = recipe(tmp.path(), task)?;
+        let dir = tmp.path().join("run");
+        let r = cross_validate(&c, &options(), &dir)?;
+        let w = r.weighted.as_ref().unwrap();
+        assert_eq!((r.training_seed, r.split_seed), (7, 83));
+        assert_eq!((r.source.groups, r.selection.groups), (Some(3), Some(1)));
+        assert_eq!(
+            (
+                w.pooled.weight_sum,
+                w.pooled.positive_rows,
+                w.pooled.zero_rows
+            ),
+            (14., 7, 3)
+        );
+        assert_eq!(w.pooled.effective_rows, 196. / 34.);
+        let make = || match task {
+            Task::Binary | Task::Multiclass => {
+                WeightedScores::classification(c.schema.classes.unwrap_or(2)).unwrap()
+            }
+            Task::Poisson => WeightedScores::poisson(),
+            Task::Quantile => WeightedScores::quantile(0.8).unwrap(),
+            _ => WeightedScores::regression(),
+        };
+        let (mut plain, mut weighted) = (make(), make());
+        for (f, count) in r.folds.iter().zip([5, 3, 2]) {
+            assert_eq!((f.outer.rows, f.train.rows), (count, 10 - count));
+            let path = dir.join(format!("fold-{:03}", f.fold));
+            let outer = path.join("outer.csv");
+            let model = Predictor::load(&f.model, Backend::Cpu)?;
+            assert_eq!(model.content_sha256(), f.content_sha256);
+            assert_eq!(model.evaluate(&outer, 2)?, f.metrics);
+            assert_eq!(
+                model.evaluate_weighted(&outer, "w", 2)?,
+                *f.weighted.as_ref().unwrap()
+            );
+            let export = path.join("export.csv");
+            assert_eq!(model.predict_csv(&outer, &export, 2)?, count);
+            let mut labels = csv::Reader::from_path(outer)?;
+            let mut predictions = csv::Reader::from_path(export)?;
+            for (y, p) in labels.records().zip(predictions.records()) {
+                let (y, p) = (y?, p?);
+                for (s, weight) in [(&mut plain, 1.), (&mut weighted, y[3].parse()?)] {
+                    if task.is_classification() {
+                        let probs = p
+                            .iter()
+                            .skip(1)
+                            .map(str::parse)
+                            .collect::<Result<Vec<_>, _>>()?;
+                        s.push_probabilities(y[2].parse()?, &probs, weight)?;
+                    } else {
+                        s.push(y[2].parse()?, p[0].parse()?, weight)?;
+                    }
+                }
+            }
+        }
+        near(&r.pooled, &plain.finish()?.metrics)?;
+        near(&w.pooled.metrics, &weighted.finish()?.metrics)?;
+        for (mean, values) in [
+            (
+                &r.equal_fold,
+                r.folds.iter().map(|f| f.metrics.score()).sum::<f64>(),
+            ),
+            (
+                &w.equal_fold,
+                r.folds
+                    .iter()
+                    .map(|f| f.weighted.as_ref().unwrap().metrics.score())
+                    .sum::<f64>(),
+            ),
+        ] {
+            assert!((mean.score() - values / 3.).abs() < 1e-12);
+        }
+        if task == Task::Regression {
+            assert!(matches!(r.equal_fold, Metrics::Regression { r2: None, .. }));
+            assert!(matches!(r.pooled, Metrics::Regression { r2: Some(_), .. }));
+            assert_ne!(r.pooled.score(), r.equal_fold.score());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn outer_labels_cannot_choose_their_model_or_profile() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut c = recipe(root, Task::Regression)?;
+    c.schema.piecewise_bins.insert("x".into(), 3);
+    c.training.weight_column = Some("w".into());
+    c.write_new(&root.join("fixed.yaml"))?;
+    let args = [
+        "cross-validate",
+        "fixed.yaml",
+        "--group",
+        "id",
+        "--folds",
+        "3",
+        "--split-seed",
+        "83",
+        "--run",
+        "a",
+    ];
+    let first = run(root, &args)?;
+    check_peak_ram(&first);
+    assert_eq!(
+        first,
+        serde_json::from_slice::<Value>(&fs::read(root.join("a/report.json"))?)?
+    );
+    assert!(first.get("weighted").is_none());
+    reject(root, &args, "new cross-validation directory")?;
+    let source = fs::read_to_string(&c.data.train)?;
+    fs::write(&c.data.train, source.replace("山,2,0,1", "山,2,1000,1"))?;
+    let mut changed = args;
+    changed[9] = "b";
+    let second = run(root, &[&changed[..], &["--weight-column", "w"]].concat())?;
+    assert_eq!(second["weighted"]["pooled"]["weight_sum"], 14.);
+    let (a, b) = (&first["folds"][2], &second["folds"][2]);
+    assert_ne!(a["outer"]["sha256"], b["outer"]["sha256"]);
+    assert_ne!(a["metrics"], b["metrics"]);
+    for key in ["train", "best_epoch", "selection", "content_sha256"] {
+        assert_eq!(a[key], b[key], "{key}");
+    }
+    let config = Config::load(&root.join("b/fold-002/fit/config.toml"))?;
+    assert_eq!(
+        config.data.validation,
+        root.join("b/selection.csv").canonicalize()?
+    );
+    assert_eq!(
+        fs::read(config.data.validation)?,
+        fs::read(c.data.validation)?
+    );
+    Ok(())
+}
+
+#[test]
+fn overlap_invalid_inputs_and_interruption_never_publish_a_summary() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut c = recipe(root, Task::Binary)?;
+    let path = root.join("run");
+    let fail = |c: &Config, opts: FoldOptions, reason: &str| {
+        let err = cross_validate(c, &opts, &path).unwrap_err();
+        assert!(format!("{err:#}").contains(reason), "{err:#}");
+        assert!(!path.exists());
+    };
+    let stop = AtomicBool::new(true);
+    assert!(options().run(&c, &path, Some(&stop)).is_err());
+    assert!(!path.exists());
+    fail(
+        &c,
+        FoldOptions {
+            weight_column: Some("id"),
+            ..options()
+        },
+        "separate",
+    );
+    c.training.weight_column = Some("id".into());
+    fail(&c, options(), "separate");
+    c.training.weight_column = None;
+    for (selection, reason) in [
+        ("id,x,y\nother,1,1\n01,3,1", "both source and selection"),
+        ("id,x,y\n 01,3,1", "trimmed"),
+        ("id,x,y\n,3,1", "nonempty"),
+        ("x,y\n3,1", "group column"),
+    ] {
+        fs::write(&c.data.validation, selection)?;
+        fail(&c, options(), reason);
+    }
+    fs::write(&c.data.validation, "id,x,y\nother,1,0")?;
+    let source = fs::read_to_string(&c.data.train)?;
+    fs::write(&c.data.train, source.replace("山,2,0,1", "山,2,0,0"))?;
+    fail(&c, options(), "positive weight");
+    // The first complement is valid. The second omits the only
+    // positive group: even the completed first fit must not be pooled.
+    fs::write(
+        &c.data.train,
+        source
+            .replace("01,3,1,0", "01,3,0,0")
+            .replace("01,7,1,1", "01,7,0,1"),
+    )?;
+    let err = cross_validate(&c, &options(), &path).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("every declared class"),
+        "{err:#}"
+    );
+    assert!(path.join("fold-000/fit/best.safetensors").exists());
+    assert!(!path.join("report.json").exists());
+    Ok(())
+}
+
+#[test]
+fn ranking_pools_eligible_queries_across_fold_boundaries() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut c = recipe(root, Task::Ranking)?;
+    c.schema.group = Some("id".into());
+    c.training.batch_size = 4;
+    fs::write(&c.data.validation, "id,x,y\ns,1,0\nz,1,0\nz,2,1")?;
+    let mut rows = String::from("id,x,y\n");
+    for i in 0..7 {
+        rows.push_str(&format!("{i},1,0\n{i},2,{}\n{i},3,{}\n", 1 + i % 5, i % 2));
+    }
+    fs::write(&c.data.train, &rows)?;
+    let opts = FoldOptions {
+        folds: 2,
+        ..Default::default()
+    };
+    let path = root.join("run");
+    let r = cross_validate(&c, &opts, &path)?;
+    let mut sum = 0.;
+    for f in r.folds {
+        let Metrics::Ranking {
+            groups,
+            skipped_zero_gain,
+            ndcg_at_10,
+            ..
+        } = f.metrics
+        else {
+            panic!()
+        };
+        assert_eq!(Some(groups), f.outer.groups);
+        assert!(matches!(
+            f.selection,
+            Metrics::Ranking {
+                groups: 2,
+                skipped_zero_gain: 1,
+                ..
+            }
+        ));
+        sum += (groups - skipped_zero_gain) as f64 * ndcg_at_10;
+    }
+    let Metrics::Ranking {
+        groups: 7,
+        skipped_zero_gain: 0,
+        ndcg_at_10,
+        ..
+    } = r.pooled
+    else {
+        panic!()
+    };
+    assert!((ndcg_at_10 - sum / 7.).abs() < 1e-12);
+    // Every outer query trains other folds, so a one-grade source
+    // query must be rejected even if zero gain is legal in selection.
+    fs::write(&c.data.train, rows.replace("0,2,1", "0,2,0"))?;
+    let err = cross_validate(&c, &opts, root.join("flat")).unwrap_err();
+    assert!(format!("{err:#}").contains("two relevance levels"));
+    fs::write(&c.data.train, format!("{rows}0,4,1\n"))?;
+    let err = cross_validate(&c, &opts, root.join("bad")).unwrap_err();
+    assert!(err.to_string().contains("sorted"));
+    Ok(())
+}

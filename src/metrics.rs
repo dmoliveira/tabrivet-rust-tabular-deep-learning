@@ -1,5 +1,7 @@
 //! Streaming metrics in original target units. Lower selection scores are better.
 mod curves;
+#[cfg(feature = "train")]
+pub(crate) mod folds;
 mod permutation;
 mod reliability;
 mod report;
@@ -408,10 +410,14 @@ enum Accumulator {
 
 impl Accumulator {
     fn new(profile: &Profile) -> Result<Self> {
-        if profile.schema.task == Task::Ranking {
+        Self::for_schema(&profile.schema)
+    }
+
+    fn for_schema(schema: &crate::Schema) -> Result<Self> {
+        if schema.task == Task::Ranking {
             return Ok(Self::Ranking(crate::ranking::RankMetrics::new()?));
         }
-        if profile.schema.task == Task::Poisson {
+        if schema.task == Task::Poisson {
             return Ok(Self::Poisson {
                 rows: 0,
                 deviance: 0.,
@@ -419,7 +425,7 @@ impl Accumulator {
                 absolute: 0.,
             });
         }
-        if let Some(quantile) = profile.schema.quantile {
+        if let Some(quantile) = schema.quantile {
             return Ok(Self::Quantile {
                 quantile,
                 rows: 0,
@@ -427,8 +433,8 @@ impl Accumulator {
                 covered: 0,
             });
         }
-        let stats = if profile.schema.task.is_classification() {
-            Reducer::classifier(profile.schema.classes.unwrap_or(2))
+        let stats = if schema.task.is_classification() {
+            Reducer::classifier(schema.classes.unwrap_or(2))
         } else {
             Reducer::default()
         };

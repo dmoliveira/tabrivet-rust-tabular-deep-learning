@@ -105,6 +105,8 @@
 pub mod artifact;
 pub mod baskets;
 pub mod config;
+#[cfg(feature = "train")]
+pub mod cross_validation;
 pub mod data;
 pub mod device;
 pub mod features;
@@ -123,6 +125,8 @@ pub mod train;
 #[cfg(feature = "train")]
 pub mod tuning;
 pub use config::{Config, RankWeighting, Schema, TargetScaling, Task};
+#[cfg(feature = "train")]
+pub use cross_validation::{FoldOptions, FoldReport, FoldResult, WeightedFolds, cross_validate};
 pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;

@@ -123,6 +123,10 @@ name = "row_weights"
 required-features = ["train"]
 
 [[example]]
+name = "cross_validate"
+required-features = ["train"]
+
+[[example]]
 name = "hash_buckets"
 required-features = ["train"]
 

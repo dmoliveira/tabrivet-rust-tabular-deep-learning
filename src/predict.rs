@@ -382,6 +382,11 @@ impl Predictor {
         metrics::evaluate(&self.net, &self.profile, path, batch_size)
     }
 
+    #[cfg(feature = "train")]
+    pub(crate) fn batch_logits(&self, batch: &data::Batch) -> Result<Vec<f32>> {
+        self.net.logits(batch)
+    }
+
     /// Score a labeled CSV with one explicit weight per row. The column
     /// must be separate from model features and the target. Supply `0` or
     /// `[1e-6, 1e6]`. All rows are checked; at least one must be positive.

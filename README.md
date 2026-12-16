@@ -666,12 +666,18 @@ peaks. Run each comparison in a fresh process.
 
 If customers or participants have multiple rows, [keep each person in
 one fold](docs/tuning.md#keep-each-person-together). Preview the five
-splits, then save one as a new YAML recipe:
+splits, then train and score all five:
 
 ```sh
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
-cargo tabrivet group-folds examples/motion/classifier.yaml --group subject --holdout 0 -o runs/people-0
+cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --run runs/new-people
 ```
+
+The original validation file selects each checkpoint. Its IDs must be
+separate from every training ID. `report.json` scores each held-out
+window once (`pooled`) and gives each fold one vote (`equal_fold`).
+For ranking, [try the Rust example](examples/cross_validate.rs) with
+`cargo run --release --example cross_validate`.
 
 On the [same 5,962 phone windows](docs/folds.md), shuffled rows gave
 XGBoost lower log loss ↓ (0.11015 vs 0.38875). With whole people held

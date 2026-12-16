@@ -48,6 +48,7 @@ CLI or Rust caller
 | `train.rs` | Control one writer, manage steps, select a model and log each run |
 | `memory.rs` | Read peak resident RAM for the process from the operating system |
 | `tuning.rs` | Cross grid settings, check split identities and rank paired validation runs |
+| `cross_validation.rs`, `metrics/folds.rs` | [Fit whole-group complements](tuning.md#fit-all-folds-in-rust), keep selection IDs separate and reduce each outer prediction into fold and pooled scores |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
 | `metrics/weighted.rs`, `metrics/weighted/`, `data/aligned.rs` | Accumulate [weighted scores](weighted-evaluation.md) across batches. Share strict CSV scans, optional ID checks and file digests with ranking |

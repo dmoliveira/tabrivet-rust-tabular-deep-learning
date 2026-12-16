@@ -284,6 +284,44 @@ impl WeightedScores {
             effective_rows: (mass * mass / self.squares.value).clamp(1., self.positive as f64),
         })
     }
+
+    pub(super) fn for_schema(schema: &crate::Schema) -> Result<Self> {
+        match schema.task {
+            Task::Regression => Ok(Self::regression()),
+            Task::Poisson => Ok(Self::poisson()),
+            Task::Quantile => Self::quantile(schema.quantile.expect("validated quantile")),
+            Task::Binary | Task::Multiclass => Self::classification(schema.classes.unwrap_or(2)),
+            Task::Ranking => bail!("weight_column is unsupported for ranking"),
+        }
+    }
+
+    pub(super) fn add_batch(
+        &mut self,
+        profile: &Profile,
+        batch: &data::Batch,
+        weights: &[f64],
+        outputs: &[f32],
+    ) -> Result<()> {
+        let schema = &profile.schema;
+        let width = schema.outputs();
+        ensure!(
+            weights.len() == batch.y.len() && outputs.len() == weights.len() * width,
+            "misaligned weighted evaluation batch"
+        );
+        for ((&y, &w), logits) in batch.y.iter().zip(weights).zip(outputs.chunks_exact(width)) {
+            if schema.task.is_classification() {
+                self.push_logits(y as usize, logits, w)?;
+            } else {
+                let value = if schema.task == Task::Poisson {
+                    crate::model::poisson_rate(logits[0])
+                } else {
+                    profile.target.restore(logits[0])
+                };
+                self.push(f64::from(y), value, w)?;
+            }
+        }
+        Ok(())
+    }
 }
 
 pub(crate) fn evaluate_weighted(
@@ -293,17 +331,8 @@ pub(crate) fn evaluate_weighted(
     column: &str,
     size: usize,
 ) -> Result<WeightedReport> {
-    let schema = &profile.schema;
-    schema.validate_weight_column(column)?;
-    let mut scores = match schema.task {
-        Task::Regression => WeightedScores::regression(),
-        Task::Poisson => WeightedScores::poisson(),
-        Task::Quantile => WeightedScores::quantile(schema.quantile.expect("validated quantile"))?,
-        Task::Binary | Task::Multiclass => {
-            WeightedScores::classification(schema.classes.unwrap_or(2))?
-        }
-        Task::Ranking => bail!("weight_column is unsupported for ranking"),
-    };
+    profile.schema.validate_weight_column(column)?;
+    let mut scores = WeightedScores::for_schema(&profile.schema)?;
     data::column_batches(
         input,
         profile,
@@ -311,27 +340,7 @@ pub(crate) fn evaluate_weighted(
         ("weight", column),
         false,
         |row, text| data::parse_weight(text.trim(), row, column),
-        |batch, weights| {
-            let outputs = net.logits(batch)?;
-            let width = schema.outputs();
-            ensure!(
-                weights.len() == batch.y.len() && outputs.len() == weights.len() * width,
-                "misaligned weighted evaluation batch"
-            );
-            for ((&y, &w), logits) in batch.y.iter().zip(weights).zip(outputs.chunks_exact(width)) {
-                if schema.task.is_classification() {
-                    scores.push_logits(y as usize, logits, w)?;
-                } else {
-                    let value = if schema.task == Task::Poisson {
-                        crate::model::poisson_rate(logits[0])
-                    } else {
-                        profile.target.restore(logits[0])
-                    };
-                    scores.push(f64::from(y), value, w)?;
-                }
-            }
-            Ok(())
-        },
+        |batch, weights| scores.add_batch(profile, batch, weights, &net.logits(batch)?),
     )?;
     scores.finish()
 }

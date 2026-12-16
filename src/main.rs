@@ -384,6 +384,26 @@ enum Training {
         #[arg(long)]
         run: PathBuf,
     },
+    /// Fit on whole-group complements; select epochs on the original validation CSV.
+    CrossValidate {
+        /// Fixed YAML or TOML training recipe. Only train is split.
+        config: PathBuf,
+        /// ID in both files. Ranking defaults to the configured query column.
+        #[arg(long)]
+        group: Option<String>,
+        /// Number of sequential fits and held-out partitions (2–1024).
+        #[arg(long, default_value_t = 5)]
+        folds: usize,
+        /// Order equal-size groups. The recipe sets the model seed.
+        #[arg(long, default_value_t = 42)]
+        split_seed: u64,
+        /// Also weight held-out scores by this column (non-ranking only).
+        #[arg(long)]
+        weight_column: Option<String>,
+        /// New directory for splits, models and the complete report.
+        #[arg(long)]
+        run: PathBuf,
+    },
     /// Continue a run using its saved optimizer, data order and counters.
     Resume {
         run: PathBuf,
@@ -835,6 +855,22 @@ fn fit(command: Training) -> Result<()> {
         Training::Tune { config, grid, run } => {
             let grid = tabrivet::Grid::load(&grid)?;
             serde_json::to_value(grid.run(&Config::load(&config)?, &run, Some(&stop))?)?
+        }
+        Training::CrossValidate {
+            config,
+            group,
+            folds,
+            split_seed,
+            weight_column,
+            run,
+        } => {
+            let options = tabrivet::FoldOptions {
+                group: group.as_deref(),
+                folds,
+                split_seed,
+                weight_column: weight_column.as_deref(),
+            };
+            return print_json(&options.run(&Config::load(&config)?, &run, Some(&stop))?);
         }
         Training::Resume {
             run,
