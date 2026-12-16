@@ -6,6 +6,7 @@
 /proofs/.lake/
 *.safetensors
 *.jsonl
+!/examples/restaurants/seed-123/metrics.jsonl
 *.log
 *.tmp
 .DS_Store
