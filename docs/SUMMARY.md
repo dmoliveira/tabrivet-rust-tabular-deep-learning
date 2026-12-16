@@ -40,6 +40,7 @@
 - [Score one message at a time](messages.md)
 - [Score a review and find a neighbor](text-pair.md)
 - [Find matching headlines](story-search.md)
+- [Compare three Rust BM25 engines](story-engines.md)
 - [Search only available titles](story-filter.md)
 - [Score sparse inputs](sparse-inputs.md)
 - [Reuse learned vectors](embedding-reuse.md)

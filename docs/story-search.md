@@ -215,6 +215,9 @@ use natural logarithms. Empty rows count toward `N` and the mean
 length. The builder computes weights in `f64` and stores them as `f32`.
 The search adds products in alphabetical column order in `f32`.
 Only positive scores qualify. Ties prefer smaller catalog IDs.
+Other engines can round the same calculation differently.
+[Follow a headline that moves from tenth to ninth](story-engines.md#follow-one-title)
+and compare TabRivet with Tantivy and the `bm25` crate.
 
 ## Bring your own weights
 

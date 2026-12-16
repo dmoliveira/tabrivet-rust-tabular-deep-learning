@@ -529,6 +529,11 @@ Bei der Juni-Suchanfrage 0 finden beide Verfahren unter den ersten fünf
 Treffern zwei Schlagzeilen zum selben Ereignis. Welches findet zwei weitere,
 wenn du zehn Treffer anzeigen lässt?
 
+[Verfolge die Schlagzeile 14936 in drei BM25-Suchmaschinen](story-engines.md#follow-one-title).
+Warum rückt sie von Platz zehn auf Platz neun vor? Nur die Bibliothek
+`bm25` gibt ihr mehr Punkte als der Schlagzeile 3859. Bei den beiden
+anderen entscheidet bei Punktgleichheit die kleinere ID.
+
 [Speichere den Index und durchsuche ihn erneut](story-search.md#save-the-index-for-later).
 `text query` liest den Index statt des Katalogs. Vergleiche `runs/reopened.csv`
 mit `runs/harbor.csv`. Alle vier Treffer sollten übereinstimmen, auch die

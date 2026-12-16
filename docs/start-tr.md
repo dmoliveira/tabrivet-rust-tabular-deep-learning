@@ -523,6 +523,11 @@ Haziran ayındaki 0 numaralı sorguda iki yöntem de ilk beş sonuçta aynı
 olayla ilgili iki başlık buluyor. On sonuç gösterdiğinizde hangi yöntem
 iki başlık daha buluyor?
 
+[Üç BM25 arama motorunda 14936 numaralı başlığı izleyin](story-engines.md#follow-one-title).
+Neden onuncu sıradan dokuzuncu sıraya yükseliyor? Yalnızca `bm25`
+kütüphanesi bu başlığa 3859 numaralı başlıktan daha yüksek puan veriyor.
+Diğer iki motorda puanlar eşit olduğu için küçük numaralı başlık önce geliyor.
+
 [Dizini kaydedip aramayı tekrarlayın](story-search.md#save-the-index-for-later).
 `text query` katalog yerine dizini okur. `runs/reopened.csv` ile
 `runs/harbor.csv` dosyalarını karşılaştırın. Dört sonuç da puanlar ve

@@ -288,7 +288,7 @@ fn artifact(name: &str, flags: &[&str]) -> Result<PathBuf> {
     ]);
     cmd.args(flags);
     cmd.args([
-        if matches!(name, "tabrivet" | "xtask") {
+        if matches!(name, "tabrivet" | "xtask" | "story-engines") {
             "--bin"
         } else {
             "--example"
@@ -567,6 +567,7 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("story-search", &["--news", "data/text/news"]),
         ("story-index", &["--news", "data/text/news"]),
         ("story-filter", &["--news", "data/text/news"]),
+        ("story-engines", &["--news", "data/text/news"]),
         ("hybrid-stock", &["--full", "data/shopping/retail-full"]),
         ("rank-map", &["--ranking", "data"]),
         ("rank-ensemble", &["--ranking", "data"]),

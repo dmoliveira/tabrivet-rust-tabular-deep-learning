@@ -47,6 +47,8 @@ For a single component:
 | --- | --- |
 | Inference-only CPU | `cargo test --locked --no-default-features` |
 | Comparison calculations | `cargo test --locked -p xtask compare::` |
+| [Three Rust BM25 engines](story-engines.md#replay-the-news-comparison) · offline | `cargo xtask story-engines --archive` |
+| BM25 adapter and numerical checks · separate workspace | `cargo test --manifest-path benchmarks/engines/Cargo.toml --locked --release --all-targets` |
 | [Full and sampled restaurant searches](tuning.md#what-did-four-trials-miss) | `cargo xtask search-budget --archive` |
 | [Resume or restart a search](tuning.md#finish-a-search-in-stages) | `cargo xtask search-recovery --archive` |
 | [Extend a completed search](tuning.md#is-it-faster-to-extend-the-search) | `cargo xtask search-extension --archive` |

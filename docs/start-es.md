@@ -514,6 +514,11 @@ contiene `Orchard`, así que `empty_lists` vale **1**.
 En la consulta 0 de junio, ambos métodos encuentran dos titulares sobre el
 mismo suceso entre los cinco primeros. ¿Cuál encuentra dos más al mostrar diez?
 
+[Sigue el titular 14936 en tres motores BM25](story-engines.md#follow-one-title).
+¿Por qué sube del décimo puesto al noveno? Solo la biblioteca `bm25` le
+da más puntos que al 3859. Los otros dos motores deshacen el empate
+colocando primero el identificador menor.
+
 [Guarda el índice y vuelve a buscar](story-search.md#save-the-index-for-later).
 `text query` lee el índice en lugar del catálogo. Compara `runs/reopened.csv`
 con `runs/harbor.csv`. Los cuatro resultados deben coincidir, incluidas

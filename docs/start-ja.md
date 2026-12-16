@@ -402,6 +402,10 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 6 月のクエリ 0 では、どちらの方法でも上位 5 件のうち 2 件が同じ出来事を扱っています。
 上位 10 件まで表示すると、さらに 2 件見つかるのはどちらの方法でしょうか？
 
+[3 つの BM25 検索エンジンで見出し 14936 を追ってみましょう](story-engines.md#follow-one-title)。
+なぜ 10 位から 9 位に上がるのでしょうか？ 見出し 3859 よりも高いスコアを
+付けたのは `bm25` ライブラリだけです。ほかの 2 つでは同点になり、ID の小さいほうが先に並びます。
+
 [インデックスを保存して、もう一度検索してみましょう](story-search.md#save-the-index-for-later)。
 `text query` はカタログの代わりにインデックスを読み込みます。
 `runs/reopened.csv` と `runs/harbor.csv` を比べてください。

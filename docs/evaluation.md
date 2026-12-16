@@ -105,6 +105,14 @@ For a separate batch of 64 queries, [reopening a saved BM25 index](story-search.
 cut wall time from **83.16 to 18.58 ms ↓** and peak RAM from **21.891
 to 10.789 MiB ↓** compared with rebuilding from the same catalog.
 
+**[Do three Rust BM25 engines agree?](story-engines.md#follow-one-title)**
+All three averaged **0.596 NDCG@10 ↑** to three decimals. TabRivet and
+`bm25` differed in the order of seven lists; TabRivet and Tantivy
+differed on 1,774. Building the full index and exporting 256 queries
+took **75.38, 107.97 and 946.41 ms ↓** for TabRivet, Tantivy and `bm25`,
+respectively. [Peak RAM ↓](story-engines.md#compare-time-and-memory)
+was **25.836, 23.914 and 37.898 MiB**.
+
 **[What if only 252 titles are available?](story-filter.md#fill-the-empty-places)**
 Dropping unavailable titles from the top ten left **15,468** lists
 empty. Ranking available titles first left **157**. On 5,516 queries

@@ -579,6 +579,11 @@ the tie. No title contains `Orchard`, so `empty_lists` is **1**.
 For June query 0, both methods find two related titles in the first five.
 Which method finds two more when you show ten?
 
+[Follow title 14936 in three BM25 engines](story-engines.md#follow-one-title).
+Why does it move from tenth to ninth? Compare its score with 3859’s.
+Only the `bm25` crate gives 14936 a higher score. The other engines
+break the tie by putting the smaller ID first.
+
 [Save the index and search it again](story-search.md#save-the-index-for-later).
 `text query` reads the index instead of the catalog. Compare
 `runs/reopened.csv` with `runs/harbor.csv`. All four results should match,

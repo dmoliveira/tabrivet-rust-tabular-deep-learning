@@ -1,0 +1,29 @@
+# Only fresh engine comparisons need these dependencies. Keep both the
+# release settings and lock file independent of the SDK and offline replay.
+[workspace]
+resolver = "3"
+
+[package]
+name = "story-engines"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.90"
+
+[dependencies]
+anyhow = "1"
+bm25 = { version = "=2.3.2", default-features = false }
+clap = { version = "4.6", features = ["derive"] }
+csv = "1.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tabrivet = { path = "../..", default-features = false }
+tantivy = { version = "=0.27.0", default-features = false }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+
+[lints.rust]
+unsafe_code = "forbid"

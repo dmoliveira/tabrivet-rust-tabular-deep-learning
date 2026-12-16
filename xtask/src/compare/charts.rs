@@ -71,6 +71,7 @@ mod shoppers;
 mod shuffles;
 mod signals;
 mod sparse_inputs;
+mod story_engines;
 mod story_filter;
 mod story_index;
 mod story_search;
@@ -232,6 +233,8 @@ fn labeled_panel(
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
                 "TF-IDF" if group.bars.last().is_some_and(|bar| bar.0 == "BM25") => "trees",
                 "Shortcut" | "Exclude" => "trees",
+                "Tantivy" => "trees",
+                "bm25" => "dim",
                 "After" if group.bars.last().is_some_and(|bar| bar.0 == "Within") => "trees",
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" | "Batch" => {
                     "trees"
@@ -530,6 +533,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(text_calls::figures(data, write)?);
     figures.extend(text_pair::figures(data, write)?);
     figures.extend(story_search::figures(data, write)?);
+    figures.extend(story_engines::figures(data, write)?);
     figures.extend(story_index::figures(data, write)?);
     figures.extend(story_filter::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);

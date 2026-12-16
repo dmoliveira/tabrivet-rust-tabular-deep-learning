@@ -530,6 +530,11 @@ Untuk kueri 0 pada bulan Juni, kedua metode menemukan dua judul tentang
 peristiwa yang sama di antara lima hasil pertama. Metode mana yang
 menemukan dua lagi jika Anda menampilkan sepuluh hasil?
 
+[Ikuti judul 14936 di tiga mesin pencari BM25](story-engines.md#follow-one-title).
+Mengapa judul ini naik dari peringkat kesepuluh ke peringkat kesembilan?
+Hanya pustaka `bm25` yang memberinya skor lebih tinggi daripada judul 3859.
+Di dua mesin lainnya, skornya sama sehingga ID yang lebih kecil muncul lebih dahulu.
+
 [Simpan indeks dan ulangi pencarian](story-search.md#save-the-index-for-later).
 `text query` membaca indeks sebagai pengganti katalog. Bandingkan
 `runs/reopened.csv` dengan `runs/harbor.csv`. Keempat hasilnya seharusnya

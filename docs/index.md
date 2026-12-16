@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>36</b> Rust notebooks</a>
+<a href="notebooks.html"><b>37</b> Rust notebooks</a>
 <a href="atlas.html"><b>20</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -66,6 +66,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <a class="tr-study" href="news.html">
 <img width="1200" height="400" src="assets/news.webp" alt="">
 <span><span class="tr-eyebrow">Field study / News Aggregator</span><strong>Where did the health stories go? →</strong>Follow 422,937 headlines through three time windows. Compare a linear model, a neural network and trees on the same words.</span>
+</a>
+<a class="tr-study" href="story-engines.html">
+<img width="1200" height="400" src="assets/story-engines.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Field study / Rust search</span><strong>Do three BM25 engines agree? →</strong>Follow one headline from tenth place to ninth. Compare TabRivet, Tantivy and the bm25 crate on quality, time and peak RAM.</span>
 </a>
 <a class="tr-study" href="piecewise.html">
 <img width="1200" height="400" src="assets/ramps.webp" alt="">

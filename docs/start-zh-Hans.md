@@ -393,6 +393,10 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 在 6 月的第 0 号查询中，两种方法都在前 5 条结果中找到了 2 条关于同一事件的标题。
 如果显示前 10 条，哪种方法能再找到 2 条？
 
+[看看标题 14936 在三种 BM25 搜索引擎中的排名](story-engines.md#follow-one-title)。
+它为什么从第 10 名升到第 9 名？只有 `bm25` 库给它的分数比标题 3859 高。
+在另外两种引擎中，两条标题得分相同，编号较小的排在前面。
+
 [保存索引，再搜索一次](story-search.md#save-the-index-for-later)。
 `text query` 直接读取索引，无需再读取目录。比较 `runs/reopened.csv` 和
 `runs/harbor.csv`。4 条结果应该完全一致，包括分数和同分时的排列顺序。

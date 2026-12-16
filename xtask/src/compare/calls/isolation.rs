@@ -1,6 +1,6 @@
-//! Optional build checks around a complete pair, outside the measured
+//! Build checks around a complete pair or triple, outside the measured
 //! supervisor. Never inspect a duration or score to decide whether to retry.
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use serde::Serialize;
 use serde_json::json;
 use std::{
@@ -27,13 +27,21 @@ impl Guard {
         self.first_clear(histogram, round, run, competing)
     }
 
-    fn first_clear<T: Serialize>(
+    pub(in crate::compare) fn triple<T: Serialize>(
+        &mut self,
+        round: usize,
+        run: impl FnMut(usize) -> Result<T>,
+    ) -> Result<[T; 3]> {
+        self.first_clear(false, round, run, competing)
+    }
+
+    fn first_clear<T: Serialize, const N: usize>(
         &mut self,
         histogram: bool,
         round: usize,
         mut run: impl FnMut(usize) -> Result<T>,
         mut snapshot: impl FnMut() -> Result<Vec<String>>,
-    ) -> Result<[T; 2]> {
+    ) -> Result<[T; N]> {
         let start = Instant::now();
         let mut waits = 0;
         loop {
@@ -48,26 +56,27 @@ impl Guard {
                 std::thread::sleep(Duration::from_secs(1));
                 continue;
             }
-            let first = run(0)?;
-            let mut busy = snapshot()?;
-            let second = if busy.is_empty() {
-                let second = run(1)?;
+            let mut samples: [Option<T>; N] = std::array::from_fn(|_| None);
+            let mut busy = vec![];
+            for (i, sample) in samples.iter_mut().enumerate() {
+                *sample = Some(run(i)?);
                 busy = snapshot()?;
-                Some(second)
-            } else {
-                None
-            };
+                if !busy.is_empty() {
+                    break;
+                }
+            }
             let accepted = busy.is_empty();
             writeln!(
                 self.0,
                 "{}",
                 json!({"histogram":histogram,"round":round,
-                "waits":waits,"busy":busy,"accepted":accepted,"samples":[first,second]})
+                "waits":waits,"busy":busy,"accepted":accepted,"samples":samples.as_slice()})
             )?;
             if accepted {
-                return Ok([first, second.context("missing second call")?]);
+                // The only early exit records a nonempty busy list.
+                return Ok(samples.map(|s| s.expect("completed all sides")));
             }
-            eprintln!("Build overlap: discarding round {round} and retrying both sides");
+            eprintln!("Build overlap: discarding round {round} and retrying all {N} sides");
             waits = 0;
         }
     }
@@ -135,6 +144,7 @@ fn tools(text: &str, caller: u32) -> Result<Vec<String>> {
                         | "story_reference"
                         | "story_filters"
                         | "hybrid_stock"
+                        | "story-engines"
                 )
         })
         .map(|(_, _, name)| name.to_owned())
@@ -160,7 +170,7 @@ mod tests {
         let mut guard = Guard::new(&log)?;
         let mut snapshots = [false, true, false, false, true, false, false, false].into_iter();
         let mut order = vec![];
-        let accepted = guard.first_clear(
+        let accepted: [usize; 2] = guard.first_clear(
             true,
             2,
             |i| {
@@ -186,6 +196,42 @@ mod tests {
             assert_eq!(a["accepted"], i == 2);
             assert_eq!(a["samples"], json!([[1, null], [2, 3], [4, 5]])[i]);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn interrupted_triples_restart_at_the_first_engine() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let log = dir.path().join("triples.jsonl");
+        let mut guard = Guard::new(&log)?;
+        let mut checks = 0;
+        let mut order = vec![];
+        let accepted: [usize; 3] = guard.first_clear(
+            false,
+            0,
+            |i| {
+                order.push(i);
+                Ok(order.len())
+            },
+            || {
+                checks += 1;
+                // Stop after the second engine, then after the third.
+                Ok(if matches!(checks, 3 | 7) {
+                    vec!["rustc".into()]
+                } else {
+                    vec![]
+                })
+            },
+        )?;
+        assert_eq!(order, [0, 1, 0, 1, 2, 0, 1, 2]);
+        assert_eq!(accepted, [6, 7, 8]);
+        let attempts = std::fs::read_to_string(log)?
+            .lines()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .collect::<serde_json::Result<Vec<_>>>()?;
+        assert_eq!(attempts[0]["samples"], json!([1, 2, null]));
+        assert_eq!(attempts[1]["accepted"], false);
+        assert_eq!(attempts[2]["samples"], json!(accepted));
         Ok(())
     }
 }

@@ -350,7 +350,8 @@ is required. [See runtime and RAM](#time-and-memory) or
 In [lesson 37](story-search.md#try-three-queries), change the query in
 step 5 to `Harbor lighthouse`. Which two titles remain when you hide
 rows 0 and 2? Compare the order in the two charts. Each has its own
-score scale. [Try saving a larger catalog](story-search.md#when-does-saving-pay-off).
+score scale. [Run the three Rust BM25 engines on the same six titles](story-engines.md#try-six-headlines)
+or [try saving a larger catalog](story-search.md#when-does-saving-pay-off).
 
 In [lesson 36](cross-validation.md#nine-trips-two-stops), change `hill`
 to `1.` in step 2. Which scores become equal? In step 6, compare

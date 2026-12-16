@@ -23,7 +23,8 @@ on the same Retail, Microsoft Web and Restaurant inputs over three seeds.
 [Compare all six metrics at four list lengths](rank-map.md#compare-the-same-predictions)
 on those predictions, or score another ranker’s CSV.
 For a separate content retrieval study, [find headlines about the same
-story](story-search.md#find-the-same-story) with BM25 and TF-IDF.
+story](story-search.md#find-the-same-story) with BM25 and TF-IDF,
+then [compare three Rust implementations of BM25](story-engines.md).
 
 ## Car options
 

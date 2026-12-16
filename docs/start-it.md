@@ -523,6 +523,11 @@ contiene `Orchard`, quindi `empty_lists` vale **1**.
 Per la ricerca 0 di giugno, entrambi i metodi trovano due titoli sullo
 stesso evento tra i primi cinque. Quale ne trova altri due se ne mostri dieci?
 
+[Segui il titolo 14936 in tre motori BM25](story-engines.md#follow-one-title).
+Perché sale dal decimo al nono posto? Solo la libreria `bm25` gli
+assegna un punteggio più alto di quello del titolo 3859. Negli altri
+due motori c’è parità e viene prima l’identificativo più piccolo.
+
 [Salva l’indice e ripeti la ricerca](story-search.md#save-the-index-for-later).
 `text query` legge l’indice al posto del catalogo. Confronta `runs/reopened.csv`
 con `runs/harbor.csv`. I quattro risultati dovrebbero coincidere, compresi

@@ -1,6 +1,7 @@
 //! Same-story recommendations. Keep exact scores and story ordinals so an
 //! offline replay can reconstruct every ranking metric and every export.
 mod collect;
+pub(crate) mod engines;
 pub(crate) mod filter;
 pub(crate) mod index;
 mod quality;
@@ -121,6 +122,48 @@ struct Observation {
 
 type Answers = Vec<Vec<(u32, u32)>>;
 
+struct Fingerprint {
+    csv_sha256: String,
+    answers_sha256: String,
+    matches: usize,
+}
+
+// The CSV carries ranks, while the binary fingerprint also distinguishes
+// empty lists. Validate each list before using any IDs to look up labels.
+fn fingerprint<'a>(
+    lists: impl Iterator<Item = &'a Vec<(u32, u32)>>,
+    catalog: usize,
+) -> Result<Fingerprint> {
+    let mut csv = csv::Writer::from_writer(Vec::new());
+    csv.write_record(["query_index", "rank", "index", "score"])?;
+    let mut bytes = Vec::new();
+    let mut matches = 0;
+    for (q, list) in lists.enumerate() {
+        ensure!(list.len() <= 10, "overlong shortlist");
+        bytes.push(list.len() as u8);
+        matches += list.len();
+        for (j, &(id, bits)) in list.iter().enumerate() {
+            let score = f32::from_bits(bits);
+            ensure!(
+                score.is_finite()
+                    && score > 0.
+                    && (id as usize) < catalog
+                    && !list[..j].iter().any(|e| e.0 == id)
+                    && (j == 0 || (bits, !id) < (list[j - 1].1, !list[j - 1].0)),
+                "invalid result at query {q}, position {j}"
+            );
+            csv.serialize((q, j + 1, id, score))?;
+            bytes.extend_from_slice(&id.to_le_bytes());
+            bytes.extend_from_slice(&bits.to_le_bytes());
+        }
+    }
+    Ok(Fingerprint {
+        csv_sha256: sha256(csv.into_inner()?.as_slice())?,
+        answers_sha256: sha256(bytes.as_slice())?,
+        matches,
+    })
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Window {
@@ -166,32 +209,12 @@ impl Window {
         let queries = news::KEPT[i] / 5;
         let catalog = news::KEPT[i] - queries;
         ensure!(answers.len() == queries, "missing search lists");
-        let mut csv = csv::Writer::from_writer(Vec::new());
-        csv.write_record(["query_index", "rank", "index", "score"])?;
-        let mut bytes = Vec::new();
-        for (q, list) in answers.iter().enumerate() {
-            ensure!(list.len() <= 10, "overlong shortlist");
-            bytes.push(list.len() as u8);
-            for (j, &(id, bits)) in list.iter().enumerate() {
-                let score = f32::from_bits(bits);
-                ensure!(
-                    score.is_finite()
-                        && score > 0.
-                        && (id as usize) < catalog
-                        && !list[..j].iter().any(|e| e.0 == id)
-                        && (j == 0 || (bits, !id) < (list[j - 1].1, !list[j - 1].0)),
-                    "invalid result at query {q}, position {j}"
-                );
-                csv.serialize((q, j + 1, id, score))?;
-                bytes.extend_from_slice(&id.to_le_bytes());
-                bytes.extend_from_slice(&bits.to_le_bytes());
-            }
-        }
+        let export = fingerprint(answers.iter(), catalog)?;
         ensure!(
-            sha256(bytes.as_slice())? == PINS[i - 1].answers[arm],
+            export.answers_sha256 == PINS[i - 1].answers[arm],
             "different ID or score bits"
         );
-        let hash = sha256(csv.into_inner()?.as_slice())?;
+        let hash = export.csv_sha256;
         ensure!(
             arm != 0 || hash == self.reference_csv_sha256,
             "changed TF-IDF reference"
@@ -213,7 +236,7 @@ impl Window {
                 "queries":{"rows":queries,"sha256":self.queries_sha256},
                 "options":{"method":method,"k":10,"max_index_bytes":64 << 20},
                 "exclude_self":false,"terms":l.terms,"postings":l.postings,"index_bytes":index_bytes,
-                "output_rows":(bytes.len()-queries)/8, "empty_lists":answers.iter().filter(|l|l.is_empty()).count()
+                "output_rows":export.matches, "empty_lists":answers.iter().filter(|l|l.is_empty()).count()
             }),
         ))
     }

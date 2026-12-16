@@ -2483,6 +2483,21 @@
       first_ns: [`First ${unit}`, "ns", 1],
     };
   }
+  function rankedTitles(plot, methods) {
+    return methods.map(method => {
+      const score = element("strong"), list = element("ol", undefined, "tr-story-list");
+      list.setAttribute("aria-label", method + " results");
+      plot.append(score, list);
+      return { score, list };
+    });
+  }
+  function titleCard(id, rank, hit, labels) {
+    const cell = element("li");
+    cell.dataset.hit = hit;
+    cell.setAttribute("aria-label", `Rank ${rank}, catalog ID ${id}, ${labels[hit ? 0 : 1].toLowerCase()}`);
+    cell.append(element("b", hit ? "✓" : "×"), element("span", id));
+    return cell;
+  }
   // Show the first example in each NDCG@10 outcome, in input order.
   // Changing k shortens the same two lists; it never reruns retrieval.
   function rankExamples(root, windows) {
@@ -2501,12 +2516,7 @@
     heading.append(title, size);
     const key = element("p", `✓ ${labels[0]} · × ${labels[1]} · Numbers are catalog IDs.`, "tr-meaning");
     plot.append(heading, key);
-    const lists = methods.map(method => {
-      const score = element("strong"), list = element("ol", undefined, "tr-story-list");
-      list.setAttribute("aria-label", method + " results");
-      plot.append(score, list);
-      return { score, list };
-    });
+    const lists = rankedTitles(plot, methods);
     const mean = element("strong", undefined, "tr-size");
     plot.append(mean);
     const bars = [bar(plot, "text", methods[0]), bar(plot, "hybrid", methods[1])];
@@ -2522,17 +2532,99 @@
         const hits = q.relevant[i].slice(0, k);
         const count = hits.filter(Boolean).length;
         score.textContent = `${methods[i]} · ${count} of ${hits.length} matched · NDCG@${k} ${number(gain(hits) / ideal, 4)}`;
-        list.replaceChildren(...hits.map((hit, j) => {
-          const id = q.catalog_ids[i][j], cell = element("li");
-          cell.dataset.hit = hit;
-          cell.setAttribute("aria-label", `Rank ${j + 1}, catalog ID ${id}, ${labels[hit ? 0 : 1].toLowerCase()}`);
-          cell.append(element("b", hit ? "✓" : "×"), element("span", id));
-          return cell;
-        }));
+        list.replaceChildren(...hits.map((hit, j) => titleCard(q.catalog_ids[i][j], j + 1, hit, labels)));
         const value = w.scores[i][cutoff.selectedIndex].ndcg;
         bars[i](value, number(value, 6));
       }
       mean.textContent = `All ${number(w.eligible)} ${stock ? "returning buyers" : "eligible queries"} · mean NDCG@${k} ↑`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  const engines = ["TabRivet", "Tantivy", "bm25"];
+  // Follow one catalog ID, even when its position changes. Score strings
+  // come straight from Rust: ordinary display rounding can conceal a swap.
+  function engineRanks(root, windows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    root.classList.add("tr-paired");
+    const { choose, plot } = panel(root, draw);
+    const archive = choose("Archive", windows.map((w, i) => [i, w.name]));
+    archive.selectedIndex = windows.length - 1;
+    const example = choose("NDCG@10 vs TabRivet", []);
+    const follow = choose("Follow catalog ID", []);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), size = element("span");
+    heading.append(title, size);
+    plot.append(heading, element("p", "✓ Same story · × Other story · The outline follows the selected ID.", "tr-meaning"));
+    const lists = rankedTitles(plot, engines);
+    const labels = ["Same story", "Other story"];
+    function draw(event) {
+      const w = windows[archive.selectedIndex];
+      if (!event || event.target === archive) {
+        example.replaceChildren(...w.examples.map((q, i) => new Option(q.label, i)));
+      }
+      const q = w.examples[example.selectedIndex];
+      if (event?.target !== follow) {
+        const ids = q.catalog_ids[0];
+        follow.replaceChildren(...ids.map(id => new Option(id, id)));
+        const moved = ids.findIndex((id, j) => q.relevant[0][j] && q.catalog_ids.some(row => row[j] !== id));
+        follow.selectedIndex = Math.max(0, moved);
+        for (const [i, { list }] of lists.entries()) {
+          list.replaceChildren(...q.catalog_ids[i].map((id, j) => titleCard(id, j + 1, q.relevant[i][j], labels)));
+        }
+      }
+      const id = Number(follow.value);
+      title.textContent = `Query ${number(q.query_index)} · ID ${id}`;
+      size.textContent = `${number(q.positives)} same-story titles in the catalog`;
+      for (const [i, { list, score }] of lists.entries()) {
+        const j = q.catalog_ids[i].indexOf(id);
+        const rank = j < 0 ? "outside top ten" : `rank ${j + 1} · score ${q.scores[i][j]}`;
+        score.textContent = `${engines[i]} · ${rank} · NDCG@10 ↑ ${number(q.ndcg_at_10[i], 6)}`;
+        for (const [position, cell] of [...list.children].entries()) {
+          cell.setAttribute("aria-current", String(position === j));
+        }
+      }
+    }
+    draw();
+    root.hidden = false;
+  }
+  // One TabRivet process is shared by two comparisons in each triple.
+  // Round zero is the warm-up. The menu's zero selects the paired medians.
+  function engineCosts(root, { windows, order, batch }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    root.classList.add("tr-paired");
+    const { choose, plot } = panel(root, draw);
+    const archive = choose("Archive", windows.map((w, i) => [i, w.name]));
+    archive.selectedIndex = windows.length - 1;
+    const measure = choose("Measure", [["operation_ms", "Operation"], ["build_ms", "Load and build"],
+      ["query_export_ms", "Search + CSV"], ["wall_ms", "Wall time"], ["peak_mib", "Peak RAM"]]);
+    const round = choose("Round", [[0, "Median"], ...order.slice(1).map((_, i) => [i + 1, i + 1])]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), note = element("p", undefined, "tr-meaning");
+    heading.append(title, element("span", "↓ Lower is better"));
+    plot.append(heading, note);
+    const bars = engines.map((label, i) => bar(plot, ["TabRivet", "text", "bm25"][i], label));
+    const delta = element("strong", undefined, "tr-size"), explanation = element("p");
+    plot.append(delta, explanation);
+    function draw() {
+      const w = windows[archive.selectedIndex], key = measure.value, r = round.selectedIndex;
+      const unit = key === "peak_mib" ? "MiB" : "ms";
+      title.textContent = `${measure.selectedOptions[0].text} (${unit})`;
+      const sequence = r ? `round ${r}: ${order[r].map(i => engines[i]).join(" → ")}` : "median of six processes per engine";
+      note.textContent = `${w.name} · ${number(w.catalog)} titles · ${batch} queries · ${sequence}`;
+      const comparisons = [w.costs.tantivy[key], w.costs.bm25[key]];
+      const max = Math.max(...comparisons.flatMap(m => m.pairs.flat()));
+      const values = [r ? comparisons[0].pairs[r - 1][1] : comparisons[0].current,
+        ...comparisons.map(m => r ? m.pairs[r - 1][0] : m.previous)];
+      bars.forEach((show, i) => show(values[i] / max, number(values[i], 3)));
+      const changes = comparisons.map((m, i) => {
+        const diff = r ? values[0] - values[i + 1] : m.paired_delta;
+        return `vs ${engines[i + 1]}: ${diff > 0 ? "+" : ""}${number(diff, 3)} ${unit}`;
+      });
+      delta.textContent = `TabRivet ${r ? "change" : "median paired change"} · ${changes.join(" · ")}`;
+      explanation.textContent = `All rounds use a scale from zero to ${number(max, 3)} ${unit}. ` +
+        (unit === "MiB" ? "Peak in bytes: " + values.map((v, i) => `${engines[i]} ${number(v * 1048576)}`).join(", ") + "."
+          : "Each change uses TabRivet minus the other engine in the same round.");
     }
     draw();
     root.hidden = false;
@@ -4787,6 +4879,8 @@
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-text-pair")) return textPair(root, JSON.parse(source));
     if (root.matches("[data-story-search],[data-stock-examples]")) return rankExamples(root, JSON.parse(source));
+    if (root.hasAttribute("data-engine-ranks")) return engineRanks(root, JSON.parse(source));
+    if (root.hasAttribute("data-engine-costs")) return engineCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-replacements")) return storyReplacements(root, JSON.parse(source));
     if (root.hasAttribute("data-saved-search")) return savedSearch(root, JSON.parse(source));
     if (root.hasAttribute("data-stock-costs")) return pairedProcesses(root, JSON.parse(source), {

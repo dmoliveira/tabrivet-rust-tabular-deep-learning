@@ -6,14 +6,33 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::{fmt::Write, path::Path};
 
-const NAMES: [&str; 2] = ["June", "July–August"];
+pub(super) const NAMES: [&str; 2] = ["June", "July–August"];
 const METHODS: [(&str, &str); 2] = [("tfidf", "TF-IDF"), ("bm25", "BM25")];
+
+pub(super) const CUTOFFS: &str = "| Archive | Method | k | Hit rate ↑ | Precision ↑ | Recall ↑ | MRR ↑ | MAP ↑ | MAP all ↑ | NDCG ↑ |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n";
+
+pub(super) fn cutoffs(table: &mut String, title: &str, method: &str, points: &Value) -> Result<()> {
+    for scores in list(points)? {
+        write!(table, "| {title} | {method} | {} |", scores["k"])?;
+        for metric in [
+            "hit_rate",
+            "precision",
+            "recall",
+            "mrr",
+            "map",
+            "map_all",
+            "ndcg",
+        ] {
+            write!(table, " {:.6} |", number(&scores[metric])?)?;
+        }
+        table.push('\n');
+    }
+    Ok(())
+}
 
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let report = story_search::replay(dir)?;
-    let mut quality = String::from(
-        "| Archive | Method | k | Hit rate ↑ | Precision ↑ | Recall ↑ | MRR ↑ | MAP ↑ | MAP all ↑ | NDCG ↑ |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n",
-    );
+    let mut quality = String::from(CUTOFFS);
     let mut decisions = String::from(
         "| Archive | BM25 better | Tied | Worse | Δ NDCG@10 ↑ | Stories | Equal-story NDCG@10 ↑ |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n",
     );
@@ -54,21 +73,7 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
             count(&q["bm25"]["index_bytes"])?
         )?;
         for (key, method) in METHODS {
-            for scores in list(&q[key]["at_k"])? {
-                write!(quality, "| {title} | {method} | {} |", scores["k"])?;
-                for metric in [
-                    "hit_rate",
-                    "precision",
-                    "recall",
-                    "mrr",
-                    "map",
-                    "map_all",
-                    "ndcg",
-                ] {
-                    write!(quality, " {:.6} |", number(&scores[metric])?)?;
-                }
-                quality.push('\n');
-            }
+            cutoffs(&mut quality, title, method, &q[key]["at_k"])?;
         }
         let cost = &w["costs"];
         paired_costs(&mut costs, cost, &format!("{title} | "), "Operation ms ↓")?;

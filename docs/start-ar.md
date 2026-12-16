@@ -476,6 +476,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 في الاستعلام رقم ٠ لشهر يونيو، تعثر كلتا الطريقتين على عنوانين عن الحدث نفسه
 ضمن أول خمس نتائج. أيّهما تعثر على عنوانين إضافيين عند عرض عشر نتائج؟
 
+[تتبّع العنوان ١٤٩٣٦ في ثلاثة محرّكات بحث تستخدم <bdi dir="ltr">BM25</bdi>](story-engines.md#follow-one-title).
+لماذا تقدّم من المرتبة العاشرة إلى التاسعة؟ وحدها مكتبة <bdi dir="ltr">`bm25`</bdi>
+أعطته درجة أعلى من العنوان ٣٨٥٩. في المحرّكين الآخرين تساوت الدرجتان،
+فجاء العنوان ذو الرقم الأصغر أولًا.
+
 [احفظ الفهرس ثم ابحث فيه من جديد](story-search.md#save-the-index-for-later).
 يقرأ الأمر <span dir="ltr">`text query`</span> الفهرس بدلًا من ملف العناوين.
 قارن <span dir="ltr">`runs/reopened.csv`</span> مع <span dir="ltr">`runs/harbor.csv`</span>.

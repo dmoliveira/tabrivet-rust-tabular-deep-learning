@@ -68,6 +68,29 @@ impl AtK {
 }
 
 pub(super) fn score(stories: &[u16], answers: &[Answers; 2]) -> Result<Value> {
+    let (mut result, comparisons) = compare(stories, answers.each_ref(), METHODS)?;
+    let bm25 = &comparisons[0];
+    result["bm25_win_tie_loss"] = json!(bm25.win_tie_loss);
+    result["ndcg_at_10_delta"] = json!(bm25.ndcg_at_10_delta);
+    result["examples"] = json!(bm25.examples);
+    Ok(result)
+}
+
+#[derive(Default)]
+pub(super) struct Comparison {
+    pub win_tie_loss: [usize; 3],
+    pub ndcg_at_10_delta: f64,
+    pub examples: [Value; 3],
+}
+
+// Score all methods together. Compare each subsequent method to the first,
+// keeping *all* lists for the first query with each outcome.
+pub(super) fn compare<const N: usize>(
+    stories: &[u16],
+    answers: [&Answers; N],
+    methods: [&str; N],
+) -> Result<(Value, Vec<Comparison>)> {
+    ensure!(N >= 2 && answers.iter().all(|a| a.len() == stories.len() / 5));
     let mut catalog = Vec::new();
     let mut queries = Vec::new();
     let mut counts = BTreeMap::new();
@@ -81,52 +104,51 @@ pub(super) fn score(stories: &[u16], answers: &[Answers; 2]) -> Result<Value> {
     }
     let mut eligible = 0;
     let mut per_story = BTreeMap::new();
-    let mut metrics = METHODS.map(|_| {
+    let mut metrics = methods.map(|_| {
         K.map(|k| AtK {
             k,
             ..AtK::default()
         })
     });
-    let mut comparison = [0usize; 3];
-    let mut examples = [Value::Null, Value::Null, Value::Null];
+    let mut comparisons: Vec<_> = (1..N).map(|_| Comparison::default()).collect();
     for (q, &story) in queries.iter().enumerate() {
         let Some(&positives) = counts.get(&story) else {
             continue;
         };
         eligible += 1;
-        let (n, sums) = per_story.entry(story).or_insert((0usize, [0.; 2]));
+        let (n, sums) = per_story.entry(story).or_insert((0usize, [0.; N]));
         *n += 1;
-        let mut scores = [0.; 2];
-        let relevant = answers.each_ref().map(|lists| {
+        let mut scores = [0.; N];
+        let relevant = answers.map(|lists| {
             lists[q]
                 .iter()
                 .map(|&(id, _)| catalog[id as usize] == story)
                 .collect::<Vec<_>>()
         });
-        for i in 0..2 {
+        for i in 0..N {
             for cutoff in &mut metrics[i] {
                 scores[i] = cutoff.add(&relevant[i], positives);
             }
             sums[i] += scores[i];
         }
-        let outcome = match scores[1].total_cmp(&scores[0]) {
-            Ordering::Greater => 0,
-            Ordering::Equal => 1,
-            Ordering::Less => 2,
-        };
-        comparison[outcome] += 1;
-        if examples[outcome].is_null() {
-            let ids = answers
-                .each_ref()
-                .map(|lists| lists[q].iter().map(|e| e.0).collect::<Vec<_>>());
-            examples[outcome] = json!({"query_index":q,"positives":positives,
-                "catalog_ids":ids,"relevant":relevant,"ndcg_at_10":scores});
+        for (other, comparison) in scores[1..].iter().zip(&mut comparisons) {
+            let outcome = match other.total_cmp(&scores[0]) {
+                Ordering::Greater => 0,
+                Ordering::Equal => 1,
+                Ordering::Less => 2,
+            };
+            comparison.win_tie_loss[outcome] += 1;
+            if comparison.examples[outcome].is_null() {
+                let ids = answers.map(|lists| lists[q].iter().map(|e| e.0).collect::<Vec<_>>());
+                comparison.examples[outcome] = json!({"query_index":q,"positives":positives,
+                    "catalog_ids":ids.as_slice(),"relevant":relevant.as_slice(),
+                    "ndcg_at_10":scores.as_slice()});
+            }
         }
     }
     ensure!(eligible > 0, "no query with a catalog match");
     let mut quality = json!({});
-    let mut means = [0.; 2];
-    for (i, method) in METHODS.into_iter().enumerate() {
+    for (i, method) in methods.into_iter().enumerate() {
         for cutoff in &mut metrics[i] {
             cutoff.finish(eligible);
         }
@@ -135,15 +157,17 @@ pub(super) fn score(stories: &[u16], answers: &[Answers; 2]) -> Result<Value> {
             .map(|(n, sum)| sum[i] / *n as f64)
             .sum::<f64>()
             / per_story.len() as f64;
-        means[i] = metrics[i][3].ndcg;
         quality[method] = json!({"at_k":metrics[i],"equal_story_ndcg_at_10":equal});
     }
-    Ok(
+    for (comparison, scores) in comparisons.iter_mut().zip(&metrics[1..]) {
+        comparison.ndcg_at_10_delta = scores[3].ndcg - metrics[0][3].ndcg;
+    }
+    Ok((
         json!({"catalog":catalog.len(),"queries":queries.len(),"eligible":eligible,
         "skipped":queries.len()-eligible, "catalog_stories":counts.len(),
-        "eligible_stories":per_story.len(), "quality":quality, "examples":examples,
-        "bm25_win_tie_loss":comparison, "ndcg_at_10_delta":means[1]-means[0]}),
-    )
+        "eligible_stories":per_story.len(), "quality":quality}),
+        comparisons,
+    ))
 }
 
 // Count every list for coverage. Only skip queries without any available

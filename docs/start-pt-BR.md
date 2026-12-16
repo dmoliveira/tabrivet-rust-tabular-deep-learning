@@ -514,6 +514,11 @@ contém `Orchard`, então o valor de `empty_lists` é **1**.
 Na consulta 0 de junho, os dois métodos encontram duas manchetes sobre
 o mesmo fato entre as cinco primeiras. Qual encontra mais duas ao exibir dez?
 
+[Acompanhe a manchete 14936 em três mecanismos de busca com BM25](story-engines.md#follow-one-title).
+Por que ela sobe do décimo para o nono lugar? Só a biblioteca `bm25`
+dá a ela uma pontuação maior que a da manchete 3859. Nos outros dois
+mecanismos há empate, e o menor identificador vem primeiro.
+
 [Salve o índice e repita a busca](story-search.md#save-the-index-for-later).
 `text query` lê o índice em vez do catálogo. Compare `runs/reopened.csv`
 com `runs/harbor.csv`. Os quatro resultados devem ser iguais, inclusive

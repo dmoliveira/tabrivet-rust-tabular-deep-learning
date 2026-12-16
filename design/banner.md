@@ -235,6 +235,12 @@ used a 2172 × 724 source and `cwebp -q 90 -m 6 -metadata none -resize
 1200 400`. The numbered cards in the interactive example come from
 the measured news searches.
 
+In [three BM25 engines](../docs/assets/story-engines.webp) the same
+ferry appears from three angles. The Codex subscription image tool
+generated the 2172 × 724 original. We used `cwebp -q 90 -m 6 -metadata
+none -resize 1200 400` for the manual. The lists and scores below the
+illustration come from the three engines’ recorded exports.
+
 ## Choosing from the shelf
 
 In [the stock exercise](../docs/assets/hybrid-stock.webp), a bird

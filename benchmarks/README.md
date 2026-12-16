@@ -1197,6 +1197,161 @@ An independent audit of both runs also recomputed the denominators,
 the seven measures at each cutoff, the equal-story means, the six
 example selections, process order, export digests and paired costs.
 
+## Three Rust BM25 engines
+
+[Follow a title and inspect the rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-engines.html) ·
+[Frozen protocol](story-engines-protocol.md) · [Adapters](engines/src/) ·
+[Numerical check](engines/examples/verify.rs) · [Full answers and clocks](results/native-story-engines.json.gz)
+
+**Question.** With the same words, BM25 parameters and tie rule, how
+often do three implementations return the same top ten? How much time
+and memory does each need to build an index and export 256 searches?
+
+Reuse [the same-story extraction](#same-story-search) from Fabio
+Gasparetti’s [UCI News Aggregator](https://doi.org/10.24432/C5F61C)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). From
+422,937 titles the [preparation](news-protocol.md) removes duplicates,
+earlier stories and near copies across time windows. Withhold every
+fifth cleaned title in each archive. June has **53,806** catalog rows
+and **13,451** queries, July–August **64,407** and **16,101**. Complete
+June first. No fitting across windows, tuning or selection. A result
+can be newer than its query. These archives and the TabRivet answers
+have appeared before.
+
+**Settings.** Split Unicode alphanumeric runs before lowercasing them.
+Keep all occurrences, including common words. Query each distinct word
+once, in lexical order, matching any word. Set `k1 = 1.2`, `b = 0.75`.
+Rank positive scores high to low, smaller catalog ID first on ties.
+No labels, URLs, dates, stemming or stored title fields in the indexes.
+
+* **TabRivet** at `1a1e384`: default `SearchIndex` and a reused search
+  session. Compute weights in `f64`, store and sum in `f32`. All
+  **295,489** IDs and score bits had to match the [earlier BM25 export](results/native-story-search.json.gz).
+* **[Tantivy 0.27.0](https://docs.rs/tantivy/0.27.0/tantivy/)**
+  (MIT): one RAM segment, insertion-order IDs, raw tokens, frequencies
+  and field norms. Manual reload, single-thread executor, native Boolean
+  union and `TopDocs`. Length encoding changed **zero** titles here.
+  Keep the library’s `f32` arithmetic and native summation order.
+* **[`bm25` 2.3.2](https://docs.rs/bm25/2.3.2/bm25/)** (MIT):
+  fit the public embedder on each catalog. Use its `u64` word IDs,
+  `Scorer<u32, u64>` and unit query values. Check for collisions on
+  **22,485 / 25,298** distinct catalog and query words before timing;
+  none found. `matches` returns all candidates. Resolve every tie that
+  reaches the top ten by ID before truncation, including the full tie
+  at the cutoff. This work is timed.
+
+### Agreement and quality
+
+Primary descriptive measure: mean query **NDCG@10 ↑** on July–August.
+Story ID equality defines relevance. One query per window lacked a
+catalog positive. Skip it for quality; count every query for agreement.
+The single empty test answer (query 5277) was eligible and scored zero.
+
+| July–August | NDCG@10 ↑ | Hit rate@10 ↑ | Better / tied / worse vs TabRivet | Same ordered IDs vs TabRivet |
+| --- | ---: | ---: | --- | ---: |
+| TabRivet | 0.595836059 | 0.919503 | reference | reference |
+| Tantivy | 0.595732335 | 0.919627 | 239 / 15,559 / 302 | 14,327 / 16,101 |
+| `bm25` | 0.595836223 | 0.919503 | 1 / 16,099 / 0 | 16,094 / 16,101 |
+
+* [Counts](../design/story-engines-scope.md), [query and equal-story means](../design/story-engines-scores.md),
+  [wins and losses](../design/story-engines-outcomes.md) and [all four cutoffs](../design/story-engines-cutoffs.md).
+  Use [the original seven measures](#same-story-search), including MAP
+  with denominator `min(k, positives)` and MAP all with `positives`.
+  Quality Δ is other engine minus TabRivet. Related headlines are
+  dependent. These tiny differences do not establish superiority.
+* [Agreement](../design/story-engines-agreement.md) separates first IDs
+  from both-empty lists. In JSON `first_choices` adds those two counts.
+  Compare ordered IDs separately from sets. For each query, count ranks
+  up to the longer list’s length, then matching IDs and identical `f32`
+  score bits **at that same rank and ID**. On test, `bm25` changed seven
+  orders but no sets. Only query 3733 changed NDCG. Tantivy changed 1,774
+  orders, including 375 changes in membership.
+
+### Fresh processes and paired costs
+
+17 December 2026 (Sydney), Apple M5 Pro, macOS 26.4.1, Rust 1.100.1.
+One release worker, default features off for all engines, one CPU
+caller, no parallel query loop. The [separate workspace](engines/Cargo.toml)
+uses a [locked dependency set](engines/Cargo.lock), thin LTO and one
+codegen unit. The SDK, CLI and archive replay need neither external crate.
+
+| July–August · 256 queries | Load + build ms ↓ | Search + CSV ms ↓ | Operation ms ↓ | Wall ms ↓ | Peak bytes ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| TabRivet | 65.507 | 9.703 | 75.377 | 78.677 | 27,090,944 | 25.836 |
+| Tantivy | 92.974 | 15.017 | 107.969 | 111.050 | 25,075,712 | 23.914 |
+| `bm25` | 91.502 | 853.082 | 946.415 | 952.550 | 39,739,392 | 37.898 |
+
+Time the full catalog and query indices `floor((2j+1) × queries / 512)`,
+`j = 0,…,255`. Use the same CSV reader and writer. **Operation** runs
+from reading both title files through index construction, caller setup,
+ranking, writing and flushing the export. Each process records its two
+parts in ns. The supervisor measures startup through exit and process
+peak RSS. A missing exit counter suppresses only that comparison’s
+peak summaries. Directory size, logical index bytes and a writer sizing
+input measure different things. Neither 64 MiB setting limits process RAM.
+
+For A = TabRivet, B = Tantivy, C = `bm25`, run a discarded ABC warm-up,
+then ABC, BCA, CAB, ACB, CBA, BAC. Apply the [build guard](story-filter-isolation.md)
+before each triple and after each process, allowing an hour to start a
+clear attempt. Commit to the first clear attempt regardless of timing.
+The first complete schedule had **77** busy checks before the June
+warm-up and **zero** rejected triples. Snapshots can miss short jobs.
+Keep the local `builds.jsonl` in each split for the attempt history.
+Each of the 42 exports, including warm-ups, matched the corresponding
+engine’s subset of the full export: **107,520** ID and score pairs.
+
+[Both windows](../design/story-engines-costs.md) · [All paired changes](../design/story-engines-paired.md).
+Summaries use 36 measured processes. Cost Δ is median(TabRivet − other)
+within matching rounds. On test, TabRivet had a shorter operation in all
+six rounds against each adapter. Median paired differences were **−32.862 ms**
+and **+2,039,808 peak bytes** against Tantivy, **−871.125 ms** and
+**−12,648,448 bytes** against `bm25`. Tantivy used less peak RAM in
+all twelve rounds across the two archives. Compare these particular
+build-and-export jobs only. The subset cannot estimate a full export
+or steady-state request latency.
+
+### Reproduce and audit
+
+```sh
+# Offline: verify the published archive and recompute the tables.
+cargo xtask story-engines --archive
+cargo xtask story-engines --archive --json
+
+# Optional: check the external adapters, using their own lockfile.
+cargo test --manifest-path benchmarks/engines/Cargo.toml --locked --release --all-targets
+cargo run --manifest-path benchmarks/engines/Cargo.toml --locked --release -- check
+
+# Fresh run on Unix with ps. Skip preparation if you have the inputs.
+cargo xtask news data/headlines --include-test
+cargo xtask story-engines --news data/headlines/news
+
+# Use the directory printed by the preceding command.
+cargo xtask story-engines --archive runs/story-engines.YOUR_ID --json
+cargo run --manifest-path benchmarks/engines/Cargo.toml --locked --release --example verify -- runs/story-engines.YOUR_ID
+```
+
+The driver checks the fixture, source order and hashes before timing.
+Archive SHA-256 `7e23ca934163e659e6cc92a156a9ce7c82d6f7212182ef323a1de7211175f1e4`
+binds a worker with SHA-256 `2f52dcfa56cfdf737a2d8c03e2361f38c3ed48f292b6dd3c36941eb99fb81c4c`.
+Each case binds plan, worker, inputs, every ordered ID and score bit,
+and all retained clocks. Replay reconstructs the CSV digests and
+uses the pinned story ordinals from the preceding study. Independent
+recalculations checked full exports, agreement, quality, order, process
+observations, paired costs and archive bindings.
+
+The optional [Rust verifier](engines/examples/verify.rs) reads local
+title CSVs and exports. It uses only `std` and `csv` to reconstruct
+counts and score every matching document. For **each** of TabRivet
+and `bm25`, all **295,489** IDs and score bits matched its own formula
+exactly. For **Tantivy**, all **295,489** scores fell inside a numerical
+bound. With at most three matching terms we check the range of possible
+addition orders directly. For longer sums, bound positive `f32` addition
+error around an exact `f64` sum of the `f32` terms. No omitted document
+was guaranteed to beat the last hit, including ID ties. In **1,895
+June** and **2,153 July–August** lists the bound still allows a different
+cutoff. This check does not independently reproduce Tantivy’s exact
+ordering.
+
 ## Reopen or rebuild a search index?
 
 [Try the calculator](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html#when-does-saving-pay-off) ·
