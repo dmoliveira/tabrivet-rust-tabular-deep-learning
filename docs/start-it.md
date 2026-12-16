@@ -300,6 +300,19 @@ migliora la classifica. Su Online Retail la validazione ha favorito Swap,
 ma sul test il valore medio di NDCG@10 ↑ per tre seed è sceso leggermente
 da 0,45724 (Uniform) a 0,45666 (Swap). Più alto è il valore, meglio è.
 
+### Quando conviene interrompere l’addestramento?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+In `runs/diner-stopping/report.json` cerca il seed 123 in entrambe le
+prove. `best_epoch` indica l’epoca scelta, mentre `completed_epochs`
+conta anche le epoche di attesa. Con `min_delta: 0.01` l’addestramento
+si è fermato dopo 6 epoche anziché 16. In validazione **NDCG@10 ↑** è
+sceso da 0,8821 a 0,8573. Più alto è il punteggio, meglio è.
+[Com’è andata con i nuovi clienti?](stopping.md#did-shorter-training-help)
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

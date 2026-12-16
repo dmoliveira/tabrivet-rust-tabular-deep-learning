@@ -310,6 +310,19 @@ Swap, mais le NDCG@10 ↑ moyen sur le jeu de test pour trois graines
 aléatoires a légèrement baissé, de 0,45724 (Uniform) à 0,45666 (Swap).
 Plus le score est élevé, mieux c’est.
 
+### Quand arrêter l’entraînement ?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+Dans `runs/diner-stopping/report.json`, repérez la graine 123 pour les
+deux réglages. `best_epoch` indique l’époque retenue. `completed_epochs`
+compte aussi les époques d’attente. Avec `min_delta: 0.01`, l’entraînement
+s’est arrêté après 6 époques au lieu de 16. En validation, le **NDCG@10 ↑**
+est passé de 0,8821 à 0,8573. Plus le score est élevé, mieux c’est.
+[Et pour les nouveaux clients ?](stopping.md#did-shorter-training-help)
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

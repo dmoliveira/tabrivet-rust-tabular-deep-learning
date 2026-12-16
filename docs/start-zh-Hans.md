@@ -205,6 +205,18 @@
 
 运行 `cargo xtask rank-weighting --archive`，[用同一批配对试试两种方法](rank-weighting.md#try-the-same-pairs)。交换靠前的名次时，即使给这对样本更大的权重，排序也不一定会更好。根据 Online Retail 验证集上的表现，我们选了 Swap。但用 3 个不同的随机种子测试后，平均 NDCG@10 ↑ 从 0.45724（Uniform）略降到 0.45666（Swap）。这个分数越高越好。
 
+### 什么时候停止训练？
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+打开 `runs/diner-stopping/report.json`，对比两种设置下随机种子为 123 的结果。
+`best_epoch` 表示选中了第几轮的模型，`completed_epochs` 是实际训练的总轮数，包括等待分数提高的轮次。
+设为 `min_delta: 0.01` 后，训练从 16 轮缩短到 6 轮。
+验证集上的 **NDCG@10 ↑** 从 0.8821 降到了 0.8573。这个分数越高越好。
+[给新顾客推荐餐厅时，效果又如何？](stopping.md#did-shorter-training-help)
+
 ### 为每位顾客推荐三家餐厅
 
 先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。

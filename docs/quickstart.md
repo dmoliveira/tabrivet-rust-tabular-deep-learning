@@ -116,6 +116,18 @@ Giving swaps near the top more weight doesn’t always improve the ranking.
 On Online Retail, validation favored Swap, but mean test NDCG@10 ↑ across
 three seeds slipped from 0.45724 (Uniform) to 0.45666 (Swap). Higher is better.
 
+## When should the ranker stop?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+In `runs/diner-stopping/report.json`, find seed 123 in both trials.
+`best_epoch` is the epoch we kept. `completed_epochs` includes the wait
+for a better model. With `min_delta: 0.01`, training stopped after 6
+epochs instead of 16. Validation **NDCG@10 ↑** fell from 0.8821 to
+0.8573. Higher is better. [What happened with new diners?](stopping.md#did-shorter-training-help)
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

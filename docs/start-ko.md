@@ -208,6 +208,18 @@
 
 `cargo xtask rank-weighting --archive`를 실행하고 [같은 쌍에 두 방법을 적용해 보세요](rank-weighting.md#try-the-same-pairs). 상위권에서 순위를 맞바꿀 때 더 큰 가중치를 줘도 순위가 항상 더 정확해지는 건 아닙니다. Online Retail 검증에서는 Swap이 선택됐지만, 시드 3개로 테스트한 결과 NDCG@10 ↑ 평균은 0.45724(Uniform)에서 0.45666(Swap)으로 조금 낮아졌습니다. 점수가 높을수록 좋습니다.
 
+### 학습을 언제 멈추면 좋을까요?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+`runs/diner-stopping/report.json`에서 두 설정의 시드 123 결과를 비교해 보세요.
+`best_epoch`는 선택한 에포크이고 `completed_epochs`는 점수가 나아지기를 기다린 기간까지 포함한 전체 에포크 수입니다.
+`min_delta: 0.01`로 설정하니 학습이 16에포크에서 6에포크로 줄었습니다.
+검증 데이터의 **NDCG@10 ↑**은 0.8821에서 0.8573으로 떨어졌습니다. 점수가 높을수록 좋습니다.
+[새 고객에게 식당을 추천할 때는 어땠을까요?](stopping.md#did-shorter-training-help)
+
 ### 한 사람당 식당 세 곳 추천하기
 
 모델을 학습시킨 다음 [고객별로 후보 식당에 순위를 매겨 보세요](ranking.md#serve-one-list-at-a-time).

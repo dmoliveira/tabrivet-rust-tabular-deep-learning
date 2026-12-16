@@ -302,6 +302,20 @@ nicht immer besser. Bei Online Retail lag Swap in der Validierung vorn.
 Im Test sank der mittlere NDCG@10 ↑ über drei Seeds jedoch leicht
 von 0,45724 (Uniform) auf 0,45666 (Swap). Höher ist besser.
 
+### Wann lohnt es sich, das Training zu beenden?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+Suche in `runs/diner-stopping/report.json` bei beiden Einstellungen
+nach dem Seed 123. `best_epoch` nennt die ausgewählte Epoche.
+`completed_epochs` zählt auch die Wartezeit in Epochen mit.
+Mit `min_delta: 0.01` endete das Training nach 6 statt 16 Epochen.
+Auf den Validierungsdaten sank **NDCG@10 ↑** von 0,8821 auf 0,8573.
+Höhere Werte sind besser.
+[Wie gut waren die Empfehlungen für neue Gäste?](stopping.md#did-shorter-training-help)
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

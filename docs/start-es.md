@@ -293,6 +293,19 @@ el orden de la lista. En Online Retail, la validación favoreció a Swap,
 pero en la prueba el NDCG@10 ↑ medio para tres semillas bajó ligeramente
 de 0,45724 (Uniform) a 0,45666 (Swap). Cuanto más alto, mejor.
 
+### ¿Cuándo conviene parar el entrenamiento?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+En `runs/diner-stopping/report.json`, busca la semilla 123 en ambas
+pruebas. `best_epoch` indica la época elegida y `completed_epochs`
+incluye las épocas de espera. Con `min_delta: 0.01`, el entrenamiento
+terminó tras 6 épocas en vez de 16. En validación, **NDCG@10 ↑** bajó
+de 0,8821 a 0,8573. Cuanto más alto, mejor.
+[¿Qué pasó con los nuevos comensales?](stopping.md#did-shorter-training-help)
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

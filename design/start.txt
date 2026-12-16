@@ -72,6 +72,10 @@ cargo tabrivet check examples/restaurants/ranking.yaml --preview-query 1 --epoch
 cargo notebooks ranking
 # ANCHOR_END: preferences
 
+# ANCHOR: stopping
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/stopping.yaml --run runs/diner-stopping
+# ANCHOR_END: stopping
+
 # ANCHOR: shoppers
 cargo notebooks shoppers
 cargo xtask shoppers --archive

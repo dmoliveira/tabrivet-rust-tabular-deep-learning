@@ -228,6 +228,37 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Restaurants: checked pair counts and input differences for U1010");
             }
+            "tune" if line.contains("restaurants/stopping.yaml") => {
+                let trials = report["leaderboard"].as_array().context("missing trials")?;
+                ensure!(
+                    trials.len() == 2
+                        && trials[0]["training"].get("min_delta").is_none()
+                        && trials[1]["training"]["min_delta"] == 0.01,
+                    "unexpected restaurant stopping rules"
+                );
+                for (trial, last) in trials.iter().zip([(11, 16, 0.882126), (1, 6, 0.857346)]) {
+                    let runs = trial["runs"].as_array().context("missing seed results")?;
+                    ensure!(runs.len() == 3);
+                    let expected = [(1, 6, 0.855710), (2, 7, 0.859565), last];
+                    for ((run, seed), (best, total, ndcg)) in
+                        runs.iter().zip([42, 7, 123]).zip(expected)
+                    {
+                        let score = run["metrics"]["ndcg_at_10"]
+                            .as_f64()
+                            .context("missing NDCG")?;
+                        ensure!(
+                            run["seed"] == seed
+                                && run["best_epoch"] == best
+                                && run["completed_epochs"] == total
+                                && (score - ndcg).abs() < 0.0000005,
+                            "unexpected stopping decision or NDCG for seed {seed}"
+                        );
+                    }
+                }
+                println!(
+                    "Restaurants: checked selected and completed epochs and NDCG for six fits"
+                );
+            }
             "check" => ensure!(
                 report["inputs"]["train"]["rows"] == 90
                     && report["inputs"]["validation"]["rows"] == 30,

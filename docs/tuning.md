@@ -315,7 +315,7 @@ of 0.01 on `1 − NDCG@10`. Both use the recipe’s five epochs of patience.
 ```
 
 ```sh
-cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/stopping.yaml --run runs/diner-stopping
+{{#include ../design/start.txt:stopping}}
 ```
 
 Compare `best_epoch`, `completed_epochs`, `metrics.ndcg_at_10` ↑ and

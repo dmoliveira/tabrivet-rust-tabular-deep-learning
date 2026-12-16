@@ -207,6 +207,18 @@
 
 `cargo xtask rank-weighting --archive` を実行し、[同じペアで両方の方法を試しましょう](rank-weighting.md#try-the-same-pairs)。上位での順位の入れ替えに大きな重みを付けても、ランキングが良くなるとは限りません。Online Retail の検証では Swap が選ばれましたが、3 つのシードでのテスト結果を平均すると、NDCG@10 ↑ は 0.45724（Uniform）から 0.45666（Swap）にわずかに下がりました。値が高いほど良い結果です。
 
+### いつ学習を止めるか
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+`runs/diner-stopping/report.json` で、2 つの設定のシード 123 の結果を比べましょう。
+`best_epoch` は採用したエポック、`completed_epochs` は改善を待った期間を含む総エポック数です。
+`min_delta: 0.01` にすると、学習は 16 エポックから 6 エポックに短縮されました。
+検証データの **NDCG@10 ↑** は 0.8821 から 0.8573 に下がりました。高いほど良いスコアです。
+[初めての利用者へのおすすめはどう変わったでしょうか。](stopping.md#did-shorter-training-help)
+
 ### 1 人に 3 店ずつおすすめする
 
 モデルを学習させてから、[1 人分ずつ候補の店を順位付けしましょう](ranking.md#serve-one-list-at-a-time)。

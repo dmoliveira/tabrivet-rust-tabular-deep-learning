@@ -292,6 +292,19 @@ göre Swap seçildi, ancak üç farklı tohumla yapılan testlerde ortalama
 NDCG@10 ↑ puanı 0,45724’ten (Uniform) 0,45666’ya (Swap) geriledi.
 Puan ne kadar yüksekse o kadar iyi.
 
+### Eğitimi ne zaman durdurmalı?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+`runs/diner-stopping/report.json` dosyasında iki ayar için de tohum
+değeri 123 olan sonuçları bul. `best_epoch` seçilen turu gösterir.
+`completed_epochs` iyileşme beklenen turları da sayar. `min_delta: 0.01`
+ayarında eğitim 16 yerine 6 turda bitti. Doğrulama verilerinde
+**NDCG@10 ↑** 0,8821’den 0,8573’e düştü. Yüksek puan daha iyidir.
+[Peki, yeni müşterilere yapılan öneriler nasıldı?](stopping.md#did-shorter-training-help)
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

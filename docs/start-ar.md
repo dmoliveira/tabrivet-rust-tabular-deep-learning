@@ -226,6 +226,22 @@
 
 شغّل <span dir="ltr">`cargo xtask rank-weighting --archive`</span> و[جرّب الطريقتين على الأزواج نفسها](rank-weighting.md#try-the-same-pairs). إعطاء وزن أكبر لتبديل المراكز في أعلى القائمة لا يحسّن الترتيب دائمًا. في بيانات <span dir="ltr">Online Retail</span>، رجّحت نتائج التحقّق طريقة <span dir="ltr">Swap</span>، لكنّ متوسط <span dir="ltr">NDCG@10 ↑</span> على بيانات الاختبار لثلاث بذور مختلفة انخفض قليلًا من ٠٫٤٥٧٢٤ (<span dir="ltr">Uniform</span>) إلى ٠٫٤٥٦٦٦ (<span dir="ltr">Swap</span>). القيمة الأعلى أفضل.
 
+### متى نوقف التدريب؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+</div>
+
+في ملف <span dir="ltr">`runs/diner-stopping/report.json`</span>، قارن نتيجتَي البذرة ١٢٣ في التجربتين.
+يحدّد <span dir="ltr">`best_epoch`</span> الجولة التي اخترنا نموذجها، بينما يشمل <span dir="ltr">`completed_epochs`</span> جولات انتظار التحسّن أيضًا.
+عند ضبط <span dir="ltr">`min_delta: 0.01`</span>، انتهى التدريب بعد ٦ جولات بدلًا من ١٦.
+على بيانات التحقّق، انخفضت قيمة <span dir="ltr">**NDCG@10 ↑**</span> من ٠٫٨٨٢١ إلى ٠٫٨٥٧٣. كلما ارتفعت القيمة كان الترتيب أفضل.
+[كيف كانت التوصيات للزبائن الجدد؟](stopping.md#did-shorter-training-help)
+
 ### اقترح ثلاثة مطاعم لكل زبون
 
 درّب النموذج، ثم [رتّب قائمة كل زبون على حدة](ranking.md#serve-one-list-at-a-time).

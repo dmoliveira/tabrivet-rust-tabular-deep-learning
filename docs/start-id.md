@@ -303,6 +303,19 @@ saat validasi, tetapi rata-rata NDCG@10 ↑ pada data uji untuk tiga seed
 turun sedikit dari 0,45724 (Uniform) menjadi 0,45666 (Swap).
 Makin tinggi nilainya, makin baik.
 
+### Kapan sebaiknya pelatihan dihentikan?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+Di `runs/diner-stopping/report.json`, cari seed 123 pada kedua pengaturan.
+`best_epoch` menunjukkan epoch yang dipilih. `completed_epochs` juga
+menghitung epoch saat menunggu skor membaik. Dengan `min_delta: 0.01`,
+pelatihan berhenti setelah 6 epoch, bukan 16. Pada data validasi,
+**NDCG@10 ↑** turun dari 0,8821 menjadi 0,8573. Makin tinggi, makin baik.
+[Bagaimana hasilnya untuk pelanggan baru?](stopping.md#did-shorter-training-help)
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

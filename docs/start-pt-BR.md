@@ -292,6 +292,19 @@ a ordenação. No Online Retail, a validação favoreceu o Swap, mas a média
 do NDCG@10 ↑ no teste com três sementes caiu um pouco, de 0,45724 (Uniform)
 para 0,45666 (Swap). Quanto maior a pontuação, melhor.
 
+### Quando encerrar o treinamento?
+
+```sh
+{{#include ../design/start.txt:stopping}}
+```
+
+Em `runs/diner-stopping/report.json`, procure a semente 123 nas duas
+configurações. `best_epoch` indica a época escolhida e `completed_epochs`
+inclui as épocas de espera. Com `min_delta: 0.01`, o treinamento terminou
+após 6 épocas em vez de 16. Na validação, o **NDCG@10 ↑** caiu de
+0,8821 para 0,8573. Quanto maior, melhor.
+[E para os novos clientes?](stopping.md#did-shorter-training-help)
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).
