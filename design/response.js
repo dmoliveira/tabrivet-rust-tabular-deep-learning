@@ -3294,6 +3294,64 @@
     draw();
     root.hidden = false;
   }
+  // Replay subsets of a measured leaderboard. Changing the displayed metric
+  // never changes which trial won on the mean across the three model seeds.
+  function searchBudget(root, { ranked, samples, subsets }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const metric = choose("Compare", [
+      ["mean", "Mean NDCG@10 ↑"],
+      ["first", "Seed 42 NDCG@10 ↑"],
+      ["epochs", "Completed epochs ↓"],
+    ]);
+    const seed = choose("Search seed", samples.map(s => [s.seed, s.seed]));
+    const budget = choose("Trial budget", ranked.map((_, i) => [i + 1, i + 1]));
+    budget.value = "4";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const description = element("p", undefined, "tr-meaning");
+    const cells = element("div", undefined, "tr-trials");
+    cells.setAttribute("aria-hidden", "true");
+    const tiles = ranked.map((_, i) => element("span", i + 1));
+    cells.append(...tiles);
+    const settings = element("p");
+    const scale = element("p", undefined, "tr-size");
+    plot.append(heading, description, cells, settings, scale);
+    const sample = bar(plot, "network", ""), full = bar(plot, "text", "");
+    const outcome = element("p"), possible = element("p", undefined, "tr-size");
+    plot.append(outcome, possible);
+    const epochs = trials => trials.reduce((n, t) => n + t.epochs, 0);
+    const total = epochs(ranked);
+    function draw() {
+      const n = Number(budget.value);
+      const ids = samples[seed.selectedIndex].order.slice(0, n).sort((a, b) => a - b);
+      const trials = ranked.filter(t => ids.includes(t.id));
+      const [pick] = trials, [best] = ranked;
+      title.textContent = `Trial ${pick.id} wins`;
+      count.textContent = `${n * 3} fits · ${epochs(trials)} epochs`;
+      description.textContent = `Width ${pick.width} · learning rate ${pick.rate} · patience ${pick.patience}`;
+      tiles.forEach((tile, i) => {
+        tile.classList.toggle("included", ids.includes(i + 1));
+        tile.classList.toggle("winner", i + 1 === pick.id);
+      });
+      settings.textContent = `Trials in fit order: ${ids.join(", ")}. The solid box marks the winner.`;
+      const key = metric.value;
+      const cost = key === "epochs";
+      const limit = cost ? total : 1;
+      scale.textContent = `${cost ? "" : "Validation · "}${metric.selectedOptions[0].text} · ${cost ? "lower" : "higher"} is better · scale 0–${limit}`;
+      const a = cost ? epochs(trials) : pick[key], b = cost ? total : best[key];
+      sample(a / limit, number(a, cost ? 0 : 6), `Sample · ${cost ? `${n * 3} fits` : `trial ${pick.id}`}`);
+      full(b / limit, number(b, cost ? 0 : 6), `Full · ${cost ? "36 fits" : `trial ${best.id}`}`);
+      outcome.textContent = `Gap in the three-seed mean: ${number(best.mean - pick.mean, 6)}. ` +
+        (pick.same_model ? "The seed-42 models are identical." : "The seed-42 models differ.");
+      const { total: sets, winner, model } = subsets[n - 1];
+      possible.textContent = `All subsets of this size: ${winner} of ${sets} select trial ${best.id}. ` +
+        `${model} of ${sets} select its seed-42 model.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Step through the recorded decisions. Never extend a stopped run with
   // observations from the longer one, or use held-out scores for selection.
   function stopping(root, tasks) {
@@ -4394,6 +4452,7 @@
     if (!source) return;
     if (root.hasAttribute("data-stops")) return stops(root, source);
     if (root.hasAttribute("data-stopping")) return stopping(root, JSON.parse(source));
+    if (root.hasAttribute("data-search-budget")) return searchBudget(root, JSON.parse(source));
     if (root.hasAttribute("data-cv")) return crossValidation(root, JSON.parse(source));
     if (root.hasAttribute("data-listeners")) return listeners(root, source);
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));

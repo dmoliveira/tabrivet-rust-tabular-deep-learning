@@ -64,7 +64,7 @@ msweb	Recover a hidden web visit in Rust · TabRivet	Explore support, confidence
 peer-votes	Peer votes for recommendations in Rust · TabRivet	Share one vote among related items in a sparse graph. Compare RankNet hits on Microsoft Web and see where higher retail recall costs early matches.
 embeddings	Embeddings and feature importance · TabRivet	Export vectors and find similar rows. Compare ten paired shuffles on cars, purchases and web visits. See how score reuse affects wall time and RAM.
 training	Resume and fine-tune neural networks · TabRivet	Save AdamW state, recover a training checkpoint, extend the epoch limit or fine-tune a model on new data. Learn how to read the JSON training log.
-tuning	Tune across seeds in Rust · TabRivet	Compare width, dropout and learning rate with a YAML grid. Read the validation leaderboard, reproduce the selected fit and keep test data separate.
+tuning	Tune across seeds in Rust · TabRivet	Preview a YAML grid, set a trial budget and compare models across seeds. Replay the restaurant search to see how much time and validation quality changed.
 ensemble	Average three predictions in Rust · TabRivet	Use three saved models in Rust or the CLI. Compare one fit with the mean on airfoil noise, spam and digits. Check individual errors, time and peak RAM.
 ensemble-inputs	Share one input across three models · TabRivet	Score bank contacts in Rust. See how encoding once affects request time, rows per second, p99 latency, allocations and peak RAM across three datasets.
 bundles	Inspect a saved model in Rust · TabRivet	Check label order, model identity and checkpoint progress. Compare the time and peak RAM to save, load and inspect four sparse SafeTensors files.

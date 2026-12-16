@@ -53,6 +53,8 @@ The network added **0.04174**. Venues can recur, and the model
 In a [validation-only comparison](dining.md), distance removed all
 69 pairs with different ratings but identical inputs. Only one of
 three seeds improved on NDCG@10 ↑.
+With the original eight inputs, [sampling four of twelve settings](tuning.md#what-did-four-trials-miss)
+saved time but missed the best three-seed validation mean in all three draws.
 
 ## Books
 

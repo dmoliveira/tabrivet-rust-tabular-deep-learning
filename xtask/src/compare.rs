@@ -30,6 +30,7 @@ mod report;
 pub(crate) mod requests;
 mod resample;
 pub(crate) mod robust;
+pub(crate) mod search_budget;
 pub(crate) mod sentiment;
 pub(crate) mod shoppers;
 pub(crate) mod shuffles;

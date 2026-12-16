@@ -320,6 +320,17 @@ Perintah kedua [membaca riwayat contoh](stopping.md#replay-a-saved-run)
 tanpa melatih ulang model. Dengan `patience: 0`, kita perlu skor epoch
 ke-17. Riwayat berhenti di epoch ke-16, jadi muncul `insufficient_history`.
 
+### Berapa kali model akan dilatih?
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+Pratinjau ini tidak melatih model. Dengan seed pencarian `2026`, konfigurasi
+nomor **1, 3, 6, dan 8** terpilih dari 12 pilihan. Setiap konfigurasi memakai
+tiga seed pelatihan yang sama, jadi `fits` menunjukkan **12** kali pelatihan,
+bukan 36. [Apa yang terlewat jika hanya mencoba empat konfigurasi?](tuning.md#what-did-four-trials-miss)
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

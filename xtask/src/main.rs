@@ -565,6 +565,8 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("equal-groups", &[]),
         ("out-of-fold", &[]),
         ("min-delta", &[]),
+        ("stopping-replay", &[]),
+        ("search-budget", &[]),
         ("weighted-evaluation", &["--ensemble", "data"]),
         (
             "rank-projection",

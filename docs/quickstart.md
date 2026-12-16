@@ -132,6 +132,16 @@ The second command [replays the bundled log](stopping.md#replay-a-saved-run)
 without training. With `patience: 0`, the run would need epoch 17.
 The log ends at 16, so look for `insufficient_history`.
 
+## How many fits will a search take?
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+The preview trains nothing. Search seed `2026` picks trials **1, 3, 6 and 8**
+out of twelve. Each gets the same three model seeds, so `fits` is **12**
+instead of 36. [Which settings did the smaller search miss?](tuning.md#what-did-four-trials-miss)
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

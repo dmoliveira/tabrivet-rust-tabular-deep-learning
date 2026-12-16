@@ -62,6 +62,7 @@ mod robust;
 mod row_projection;
 mod scaling;
 mod scans;
+mod search_budget;
 mod sections;
 mod sentiment;
 mod shoppers;
@@ -113,6 +114,26 @@ fn generated(path: &str, content: &str, write: bool) -> Result<()> {
             fs::read_to_string(path).is_ok_and(|s| s == content),
             "stale or missing {path}: run cargo xtask charts --write"
         );
+    }
+    Ok(())
+}
+
+fn paired_costs(table: &mut String, cost: &Value, prefix: &str, operation: &str) -> Result<()> {
+    for (key, label, digits) in [
+        ("wall_ms", "Wall ms ↓", 2),
+        ("operation_ms", operation, 2),
+        ("peak_bytes", "Exit peak bytes ↓", 0),
+        ("peak_mib", "Exit peak MiB ↓", 3),
+    ] {
+        let v = &cost[key];
+        writeln!(
+            table,
+            "| {prefix}{label} | {:.digits$} | {:.digits$} | {:+.digits$} | {}/6 |",
+            number(&v["previous"])?,
+            number(&v["current"])?,
+            number(&v["paired_delta"])?,
+            v["wins"]
+        )?;
     }
     Ok(())
 }
@@ -503,6 +524,10 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(cross_validation::stopping::figures(&stopping, write)?);
     let replay = super::stopping_replay::verify(data)?;
     figures.extend(cross_validation::stopping::replay(&replay, write)?);
+    figures.extend(search_budget::figures(
+        &super::search_budget::verify(data)?,
+        write,
+    )?);
     figures.extend(group_costs::figures(data, write)?);
     figures.extend(report_speed::figures(data, write)?);
     figures.extend(csv_speed::figures(data, write)?);

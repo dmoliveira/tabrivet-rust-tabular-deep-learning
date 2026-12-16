@@ -24,6 +24,13 @@ fell on Cars. To check which epoch you would keep, [replay a saved run](stopping
 On the example log, comparing four rules in one command reduced median wall
 time from **34.40 to 8.83 ms**. Peak RAM was about **8.5 MiB** either way.
 
+**[What did four trials miss?](tuning.md#what-did-four-trials-miss)**
+Sampling four of twelve restaurant settings reduced median search time
+from **6.76 to 2.09 seconds** and peak RAM from **11.94 to 11.61 MiB**.
+All three draws fell short of the best mean validation NDCG@10 ↑, by
+**0.00584 to 0.02308**. [Change the trial budget](tuning.md#try-another-budget)
+and see which model you would serve.
+
 **[Who gets a vote?](weighted-evaluation.md#which-seed-wins)** On 875
 Spambase messages, seed 42 beat 123 on validation log loss ↓ by message
 (**0.155052 vs 0.156316**). With one vote per class, seed 123 won

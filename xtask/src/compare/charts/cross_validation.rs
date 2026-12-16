@@ -38,23 +38,7 @@ fn bytes(v: &Value) -> Result<String> {
 }
 
 fn paired_costs(table: &mut String, cost: &Value, prefix: &str) -> Result<()> {
-    for (key, label, digits) in [
-        ("wall_ms", "Wall ms ↓", 2),
-        ("operation_ms", "CLI ms ↓", 2),
-        ("peak_bytes", "Exit peak bytes ↓", 0),
-        ("peak_mib", "Exit peak MiB ↓", 3),
-    ] {
-        let v = &cost[key];
-        writeln!(
-            table,
-            "| {prefix}{label} | {:.digits$} | {:.digits$} | {:+.digits$} | {}/6 |",
-            number(&v["previous"])?,
-            number(&v["current"])?,
-            number(&v["paired_delta"])?,
-            v["wins"]
-        )?;
-    }
-    Ok(())
+    super::paired_costs(table, cost, prefix, "CLI ms ↓")
 }
 
 fn tables(study: &Value, write: bool) -> Result<()> {

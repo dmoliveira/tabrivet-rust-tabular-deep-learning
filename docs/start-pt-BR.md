@@ -309,6 +309,17 @@ O segundo comando [lê o histórico do exemplo](stopping.md#replay-a-saved-run)
 sem treinar de novo. Com `patience: 0`, falta a época 17.
 Como o histórico termina na época 16, aparece `insufficient_history`.
 
+### Quantos modelos serão treinados?
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+A prévia não treina nenhum modelo. A semente de busca `2026` escolhe as
+configurações **1, 3, 6 e 8** entre as doze possíveis. Com as mesmas três
+sementes por configuração, `fits` indica **12** treinos em vez de 36.
+[O que ficou de fora ao testar só quatro?](tuning.md#what-did-four-trials-miss)
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).

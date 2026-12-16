@@ -309,6 +309,17 @@ ayarında eğitim 16 yerine 6 turda bitti. Doğrulama verilerinde
 `patience: 0` için 17. turun sonucu gerekir. Kayıt 16. turda bittiği için
 `insufficient_history` sonucunu görürsün.
 
+### Model kaç kez eğitilecek?
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+Önizleme eğitimi başlatmaz. Arama tohumu `2026` olduğunda 12 ayar arasından
+**1, 3, 6 ve 8** numaralı olanlar seçilir. Her ayar için aynı üç eğitim
+tohumu kullanılır. Bu yüzden `fits` alanında 36 yerine **12** görürsün.
+[Yalnızca dört ayar denersen neyi kaçırırsın?](tuning.md#what-did-four-trials-miss)
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

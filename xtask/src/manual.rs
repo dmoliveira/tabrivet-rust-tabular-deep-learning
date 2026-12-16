@@ -228,6 +228,21 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Restaurants: checked pair counts and input differences for U1010");
             }
+            "tune" if line.contains("restaurants/search.yaml") => {
+                let trials = report["trials"].as_array().context("missing plan")?;
+                ensure!(
+                    report["total_trials"] == 12
+                        && report["fits"] == 12
+                        && report["sample"] == serde_json::json!({"trials":4,"seed":2026})
+                        && report["seeds"] == serde_json::json!([42, 7, 123])
+                        && trials
+                            .iter()
+                            .map(|t| t["number"].as_u64())
+                            .eq([1, 3, 6, 8].map(Some)),
+                    "unexpected restaurant search budget"
+                );
+                println!("Restaurants: checked four sampled settings and twelve planned fits");
+            }
             "tune" if line.contains("restaurants/stopping.yaml") => {
                 let trials = report["leaderboard"].as_array().context("missing trials")?;
                 ensure!(

@@ -1515,6 +1515,92 @@ An independent Rust pass over all 42 physical CSVs (108,136 rows,
 All 686 fold, pooled and equal-fold scores agreed within `1.89e-15`
 absolute, with exact counts.
 
+## Budgeted search
+
+[Try the grid](../examples/README.md#budget-a-restaurant-search) ·
+[Frozen protocol](search-budget-protocol.md) ·
+[Raw results](results/native-search-budget.json) ·
+[All trials](../design/search-budget-trials.md) ·
+[Timing and exact bytes](../design/search-budget-costs.md)
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
+cargo xtask search-budget --archive
+cargo xtask search-budget --archive --json
+cargo xtask search-budget
+```
+
+The first command previews four trials without training. The next two
+verify the saved results offline. The last builds the release CLI, checks
+all four plans, runs **14** searches and verifies every fit. Use
+`--archive runs/search-budget.SUFFIX` to check your run again.
+
+**Data.** [UCI Restaurant & consumer data](https://doi.org/10.24432/C5DP41),
+CC BY 4.0. [Join and split](../examples/README.md#rank-restaurants-for-new-diners)
+by diner: 610 training ratings from 72 diners and 238 validation ratings
+from 28 others. Encode three diner preferences and five venue attributes
+on training only. Rank rated venues within each diner. Five validation
+diners gave no positive ratings, leaving 23 for NDCG@10 ↑. The test set
+stayed closed.
+
+**Models.** One CPU thread, one residual block, RankNet, batch size 64,
+shuffle 16 complete queries, at most 25 epochs. Cross widths 8 and 16,
+learning rates 0.001, 0.003 and 0.01, and patience 2 and 5. A fits all
+12 settings. B draws four without replacement. Each setting gets model
+seeds 42, 7 and 123. Choose the lowest mean validation loss ↓
+(`1 − NDCG@10`) and deploy its seed-42 model. Exact ties keep grid order.
+
+| Search seed | Trial numbers | Fits | Selected / completed epochs | Winner | Mean validation NDCG@10 ↑ | Gap from A ↓ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| A · full | 1–12 | 36 | 163 / 289 | 12 | 0.878749 | 0 |
+| B · 2026 | 1, 3, 6, 8 | 12 | 46 / 88 | 6 | 0.859942 | 0.018808 |
+| B · 7 | 2, 3, 4, 5 | 12 | 41 / 83 | 5 | 0.855670 | 0.023079 |
+| B · 123 | 1, 2, 5, 11 | 12 | 64 / 97 | 11 | 0.872912 | 0.005837 |
+
+None of the three draws included trial 12. The gap uses unrounded means.
+The samples overlap and share the same validation split. Trials 11 and
+12 differed only in patience. They saved identical models at seeds 42
+and 123; seed 7 improved at the longer patience. The
+[budget viewer](../docs/tuning.md#try-another-budget) also replays all
+4,095 nonempty subsets of the recorded leaderboard. Of 495 four-trial
+subsets, 165 select trial 12 and 285 select its seed-42 model. These
+counts use the observed fits, with no additional timing runs.
+
+**Costs.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, revision `2c7bf04`.
+First complete run, serial fresh processes. Exclude an AB warm-up.
+Alternate AB/BA across six pairs, with search seeds 2026, 7, 123, 2026,
+7, 123. Report arm medians and median within-pair B − A. Lower is better.
+
+| Per command | Full | Sample | Paired Δ | Sample lower |
+| --- | ---: | ---: | ---: | ---: |
+| Wall ms ↓ | 6757.81 | 2090.07 | −4693.69 | 6/6 |
+| Sum of fit times (ms) ↓ | 6062.60 | 1844.70 | −4227.03 | 6/6 |
+| Exit peak RSS bytes ↓ | 12,517,376 | 12,173,312 | −335,872 | 5/6 |
+| Exit peak RSS MiB ↓ | 11.938 | 11.609 | −0.320 | 5/6 |
+
+Median wall time fell **69.1%** (ratio of medians). In round four the
+sample used **114,688 more bytes** of peak RAM. Wall time covers
+scans, training, checkpoint writes, selection and output through exit.
+Fit timers cover training, validation and checkpoint writes after scans.
+A missing measured exit counter suppresses both paired RAM rows.
+
+**Verification.** Four dry runs agreed with an independent shuffle of
+a materialized array. The [collector](../xtask/src/compare/search_budget/collect.rs)
+reads every saved report and checks both SafeTensors files per fit
+after timing. The archive stores a single copy of each of 36 distinct
+trial/seed records, including the validation curves and best-model
+content hashes. Each `binding_sha256` hashes a compact JSON array of
+the protocol, recipe and CLI SHA-256 strings followed by the process
+record without `binding_sha256`. Object keys are sorted.
+[Offline replay](../xtask/src/compare/search_budget/replay.rs)
+repeats the stopping decisions and reconstructs every ranking and pair.
+A separate Rust validator checked all **336** fits, **2,647** completed
+epochs, **1,489** selected epoch numbers summed over fits, all 14 saved
+reports and selected recipes, including the warm-ups. Another Rust pass
+reconstructed all four rankings, all 14 normalized leaderboard hashes
+and all six paired costs. The timing comparisons agreed within `1e-8`
+ms and the RAM values matched exactly.
+
 ## Stopping replay
 
 [Try the example](../docs/stopping.md#replay-a-saved-run) ·

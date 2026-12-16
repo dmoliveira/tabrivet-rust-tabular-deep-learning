@@ -485,6 +485,18 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-weighted-evaluation] .tr-controls { grid-template-columns: 1fr 1fr .85fr 1.25fr; }
 .tr-response[data-cv] .tr-controls { grid-template-columns: 1.3fr 1fr 1.25fr .9fr; }
 .tr-response[data-stopping] .tr-controls { grid-template-columns: 1.4fr 1fr .8fr .9fr; }
+.tr-response[data-search-budget] { font-variant-numeric: tabular-nums; }
+.tr-response[data-search-budget] .tr-controls { grid-template-columns: minmax(265px, 2fr) 1fr 1fr; }
+.tr-trials { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+.tr-trials span {
+  padding-block: 8px; color: var(--tr-muted); border: 1px dashed var(--tr-rule);
+  border-radius: 6px; text-align: center;
+}
+.tr-trials .included { color: var(--tr-accent); border: 2px solid; padding-block: 7px; font-weight: 700; }
+.tr-trials .winner { background: var(--tr-accent); color: var(--tr-surface); border-color: var(--tr-accent); }
+@container (max-width: 510px) {
+  .tr-trials { grid-template-columns: repeat(6, 1fr); }
+}
 .tr-response:is([data-rank-map],[data-bookmarks]) { font-variant-numeric: tabular-nums; }
 .tr-response:is([data-rank-map],[data-bookmarks]) .tr-controls { grid-template-columns: 1.25fr 1fr 1fr; }
 .tr-response[data-bookmarks] .tr-order [data-hit=true] b::before {

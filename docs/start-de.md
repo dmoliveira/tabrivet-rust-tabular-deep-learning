@@ -320,6 +320,17 @@ Der zweite Befehl [liest das mitgelieferte Protokoll](stopping.md#replay-a-saved
 ohne erneutes Training. Bei `patience: 0` fehlt der Wert für Epoche 17.
 Das Protokoll endet bei Epoche 16, daher erscheint `insufficient_history`.
 
+### Wie viele Trainingsläufe sind geplant?
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+Die Vorschau startet kein Training. Mit dem Startwert `2026` zieht die
+Suche aus zwölf Einstellungen die Nummern **1, 3, 6 und 8**. Für jede gelten
+dieselben drei Startwerte fürs Training. Daher zeigt `fits` **12** Läufe
+statt 36 an. [Was entgeht der Suche mit nur vier Einstellungen?](tuning.md#what-did-four-trials-miss)
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

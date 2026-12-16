@@ -317,6 +317,17 @@ Il secondo comando [rilegge il registro di esempio](stopping.md#replay-a-saved-r
 senza ripetere l’addestramento. Con `patience: 0` serve l’epoca 17.
 Il registro si ferma alla 16, quindi compare `insufficient_history`.
 
+### Quanti modelli verranno addestrati?
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+L’anteprima non avvia l’addestramento. Il seme di ricerca `2026` estrae
+le configurazioni **1, 3, 6 e 8** fra le dodici possibili. Con gli stessi
+tre semi per ogni configurazione, `fits` indica **12** addestramenti
+anziché 36. [Cosa si perde provandone solo quattro?](tuning.md#what-did-four-trials-miss)
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

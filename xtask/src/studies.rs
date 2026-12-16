@@ -59,6 +59,8 @@ pub(crate) enum Study {
     MinDelta(paired::folds::cv::min_delta::Args),
     /// Measure four stopping previews separately and together on two saved curves.
     StoppingReplay(compare::stopping_replay::Args),
+    /// Compare a four-trial search against all twelve restaurant settings.
+    SearchBudget(compare::search_budget::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(paired::sections::Args),
     /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
@@ -142,6 +144,7 @@ impl Study {
             Self::OutOfFold(args) => paired::folds::cv::out_of_fold::run(args),
             Self::MinDelta(args) => paired::folds::cv::min_delta::run(args),
             Self::StoppingReplay(args) => compare::stopping_replay::run(args),
+            Self::SearchBudget(args) => compare::search_budget::run(args),
             Self::Sections(args) => paired::sections::run(args),
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),

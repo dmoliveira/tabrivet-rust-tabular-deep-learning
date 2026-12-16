@@ -220,6 +220,16 @@
 第二条命令直接[读取示例日志](stopping.md#replay-a-saved-run)，无需重新训练。
 设为 `patience: 0` 时，需要第 17 轮的分数。日志只记录到第 16 轮，因此会显示 `insufficient_history`。
 
+### 一共要训练多少次？
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+预览时不会训练模型。把搜索种子设为 `2026`，就会从 12 组配置中抽出第 **1、3、6、8** 组。
+每组都用相同的 3 个训练种子，因此 `fits` 显示 **12** 次，而不是 36 次。
+[只试四组会错过哪些配置？](tuning.md#what-did-four-trials-miss)
+
 ### 为每位顾客推荐三家餐厅
 
 先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。

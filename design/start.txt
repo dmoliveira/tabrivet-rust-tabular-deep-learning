@@ -77,6 +77,10 @@ cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurant
 cargo tabrivet preview-stopping examples/restaurants/seed-123 --min-delta 0,0.01 --patience 5,0
 # ANCHOR_END: stopping
 
+# ANCHOR: search
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
+# ANCHOR_END: search
+
 # ANCHOR: shoppers
 cargo notebooks shoppers
 cargo xtask shoppers --archive

@@ -317,7 +317,7 @@ to do the second with the [restaurant ranker](ranking.md):
 ```
 
 ```sh
-cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
+{{#include ../design/start.txt:search}}
 ```
 
 The dry run checks the recipe, grid and data paths. It doesn't read CSV
@@ -374,6 +374,83 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Call `tabrivet::tune(&base, &grid, "runs/diners-six")?` to fit the last
 plan. For exact replay keep `Cargo.lock` with your grid and recipe.
+
+## What did four trials miss?
+
+The smaller search saved **4.69 seconds** per pair at the median. All
+three samples missed trial 12, the best setting on validation. Yet one
+picked **exactly the same model** to serve. How can both be true?
+
+We trained on [610 ratings from 72 diners](atlas-ranking.md#restaurants)
+and ranked 238 ratings from 28 other diners. Five gave no positive
+ratings, so **23 diners** contributed to validation NDCG@10 ↑.
+Higher is better. Each result below is the winning trial’s mean across
+model seeds 42, 7 and 123. The gap is the full mean minus that mean,
+before rounding. Epoch counts sum the selected and completed epochs
+over **all** fits in that search.
+
+{{#include ../design/search-budget-scores.md}}
+
+<div class="tr-figures">
+<img src="assets/benchmark-search-budget-quality.svg" alt="Mean validation NDCG at ten: 0.87875 for all twelve trials. The three samples reached 0.85994, 0.85567 and 0.87291.">
+<img src="assets/benchmark-search-budget-epochs.svg" alt="Completed epochs: 289 for the full search. The three samples used 88, 83 and 97. Fewer means less training.">
+</div>
+
+### Try another budget
+
+Choose **search seed 123** and keep **four trials**. Switch from the
+mean to **Seed 42**. Then increase the budget to **11**. The boxes
+show which trials enter the comparison. The three-seed mean picks the
+winner, whichever metric you display.
+
+<div class="tr-response tr-paired" data-search-budget role="group" aria-label="Replay trial budgets on the measured restaurant leaderboard" hidden>
+<template><!--
+{{#include ../design/search-budget-view.json}}
+--></template>
+</div>
+
+**Why does the seed-42 model match?** Trials 11 and 12 both use width
+16 and learning rate 0.01. Raising patience from 2 to 5 lets **seed 7**
+improve from 0.863306 at epoch 5 to 0.880817 at epoch 12. Seeds 42 and
+123 both keep epoch 9 in either trial. The search compares the means
+but serves seed 42. Its model contents match across the two trials.
+
+<details>
+<summary>See all twelve validation scores by model seed</summary>
+
+{{#include ../design/search-budget-trials.md}}
+
+Each row gives NDCG@10 ↑ for the model selected at each seed. Epochs
+count all training passes, including the wait for improvement. Trials
+3 and 4 tie, as do 7 and 8. The lower trial number wins each tie.
+
+</details>
+
+There are **495** ways to choose four of twelve settings. Exactly **165**
+include trial 12. Another **120** include trial 11 without trial 12.
+So **285 of 495** choices give the same seed-42 model here. These counts
+and the other budgets in the viewer replay the full leaderboard. Only
+the three four-trial samples and the full grid were timed. The samples
+overlap and share one validation split. The test set stayed closed.
+
+### Time and peak RAM per search
+
+<div class="tr-figures">
+<img src="assets/benchmark-search-budget-time.svg" alt="Median wall time fell from 6,757.81 to 2,090.07 milliseconds. All six samples were faster than their full-grid partners.">
+<img src="assets/benchmark-search-budget-ram.svg" alt="Median exit peak RAM fell from 11.938 to 11.609 MiB. Five samples had a lower peak than their full-grid partners.">
+</div>
+
+{{#include ../design/search-budget-costs.md}}
+
+One Apple M5 Pro CPU thread. After a warm-up pair, we alternated the
+order for six pairs. Each search seed appeared twice. The two columns
+give medians; paired Δ is the median of **sample − full** within each
+pair. Wall time includes input scans, checkpoints, selection and output
+through process exit. The fit timers exclude the scans. Fits run one at
+a time, so doing fewer of them barely changed peak RAM.
+
+Run `cargo xtask search-budget --archive` to check these results
+offline, or omit `--archive` to [repeat the study](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#budgeted-search).
 
 ## Compare stopping rules
 

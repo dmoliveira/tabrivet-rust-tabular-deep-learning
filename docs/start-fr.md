@@ -327,6 +327,17 @@ La deuxième commande [relit le journal fourni](stopping.md#replay-a-saved-run)
 sans relancer l’entraînement. Avec `patience: 0`, il manque l’époque 17.
 Le journal s’arrête à la 16ᵉ, d’où le résultat `insufficient_history`.
 
+### Combien de modèles faudra-t-il entraîner ?
+
+```sh
+{{#include ../design/start.txt:search}}
+```
+
+L’aperçu ne lance aucun entraînement. La graine de recherche `2026` tire
+les configurations **1, 3, 6 et 8** parmi les douze possibles. Avec les
+mêmes trois graines par configuration, `fits` indique **12** entraînements
+au lieu de 36. [Que manque-t-on en n’essayant que quatre configurations ?](tuning.md#what-did-four-trials-miss)
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

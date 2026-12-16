@@ -731,6 +731,12 @@ model seeds run for each setting: 12 fits instead of 36. Preview the
 cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --dry-run
 ```
 
+On an Apple M5 Pro, [four settings cut median wall time from 6.76 to 2.09 s](benchmarks/README.md#budgeted-search).
+Peak RAM fell from 11.94 to 11.61 MiB. All three samples missed the best
+mean validation NDCG@10 ↑: **0.85567–0.87291** vs **0.87875**.
+[Replay the search](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#try-another-budget)
+to see why one still picked the same model for serving.
+
 For a full search, omit `sample` and give `--run` a fresh directory:
 
 ```sh
