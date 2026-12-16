@@ -381,7 +381,11 @@ fn test_torch() -> Result<()> {
                 "--features",
                 "torch",
             ]);
-            if action == "run" {
+            if action == "test" {
+                // SDK fits set LibTorch's process-wide thread count. Avoid
+                // doing that beside another Windows test using the same DLL.
+                cmd.args(["--", "--test-threads=1"]);
+            } else {
                 cmd.args(["--", "doctor", "--device", "cpu"]);
             }
             run(&mut cmd)?;

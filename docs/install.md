@@ -94,9 +94,14 @@ avoid [debug and release ABI mismatches](https://github.com/LaurentMazare/tch-rs
 cargo xtask install-torch
 $env:Path = "$PWD\.deps\libtorch\lib;$env:Path"
 cargo --config scripts/windows.toml build --release --locked --features torch
-cargo --config scripts/windows.toml test --release --locked --features torch
+cargo --config scripts/windows.toml test --release --locked --features torch -- --test-threads=1
 .\target\release\tabrivet.exe doctor --device cpu
 ```
+
+After installation, `cargo xtask test-torch` runs these Windows tests and
+the CPU check. It runs one test case at a time because training sets the
+LibTorch thread count for the whole process. Individual tests can still
+exercise several compute threads.
 
 The Windows installer prepares a local copy of the locked `torch-sys`
 0.27.0 crate in `.deps/` and checks the two C++ source hashes. MSVC
