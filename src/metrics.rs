@@ -348,7 +348,7 @@ impl Reducer {
                 let label = actual as usize;
                 self.record_class(label, *prediction, -probabilities[label].max(1e-15).ln());
             }
-            Prediction::Ranking { .. } => unreachable!("ranking ensembles are not supported"),
+            Prediction::Ranking { .. } => unreachable!("ranking uses a per-query reducer"),
         }
     }
 

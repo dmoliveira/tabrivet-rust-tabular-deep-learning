@@ -398,6 +398,108 @@ fn ensemble_reuses_one_tuning_trial_and_checks_member_order() -> Result<()> {
 }
 
 #[test]
+fn ranking_ensemble_shortlists_agree_with_export_and_complete_query_metrics() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let shelf = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/shelf");
+    let recipe = shelf.join("recommend.yaml");
+    let validation = shelf.join("validation.csv");
+    let input = validation.to_str().unwrap();
+    fs::write(p.join("pair.yaml"), "seeds: [42, 7]\n")?;
+    let search = run(
+        p,
+        &[
+            "tune",
+            recipe.to_str().unwrap(),
+            "--grid",
+            "pair.yaml",
+            "--run",
+            "visits",
+        ],
+    )?;
+    let fits = &search["leaderboard"][0]["runs"];
+    let args = &[
+        "ensemble",
+        input,
+        "--batch-size",
+        "2",
+        "--model",
+        fits[0]["model"].as_str().unwrap(),
+        "--model",
+        fits[1]["model"].as_str().unwrap(),
+    ][..];
+    let score = run(p, &[args, &["--top-k", "3,1,10"]].concat())?;
+    check_peak_ram(&score);
+    assert_eq!(score["metrics"]["groups"], 3);
+    assert_eq!(score["metrics"]["at_k"][0]["k"], 1);
+    let export = run(p, &[args, &["--stream", "-o", "mean.csv"]].concat())?;
+    assert_eq!(export["member_sha256"], score["member_sha256"]);
+    assert_eq!(export["rows"], 9);
+    let external = run(
+        p,
+        &[
+            "score-ranking",
+            input,
+            "--group",
+            "visit",
+            "--target",
+            "relevance",
+            "--scores",
+            "mean.csv",
+            "--top-k",
+            "1,3,10",
+        ],
+    )?;
+    for (key, value) in score["metrics"].as_object().unwrap() {
+        assert_eq!(&external[key], value);
+    }
+    let recommend = [
+        args,
+        &[
+            "--stream", "--item", "title", "--top-k", "1", "-o", "top.csv",
+        ],
+    ]
+    .concat();
+    let top = run(p, &recommend)?;
+    assert_eq!(top["rows"], 3);
+    let mut reader = csv::Reader::from_path(&validation)?;
+    let mut means = csv::Reader::from_path(p.join("mean.csv"))?;
+    let mut best = std::collections::BTreeMap::new();
+    for (record, score) in reader.records().zip(means.deserialize::<[f64; 1]>()) {
+        let r = record?;
+        let [v] = score?;
+        let first = best.entry(r[0].to_owned()).or_insert((r[2].to_owned(), v));
+        if v > first.1 {
+            *first = (r[2].to_owned(), v);
+        }
+    }
+    let mut output = csv::Reader::from_path(p.join("top.csv"))?;
+    for row in output.deserialize::<(String, usize, String, f64)>() {
+        let (id, rank, item, value) = row?;
+        assert_eq!(rank, 1);
+        assert_eq!(best.remove(&id), Some((item, value)));
+    }
+    assert!(best.is_empty());
+    reject(
+        p,
+        &[args, &["--top-k", "1", "-o", "bad.csv"]].concat(),
+        "use --item",
+    )?;
+    reject(
+        p,
+        &[
+            args,
+            &["--top-k", "1,3", "--item", "title", "-o", "bad.csv"],
+        ]
+        .concat(),
+        "single --top-k",
+    )?;
+    reject(p, &[args, &["--item", "title"]].concat(), "--output")?;
+    assert!(!p.join("bad.csv").exists());
+    Ok(())
+}
+
+#[test]
 fn preview_addresses_the_last_block_without_training() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

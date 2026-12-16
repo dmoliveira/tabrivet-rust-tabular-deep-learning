@@ -228,6 +228,35 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Restaurants: checked pair counts and input differences for U1010");
             }
+            "ensemble" if line.contains("diner-six") => {
+                let members = report["member_sha256"]
+                    .as_array()
+                    .context("missing rankers")?;
+                ensure!(members.len() == 3);
+                if line.contains("--item") {
+                    let mut csv = csv::Reader::from_path(dir.join("diner-six/top3.csv"))?;
+                    let mut rows = csv.deserialize::<(String, usize, String, f64)>();
+                    for (rank, venue) in ["135106", "135028", "135032"].into_iter().enumerate() {
+                        let (id, position, item, _) = rows.next().context("short shortlist")??;
+                        ensure!(id == "U1004" && position == rank + 1 && item == venue);
+                    }
+                    ensure!(
+                        report["rows"] == 84 && rows.collect::<csv::Result<Vec<_>>>()?.len() == 81
+                    );
+                    println!("Restaurants: checked 84 recommendations and U1004’s tie");
+                } else {
+                    let scores = &report["metrics"];
+                    let ndcg = scores["ndcg_at_10"].as_f64().context("missing NDCG")?;
+                    ensure!(
+                        scores["rows"] == 238
+                            && scores["groups"] == 28
+                            && scores["skipped_zero_gain"] == 5
+                            && scores["at_k"][3]["k"] == 10
+                            && (ndcg - 0.868701).abs() < 0.0000005,
+                        "unexpected combined ranking"
+                    );
+                }
+            }
             "tune" if line.contains("--extend-from") => {
                 let previous: serde_json::Value =
                     serde_json::from_slice(&fs::read(dir.join("diner-stages/report.json"))?)?;

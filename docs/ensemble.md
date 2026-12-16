@@ -11,6 +11,9 @@ of some big misses but increased the average distance from the microphone
 reading. For **handwritten digits** and **spam probabilities**, three
 networks passed both of our quality checks. They cost more to run.
 
+Have a list of candidates instead? [Average three ranking scores](#rank-the-mean-score)
+and export a shortlist for each diner.
+
 Would those results change if each wind-tunnel sweep or each class had
 one vote? [Rescore these exact predictions](weighted-evaluation.md#compare-the-same-predictions).
 
@@ -127,6 +130,8 @@ The SDK encodes each raw batch once for all members.
 | Numbers and original category strings | `predict_mixed_batch` with [`Row`](predict.md) |
 | Dense or CSR inputs encoded with this exact profile | `predict_transformed` or `predict_sparse` |
 | A CSV with named columns | `predict_csv` or `evaluate` |
+| Several list lengths on labeled queries | `ranking_report` |
+| One shortlist per group, labels optional | `recommend_csv` |
 | A saved deployment record | Check `member_sha256()` in order and inspect `profile()` |
 
 Supply **1–256 distinct** TabRivet CPU models. Each must have the same
@@ -139,7 +144,71 @@ Point regression averages predictions in the original target units.
 Binary and multiclass classification average **each class probability**.
 The highest mean probability wins; the lowest class ID breaks exact ties.
 One member preserves its original label. Addition and division use `f64`.
-Ranking, quantile and Poisson models are outside this API.
+Ranking uses raw scores. Quantile and Poisson models are outside this API.
+
+## Rank the mean score
+
+For each restaurant, add the three models’ scores and divide by three.
+Then sort the restaurants for **one diner at a time**. Keep the original
+row order for ties. A negative score can win: the largest score goes
+first. Use models trained on the same task and scale. A model with
+larger gaps between scores can have more influence on the final order.
+
+Try the [restaurant recipe](ranking.md#rank-restaurants-for-new-diners).
+The grid changes only the seed. These commands run from the checkout.
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml \
+  --grid examples/ensemble.yaml --run runs/venues
+cargo tabrivet ensemble examples/restaurants/validation.csv \
+  --model runs/venues/trial-001/seed-42/best.safetensors \
+  --model runs/venues/trial-001/seed-7/best.safetensors \
+  --model runs/venues/trial-001/seed-123/best.safetensors \
+  --top-k 1,3,5,10
+```
+
+Look in `metrics.at_k`. Validation **NDCG@10 ↑** rewards putting
+highly rated venues first. Seed 42 scored **0.855710**. Averaging
+the three separate metrics gives **0.865800**. Ranking the mean
+scores gives **0.868701**. The same models appear in
+[trial 10 of the extended search](tuning.md#does-a-better-mean-give-you-a-better-model).
+
+Change the last line to choose an output:
+
+| Last line | Result |
+| --- | --- |
+| `--item venue --top-k 3 -o runs/venues/top3.csv` | Up to three venues per diner, best first |
+| `-o runs/venues/scores.csv` | One `score` per input row, in the original order |
+
+Use a new file each time. For the shortlist, `diner` comes from the
+recipe. Keep IDs sorted in ascending UTF-8 order. A list can cross
+batch boundaries. The first diner, `U1004`, gets `135106` first and
+then two tied venues: `135028` before `135032`. The file has **84**
+recommendations for **28** diners. Only **23** diners contribute to
+the metrics: five gave every venue a zero.
+
+To score a different CSV, keep the fitted features. Evaluation needs
+the group and relevance columns. Export needs no labels. You can also
+make shortlists for point regression or binary classification: supply
+`--group` and `--item` to sort by mean prediction or mean probability
+of class 1. Multiclass models have no single score for this operation.
+
+### Try it in Rust
+
+```sh
+cargo run --locked --release --no-default-features --example rank_ensemble -- \
+  runs/venues/trial-001 runs/venues/rust-top3.csv
+```
+
+```rust
+{{#include ../examples/rank_ensemble.rs:rank}}
+```
+
+The [complete example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/rank_ensemble.rs)
+uses `Ensemble::load` to keep the weights. Change it to `Ensemble::stream`
+to reopen and verify each model per batch. Both share input encoding,
+use `f64` for the mean and keep only the top candidates for each group.
+Use `predict_batch` if you want each `Prediction::Ranking { score }` in memory.
 
 ## Compare the three tasks
 

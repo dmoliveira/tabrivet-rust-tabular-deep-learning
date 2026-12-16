@@ -359,6 +359,18 @@ Memperluas pencarian butuh **1,72 detik**, sedangkan melatih ulang semua
 model butuh **4,19 detik**. Konfigurasi 10 unggul secara rata-rata.
 Mana yang mengurutkan restoran lebih baik dengan seed 42?
 
+Gunakan ketiga model dari konfigurasi 10 untuk memberi skor pada tiap
+restoran, lalu [urutkan restoran berdasarkan skor rata-rata](ensemble.md#rank-the-mean-score).
+
+```sh
+{{#include ../design/start.txt:rankmean}}
+```
+
+Pada data validasi, NDCG@10 ↑ daftar gabungan mencapai **0,8687**,
+sedangkan rata-rata NDCG@10 ketiga model adalah **0,8658**. Makin tinggi,
+makin baik. Restoran mana yang menempati urutan pertama untuk pelanggan
+`U1004` di `runs/diner-six/top3.csv`?
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

@@ -1,5 +1,5 @@
-//! Stable CPU shortlists without a prediction vector per query.
-use super::{Kernel, Predictor, Row};
+//! Stable shortlists for CSV streams and reusable CPU sessions.
+use super::{Kernel, Predictor, Profile, Row, data, ranking, storage};
 use crate::{
     Embeddings, Task,
     matrix::{CsrMatrix, DenseMatrix},
@@ -7,6 +7,83 @@ use crate::{
     ranking::TopK,
 };
 use anyhow::{Result, ensure};
+use std::path::Path;
+
+// A query can straddle any number of batches. Keep the one group reducer
+// outside the scan for both native f32 scores and f64 ensemble means.
+pub(super) fn report<S: Into<f64>>(
+    profile: &Profile,
+    path: &Path,
+    batch_size: usize,
+    cutoffs: &[usize],
+    mut score: impl FnMut(&data::Batch) -> Result<Vec<S>>,
+) -> Result<ranking::RankingReport> {
+    ensure!(
+        profile.schema.task == Task::Ranking,
+        "top-k evaluation requires a ranking model"
+    );
+    let mut stats = ranking::RankMetrics::with_cutoffs(cutoffs)?;
+    data::batches(path, profile, true, batch_size, |batch| {
+        let scores = score(batch)?;
+        ensure!(
+            scores.len() == batch.y.len(),
+            "expected one score per candidate"
+        );
+        for ((&first, &grade), score) in batch.new_group.iter().zip(&batch.y).zip(scores) {
+            stats.add(first, grade, score)?;
+        }
+        Ok(())
+    })?;
+    stats.report()
+}
+
+pub(super) fn recommend<S: IntoIterator<Item = f64>>(
+    profile: &Profile,
+    input: &Path,
+    output: &Path,
+    batch_size: usize,
+    (group, item): (&str, &str),
+    k: usize,
+    mut score: impl FnMut(&data::Batch) -> Result<S>,
+) -> Result<u64> {
+    ensure!(
+        profile.schema.task != Task::Multiclass,
+        "recommend requires a scalar score or binary classifier"
+    );
+    let mut top = TopK::<String>::new(k)?;
+    storage::atomic(output, false, |file| {
+        let mut writer = csv::Writer::from_writer(file);
+        writer.write_record(["group", "rank", "item", "score"])?;
+        let mut written = 0;
+        let mut current = String::new();
+        let mut flush = |group: &str, top: &mut TopK<String>| -> Result<()> {
+            top.with_sorted(|entries| {
+                for (i, entry) in entries.iter().enumerate() {
+                    writer.serialize((group, i + 1, &entry.value, entry.score))?;
+                    written += 1;
+                }
+                Ok(())
+            })
+        };
+        let keys = data::Keys {
+            group: Some(group),
+            item,
+        };
+        data::read_batches(input, profile, false, batch_size, Some(keys), |batch| {
+            for ((group, item), value) in batch.keys.iter().zip(score(batch)?) {
+                if *group != current {
+                    flush(&current, &mut top)?;
+                    current.clone_from(group);
+                }
+                top.add_with(value, || item.clone())?;
+            }
+            Ok(())
+        })?;
+        flush(&current, &mut top)?;
+        writer.flush()?;
+        Ok(written)
+    })
+}
 
 /// One candidate in a [`RankSession`] result.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]

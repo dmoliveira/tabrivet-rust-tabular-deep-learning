@@ -90,6 +90,11 @@ cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurant
 cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/search.yaml --trials 6 --extend-from runs/diner-stages --run runs/diner-six
 # ANCHOR_END: extend
 
+# ANCHOR: rankmean
+cargo tabrivet ensemble examples/restaurants/validation.csv --model runs/diner-six/trial-010/seed-42/best.safetensors --model runs/diner-six/trial-010/seed-7/best.safetensors --model runs/diner-six/trial-010/seed-123/best.safetensors --top-k 1,3,5,10
+cargo tabrivet ensemble examples/restaurants/validation.csv --model runs/diner-six/trial-010/seed-42/best.safetensors --model runs/diner-six/trial-010/seed-7/best.safetensors --model runs/diner-six/trial-010/seed-123/best.safetensors --item venue --top-k 3 -o runs/diner-six/top3.csv
+# ANCHOR_END: rankmean
+
 # ANCHOR: shoppers
 cargo notebooks shoppers
 cargo xtask shoppers --archive

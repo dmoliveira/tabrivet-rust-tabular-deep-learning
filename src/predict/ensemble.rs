@@ -1,7 +1,7 @@
 //! Equal-weight means of decoded predictions from independent CPU fits.
 use super::{
-    Backend, Metrics, Prediction, Predictor, Profile, Row, Task, data, metrics, numeric, row,
-    storage,
+    Backend, Metrics, Prediction, Predictor, Profile, Row, Task, data, metrics, numeric, rank,
+    ranking, row, storage,
 };
 use crate::matrix::{CsrMatrix, DenseMatrix};
 use anyhow::{Context, Result, ensure};
@@ -30,7 +30,9 @@ enum Members {
 /// contribute the probability of **every** class, not a vote or a logit.
 /// Sums and division use `f64`. Ties prefer the lowest class ID; a single
 /// member keeps its original prediction, including its logit-based label.
-/// Ranking, quantile and Poisson models are unsupported.
+/// Ranking averages raw scores for each candidate **before** ordering a
+/// query. Use comparable model scales: a member with larger score differences
+/// has more influence. Quantile and Poisson models are unsupported.
 ///
 /// ```no_run
 /// use tabrivet::Ensemble;
@@ -75,9 +77,9 @@ impl Ensemble {
             ensure!(
                 matches!(
                     model.profile.schema.task,
-                    Task::Regression | Task::Binary | Task::Multiclass
+                    Task::Regression | Task::Binary | Task::Multiclass | Task::Ranking
                 ),
-                "member {}: ensembles require point regression, binary or multiclass classification",
+                "member {}: ensembles require point regression, classification or ranking",
                 i + 1
             );
             ensure!(
@@ -201,12 +203,22 @@ impl Ensemble {
 
     /// Write a new prediction CSV in input order, encoding each batch only
     /// once. Publish the file only after all rows and all members succeed.
+    /// For a ranker the `score` column is the mean raw score in `f64`.
     pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
         storage::atomic(output, false, |file| {
             let mut writer = numeric::NumericWriter::new(file, &self.profile().schema)?;
-            let rows = self.csv(input, batch_size, false, |_, prediction| {
-                writer.prediction(prediction)
-            })?;
+            let rows = if self.profile().schema.task == Task::Ranking {
+                data::batches(input, self.profile(), false, batch_size, |batch| {
+                    for score in self.scores(batch)? {
+                        writer.scalar(score)?;
+                    }
+                    Ok(())
+                })?
+            } else {
+                self.csv(input, batch_size, false, |_, prediction| {
+                    writer.prediction(prediction)
+                })?
+            };
             writer.finish()?;
             Ok(rows)
         })
@@ -214,8 +226,12 @@ impl Ensemble {
 
     /// Score the mean prediction on each labeled row. Classifier log loss
     /// uses the averaged `f64` probability, floored at `1e-15` for the log.
+    /// For rankers this reports NDCG and MRR at 10 on the combined ordering.
     pub fn evaluate(&self, input: &Path, batch_size: usize) -> Result<Metrics> {
         let schema = &self.profile().schema;
+        if schema.task == Task::Ranking {
+            return Ok(self.ranking_report(input, batch_size, &[10])?.metrics);
+        }
         let mut stats = if schema.task.is_classification() {
             metrics::Reducer::classifier(schema.classes.unwrap_or(2))
         } else {
@@ -226,6 +242,87 @@ impl Ensemble {
             Ok(())
         })?;
         stats.finish()
+    }
+
+    /// Evaluate the combined list at several cutoffs in one labeled CSV pass.
+    /// Keep queries sorted. A query may span batches. Earlier candidates win
+    /// exact ties and groups without positive gain do not enter the means.
+    ///
+    /// ```no_run
+    /// # fn example(paths: &[&str]) -> anyhow::Result<()> {
+    /// use std::path::Path;
+    /// let models = tabrivet::Ensemble::load(paths)?;
+    /// let csv = Path::new("examples/restaurants/validation.csv");
+    /// let report = models.ranking_report(csv, 512, &[1, 3, 10])?;
+    /// println!("MAP@3: {}", report.at_k[1].map);
+    /// models.recommend_csv(csv, Path::new("top.csv"), 512, "diner", "venue", 3)?;
+    /// # Ok(()) }
+    /// ```
+    pub fn ranking_report(
+        &self,
+        input: &Path,
+        batch_size: usize,
+        cutoffs: &[usize],
+    ) -> Result<ranking::RankingReport> {
+        rank::report(self.profile(), input, batch_size, cutoffs, |batch| {
+            self.scores(batch)
+        })
+    }
+
+    /// Write up to `k` items for each sorted group, in descending order of
+    /// mean ranking score, regression prediction or probability of class 1.
+    /// Ties keep input order. No target column is required. As with
+    /// [`Predictor::recommend_csv`], the output must be a new file.
+    pub fn recommend_csv(
+        &self,
+        input: &Path,
+        output: &Path,
+        batch_size: usize,
+        group: &str,
+        item: &str,
+        k: usize,
+    ) -> Result<u64> {
+        rank::recommend(
+            self.profile(),
+            input,
+            output,
+            batch_size,
+            (group, item),
+            k,
+            |batch| self.scores(batch),
+        )
+    }
+
+    // One scalar per row, not a Vec<Prediction> for each network. Decoding
+    // precedes averaging for probabilities and restored regression values.
+    fn scores(&self, batch: &data::Batch) -> Result<Vec<f64>> {
+        let profile = self.profile();
+        let mut sums = Vec::with_capacity(batch.y.len());
+        let mut p = Vec::new();
+        self.visit(|i, model| {
+            let raw = model.net.logits(batch)?;
+            ensure!(raw.len() == batch.y.len(), "expected one logit per row");
+            let values = raw.into_iter().map(|z| match profile.schema.task {
+                Task::Binary => {
+                    metrics::softmax_into(&[z], 1., &mut p);
+                    p[1]
+                }
+                task => metrics::scalar(task, profile.target, z),
+            });
+            if i == 0 {
+                sums.extend(values);
+            } else {
+                for (sum, value) in sums.iter_mut().zip(values) {
+                    *sum += value;
+                }
+            }
+            Ok(())
+        })?;
+        for score in &mut sums {
+            *score /= self.hashes.len() as f64;
+            ensure!(score.is_finite(), "non-finite ensemble prediction");
+        }
+        Ok(sums)
     }
 
     fn csv(
@@ -244,13 +341,9 @@ impl Ensemble {
         })
     }
 
-    // Use the first member's output as the accumulator. Never keep one
-    // prediction matrix per member or reload a model before dropping its predecessor.
-    fn reduce(
-        &self,
-        mut predict: impl FnMut(&Predictor) -> Result<Vec<Prediction>>,
-    ) -> Result<Vec<Prediction>> {
-        let mut sums = Vec::new();
+    // Drop a streamed member before opening the next one, even for a batch
+    // in the middle of a query. Every path rechecks its original digest.
+    fn visit(&self, mut score: impl FnMut(usize, &Predictor) -> Result<()>) -> Result<()> {
         for (i, hash) in self.hashes.iter().enumerate() {
             let loaded;
             let model = match &self.members {
@@ -265,7 +358,19 @@ impl Ensemble {
                     &loaded
                 }
             };
-            let values = predict(model).with_context(|| format!("scoring member {}", i + 1))?;
+            score(i, model).with_context(|| format!("scoring member {}", i + 1))?;
+        }
+        Ok(())
+    }
+
+    // Use the first member's output as the accumulator.
+    fn reduce(
+        &self,
+        mut predict: impl FnMut(&Predictor) -> Result<Vec<Prediction>>,
+    ) -> Result<Vec<Prediction>> {
+        let mut sums = Vec::new();
+        self.visit(|i, model| {
+            let values = predict(model)?;
             if i == 0 {
                 sums = values;
             } else {
@@ -274,7 +379,8 @@ impl Ensemble {
                     add(sum, value)?;
                 }
             }
-        }
+            Ok(())
+        })?;
         let n = self.hashes.len();
         for sum in &mut sums {
             finish(sum, n as f64)?;
@@ -290,9 +396,8 @@ fn load_member(path: &Path, i: usize) -> Result<Predictor> {
 
 fn add(sum: &mut Prediction, value: Prediction) -> Result<()> {
     match (sum, value) {
-        (Prediction::Regression { prediction: a }, Prediction::Regression { prediction: b }) => {
-            *a += b
-        }
+        (Prediction::Regression { prediction: a }, Prediction::Regression { prediction: b })
+        | (Prediction::Ranking { score: a }, Prediction::Ranking { score: b }) => *a += b,
         (
             Prediction::Classification {
                 probabilities: a, ..
@@ -313,7 +418,7 @@ fn add(sum: &mut Prediction, value: Prediction) -> Result<()> {
 
 fn finish(sum: &mut Prediction, n: f64) -> Result<()> {
     match sum {
-        Prediction::Regression { prediction } => {
+        Prediction::Regression { prediction } | Prediction::Ranking { score: prediction } => {
             *prediction /= n;
             ensure!(prediction.is_finite(), "non-finite ensemble prediction");
         }
@@ -334,7 +439,6 @@ fn finish(sum: &mut Prediction, n: f64) -> Result<()> {
             ensure!((mass - 1.).abs() <= 1e-12, "invalid mean probability mass");
             *prediction = metrics::best_class(probabilities);
         }
-        Prediction::Ranking { .. } => anyhow::bail!("ranking ensembles are not supported"),
     }
     Ok(())
 }

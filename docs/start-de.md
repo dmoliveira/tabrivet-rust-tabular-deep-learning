@@ -359,6 +359,18 @@ Die Erweiterung dauerte **1,72 s**, ein kompletter Neustart **4,19 s**.
 Im Mittel gewinnt Einstellung 10. Welche sortiert die Restaurants mit
 Seed 42 besser?
 
+Lass die drei Modelle aus Einstellung 10 jedes Restaurant bewerten.
+[Sortiere dann die Restaurants nach ihrem mittleren Punktwert](ensemble.md#rank-the-mean-score).
+
+```sh
+{{#include ../design/start.txt:rankmean}}
+```
+
+Bei der Validierung erreicht die gemeinsame Liste einen NDCG@10 ↑ von
+**0,8687**. Der Mittelwert der drei Einzelwerte liegt bei **0,8658**.
+Höher ist besser. Welches Restaurant steht in `runs/diner-six/top3.csv`
+für Gast `U1004` an erster Stelle?
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

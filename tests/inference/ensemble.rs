@@ -242,10 +242,133 @@ fn encoded_means_require_the_same_fitted_layout_not_just_width() -> Result<()> {
         assert_eq!(a.profile().inputs(), other.profile().inputs());
         assert!(Ensemble::stream(&paths).is_err());
     }
-    for task in ["poisson", "quantile", "ranking"] {
+    for task in ["poisson", "quantile"] {
         constant(&paths[0], task, &[1.])?;
         Predictor::load(&paths[0], Backend::Cpu)?;
         assert!(Ensemble::load(&paths[..1]).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn rank_the_mean_in_f64_before_truncating_or_splitting_a_query() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let files = ["bias", "x", "cancel"].map(|s| p.join(s));
+    // In f32, the +1 from the middle member would disappear on addition.
+    let big = 33_554_432.;
+    constant(&files[0], "ranking", &[big])?;
+    constant(&files[2], "ranking", &[-big])?;
+    write_layers(
+        &files[1],
+        r#"{"version":1,"profile":{
+          "schema":{"task":"ranking","group":"g","target":"y","features":["x"]},
+          "model":{"width":1,"blocks":0},"columns":[{"mean":0.0,"std":1.0}],
+          "target":{"mean":0.0,"std":1.0}},"progress":null}"#,
+        [
+            // SiLU(32) rounds to exactly 32 in f32 on both CPU backends.
+            ("model.input.weight", vec![1, 2], vec![32., 0.]),
+            ("model.input.bias", vec![1], vec![0.]),
+            ("model.output.weight", vec![1, 1], vec![1. / 32.]),
+            ("model.output.bias", vec![1], vec![0.]),
+        ],
+        None,
+    )?;
+    let rows = [[Some(0.)], [Some(1.)], [Some(1.)]];
+    let mixed = rows.each_ref().map(|r| Row::new(r, &[]));
+    let model = Predictor::load(&files[1], Backend::Cpu)?;
+    let dense = model.transform_batch(&mixed)?;
+    let sparse = dense.to_sparse(128)?;
+    let expected = [0., 1. / 3., 1. / 3.].map(|score| Prediction::Ranking { score });
+    let input = p.join("visits.csv");
+    fs::write(
+        &input,
+        "g,item,x,y\na,z,0,0\na,x,1,2\na,y,1,1\nb,t,1,0\nc,o,0,1\nc,p,1,0\n",
+    )?;
+    let single = Ensemble::load(&files[1..2])?;
+    assert_eq!(
+        single.ranking_report(&input, 1, &[1, 2])?,
+        model.ranking_report(&input, 1, &[1, 2])?
+    );
+    for (i, mean) in [Ensemble::load(&files)?, Ensemble::stream(&files)?]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(mean.predict_batch(&rows)?, expected);
+        assert_eq!(mean.predict_mixed_batch(&mixed)?, expected);
+        assert_eq!(mean.predict_transformed(&dense)?, expected);
+        assert_eq!(mean.predict_sparse(&sparse)?, expected);
+        let report = mean.ranking_report(&input, 2, &[2, 1])?;
+        assert_eq!(report, model.ranking_report(&input, 6, &[1, 2])?);
+        assert_eq!(report.metrics, mean.evaluate(&input, 1)?);
+        assert_eq!(report.positive_rows, 3);
+        assert_eq!(report.at_k[0].hit_rate, 0.5);
+        assert_eq!(report.at_k[1].map, 0.75);
+        assert!(mean.ranking_report(&input, 1, &[2, 2]).is_err());
+        let scores = p.join(format!("scores-{i}"));
+        assert_eq!(mean.predict_csv(&input, &scores, 2)?, 6);
+        assert_eq!(
+            fs::read_to_string(scores)?,
+            format!("score\n0.0\n{0}\n{0}\n{0}\n0.0\n{0}\n", 1. / 3.)
+        );
+        let out = p.join(format!("top-{i}"));
+        assert_eq!(mean.recommend_csv(&input, &out, 1, "g", "item", 1)?, 3);
+        assert_eq!(
+            fs::read_to_string(&out)?,
+            format!(
+                "group,rank,item,score\na,1,x,{0}\nb,1,t,{0}\nc,1,p,{0}\n",
+                1. / 3.
+            )
+        );
+        assert!(mean.recommend_csv(&input, &out, 2, "g", "item", 1).is_err());
+    }
+    let bad = p.join("bad.csv");
+    let out = p.join("incomplete");
+    fs::write(&bad, "g,item,x,y\na,x,1,1\nc,t,0,0\nb,z,1,2\n")?;
+    let mean = Ensemble::stream(&files)?;
+    assert!(mean.recommend_csv(&bad, &out, 1, "g", "item", 3).is_err());
+    assert!(!out.exists());
+    assert!(mean.evaluate(&bad, 1).is_err());
+    constant(&files[2], "ranking", &[-2.])?;
+    assert!(mean.recommend_csv(&input, &out, 1, "g", "item", 1).is_err());
+    assert!(!out.exists());
+    assert!(mean.ranking_report(&input, 1, &[3]).is_err());
+    Ok(())
+}
+
+#[test]
+fn shortlist_uses_decoded_means_on_unlabeled_rows() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let files = [p.join("one"), p.join("two")];
+    let input = p.join("rows.csv");
+    fs::write(&input, "g,item,x\na,\"a,b\",1\na,other,2\n")?;
+    for task in ["binary", "regression", "multiclass"] {
+        for (path, z) in files.iter().zip([-8., 2.]) {
+            if task == "multiclass" {
+                constant(path, task, &[z, 1., 0.])?;
+            } else {
+                constant(path, task, &[z])?;
+            }
+        }
+        let mean = Ensemble::load(&files)?;
+        assert!(mean.ranking_report(&input, 2, &[1]).is_err());
+        let out = p.join(task);
+        let result = mean.recommend_csv(&input, &out, 1, "g", "item", 1);
+        if task == "multiclass" {
+            assert!(result.is_err() && !out.exists());
+            continue;
+        }
+        assert_eq!(result?, 1);
+        let mut r = csv::Reader::from_path(&out)?;
+        let row = r.records().next().unwrap()?;
+        assert_eq!(&row[2], "a,b");
+        let expected = match &mean.predict_batch(&[[Some(1.)]])?[0] {
+            Prediction::Classification { probabilities, .. } => probabilities[1],
+            Prediction::Regression { prediction } => *prediction,
+            _ => unreachable!(),
+        };
+        assert_eq!(row[3].parse::<f64>()?, expected);
     }
     Ok(())
 }

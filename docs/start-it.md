@@ -356,6 +356,17 @@ Estendere la ricerca ha richiesto **1,72 s**, contro **4,19 s** per ripetere
 da zero l’addestramento. La configurazione 10 vince in media. Quale ordina
 meglio i ristoranti con il seed 42?
 
+Usa i tre modelli della configurazione 10 per assegnare un punteggio a
+ogni ristorante, poi [ordina i ristoranti per punteggio medio](ensemble.md#rank-the-mean-score).
+
+```sh
+{{#include ../design/start.txt:rankmean}}
+```
+
+In validazione, l’NDCG@10 ↑ della classifica combinata è **0,8687**,
+contro una media di **0,8658** per i tre modelli. Più alto è, meglio è.
+In `runs/diner-six/top3.csv`, quale ristorante è primo per il cliente `U1004`?
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

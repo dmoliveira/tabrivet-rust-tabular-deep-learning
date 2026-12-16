@@ -581,7 +581,16 @@ enum Serving {
         stream: bool,
         #[arg(long, default_value_t = 512)]
         batch_size: usize,
-        /// Write predictions to this new CSV instead of evaluating.
+        /// Ranking cutoffs to evaluate (e.g. 1,3,10), or one list size with --item (default 10).
+        #[arg(long, value_delimiter = ',')]
+        top_k: Vec<usize>,
+        /// Write a shortlist per group using this candidate ID column.
+        #[arg(long, requires = "output")]
+        item: Option<String>,
+        /// Sorted group column for --item. Defaults to the fitted ranking query column.
+        #[arg(long, requires = "item")]
+        group: Option<String>,
+        /// Write predictions or shortlists to this new CSV instead of evaluating.
         #[arg(long, short)]
         output: Option<PathBuf>,
     },
@@ -1231,8 +1240,19 @@ fn serve(command: Serving) -> Result<()> {
             models,
             stream,
             batch_size,
+            top_k,
+            item,
+            group,
             output,
         } => {
+            ensure!(
+                output.is_none() || top_k.is_empty() || item.is_some(),
+                "use --item to export a shortlist with --top-k"
+            );
+            ensure!(
+                item.is_none() || top_k.len() <= 1,
+                "shortlist export requires a single --top-k"
+            );
             let start = std::time::Instant::now();
             #[cfg(feature = "torch")]
             tch::set_num_threads(1);
@@ -1244,8 +1264,20 @@ fn serve(command: Serving) -> Result<()> {
             let load = start.elapsed().as_secs_f64();
             let begin = std::time::Instant::now();
             let mut report = if let Some(path) = output {
-                let rows = mean.predict_csv(&input, &path, batch_size)?;
+                let rows = if let Some(item) = item {
+                    let group = group
+                        .as_deref()
+                        .or(mean.profile().schema.group.as_deref())
+                        .context("provide --group for a non-ranking model")?;
+                    let k = top_k.first().copied().unwrap_or(10);
+                    mean.recommend_csv(&input, &path, batch_size, group, &item, k)?
+                } else {
+                    mean.predict_csv(&input, &path, batch_size)?
+                };
                 json!({"rows":rows, "output":path, "predict_seconds":begin.elapsed().as_secs_f64()})
+            } else if !top_k.is_empty() {
+                let report = mean.ranking_report(&input, batch_size, &top_k)?;
+                json!({"rows":report.metrics.rows(), "metrics":report, "evaluate_seconds":begin.elapsed().as_secs_f64()})
             } else {
                 let metrics = mean.evaluate(&input, batch_size)?;
                 json!({"rows":metrics.rows(), "metrics":metrics, "evaluate_seconds":begin.elapsed().as_secs_f64()})

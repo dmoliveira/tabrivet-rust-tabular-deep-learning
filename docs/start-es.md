@@ -349,6 +349,17 @@ Ampliar la búsqueda llevó **1,72 s** frente a **4,19 s** al repetir todo
 el entrenamiento. La configuración 10 gana en promedio. ¿Cuál ordena mejor
 los restaurantes con la semilla 42?
 
+Usa los tres modelos de la configuración 10 para puntuar cada restaurante
+y luego [ordena los restaurantes por su puntuación media](ensemble.md#rank-the-mean-score).
+
+```sh
+{{#include ../design/start.txt:rankmean}}
+```
+
+En validación, el NDCG@10 ↑ de la lista combinada es **0,8687**, frente a
+**0,8658** de media para los tres modelos. Cuanto más alto, mejor.
+¿Qué restaurante aparece primero para el comensal `U1004` en `runs/diner-six/top3.csv`?
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

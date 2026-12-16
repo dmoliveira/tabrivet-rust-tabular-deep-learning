@@ -61,6 +61,10 @@ ratings, so all methods skipped them. With so few eligible diners, this
 example teaches evaluation and offers little evidence for changing a
 production ranking.
 
+Have several fits of the same recipe? [Average scores before sorting](ensemble.md#rank-the-mean-score)
+to produce one top three per diner. The average of the three NDCGs
+answers a different question: how well does a typical single fit rank?
+
 ## Serve one list at a time
 
 Use `Predictor::rank_session(k)` when an application needs only the

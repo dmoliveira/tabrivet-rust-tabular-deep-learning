@@ -349,6 +349,18 @@ Aramayı genişletmek **1,72 sn**, tüm modelleri yeniden eğitmek **4,19 sn**
 sürdü. Ortalamada 10 numaralı ayar kazanıyor. Rastgelelik tohumu 42
 olduğunda hangisi restoranları daha iyi sıralıyor?
 
+10 numaralı ayarın üç modeliyle her restorana puan ver, ardından
+[restoranları ortalama puana göre sırala](ensemble.md#rank-the-mean-score).
+
+```sh
+{{#include ../design/start.txt:rankmean}}
+```
+
+Doğrulama verilerinde birleşik listenin NDCG@10 ↑ puanı **0,8687**,
+üç modelin NDCG@10 puanlarının ortalaması ise **0,8658**. Yüksek puan
+daha iyidir. `runs/diner-six/top3.csv` dosyasında `U1004` için hangi
+restoran ilk sırada?
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

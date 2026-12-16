@@ -82,6 +82,8 @@
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`Predictor::rank_session`] scores one complete query at a time and
 //!   returns the best rows without storing every candidate's prediction.
+//! - [`Ensemble::ranking_report`] evaluates averaged candidate scores.
+//!   [`Ensemble::recommend_csv`] writes one stable shortlist per group.
 //! - [`RankingScores`] and [`RankingCsv`] score another ranker's predictions
 //!   at multiple cutoffs, including MAP and graded NDCG.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.

@@ -512,19 +512,9 @@ impl Predictor {
         batch_size: usize,
         cutoffs: &[usize],
     ) -> Result<ranking::RankingReport> {
-        ensure!(
-            self.profile.schema.task == Task::Ranking,
-            "top-k evaluation requires a ranking model"
-        );
-        let mut stats = ranking::RankMetrics::with_cutoffs(cutoffs)?;
-        data::batches(path, &self.profile, true, batch_size, |batch| {
-            let scores = self.net.logits(batch)?;
-            for ((&first, &grade), score) in batch.new_group.iter().zip(&batch.y).zip(scores) {
-                stats.add(first, grade, score)?;
-            }
-            Ok(())
-        })?;
-        stats.report()
+        rank::report(&self.profile, path, batch_size, cutoffs, |batch| {
+            self.net.logits(batch)
+        })
     }
 
     /// Evaluate the change in validation loss when one source's fitted
@@ -766,56 +756,25 @@ impl Predictor {
         item: &str,
         k: usize,
     ) -> Result<u64> {
-        ensure!(
-            self.profile.schema.task != Task::Multiclass,
-            "recommend requires a scalar score or binary classifier"
-        );
-        let mut top = TopK::<String>::new(k)?;
-        storage::atomic(output, false, |file| {
-            let mut writer = csv::Writer::from_writer(file);
-            writer.write_record(["group", "rank", "item", "score"])?;
-            let mut written = 0;
-            let mut current = String::new();
-            let mut flush = |group: &str, top: &mut TopK<String>| -> Result<()> {
-                top.with_sorted(|entries| {
-                    for (i, entry) in entries.iter().enumerate() {
-                        writer.serialize((group, i + 1, &entry.value, entry.score))?;
-                        written += 1;
-                    }
-                    Ok(())
-                })
-            };
-            data::read_batches(
-                input,
-                &self.profile,
-                false,
-                batch_size,
-                Some(data::Keys {
-                    group: Some(group),
-                    item,
-                }),
-                |batch| {
-                    for ((group, item), logit) in batch.keys.iter().zip(self.net.logits(batch)?) {
-                        if *group != current {
-                            flush(&current, &mut top)?;
-                            current.clone_from(group);
-                        }
-                        let score = match self.profile.schema.task {
-                            Task::Binary => 1. / (1. + (-f64::from(logit)).exp()),
-                            Task::Ranking => f64::from(logit),
-                            Task::Poisson => crate::model::poisson_rate(logit),
-                            Task::Regression | Task::Quantile => self.profile.target.restore(logit),
-                            Task::Multiclass => unreachable!("scalar model checked above"),
-                        };
-                        top.add_with(score, || item.clone())?;
-                    }
-                    Ok(())
-                },
-            )?;
-            flush(&current, &mut top)?;
-            writer.flush()?;
-            Ok(written)
-        })
+        rank::recommend(
+            &self.profile,
+            input,
+            output,
+            batch_size,
+            (group, item),
+            k,
+            |batch| {
+                let task = self.profile.schema.task;
+                Ok(self
+                    .net
+                    .logits(batch)?
+                    .into_iter()
+                    .map(move |z| match task {
+                        Task::Binary => 1. / (1. + (-f64::from(z)).exp()),
+                        _ => metrics::scalar(task, self.profile.target, z),
+                    }))
+            },
+        )
     }
 
     /// Write predictions in input order. Refuse to overwrite an existing path.

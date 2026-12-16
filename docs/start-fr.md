@@ -366,6 +366,17 @@ Il a fallu **1,72 s** pour élargir la recherche, contre **4,19 s** pour
 tout réentraîner. La configuration 10 gagne en moyenne. Laquelle classe
 le mieux les restaurants avec la graine 42 ?
 
+Notez chaque restaurant avec les trois modèles de la configuration 10,
+puis [classez les restaurants selon leur note moyenne](ensemble.md#rank-the-mean-score).
+
+```sh
+{{#include ../design/start.txt:rankmean}}
+```
+
+En validation, le NDCG@10 ↑ du classement commun atteint **0,8687**,
+contre **0,8658** en moyenne pour les trois modèles. Plus il est élevé,
+mieux c’est. Quel restaurant arrive en tête pour `U1004` dans `runs/diner-six/top3.csv` ?
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

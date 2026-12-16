@@ -168,6 +168,17 @@ need training. Which one beats the earlier winner?
 Extension took **1.72 s** versus **4.19 s** to retrain. Trial 10 wins on
 average. Which winner ranks restaurants better at seed 42?
 
+Now [average each restaurant’s scores](ensemble.md#rank-the-mean-score)
+from the three models in trial 10, then put the restaurants in order.
+
+```sh
+{{#include ../design/start.txt:rankmean}}
+```
+
+Validation **NDCG@10 ↑** for the combined lists is **0.8687**. The
+mean of the three separate metrics is **0.8658**. Higher is better.
+Which venue comes first for `U1004` in `runs/diner-six/top3.csv`?
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

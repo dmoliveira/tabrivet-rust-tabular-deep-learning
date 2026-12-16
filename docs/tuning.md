@@ -630,6 +630,11 @@ Set your selection and deployment rules in advance. These scores come
 from the same **23 validation diners** with positive ratings. They do
 not measure performance on new diners. The test split stayed closed.
 
+[Use all three trial 10 models](ensemble.md#rank-the-mean-score) to score
+each venue before ranking. The combined lists score **0.868701** on
+the same validation diners. That improves on trial 10’s first seed,
+but falls short of trial 6’s first seed.
+
 Run `cargo xtask search-extension --archive` to check
 [the measured pairs and model identities](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#search-extension)
 offline. Omit `--archive` to repeat the comparison.
