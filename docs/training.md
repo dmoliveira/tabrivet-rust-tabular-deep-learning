@@ -68,8 +68,9 @@ and when you stop. It does not change the gradient. Resume uses the
 saved setting and wait count. To change either the margin or patience,
 start a new run.
 
-Try the [six-fit restaurant comparison](tuning.md#compare-stopping-rules)
-or [step through two runs one epoch at a time](stopping.md).
+To try another setting first, [replay a saved log](stopping.md#replay-a-saved-run)
+with `preview-stopping`. To train both policies, try the
+[six-fit restaurant comparison](tuning.md#compare-stopping-rules).
 
 ## Pausing work
 

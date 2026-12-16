@@ -128,6 +128,10 @@ for a better model. With `min_delta: 0.01`, training stopped after 6
 epochs instead of 16. Validation **NDCG@10 ↑** fell from 0.8821 to
 0.8573. Higher is better. [What happened with new diners?](stopping.md#did-shorter-training-help)
 
+The second command [replays the bundled log](stopping.md#replay-a-saved-run)
+without training. With `patience: 0`, the run would need epoch 17.
+The log ends at 16, so look for `insufficient_history`.
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

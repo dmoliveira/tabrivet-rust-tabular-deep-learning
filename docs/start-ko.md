@@ -220,6 +220,10 @@
 검증 데이터의 **NDCG@10 ↑**은 0.8821에서 0.8573으로 떨어졌습니다. 점수가 높을수록 좋습니다.
 [새 고객에게 식당을 추천할 때는 어땠을까요?](stopping.md#did-shorter-training-help)
 
+두 번째 명령은 다시 학습하지 않고 [예제 로그를 읽습니다](stopping.md#replay-a-saved-run).
+`patience: 0`이면 17번째 에포크의 점수가 필요합니다.
+로그는 16번째 에포크에서 끝나므로 `insufficient_history`가 표시됩니다.
+
 ### 한 사람당 식당 세 곳 추천하기
 
 모델을 학습시킨 다음 [고객별로 후보 식당에 순위를 매겨 보세요](ranking.md#serve-one-list-at-a-time).

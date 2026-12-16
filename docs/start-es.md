@@ -306,6 +306,10 @@ terminó tras 6 épocas en vez de 16. En validación, **NDCG@10 ↑** bajó
 de 0,8821 a 0,8573. Cuanto más alto, mejor.
 [¿Qué pasó con los nuevos comensales?](stopping.md#did-shorter-training-help)
 
+El segundo comando [lee el registro incluido](stopping.md#replay-a-saved-run)
+sin volver a entrenar. Con `patience: 0` hace falta la época 17.
+El registro termina en la 16, por eso aparece `insufficient_history`.
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

@@ -323,6 +323,10 @@ s’est arrêté après 6 époques au lieu de 16. En validation, le **NDCG@10 �
 est passé de 0,8821 à 0,8573. Plus le score est élevé, mieux c’est.
 [Et pour les nouveaux clients ?](stopping.md#did-shorter-training-help)
 
+La deuxième commande [relit le journal fourni](stopping.md#replay-a-saved-run)
+sans relancer l’entraînement. Avec `patience: 0`, il manque l’époque 17.
+Le journal s’arrête à la 16ᵉ, d’où le résultat `insufficient_history`.
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

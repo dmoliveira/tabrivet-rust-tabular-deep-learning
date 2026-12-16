@@ -5,34 +5,10 @@ use super::{
     Archive, FILE, K, Observation, PLAN, Predictions, RESULTS, SEED, SEEDS, SELECTION, SOURCES,
     TRACE, Table, design, digest, metrics, model, recipe, records, reference, sha256,
 };
-use crate::compare::{document, paired::valid_hash, report::median};
+use crate::compare::{document, paired::valid_hash, report::median, trials::costs::check_cost};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::Path};
-
-pub(super) fn check_cost(
-    process: &crate::compare::atlas::Timing,
-    report: &Value,
-) -> Result<(f64, Option<u64>)> {
-    process.check()?;
-    let elapsed = report["elapsed_seconds"].as_f64().context("elapsed time")?;
-    let peak: Option<u64> = serde_json::from_value(
-        report
-            .get("peak_rss_bytes")
-            .context("missing peak")?
-            .clone(),
-    )?;
-    let mib = peak.map(|b| (b as f64 * 100. / 1_048_576.).round_ties_even() / 100.);
-    ensure!(
-        elapsed > 0.
-            && elapsed <= process.wall_seconds
-            && peak != Some(0)
-            && report.get("peak_rss_mib") == Some(&json!(mib))
-            && peak.zip(process.peak_rss_bytes).is_none_or(|(x, y)| x <= y),
-        "invalid CLI costs"
-    );
-    Ok((elapsed, peak))
-}
 
 fn exit_costs(rows: &[Observation], split_bytes: usize, selection_bytes: u64) -> Result<Value> {
     let mut operations = vec![];

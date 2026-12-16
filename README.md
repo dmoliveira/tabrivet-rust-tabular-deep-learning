@@ -716,6 +716,8 @@ and epoch 1 of 6. With patience disabled, both rules need the missing
 17th score. [`StoppingGrid::preview`](src/stopping.rs) reads the log once
 and reports `insufficient_history` per rule. For a sequence of losses,
 use [`Training::preview_stopping`](src/config/stopping.rs) instead.
+On an Apple M5 Pro, [one grid took 8.83 ms instead of 34.40 ms](benchmarks/README.md#stopping-replay)
+for four separate commands, with both peaks near 8.5 MiB.
 
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.

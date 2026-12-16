@@ -259,6 +259,51 @@ pub fn guide() -> Result<()> {
                     "Restaurants: checked selected and completed epochs and NDCG for six fits"
                 );
             }
+            "preview-stopping" => {
+                let history = Path::new("examples/restaurants/seed-123/metrics.jsonl");
+                let rows = report["previews"].as_array().context("missing previews")?;
+                ensure!(
+                    rows.len() == 4
+                        && report["log_sha256"] == crate::compare::digest(history)?
+                        && report["seed"] == 123
+                        && report["recorded_epochs"] == 16
+                        && report["epoch_limit"] == 25,
+                    "unexpected replay source or grid"
+                );
+                let grid: serde_json::Value =
+                    serde_json::from_slice(&fs::read(dir.join("diner-stopping/report.json"))?)?;
+                for (i, margin) in [0., 0.01].into_iter().enumerate() {
+                    let fit = &grid["leaderboard"][i]["runs"][2];
+                    let row = &rows[2 * i];
+                    // The bundled log and a fresh fit can use different
+                    // platforms' log2 implementations for NDCG discounts.
+                    let near = |a: &serde_json::Value, b: &serde_json::Value| {
+                        a.as_f64()
+                            .zip(b.as_f64())
+                            .is_some_and(|(a, b)| (a - b).abs() < 1e-12)
+                    };
+                    ensure!(
+                        row["min_delta"] == margin
+                            && row["patience"] == 5
+                            && row["status"] == "decided"
+                            && row["early_stopped"] == true
+                            && row["best_epoch"] == fit["best_epoch"]
+                            && row["completed_epochs"] == fit["completed_epochs"]
+                            && near(&row["metrics"]["ndcg_at_10"], &fit["metrics"]["ndcg_at_10"])
+                            && near(&row["best_score"], &fit["score"]),
+                        "preview differs from restaurant fit at margin {margin}"
+                    );
+                    ensure!(
+                        rows[2 * i + 1]
+                            == serde_json::json!({
+                                "min_delta":margin, "patience":0, "status":"insufficient_history",
+                                "required_epoch":17
+                            }),
+                        "incorrect short-history result"
+                    );
+                }
+                println!("Restaurants: matched two preview decisions and two missing epochs");
+            }
             "check" => ensure!(
                 report["inputs"]["train"]["rows"] == 90
                     && report["inputs"]["validation"]["rows"] == 30,

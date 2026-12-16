@@ -1,0 +1,4081 @@
+{
+  "cases": [
+    {
+      "config_sha256": "bc09bef1b036fda20e5ad3242d7565df8c036d1583f1f9f5111fd2ceef4a25b7",
+      "log_bytes": 5114,
+      "name": "restaurants",
+      "processes": [
+        {
+          "binding_sha256": "dcdeb5fcd81c160820ae2ea55e20d7c484fe76567a6aa6b64b7a912306811587",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8994816,
+            "wall_seconds": 0.739108125
+          },
+          "report": {
+            "elapsed_seconds": 0.001059042,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8863744,
+            "peak_rss_mib": 8.45,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "260bb95f7759fa9286404bab1ce728eb010834d86827f25a1ae2e1ebef0806aa",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.009130292
+          },
+          "report": {
+            "elapsed_seconds": 0.000278875,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "eead91f82792cfba970f669f665af350e6926e352c2965cf1638bf0301920a6c",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.008758125
+          },
+          "report": {
+            "elapsed_seconds": 0.000265167,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "949f158f1afe9a5dd2293729580f8a1383978415561847d6b46f846c80ae3e52",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8912896,
+            "wall_seconds": 0.00872175
+          },
+          "report": {
+            "elapsed_seconds": 0.000291375,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8781824,
+            "peak_rss_mib": 8.38,
+            "previews": [
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "1df31a8eabe2a9a3e11c7c486f020342174a8059bf885880aaf2931c4f88ed49",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.008775875
+          },
+          "report": {
+            "elapsed_seconds": 0.000276625,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "6a4aab6739bf317dadd5774df5167bc225b16a3173dbe7be4cef7ae70a6bbc09",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.009563167
+          },
+          "report": {
+            "elapsed_seconds": 0.000295125,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "698dda5fe08b6432269400522e7cd97bd13c37a7fccc80c0b6a28ab8843ae81f",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.009465584
+          },
+          "report": {
+            "elapsed_seconds": 0.000292875,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "c3eb4c5cd440c94554afafe684741e2176d4179fd6c0bd14171c5507166f586d",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.010172417
+          },
+          "report": {
+            "elapsed_seconds": 0.000321167,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "2702003ba2fbd5a02c88693d2319097800a4ba2dc5ef827f2345215c506c76fe",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.00932875
+          },
+          "report": {
+            "elapsed_seconds": 0.000290042,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "af3169b9105a00a7f12637e872b54b2080e9012610ef00072ac7c2b3e5c80658",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.008694083
+          },
+          "report": {
+            "elapsed_seconds": 0.000271875,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "b16340ca1082fe929ebfc16f77ebd7aa81f331c15043c8cb5fe68d69e05466d4",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.009172
+          },
+          "report": {
+            "elapsed_seconds": 0.000286,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "23b4ee8c40c2bc129fa376a89d52e1ee3182531a5955708c76da6bdc16f42be2",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.008408208
+          },
+          "report": {
+            "elapsed_seconds": 0.000258583,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "b0de5940dc17c7f98f6741dce383039a724ec7b1f7a642d3ddc11620791ad747",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.00816325
+          },
+          "report": {
+            "elapsed_seconds": 0.000244958,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "0afd7fed355933b6c9de811504568697b7796294ca3f2c719fc0ce0b74d5281e",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.007437875
+          },
+          "report": {
+            "elapsed_seconds": 0.000223208,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "8bd680e4d0dfcde84528b1ea08e62502d32439d3c5fdd5f294d6f1806cce7a10",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.009028333
+          },
+          "report": {
+            "elapsed_seconds": 0.000288625,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "c06be9e568bc78a6cceb66e5972c98d4ddaeb922061c97bd524fa4c333b9b3a0",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.009946958
+          },
+          "report": {
+            "elapsed_seconds": 0.000276583,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "300898dd95c229e010b2a905bbe7704efb2976756ab121a6b3d8078626be8250",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.009917416
+          },
+          "report": {
+            "elapsed_seconds": 0.000296959,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "568f39681901d4770a35d339c4b558750df504cb221f08c37efc987373376e07",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.010350666
+          },
+          "report": {
+            "elapsed_seconds": 0.000280833,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "c4ac35484305eaf8f6ab400bfaf12c80f63685de28d93b9abb61bf94a508ca5c",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8896512,
+            "wall_seconds": 0.008744583
+          },
+          "report": {
+            "elapsed_seconds": 0.000276375,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8765440,
+            "peak_rss_mib": 8.36,
+            "previews": [
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "0d8d44438c335d2158eefab5ca23eb3e44e6263b1db351efd7906649a4f460c0",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.008510208
+          },
+          "report": {
+            "elapsed_seconds": 0.000269792,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "2c3e5ba3966326b1d83b26deb7e2226dd2f81313b43ffd13eb2a1eb64d8eb115",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.008750292
+          },
+          "report": {
+            "elapsed_seconds": 0.000334708,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "37d66df068a1c8cadcac9465447409df62d0c69ba6bd22f838eaae60b9fe79b3",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.008328833
+          },
+          "report": {
+            "elapsed_seconds": 0.000237,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "58165edfa5b99e98944723836e285917c05e21f95a9a019808e68fd8afcc2dba",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.008225209
+          },
+          "report": {
+            "elapsed_seconds": 0.000250584,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "f6645da8baad2203e7282a6c787a9f8d3ad21b758c7371c43ee7ca791a85ea9c",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.009181292
+          },
+          "report": {
+            "elapsed_seconds": 0.00026925,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "9349f9213d889474dbcbb666ec1d398b67ae21b98ca907f10356a6555f748065",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8880128,
+            "wall_seconds": 0.008272291
+          },
+          "report": {
+            "elapsed_seconds": 0.000258042,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8749056,
+            "peak_rss_mib": 8.34,
+            "previews": [
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "a3a8908f319bbf64303cc5d5b896b59fb4d814e388ecd09d7daf3127c2063aee",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.009048083
+          },
+          "report": {
+            "elapsed_seconds": 0.000278209,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "f36717abb156bcf5dee39d201f733c383d6ee71ce276f69ed3d7d1d7ea044ffd",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.007863917
+          },
+          "report": {
+            "elapsed_seconds": 0.00025875,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "49a93646a5b044da07961987689b5fe5ed3ab12a115ab8ddf01b9cd1d7fcecd8",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8994816,
+            "wall_seconds": 0.0084695
+          },
+          "report": {
+            "elapsed_seconds": 0.000256041,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "e4f32fa20eccc51ba53273ed9b518ac0a72fdd3ae1afbd09c66c9b7cdaf1181c",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.008548709
+          },
+          "report": {
+            "elapsed_seconds": 0.000247834,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "0cb1ce60923bd4a6660943d778c0da273e36878582fcf64016274d348d190b88",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.008908375
+          },
+          "report": {
+            "elapsed_seconds": 0.000320167,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "7039c8ced598850f9fa5d830e07ab7253db62354798b85dfba5675aa5f6d0acf",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.008904542
+          },
+          "report": {
+            "elapsed_seconds": 0.000401708,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "59b663ec21b3d039ded8b549ff15d472897f516077487e74703ceec2a44104ff",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.008461792
+          },
+          "report": {
+            "elapsed_seconds": 0.000335166,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 11,
+                "best_score": 0.11787403910653038,
+                "completed_epochs": 16,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9782608695652174,
+                  "ndcg_at_10": 0.8821259608934696,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "a7bfa688e3fc6ffee5cb319e5ca4e017cc3bed65c7f9ec5461dcf343ce2b7f23",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.008502542
+          },
+          "report": {
+            "elapsed_seconds": 0.00027075,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "min_delta": 0.0,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "b70791f28ab80386e9d6e72b1ffa23200d5b59e8124d628db4375a206cd977c6",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.009683333
+          },
+          "report": {
+            "elapsed_seconds": 0.00026125,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 0.14265400857260246,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "groups": 28,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.9347826086956522,
+                  "ndcg_at_10": 0.8573459914273975,
+                  "rows": 238,
+                  "skipped_zero_gain": 5
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "eda1923138c2261d0cc8592852274224b1deb258f519e2f8e8777535f8c7b2f6",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.00814075
+          },
+          "report": {
+            "elapsed_seconds": 0.000248959,
+            "epoch_limit": 25,
+            "inputs": {
+              "train": {
+                "groups": 72,
+                "rows": 610,
+                "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+              },
+              "validation": {
+                "groups": 28,
+                "rows": 238,
+                "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+              }
+            },
+            "log_sha256": "25c475f0d77e8a02a834aa8e51b036513537185b8360ff13c283d6e0eb8c3283",
+            "metric": "1 - ndcg_at_10",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "min_delta": 0.01,
+                "patience": 0,
+                "required_epoch": 17,
+                "status": "insufficient_history"
+              }
+            ],
+            "recorded_epoch_limit": 25,
+            "recorded_epochs": 16,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 5,
+            "seed": 123,
+            "task": "ranking"
+          },
+          "round": 6
+        }
+      ]
+    },
+    {
+      "config_sha256": "95219e216377167ef0da68347b738bc40059066131f3ab53a2ea1aa3f871c811",
+      "log_bytes": 17078077,
+      "name": "synthetic",
+      "processes": [
+        {
+          "binding_sha256": "da3a310ad8c7af410b8ef35cca4c7c7a513bbf372b1f398601482a983952925c",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 9011200,
+            "wall_seconds": 0.092675417
+          },
+          "report": {
+            "elapsed_seconds": 0.084133833,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8880128,
+            "peak_rss_mib": 8.47,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "703fab00f4609f738453f06ea953af27755166718684f2a7da00648772a4f0da",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.090569667
+          },
+          "report": {
+            "elapsed_seconds": 0.082603042,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "22a2f27eef896aae0c02d75f6c072cee600813cad39976376372719e4add7f4e",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.088582958
+          },
+          "report": {
+            "elapsed_seconds": 0.079877,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "55bf187ee3b0d559bdb6816f592789a1b6df234134c31afabcd193fa60adc760",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.084309542
+          },
+          "report": {
+            "elapsed_seconds": 0.076655667,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "7874e993e413d2dc6f18a62dacc0caa359b4f3ccc970ed947563c3da42e39fa0",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.082579083
+          },
+          "report": {
+            "elapsed_seconds": 0.075249417,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 0
+        },
+        {
+          "binding_sha256": "315638f551871c6ce6b3cfefc335a05c9ce25afc9d9c9b41f6d3d633095f4952",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8994816,
+            "wall_seconds": 0.083278084
+          },
+          "report": {
+            "elapsed_seconds": 0.076047416,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8863744,
+            "peak_rss_mib": 8.45,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "1ecee3542b2ec20196675ba8cf1da744e97c6ca3d15ec702282d2a768beeb70a",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.083462291
+          },
+          "report": {
+            "elapsed_seconds": 0.076228292,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "4b23b17d8e77b90818990d935d52dbcb6675e95b82c33b91446faa2c8259e53c",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8912896,
+            "wall_seconds": 0.082179291
+          },
+          "report": {
+            "elapsed_seconds": 0.074796583,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8781824,
+            "peak_rss_mib": 8.38,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "c920c1e3874bdc12b6ac908605ef19bb5124b88e549cb3c486af9471c88654ac",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.082890292
+          },
+          "report": {
+            "elapsed_seconds": 0.075026875,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "9a0c65f77eb04598a042fb2800575272acbfb0026920a9ad115ea48c6811bb82",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.081024709
+          },
+          "report": {
+            "elapsed_seconds": 0.073754792,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 1
+        },
+        {
+          "binding_sha256": "58cd6e505eb7faec0f2334ca44bd64981f43dbddff97cf83facda9d1fd601c95",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.082134333
+          },
+          "report": {
+            "elapsed_seconds": 0.074761041,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "3595f67fdf875e42085d6cb772557e7c3cf24e1d38d8c1231d907186f961a4cc",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8994816,
+            "wall_seconds": 0.082418667
+          },
+          "report": {
+            "elapsed_seconds": 0.073463708,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8863744,
+            "peak_rss_mib": 8.45,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "eee4f62a47a79674e2bef265319237b89af76a101389bfb2b893f0ceff8bc694",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.080722
+          },
+          "report": {
+            "elapsed_seconds": 0.074378958,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "4bc514a2a95f894a93ea17f891ca71e5f7ff9914c0f4d21b2aa20b91f3789f6d",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.080899208
+          },
+          "report": {
+            "elapsed_seconds": 0.073537042,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "7fa2b455377acffbc943a5fee93c9010780f17d36c4ab29925a83b91a96c90aa",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8994816,
+            "wall_seconds": 0.081823333
+          },
+          "report": {
+            "elapsed_seconds": 0.074025333,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8863744,
+            "peak_rss_mib": 8.45,
+            "previews": [
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 2
+        },
+        {
+          "binding_sha256": "7dc85f3b998fe6eda1b896eadb1e48c91657c8d29e270fe57391b9914417f7cd",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.081751875
+          },
+          "report": {
+            "elapsed_seconds": 0.074538208,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "d9c45d37a467390b6e01d60e87a62ff02cf9175632c3a592084731ebeae70217",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 9011200,
+            "wall_seconds": 0.078910208
+          },
+          "report": {
+            "elapsed_seconds": 0.071505583,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8863744,
+            "peak_rss_mib": 8.45,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "0316c1149549c8a9ae95acd046f3b26f55df2c207e5fe64cd3af1854dc089b9a",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.081834917
+          },
+          "report": {
+            "elapsed_seconds": 0.074456708,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "d49e1c0501c94f39b57985fdb42beb2972e7c61722a2793ba2a7e50f367ae086",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 9011200,
+            "wall_seconds": 0.082692
+          },
+          "report": {
+            "elapsed_seconds": 0.075272166,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8863744,
+            "peak_rss_mib": 8.45,
+            "previews": [
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "acc83133bf377d508afe350b8db12cc6185a267059507cdffdab4533a9dbf071",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.0815885
+          },
+          "report": {
+            "elapsed_seconds": 0.074157667,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 3
+        },
+        {
+          "binding_sha256": "db7bee456dc2592b8a3d5cfe629683f53b9df6dd3d41653f15e4995207499a50",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.079125708
+          },
+          "report": {
+            "elapsed_seconds": 0.071426375,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "8f509f507c21367b54db226800d9f48cf6e4efdece54b9007369553601e95323",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.074120625
+          },
+          "report": {
+            "elapsed_seconds": 0.067315708,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "56e891c98ebbe292e939af58b68328a6314dca724614a9e0ae91e6e817b48245",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.073832292
+          },
+          "report": {
+            "elapsed_seconds": 0.067250333,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "d19ad2170fd4d30ad1daf31fd93ba6056d5a4973555d6754c1ba6ebf09b779dc",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 9011200,
+            "wall_seconds": 0.074494875
+          },
+          "report": {
+            "elapsed_seconds": 0.06793025,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8880128,
+            "peak_rss_mib": 8.47,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "5742eb04eb7c752ebd614795c38d336d80aae3c3258dc65bc55f05509b2bf4bf",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.074409583
+          },
+          "report": {
+            "elapsed_seconds": 0.067590375,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 4
+        },
+        {
+          "binding_sha256": "c14fbc13fb5fcafc055bd691103135bc960b1581300c7710725c337150bd5011",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8994816,
+            "wall_seconds": 0.073756917
+          },
+          "report": {
+            "elapsed_seconds": 0.067161916,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "00a1000d81d0753eb180cc8ca80f74df8aaefa1ef1c346b9f0b987e281b15f56",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.073936584
+          },
+          "report": {
+            "elapsed_seconds": 0.067083958,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "0a90837e125e9a38dbfcc458e172722fc2a82f1762daaa7fd8839b8d55a878fc",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.073938458
+          },
+          "report": {
+            "elapsed_seconds": 0.067309292,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "632d081d6f12c266568457cc91f63ae475d4286b6b6e0b709a2e1be45af1b301",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8929280,
+            "wall_seconds": 0.073813166
+          },
+          "report": {
+            "elapsed_seconds": 0.066833917,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8798208,
+            "peak_rss_mib": 8.39,
+            "previews": [
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "20d327cc945e7f9b744b96c4f0ce299f1e5259fa6c4b9287ecceab525bffb5f7",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 9011200,
+            "wall_seconds": 0.073755875
+          },
+          "report": {
+            "elapsed_seconds": 0.06665075,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8880128,
+            "peak_rss_mib": 8.47,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 5
+        },
+        {
+          "binding_sha256": "0cebece9f6ebfaed0c13a3b7a956a6c84e4959c651a391c8fe9f8d033bddfd32",
+          "mode": "grid",
+          "process": {
+            "peak_rss_bytes": 8994816,
+            "wall_seconds": 0.075070416
+          },
+          "report": {
+            "elapsed_seconds": 0.068201834,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8863744,
+            "peak_rss_mib": 8.45,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              },
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "dbdd588e0d4e2cbdbd3484bc670864d9580637937678034c73d164cd19ebe43d",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8945664,
+            "wall_seconds": 0.074775
+          },
+          "report": {
+            "elapsed_seconds": 0.067356125,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8814592,
+            "peak_rss_mib": 8.41,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "1d5ae93875a908b2372fc63233b0e77f07eadaed38458b7376f0b5f19fedbf75",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8978432,
+            "wall_seconds": 0.078624041
+          },
+          "report": {
+            "elapsed_seconds": 0.071708917,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8847360,
+            "peak_rss_mib": 8.44,
+            "previews": [
+              {
+                "best_epoch": 100000,
+                "best_score": 0.23706817626953125,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.23706817626953125,
+                  "r2": null,
+                  "rmse": 0.23706817626953125,
+                  "rows": 1
+                },
+                "min_delta": 0.0,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "d1ec94cac2fdb5ba957c19165d95c396d1d104f33353c9a0bfd97734f50d2c75",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.080856792
+          },
+          "report": {
+            "elapsed_seconds": 0.073099334,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 1,
+                "best_score": 1.0,
+                "completed_epochs": 6,
+                "early_stopped": true,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 1.0,
+                  "r2": null,
+                  "rmse": 1.0,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 5,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 6
+        },
+        {
+          "binding_sha256": "3bf6d5bd5c60ecaa8c22474d978dbb1e2bea1908c6d5caf536f76562492a5430",
+          "mode": "separate",
+          "process": {
+            "peak_rss_bytes": 8962048,
+            "wall_seconds": 0.075041125
+          },
+          "report": {
+            "elapsed_seconds": 0.068187542,
+            "epoch_limit": 100000,
+            "inputs": {
+              "train": {
+                "rows": 2,
+                "sha256": "71dcc08fcfb0bc19218a10559f53c761d6b990426e6c5d9f76829be41edba069"
+              },
+              "validation": {
+                "rows": 1,
+                "sha256": "1d3f64ec615da5e232069b4235d6ba73ce4b6fb71735b5e27233e6763f7dd216"
+              }
+            },
+            "log_sha256": "cf3c59d87de0332f90d76c14ffb0b6e5e4f20dad8c741c21fd2a45f5ddff6f9b",
+            "metric": "rmse",
+            "peak_rss_bytes": 8830976,
+            "peak_rss_mib": 8.42,
+            "previews": [
+              {
+                "best_epoch": 99637,
+                "best_score": 0.239837646484375,
+                "completed_epochs": 100000,
+                "early_stopped": false,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 0.239837646484375,
+                  "r2": null,
+                  "rmse": 0.239837646484375,
+                  "rows": 1
+                },
+                "min_delta": 0.01,
+                "patience": 0,
+                "status": "decided"
+              }
+            ],
+            "recorded_epoch_limit": 100000,
+            "recorded_epochs": 100000,
+            "recorded_min_delta": 0.0,
+            "recorded_patience": 0,
+            "seed": 42,
+            "task": "regression"
+          },
+          "round": 6
+        }
+      ]
+    }
+  ],
+  "cli_sha256": "423ba6e4ac17d4f0fdfbba1118ea016c832a1e4f8435513414e63f6404f3e2bb",
+  "protocol_sha256": "9d1db9dc337f008f6bc65345f01d37eb8f4f9304d50d561e0b9d9bcfd6005ce1",
+  "version": 1
+}

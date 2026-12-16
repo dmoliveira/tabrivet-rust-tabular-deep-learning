@@ -313,6 +313,10 @@ si è fermato dopo 6 epoche anziché 16. In validazione **NDCG@10 ↑** è
 sceso da 0,8821 a 0,8573. Più alto è il punteggio, meglio è.
 [Com’è andata con i nuovi clienti?](stopping.md#did-shorter-training-help)
 
+Il secondo comando [rilegge il registro di esempio](stopping.md#replay-a-saved-run)
+senza ripetere l’addestramento. Con `patience: 0` serve l’epoca 17.
+Il registro si ferma alla 16, quindi compare `insufficient_history`.
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

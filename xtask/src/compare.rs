@@ -36,6 +36,7 @@ pub(crate) mod shuffles;
 pub(crate) mod sparse_inputs;
 #[path = "../../benchmarks/native/stats.rs"]
 mod stats;
+pub(crate) mod stopping_replay;
 pub(crate) mod suffix;
 pub(crate) mod sweep;
 mod text;

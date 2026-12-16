@@ -242,6 +242,10 @@
 على بيانات التحقّق، انخفضت قيمة <span dir="ltr">**NDCG@10 ↑**</span> من ٠٫٨٨٢١ إلى ٠٫٨٥٧٣. كلما ارتفعت القيمة كان الترتيب أفضل.
 [كيف كانت التوصيات للزبائن الجدد؟](stopping.md#did-shorter-training-help)
 
+يقرأ الأمر الثاني [السجلّ المرفق](stopping.md#replay-a-saved-run) من دون إعادة التدريب.
+عند ضبط <span dir="ltr">`patience: 0`</span> نحتاج إلى نتيجة الجولة ١٧.
+ينتهي السجلّ عند الجولة ١٦، لذا تظهر الحالة <span dir="ltr">`insufficient_history`</span>.
+
 ### اقترح ثلاثة مطاعم لكل زبون
 
 درّب النموذج، ثم [رتّب قائمة كل زبون على حدة](ranking.md#serve-one-list-at-a-time).

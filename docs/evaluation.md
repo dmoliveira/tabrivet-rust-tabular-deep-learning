@@ -18,6 +18,12 @@ On Motion, giving each fold equal weight changed mean log loss ↓ from
 and raised it on Restaurants. [Inspect all 45 fits](cross-validation.md#count-windows-or-folds)
 and the [time, memory and disk costs](cross-validation.md#time-and-peak-ram).
 
+**[When should training stop?](stopping.md)** Requiring a gain above 0.01
+saved 137 of 570 epochs. Held-out NDCG@10 ↑ improved on Restaurants and
+fell on Cars. To check which epoch you would keep, [replay a saved run](stopping.md#replay-a-saved-run).
+On the example log, comparing four rules in one command reduced median wall
+time from **34.40 to 8.83 ms**. Peak RAM was about **8.5 MiB** either way.
+
 **[Who gets a vote?](weighted-evaluation.md#which-seed-wins)** On 875
 Spambase messages, seed 42 beat 123 on validation log loss ↓ by message
 (**0.155052 vs 0.156316**). With one vote per class, seed 123 won

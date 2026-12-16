@@ -57,6 +57,8 @@ pub(crate) enum Study {
     OutOfFold(paired::folds::cv::out_of_fold::Args),
     /// Measure early stopping against an absolute margin on the same grouped folds.
     MinDelta(paired::folds::cv::min_delta::Args),
+    /// Measure four stopping previews separately and together on two saved curves.
+    StoppingReplay(compare::stopping_replay::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(paired::sections::Args),
     /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
@@ -139,6 +141,7 @@ impl Study {
             Self::EqualGroups(args) => paired::folds::cv::equal::run(args),
             Self::OutOfFold(args) => paired::folds::cv::out_of_fold::run(args),
             Self::MinDelta(args) => paired::folds::cv::min_delta::run(args),
+            Self::StoppingReplay(args) => compare::stopping_replay::run(args),
             Self::Sections(args) => paired::sections::run(args),
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),

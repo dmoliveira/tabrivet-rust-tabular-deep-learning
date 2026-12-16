@@ -217,6 +217,9 @@
 验证集上的 **NDCG@10 ↑** 从 0.8821 降到了 0.8573。这个分数越高越好。
 [给新顾客推荐餐厅时，效果又如何？](stopping.md#did-shorter-training-help)
 
+第二条命令直接[读取示例日志](stopping.md#replay-a-saved-run)，无需重新训练。
+设为 `patience: 0` 时，需要第 17 轮的分数。日志只记录到第 16 轮，因此会显示 `insufficient_history`。
+
 ### 为每位顾客推荐三家餐厅
 
 先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。

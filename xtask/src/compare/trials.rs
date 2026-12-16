@@ -1,6 +1,8 @@
 //! Fresh-process comparisons of two CLI operations, optionally with a
 //! historical control. Round zero warms each operation and is never timed
 //! in summaries, even when its identity is archived for verification.
+pub(super) mod costs;
+
 use super::{orders, report::median};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};

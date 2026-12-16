@@ -14,6 +14,45 @@ fn bars(title: &'static str, a: &Value, b: &Value) -> Result<Group> {
     })
 }
 
+pub(in crate::compare::charts) fn replay(
+    study: &Value,
+    write: bool,
+) -> Result<Vec<(&'static str, String)>> {
+    let mut table = String::from(
+        "| Log | Four rules | Separate | One grid | Paired Δ | Grid lower |\n| --- | --- | ---: | ---: | ---: | ---: |\n",
+    );
+    let mut wall = vec![];
+    let mut ram = vec![];
+    for (row, (name, title)) in list(&study["summaries"])?.iter().zip([
+        ("Restaurants", "Restaurant log · 16 epochs"),
+        ("Synthetic", "Synthetic log · 100,000 epochs"),
+    ]) {
+        let cost = &row["cost"];
+        paired_costs(&mut table, cost, &format!("{name} | "))?;
+        for (k, groups) in [("wall_ms", &mut wall), ("peak_mib", &mut ram)] {
+            groups.push(Group {
+                title,
+                bars: vec![
+                    ("Separate", number(&cost[k]["previous"])?),
+                    ("One grid", number(&cost[k]["current"])?),
+                ],
+            });
+        }
+    }
+    generated("design/stopping-replay-costs.md", &table, write)?;
+    let pairs = "Four previews · six measured pairs";
+    Ok(vec![
+        (
+            "stopping-replay-time",
+            panel("Wall time (ms)", pairs, false, 2, &wall)?,
+        ),
+        (
+            "stopping-replay-ram",
+            panel("Peak RAM (MiB)", pairs, false, 3, &ram)?,
+        ),
+    ])
+}
+
 pub(in crate::compare::charts) fn figures(
     study: &Value,
     write: bool,

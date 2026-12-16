@@ -305,6 +305,10 @@ após 6 épocas em vez de 16. Na validação, o **NDCG@10 ↑** caiu de
 0,8821 para 0,8573. Quanto maior, melhor.
 [E para os novos clientes?](stopping.md#did-shorter-training-help)
 
+O segundo comando [lê o histórico do exemplo](stopping.md#replay-a-saved-run)
+sem treinar de novo. Com `patience: 0`, falta a época 17.
+Como o histórico termina na época 16, aparece `insufficient_history`.
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).

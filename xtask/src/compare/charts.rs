@@ -501,6 +501,8 @@ pub(crate) fn published(write: bool) -> Result<()> {
     )?);
     let stopping = super::paired::folds::cv::min_delta::published(&baseline)?;
     figures.extend(cross_validation::stopping::figures(&stopping, write)?);
+    let replay = super::stopping_replay::verify(data)?;
+    figures.extend(cross_validation::stopping::replay(&replay, write)?);
     figures.extend(group_costs::figures(data, write)?);
     figures.extend(report_speed::figures(data, write)?);
     figures.extend(csv_speed::figures(data, write)?);

@@ -2,40 +2,18 @@
 //! Run one warm-up per arm, then each seed once in each order.
 use super::{
     K, SEED, SEEDS, SELECTION, SOURCES, Worker, atlas, digest, read_json, recipe, relative_paths,
-    replay, sha256,
+    sha256,
 };
-use crate::compare::trials;
+pub(super) use crate::compare::trials::costs::{print_costs, without_cost};
+use crate::compare::trials::{self, costs::Costs};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use std::{fs, path::Path};
 
 pub(super) const CSV: &str = "out-of-fold.csv";
-
-pub(super) fn without_cost(mut report: Value) -> Result<Value> {
-    let fields = report.as_object_mut().context("missing report")?;
-    for name in ["elapsed_seconds", "peak_rss_bytes", "peak_rss_mib"] {
-        fields.remove(name).context("missing CLI cost")?;
-    }
-    Ok(report)
-}
-
-pub(super) fn print_costs(cost: &Value) {
-    for name in ["wall_ms", "operation_ms", "peak_bytes", "peak_mib"] {
-        let v = &cost[name];
-        if v.is_null() {
-            println!("{name} ↓ unavailable");
-        } else {
-            println!(
-                "{name} ↓ {:.3} → {:.3} · paired Δ {:+.3} · {}/6 lower",
-                v["previous"].as_f64().unwrap(),
-                v["current"].as_f64().unwrap(),
-                v["paired_delta"].as_f64().unwrap(),
-                v["wins"]
-            );
-        }
-    }
-}
 
 pub(super) struct Pair<'a> {
     pub dataset: usize,
@@ -213,10 +191,7 @@ impl Pair<'_> {
             rows.len() == self.schedule().count(),
             "incomplete paired study"
         );
-        let mut wall = [[0.; 2]; 6];
-        let mut op = wall;
-        let mut peak = wall;
-        let mut complete = true;
+        let mut costs = Costs::default();
         for (row, (round, arm, index)) in rows.iter().zip(self.schedule()) {
             // The seed-specific recipe was verified against the example
             // when replaying the original five-fold study.
@@ -238,23 +213,10 @@ impl Pair<'_> {
                 "changed order, worker, timing or report in round {round} {}",
                 self.modes[arm]
             );
-            let (seconds, _) = replay::check_cost(&row.process, &row.report)?;
+            costs.add(round, arm, &row.process, &row.report)?;
             check(row, arm, index, &original["report"])?;
-            if round == 0 {
-                continue;
-            }
-            wall[round - 1][arm] = row.process.wall_seconds * 1e3;
-            op[round - 1][arm] = seconds * 1e3;
-            if let Some(bytes) = row.process.peak_rss_bytes {
-                peak[round - 1][arm] = bytes as f64;
-            } else {
-                complete = false;
-            }
         }
-        Ok(json!({"modes":self.modes,
-            "wall_ms":trials::metric(wall,false),"operation_ms":trials::metric(op,false),
-            "peak_bytes":complete.then(|| trials::metric(peak,false)),
-            "peak_mib":complete.then(|| trials::metric(peak.map(|p|p.map(|v|v/1_048_576.)),false))}))
+        Ok(costs.summary(self.modes))
     }
 }
 

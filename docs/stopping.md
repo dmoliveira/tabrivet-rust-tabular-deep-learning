@@ -117,6 +117,108 @@ settings: its timing difference does not demonstrate work saved.
 
 </details>
 
+## Replay a saved run
+
+How long would a different rule have waited? Try the saved restaurant
+ranker from the [six-fit example](tuning.md#compare-stopping-rules).
+You can run this straight from the checkout:
+
+```sh
+cargo tabrivet preview-stopping examples/restaurants/seed-123 --min-delta 0,0.01 --patience 5,0
+```
+
+This run used all 72 training diners and chose a checkpoint on 28
+validation diners. It stopped at epoch 16 of a possible 25. Look in
+`previews` for the four combinations, in the order you requested:
+
+| Margin | Patience | Selected / completed | Validation NDCG@10 ↑ |
+| ---: | ---: | --- | ---: |
+| 0 | 5 | 11 / 16 | 0.882126 |
+| 0 | 0 | Need epoch 17 | — |
+| 0.01 | 5 | 1 / 6 | 0.857346 |
+| 0.01 | 0 | Need epoch 17 | — |
+
+**Why two missing scores?** Zero patience disables early stopping.
+Those two rules need scores through epoch 25. The first missing one
+is 17, so each reports `status: insufficient_history` and
+`required_epoch: 17`. Try adding `--epochs 16`. Now all four rules
+can decide. This sets a new cap for the preview only.
+
+For a `decided` result, `metrics` describes the selected epoch.
+`best_score` is the [loss the trainer minimizes](training.md#how-much-improvement-counts),
+here **1 − NDCG@10 ↓**. `early_stopped` tells you whether patience
+ran out, even if that happened on the last allowed epoch.
+
+### Use your own history
+
+Replace the example path with an idle training directory, a tuning
+run such as `runs/diner-stopping/trial-001/seed-123`, or a fold’s
+`fold-000/fit` directory. You can also copy just `config.toml` and
+`metrics.jsonl` together. The preview never opens the CSVs or weights.
+
+- Omit a flag to inherit the saved setting. `--epochs` defaults to
+  the last recorded limit, including extensions on resume. Try up to
+  256 combinations with distinct values on each axis.
+- The reader checks the entire log, even if a rule stops early.
+  Missing or repeated epochs inside the log, conflicting checkpoint
+  decisions and recovery that rolls back a logged epoch are errors.
+  A pause can leave a valid but short history.
+- The report includes `log_sha256`, the input identities recorded at
+  training time, replay time and process peak RAM. A preview tells you
+  which checkpoint you would have kept. It cannot restore discarded
+  weights or measure quality on new diners.
+
+### Try it in Rust
+
+Run `cargo run --no-default-features --example preview_stopping`.
+The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/preview_stopping.rs)
+uses `StoppingGrid::preview` and handles both variants of `StoppingOutcome`.
+If you already have validation losses, pass them in epoch order instead:
+
+```rust
+use tabrivet::config::Training;
+
+let plan = Training { epochs: 4, patience: 2, min_delta: 0.5, ..Default::default() };
+let pick = plan.preview_stopping([3.0, 2.75, 2.5, 2.0])?;
+assert_eq!((pick.best_epoch, pick.completed_epochs), (1, 3));
+```
+
+At epoch 3, the gain equals the margin. The strict rule stops before
+it sees epoch 4. This single-rule API returns an error if it runs out
+of losses before it can decide.
+
+### What does replay cost?
+
+On the bundled log, asking for all four decisions together took **8.83 ms**
+instead of **34.40 ms** for four separate commands. Most of that time
+was outside the replay itself. The CLI measured 0.30 ms to read, check
+and compare the log in one pass.
+
+For a longer input, we generated 100,000 steadily improving RMSE values.
+This **synthetic** log tests the reader, not a trained model. One grid
+read 17,078,077 bytes once and took **80.08 ms** including startup and
+exit. Both single-grid runs peaked near **8.5 MiB**.
+
+<div class="tr-figures">
+<img src="assets/benchmark-stopping-replay-time.svg" alt="Median wall time for four separate commands versus one grid, lower is better. Restaurants 34.40 to 8.83 ms. Synthetic 317.24 to 80.08 ms.">
+<img src="assets/benchmark-stopping-replay-ram.svg" alt="Median peak resident RAM, lower is better. Separate commands and one grid both stayed between 8.52 and 8.58 MiB.">
+</div>
+
+<details>
+<summary>See all six-pair comparisons</summary>
+
+{{#include ../design/stopping-replay-costs.md}}
+
+Apple M5 Pro. For separate commands, add the times and take the largest
+peak, since only one process runs at a time. Δ is the median paired
+change. The grid was faster in all 12 pairs. The small changes in peak
+RAM were less consistent.
+
+</details>
+
+Verify the saved timings with `cargo xtask stopping-replay --archive`
+or [repeat the measurement](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#stopping-replay).
+
 ## Try it on your data
 
 Keep zero as a starting point. Set a margin in [the score’s own units](training.md#how-much-improvement-counts)

@@ -316,6 +316,10 @@ Auf den Validierungsdaten sank **NDCG@10 ↑** von 0,8821 auf 0,8573.
 Höhere Werte sind besser.
 [Wie gut waren die Empfehlungen für neue Gäste?](stopping.md#did-shorter-training-help)
 
+Der zweite Befehl [liest das mitgelieferte Protokoll](stopping.md#replay-a-saved-run)
+ohne erneutes Training. Bei `patience: 0` fehlt der Wert für Epoche 17.
+Das Protokoll endet bei Epoche 16, daher erscheint `insufficient_history`.
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

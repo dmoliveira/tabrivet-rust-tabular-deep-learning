@@ -219,6 +219,10 @@
 検証データの **NDCG@10 ↑** は 0.8821 から 0.8573 に下がりました。高いほど良いスコアです。
 [初めての利用者へのおすすめはどう変わったでしょうか。](stopping.md#did-shorter-training-help)
 
+2 番目のコマンドは、再学習せずに[付属のログを読み取ります](stopping.md#replay-a-saved-run)。
+`patience: 0` では 17 エポック目のスコアが必要です。
+ログは 16 エポック目までしかないため、`insufficient_history` と表示されます。
+
 ### 1 人に 3 店ずつおすすめする
 
 モデルを学習させてから、[1 人分ずつ候補の店を順位付けしましょう](ranking.md#serve-one-list-at-a-time)。

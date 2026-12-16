@@ -74,6 +74,7 @@ cargo notebooks ranking
 
 # ANCHOR: stopping
 cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/restaurants/stopping.yaml --run runs/diner-stopping
+cargo tabrivet preview-stopping examples/restaurants/seed-123 --min-delta 0,0.01 --patience 5,0
 # ANCHOR_END: stopping
 
 # ANCHOR: shoppers

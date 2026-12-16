@@ -1515,6 +1515,60 @@ An independent Rust pass over all 42 physical CSVs (108,136 rows,
 All 686 fold, pooled and equal-fold scores agreed within `1.89e-15`
 absolute, with exact counts.
 
+## Stopping replay
+
+[Try the example](../docs/stopping.md#replay-a-saved-run) ·
+[Protocol](stopping-replay-protocol.md) ·
+[Raw results](results/native-stopping-replay.json) ·
+[Timings and RAM in bytes](../design/stopping-replay-costs.md)
+
+```sh
+cargo tabrivet preview-stopping examples/restaurants/seed-123 --min-delta 0,0.01 --patience 5,0
+cargo xtask stopping-replay --archive
+cargo xtask stopping-replay --archive --json
+cargo xtask stopping-replay
+```
+
+**Question.** How much does it cost to compare four rules on one saved
+validation history? A: four separate invocations, in the same order as
+the output above. B: the whole grid. Both use the same native release
+CLI. This includes process startup and JSON output in wall time. Neither
+method trains a model or reopens the original data.
+
+**Inputs.** [Restaurants](../examples/README.md#rank-restaurants-for-new-diners)
+uses the [5,114-byte log](../examples/restaurants/seed-123/metrics.jsonl)
+from trial 1, seed 123: 610 training ratings from 72 diners, 238 validation
+ratings from 28 others, eight categorical features, width 16, one block.
+Patience 5 selects epoch 11 of 16 at zero margin and 1 of 6 at 0.01.
+With patience disabled, both settings need epoch 17, which is unavailable.
+The [synthetic stress input](../xtask/src/compare/stopping_replay/inputs.rs)
+is 17,078,077 bytes. Its RMSE ↓ drops by exactly 1/131072 per epoch for
+100,000 epochs. At margin 0.01, patience 5 stops at 6 and selects epoch 1.
+Disabling patience allows 76 replacements and selects epoch 99,637.
+This is a parser and arithmetic check, not a quality measurement.
+
+**Costs.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, `856b34f`.
+First complete run: 70 serial processes. Per input exclude one AB warm-up
+and alternate AB/BA over six measured pairs. For A sum the four times
+and use the maximum of the four exit peaks. Arm columns show medians;
+paired Δ is the median of B − A within rounds. Lower is better.
+
+| Input | Wall ms ↓ A → B | Paired Δ ms | B faster | Peak MiB ↓ A → B | Paired Δ MiB | B lower |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Restaurants | 34.40 → 8.83 | −25.57 | 6/6 | 8.562 → 8.523 | −0.039 | 5/6 |
+| Synthetic | 317.24 → 80.08 | −238.91 | 6/6 | 8.578 → 8.562 | −0.016 | 4/6 |
+
+CLI time through report construction ↓ was **1.078 → 0.303 ms**
+and **287.878 → 72.591 ms** respectively. The peak differences were
+small. A missing exit reading suppresses that input’s paired RAM summary.
+The [verifier](../xtask/src/compare/stopping_replay.rs) regenerates both
+input identities and all 112 expected results, including missing-history
+responses. It checks the schedule, individual observations and report
+bindings before rebuilding every comparison.
+An independent Rust replay checked both physical logs, all 70 processes,
+84 decisions and 28 missing-history results. All eight sets of cost
+summaries matched within 3 × 10⁻¹⁴ in the reported units.
+
 ## Airfoil Self-Noise
 
 [Interactive analysis](../docs/airfoil.md) · [Data and split rules](../examples/README.md#airfoil-self-noise)

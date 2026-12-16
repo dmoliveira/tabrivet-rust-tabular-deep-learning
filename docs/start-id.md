@@ -316,6 +316,10 @@ pelatihan berhenti setelah 6 epoch, bukan 16. Pada data validasi,
 **NDCG@10 ↑** turun dari 0,8821 menjadi 0,8573. Makin tinggi, makin baik.
 [Bagaimana hasilnya untuk pelanggan baru?](stopping.md#did-shorter-training-help)
 
+Perintah kedua [membaca riwayat contoh](stopping.md#replay-a-saved-run)
+tanpa melatih ulang model. Dengan `patience: 0`, kita perlu skor epoch
+ke-17. Riwayat berhenti di epoch ke-16, jadi muncul `insufficient_history`.
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

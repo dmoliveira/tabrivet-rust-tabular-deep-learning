@@ -318,9 +318,11 @@ of 0.01 on `1 − NDCG@10`. Both use the recipe’s five epochs of patience.
 {{#include ../design/start.txt:stopping}}
 ```
 
-Compare `best_epoch`, `completed_epochs`, `metrics.ndcg_at_10` ↑ and
-`elapsed_seconds` ↓ in each trial’s `runs`. An omitted `min_delta`
-means zero.
+In `runs/diner-stopping/report.json`, compare `best_epoch`, `completed_epochs`,
+`metrics.ndcg_at_10` ↑ and `elapsed_seconds` ↓ in each trial’s `runs`.
+An omitted `min_delta` means zero. The second command
+[replays the saved seed 123 log](stopping.md#replay-a-saved-run) without fitting.
+Check its two `patience: 5` results against the last row.
 
 | Seed | Selected / completed · 0 | Selected / completed · 0.01 | Validation NDCG@10 ↑ · 0 | Validation NDCG@10 ↑ · 0.01 |
 | ---: | ---: | ---: | ---: | ---: |

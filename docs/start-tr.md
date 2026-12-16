@@ -305,6 +305,10 @@ ayarında eğitim 16 yerine 6 turda bitti. Doğrulama verilerinde
 **NDCG@10 ↑** 0,8821’den 0,8573’e düştü. Yüksek puan daha iyidir.
 [Peki, yeni müşterilere yapılan öneriler nasıldı?](stopping.md#did-shorter-training-help)
 
+İkinci komut, yeniden eğitim yapmadan [örnek kaydı okur](stopping.md#replay-a-saved-run).
+`patience: 0` için 17. turun sonucu gerekir. Kayıt 16. turda bittiği için
+`insufficient_history` sonucunu görürsün.
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).
