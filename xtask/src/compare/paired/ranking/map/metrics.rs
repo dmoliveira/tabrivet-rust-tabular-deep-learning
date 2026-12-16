@@ -78,7 +78,7 @@ pub(in crate::compare) struct Quality {
 }
 
 impl Quality {
-    pub(super) fn check(&self, cli: &Quality) -> Result<()> {
+    pub(in crate::compare::paired) fn check(&self, cli: &Quality) -> Result<()> {
         ensure!(
             self.rows == cli.rows
                 && self.groups == cli.groups
@@ -165,7 +165,7 @@ pub(in crate::compare) struct Mean {
     pub ndcg: f64,
 }
 
-pub(super) fn mean(rows: [&Quality; 3]) -> [Mean; 4] {
+pub(in crate::compare::paired) fn mean(rows: [&Quality; 3]) -> [Mean; 4] {
     std::array::from_fn(|i| {
         let avg = |field: fn(&AtK) -> f64| rows.iter().map(|q| field(&q.at_k[i])).sum::<f64>() / 3.;
         Mean {

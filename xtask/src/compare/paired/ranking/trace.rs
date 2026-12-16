@@ -153,7 +153,7 @@ impl Labels {
 
 pub(super) type Order = Vec<Vec<u16>>;
 
-fn order(x: &[f32]) -> Result<Order> {
+pub(super) fn order(x: &[f32]) -> Result<Order> {
     ensure!(x.iter().all(|v| v.is_finite()), "non-finite prediction");
     let mut indices: Vec<_> = (0..u16::try_from(x.len())?).collect();
     indices.sort_by(|&a, &b| x[b as usize].partial_cmp(&x[a as usize]).unwrap());

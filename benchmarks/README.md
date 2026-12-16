@@ -1346,6 +1346,94 @@ native weighted fold, pooled and fold-mean scores to `1e-12` absolute
 (`1e-9` for effective rows). The [Rust runner](../xtask/src/compare/paired/folds/cv/equal.rs)
 binds each report and its timing to the executable, recipe, mode and round.
 
+## Source-ordered predictions
+
+[Frozen protocol](out-of-fold-protocol.md) · [All reports and rescoring results](results/native-out-of-fold.json)
+· [Measured figures](../docs/cross-validation.md#rescore-a-shorter-list)
+· [Runnable Rust example](../examples/cross_validate.rs)
+
+```sh
+cargo xtask out-of-fold --archive
+cargo xtask out-of-fold --archive --json
+cargo xtask out-of-fold
+```
+
+The first two commands verify the published run offline. The third
+runs the comparison again. Pass `--archive runs/out-of-fold.EXAMPLE`
+to replay a local run. JSON includes `archive.datasets[].processes`,
+the nine `rescored` reports and `summaries` with `seeds`, `at_k` and
+`cost`. Within each pair `previous` means A (report only) and `current`
+means B (also save `out-of-fold.csv`).
+
+**Same fits, different output.** Reuse [these three UCI recipes and
+splits](#grouped-cross-validation), with no changes to features, five
+folds, training, selection or scoring. Split seed 42. One CPU thread.
+Only `train.csv` contributes held-out scores. `validation.csv` selects
+checkpoints. No weights, tuning, test data or refit. A and B run the
+same `cross-validate` command. B adds `--out-of-fold`. Neither invokes
+`predict` separately. After timing, score each distinct export once
+against its original `train.csv`.
+
+**What fits on screen?** Average scores over training seeds 42, 7 and
+123. Every query has a positive grade and gets one vote. A hit has
+grade above zero. Ties retain input order. [MAP@k](../docs/rank-map.md)
+sums precision at each hit and divides by the smaller of k and the
+number of positives, before averaging over queries. Recall divides
+hits by all positives, even those outside the displayed list.
+
+| Held-out queries | MAP@1 ↑ | MAP@3 ↑ | MAP@5 ↑ | MAP@10 ↑ | Recall@3 ↑ | Recall@10 ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cars · 32 | 0.989583 | 0.980903 | 0.970208 | 0.975499 | 0.307403 | 0.805556 |
+| Restaurants · 72 | 0.800926 | 0.782793 | 0.797252 | 0.843442 | 0.382876 | 0.964524 |
+
+For Motion, the external probabilities reproduce pooled log loss ↓
+**0.462930**, accuracy ↑ **0.823493** and macro F1 ↑ **0.815526**.
+No true-class probability reached the external `1e-15` floor.
+See [all four cutoffs](../design/cv-export-scores.md) and
+[temporary and final file sizes](../design/cv-export-files.md).
+
+**Time and memory.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1,
+release `4029321`. For each dataset exclude one AB warm-up (seed 42).
+Run six pairs, alternating AB and BA with seeds 42, 7, 123 twice.
+The first complete run recorded 42 serial commands, 210 fits and
+2,622 epochs. The measured 36 commands covered 180 fits, 2,280 epochs
+and 92,688 held-out rows. A and B are medians. Δ is the median of
+the six paired differences before rounding. Ties do not count as wins.
+
+| Dataset | Five fits | A · Report | B · With CSV | Paired B − A | B lower |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Cars | Wall ms ↓ | 1,513.84 | 1,507.40 | +13.30 | 3/6 |
+| Cars | CLI ms ↓ | 1,494.61 | 1,490.99 | +12.82 | 3/6 |
+| Cars | Exit peak bytes ↓ | 11,976,704 | 12,115,968 | +122,880 | 0/6 |
+| Cars | Exit peak MiB ↓ | 11.422 | 11.555 | +0.117 | 0/6 |
+| Restaurants | Wall ms ↓ | 1,215.39 | 1,217.00 | +24.89 | 2/6 |
+| Restaurants | CLI ms ↓ | 1,200.18 | 1,201.05 | +22.48 | 2/6 |
+| Restaurants | Exit peak bytes ↓ | 12,050,432 | 12,066,816 | +65,536 | 3/6 |
+| Restaurants | Exit peak MiB ↓ | 11.492 | 11.508 | +0.062 | 3/6 |
+| Motion | Wall ms ↓ | 1,907.01 | 1,819.73 | −66.71 | 5/6 |
+| Motion | CLI ms ↓ | 1,889.78 | 1,802.45 | −67.02 | 6/6 |
+| Motion | Exit peak bytes ↓ | 14,180,352 | 13,606,912 | −172,032 | 3/6 |
+| Motion | Exit peak MiB ↓ | 13.523 | 12.977 | −0.164 | 3/6 |
+
+Wall time and peak RSS include process exit. CLI time ends after
+publishing the CSV and before writing `report.json`. An unavailable
+measured exit peak stays `null` and suppresses that dataset’s paired
+RAM summary. These whole commands include training and disk writes.
+The mixed deltas do not establish a speed or RAM benefit from exporting.
+
+**Verification.** The [runner](../xtask/src/compare/paired/folds/cv/out_of_fold.rs)
+checks both physical checkpoints and each selection history after timing.
+All 210 selected model content hashes, epochs, split digests and
+scores matched the original study. [Replay](../xtask/src/compare/paired/folds/cv/out_of_fold/reference.rs)
+uses the original [45 prediction traces](results/cross-validation.jsonl.gz)
+and independently reconstructed group assignments to rebuild each
+expected file. All 21 CSVs including warm-ups matched byte for byte.
+The nine distinct files contain **23,172 rows, 130,488 prediction fields
+and 2,553,593 bytes**. Check exact input and output SHA-256, sizes,
+positions and fold numbers, then compare ranking metrics to a stable
+full sort and classification scores to pooled scores within `1e-12`
+absolute. Averaging is over seed scores, never over predictions.
+
 ## Airfoil Self-Noise
 
 [Interactive analysis](../docs/airfoil.md) · [Data and split rules](../examples/README.md#airfoil-self-noise)

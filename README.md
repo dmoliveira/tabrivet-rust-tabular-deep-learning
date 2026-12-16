@@ -681,7 +681,9 @@ window once (`pooled`) and gives each fold one vote (`equal_fold`).
 using the window counts already in the split plan.
 Add `--out-of-fold` to [save each window’s prediction in source order](docs/tuning.md#save-held-out-predictions-in-source-order).
 For ranking, [rescore four list lengths in Rust](examples/cross_validate.rs) with
-`cargo run --release --example cross_validate`.
+`cargo run --release --example cross_validate`. A top-three list found
+a match for [67 of 72 diners](docs/cross-validation.md#rescore-a-shorter-list)
+but recovered only 37.9% of their positive ratings on average (seed 42).
 
 On the [same 5,962 phone windows](docs/folds.md), shuffled rows gave
 XGBoost lower log loss ↓ (0.11015 vs 0.38875). With whole people held

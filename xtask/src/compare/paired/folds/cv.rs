@@ -1,7 +1,9 @@
 //! Time one grouped cross-validation command per seed. Verify the saved
 //! checkpoints and export outer predictions only after the timers stop.
 pub(crate) mod equal;
+mod jobs;
 mod metrics;
+pub(crate) mod out_of_fold;
 mod replay;
 
 use super::{
@@ -148,6 +150,25 @@ fn model(id: usize) -> String {
     format!("fold-{id:03}/fit/best.safetensors")
 }
 
+fn relative_paths(run: &Path, report: &mut Value) -> Result<()> {
+    for id in 0..K {
+        let path = &mut report["folds"][id]["model"];
+        ensure!(
+            *path == json!(run.join(model(id))),
+            "changed model location"
+        );
+        *path = model(id).into();
+    }
+    if let Some(csv) = report.get_mut("out_of_fold") {
+        ensure!(
+            csv["path"] == json!(run.join(jobs::CSV)),
+            "changed prediction path"
+        );
+        csv["path"] = jobs::CSV.into();
+    }
+    Ok(())
+}
+
 fn history(base: &Path, name: &str, seed: u64) -> Result<Vec<f64>> {
     let key = metrics::fields(name)[0];
     let mut scores = Vec::new();
@@ -171,35 +192,21 @@ fn history(base: &Path, name: &str, seed: u64) -> Result<Vec<f64>> {
     Ok(scores)
 }
 
-fn export(
-    worker: &Worker,
-    cli: &str,
-    run: &Path,
-    record: &mut Observation,
-    trace: &mut records::Writer,
-) -> Result<()> {
-    let seed = record.seed;
+/// Check the actual models after all timed commands have exited. The
+/// archive references content digests, not SafeTensors metadata order.
+fn check_files(worker: &Worker, run: &Path, name: &str, report: &Value) -> Result<()> {
+    let seed = &report["training_seed"];
     let selection = digest(&run.join("selection.csv"))?;
-    ensure!(record.report["selection"]["sha256"] == selection);
+    ensure!(report["selection"]["sha256"] == selection);
     let Design {
         width,
         size,
         shuffle,
         epochs,
         patience,
-    } = design(&record.dataset);
+    } = design(name);
     for id in 0..K {
-        let path = &mut record.report["folds"][id]["model"];
-        ensure!(
-            *path == json!(run.join(model(id))),
-            "changed model location"
-        );
-        // Make the archived report relocatable before binding it to the trace.
-        *path = model(id).into();
-    }
-    let process_sha256 = record.binding(cli)?;
-    for (id, hash) in record.exports.iter_mut().enumerate() {
-        let fit = &record.report["folds"][id];
+        let fit = &report["folds"][id];
         let base = run.join(format!("fold-{id:03}"));
         let path = run.join(model(id));
         let held = base.join("outer.csv");
@@ -235,6 +242,27 @@ fn export(
             "checkpoint, report or recipe mismatch at fold {id}: {}",
             p["settings"]
         );
+    }
+    Ok(())
+}
+
+fn export(
+    worker: &Worker,
+    cli: &str,
+    run: &Path,
+    record: &mut Observation,
+    trace: &mut records::Writer,
+) -> Result<()> {
+    let seed = record.seed;
+    let size = design(&record.dataset).size;
+    relative_paths(run, &mut record.report)?;
+    check_files(worker, run, &record.dataset, &record.report)?;
+    let process_sha256 = record.binding(cli)?;
+    for (id, hash) in record.exports.iter_mut().enumerate() {
+        let fit = &record.report["folds"][id];
+        let base = run.join(format!("fold-{id:03}"));
+        let path = run.join(model(id));
+        let held = base.join("outer.csv");
         let out = base.join("predictions.csv");
         let r = invoke(
             worker

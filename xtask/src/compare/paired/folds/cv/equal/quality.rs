@@ -1,6 +1,9 @@
 //! Combine independently reconstructed per-person losses and integer
 //! confusion matrices from the earlier paired exports, including XGBoost.
-use super::{super::metrics, Input, K, MODES, Observation};
+use super::{
+    super::{jobs::without_cost, metrics},
+    Input, K, MODES, Observation,
+};
 use crate::compare::paired::folds::{Outcome, Study};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
@@ -110,16 +113,13 @@ pub(super) fn check(
     input: &Input,
     expected: &Value,
 ) -> Result<Value> {
-    let mut plain = row.report.clone();
-    let obj = plain.as_object_mut().context("missing report")?;
-    let mut weighted = obj
+    let mut plain = without_cost(row.report.clone())?;
+    let mut weighted = plain
+        .as_object_mut()
+        .unwrap()
         .remove("weighted")
         .context("missing second evaluation")?;
-    let mut reference = original.clone();
-    for k in ["elapsed_seconds", "peak_rss_bytes", "peak_rss_mib"] {
-        obj.remove(k);
-        reference.as_object_mut().unwrap().remove(k);
-    }
+    let mut reference = without_cost(original.clone())?;
     reference["source"]["sha256"] = input.sha256.clone().into();
     let weights = weighted.as_object_mut().context("expected weights")?;
     if row.mode == MODES[0] {

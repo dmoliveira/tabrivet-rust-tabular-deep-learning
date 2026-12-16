@@ -1,5 +1,7 @@
 //! Native fold reports drive the viewer. Both models in the head-to-head
 //! figures use the earlier paired exports and their original scoring rules.
+pub(super) mod exports;
+
 use super::{Group, generated, grouped, list, number, panel, scaled_panel};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
@@ -32,6 +34,26 @@ fn scores(table: &mut String, row: &Value, field: &str) -> Result<()> {
 
 fn bytes(v: &Value) -> Result<String> {
     Ok(grouped(v.as_u64().context("missing byte count")?))
+}
+
+fn paired_costs(table: &mut String, cost: &Value, prefix: &str) -> Result<()> {
+    for (key, label, digits) in [
+        ("wall_ms", "Wall ms ↓", 2),
+        ("operation_ms", "CLI ms ↓", 2),
+        ("peak_bytes", "Exit peak bytes ↓", 0),
+        ("peak_mib", "Exit peak MiB ↓", 3),
+    ] {
+        let v = &cost[key];
+        writeln!(
+            table,
+            "| {prefix}{label} | {:.digits$} | {:.digits$} | {:+.digits$} | {}/6 |",
+            number(&v["previous"])?,
+            number(&v["current"])?,
+            number(&v["paired_delta"])?,
+            v["wins"]
+        )?;
+    }
+    Ok(())
 }
 
 fn tables(study: &Value, write: bool) -> Result<()> {
@@ -208,22 +230,7 @@ pub(super) fn equal_groups(study: &Value, write: bool) -> Result<Vec<(&'static s
     let mut table = String::from(
         "| Five fits | CSV column | Automatic | Paired Δ | Lower with automatic |\n| --- | ---: | ---: | ---: | ---: |\n",
     );
-    for (key, label, digits) in [
-        ("wall_ms", "Wall ms ↓", 2),
-        ("operation_ms", "CLI ms ↓", 2),
-        ("peak_bytes", "Exit peak bytes ↓", 0),
-        ("peak_mib", "Exit peak MiB ↓", 3),
-    ] {
-        let v = &cost[key];
-        writeln!(
-            table,
-            "| {label} | {:.digits$} | {:.digits$} | {:+.digits$} | {}/6 |",
-            number(&v["previous"])?,
-            number(&v["current"])?,
-            number(&v["paired_delta"])?,
-            v["wins"]
-        )?;
-    }
+    paired_costs(&mut table, cost, "")?;
     generated("design/cv-people-cost.md", &table, write)?;
     let bars = |key: &str| -> Result<_> {
         Ok([Group {

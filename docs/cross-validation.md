@@ -278,6 +278,76 @@ RAM was **0.102 MiB higher**. The benefit here is a smaller input and
 one less preparation step. [Replay all 14 commands](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#equal-weight-per-person),
 including the two warm-ups.
 
+## Rescore a shorter list
+
+Suppose the app has room for **three restaurants**. How many diners
+see at least one place they rated positively? How many of their
+positive ratings do we recover?
+
+```sh
+cargo tabrivet cross-validate examples/restaurants/ranking.yaml --out-of-fold --run runs/shortlist
+cargo tabrivet score-ranking examples/restaurants/train.csv --scores runs/shortlist/out-of-fold.csv --group diner --target rating --top-k 1,3,5,10
+```
+
+With seed 42, three places give **67 of 72 diners** at least one
+match. That’s a **93.1% hit rate**. But the list recovers only **37.9%**
+of a diner’s positive ratings on average. Showing up to ten places
+reaches all 72 diners and lifts recall to **96.5%**. We’re ranking the
+places each diner rated, not searching the entire restaurant catalog.
+
+The first command saves one score per rating. Every diner’s scores
+come from a model trained without that diner. The second command uses
+the [original row order](tuning.md#save-held-out-predictions-in-source-order)
+to put scores beside ratings. Change `--top-k` and rerun just that line.
+
+<div class="tr-figures">
+<img src="assets/benchmark-cv-export-map.svg" alt="Mean average precision for four list lengths. Restaurants drops from 0.801 at one to 0.783 at three, then rises to 0.843 at ten. Higher is better.">
+<img src="assets/benchmark-cv-export-recall.svg" alt="Mean recall increases with list length. At ten it reaches 0.806 for Cars and 0.965 for Restaurants. Higher is better.">
+</div>
+
+Here are the means over seeds 42, 7 and 123. **Recall** counts how
+much of the full set of matches appears in the list. [**MAP**](rank-map.md)
+also cares how early each match appears. Its denominator grows with
+the list length until it reaches the number of matches, so MAP can
+fall even as recall rises. **MRR** counts only the first match.
+**NDCG** gives more credit to higher grades. Higher is better for all four.
+
+{{#include ../design/cv-export-scores.md}}
+
+### How much does one CSV cost?
+
+The nine distinct files matched all **23,172 rows** reconstructed from
+the earlier 45 individual prediction files, byte for byte. The exporter
+stores the raw outputs in one temporary file while scoring. Motion has
+six outputs per row, so it needs `5,962 × 6 × 4 = 143,088` temporary
+bytes. The final CSV includes all six probabilities and the predicted
+class. The last three columns show **CSV bytes by training seed**.
+
+{{#include ../design/cv-export-files.md}}
+
+<div class="tr-figures">
+<img src="assets/benchmark-cv-export-time.svg" alt="Median wall time for five fits with and without a prediction CSV. The paired change ranged from 67 ms faster on Motion to 25 ms slower on Restaurants. Lower is better.">
+<img src="assets/benchmark-cv-export-ram.svg" alt="Median peak RAM through exit with export was 11.555 MiB for Cars, 11.508 for Restaurants and 12.977 for Motion. Lower is better.">
+</div>
+
+Each pair runs the same five fits twice. One run also writes the CSV.
+Across six pairs per dataset, the median extra wall time was **13 ms**
+for Cars and **25 ms** for Restaurants. Motion finished **67 ms sooner**
+with export. The times include training and checkpoint writes, so they
+cannot tell us how long the CSV writer alone takes.
+
+<details>
+<summary>Time and peak RAM for each dataset</summary>
+
+{{#include ../design/cv-export-costs.md}}
+
+Each arm shows its own median. Δ is the median of the six differences
+within pairs, with CSV minus report only. `CLI ms` includes the export
+but ends before writing `report.json`. The other measurements include
+process exit. [Replay the 42 commands and nine rescoring checks](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#source-ordered-predictions).
+
+</details>
+
 ## Rust SDK and replay
 
 ```rust
@@ -308,6 +378,7 @@ cargo run --locked --release --example cross_validate
 cargo xtask cross-validation --archive
 cargo xtask cross-validation --archive --json
 cargo xtask equal-groups --archive
+cargo xtask out-of-fold --archive
 ```
 
 See [report fields and constraints](tuning.md#read-a-cross-validation-report),

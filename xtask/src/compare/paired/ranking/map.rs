@@ -8,7 +8,8 @@ use super::{
 };
 use crate::compare::{report::median, save};
 use anyhow::{Context, Result, ensure};
-use metrics::{Mean, Quality};
+use metrics::Mean;
+pub(in crate::compare::paired) use metrics::{Quality, mean};
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
@@ -16,6 +17,26 @@ use std::{
 };
 
 const PLAN: &str = "f732477dc2b3391770a783fa30c2add2e0c8d441e1dfe284522e8f130c68ea2b";
+
+/// Full stable sort of the small native CV exports, with the same complete
+/// query denominators as the large, compact ranking trace.
+pub(in crate::compare::paired) fn full_sort(grades: &[Vec<u8>], scores: &[f64]) -> Result<Quality> {
+    let values = scores.iter().map(|&v| v as f32).collect::<Vec<_>>();
+    ensure!(
+        scores.iter().zip(&values).all(|(&v, &f)| f64::from(f) == v),
+        "expected native f32 scores"
+    );
+    let mut remaining = values.as_slice();
+    let mut orders = Vec::with_capacity(grades.len());
+    for y in grades {
+        let group = remaining
+            .split_off(..y.len())
+            .context("short ranking export")?;
+        orders.push(trace::order(group)?);
+    }
+    ensure!(remaining.is_empty(), "extra ranking scores");
+    Ok(metrics::score(grades, &orders)?[0])
+}
 pub(super) const FILE: &str = "native-rank-map.json";
 pub(super) const AUDITED: &str = "d8a235c36a6e681fa1a93a949f71cd9e79594156fbb3f90c8f51b06e35209a19";
 

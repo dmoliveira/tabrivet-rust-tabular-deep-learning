@@ -183,6 +183,8 @@ raw network output (one for binary and scalar tasks, six for Motion).
 The exporter reads the original IDs once more, checks the source hash
 and buffers at most 8 KiB of predictions per fold. It uses one temporary
 file for all the scores, even with 1,024 folds.
+See [how list length affects recall](cross-validation.md#rescore-a-shorter-list)
+and [the measured file sizes, time and peak RAM](cross-validation.md#how-much-does-one-csv-cost).
 
 ### Fit all folds in Rust
 

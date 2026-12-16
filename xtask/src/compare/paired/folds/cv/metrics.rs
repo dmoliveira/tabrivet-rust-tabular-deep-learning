@@ -13,6 +13,15 @@ pub(super) fn fields(name: &str) -> &'static [&'static str] {
     if name == "motion" { &CLASS } else { &RANK }
 }
 
+pub(super) fn target(name: &str) -> &'static str {
+    match name {
+        "cars" => "grade",
+        "restaurants" => "rating",
+        "motion" => "activity",
+        _ => unreachable!("fixed comparison"),
+    }
+}
+
 pub(super) fn mean(name: &str, rows: &[Value]) -> Result<Value> {
     ensure!(!rows.is_empty());
     let mut out = json!({});
@@ -35,7 +44,7 @@ pub(super) fn check(want: &Value, actual: &Value) -> Result<()> {
         "wrong metric set"
     );
     for (key, value) in expected {
-        let got = &actual[key];
+        let got = actual.get(key).with_context(|| format!("missing {key}"))?;
         let pass = if value.is_f64() {
             got.as_f64()
                 .is_some_and(|x| (value.as_f64().unwrap() - x).abs() <= 1e-12)
@@ -87,11 +96,7 @@ pub(super) fn verify(
     predictions: &[Vec<f64>],
     report: &Value,
 ) -> Result<()> {
-    let target = match name {
-        "motion" => "activity",
-        "cars" => "grade",
-        _ => "rating",
-    };
+    let target = target(name);
     let col = table
         .header
         .iter()

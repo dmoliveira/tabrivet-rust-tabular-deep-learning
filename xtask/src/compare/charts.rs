@@ -228,7 +228,7 @@ fn labeled_panel(
                 "Old robust" | "General 1" | "General 2" => "trees",
                 "Fold mean" if group.bars[0].0 == "Pooled" => "trees",
                 "Windows" if group.bars.last().is_some_and(|bar| bar.0 == "People") => "trees",
-                "Mean of F1s" | "CSV column" => "trees",
+                "Mean of F1s" | "CSV column" | "Report only" => "trees",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };
@@ -490,11 +490,12 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(text_calls::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
-    let (cv, grouped_folds) = super::paired::folds::cv::verified(data)?;
+    let (cv, grouped_folds, exports) = super::paired::folds::cv::out_of_fold::published()?;
     figures.extend(folds::figures(&grouped_folds, write)?);
     figures.extend(cross_validation::figures(&cv, write)?);
     let equal = super::paired::folds::cv::equal::verified(data, &cv, &grouped_folds)?;
     figures.extend(cross_validation::equal_groups(&equal, write)?);
+    figures.extend(cross_validation::exports::figures(&exports, write)?);
     figures.extend(group_costs::figures(data, write)?);
     figures.extend(report_speed::figures(data, write)?);
     figures.extend(csv_speed::figures(data, write)?);

@@ -563,6 +563,7 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("rank-ids", &["--ranking", "data", "--previous", "bin"]),
         ("cross-validation", &[]),
         ("equal-groups", &[]),
+        ("out-of-fold", &[]),
         ("weighted-evaluation", &["--ensemble", "data"]),
         (
             "rank-projection",

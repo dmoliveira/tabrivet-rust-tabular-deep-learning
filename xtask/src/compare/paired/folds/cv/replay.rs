@@ -62,7 +62,7 @@ fn exit_costs(rows: &[Observation], split_bytes: usize, selection_bytes: u64) ->
     )
 }
 
-fn selection(name: &str, fit: &Value, history: &[f64]) -> Result<()> {
+pub(super) fn selection(name: &str, fit: &Value, history: &[f64]) -> Result<()> {
     let super::Design {
         epochs, patience, ..
     } = design(name);
@@ -182,6 +182,13 @@ fn summary(dataset: &str, engine: &str, scores: &[Value]) -> Result<Value> {
 
 /// Both chart sets can use the same verified traversal of the historical trace.
 pub(in crate::compare) fn verified(root: &Path) -> Result<(Value, folds::Study)> {
+    verified_with(root, |_, _, _| Ok(()))
+}
+
+pub(super) fn verified_with(
+    root: &Path,
+    mut visit: impl FnMut(&Table, &Observation, &[Vec<f64>]) -> Result<()>,
+) -> Result<(Value, folds::Study)> {
     let reference = reference()?;
     let file = root.join(FILE);
     if root == Path::new(RESULTS) {
@@ -249,6 +256,7 @@ pub(in crate::compare) fn verified(root: &Path) -> Result<(Value, folds::Study)>
             }
             metrics::verify(name, &table, &predictions, r)
                 .with_context(|| format!("{name} seed {}", row.seed))?;
+            visit(&table, row, &predictions)?;
             seeds.push(json!({"seed":row.seed,"pooled":r["pooled"],"equal_fold":r["equal_fold"]}));
         }
         let mut result = summary(name, "TabRivet", &seeds)?;
