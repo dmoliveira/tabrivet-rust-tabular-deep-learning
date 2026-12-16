@@ -44,6 +44,16 @@ In `top2.csv` stehen die beiden wahrscheinlichsten Arten für jede Blume.
 Der Eintrag `k = 2` unter `top_k_accuracy` zeigt, wie oft die richtige Art
 dabei war. [Probiere es mit 26 Buchstaben aus](classification.md#shortlist-three-letters).
 
+### Drei Vorhersagen aus einem Trainingslauf
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+Vergleiche in `runs/petals` für die erste Blume im Validierungssatz den
+Wert `probability_2`. `first.csv` zeigt die Schätzung von Mitglied 0 für
+die Art virginica, `mean.csv` den [Mittelwert aller drei](ensemble.md#train-three-members-together).
+
 ### Klassenwahrscheinlichkeiten anpassen
 
 [Kalibriere die Wahrscheinlichkeiten](classification.md#adjust-the-probabilities)

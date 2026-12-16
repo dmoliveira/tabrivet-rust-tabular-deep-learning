@@ -133,6 +133,7 @@ impl Predictor {
         path: &Path,
         batch_size: usize,
     ) -> Result<(Temperature, TemperatureFit)> {
+        self.require_single()?;
         let schema = &self.profile.schema;
         ensure!(
             schema.task.is_classification(),
@@ -170,6 +171,7 @@ impl Predictor {
         &'a self,
         temperature: &'a Temperature,
     ) -> Result<TemperatureScaled<'a>> {
+        self.require_single()?;
         temperature.validate()?;
         ensure!(
             self.profile.schema.task.is_classification()

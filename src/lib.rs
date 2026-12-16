@@ -90,6 +90,9 @@
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`Predictor::rank_session`] scores one complete query at a time and
 //!   returns the best rows without storing every candidate's prediction.
+//! - Set [`config::Model::shared_members`] to train a shared ensemble on native
+//!   CPU. [`Predictor::predict_mixed_batch`] returns its mean. Inspect one
+//!   member with `predict_member_batch` or `predict_member_csv`.
 //! - [`Ensemble::ranking_report`] evaluates averaged candidate scores.
 //!   [`Ensemble::recommend_csv`] writes one stable shortlist per group.
 //!   [`Ensemble::rank_session`] reuses one workspace across resident rankers.

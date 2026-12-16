@@ -255,6 +255,7 @@ These two sections are optional. All values shown are the defaults.
 [model]
 width = 32
 blocks = 1
+shared_members = 1
 
 [training]
 device = "cpu"
@@ -285,6 +286,7 @@ checkpoint_steps = 1000
 | Set [`weight_column: share`](row-weights.md) | Rows have different costs, even within one class | Positive examples per class, effective rows and unweighted validation error |
 | Compare [`rank_weighting: ndcg_at_10`](ranking.md#weight-the-first-ten-results) with `uniform` | Only a few slots are visible | Validation NDCG@10 ↑ on complete queries |
 | Increase `width` or `blocks` | Both training and validation are weak | Model memory, latency and overfitting |
+| Try [`shared_members: 3`](ensemble.md#train-three-members-together) under `model` | You want to average predictions from one fit | Validation loss of the mean, file size and time for three passes |
 | Increase `batch_size` | Small batches leave the accelerator idle | Peak memory and updates per epoch |
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
 | Change `threads` | Large batches run slowly | Wall time and memory per job. Start with 1, then try 2 and 4. |
@@ -432,7 +434,9 @@ the epoch limit. `train --from` starts a new schedule and optimizer.
 Currently the CLI accepts 1–1,024 total features, up to 4,096 CSV fields
 and 1 MiB of decoded data per record. Feature names are trimmed and limited
 to 256 bytes. Models support 1–1,024 hidden units, 0–8 residual blocks and up
-to two million parameters. Configuration validation checks the shuffle and
+to two million parameters, including all input factors and output layers.
+`shared_members` accepts 1–32; values above 1 require native CPU point
+regression, binary or multiclass. Configuration validation checks the shuffle and
 activation sizes before starting training. The [scaling notes](scale.md)
 explain what contributes to process memory. Exact vocabularies together accept
 4,096 distinct levels and 256 KiB of text **before** pooling. The model

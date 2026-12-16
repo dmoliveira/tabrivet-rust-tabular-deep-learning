@@ -62,6 +62,16 @@ Open `top2.csv` for the two most likely species per flower. Their probabilities
 still refer to all three species. In `top_k_accuracy`, look at `k = 2` to
 see how often either guess was right. [Try three guesses for 26 letters](classification.md#shortlist-three-letters).
 
+## Compare three predictions from one fit
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+In `runs/petals`, compare `probability_2` for the first validation flower.
+`first.csv` shows member 0’s estimate for virginica. `mean.csv` averages
+all three. [Check the calculation](ensemble.md#train-three-members-together).
+
 ## Adjust classifier probabilities
 
 Use a new folder, `runs/probabilities`, for a 26-letter classifier. Fit

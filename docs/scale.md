@@ -244,6 +244,10 @@ budget without rereading the files. `scan` is the result of
 - A float32 AdamW step needs weights, gradients and two moment arrays. Those
   four arrays alone cost 16 bytes per parameter. Best-weight snapshots,
   transient operations and serialization require additional headroom.
+- [Shared members](ensemble.md#what-is-shared) reuse the saved activations
+  for one member at a time. Each training worker also needs room for its
+  scaled inputs and their derivatives. Scoring CSR rows applies factors
+  directly to stored values.
 - The configuration caps the packed shuffle, dense minibatch and
   activation estimate at 64 MiB each. The native trainer also caps replicated
   gradients at 64 MiB. These estimates exclude derivative buffers, thread

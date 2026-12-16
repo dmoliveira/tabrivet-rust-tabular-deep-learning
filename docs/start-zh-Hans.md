@@ -32,6 +32,15 @@
 
 `top2.csv` 列出了每朵花最可能的两个品种。在 `top_k_accuracy` 中查看 `k = 2` 的结果，就能知道真实品种出现在前两个候选项中的比例。[试试识别 26 个大写字母](classification.md#shortlist-three-letters)。
 
+### 一次训练，得到三组预测
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+打开 `runs/petals` 中的两个文件，比较验证集第一朵花属于 virginica 的概率（`probability_2`）。
+`first.csv` 记录成员 0 的预测，`mean.csv` 记录[三个成员的平均值](ensemble.md#train-three-members-together)。
+
 ### 调整分类概率
 
 用 `calibration.csv` [校准字母识别模型的预测概率](classification.md#adjust-the-probabilities)。置信度会变，类别排名保持不变。再用单独留出的 `test.csv` 比较校准前后的对数损失（**log loss ↓**），数值越小越好。

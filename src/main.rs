@@ -565,6 +565,10 @@ enum Serving {
         /// Scale class probabilities with a saved temperature, including for --top-k.
         #[arg(long, conflicts_with_all = ["calibration", "threshold"])]
         temperature: Option<PathBuf>,
+        /// Export one zero-based shared member instead of the combined prediction.
+        #[cfg(not(feature = "torch"))]
+        #[arg(long, conflicts_with_all = ["calibration", "threshold", "temperature", "top_k"])]
+        member: Option<usize>,
         /// Output CSV, must not exist.
         #[arg(long, short)]
         output: PathBuf,
@@ -1198,6 +1202,8 @@ fn serve(command: Serving) -> Result<()> {
             top_k,
             threshold,
             temperature,
+            #[cfg(not(feature = "torch"))]
+            member,
         } => {
             let start = std::time::Instant::now();
             let predictor = s.predictor()?;
@@ -1223,17 +1229,31 @@ fn serve(command: Serving) -> Result<()> {
             } else if let Some(k) = top_k {
                 predictor.top_classes_csv(&s.input, &output, s.batch_size, k)?
             } else {
-                predictor.predict_csv(&s.input, &output, s.batch_size)?
+                #[cfg(not(feature = "torch"))]
+                if let Some(j) = member {
+                    predictor.predict_member_csv(j, &s.input, &output, s.batch_size)?
+                } else {
+                    predictor.predict_csv(&s.input, &output, s.batch_size)?
+                }
+                #[cfg(feature = "torch")]
+                {
+                    predictor.predict_csv(&s.input, &output, s.batch_size)?
+                }
             };
             let predict = begin.elapsed().as_secs_f64();
-            return print_measured(
-                json!({
-                    "rows": rows, "output": output, "load_seconds": load, "predict_seconds": predict,
-                    "model_content_sha256": predictor.content_sha256(),
-                    "batch_size": s.batch_size, "threads": s.threads,
-                }),
-                start,
-            );
+            let mut report = json!({
+                "rows": rows, "output": output, "load_seconds": load, "predict_seconds": predict,
+                "model_content_sha256": predictor.content_sha256(),
+                "batch_size": s.batch_size, "threads": s.threads,
+            });
+            if predictor.profile().model.shared_members > 1 {
+                report["shared_members"] = json!(predictor.profile().model.shared_members);
+                #[cfg(not(feature = "torch"))]
+                if let Some(j) = member {
+                    report["member"] = json!(j);
+                }
+            }
+            return print_measured(report, start);
         }
         Serving::Ensemble {
             input,

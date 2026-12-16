@@ -49,6 +49,7 @@ CLI or Rust caller
 | `baskets/peers.rs` | Index buyers lazily, order matching shoppers by exact squared cosine and compute [weighted votes](shoppers.md) for multiple neighborhood sizes |
 | `baskets/rerank.rs` | Generate dense or sparse catalog features, score batches and stream ordered products by shopper |
 | `model.rs`, `model/native.rs` | Define shapes, initialize weights, differentiate the residual network and apply AdamW in Rust |
+| `model/native/shared.rs`, `model/row/shared.rs`, `predict/shared.rs` | [Train several members together](ensemble.md#what-is-shared), project dense or sparse rows with their input factors, and combine decoded predictions |
 | `model/torch.rs` | Optional backend using LibTorch operators and autograd |
 | `model/row.rs` | Pack CPU weights by input column. Dense and CSR loops use fixed sums for [16](rank-projection.md) and [32 outputs](row-projection.md#how-the-loop-works), and a slice for other widths |
 | `train.rs` | Control one writer, manage steps, select a model and log each run |

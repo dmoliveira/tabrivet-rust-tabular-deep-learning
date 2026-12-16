@@ -66,7 +66,9 @@ impl Scores {
             check()?;
             let logits = model.batch_logits(batch)?;
             for scores in [&mut fold, &mut *self] {
-                scores.plain.add(profile, batch, &logits)?;
+                scores
+                    .plain
+                    .add_rows(profile, &batch.y, &batch.new_group, &logits)?;
                 if let Some(w) = &mut scores.weighted {
                     w.add_batch(profile, batch, weights, &logits)?;
                 }

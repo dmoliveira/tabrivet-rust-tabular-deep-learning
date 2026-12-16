@@ -92,6 +92,7 @@ impl<'a> Catalog<'a> {
         threads: Option<usize>,
         precision: IndexPrecision,
     ) -> Result<Self> {
+        predictor.require_single()?;
         ensure!(limit > 0, "expected a positive index budget");
         let width = predictor.profile.model.width;
         Ok(Self {

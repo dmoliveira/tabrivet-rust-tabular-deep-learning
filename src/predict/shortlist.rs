@@ -1,5 +1,5 @@
-//! Fixed-size classifier shortlists. Rank raw scores and retain the
-//! probabilities from the full distribution, without renormalizing.
+//! Fixed-size classifier shortlists. Rank raw logits or shared mean
+//! probabilities, retaining the full distribution's probabilities.
 use super::{Embeddings, Predictor, Row, data, metrics, storage};
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
@@ -21,6 +21,31 @@ struct Shortlist {
 }
 
 impl Shortlist {
+    #[cfg(not(feature = "torch"))]
+    fn mean(&mut self, value: &metrics::Prediction, k: usize) -> &[ClassScore] {
+        let metrics::Prediction::Classification { probabilities, .. } = value else {
+            unreachable!("checked classification task")
+        };
+        self.rank(probabilities, k);
+        self.result.clear();
+        self.result
+            .extend(self.order[..k].iter().map(|&class| ClassScore {
+                class,
+                probability: probabilities[class],
+            }));
+        &self.result
+    }
+
+    fn rank<T: PartialOrd>(&mut self, scores: &[T], k: usize) {
+        self.order.clear();
+        self.order.extend(0..scores.len());
+        let cmp = |&a: &usize, &b: &usize| metrics::class_order(scores, a, b);
+        if k < scores.len() {
+            self.order.select_nth_unstable_by(k, cmp);
+        }
+        self.order[..k].sort_unstable_by(cmp);
+    }
+
     fn select(&mut self, logits: &[f32], k: usize, scale: f64) -> &[ClassScore] {
         self.result.clear();
         if k == 1 {
@@ -35,13 +60,7 @@ impl Shortlist {
         let scores = metrics::class_logits(logits, &mut binary);
         self.weights.clear();
         let (_, _, sum) = metrics::class_stats(scores, scale, |w| self.weights.push(w));
-        self.order.clear();
-        self.order.extend(0..scores.len());
-        let cmp = |&a: &usize, &b: &usize| metrics::class_order(scores, a, b);
-        if k < scores.len() {
-            self.order.select_nth_unstable_by(k, cmp);
-        }
-        self.order[..k].sort_unstable_by(cmp);
+        self.rank(scores, k);
         self.result
             .extend(self.order[..k].iter().map(|&class| ClassScore {
                 class,
@@ -66,8 +85,9 @@ impl Predictor {
         Ok(())
     }
 
-    /// Return the `k` most likely classes, highest first. Tied logits favor
-    /// smaller IDs. The probabilities sum to at most one for a partial list.
+    /// Return the `k` most likely classes, highest first. Tied logits (or
+    /// tied mean probabilities for shared models) favor smaller IDs. The
+    /// probabilities sum to at most one for a partial list.
     pub fn top_classes(&self, row: Row<'_>, k: usize) -> Result<Vec<ClassScore>> {
         self.top_classes_at(row, k, 1.)
     }
@@ -79,6 +99,11 @@ impl Predictor {
         scale: f64,
     ) -> Result<Vec<ClassScore>> {
         self.check_classes(k)?;
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            let mean = self.predict_at(row, scale)?;
+            return Ok(Shortlist::default().mean(&mean, k).to_vec());
+        }
         let inputs = self.encode_batch(std::iter::once(row))?;
         let logits = self.net.score(&inputs, 1)?;
         let mut list = Shortlist::default();
@@ -99,13 +124,17 @@ impl Predictor {
         scale: f64,
     ) -> Result<Vec<Vec<ClassScore>>> {
         self.check_classes(k)?;
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return Ok(Self::mean_lists(self.predict_batch_at(rows, scale)?, k));
+        }
         let inputs = self.encode_batch(rows.iter().copied())?;
         let logits = self.net.score(&inputs, rows.len())?;
         Ok(self.shortlists(&logits, k, scale))
     }
 
-    /// Class shortlists for a fitted CSR batch on CPU. Rank raw logits,
-    /// keeping probabilities from the full distribution. The input layout
+    /// Class shortlists for a fitted CSR batch on CPU. Keep probabilities
+    /// from the full distribution. The input layout
     /// and limits are the same as [`Self::predict_sparse`].
     pub fn top_classes_sparse(&self, inputs: &CsrMatrix, k: usize) -> Result<Vec<Vec<ClassScore>>> {
         self.top_classes_sparse_at(inputs, k, 1.)
@@ -118,6 +147,10 @@ impl Predictor {
         scale: f64,
     ) -> Result<Vec<Vec<ClassScore>>> {
         self.check_classes(k)?;
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return Ok(Self::mean_lists(self.predict_sparse_at(inputs, scale)?, k));
+        }
         let logits = self.run_sparse(inputs, false)?;
         Ok(self.shortlists(&logits, k, scale))
     }
@@ -151,6 +184,15 @@ impl Predictor {
             .collect()
     }
 
+    #[cfg(not(feature = "torch"))]
+    fn mean_lists(means: Vec<metrics::Prediction>, k: usize) -> Vec<Vec<ClassScore>> {
+        let mut list = Shortlist::default();
+        means
+            .into_iter()
+            .map(|value| list.mean(&value, k).to_vec())
+            .collect()
+    }
+
     /// Stream class ID and probability pairs to a new CSV. Rank numbers
     /// in the header start at 1. Input labels are optional.
     pub fn top_classes_csv(
@@ -181,6 +223,13 @@ impl Predictor {
             )?;
             let mut list = Shortlist::default();
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
+                #[cfg(not(feature = "torch"))]
+                if self.profile.model.shared_members > 1 {
+                    for mean in self.shared_means(super::row::Inputs::Dense(&batch.x), scale)? {
+                        writer.serialize(list.mean(&mean, k))?;
+                    }
+                    return Ok(());
+                }
                 let logits = self.net.logits(batch)?;
                 for row in logits.chunks_exact(self.profile.schema.outputs()) {
                     writer.serialize(list.select(row, k, scale))?;

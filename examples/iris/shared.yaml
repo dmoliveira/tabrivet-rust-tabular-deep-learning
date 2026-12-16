@@ -1,0 +1,20 @@
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema:
+  task: multiclass
+  target: species
+  classes: 3
+  features: [sepal_length, sepal_width, petal_length, petal_width]
+model:
+  width: 32
+  blocks: 1
+  shared_members: 3
+training:
+  device: cpu
+  seed: 42
+  batch_size: 16
+  shuffle_batches: 4
+  learning_rate: 0.005
+  epochs: 50
+  patience: 8
+  checkpoint_steps: 50

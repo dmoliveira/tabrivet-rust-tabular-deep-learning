@@ -43,6 +43,16 @@ en olası iki türü listeler. Gerçek türün bu iki seçenek arasında yer alm
 oranını görmek için `top_k_accuracy` altında `k = 2` değerine bakın.
 [26 harfle de deneyin](classification.md#shortlist-three-letters).
 
+### Tek eğitimle üç tahmin alın
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+`runs/petals` klasöründe doğrulama kümesindeki ilk çiçek için `probability_2`
+değerlerini karşılaştırın. `first.csv`, 0 numaralı üyenin çiçeğin virginica
+olma olasılığına ilişkin tahminini, `mean.csv` ise [üç üyenin ortalamasını](ensemble.md#train-three-members-together) gösterir.
+
 ### Sınıflandırma olasılıklarını ayarlayın
 
 Harf tanıma modelinin [olasılıklarını ayarlamak](classification.md#adjust-the-probabilities)

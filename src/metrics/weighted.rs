@@ -336,7 +336,27 @@ pub(crate) fn evaluate_weighted(
         ("weight", column),
         false,
         |row, text| data::parse_weight(text.trim(), row, column),
-        |batch, weights| scores.add_batch(profile, batch, weights, &net.logits(batch)?),
+        |batch, weights| {
+            #[cfg(not(feature = "torch"))]
+            if profile.model.shared_members > 1 {
+                use super::Prediction;
+                let inputs = crate::model::row::Inputs::Dense(&batch.x);
+                let means = crate::predict::shared::predictions(net, profile, inputs, None)?;
+                for ((&actual, &w), mean) in batch.y.iter().zip(weights).zip(means) {
+                    match mean {
+                        Prediction::Regression { prediction } => {
+                            scores.push(actual.into(), prediction, w)?
+                        }
+                        Prediction::Classification { probabilities, .. } => {
+                            scores.push_probabilities(actual as usize, &probabilities, w)?;
+                        }
+                        Prediction::Ranking { .. } => unreachable!("shared ranking is unsupported"),
+                    }
+                }
+                return Ok(());
+            }
+            scores.add_batch(profile, batch, weights, &net.logits(batch)?)
+        },
     )?;
     scores.finish()
 }

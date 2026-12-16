@@ -85,6 +85,7 @@ fn reject_overflow_in_fixed_width_heads_and_reuse_the_output() {
         weights[(width - 1) * width + 3] = f32::MAX;
         let model = RowNetwork {
             layers: vec![Layer::transpose(vec![0.; width], weights.into_iter())],
+            factors: vec![],
             #[cfg(not(feature = "torch"))]
             pool: None,
         };

@@ -179,12 +179,12 @@ pub(crate) fn class_logits<'a>(logits: &'a [f32], binary: &'a mut [f32; 2]) -> &
     }
 }
 
-/// The model checks finiteness. Compare before softmax, including at the
-/// tails where distinct logits may round to the same probability.
-pub(crate) fn class_order(scores: &[f32], a: usize, b: usize) -> std::cmp::Ordering {
+/// Compare in the original score space: logits for one network or mean
+/// probabilities when combining several predictions.
+pub(crate) fn class_order<T: PartialOrd>(scores: &[T], a: usize, b: usize) -> std::cmp::Ordering {
     scores[b]
         .partial_cmp(&scores[a])
-        .expect("finite logit")
+        .expect("finite class score")
         .then(a.cmp(&b))
 }
 
@@ -478,8 +478,28 @@ impl Accumulator {
         Ok(Self::Standard(stats))
     }
 
-    fn add(&mut self, profile: &Profile, batch: &data::Batch, outputs: &[f32]) -> Result<()> {
-        self.add_rows(profile, &batch.y, &batch.new_group, outputs)
+    // Use the same reduction for validation and every importance perturbation.
+    fn score_rows(
+        &mut self,
+        net: &Network,
+        profile: &Profile,
+        x: &[f32],
+        labels: &[f32],
+        groups: &[bool],
+    ) -> Result<()> {
+        #[cfg(not(feature = "torch"))]
+        if profile.model.shared_members > 1 {
+            let Self::Standard(stats) = self else {
+                unreachable!("shared members require point regression or classification")
+            };
+            let inputs = crate::model::row::Inputs::Dense(x);
+            let means = crate::predict::shared::predictions(net, profile, inputs, None)?;
+            for (&actual, mean) in labels.iter().zip(&means) {
+                stats.add_mean(actual, mean);
+            }
+            return Ok(());
+        }
+        self.add_rows(profile, labels, groups, &net.score(x, labels.len())?)
     }
 
     fn add_rows(
@@ -590,7 +610,7 @@ pub(crate) fn evaluate(
 ) -> Result<Metrics> {
     let mut stats = Accumulator::new(profile)?;
     data::batches(path, profile, true, size, |batch| {
-        stats.add(profile, batch, &net.logits(batch)?)
+        stats.score_rows(net, profile, &batch.x, &batch.y, &batch.new_group)
     })?;
     stats.finish()
 }
@@ -695,13 +715,13 @@ pub(crate) fn importance(
     // One disk pass, one reusable extra input batch. Mask all channels of a
     // feature together, preserving the order and boundaries of ranking groups.
     data::batches(path, profile, true, size, |batch| {
-        baseline.add(profile, batch, &net.logits(batch)?)?;
+        baseline.score_rows(net, profile, &batch.x, &batch.y, &batch.new_group)?;
         masked.clone_from(&batch.x);
         for (_, cols, stats) in &mut effects {
             for row in masked.chunks_exact_mut(width) {
                 cols.replace(row, &zeros);
             }
-            stats.add(profile, batch, &net.score(&masked, batch.y.len())?)?;
+            stats.score_rows(net, profile, &masked, &batch.y, &batch.new_group)?;
             for (row, original) in masked
                 .chunks_exact_mut(width)
                 .zip(batch.x.chunks_exact(width))

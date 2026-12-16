@@ -628,6 +628,16 @@ pub fn guide() -> Result<()> {
                     && report["rows_in_epoch"] == 16,
                 "unexpected pause position"
             ),
+            "predict" if line.contains("runs/petals/") => ensure!(
+                report["shared_members"] == 3
+                    && report["rows"] == 30
+                    && if line.contains("--member 0") {
+                        report["member"] == 0
+                    } else {
+                        report.get("member").is_none()
+                    },
+                "unexpected shared Iris export"
+            ),
             "train" if line.contains("examples/letters/") => ensure!(
                 report["inputs"]["train"]["rows"] == 12_136
                     && report["best"]["metrics"]["rows"] == 1_891
@@ -747,6 +757,8 @@ pub fn guide() -> Result<()> {
     for (file, rows, columns) in [
         ("flowers/predictions.csv", 30, 4),
         ("flowers/top2.csv", 30, 4),
+        ("petals/mean.csv", 30, 4),
+        ("petals/first.csv", 30, 4),
         ("books/books.csv", 6, 4),
         ("books/vectors.csv", 9, 16),
         ("rings/regions.csv", 664, 3),
@@ -797,6 +809,10 @@ pub fn guide() -> Result<()> {
         println!("{file}: {rows} rows × {columns} columns");
     }
     ensure!(paired.next().is_none(), "extra review vector");
+    super::run(
+        Command::new(super::artifact("shared", &["--no-default-features"])?)
+            .arg(dir.join("petals")),
+    )?;
     // Exercise the borrowed SDK result against the same file and expected
     // identity as the CSV example. Only the formatting rounds the outputs.
     let replay = Command::new(super::artifact("load_text", &["--no-default-features"])?)

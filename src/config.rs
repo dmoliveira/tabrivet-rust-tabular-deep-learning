@@ -313,6 +313,17 @@ pub struct Data {
 pub struct Model {
     pub width: usize,
     pub blocks: usize,
+    /// One ordinary network (default), or 2–32 jointly trained members for
+    /// regression, binary or multiclass prediction on native CPU. Members
+    /// learn individual input scales and output heads, sharing hidden weights.
+    /// Training averages losses; prediction averages values or probabilities.
+    #[serde(skip_serializing_if = "single_member")]
+    pub shared_members: usize,
+}
+
+// Preserve the exact v1 metadata and content digests of single networks.
+fn single_member(members: &usize) -> bool {
+    *members == 1
 }
 
 impl Default for Model {
@@ -320,6 +331,7 @@ impl Default for Model {
         Self {
             width: 32,
             blocks: 1,
+            shared_members: 1,
         }
     }
 }
@@ -332,6 +344,20 @@ impl Model {
             (1..=1024).contains(&w) && self.blocks <= 8,
             "model width must be 1..1024 and blocks 0..8"
         );
+        ensure!(
+            (1..=32).contains(&self.shared_members),
+            "model.shared_members must be 1..32"
+        );
+        if self.shared_members > 1 {
+            ensure!(
+                schema.task == Task::Regression || schema.task.is_classification(),
+                "shared_members requires point regression or classification"
+            );
+            ensure!(
+                !cfg!(feature = "torch"),
+                "shared_members requires the native CPU build without the torch feature"
+            );
+        }
         // Each number needs at least one value and one flag. Only the
         // training scan knows how many distinct knots and categories survive.
         self.validate_inputs(schema, 2 * schema.features.len())
@@ -339,7 +365,10 @@ impl Model {
 
     pub(crate) fn parameter_count(&self, schema: &Schema, inputs: usize) -> usize {
         let w = self.width;
-        (inputs + 1) * w + self.blocks * (w + 1) * w + (w + 1) * schema.outputs()
+        let factors = if self.shared_members > 1 { inputs } else { 0 };
+        (inputs + 1) * w
+            + self.blocks * (w + 1) * w
+            + self.shared_members * ((w + 1) * schema.outputs() + factors)
     }
 
     pub(crate) fn validate_inputs(&self, schema: &Schema, inputs: usize) -> Result<()> {
@@ -961,6 +990,7 @@ features = ["x"]
         let deep = Model {
             width: 256,
             blocks: 8,
+            ..Model::default()
         };
         deep.validate(schema)?;
         deep.validate_batch(schema, 4096)?;

@@ -65,7 +65,7 @@ impl SuffixModel {
             let mut buffer = Vec::new();
             let rows = events::batches(input, schema, profile, batch_size, |histories, batch| {
                 if let Some((model, weight)) = network {
-                    let mut predictions = model.decode_batch(&model.net.logits(batch)?, 1.);
+                    let mut predictions = model.predict_encoded(batch, 1.)?;
                     self.blend_batch(histories, strength, weight, &mut predictions)?;
                     for row in predictions {
                         if let Prediction::Classification {

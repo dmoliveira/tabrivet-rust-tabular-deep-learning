@@ -45,6 +45,16 @@ chaque fleur. Dans `top_k_accuracy`, cherchez `k = 2` pour connaître la
 proportion de fleurs dont l’espèce figure parmi ces deux choix.
 [Essayez avec 26 lettres](classification.md#shortlist-three-letters).
 
+### Trois prédictions en un seul entraînement
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+Dans `runs/petals`, comparez `probability_2` pour la première fleur de
+validation. `first.csv` donne la probabilité que ce soit une virginica
+selon le membre 0. `mean.csv` donne [la moyenne des trois](ensemble.md#train-three-members-together).
+
 ### Ajuster les probabilités
 
 Pour reconnaître les lettres, [ajustez le niveau de confiance](classification.md#adjust-the-probabilities)

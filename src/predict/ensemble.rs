@@ -75,6 +75,11 @@ impl Ensemble {
             let path = path.as_ref();
             let model = load_member(path, i)?;
             ensure!(
+                model.profile.model.shared_members == 1,
+                "member {}: use Predictor directly for a shared ensemble",
+                i + 1
+            );
+            ensure!(
                 matches!(
                     model.profile.schema.task,
                     Task::Regression | Task::Binary | Task::Multiclass | Task::Ranking
@@ -458,7 +463,7 @@ fn add(sum: &mut Prediction, value: Prediction) -> Result<()> {
     Ok(())
 }
 
-fn finish(sum: &mut Prediction, n: f64) -> Result<()> {
+pub(super) fn finish(sum: &mut Prediction, n: f64) -> Result<()> {
     match sum {
         Prediction::Regression { prediction } | Prediction::Ranking { score: prediction } => {
             *prediction /= n;

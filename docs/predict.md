@@ -16,6 +16,11 @@ does not. The result contains one row per input row. The writer commits a
 new output only after the entire file succeeds. Existing files are never
 overwritten by `predict`.
 
+Have **one file** trained with [`shared_members: 3`](ensemble.md#train-three-members-together)?
+`predict` averages the three members. Add `--member 0` to inspect the
+first one. Use a separate output file for each member. The selector
+works with plain prediction only. `--top-k` ranks the combined probabilities.
+
 Have several fits of one recipe? Use [`ensemble`](ensemble.md#use-your-own-models)
 to average regression predictions or class probabilities. Repeat
 `--model` for each fit. Add `-o` to export, or supply labels to evaluate.

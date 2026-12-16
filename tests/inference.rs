@@ -18,6 +18,9 @@ use tabrivet::{
 mod ensemble;
 #[path = "inference/piecewise.rs"]
 mod piecewise;
+#[cfg(not(feature = "torch"))]
+#[path = "inference/shared.rs"]
+mod shared;
 #[path = "inference/stopping.rs"]
 mod stopping;
 #[path = "inference/weighted.rs"]

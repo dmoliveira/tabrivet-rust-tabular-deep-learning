@@ -114,6 +114,7 @@ fn main() -> Result<()> {
             model: Model {
                 width: 64,
                 blocks: 1,
+                ..Model::default()
             },
             training: Training {
                 seed,

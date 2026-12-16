@@ -68,7 +68,20 @@ pub(crate) fn shapes(profile: &Profile) -> Vec<(String, Vec<i64>)> {
     for i in 0..profile.model.blocks {
         add_layer(&format!("block.{i}"), width, width);
     }
-    add_layer("output", width, profile.schema.outputs() as i64);
+    let members = profile.model.shared_members;
+    if members == 1 {
+        add_layer("output", width, profile.schema.outputs() as i64);
+    } else {
+        for j in 0..members {
+            add_layer(&format!("head.{j}"), width, profile.schema.outputs() as i64);
+        }
+        // All preceding tensors are (weight, bias) pairs. One trailing
+        // factor matrix covers every fitted channel, including missing flags.
+        shapes.push((
+            "input_factors".into(),
+            vec![members as i64, profile.inputs() as i64],
+        ));
+    }
     shapes
 }
 
@@ -81,6 +94,10 @@ fn initialize(profile: &Profile, seed: u64) -> impl Iterator<Item = (Vec<i64>, V
         let values = if name == "output.bias" && profile.schema.task == crate::Task::Poisson {
             // A zero residual predicts the training mean, even for large counts.
             vec![profile.target.mean.max(1e-6).ln() as f32]
+        } else if name == "input_factors" {
+            (0..shape[0] * shape[1])
+                .map(|_| if rng.random::<bool>() { 1. } else { -1. })
+                .collect()
         } else if shape.len() == 1 {
             vec![0.; shape[0] as usize]
         } else {

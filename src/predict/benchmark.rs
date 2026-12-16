@@ -136,8 +136,7 @@ impl Predictor {
         for _ in 0..passes {
             let read = data::batches(path, &self.profile, false, batch_size, |batch| {
                 let score = || -> Result<()> {
-                    let logits = self.net.logits(black_box(batch))?;
-                    black_box(self.decode_batch(&logits, scale));
+                    black_box(self.predict_encoded(black_box(batch), scale)?);
                     Ok(())
                 };
                 if first.is_none() {

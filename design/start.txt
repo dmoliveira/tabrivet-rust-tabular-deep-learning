@@ -16,6 +16,12 @@ cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv -o r
 cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv --top-k 2 -o runs/flowers/top2.csv
 # ANCHOR_END: score
 
+# ANCHOR: shared
+cargo tabrivet train examples/iris/shared.yaml --run runs/petals
+cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv -o runs/petals/mean.csv
+cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv --member 0 -o runs/petals/first.csv
+# ANCHOR_END: shared
+
 # ANCHOR: probabilities
 cargo tabrivet train examples/letters/classifier.yaml --run runs/probabilities
 cargo tabrivet temperature runs/probabilities/best.safetensors examples/letters/calibration.csv -o runs/probabilities/temperature.json

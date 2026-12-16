@@ -43,6 +43,16 @@ En `top2.csv` verás las dos especies más probables de cada flor. En
 `top_k_accuracy`, busca `k = 2` para saber con qué frecuencia una de las
 dos era la correcta. [Prueba con 26 letras](classification.md#shortlist-three-letters).
 
+### Tres predicciones en un solo entrenamiento
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+En `runs/petals`, compara `probability_2` para la primera flor de validación.
+`first.csv` muestra la probabilidad de que sea virginica según el miembro 0.
+`mean.csv` muestra [la media de los tres](ensemble.md#train-three-members-together).
+
 ### Ajusta las probabilidades
 
 Para reconocer letras, [ajusta la confianza](classification.md#adjust-the-probabilities)

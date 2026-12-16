@@ -21,6 +21,7 @@ fn swap_weighted_head_receives_the_frozen_score_derivative() -> Result<()> {
         model: crate::config::Model {
             width: 1,
             blocks: 0,
+            ..Default::default()
         },
         vocabularies: vec![],
         piecewise_edges: vec![],

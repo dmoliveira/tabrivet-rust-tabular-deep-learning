@@ -2,8 +2,12 @@
 use crate::{artifact::Verified, data::Profile, matrix::CsrMatrix};
 use anyhow::{Result, ensure};
 
+#[cfg(not(feature = "torch"))]
+mod shared;
 #[cfg(test)]
 mod tests;
+#[cfg(not(feature = "torch"))]
+pub(crate) use shared::Inputs;
 
 pub(crate) const MAX_COMPACT_INPUTS: usize = 256;
 pub(crate) const MAX_WIDTH: usize = 128;
@@ -17,23 +21,18 @@ struct Layer {
     bias: Vec<f32>,
 }
 
+fn floats(bytes: &[u8]) -> impl ExactSizeIterator<Item = f32> + '_ {
+    bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .copied()
+        .map(f32::from_le_bytes)
+}
+
 impl Layer {
     fn pack([weights, bias]: &[&[u8]; 2]) -> Self {
-        let bias: Vec<_> = bias
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|&b| f32::from_le_bytes(b))
-            .collect();
-        Self::transpose(
-            bias,
-            weights
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .copied()
-                .map(f32::from_le_bytes),
-        )
+        Self::transpose(floats(bias).collect(), floats(weights))
     }
 
     fn transpose(bias: Vec<f32>, mut values: impl ExactSizeIterator<Item = f32>) -> Self {
@@ -58,6 +57,15 @@ impl Layer {
         } else {
             self.project(input, out);
         }
+    }
+
+    fn output(&self, x: &[f32], logits: &mut [f32]) -> Result<()> {
+        self.linear(x, logits);
+        ensure!(
+            logits.iter().all(|v| v.is_finite()),
+            "non-finite model output, check feature scale and learning rate"
+        );
+        Ok(())
     }
 
     // Both dense and CSR projections skip zero inputs, even at width one.
@@ -156,13 +164,15 @@ fn silu(x: f32) -> f32 {
 
 pub(crate) struct RowNetwork {
     layers: Vec<Layer>,
+    factors: Vec<f32>,
     #[cfg(not(feature = "torch"))]
     pub pool: super::Pool,
 }
 
 impl RowNetwork {
     pub fn compact(profile: &Profile) -> bool {
-        profile.inputs() <= MAX_COMPACT_INPUTS
+        profile.model.shared_members == 1
+            && profile.inputs() <= MAX_COMPACT_INPUTS
             && profile.model.width <= MAX_WIDTH
             && profile.schema.outputs() <= MAX_WIDTH
     }
@@ -187,19 +197,21 @@ impl RowNetwork {
         for [matrix, bias] in weights.as_chunks::<2>().0 {
             layers.push(Layer::transpose(copy(bias)?, copy(matrix)?.into_iter()));
         }
-        Ok(Self { layers })
+        Ok(Self {
+            layers,
+            factors: vec![],
+        })
     }
 
     pub fn pack(state: &Verified<'_>) -> Self {
         // Names, shapes, dtype, finiteness and integrity have already been checked.
-        let layers = state.groups[0]
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(Layer::pack)
-            .collect();
+        let (layers, factors) = state.groups[0].as_chunks::<2>();
         Self {
-            layers,
+            layers: layers.iter().map(Layer::pack).collect(),
+            factors: factors
+                .first()
+                .map(|b| floats(b).collect())
+                .unwrap_or_default(),
             #[cfg(not(feature = "torch"))]
             pool: None,
         }
@@ -207,13 +219,16 @@ impl RowNetwork {
 
     #[cfg(all(feature = "train", not(feature = "torch")))]
     pub fn from_weights(weights: &[super::Tensor], pool: super::Pool) -> Self {
-        let layers = weights
-            .as_chunks::<2>()
-            .0
+        let (layers, factors) = weights.as_chunks::<2>();
+        let layers = layers
             .iter()
             .map(|[w, b]| Layer::transpose(b.clone(), w.iter().copied()))
             .collect();
-        Self { layers, pool }
+        Self {
+            layers,
+            factors: factors.first().cloned().unwrap_or_default(),
+            pool,
+        }
     }
 
     pub fn forward(
@@ -234,9 +249,10 @@ impl RowNetwork {
         delta: &mut [f32],
         logits: &mut [f32],
     ) -> Result<()> {
+        self.require_single()?;
         self.layers[0].project_mixed(input, levels, x);
-        self.residual(x, delta);
-        self.output(x, logits)
+        Self::residual(&self.layers[1..self.layers.len() - 1], x, delta);
+        self.layers[self.layers.len() - 1].output(x, logits)
     }
 
     pub(crate) fn forward_sparse(
@@ -246,26 +262,30 @@ impl RowNetwork {
         delta: &mut [f32],
         logits: &mut [f32],
     ) -> Result<()> {
+        self.require_single()?;
         self.layers[0].sparse(input, x);
-        self.residual(x, delta);
-        self.output(x, logits)
+        Self::residual(&self.layers[1..self.layers.len() - 1], x, delta);
+        self.layers[self.layers.len() - 1].output(x, logits)
     }
 
     pub(crate) fn output(&self, x: &[f32], logits: &mut [f32]) -> Result<()> {
-        self.layers[self.layers.len() - 1].linear(x, logits);
+        self.require_single()?;
+        self.layers[self.layers.len() - 1].output(x, logits)
+    }
+
+    fn require_single(&self) -> Result<()> {
         ensure!(
-            logits.iter().all(|v| v.is_finite()),
-            "non-finite model output, check feature scale and learning rate"
+            self.factors.is_empty(),
+            "this operation needs one set of logits or embeddings; use predict or evaluate for a shared ensemble"
         );
         Ok(())
     }
 
-    fn residual(&self, x: &mut [f32], delta: &mut [f32]) {
+    fn residual(blocks: &[Layer], x: &mut [f32], delta: &mut [f32]) {
         for value in &mut *x {
             *value = silu(*value);
         }
-        let last = self.layers.len() - 1;
-        for layer in &self.layers[1..last] {
+        for layer in blocks {
             layer.linear(x, delta);
             for (value, &d) in x.iter_mut().zip(delta.iter()) {
                 *value += silu(d);
@@ -314,26 +334,43 @@ impl RowNetwork {
         embed: bool,
         project: impl Fn(usize, &mut [f32]) -> Result<()> + Sync,
     ) -> Result<Vec<f32>> {
+        self.require_single()?;
+        let last = self.layers.len() - 1;
+        self.run_layers(
+            rows,
+            &self.layers[1..last],
+            (!embed).then_some(&self.layers[last]),
+            project,
+        )
+    }
+
+    fn run_layers(
+        &self,
+        rows: usize,
+        blocks: &[Layer],
+        head: Option<&Layer>,
+        project: impl Fn(usize, &mut [f32]) -> Result<()> + Sync,
+    ) -> Result<Vec<f32>> {
         let width = self.layers[0].bias.len();
-        let outputs = if embed {
-            width
-        } else {
-            self.layers[self.layers.len() - 1].bias.len()
-        };
+        let outputs = head.map_or(width, |layer| layer.bias.len());
         self.collect(rows, outputs, |base, out| {
-            let mut hidden = vec![0.; if embed { 0 } else { width }];
+            let mut hidden = vec![0.; if head.is_none() { 0 } else { width }];
             let mut delta = vec![0.; width];
             for (i, dst) in out.chunks_exact_mut(outputs).enumerate() {
-                let x = if embed { &mut *dst } else { &mut hidden[..] };
+                let x = if head.is_none() {
+                    &mut *dst
+                } else {
+                    &mut hidden[..]
+                };
                 project(base + i, x)?;
-                self.residual(x, &mut delta);
-                if embed {
+                Self::residual(blocks, x, &mut delta);
+                if let Some(layer) = head {
+                    layer.output(&hidden, dst)?;
+                } else {
                     ensure!(
                         dst.iter().all(|x| x.is_finite()),
                         "non-finite row embedding"
                     );
-                } else {
-                    self.output(&hidden, dst)?;
                 }
             }
             Ok(())

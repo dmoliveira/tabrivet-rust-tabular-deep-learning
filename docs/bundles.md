@@ -98,6 +98,15 @@ files. For scoring, `Predictor::load(path, Backend::Cpu)?` verifies the
 tabular file and restores the profile. Use the [saved feature order](predict.md#use-the-rust-api)
 when passing positional inputs.
 
+For [jointly trained members](ensemble.md#train-three-members-together),
+look for `profile.model.shared_members` in the header. One file contains
+the common input and residual layers, a `head.j.weight` and `head.j.bias`
+for each zero-based member `j`, and `input_factors` with shape
+`[members, encoded channels]`. The checkpoint repeats that layout for the
+optimizer moments and any selected snapshot. A single network keeps its
+`output` layer and omits `shared_members`. To warm-start, match the member
+count and fitted profile.
+
 ## Which files work?
 
 The alpha reads **version 1** of each TabRivet format. A tabular file

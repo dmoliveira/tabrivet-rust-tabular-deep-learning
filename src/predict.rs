@@ -7,6 +7,8 @@ mod history;
 mod numeric;
 mod rank;
 mod retrieval;
+#[cfg(not(feature = "torch"))]
+pub(crate) mod shared;
 mod shortlist;
 mod temperature;
 mod threshold;
@@ -121,6 +123,7 @@ enum Kernel<'a> {
 
 impl<'a> Kernel<'a> {
     fn new(model: &'a Predictor) -> Result<Self> {
+        model.require_single()?;
         #[cfg(not(feature = "torch"))]
         return Ok(Self::Native(&model.net));
         #[cfg(feature = "torch")]
@@ -193,6 +196,14 @@ impl Predictor {
         &self.profile
     }
 
+    fn require_single(&self) -> Result<()> {
+        ensure!(
+            self.profile.model.shared_members == 1,
+            "this operation requires model.shared_members = 1; use predict or evaluate for a shared ensemble"
+        );
+        Ok(())
+    }
+
     /// Verified identity of the loaded artifact, including its preprocessing.
     pub fn content_sha256(&self) -> &str {
         &self.content_sha256
@@ -258,6 +269,11 @@ impl Predictor {
     }
 
     fn predict_at(&self, row: Row<'_>, scale: f64) -> Result<Prediction> {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            let mut values = self.shared_rows(std::iter::once(row), scale)?;
+            return Ok(values.pop().expect("one input row"));
+        }
         if let Some(single) = self.compact() {
             let mut encoded = [0.; row::MAX_COMPACT_INPUTS];
             let input = &mut encoded[..self.profile.inputs()];
@@ -270,9 +286,14 @@ impl Predictor {
         Ok(metrics::decode_at(&self.profile, &logits, scale))
     }
 
-    /// Score a nonempty batch with one forward pass. Returns one prediction
-    /// per row in input order. Split larger inputs into bounded batches.
+    /// Score a nonempty numeric batch in input order. A shared ensemble
+    /// returns mean probabilities or restored values across its members.
+    /// Split larger inputs into bounded batches.
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return self.shared_rows(rows.iter().map(|row| Row::new(row.as_ref(), &[])), 1.);
+        }
         if let [row] = rows {
             return Ok(vec![self.predict(row.as_ref())?]);
         }
@@ -298,6 +319,10 @@ impl Predictor {
     }
 
     fn predict_batch_at(&self, rows: &[Row<'_>], scale: f64) -> Result<Vec<Prediction>> {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return self.shared_rows(rows.iter().copied(), scale);
+        }
         if let [row] = rows {
             return Ok(vec![self.predict_at(*row, scale)?]);
         }
@@ -310,6 +335,14 @@ impl Predictor {
             .chunks_exact(self.profile.schema.outputs())
             .map(|row| metrics::decode_at(&self.profile, row, scale))
             .collect()
+    }
+
+    fn predict_encoded(&self, batch: &data::Batch, scale: f64) -> Result<Vec<Prediction>> {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return self.shared_means(row::Inputs::Dense(&batch.x), scale);
+        }
+        Ok(self.decode_batch(&self.net.logits(batch)?, scale))
     }
 
     fn score(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<f32>> {
@@ -395,7 +428,8 @@ impl Predictor {
     /// Reduction uses one global denominator, even across zero-weight batches.
     ///
     /// Model labels use the usual `f32` precision, weights use `f64`, and
-    /// classifiers use logits. Training weights are never inherited. For
+    /// classifiers use logits or shared mean probabilities. Training
+    /// weights are never inherited. For
     /// exported probabilities use [`crate::PredictionCsv`]. Ranking uses
     /// equal query weights and does not accept row weights.
     pub fn evaluate_weighted(
@@ -428,6 +462,7 @@ impl Predictor {
         batch_size: usize,
         percentages: &[u8],
     ) -> Result<metrics::ClassificationReport> {
+        self.require_single()?;
         metrics::classification_report(&self.net, &self.profile, path, batch_size, percentages)
     }
 
@@ -468,6 +503,7 @@ impl Predictor {
         scale: f64,
         calibration_sha256: Option<&str>,
     ) -> Result<metrics::GroupedClassificationReport> {
+        self.require_single()?;
         let schema = &self.profile.schema;
         ensure!(
             schema.task.is_classification(),
@@ -574,7 +610,8 @@ impl Predictor {
     }
 
     /// Last hidden layer, before the output head. Compare embeddings only
-    /// within one fitted model.
+    /// within one fitted model. Shared ensembles have multiple hidden
+    /// vectors per input and cannot supply a single embedding.
     pub fn embed(&self, row: &[Option<f32>]) -> Result<Vec<f32>> {
         self.embed_mixed(row, &[])
     }
@@ -584,6 +621,7 @@ impl Predictor {
         row: &[Option<f32>],
         categories: &[Option<&str>],
     ) -> Result<Vec<f32>> {
+        self.require_single()?;
         let mut input = vec![0.; self.profile.inputs()];
         self.encode(Row::new(row, categories), &mut input, 1)?;
         self.net.embed(&input, 1)
@@ -591,6 +629,7 @@ impl Predictor {
 
     /// Embed numeric, categorical or mixed rows with one batched forward pass.
     pub fn embed_batch(&self, rows: &[Row<'_>]) -> Result<Embeddings> {
+        self.require_single()?;
         let inputs = self.encode_batch(rows.iter().copied())?;
         Embeddings::from_flat(
             self.profile.model.width,
@@ -631,6 +670,7 @@ impl Predictor {
     }
 
     fn check_embeddings(&self, vectors: &Embeddings) -> Result<()> {
+        self.require_single()?;
         let (rows, width) = vectors.shape();
         let p = &self.profile;
         ensure!(
@@ -666,6 +706,7 @@ impl Predictor {
         batch_size: usize,
         mut emit: impl FnMut(u64, Embeddings) -> Result<()>,
     ) -> Result<u64> {
+        self.require_single()?;
         let mut base = 0;
         data::batches(input, &self.profile, false, batch_size, |batch| {
             let vectors = self.net.embed(&batch.x, batch.y.len())?;
@@ -705,6 +746,7 @@ impl Predictor {
         k: usize,
         batch_size: usize,
     ) -> Result<Vec<Neighbor>> {
+        self.require_single()?;
         let mut top = TopK::new(k)?;
         let mut needle = None;
         data::batches(query, &self.profile, false, 1, |batch| {
@@ -756,6 +798,25 @@ impl Predictor {
         item: &str,
         k: usize,
     ) -> Result<u64> {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return rank::recommend(
+                &self.profile,
+                input,
+                output,
+                batch_size,
+                (group, item),
+                k,
+                |batch| {
+                    let means = self.shared_means(row::Inputs::Dense(&batch.x), 1.)?;
+                    Ok(means.into_iter().map(|mean| match mean {
+                        Prediction::Regression { prediction } => prediction,
+                        Prediction::Classification { probabilities, .. } => probabilities[1],
+                        Prediction::Ranking { .. } => unreachable!("shared ranking is unsupported"),
+                    }))
+                },
+            );
+        }
         rank::recommend(
             &self.profile,
             input,
@@ -789,6 +850,11 @@ impl Predictor {
         batch_size: usize,
         scale: f64,
     ) -> Result<u64> {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            ensure!(scale == 1., "temperature scaling requires a single network");
+            return self.shared_csv(input, output, batch_size, None);
+        }
         storage::atomic(output, false, |file| {
             let mut writer = numeric::NumericWriter::new(file, &self.profile.schema)?;
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {

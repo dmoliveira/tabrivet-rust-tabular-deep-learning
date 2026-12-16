@@ -86,6 +86,10 @@ impl Predictor {
     /// Matching width alone is insufficient; prefer [`Self::transform_batch`].
     pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
         let rows = self.check_transformed(inputs)?;
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return self.shared_means(super::row::Inputs::Dense(inputs.as_flat()), 1.);
+        }
         let logits = self.net.score(inputs.as_flat(), rows)?;
         Ok(self.decode_batch(&logits, 1.))
     }
@@ -100,6 +104,7 @@ impl Predictor {
     /// Extract last-hidden-layer vectors from the same fitted inputs as
     /// [`Self::predict_transformed`], preserving row order.
     pub fn embed_transformed(&self, inputs: &DenseMatrix) -> Result<Embeddings> {
+        self.require_single()?;
         let rows = self.check_transformed(inputs)?;
         Embeddings::from_flat(
             self.profile.model.width,
@@ -123,6 +128,11 @@ impl Predictor {
         inputs: &CsrMatrix,
         scale: f64,
     ) -> Result<Vec<Prediction>> {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            self.check_sparse(inputs)?;
+            return self.shared_means(super::row::Inputs::Sparse(inputs), scale);
+        }
         let logits = self.run_sparse(inputs, false)?;
         Ok(self.decode_batch(&logits, scale))
     }

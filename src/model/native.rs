@@ -9,6 +9,8 @@ use anyhow::{Result, ensure};
 use ndarray::{ArrayView2, ArrayViewMut2, linalg::general_mat_mul};
 use rayon::prelude::*;
 
+mod shared;
+
 pub(crate) type Tensor = Vec<f32>;
 
 fn matrix(values: &[f32], rows: usize) -> ArrayView2<'_, f32> {
@@ -34,18 +36,36 @@ struct Worker {
     layers: Vec<Activation>,
     delta: Tensor,
     incoming: Tensor,
+    scaled: Tensor,
     gradients: Vec<Tensor>,
     loss: f64,
 }
 
+// The first `hidden` pairs are common. Select exactly one head without
+// copying weights or building a temporary layer list for each pass.
+#[derive(Clone, Copy)]
+struct Pass<'a> {
+    layers: &'a [[Tensor; 2]],
+    member: usize,
+}
+
+impl<'a> Pass<'a> {
+    fn layers(self, hidden: usize) -> impl DoubleEndedIterator<Item = (usize, &'a [Tensor; 2])> {
+        let head = hidden + self.member;
+        self.layers[..hidden]
+            .iter()
+            .enumerate()
+            .chain(std::iter::once((head, &self.layers[head])))
+    }
+}
+
 impl Worker {
-    fn new(weights: &[Tensor]) -> Self {
+    fn new(weights: &[Tensor], hidden: usize) -> Self {
         Self {
-            layers: (1..weights.len() / 2)
-                .map(|_| Activation::default())
-                .collect(),
+            layers: (0..hidden).map(|_| Activation::default()).collect(),
             delta: vec![],
             incoming: vec![],
+            scaled: vec![],
             gradients: zeros(weights),
             loss: 0.,
         }
@@ -53,14 +73,15 @@ impl Worker {
 
     fn forward(
         &mut self,
-        weights: &[Tensor],
+        pass: Pass<'_>,
         x: &[f32],
         n: usize,
         first_row: usize,
         step: TrainingStep,
     ) {
-        for (i, [w, bias]) in weights.as_chunks::<2>().0.iter().enumerate() {
-            let (previous, rest) = self.layers.split_at_mut(i);
+        let hidden = self.layers.len();
+        for (i, [w, bias]) in pass.layers(hidden) {
+            let (previous, rest) = self.layers.split_at_mut(i.min(hidden));
             let input = previous.last().map_or(x, |a| a.values.as_slice());
             let width = bias.len();
             let output = match rest.first_mut() {
@@ -107,15 +128,16 @@ impl Worker {
 
     // self.delta holds the output derivative. For ranking it was computed
     // jointly across all shards, including pairs spanning two workers.
-    fn backprop(&mut self, weights: &[Tensor], x: &[f32], n: usize) {
-        for (i, [w, bias]) in weights.as_chunks::<2>().0.iter().enumerate().rev() {
+    fn backprop(&mut self, pass: Pass<'_>, x: &[f32], n: usize) {
+        let hidden = self.layers.len();
+        for (i, [w, bias]) in pass.layers(hidden).rev() {
             let width = bias.len();
             let input = if i == 0 {
                 x
             } else {
-                &self.layers[i - 1].values
+                &self.layers[i.min(hidden) - 1].values
             };
-            let residual = i < self.layers.len();
+            let residual = i < hidden;
             if residual {
                 self.delta.resize(n * width, 0.);
                 for ((dz, &dh), &d) in self
@@ -129,14 +151,19 @@ impl Worker {
             }
             let [dw, db] = &mut self.gradients.as_chunks_mut::<2>().0[i];
             let dz = matrix(&self.delta, n);
+            // Each head is written once. The first pass overwrites the
+            // trunk gradients; subsequent members add in declared order.
+            let accumulate = residual && pass.member != 0;
             general_mat_mul(
                 1.,
                 &dz.t(),
                 &matrix(input, n),
-                0.,
+                f32::from(accumulate),
                 &mut matrix_mut(dw, width),
             );
-            db.fill(0.);
+            if !accumulate {
+                db.fill(0.);
+            }
             for row in self.delta.chunks_exact(width) {
                 for (g, dy) in db.iter_mut().zip(row) {
                     *g += dy;
@@ -402,13 +429,29 @@ impl Trainer {
             .min((64 << 20) / (4 * parameters))
             .max(1);
         while self.workers.len() < workers {
-            self.workers.push(Worker::new(weights));
+            self.workers
+                .push(Worker::new(weights, profile.model.blocks + 1));
         }
         let active = &mut self.workers[..workers];
+        let (layers, factors) = weights.as_chunks::<2>();
+        let pass = Pass { layers, member: 0 };
         let mut ranking_loss = None;
-        if workers == 1 {
+        if let [factors] = factors {
+            let run = |(i, worker): (usize, &mut Worker)| {
+                let rows = shard(n, workers, i);
+                worker.shared(profile, batch, rows, step, total, (layers, factors))
+            };
+            if workers == 1 {
+                run((0, &mut active[0]))?;
+            } else {
+                self.pool
+                    .as_ref()
+                    .expect("parallel budget")
+                    .install(|| active.par_iter_mut().enumerate().try_for_each(run))?;
+            }
+        } else if workers == 1 {
             let worker = &mut active[0];
-            worker.forward(weights, &batch.x, n, 0, step);
+            worker.forward(pass, &batch.x, n, 0, step);
             if profile.schema.task == Task::Ranking {
                 ranking_loss = Some(ranking_gradient(
                     &batch.y,
@@ -419,7 +462,7 @@ impl Trainer {
             } else {
                 worker.loss = loss_gradient(profile, &batch.y, &mut worker.delta, total, step)?;
             }
-            worker.backprop(weights, &batch.x, n);
+            worker.backprop(pass, &batch.x, n);
         } else {
             let width = profile.inputs();
             let inputs = |r: &std::ops::Range<usize>| &batch.x[r.start * width..r.end * width];
@@ -429,7 +472,7 @@ impl Trainer {
                     // Only one score per row crosses this barrier.
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
-                        worker.forward(weights, inputs(&r), r.len(), r.start, step);
+                        worker.forward(pass, inputs(&r), r.len(), r.start, step);
                     });
                     let mut scores = Vec::with_capacity(n);
                     for worker in active.iter() {
@@ -444,7 +487,7 @@ impl Trainer {
                     active.par_iter_mut().enumerate().for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         worker.delta.copy_from_slice(&scores[r.clone()]);
-                        worker.backprop(weights, inputs(&r), r.len());
+                        worker.backprop(pass, inputs(&r), r.len());
                     });
                     return Ok::<(), anyhow::Error>(());
                 }
@@ -454,7 +497,7 @@ impl Trainer {
                     .try_for_each(|(i, worker)| {
                         let r = shard(n, workers, i);
                         let x = inputs(&r);
-                        worker.forward(weights, x, r.len(), r.start, step);
+                        worker.forward(pass, x, r.len(), r.start, step);
                         worker.loss = loss_gradient(
                             profile,
                             &batch.y[r.clone()],
@@ -462,10 +505,12 @@ impl Trainer {
                             total,
                             step.shard(r.clone()),
                         )?;
-                        worker.backprop(weights, x, r.len());
+                        worker.backprop(pass, x, r.len());
                         Ok(())
                     })
             })?;
+        }
+        if workers > 1 {
             // Fixed merge order: scheduling cannot change a resumed run.
             let (first, rest) = active.split_first_mut().expect("one or more workers");
             for worker in rest {
@@ -554,6 +599,7 @@ pub(crate) fn gradient_check() -> Result<()> {
         model: Model {
             width: 3,
             blocks: 1,
+            ..Model::default()
         },
     };
     let batch = Batch {
@@ -662,6 +708,7 @@ mod tests {
                 model: Model {
                     width: 4,
                     blocks: 1,
+                    ..Model::default()
                 },
             };
             let k = profile.schema.classes.unwrap_or(2);
@@ -685,7 +732,11 @@ mod tests {
             // on both sides of each finite difference.
             let loss = |net: &mut Trainer| {
                 let worker = &mut net.workers[0];
-                worker.forward(&net.weights, &batch.x, 3, 0, step);
+                let pass = Pass {
+                    layers: net.weights.as_chunks::<2>().0,
+                    member: 0,
+                };
+                worker.forward(pass, &batch.x, 3, 0, step);
                 let mut total = 0.;
                 for (scores, &target) in worker
                     .delta
@@ -723,7 +774,7 @@ mod tests {
     #[test]
     fn clips_one_global_norm_before_updating_both_moments() -> Result<()> {
         let mut net = Trainer::load(vec![vec![0.], vec![0.]], 1)?;
-        net.workers.push(Worker::new(&net.weights));
+        net.workers.push(Worker::new(&net.weights, 0));
         net.workers[0].gradients = vec![vec![3.], vec![-4.]];
         let mut opt = AdamW::new(&net)?;
         opt.step(
@@ -776,6 +827,13 @@ mod tests {
 
     #[test]
     fn uneven_parallel_shards_match_the_single_batch_gradient() -> Result<()> {
+        for members in [1, 3] {
+            check_shards(members)?;
+        }
+        Ok(())
+    }
+
+    fn check_shards(shared_members: usize) -> Result<()> {
         use crate::{
             config::{Model, Schema},
             data::Scale,
@@ -793,6 +851,7 @@ mod tests {
             model: Model {
                 width: 13,
                 blocks: 2,
+                shared_members,
             },
         };
         let mut batch = Batch::default();
@@ -826,6 +885,27 @@ mod tests {
                 .zip(parallel.workers[0].gradients.iter().flatten())
             {
                 assert!((a - b).abs() < 1e-6);
+            }
+        }
+        // Use the unsharded derivative as the reference for one joint
+        // clipping factor, including all heads and input factors.
+        let reference = &serial.workers[0].gradients;
+        let norm = reference
+            .iter()
+            .flatten()
+            .map(|&v| f64::from(v).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!(norm > 0.);
+        settings.clip_norm = Some(norm / 4.);
+        let mut opt = AdamW::new(&parallel)?;
+        opt.step(&mut parallel, &settings, 1)?;
+        assert_eq!(reference.len(), opt.first.len());
+        for ((gradient, first), second) in reference.iter().zip(&opt.first).zip(&opt.second) {
+            for ((&g, &m), &v) in gradient.iter().zip(first).zip(second) {
+                let clipped = g / 4.;
+                assert!((m - 0.1 * clipped).abs() < 1e-7);
+                assert!((v - 0.001 * clipped.powi(2)).abs() < 1e-8);
             }
         }
         Ok(())
@@ -873,6 +953,7 @@ mod tests {
             model: Model {
                 width: 8,
                 blocks: 1,
+                ..Model::default()
             },
         };
         let mut batch = Batch::default();
@@ -912,7 +993,7 @@ mod tests {
     #[test]
     fn native_adamw_matches_reference_after_ten_updates() -> Result<()> {
         let mut net = Trainer::load(vec![vec![0.25, -0.5, 4.]], 1)?;
-        net.workers.push(Worker::new(&net.weights));
+        net.workers.push(Worker::new(&net.weights, 0));
         let mut optimizer = AdamW::new(&net)?;
         for i in 1..=10 {
             let x = i as f32;

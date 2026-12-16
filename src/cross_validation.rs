@@ -245,6 +245,10 @@ impl FoldOptions<'_> {
         let start = Instant::now();
         let check = || check_interrupt(interrupt);
         check()?;
+        ensure!(
+            config.model.shared_members == 1,
+            "cross-validation currently requires a single network per fold"
+        );
         if equal_groups {
             ensure!(
                 self.weight_column.is_none(),

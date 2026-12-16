@@ -32,6 +32,16 @@
 
 `top2.csv` में हर फूल के लिए दो सबसे संभावित प्रजातियाँ मिलेंगी। `top_k_accuracy` में `k = 2` देखें। इससे पता चलता है कि कितने प्रतिशत फूलों के लिए सही प्रजाति इन दो विकल्पों में थी। [अंग्रेज़ी के 26 अक्षरों पर भी आज़माएँ](classification.md#shortlist-three-letters)।
 
+### एक बार प्रशिक्षण देकर तीन अनुमान पाएँ
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+`runs/petals` में सत्यापन के पहले फूल के लिए `probability_2` की तुलना करें।
+`first.csv` में सदस्य 0 का अनुमान है कि यह फूल virginica है।
+`mean.csv` में [तीनों सदस्यों के अनुमानों का औसत](ensemble.md#train-three-members-together) है।
+
 ### वर्गीकरण की प्रायिकताएँ समायोजित करें
 
 अक्षर पहचानने वाले मॉडल की [प्रायिकताएँ समायोजित करें](classification.md#adjust-the-probabilities)।

@@ -216,47 +216,48 @@ impl Scorer<'_> {
             let start = i * self.size;
             let rows = input.len() / width;
             let end = start + rows;
-            let fresh;
-            let scores = match (change, &mut self.ranking) {
-                (Some((cols, order)), Some(rank)) => rank.shuffled(
-                    self.net,
-                    &mut self.scratch,
-                    block,
-                    start,
-                    cols,
-                    &order[start..end],
-                )?,
-                (Some((cols, order)), None) => {
-                    self.scratch.clear();
-                    self.scratch.extend_from_slice(input);
-                    for (dest, &from) in
-                        self.scratch.chunks_exact_mut(width).zip(&order[start..end])
-                    {
-                        let donor = &block.x[from * width..];
-                        for &col in cols {
-                            col.replace(dest, donor);
-                        }
-                    }
-                    fresh = self.net.score(&self.scratch, rows)?;
-                    &fresh
-                }
-                (None, rank) => {
-                    fresh = self.net.score(input, rows)?;
-                    if let Some(rank) = rank {
-                        if start == 0 {
-                            rank.original.clear();
-                        }
-                        rank.original.extend_from_slice(&fresh);
-                    }
-                    &fresh
-                }
-            };
             let groups = if block.new_group.is_empty() {
                 &[][..]
             } else {
                 &block.new_group[start..end]
             };
-            stats.add_rows(self.profile, &block.y[start..end], groups, scores)?;
+            let labels = &block.y[start..end];
+            if let Some(rank) = &mut self.ranking {
+                let fresh;
+                let scores = if let Some((cols, order)) = change {
+                    rank.shuffled(
+                        self.net,
+                        &mut self.scratch,
+                        block,
+                        start,
+                        cols,
+                        &order[start..end],
+                    )?
+                } else {
+                    fresh = self.net.score(input, rows)?;
+                    if start == 0 {
+                        rank.original.clear();
+                    }
+                    rank.original.extend_from_slice(&fresh);
+                    &fresh
+                };
+                stats.add_rows(self.profile, labels, groups, scores)?;
+                continue;
+            }
+            let x = if let Some((cols, order)) = change {
+                self.scratch.clear();
+                self.scratch.extend_from_slice(input);
+                for (dest, &from) in self.scratch.chunks_exact_mut(width).zip(&order[start..end]) {
+                    let donor = &block.x[from * width..];
+                    for &col in cols {
+                        col.replace(dest, donor);
+                    }
+                }
+                &self.scratch[..]
+            } else {
+                input
+            };
+            stats.score_rows(self.net, self.profile, x, labels, groups)?;
         }
         Ok(())
     }

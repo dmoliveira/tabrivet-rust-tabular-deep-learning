@@ -97,6 +97,7 @@ not imply the same algorithm, API or model format.
 | [CatBoost row weights](https://catboost.ai/docs/en/concepts/python-reference_pool) | [Set a training CSV column](row-weights.md) and multiply by optional class weights. | Normalized per optimizer batch. Preprocessing and validation are unweighted. Ranking supports pair weights only. |
 | [LightGBM early stopping](https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.early_stopping.html) | [Set patience and an absolute `min_delta`](training.md#how-much-improvement-counts) or [compare rules on a saved log](stopping.md#replay-a-saved-run). | One validation file and one objective-specific selection score. Replay needs the history through each decision. |
 | [PyTorch Tabular](https://pytorch-tabular.readthedocs.io/en/latest/gs_usage/) | [Configure mixed inputs](config.md), fit a residual network and score a CSV. | Numeric inputs and learned category embeddings. No interchangeable attention backbones. |
+| [TabM MiniEnsemble](https://arxiv.org/abs/2410.24210) | [Train several members in one model](ensemble.md#train-three-members-together) with different input factors and output layers. | TabRivet residual network on native CPU. Separate model format and training recipe. |
 | [scikit-learn ParameterSampler](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.ParameterSampler.html) | [Sample distinct settings](tuning.md#put-a-budget-on-a-search) from lists, then run the same model seeds for each. [Raise the trial budget](tuning.md#grow-a-completed-search) without repeating completed fits. | Finite lists only. TabRivet uses its own seeded shuffle and validation split. |
 | [scikit-learn GroupKFold](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html) | [Keep a customer or query together](folds.md) with `group-folds` or `data::GroupFolds`. [Run all fits](tuning.md#read-a-cross-validation-report) with `cross-validate` or `cross_validate`. | TabRivet balances by row count with its own tie rules. Fitting needs a separate selection CSV; no nested tuning or stratification. |
 | [scikit-learn cross_val_predict](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_predict.html) | [Export one held-out prediction per training row](tuning.md#save-held-out-predictions-in-source-order) with `cross-validate --out-of-fold` or `FoldOptions::run_with`. | Whole-group folds with independent checkpoint selection. Returns a source-ordered CSV; no automatic stacking or refit. |
@@ -158,7 +159,7 @@ support table from the first release.
 The [paired quantile example](calibration.md#vary-the-width-by-row) measures
 coverage and interval width on Abalone. [Training-quantile ramps](piecewise.md)
 test one form of [numerical embedding](https://arxiv.org/abs/2203.05556).
-Next, compare [TabM-style ensembles](https://arxiv.org/abs/2410.24210)
+Next, compare [shared members](ensemble.md#train-three-members-together)
 with one network and [three independent fits](ensemble.md).
 Consider a Transformer, multi-label outputs, survival analysis
 or a forecasting module only with suitable datasets, splits and evaluation

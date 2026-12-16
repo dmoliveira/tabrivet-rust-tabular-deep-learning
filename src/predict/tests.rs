@@ -26,7 +26,11 @@ fn predictor(
             })
             .collect(),
         target: Scale { mean: 19., std: 8. },
-        model: Model { width, blocks },
+        model: Model {
+            width,
+            blocks,
+            ..Model::default()
+        },
     };
     let net = Network::new(&profile, 42, Device::Cpu)?;
     let dir = tempfile::tempdir()?;

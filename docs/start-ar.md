@@ -34,6 +34,16 @@
 
 يعرض `top2.csv` النوعين الأكثر احتمالًا لكل زهرة. ابحث عن `k = 2` في `top_k_accuracy` لمعرفة نسبة الحالات التي كان فيها النوع الصحيح أحد الخيارين. [جرّب التعرّف على ٢٦ حرفًا لاتينيًا](classification.md#shortlist-three-letters).
 
+### ثلاثة تنبؤات من تدريب واحد
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+في المجلد `runs/petals`، قارن قيمة `probability_2` لأول زهرة في بيانات التحقق.
+يعرض `first.csv` تقدير العضو ٠ لاحتمال أن تكون الزهرة من نوع virginica،
+ويعرض `mean.csv` [متوسط تقديرات الأعضاء الثلاثة](ensemble.md#train-three-members-together).
+
 ### ضبط احتمالات التصنيف
 
 استخدم `calibration.csv` [لمعايرة احتمالات](classification.md#adjust-the-probabilities) نموذج التعرّف على الحروف.

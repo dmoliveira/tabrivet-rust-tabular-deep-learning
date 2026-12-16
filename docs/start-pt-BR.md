@@ -42,6 +42,16 @@ O arquivo `top2.csv` mostra as duas espécies mais prováveis para cada flor.
 Em `top_k_accuracy`, procure `k = 2` para ver com que frequência a espécie
 correta estava entre as duas. [Experimente com 26 letras](classification.md#shortlist-three-letters).
 
+### Três previsões com um único treinamento
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+Em `runs/petals`, compare `probability_2` para a primeira flor da validação.
+`first.csv` mostra a probabilidade de ser virginica segundo o membro 0.
+`mean.csv` mostra [a média dos três](ensemble.md#train-three-members-together).
+
 ### Ajuste as probabilidades
 
 No reconhecimento de letras, [ajuste a confiança](classification.md#adjust-the-probabilities)

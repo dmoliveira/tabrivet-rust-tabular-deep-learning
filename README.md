@@ -607,6 +607,13 @@ without a neighbor search. Serving 24,608 validation rows took **226.82 ms**
 with all three models resident versus **108.89 ms** with seed 42 alone.
 Peak RAM rose from **9.305 to 9.812 MiB**.
 
+For three predictions from **one fit**, try
+[`model.shared_members: 3`](examples/iris/shared.yaml) on native CPU.
+The [Iris exercise](examples/iris/README.md#inspect-a-shared-ensemble)
+compares one member with the mean using `predict --member 0` and the
+[inference-only Rust SDK](examples/shared.rs). [See why all three missed
+flower 13](docs/ensemble.md#train-three-members-together).
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

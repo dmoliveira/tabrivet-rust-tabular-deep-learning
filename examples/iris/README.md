@@ -19,3 +19,21 @@ Sort each combined split by the same key. Duplicate records stay together.
 
 Use the test split only after model selection. This small example checks the
 workflow. Use the benchmark protocol in the manual for larger comparisons.
+
+## Inspect a shared ensemble
+
+Run from the repository root with the native CPU build. This uses the
+same training and validation rows as `multiclass.toml`. The new
+[`shared.yaml`](shared.yaml) sets `model.shared_members: 3`.
+
+```sh
+cargo tabrivet train examples/iris/shared.yaml --run runs/petals
+cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv -o runs/petals/mean.csv
+cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv --member 0 -o runs/petals/first.csv
+cargo run --locked --no-default-features --example shared -- runs/petals
+```
+
+The [Rust example](../shared.rs) checks all 90 validation probabilities
+against the three members and compares both exports with the SDK. Try
+[flower 13](../../docs/ensemble.md#train-three-members-together) to see
+why averaging can still give the wrong answer.

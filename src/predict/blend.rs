@@ -69,6 +69,7 @@ pub struct NeighborClassifier<'a> {
 
 impl Predictor {
     fn check_neighbors(&self, options: NeighborOptions) -> Result<()> {
+        self.require_single()?;
         ensure!(
             self.profile.schema.task.is_classification(),
             "neighbor voting requires a binary or multiclass classifier"

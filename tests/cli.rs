@@ -18,6 +18,9 @@ mod grouped;
 mod search;
 #[path = "cli/search_extension.rs"]
 mod search_extension;
+#[cfg(not(feature = "torch"))]
+#[path = "cli/shared.rs"]
+mod shared;
 #[path = "cli/stopping.rs"]
 mod stopping;
 
@@ -2028,6 +2031,10 @@ fn paired_feature_search_preserves_roles_and_replays_the_selected_schema() -> Re
 
 #[test]
 fn zero_weight_batches_advance_only_the_physical_cursor() -> Result<()> {
+    check_zero_weight_batches(1)
+}
+
+fn check_zero_weight_batches(shared_members: usize) -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
     let input = "kind,cost,y\nred,1,1\nred,1,1\nred,0,0\nblue,0,1\nblue,2,0\nblue,2,0\nred,0,0\n";
@@ -2053,6 +2060,7 @@ fn zero_weight_batches_advance_only_the_physical_cursor() -> Result<()> {
     assert_eq!(init["schema"]["features"], serde_json::json!([]));
     assert_eq!(init["schema"]["categorical"], serde_json::json!(["kind"]));
     let mut config = tabrivet::Config::load(&p.join("case.yaml"))?;
+    config.model.shared_members = shared_members;
     let t = &mut config.training;
     t.epochs = 2;
     t.batch_size = 2;
@@ -2062,6 +2070,9 @@ fn zero_weight_batches_advance_only_the_physical_cursor() -> Result<()> {
     t.weight_decay = 0.5;
     t.dropout = 0.25;
     t.class_weights = Some(vec![1., 3.]);
+    if shared_members > 1 {
+        t.clip_norm = Some(0.05);
+    }
     config.write_new(&p.join("weighted.toml"))?;
     let checked = run(p, &["check", "weighted.toml"])?;
     assert_eq!(
@@ -2104,10 +2115,9 @@ fn zero_weight_batches_advance_only_the_physical_cursor() -> Result<()> {
     let recovered = run(p, &["resume", "part"])?;
     assert_eq!(recovered["recovered_previous"], true);
     assert_eq!(recovered["rows_this_invocation"], 12);
-    same_tensors(
-        &p.join("full/latest.safetensors"),
-        &p.join("part/latest.safetensors"),
-    )?;
+    for file in ["latest.safetensors", "best.safetensors"] {
+        same_tensors(&p.join("full").join(file), &p.join("part").join(file))?;
+    }
 
     // Each active pair is identical, so removing whole zero-mass batches
     // preserves all fitted levels, positive dropout slots and gradients.
@@ -2191,6 +2201,10 @@ fn regularized_updates_resume_with_the_same_masks_and_schedule() -> Result<()> {
 
 #[test]
 fn history_cli_uses_schema_order_and_blends_unlabeled_batches() -> Result<()> {
+    check_history_blend(1)
+}
+
+fn check_history_blend(shared_members: usize) -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
     fs::write(
@@ -2224,7 +2238,10 @@ training: {epochs: 1, batch_size: 3, threads: 1}
         report["source"]["schema"]["categorical"],
         serde_json::json!(["lag2", "lag1"])
     );
-    let fit = run(p, &["train", "next.yaml", "--run", "net", "--quiet"])?;
+    let mut config = tabrivet::Config::load(&p.join("next.yaml"))?;
+    config.model.shared_members = shared_members;
+    config.write_new(&p.join("network.yaml"))?;
+    let fit = run(p, &["train", "network.yaml", "--run", "net", "--quiet"])?;
     assert_eq!(
         report["source"]["training"]["sha256"],
         fit["inputs"]["train"]["sha256"]

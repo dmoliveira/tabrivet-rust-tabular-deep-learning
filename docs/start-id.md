@@ -44,6 +44,16 @@ Lihat `k = 2` pada `top_k_accuracy` untuk mengetahui seberapa sering
 jawaban yang benar termasuk dalam dua pilihan itu.
 [Coba juga dengan 26 huruf](classification.md#shortlist-three-letters).
 
+### Tiga prediksi dari satu kali pelatihan
+
+```sh
+{{#include ../design/start.txt:shared}}
+```
+
+Di `runs/petals`, bandingkan `probability_2` untuk bunga pertama pada data
+validasi. `first.csv` menunjukkan peluang bunga itu tergolong virginica
+menurut anggota 0. `mean.csv` berisi [rata-rata ketiga anggota](ensemble.md#train-three-members-together).
+
 ### Sesuaikan probabilitas klasifikasi
 
 Gunakan `calibration.csv` untuk [mengalibrasi probabilitas](classification.md#adjust-the-probabilities)

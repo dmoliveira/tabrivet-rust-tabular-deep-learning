@@ -11,6 +11,9 @@ of some big misses but increased the average distance from the microphone
 reading. For **handwritten digits** and **spam probabilities**, three
 networks passed both of our quality checks. They cost more to run.
 
+These results use **three independent fits**. To get three predictions
+from one model file, [train three members together](#train-three-members-together).
+
 Have a list of candidates instead? [Average three ranking scores](#rank-the-mean-score)
 and export a shortlist for each diner.
 
@@ -69,6 +72,102 @@ error. A particular seed can still do better. See the
 [integer identity and counterexample in Lean](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/11e0aa8/proofs/Ensemble.lean).
 
 </details>
+
+## Train three members together
+
+Try one fit on the [Iris flowers](quickstart.md). Set
+`model.shared_members: 3` in the recipe and keep the other settings.
+All three members use the same hidden weights, but each learns how to
+scale its inputs and how to turn the last hidden layer into a prediction.
+
+```sh
+{{#include ../design/start.txt:shared}}
+cargo run --locked --no-default-features --example shared -- runs/petals
+```
+
+The [YAML recipe](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/iris/shared.yaml)
+uses four measurements and their four missing-value flags. Open
+`runs/petals/mean.csv` and `first.csv` side by side. To see the other
+members, repeat the last `predict` command with `--member 1` or
+`--member 2` and a fresh output path.
+
+**Read `probability_2`** for two virginica flowers in the validation CSV.
+Count data rows from one, skipping the header. These are the probabilities
+from one native CPU run at seed 42, rounded here to eight decimal places.
+
+| Flower | Member 0 | Member 1 | Member 2 | Mean | Single network |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.99991248 | 0.99998281 | 0.99999290 | 0.99996273 | 0.99997452 |
+| 13 | 0.22637881 | 0.39341289 | 0.19408623 | 0.27129264 | 0.51577777 |
+
+All three members chose versicolor for flower 13. Averaging kept that
+mistake. The [single network](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/iris/multiclass.toml)
+chose virginica. The two recipes use the same 90 training and 30 validation
+flowers. The test flowers play no part in this exercise.
+
+| Iris validation | Selected epoch | Correct ↑ | Log loss ↓ | Parameters | Best file, bytes ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Single | 21 | 29 / 30 | 0.10076 | 1,443 | 6,876 |
+| Three shared members | 17 | 28 / 30 | 0.13886 | 1,665 | 8,172 |
+
+Lower log loss and fewer bytes are better. Here one network did better on
+both. This tiny validation set illustrates the arithmetic; it cannot tell
+you which architecture to choose for another dataset.
+
+### Inspect a member in Rust
+
+```rust
+use tabrivet::{Backend, Predictor, Row};
+
+fn inspect() -> anyhow::Result<()> {
+    let model = Predictor::load("runs/petals/best.safetensors".as_ref(), Backend::Cpu)?;
+    let flower = Row::new(&[Some(6.0), Some(2.2), Some(5.0), Some(1.5)], &[]);
+    let first = model.predict_member_batch(0, &[flower])?;
+    let mean = model.predict_mixed_batch(&[flower])?;
+    println!("First: {first:?}\nMean: {mean:?}");
+    Ok(())
+}
+```
+
+The [runnable example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/shared.rs)
+checks every probability against the ordered mean and verifies both CSVs
+with the inference-only SDK. `predict_member_csv` exports one member;
+`predict_csv`, `predict_transformed` and `predict_sparse` return the mean.
+Use `predict --top-k` for the most likely classes after averaging.
+
+### What is shared?
+
+1. Encode a row once. Multiply every encoded channel by a learned factor
+   for this member. Each factor starts at either −1 or +1.
+2. Run the common input projection and residual layers with this member’s
+   scaled inputs. Apply its own output layer. Repeat for each member.
+3. **During training**, average the individual losses. Combine the
+   gradients, apply `clip_norm` once if configured and take one AdamW
+   step per positive-weight batch. Each member gets its own dropout mask.
+4. **During validation and prediction**, average the restored values or
+   each class probability in member order in `f64`. Divide once. The
+   smallest class ID wins an exact tie. Log loss floors the probability
+   of the correct class at `1e-15`. The validation score of this mean
+   selects **one epoch** for every member.
+
+The hidden weights take space only once. Each row still passes through
+them three times. With `d` encoded channels, width `w` and `o` outputs,
+the extra parameters over one network are `3d + 2(w + 1)o`. For Iris
+that is `3 × 8 + 2 × 33 × 3 = 222`.
+
+Use **2–32 members** for point regression, binary or multiclass on
+native CPU. The default `1` uses an ordinary network. Standard and
+[weighted scores](weighted-evaluation.md), masking, permutation importance
+and `benchmark` use the combined predictions. `recommend` ranks the
+mean regression value or class-1 probability. Use a single network for
+the LibTorch build, embeddings, calibration, logit thresholds, detailed
+classifier reports and grouped cross-validation. Use `Predictor` directly
+for a shared model; `Ensemble` takes separate single-network fits.
+
+This design borrows the MiniEnsemble idea from Gorishniy, Kotelnikov
+and Babenko’s [TabM paper](https://arxiv.org/abs/2410.24210) (ICLR 2025).
+TabRivet uses its own residual layers, initialization and trainer.
+The independent comparisons below use the ordinary single-network recipe.
 
 ## Use your own models
 
