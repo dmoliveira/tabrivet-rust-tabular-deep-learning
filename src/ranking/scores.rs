@@ -39,16 +39,22 @@ impl RankingScores {
     /// preserve input order, including signed zeros. An invalid row changes
     /// neither the counts nor the current query.
     pub fn push(&mut self, group: &str, grade: u8, score: f64) -> Result<()> {
-        let key = group.trim();
-        ensure!(
-            (1..=256).contains(&key.len()) && !key.contains(char::is_control),
-            "expected a group of 1..256 bytes without control characters"
-        );
-        ensure!(key >= self.previous.as_str(), "groups must be sorted");
+        // Exact repeats inherit the accepted key's validation and order.
+        // The initial empty string is a sentinel, never a valid query.
+        let next = if !self.previous.is_empty() && group == self.previous {
+            None
+        } else {
+            let key = group.trim();
+            ensure!(
+                (1..=256).contains(&key.len()) && !key.contains(char::is_control),
+                "expected a group of 1..256 bytes without control characters"
+            );
+            ensure!(key >= self.previous.as_str(), "groups must be sorted");
+            (key != self.previous).then_some(key)
+        };
         ensure!(grade <= 31, "expected relevance in 0..31");
-        let changed = key != self.previous;
-        self.metrics.add(changed, grade.into(), score)?;
-        if changed {
+        self.metrics.add(next.is_some(), grade.into(), score)?;
+        if let Some(key) = next {
             key.clone_into(&mut self.previous);
         }
         Ok(())
@@ -149,6 +155,44 @@ mod tests {
     use crate::{matrix::CsrMatrix, ranking::report_shortlists};
     use sha2::{Digest, Sha256};
     use std::fs;
+
+    #[test]
+    fn repeated_ids_preserve_trimmed_boundaries_and_retry_after_errors() -> Result<()> {
+        let mut scores = RankingScores::new(&[1, 3])?;
+        for empty in ["", "\u{2003}", " \t"] {
+            assert!(scores.push(empty, 1, 0.).is_err());
+        }
+        let id = "é".repeat(128);
+        let padded = format!("\u{2002}{id}\u{a0}");
+        scores.push(&padded, 0, -0.)?;
+        for bad in ["", "a", "é\0é", &format!("{id}x")] {
+            assert!(scores.push(bad, 1, 0.).is_err());
+        }
+        for key in [&id[..], &padded, "東京"] {
+            assert!(scores.push(key, 32, 1.).is_err());
+            assert!(scores.push(key, 1, f64::NAN).is_err());
+        }
+        scores.push(&id, 1, 0.)?;
+        scores.push(&padded, 2, -1.)?;
+        scores.push("東京", 0, 1.)?;
+        scores.push("東京", 0, 2.)?;
+        let report = scores.finish()?;
+        assert_eq!(report.metrics.rows(), 5);
+        assert_eq!(report.at_k.len(), 2);
+        assert_eq!(report.at_k[0].hits, 0);
+        assert_eq!(report.at_k[1].hits, 2);
+        assert_eq!(report.at_k[1].map, (0.5 + 2. / 3.) / 2.);
+        assert!(matches!(
+            report.metrics,
+            crate::Metrics::Ranking {
+                groups: 2,
+                skipped_zero_gain: 1,
+                mrr_at_10: 0.5,
+                ..
+            }
+        ));
+        Ok(())
+    }
 
     #[test]
     fn failed_transition_keeps_current_query_and_f64_order() -> Result<()> {
