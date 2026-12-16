@@ -49,6 +49,8 @@ pub(crate) enum Study {
     Signals(paired::Args),
     /// Audit whole-group folds and compare phone activity predictions by row and person.
     Folds(paired::folds::Args),
+    /// Fit five grouped complements and verify pooled and equal-fold scoring.
+    CrossValidation(paired::folds::cv::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(paired::sections::Args),
     /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
@@ -127,6 +129,7 @@ impl Study {
             Self::Atlas(args) => compare::atlas::run(args),
             Self::Signals(args) => paired::run(args, paired::SIGNALS),
             Self::Folds(args) => paired::folds::run(args),
+            Self::CrossValidation(args) => paired::folds::cv::run(args),
             Self::Sections(args) => paired::sections::run(args),
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),

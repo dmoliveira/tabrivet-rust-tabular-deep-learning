@@ -1171,6 +1171,106 @@ splits for every fit. The trace contains 71,544 outer and 83,400 early-stopping 
 (one class ID and six probabilities each). It does not contain trained
 models. `cargo xtask charts` also checks the per-person viewer and tables.
 
+## Grouped cross-validation
+
+[Protocol recorded before implementation](cross-validation-protocol.md) ·
+[All nine processes and 45 fits](results/native-cross-validation.json) ·
+[Outer predictions and selection history](results/cross-validation.jsonl.gz) ·
+[CLI and Rust API](../docs/tuning.md#read-a-cross-validation-report)
+
+```sh
+cargo xtask cross-validation --archive
+cargo xtask cross-validation --archive --json
+cargo xtask cross-validation
+```
+
+The first two commands replay the checked-in results offline. The third
+starts nine fresh processes in order, each fitting and scoring five
+whole-group complements. Replay another run with `--archive runs/cross-validation.EXAMPLE`.
+The JSON report includes `summaries`, `archive.processes`, `previous_motion`
+and `motion_comparison`. A positive Δ means **equal-fold minus pooled**
+is positive. Higher is better for ↑ and lower for ↓.
+
+**What changes?** Score exactly the same predictions two ways. Pool all
+held-out rows (eligible queries for ranking), then separately give each
+finalized fold metric one fifth of the result. Average the three seed
+scores, not their predictions. The first valid run used 570 epochs across
+45 fits and scored 23,172 outer rows. All 312 outer ranking queries had
+positive gain. Folds reuse training data and share checkpoint-selection
+data. They do not represent five independent samples.
+
+| TabRivet · three seeds | Metric | Pooled | Equal fold | Δ before rounding |
+| --- | --- | ---: | ---: | ---: |
+| Cars | NDCG@10 ↑ | 0.981318 | 0.980526 | −0.000792 |
+| Cars | MRR@10 ↑ | 0.994792 | 0.994444 | −0.000347 |
+| Restaurants | NDCG@10 ↑ | 0.821023 | 0.821441 | +0.000419 |
+| Restaurants | MRR@10 ↑ | 0.876488 | 0.876653 | +0.000165 |
+| Motion | Log loss ↓ | 0.462930 | 0.454819 | −0.008112 |
+| Motion | Accuracy ↑ | 0.823493 | 0.824728 | +0.001235 |
+| Motion | Macro F1 ↑ | 0.815526 | 0.812452 | −0.003074 |
+
+**Inputs.** The three [UCI datasets, CC BY 4.0](../examples/README.md)
+use the previous [five-fold assignments](#five-fold-validation) on
+`train.csv`, split seed 42. Within each dataset, train with seeds 42, 7,
+123, fixing one seed for all five fits. Checkpoint selection always uses
+the original `validation.csv`, with no IDs in common with the entire
+source. No official test rows enter the experiment.
+
+| Recipe | Source rows / IDs | Selection rows / IDs | Width | Batch | Shuffle batches | Epoch limit / patience |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Cars](../examples/cars/ranking.yaml) | 1,152 / 32 | 288 / 8 | 32 | 48 | 8 | 16 / 4 |
+| [Restaurants](../examples/restaurants/ranking.yaml) | 610 / 72 | 238 / 28 | 16 | 64 | 16 | 25 / 5 |
+| [Motion](../examples/motion/classifier.yaml) | 5,962 / 17 | 1,390 / 4 | 64 | 128 | 64 | 80 / 10 |
+
+One CPU thread, one residual block, AdamW at 0.003, weight decay 0.01.
+Fit all preprocessing anew on each complement. Cars uses six categorical
+attributes, Restaurants eight. Both use uniform RankNet and select the
+earliest highest NDCG@10. Car queries are constructed from price, doors
+and boot size. Holding out diners can leave the same venues in training.
+Motion uses 36 signal summaries plus missing flags and selects the
+earliest lowest six-class log loss. No warm starts, tuning or refitting.
+
+**Paired comparison.** All 15 Motion model contents and selected epochs,
+17,886 predicted classes and 107,316 probabilities matched the earlier
+grouped TabRivet exports exactly. Compare **both** engines using those
+earlier [paired exports](results/folds.jsonl.gz) with the same probability
+normalization and floor as above. XGBoost 3.4.1 pooled → equal fold:
+log loss ↓ 0.520865 → 0.513803, accuracy ↑ 0.838309 → 0.839216, macro F1 ↑
+0.830271 → 0.826210. TabRivet retained lower loss; XGBoost retained
+higher accuracy and F1. No new tree timings were taken.
+
+**Cost of the whole command.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1,
+release build at `5f3c1a9`. Independent medians of three serial processes
+per dataset, **five fits per process**, no warm-ups. Wall time includes
+launch, partitioning, training, checkpoints, scoring, reporting and exit.
+Exit peak is whole-process RSS from a one-child supervisor. The CLI
+samples time and RAM before writing the final report. Disk counts the
+five train/outer CSV pairs, separate from the selection snapshot and models.
+
+| Dataset | Wall ms ↓ | Exit peak bytes ↓ | MiB ↓ | CLI ms ↓ | CLI peak bytes ↓ | MiB ↓ | Split bytes | Selection bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cars | 1,777.50 | 11,960,320 | 11.406 | 1,667.93 | 11,829,248 | 11.281 | 294,610 | 15,013 |
+| Restaurants | 1,227.73 | 11,829,248 | 11.281 | 1,213.59 | 11,698,176 | 11.156 | 213,105 | 16,522 |
+| Motion | 1,766.18 | 13,139,968 | 12.531 | 1,752.68 | 13,008,896 | 12.406 | 12,270,660 | 574,591 |
+
+The first Cars process took **1,793.39 ms** wall vs **1,419.96 ms**
+inside the CLI. Its 373.43 ms difference is retained. Subsequent
+differences ranged from 13.50 to 18.97 ms. Subtracting the displayed
+medians would not give the median paired difference.
+
+**Verification.** After timing, [export each selected model](../xtask/src/compare/paired/folds/cv.rs)
+on its complete `outer.csv` with the recipe batch size. Match the
+original routed file SHA-256 digests. Check the saved profile, training
+settings, selection history, patience and best checkpoint. Each trace
+record binds the predictions to the process report, timings, executable,
+recipe and fold. [Replay](../xtask/src/compare/paired/folds/cv/replay.rs)
+reconstructs the splits and the earliest best epoch. An [independent scorer](../xtask/src/compare/paired/folds/cv/metrics.rs)
+uses a stable full sort for ranking and global class counts for Motion.
+All fold, pooled and equal-fold metrics must agree within `1e-12` absolute,
+with exact counts. The direct classifier scores logits. No exported true
+probability needed the historical floor. Missing exit counters remain
+`null` and suppress the peak median.
+
 ## Airfoil Self-Noise
 
 [Interactive analysis](../docs/airfoil.md) · [Data and split rules](../examples/README.md#airfoil-self-noise)

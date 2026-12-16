@@ -1,5 +1,6 @@
 //! Model selection uses a fixed external validation set. The paired worker's
 //! local `test.csv` is one outer fold of motion/train.csv, never the UCI test set.
+pub(crate) mod cv;
 mod design;
 mod partition;
 mod score;
@@ -181,6 +182,10 @@ fn collect(library: Option<&Path>) -> Result<PathBuf> {
 }
 
 pub(in crate::compare) fn verified(dir: &Path) -> Result<Study> {
+    verified_with(dir, |_, _| {})
+}
+
+fn verified_with(dir: &Path, mut grouped: impl FnMut(usize, &super::Trace)) -> Result<Study> {
     let path = dir.join(FILE);
     let published = dir == Path::new(RESULTS);
     if published {
@@ -244,6 +249,9 @@ pub(in crate::compare) fn verified(dir: &Path) -> Result<Study> {
                     })
                 })?;
                 archive.dataset(data, (&name, RECIPE, 6), &recipe, expected, |record| {
+                    if policy == "people" {
+                        grouped(id, &record);
+                    }
                     predictions.add(assignment, id, data, record)
                 })?;
             }

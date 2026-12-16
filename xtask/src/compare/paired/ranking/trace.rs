@@ -169,7 +169,7 @@ fn order(x: &[f32]) -> Result<Order> {
     Ok(blocks)
 }
 
-pub(super) fn dcg(grades: impl Iterator<Item = u8>) -> f64 {
+pub(in crate::compare::paired) fn dcg(grades: impl Iterator<Item = u8>) -> f64 {
     grades
         .take(10)
         .enumerate()

@@ -1,0 +1,1926 @@
+{
+  "cli_sha256": "29dfbb66623eb551b031294fecdd0042ff3d26c7f37e9bd59dee4c071f0ad204",
+  "folds_sha256": "b9ce6c5ad8fa17b55a41841b91d89d35edcbd65eef7db506166a35aa3a6dad6e",
+  "processes": [
+    {
+      "dataset": "cars",
+      "exports": [
+        "092c7d0ce2800cc8e72ba5fce53fe49017703506d23da78919d318d615b528dc",
+        "7174518265e7756f7e4f0af5f1507f26020320c45c0c1e0791a106fdaab56b3a",
+        "b210bef985ced0e6154fc0fcad13571f592c0ee58e22746f538090a00e37626d",
+        "7e80c39b13b73a1e13f6aa29f3c1b2adabf41c5f8bf714ba25ccdaaf8a011d25",
+        "59444d532a6be6029e41866fffa5399294cd21980c7be04c7f44358138110a1c"
+      ],
+      "process": {
+        "peak_rss_bytes": 12009472,
+        "wall_seconds": 1.793388625
+      },
+      "recipe_sha256": "fc57d5ddcdf84d96f898352b35d58679f5b272208a98579e9ddd27cc614c0442",
+      "report": {
+        "elapsed_seconds": 1.419960458,
+        "equal_fold": {
+          "groups": 32,
+          "kind": "ranking",
+          "mrr_at_10": 1.0,
+          "ndcg_at_10": 0.9781150369005756,
+          "rows": 1152,
+          "skipped_zero_gain": 0
+        },
+        "folds": [
+          {
+            "best_epoch": 16,
+            "completed_epochs": 16,
+            "content_sha256": "69522ae4b1a209f1b967ca5252a44949f8f222d7e1b4a80ee7d4198208e29cc4",
+            "fold": 0,
+            "metrics": {
+              "groups": 7,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9871760266057324,
+              "rows": 252,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 7,
+              "rows": 252,
+              "sha256": "0442e4670a71fd5bf01a64d02c87d53e7a66c4638339eeab9436df6a656ed7a4"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9925237760446066,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 25,
+              "rows": 900,
+              "sha256": "255c73c9438d2295ade0ea6df4938dee4778f3ceec051fb1c2a434c5cf0c9913"
+            }
+          },
+          {
+            "best_epoch": 16,
+            "completed_epochs": 16,
+            "content_sha256": "077447d0cd07fa0fe71fccf5cb9b8af92a4caf61c48883c2738bf1f217a16618",
+            "fold": 1,
+            "metrics": {
+              "groups": 7,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9961048235124458,
+              "rows": 252,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 7,
+              "rows": 252,
+              "sha256": "ddd6f076ed8102cd55b70dc67dc67967beb82e0e354b970e88cd389024fde5ee"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9893628927753692,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 25,
+              "rows": 900,
+              "sha256": "a40c3fd9d0e2cb80a751945e767949dfbfc14c5e1b88643146777f56ed181f32"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 5,
+            "content_sha256": "d43b00f220edd833b7b36cbf07fad64a1cf150176bf96c799079a88c378ccb07",
+            "fold": 2,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9402892808012758,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "4e91836f04f4e77d27a59a0898463bbee72b3844ff97e4502836740a26203fe8"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9438970753585086,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "32d4af9ec38fdba619ff80845488b5e21da9c0e02848df31ae80abfb0f0b7a0b"
+            }
+          },
+          {
+            "best_epoch": 15,
+            "completed_epochs": 16,
+            "content_sha256": "70c49d39dce8608a36c6a0522c39fea7a448846c77226731f125b2fb55bfe8aa",
+            "fold": 3,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9716192422732443,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "bda5b643095920da8d63e752c2558a2e0024800a44702dd5600e94a703aaa00f"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9922597020633349,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "aedd42a629783d1677002bb3c23576515c323c38f4d01ac71d4b862efcc559cf"
+            }
+          },
+          {
+            "best_epoch": 16,
+            "completed_epochs": 16,
+            "content_sha256": "b899539c0c156a3ed03810e5bd04d60db8703cd85414de544497c025020ad920",
+            "fold": 4,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.99538581131018,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "8172aa01eef5e683e2644e48ec71c168639eb09de080933718747f2259288ee3"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9886882439490939,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "3a137d0f18862a4f04401db448dd288272a42902a1007809fdc4233b8b7a46c7"
+            }
+          }
+        ],
+        "group": "query",
+        "peak_rss_bytes": 11878400,
+        "peak_rss_mib": 11.33,
+        "pooled": {
+          "groups": 32,
+          "kind": "ranking",
+          "mrr_at_10": 1.0,
+          "ndcg_at_10": 0.9789603736604826,
+          "rows": 1152,
+          "skipped_zero_gain": 0
+        },
+        "selection": {
+          "groups": 8,
+          "rows": 288,
+          "sha256": "6efe1689856e3d30b3d708db6f67edf909cf44e1ae515c7a96383a3b859132ee"
+        },
+        "source": {
+          "groups": 32,
+          "rows": 1152,
+          "sha256": "5dcf434d22d4d547458e83456383bcb3066480e972ff6a9a43062d7547aaec4d"
+        },
+        "split_seed": 42,
+        "training_seed": 42
+      },
+      "seed": 42
+    },
+    {
+      "dataset": "cars",
+      "exports": [
+        "0cb3dfcc4f8133630935b42c5d2506491c97ac0fc7f91fafc7f5f82f9c90d88a",
+        "889395fc9c01d075af2736beeff7626406ec57f8ae9a5f0a48ff83c52e922b52",
+        "68475af42352af99b55f3696a173e3880aa1a34cba073065b01b982bd2e4827a",
+        "ca7bd6d5c2ae6ce9583376f544b8705857cc95ee3fde1e42b7dc21d1646b54e4",
+        "e60e526ab7d409149762bb415e2d7323dc13f6f74972a7a08ee57d038d66a1b8"
+      ],
+      "process": {
+        "peak_rss_bytes": 11780096,
+        "wall_seconds": 1.7774962909999998
+      },
+      "recipe_sha256": "7284d615ee808a0948ff6b39b6e9c5faeaa7c7779c4b382e2c0df97086115d1e",
+      "report": {
+        "elapsed_seconds": 1.761053916,
+        "equal_fold": {
+          "groups": 32,
+          "kind": "ranking",
+          "mrr_at_10": 1.0,
+          "ndcg_at_10": 0.9858766628070171,
+          "rows": 1152,
+          "skipped_zero_gain": 0
+        },
+        "folds": [
+          {
+            "best_epoch": 16,
+            "completed_epochs": 16,
+            "content_sha256": "befc46ea4d2491317e3405b5463a3a34458766c5634376c4f530e270c6f8ea69",
+            "fold": 0,
+            "metrics": {
+              "groups": 7,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9867436691380933,
+              "rows": 252,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 7,
+              "rows": 252,
+              "sha256": "0442e4670a71fd5bf01a64d02c87d53e7a66c4638339eeab9436df6a656ed7a4"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9920165866290124,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 25,
+              "rows": 900,
+              "sha256": "255c73c9438d2295ade0ea6df4938dee4778f3ceec051fb1c2a434c5cf0c9913"
+            }
+          },
+          {
+            "best_epoch": 15,
+            "completed_epochs": 16,
+            "content_sha256": "54ee60a9b116bdc6af9ed1f7c65c33df59c282edbabc74c634038152fda260bf",
+            "fold": 1,
+            "metrics": {
+              "groups": 7,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9937823639132286,
+              "rows": 252,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 7,
+              "rows": 252,
+              "sha256": "ddd6f076ed8102cd55b70dc67dc67967beb82e0e354b970e88cd389024fde5ee"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9928817970487924,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 25,
+              "rows": 900,
+              "sha256": "a40c3fd9d0e2cb80a751945e767949dfbfc14c5e1b88643146777f56ed181f32"
+            }
+          },
+          {
+            "best_epoch": 15,
+            "completed_epochs": 16,
+            "content_sha256": "9bfee46ac213326db23610a7fe3cecee617629c1d44e2bb50200e313938a5b47",
+            "fold": 2,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9690062844923046,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "4e91836f04f4e77d27a59a0898463bbee72b3844ff97e4502836740a26203fe8"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 0.9375,
+              "ndcg_at_10": 0.9351486511986173,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "32d4af9ec38fdba619ff80845488b5e21da9c0e02848df31ae80abfb0f0b7a0b"
+            }
+          },
+          {
+            "best_epoch": 14,
+            "completed_epochs": 16,
+            "content_sha256": "99674e1b527930428da5073268dcefde6580937fdcb35c968af5db84fac81c91",
+            "fold": 3,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9841088832556227,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "bda5b643095920da8d63e752c2558a2e0024800a44702dd5600e94a703aaa00f"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9922597020633349,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "aedd42a629783d1677002bb3c23576515c323c38f4d01ac71d4b862efcc559cf"
+            }
+          },
+          {
+            "best_epoch": 15,
+            "completed_epochs": 16,
+            "content_sha256": "3ac2423627af3a8779d569a91131174c23cdb3701cee8865342edf91b5a2191d",
+            "fold": 4,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9957421132358363,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "8172aa01eef5e683e2644e48ec71c168639eb09de080933718747f2259288ee3"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9928817970487924,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "3a137d0f18862a4f04401db448dd288272a42902a1007809fdc4233b8b7a46c7"
+            }
+          }
+        ],
+        "group": "query",
+        "peak_rss_bytes": 11649024,
+        "peak_rss_mib": 11.11,
+        "pooled": {
+          "groups": 32,
+          "kind": "ranking",
+          "mrr_at_10": 1.0,
+          "ndcg_at_10": 0.9861508099144323,
+          "rows": 1152,
+          "skipped_zero_gain": 0
+        },
+        "selection": {
+          "groups": 8,
+          "rows": 288,
+          "sha256": "6efe1689856e3d30b3d708db6f67edf909cf44e1ae515c7a96383a3b859132ee"
+        },
+        "source": {
+          "groups": 32,
+          "rows": 1152,
+          "sha256": "5dcf434d22d4d547458e83456383bcb3066480e972ff6a9a43062d7547aaec4d"
+        },
+        "split_seed": 42,
+        "training_seed": 7
+      },
+      "seed": 7
+    },
+    {
+      "dataset": "cars",
+      "exports": [
+        "44d418e0e10fba6cf92003b59ee359f567d55f8501f3777c24e6753a99ccf3b2",
+        "e4b39ae0efae5117f8e555208e489538326b4e55c04013807cf8e94bfddd41f3",
+        "e7826fd5d00c9ef44424fd360f8603677946f9b2a5190f0986f1f06a02c0216f",
+        "b4b703b4f020c982067dea5d6824a16757d82c8b2edaf14eb3c64e165a793991",
+        "ace46a4a7bdf4b0d8571298d4310be7ff1f957a00cc3ca8558c4520e05ca8409"
+      ],
+      "process": {
+        "peak_rss_bytes": 11960320,
+        "wall_seconds": 1.683675584
+      },
+      "recipe_sha256": "7d5917fd6734854a780324ffd575bfac3ea9c91f8eaaa8df51e23ff9a96e6d28",
+      "report": {
+        "elapsed_seconds": 1.667931375,
+        "equal_fold": {
+          "groups": 32,
+          "kind": "ranking",
+          "mrr_at_10": 0.9833333333333332,
+          "ndcg_at_10": 0.9775852183233991,
+          "rows": 1152,
+          "skipped_zero_gain": 0
+        },
+        "folds": [
+          {
+            "best_epoch": 9,
+            "completed_epochs": 13,
+            "content_sha256": "5ce512b8cd38d13e3551dbfe0031933298d08899a26cad60b2f8127f38bd04fd",
+            "fold": 0,
+            "metrics": {
+              "groups": 7,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9976866331646846,
+              "rows": 252,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 7,
+              "rows": 252,
+              "sha256": "0442e4670a71fd5bf01a64d02c87d53e7a66c4638339eeab9436df6a656ed7a4"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.974575252069165,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 25,
+              "rows": 900,
+              "sha256": "255c73c9438d2295ade0ea6df4938dee4778f3ceec051fb1c2a434c5cf0c9913"
+            }
+          },
+          {
+            "best_epoch": 16,
+            "completed_epochs": 16,
+            "content_sha256": "236e8a0a94cfc1738ae1f6f31fb02fc2fbcd54f5a9e66742c1726df3d28078e0",
+            "fold": 1,
+            "metrics": {
+              "groups": 7,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9977073070284602,
+              "rows": 252,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 7,
+              "rows": 252,
+              "sha256": "ddd6f076ed8102cd55b70dc67dc67967beb82e0e354b970e88cd389024fde5ee"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9879808951610296,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 25,
+              "rows": 900,
+              "sha256": "a40c3fd9d0e2cb80a751945e767949dfbfc14c5e1b88643146777f56ed181f32"
+            }
+          },
+          {
+            "best_epoch": 8,
+            "completed_epochs": 12,
+            "content_sha256": "cace60dcb953a72189171f4f2542568eef6a726bfd87339d14bb4beba4e084cd",
+            "fold": 2,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 0.9166666666666666,
+              "ndcg_at_10": 0.9317074292779441,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "4e91836f04f4e77d27a59a0898463bbee72b3844ff97e4502836740a26203fe8"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 0.875,
+              "ndcg_at_10": 0.9091539751602729,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "32d4af9ec38fdba619ff80845488b5e21da9c0e02848df31ae80abfb0f0b7a0b"
+            }
+          },
+          {
+            "best_epoch": 16,
+            "completed_epochs": 16,
+            "content_sha256": "d1c7da396c260c96a60d39c0ace284d3dcf1106791c5c6744f97fdd34f028a5b",
+            "fold": 3,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9647263069844131,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "bda5b643095920da8d63e752c2558a2e0024800a44702dd5600e94a703aaa00f"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9818576072419041,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "aedd42a629783d1677002bb3c23576515c323c38f4d01ac71d4b862efcc559cf"
+            }
+          },
+          {
+            "best_epoch": 16,
+            "completed_epochs": 16,
+            "content_sha256": "16d4d9c803daf76e128f083979a237b1a881d58cc37b1075edf9f2afdd1de495",
+            "fold": 4,
+            "metrics": {
+              "groups": 6,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9960984151614927,
+              "rows": 216,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 6,
+              "rows": 216,
+              "sha256": "8172aa01eef5e683e2644e48ec71c168639eb09de080933718747f2259288ee3"
+            },
+            "selection": {
+              "groups": 8,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.9856568828615156,
+              "rows": 288,
+              "skipped_zero_gain": 0
+            },
+            "train": {
+              "groups": 26,
+              "rows": 936,
+              "sha256": "3a137d0f18862a4f04401db448dd288272a42902a1007809fdc4233b8b7a46c7"
+            }
+          }
+        ],
+        "group": "query",
+        "peak_rss_bytes": 11829248,
+        "peak_rss_mib": 11.28,
+        "pooled": {
+          "groups": 32,
+          "kind": "ranking",
+          "mrr_at_10": 0.984375,
+          "ndcg_at_10": 0.9788422028092223,
+          "rows": 1152,
+          "skipped_zero_gain": 0
+        },
+        "selection": {
+          "groups": 8,
+          "rows": 288,
+          "sha256": "6efe1689856e3d30b3d708db6f67edf909cf44e1ae515c7a96383a3b859132ee"
+        },
+        "source": {
+          "groups": 32,
+          "rows": 1152,
+          "sha256": "5dcf434d22d4d547458e83456383bcb3066480e972ff6a9a43062d7547aaec4d"
+        },
+        "split_seed": 42,
+        "training_seed": 123
+      },
+      "seed": 123
+    },
+    {
+      "dataset": "restaurants",
+      "exports": [
+        "35cade432a748f96e20a94aa28bf9df199a480c8e910882a28f7802a85231ccf",
+        "0e098aefd55101cb101d2ad99da2aa0553e28e0d9cea3b999233d20db709c3ab",
+        "30c2e43cd1fc148792b5fb7182dcb7c77a90c75eae74ee0100b6191b8b20ad78",
+        "43ea9c8e21061609005710a2317b7462a58d4f65cd541104674531bb8a692c1d",
+        "f8e0640c6728074c7cb6e49ca54cd785d3a3b03d98108aa5514f380b0421e49a"
+      ],
+      "process": {
+        "peak_rss_bytes": 11730944,
+        "wall_seconds": 0.876758375
+      },
+      "recipe_sha256": "d3a25186dcb58be0383ddf00988914a14b827aa365705a55cda0e54840b8c018",
+      "report": {
+        "elapsed_seconds": 0.859997458,
+        "equal_fold": {
+          "groups": 72,
+          "kind": "ranking",
+          "mrr_at_10": 0.8796428571428571,
+          "ndcg_at_10": 0.8242307381984991,
+          "rows": 610,
+          "skipped_zero_gain": 0
+        },
+        "folds": [
+          {
+            "best_epoch": 10,
+            "completed_epochs": 15,
+            "content_sha256": "b0448e706658ec21efee22c18ea411396cc510ab03726a5b819d4cb271dce484",
+            "fold": 0,
+            "metrics": {
+              "groups": 15,
+              "kind": "ranking",
+              "mrr_at_10": 0.8761904761904762,
+              "ndcg_at_10": 0.8087640379123578,
+              "rows": 124,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 15,
+              "rows": 124,
+              "sha256": "8d69cc1630f62ad86eec82cb34e9ceb2cf41deed9b4e1b323751b99711c9ceb2"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9565217391304348,
+              "ndcg_at_10": 0.8630687180024933,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 57,
+              "rows": 486,
+              "sha256": "919d24d2afd1a21f3e8a21729b4548ce19634876956d20e0a0b8df9d80e7b21e"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 6,
+            "content_sha256": "99c2fd3008f3eafd81b755be268730b7f5b9d223093af8a0f3235949d89f6034",
+            "fold": 1,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.8571428571428571,
+              "ndcg_at_10": 0.8662212911832861,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "4ec9e971e70daf323bda1a192d29a20a79c6e30573f2403a8d0addd8c85b7c1c"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9456521739130435,
+              "ndcg_at_10": 0.8497018463214523,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "13a4d9429f35c75186f4d538f277a038aa9b49afbca9ddc2b7e48d2deda46452"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 6,
+            "content_sha256": "09bd53c52c5490309a80f43ad13d50a6b1d5875ce53f0bd86c2c41cb97281f21",
+            "fold": 2,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.8422619047619049,
+              "ndcg_at_10": 0.8066222000511997,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "fed6521939501a3fb451865a436585952d705f3233da93a4c736cdcbcf7c0d71"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9565217391304348,
+              "ndcg_at_10": 0.8450911341074855,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "4407e20080aad23b6e67dfd0a83c15fd8f0d145c756e39aab630343e3eb5a90e"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 6,
+            "content_sha256": "9f22fee68ea35ab405535a7dfa6e5881e6fa63f9c12e47cca86dd889ddcb8744",
+            "fold": 3,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.9464285714285714,
+              "ndcg_at_10": 0.8403563026542498,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "715d9e930ee0676e27c898e53bf37b7faa49aed10b64d69ec8eee129b53114bd"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9456521739130435,
+              "ndcg_at_10": 0.850059797813857,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "aa876a8b36ae4be6632e76dcda470998e5e1942d9cfca2b679f9f4bf313bed4a"
+            }
+          },
+          {
+            "best_epoch": 3,
+            "completed_epochs": 8,
+            "content_sha256": "4cd912d58f9f1f91cfe86b640c40fa6f3e56ee22145c4492a08834bb58c12833",
+            "fold": 4,
+            "metrics": {
+              "groups": 15,
+              "kind": "ranking",
+              "mrr_at_10": 0.8761904761904762,
+              "ndcg_at_10": 0.7991898591914025,
+              "rows": 123,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 15,
+              "rows": 123,
+              "sha256": "50d8d7affc41588e2a19d8cdbc4e96a6ecdf1f1056f973cebbbef144485522ed"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9710144927536233,
+              "ndcg_at_10": 0.8565716569451456,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 57,
+              "rows": 487,
+              "sha256": "75b7e0bcc16c5e923baf1bfbd86475ea990ffbf9e87dcd178652278ced49ac56"
+            }
+          }
+        ],
+        "group": "diner",
+        "peak_rss_bytes": 11599872,
+        "peak_rss_mib": 11.06,
+        "pooled": {
+          "groups": 72,
+          "kind": "ranking",
+          "mrr_at_10": 0.8795469576719577,
+          "ndcg_at_10": 0.8236681329305376,
+          "rows": 610,
+          "skipped_zero_gain": 0
+        },
+        "selection": {
+          "groups": 28,
+          "rows": 238,
+          "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+        },
+        "source": {
+          "groups": 72,
+          "rows": 610,
+          "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+        },
+        "split_seed": 42,
+        "training_seed": 42
+      },
+      "seed": 42
+    },
+    {
+      "dataset": "restaurants",
+      "exports": [
+        "b5af33acac5af1db2a5a987c261b5eb0aec319c169ec3753c7e3c0f3d87077b7",
+        "74149bdac27a25a2610fc0287f6caa0279fb44aeedf818b2139e768aa84d307a",
+        "cfe413732ed1ffc8562ce37242387675585ba0604f4ce3e75a849294e7ea6e52",
+        "ec995776af99950159331034c51375bbb2b088b131af76a07f9e8a49a90c1afd",
+        "9d285ec82e6ba8d70308ac255837ebba7879069b58d9047b877db5059fa58d74"
+      ],
+      "process": {
+        "peak_rss_bytes": 12156928,
+        "wall_seconds": 1.3487799169999999
+      },
+      "recipe_sha256": "d70628e397a084992469715a9ec613b7b190c6290be9b9ab7e102bdb26571b1c",
+      "report": {
+        "elapsed_seconds": 1.329813042,
+        "equal_fold": {
+          "groups": 72,
+          "kind": "ranking",
+          "mrr_at_10": 0.8632142857142858,
+          "ndcg_at_10": 0.8153911192450864,
+          "rows": 610,
+          "skipped_zero_gain": 0
+        },
+        "folds": [
+          {
+            "best_epoch": 22,
+            "completed_epochs": 25,
+            "content_sha256": "c65a78c7e590b2bcb17e46816f77e08f6c09fa742363887a9e4be45ca9368c61",
+            "fold": 0,
+            "metrics": {
+              "groups": 15,
+              "kind": "ranking",
+              "mrr_at_10": 0.8428571428571429,
+              "ndcg_at_10": 0.7785935336494189,
+              "rows": 124,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 15,
+              "rows": 124,
+              "sha256": "8d69cc1630f62ad86eec82cb34e9ceb2cf41deed9b4e1b323751b99711c9ceb2"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9782608695652174,
+              "ndcg_at_10": 0.8804853788373432,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 57,
+              "rows": 486,
+              "sha256": "919d24d2afd1a21f3e8a21729b4548ce19634876956d20e0a0b8df9d80e7b21e"
+            }
+          },
+          {
+            "best_epoch": 2,
+            "completed_epochs": 7,
+            "content_sha256": "814c389a0831d9157761add1845fab9510f0d0e4188a1625c5429061c0e8a4ce",
+            "fold": 1,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.9285714285714286,
+              "ndcg_at_10": 0.8639857318982171,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "4ec9e971e70daf323bda1a192d29a20a79c6e30573f2403a8d0addd8c85b7c1c"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9565217391304348,
+              "ndcg_at_10": 0.8501852113027176,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "13a4d9429f35c75186f4d538f277a038aa9b49afbca9ddc2b7e48d2deda46452"
+            }
+          },
+          {
+            "best_epoch": 4,
+            "completed_epochs": 9,
+            "content_sha256": "eb1b1fbbfdfe2194ab65bd7f8b3c8e5377d0560fe500fd37071f5fd42a4881aa",
+            "fold": 2,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.8422619047619049,
+              "ndcg_at_10": 0.8077242933663128,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "fed6521939501a3fb451865a436585952d705f3233da93a4c736cdcbcf7c0d71"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9782608695652174,
+              "ndcg_at_10": 0.8468624224355226,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "4407e20080aad23b6e67dfd0a83c15fd8f0d145c756e39aab630343e3eb5a90e"
+            }
+          },
+          {
+            "best_epoch": 7,
+            "completed_epochs": 12,
+            "content_sha256": "cfd27fec8d333cbc19fb3cb57fdd578aa03ee284ec07f72ebcf602dde5a43bb4",
+            "fold": 3,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.8273809523809524,
+              "ndcg_at_10": 0.8132834094256152,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "715d9e930ee0676e27c898e53bf37b7faa49aed10b64d69ec8eee129b53114bd"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9565217391304348,
+              "ndcg_at_10": 0.8492282159309849,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "aa876a8b36ae4be6632e76dcda470998e5e1942d9cfca2b679f9f4bf313bed4a"
+            }
+          },
+          {
+            "best_epoch": 7,
+            "completed_epochs": 12,
+            "content_sha256": "bd296db7b66af4ecc3502ea35fb77519b2f61c600474e36f55bafdb51d469e73",
+            "fold": 4,
+            "metrics": {
+              "groups": 15,
+              "kind": "ranking",
+              "mrr_at_10": 0.875,
+              "ndcg_at_10": 0.8133686278858682,
+              "rows": 123,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 15,
+              "rows": 123,
+              "sha256": "50d8d7affc41588e2a19d8cdbc4e96a6ecdf1f1056f973cebbbef144485522ed"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 1.0,
+              "ndcg_at_10": 0.8671166941257189,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 57,
+              "rows": 487,
+              "sha256": "75b7e0bcc16c5e923baf1bfbd86475ea990ffbf9e87dcd178652278ced49ac56"
+            }
+          }
+        ],
+        "group": "diner",
+        "peak_rss_bytes": 12025856,
+        "peak_rss_mib": 11.47,
+        "pooled": {
+          "groups": 72,
+          "kind": "ranking",
+          "mrr_at_10": 0.863095238095238,
+          "ndcg_at_10": 0.8148519515096021,
+          "rows": 610,
+          "skipped_zero_gain": 0
+        },
+        "selection": {
+          "groups": 28,
+          "rows": 238,
+          "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+        },
+        "source": {
+          "groups": 72,
+          "rows": 610,
+          "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+        },
+        "split_seed": 42,
+        "training_seed": 7
+      },
+      "seed": 7
+    },
+    {
+      "dataset": "restaurants",
+      "exports": [
+        "d98b6362067bd91e172359c8c587be3c935a41a36df4928468be3fdd1afbaca5",
+        "1dd903be93d131d2f54934a3d872d5006379ac84ee3479bb9920a591bd87c81f",
+        "2e85509af16dc9c1a6bad8ccfb8a30895db3438d4270f85ea1dac40260ae34a9",
+        "525ae078ceea57df23b321135292ee5b6fa543dd309cbde688d33b85928b4e4b",
+        "be19338f48b8fba06eb51a9b687f5f1caef067306314041bb47ef01cce256f42"
+      ],
+      "process": {
+        "peak_rss_bytes": 11829248,
+        "wall_seconds": 1.227729334
+      },
+      "recipe_sha256": "5322a0efcd864ad4b5adb632c6f963069bcb293b7cf19606a57d254f6729fd02",
+      "report": {
+        "elapsed_seconds": 1.213589833,
+        "equal_fold": {
+          "groups": 72,
+          "kind": "ranking",
+          "mrr_at_10": 0.8871031746031747,
+          "ndcg_at_10": 0.8247025724051639,
+          "rows": 610,
+          "skipped_zero_gain": 0
+        },
+        "folds": [
+          {
+            "best_epoch": 8,
+            "completed_epochs": 13,
+            "content_sha256": "f9c3c3caee4ce922e177197fd8450082df9ca17f801e49a12d5a4f43d0bd6eb8",
+            "fold": 0,
+            "metrics": {
+              "groups": 15,
+              "kind": "ranking",
+              "mrr_at_10": 0.8777777777777778,
+              "ndcg_at_10": 0.8126169253928827,
+              "rows": 124,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 15,
+              "rows": 124,
+              "sha256": "8d69cc1630f62ad86eec82cb34e9ceb2cf41deed9b4e1b323751b99711c9ceb2"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9565217391304348,
+              "ndcg_at_10": 0.8845842635403581,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 57,
+              "rows": 486,
+              "sha256": "919d24d2afd1a21f3e8a21729b4548ce19634876956d20e0a0b8df9d80e7b21e"
+            }
+          },
+          {
+            "best_epoch": 12,
+            "completed_epochs": 17,
+            "content_sha256": "51ab8127ecb51f2b7a75fead4164c0a4d58d06b2a4cf58ed990532bd15b7e87c",
+            "fold": 1,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.9642857142857143,
+              "ndcg_at_10": 0.8698148555098751,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "4ec9e971e70daf323bda1a192d29a20a79c6e30573f2403a8d0addd8c85b7c1c"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9565217391304348,
+              "ndcg_at_10": 0.8733630273484966,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "13a4d9429f35c75186f4d538f277a038aa9b49afbca9ddc2b7e48d2deda46452"
+            }
+          },
+          {
+            "best_epoch": 5,
+            "completed_epochs": 10,
+            "content_sha256": "47ff013464b284a30b15b7afda261a0d6effb0e14a37ae1908fc1cfb5a013bd7",
+            "fold": 2,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.8422619047619049,
+              "ndcg_at_10": 0.8112743203961587,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "fed6521939501a3fb451865a436585952d705f3233da93a4c736cdcbcf7c0d71"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9782608695652174,
+              "ndcg_at_10": 0.8440522454222361,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "4407e20080aad23b6e67dfd0a83c15fd8f0d145c756e39aab630343e3eb5a90e"
+            }
+          },
+          {
+            "best_epoch": 11,
+            "completed_epochs": 16,
+            "content_sha256": "c21b6dfea5c8e9680df7b6793574225e889178b3a70cc60b9976ab3edf3753c6",
+            "fold": 3,
+            "metrics": {
+              "groups": 14,
+              "kind": "ranking",
+              "mrr_at_10": 0.875,
+              "ndcg_at_10": 0.8041253124277289,
+              "rows": 121,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 14,
+              "rows": 121,
+              "sha256": "715d9e930ee0676e27c898e53bf37b7faa49aed10b64d69ec8eee129b53114bd"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9347826086956522,
+              "ndcg_at_10": 0.8795888416123122,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 58,
+              "rows": 489,
+              "sha256": "aa876a8b36ae4be6632e76dcda470998e5e1942d9cfca2b679f9f4bf313bed4a"
+            }
+          },
+          {
+            "best_epoch": 2,
+            "completed_epochs": 7,
+            "content_sha256": "8cb5929cb776ae6c5c575e8846a13cb294f7433c8eb3a86334aec3a3393c7d33",
+            "fold": 4,
+            "metrics": {
+              "groups": 15,
+              "kind": "ranking",
+              "mrr_at_10": 0.8761904761904762,
+              "ndcg_at_10": 0.8256814482991739,
+              "rows": 123,
+              "skipped_zero_gain": 0
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 15,
+              "rows": 123,
+              "sha256": "50d8d7affc41588e2a19d8cdbc4e96a6ecdf1f1056f973cebbbef144485522ed"
+            },
+            "selection": {
+              "groups": 28,
+              "kind": "ranking",
+              "mrr_at_10": 0.9782608695652174,
+              "ndcg_at_10": 0.8754690453910385,
+              "rows": 238,
+              "skipped_zero_gain": 5
+            },
+            "train": {
+              "groups": 57,
+              "rows": 487,
+              "sha256": "75b7e0bcc16c5e923baf1bfbd86475ea990ffbf9e87dcd178652278ced49ac56"
+            }
+          }
+        ],
+        "group": "diner",
+        "peak_rss_bytes": 11698176,
+        "peak_rss_mib": 11.16,
+        "pooled": {
+          "groups": 72,
+          "kind": "ranking",
+          "mrr_at_10": 0.8868220899470899,
+          "ndcg_at_10": 0.8245483116951879,
+          "rows": 610,
+          "skipped_zero_gain": 0
+        },
+        "selection": {
+          "groups": 28,
+          "rows": 238,
+          "sha256": "93ae136f0bebf6e448dcb86e9a7f4443c29a175f524df0d7f4750f9484a418e5"
+        },
+        "source": {
+          "groups": 72,
+          "rows": 610,
+          "sha256": "cfe5361658b94db05b2c8e711ace4384562420a873d76ec5e758114eaaf42d60"
+        },
+        "split_seed": 42,
+        "training_seed": 123
+      },
+      "seed": 123
+    },
+    {
+      "dataset": "motion",
+      "exports": [
+        "0545b67e7c99c24c09ca1ba66f865d391f1e6cf3d1ac01b4f06e1b47e23862fd",
+        "4c118a77f081c9c1979cc4b6f170b06860450d17bed6bb675dfafc77684ef9a3",
+        "595ca15e5a187f68ace1096af6a7692419236f12ca015eda8f8ef428865fa663",
+        "9a2476a1d7933a362a0a0f6d8931eea46ba6b0601857a47cb6ef9d1974a63d47",
+        "5d7961cd80501212f2921f705872cefbbccbdcd4e83cb4d7c1b75f53f4f68262"
+      ],
+      "process": {
+        "peak_rss_bytes": 13139968,
+        "wall_seconds": 1.774824417
+      },
+      "recipe_sha256": "34f1f589546ca4ff9790702bb3efb5252efe97bc281062d9e0b3175369d89b20",
+      "report": {
+        "elapsed_seconds": 1.7608415,
+        "equal_fold": {
+          "accuracy": 0.8209465191352153,
+          "kind": "classification",
+          "log_loss": 0.47776701961633156,
+          "macro_f1": 0.8072066986221692,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "66e91aad8aab7cc26ece4e8db3b9fd54311f1574a58023b55181635c6b544f57",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8877551020408163,
+              "kind": "classification",
+              "log_loss": 0.3115385037861519,
+              "macro_f1": 0.8755591413737465,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8136690647482014,
+              "kind": "classification",
+              "log_loss": 0.4325630552655137,
+              "macro_f1": 0.8084751626238199,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "3264d78b78f8c76ed91e057245d7d8e23aa0ae3da2c3aa5db31dece7570225e5",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.79182156133829,
+              "kind": "classification",
+              "log_loss": 0.43688136551525086,
+              "macro_f1": 0.7722195745785086,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.7856115107913669,
+              "kind": "classification",
+              "log_loss": 0.45805032691995523,
+              "macro_f1": 0.7814484570310268,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            }
+          },
+          {
+            "best_epoch": 6,
+            "completed_epochs": 16,
+            "content_sha256": "00c77b0c837c6e606f23842dba90e1d5d4f18d8924e2f6b6d31d7b53673de948",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.8200589970501475,
+              "kind": "classification",
+              "log_loss": 0.6577800796816008,
+              "macro_f1": 0.7972061742349364,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.8496402877697842,
+              "kind": "classification",
+              "log_loss": 0.4194103988724849,
+              "macro_f1": 0.8562419840542691,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "663e4d44ec07940f053557bdc7305c6fb4d19ff9b084528689da4f0fe79fc46f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8020446096654275,
+              "kind": "classification",
+              "log_loss": 0.43630083184792967,
+              "macro_f1": 0.7919292671493307,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4468976182789655,
+              "macro_f1": 0.8024185582257145,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "810710d6bd7ff2a97a4b2bab2c1d45f074fe69663c8e6e82b9ce1d253f6f91f1",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8030523255813954,
+              "kind": "classification",
+              "log_loss": 0.546334317250724,
+              "macro_f1": 0.7991193357743244,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.7834532374100719,
+              "kind": "classification",
+              "log_loss": 0.502963231090112,
+              "macro_f1": 0.7680391509191109,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13008896,
+        "peak_rss_mib": 12.41,
+        "pooled": {
+          "accuracy": 0.8200268366320027,
+          "kind": "classification",
+          "log_loss": 0.4896156256339322,
+          "macro_f1": 0.8092261083541304,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 42
+      },
+      "seed": 42
+    },
+    {
+      "dataset": "motion",
+      "exports": [
+        "4ddef6675118f02ad7868608af335ba2e06b9a499f642536fdcf3e3c74a15afa",
+        "969e610628d3186d98caf9d1a805547b2b72341d159625d61f7a6fdf931d2abf",
+        "ed1a7af8a959d992930ae4c50e44f74a28060706af56768eadbab0b3df788980",
+        "99c7ba593b5ff87ff13e9ef0a22991ff028b8e7de21da490e19c032674e5e563",
+        "5f3721d1797e78c44cf799e432fc72323d3bbefdbcee46f3a5b49e1d505cbff0"
+      ],
+      "process": {
+        "peak_rss_bytes": 13189120,
+        "wall_seconds": 1.766176
+      },
+      "recipe_sha256": "f101dc8f678a8ff9d0f11904e01f2d5ead0c3d46b3e4ad8fa452aaf636444bbb",
+      "report": {
+        "elapsed_seconds": 1.752680834,
+        "equal_fold": {
+          "accuracy": 0.8364615670452107,
+          "kind": "classification",
+          "log_loss": 0.44021786595697004,
+          "macro_f1": 0.824812500956319,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "8236ef18aa7885000648251b4fae1b27da9b3589ddcfa6c754513be9e7bd9560",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8116883116883117,
+              "kind": "classification",
+              "log_loss": 0.45228723338031396,
+              "macro_f1": 0.8002959972702008,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.46181086718596726,
+              "macro_f1": 0.8199840399671375,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            }
+          },
+          {
+            "best_epoch": 8,
+            "completed_epochs": 18,
+            "content_sha256": "377b0f0ab9a9929e905268c82b3416449ffb622c2b33993009dc683a14ebec50",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.8782527881040892,
+              "kind": "classification",
+              "log_loss": 0.3246038328170379,
+              "macro_f1": 0.8644837936856072,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.8532374100719424,
+              "kind": "classification",
+              "log_loss": 0.45028382210271417,
+              "macro_f1": 0.8571472424224232,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            }
+          },
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "5f6d82ca1cf39be165a539b0dabfaddffe061f01863fe24138679317c73ca484",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.827433628318584,
+              "kind": "classification",
+              "log_loss": 0.4855600793271741,
+              "macro_f1": 0.8075453421886373,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.7928057553956834,
+              "kind": "classification",
+              "log_loss": 0.4685898576896237,
+              "macro_f1": 0.8010434768381122,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "7f6b735979a547ae8f6de267dd80528ef432dede5aff5f9fa8b7159c13f5083f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8531598513011153,
+              "kind": "classification",
+              "log_loss": 0.4040060864820089,
+              "macro_f1": 0.8453148457737317,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8107913669064748,
+              "kind": "classification",
+              "log_loss": 0.45165068815685333,
+              "macro_f1": 0.8064554280438524,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "f4b48ac8d520976155e1bd16185e636cf28d6ff699911c65b524e80a9170b03d",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8117732558139535,
+              "kind": "classification",
+              "log_loss": 0.5346320977783153,
+              "macro_f1": 0.8064225258634178,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.8050359712230216,
+              "kind": "classification",
+              "log_loss": 0.4556334049762734,
+              "macro_f1": 0.7945069364178488,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13058048,
+        "peak_rss_mib": 12.45,
+        "pooled": {
+          "accuracy": 0.8347869842334787,
+          "kind": "classification",
+          "log_loss": 0.4471021712278362,
+          "macro_f1": 0.8269037427360441,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 7
+      },
+      "seed": 7
+    },
+    {
+      "dataset": "motion",
+      "exports": [
+        "f496512ad2b4a25ee1cfc63dc6a7b35ca3a6b602bce9df3291c1335c64fbbacc",
+        "d5f71bed42bfe1607e778701baf32bb0c0fbc686ed7a78746234949e8c4a512a",
+        "dd39aa9bab9c50915bbd3c086328c39c6174f8cdb355fc110ccd25a6c05f2fdf",
+        "b6265cf382bed863ccb60d2d9180b0bbfabcd7cf6ea1eb2529ae70e8683ce546",
+        "19646eb40bc7cdd075fabd32ca1a4e2f501e3a47b698473d2b2b7f9f05255376"
+      ],
+      "process": {
+        "peak_rss_bytes": 13123584,
+        "wall_seconds": 1.567198458
+      },
+      "recipe_sha256": "8f181fe382fec0bf9ab4a52813a4b084486d3a55dca4f41501f5640e6e74c063",
+      "report": {
+        "elapsed_seconds": 1.553153625,
+        "equal_fold": {
+          "accuracy": 0.8167764371902001,
+          "kind": "classification",
+          "log_loss": 0.4464714175296091,
+          "macro_f1": 0.8053370015027502,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "6e3e0d7cd1505bf3e37639ed4561bd5eaf5b5993247d82554e792cbcc730ea39",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8766233766233766,
+              "kind": "classification",
+              "log_loss": 0.3822559039562898,
+              "macro_f1": 0.8681605936436038,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8489208633093526,
+              "kind": "classification",
+              "log_loss": 0.41186843955274327,
+              "macro_f1": 0.8440144139575995,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "a459f929feb7c794617f704b02f4eea0dd60553d9812e22faca5838896c69427",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.7639405204460966,
+              "kind": "classification",
+              "log_loss": 0.4212456716816285,
+              "macro_f1": 0.7318578505316973,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.7892086330935252,
+              "kind": "classification",
+              "log_loss": 0.4747836860353506,
+              "macro_f1": 0.792925122143333,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "baa2c19b271cd9f07f00414b24ff8692caaa7d2c7a2f4e1db6e3f08c7616c787",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.7817109144542773,
+              "kind": "classification",
+              "log_loss": 0.43705903098284493,
+              "macro_f1": 0.7690459448449237,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.43855715867782297,
+              "macro_f1": 0.8225929689091975,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "147a0b02d1260847d320cc6e5302ef3a5f65e591947b6bf8c97a289c041660d4",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8345724907063197,
+              "kind": "classification",
+              "log_loss": 0.4247802133174498,
+              "macro_f1": 0.828039833177557,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8122302158273381,
+              "kind": "classification",
+              "log_loss": 0.4330624641885488,
+              "macro_f1": 0.8167424492197973,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "b49e73d0d1ccddd446ba0d467521c3646cbdc0d268986cead7ebefc3f1c5cc26",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8270348837209303,
+              "kind": "classification",
+              "log_loss": 0.5670162677098323,
+              "macro_f1": 0.8295807853159688,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4382352991860384,
+              "macro_f1": 0.811746335211994,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 12992512,
+        "peak_rss_mib": 12.39,
+        "pooled": {
+          "accuracy": 0.8156658839315666,
+          "kind": "classification",
+          "log_loss": 0.4520734899539348,
+          "macro_f1": 0.8104477726726677,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 123
+      },
+      "seed": 123
+    }
+  ],
+  "protocol_sha256": "38556c9814199c132d216d244eb86fb84aa9690b271cffe168ca5d8821135cc0",
+  "trace_sha256": "6e9ac21f6e9b68dd16f3742dac9f2db4c5cab21c55941eec37abf926ce888ca7",
+  "version": 1
+}

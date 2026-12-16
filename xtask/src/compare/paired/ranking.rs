@@ -9,6 +9,7 @@ mod serve;
 mod trace;
 
 pub(in crate::compare) use report::Summary;
+pub(super) use trace::dcg;
 pub(in crate::compare) use trace::{UniformPrefix, uniform_prefixes};
 
 use super::{
