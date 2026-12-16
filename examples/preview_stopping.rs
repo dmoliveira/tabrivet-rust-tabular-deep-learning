@@ -1,55 +1,40 @@
-//! Compare margins on one restaurant ranker's recorded validation losses.
-//! Pass its metrics.jsonl. No model, training data or training backend needed.
-use anyhow::{Context, Result, ensure};
-use serde::Deserialize;
-use std::{
-    fs::File,
-    io::{BufRead, BufReader},
-};
-use tabrivet::{Config, Metrics};
-
-#[derive(Deserialize)]
-#[serde(tag = "event", rename_all = "snake_case")]
-enum Event {
-    Epoch { epoch: usize, validation: Metrics },
-    Start,
-    Checkpoint,
-    Stop,
-    Resume,
-}
+//! Replay a restaurant ranking log. Pass another run to try your own curve.
+use anyhow::Result;
+use std::path::PathBuf;
+use tabrivet::{Metrics, StoppingGrid, StoppingOutcome};
 
 fn main() -> Result<()> {
-    let path = std::env::args_os()
+    let mut run = std::env::args_os()
         .nth(1)
-        .context("pass the path to metrics.jsonl")?;
-    let mut plan = Config::load("examples/restaurants/ranking.yaml".as_ref())?.training;
-    // Store one loss per epoch so we can try several policies in one pass over the file.
-    let mut losses = Vec::new();
-    for line in BufReader::new(File::open(path)?).lines() {
-        if let Event::Epoch { epoch, validation } = serde_json::from_str(&line?)? {
-            ensure!(
-                epoch == losses.len() + 1,
-                "expected consecutive epochs starting at one"
-            );
-            ensure!(
-                matches!(validation, Metrics::Ranking { .. }),
-                "expected ranking metrics"
-            );
-            losses.push(validation.score()); // 1 − NDCG@10
-            if epoch == plan.epochs as usize {
-                break;
+        .map(PathBuf::from)
+        .unwrap_or_else(|| "examples/restaurants/seed-123".into());
+    if run.ends_with("metrics.jsonl") {
+        run.pop();
+    }
+    let grid = StoppingGrid {
+        min_delta: &[0., 0.01],
+        patience: &[5, 0],
+        epochs: None, // use the saved cap, including any extensions
+    };
+    let report = grid.preview(run)?;
+    for row in report.previews {
+        print!("Margin {} · patience {} · ", row.min_delta, row.patience);
+        match row.outcome {
+            StoppingOutcome::Decided { preview, metrics } => {
+                print!(
+                    "selected {} of {} epochs · ",
+                    preview.best_epoch, preview.completed_epochs
+                );
+                if let Metrics::Ranking { ndcg_at_10, .. } = metrics {
+                    println!("validation NDCG@10 ↑ {ndcg_at_10:.6}");
+                } else {
+                    println!("validation {} ↓ {:.6}", report.metric, preview.best_score);
+                }
+            }
+            StoppingOutcome::InsufficientHistory { required_epoch } => {
+                println!("need validation at epoch {required_epoch}");
             }
         }
-    }
-    for margin in [0., 0.01] {
-        plan.min_delta = margin;
-        let result = plan.preview_stopping(losses.iter().copied())?;
-        println!(
-            "Margin {margin} · selected {} of {} epochs · validation NDCG@10 ↑ {:.6}",
-            result.best_epoch,
-            result.completed_epochs,
-            1. - result.best_score
-        );
     }
     Ok(())
 }

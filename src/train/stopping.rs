@@ -19,7 +19,8 @@ impl Progress {
     pub(super) fn status(&self) -> Option<Status> {
         if self.best.as_ref().is_some_and(|b| {
             self.settings
-                .patience_exhausted(self.completed_epochs - b.epoch)
+                .stopping_rule()
+                .exhausted(self.completed_epochs - b.epoch)
         }) {
             Some(Status::EarlyStopped)
         } else if self.completed_epochs >= self.epoch_limit {

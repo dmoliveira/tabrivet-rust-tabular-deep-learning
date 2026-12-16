@@ -443,26 +443,22 @@ Use `cargo xtask dining --archive` for the recorded results offline.
 
 ### Preview early stopping
 
-Use the [six-fit comparison](../docs/tuning.md#compare-stopping-rules)
-to get a validation history. Skip the first command if you already ran it.
-The [Rust example](preview_stopping.rs) reads only the recipe and one log.
+Try the saved restaurant run with the CLI or the [Rust example](preview_stopping.rs).
+Both read just `config.toml` and `metrics.jsonl`. No training step is needed.
 
 ```sh
-cargo tabrivet tune examples/restaurants/ranking.yaml \
-  --grid examples/restaurants/stopping.yaml --run runs/diner-stopping
-cargo run --no-default-features --example preview_stopping -- \
-  runs/diner-stopping/trial-001/seed-123/metrics.jsonl
+cargo tabrivet preview-stopping examples/restaurants/seed-123 --min-delta 0,0.01 --patience 5,0
+cargo run --no-default-features --example preview_stopping
 ```
 
 For seed 123, the default rule chose epoch **11 of 16**. Replaying the
 same curve with `min_delta: 0.01` picks epoch **1 of 6**. Compare that
-forecast with `trial-002` in `runs/diner-stopping/report.json`.
-Validation NDCG@10 ↑ falls from 0.882126 to 0.857346.
+forecast with `trial-002` in the [six-fit comparison](../docs/tuning.md#compare-stopping-rules).
+Validation NDCG@10 ↑ falls from 0.882126 to 0.857346. With patience
+disabled, both previews need epoch 17. The log ends at 16.
 
-To try other rules, edit the margins in the example or set `plan.patience`.
-The API takes losses, so `Metrics::score()` converts ranking scores to
-`1 − NDCG@10` ↓. If a rule needs more epochs than you recorded, the
-preview returns an error. It cannot recover discarded weights or predict
+Pass your own run directory after `--` in the second command. Change
+`StoppingGrid` to try other rules. A preview cannot recover discarded weights or predict
 [scores on new diners](../docs/stopping.md#did-shorter-training-help).
 
 ## Predict the next news section

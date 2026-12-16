@@ -1,4 +1,4 @@
-use super::{Result, fixture, fs, reject, run, same_tensors};
+use super::{Result, check_peak_ram, fixture, fs, reject, run, same_tensors};
 
 #[test]
 fn min_delta_keeps_an_earlier_checkpoint_across_pause_and_stop() -> Result<()> {
@@ -30,6 +30,11 @@ fn min_delta_keeps_an_earlier_checkpoint_across_pause_and_stop() -> Result<()> {
     let part = run(p, &["train", recipe, "--run", "part", "--max-steps", "11"])?;
     assert_eq!(part["status"], "paused");
     assert_eq!(part["completed_epochs"], 2);
+    let paused = run(p, &["preview-stopping", "part", "--patience", "1,2"])?;
+    check_peak_ram(&paused);
+    assert_eq!(paused["previews"][0]["metrics"], full["best"]["metrics"]);
+    assert_eq!(paused["previews"][0]["completed_epochs"], 2);
+    assert_eq!(paused["previews"][1]["required_epoch"], 3);
     let saved = p.join("part/config.toml");
     let frozen = fs::read_to_string(&saved)?;
     assert!(frozen.contains("min_delta = 1000"));
@@ -46,6 +51,14 @@ fn min_delta_keeps_an_earlier_checkpoint_across_pause_and_stop() -> Result<()> {
     let again = run(p, &["resume", "part", "--epochs", "10"])?;
     assert_eq!(again["rows_this_invocation"], 0);
     assert_eq!(again["status"], "early_stopped");
+    let preview = run(p, &["preview-stopping", "part"])?;
+    assert_eq!(preview["epoch_limit"], 10);
+    let chosen = &preview["previews"][0];
+    assert_eq!(chosen["min_delta"], 1000.);
+    assert_eq!(chosen["patience"], 2);
+    assert_eq!(chosen["metrics"], full["best"]["metrics"]);
+    assert_eq!(chosen["completed_epochs"], full["completed_epochs"]);
+    assert_eq!(chosen["early_stopped"], true);
     Ok(())
 }
 

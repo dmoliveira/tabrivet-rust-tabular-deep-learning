@@ -2,7 +2,7 @@
 //! Each trial gets the same seeds and each fit owns its normal run directory.
 use crate::{
     Config, RankWeighting, Schema, TargetScaling, Task,
-    config::{self, Model, Training},
+    config::{self, MAX_GRID as MAX_FITS, Model, Training, distinct},
     data::{HuberThreshold, Inputs, TrainingBuffers},
     storage, train,
 };
@@ -13,8 +13,6 @@ use std::{
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
 };
-
-const MAX_FITS: usize = 256;
 
 /// Lists are crossed in declaration order. Omitted axes inherit the base
 /// recipe. If `seeds` is absent, the base recipe's seed is used once.
@@ -101,15 +99,6 @@ pub struct TuningReport {
     /// Peak RAM of the process across the search, not a per-trial estimate.
     #[serde(flatten)]
     pub memory: crate::ProcessMemory,
-}
-
-fn distinct<T: PartialEq>(name: &str, axis: &[T]) -> Result<()> {
-    ensure!(!axis.is_empty(), "{name} cannot be empty");
-    ensure!(axis.len() <= MAX_FITS, "grid exceeds {MAX_FITS} fits");
-    for (i, v) in axis.iter().enumerate() {
-        ensure!(!axis[..i].contains(v), "duplicate {name} value");
-    }
-    Ok(())
 }
 
 #[derive(Clone)]
@@ -436,13 +425,7 @@ impl Grid {
         config.training.clone_from(&winner.training);
         let report = TuningReport {
             inputs: inputs.context("empty tuning grid")?,
-            metric: match config.schema.task {
-                Task::Binary | Task::Multiclass => "log_loss",
-                Task::Regression => "rmse",
-                Task::Poisson => "mean_deviance",
-                Task::Quantile => "pinball",
-                Task::Ranking => "1 - ndcg_at_10",
-            },
+            metric: config.schema.task.selection_metric(),
             selected_config: path.join("selected.yaml"),
             selected_model: winner.runs[0].model.clone(),
             leaderboard,

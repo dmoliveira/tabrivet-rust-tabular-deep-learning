@@ -290,6 +290,41 @@ pub struct Inputs {
     pub validation: Dataset,
 }
 
+impl Inputs {
+    /// Check the recorded identities without opening either data file.
+    pub(crate) fn validate_record(&self, task: Task, epoch_limit: u32) -> Result<()> {
+        ensure!(
+            self.train.rows > 0
+                && self.validation.rows > 0
+                && self.train.rows.checked_mul(epoch_limit.into()).is_some(),
+            "invalid input sizes"
+        );
+        let ranking = task == Task::Ranking;
+        for split in [&self.train, &self.validation] {
+            ensure!(
+                split.sha256.len() == 64
+                    && split
+                        .sha256
+                        .bytes()
+                        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()),
+                "invalid dataset fingerprint"
+            );
+            ensure!(
+                match split.groups {
+                    Some(n) => ranking && (1..=split.rows).contains(&n),
+                    None => !ranking,
+                },
+                "invalid dataset group count"
+            );
+        }
+        ensure!(
+            self.train.sha256 != self.validation.sha256,
+            "identical checkpoint splits"
+        );
+        Ok(())
+    }
+}
+
 /// Maximum logical input storage for training, before accounting for short
 /// blocks and batches. Excludes weights, activations, allocator and process costs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

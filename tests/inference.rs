@@ -18,6 +18,8 @@ use tabrivet::{
 mod ensemble;
 #[path = "inference/piecewise.rs"]
 mod piecewise;
+#[path = "inference/stopping.rs"]
+mod stopping;
 #[path = "inference/weighted.rs"]
 mod weighted;
 

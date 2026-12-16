@@ -1,12 +1,39 @@
-//! Classifier diagnostics and model-free prediction evaluation.
+//! Classifier diagnostics, model-free prediction evaluation and log replay.
 use super::{chart_output, print_measured};
 use anyhow::{Context, Result};
 use clap::Args;
 use std::path::PathBuf;
 use tabrivet::{
     ClassificationReport, GroupedClassificationReport, PredictionColumns, PredictionCsv,
-    RankingCsv, RankingReport, ReviewReport,
+    RankingCsv, RankingReport, ReviewReport, StoppingGrid,
 };
+
+#[derive(Args)]
+pub(super) struct PreviewStopping {
+    /// Idle run directory with config.toml and metrics.jsonl.
+    run: PathBuf,
+    /// Comma-separated absolute margins, e.g. 0,0.01. Defaults to the saved margin.
+    #[arg(long, value_delimiter = ',')]
+    min_delta: Vec<f64>,
+    /// Comma-separated waits in epochs. Zero disables stopping. Defaults to the saved wait.
+    #[arg(long, value_delimiter = ',')]
+    patience: Vec<u32>,
+    /// Total epoch limit. Defaults to the last recorded limit, including resumes.
+    #[arg(long)]
+    epochs: Option<u32>,
+}
+
+impl PreviewStopping {
+    pub(super) fn run(self) -> Result<()> {
+        let start = std::time::Instant::now();
+        let grid = StoppingGrid {
+            min_delta: &self.min_delta,
+            patience: &self.patience,
+            epochs: self.epochs,
+        };
+        print_measured(grid.preview(self.run)?, start)
+    }
+}
 
 #[derive(Args)]
 pub(super) struct ScoreRanking {

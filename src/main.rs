@@ -423,6 +423,8 @@ enum Training {
 
 #[derive(Subcommand)]
 enum Assessment {
+    /// Compare up to 256 stopping rules on a saved run without retraining.
+    PreviewStopping(report_cli::PreviewStopping),
     /// Score exported values or class probabilities, optionally with row weights.
     ScorePredictions(report_cli::ScorePredictions),
     /// Score exported ranking predictions at several cutoffs, including MAP and NDCG.
@@ -897,6 +899,7 @@ fn fit(command: Training) -> Result<()> {
 
 fn assess(command: Assessment) -> Result<()> {
     let result = match command {
+        Assessment::PreviewStopping(options) => return options.run(),
         Assessment::ScorePredictions(options) => return options.run(),
         Assessment::ScoreRanking(options) => return options.run(),
         Assessment::ClassifyNeighbors(options) => return options.run(),

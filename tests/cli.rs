@@ -1033,6 +1033,8 @@ fn resume_keeps_complete_events_and_repairs_only_a_partial_tail() -> Result<()> 
     run(p, &["resume", "run"])?;
     let contents = fs::read_to_string(&log)?;
     assert!(contents.starts_with(&repaired));
+    let preview = run(p, &["preview-stopping", "run"])?;
+    assert_eq!(preview["previews"][0]["completed_epochs"], 4);
     for line in contents.lines() {
         assert!(serde_json::from_str::<Value>(line)?["event"].is_string());
     }

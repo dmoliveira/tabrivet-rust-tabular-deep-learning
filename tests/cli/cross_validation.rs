@@ -10,6 +10,19 @@ const EXPORT: FoldOutputs = FoldOutputs {
     out_of_fold: true,
 };
 
+fn check_selection(fold: &tabrivet::FoldResult) -> Result<()> {
+    let report = tabrivet::StoppingGrid::default().preview(fold.model.parent().unwrap())?;
+    let tabrivet::StoppingOutcome::Decided { preview, metrics } = &report.previews[0].outcome
+    else {
+        panic!("complete fit should decide its own stopping rule");
+    };
+    assert_eq!(preview.best_epoch, fold.best_epoch);
+    assert_eq!(preview.completed_epochs, fold.completed_epochs);
+    assert_eq!(preview.best_score, fold.selection.score());
+    assert_eq!(metrics, &fold.selection);
+    Ok(())
+}
+
 fn recipe(dir: &Path, task: Task) -> Result<Config> {
     let mut schema = Schema::new(task, "y", vec!["x".into()]);
     schema.quantile = (task == Task::Quantile).then_some(0.8);
@@ -113,6 +126,7 @@ fn pooled_metrics_match_scoring_all_outer_exports_together() -> Result<()> {
         };
         let (mut plain, mut weighted) = (make(), make());
         for (f, count) in r.folds.iter().zip([5, 3, 2]) {
+            check_selection(f)?;
             assert_eq!((f.outer.rows, f.train.rows), (count, 10 - count));
             let path = dir.join(format!("fold-{:03}", f.fold));
             let outer = path.join("outer.csv");
@@ -460,6 +474,7 @@ fn ranking_pools_eligible_queries_across_fold_boundaries() -> Result<()> {
     near(&r.pooled, &evaluated.report.metrics)?;
     let mut sum = 0.;
     for f in r.folds {
+        check_selection(&f)?;
         let Metrics::Ranking {
             groups,
             skipped_zero_gain,

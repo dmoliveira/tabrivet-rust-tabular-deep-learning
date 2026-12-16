@@ -70,6 +70,29 @@ pub enum Metrics {
 }
 
 impl Metrics {
+    pub(crate) fn validate_record(
+        &self,
+        schema: &crate::Schema,
+        split: &data::Dataset,
+    ) -> Result<()> {
+        ensure!(
+            self.rows() == split.rows && self.valid_values(),
+            "invalid validation metric"
+        );
+        ensure!(
+            match self {
+                Self::Regression { .. } => schema.task == Task::Regression,
+                Self::Poisson { .. } => schema.task == Task::Poisson,
+                Self::Quantile { quantile, .. } => schema.quantile == Some(*quantile),
+                Self::Classification { .. } => schema.task.is_classification(),
+                Self::Ranking { groups, .. } =>
+                    schema.task == Task::Ranking && Some(*groups) == split.groups,
+            },
+            "metrics incompatible with task"
+        );
+        Ok(())
+    }
+
     /// Check every field before accepting a saved validation history.
     pub(crate) fn valid_values(&self) -> bool {
         let loss = |v: f64| v.is_finite() && v >= 0.;

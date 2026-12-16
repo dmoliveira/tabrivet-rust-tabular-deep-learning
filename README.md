@@ -705,13 +705,17 @@ At `min_delta: 0.01`, [15 restaurant fits used 116 instead of 169 passes](docs/s
 and held-out NDCG@10 ↑ rose from **0.8210 to 0.8289**. Cars trained
 faster too, but NDCG fell. The default remains zero.
 
-Have a validation history? Use
-[`config.training.preview_stopping`](src/config/stopping.rs) to try another
-margin or patience without a new fit. Pass one loss per epoch, in order
-(`history.iter().map(Metrics::score)` for Rust metrics). It reads only
-through the stopping point and reports an error if the curve ends too
-soon. [Replay a restaurant training log](examples/README.md#preview-early-stopping)
-without loading a model. You still need the selected model to score new data.
+Try four rules on [a saved run](examples/README.md#preview-early-stopping) without training:
+
+```sh
+cargo tabrivet preview-stopping examples/restaurants/seed-123 --min-delta 0,0.01 --patience 5,0
+```
+
+With five epochs of patience, the two margins select epoch 11 of 16
+and epoch 1 of 6. With patience disabled, both rules need the missing
+17th score. [`StoppingGrid::preview`](src/stopping.rs) reads the log once
+and reports `insufficient_history` per rule. For a sequence of losses,
+use [`Training::preview_stopping`](src/config/stopping.rs) instead.
 
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.

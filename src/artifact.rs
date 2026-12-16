@@ -64,7 +64,8 @@ impl Progress {
     pub(crate) fn improves(&self, candidate: &Metrics) -> bool {
         self.best.as_ref().is_none_or(|best| {
             self.settings
-                .improves_score(candidate.score(), best.metrics.score())
+                .stopping_rule()
+                .improves(candidate.score(), best.metrics.score())
         })
     }
 
@@ -76,35 +77,10 @@ impl Progress {
                 && self.completed_epochs <= self.epoch_limit,
             "invalid epoch or device in checkpoint"
         );
+        self.inputs
+            .validate_record(profile.schema.task, self.epoch_limit)?;
         let rows = self.inputs.train.rows;
-        ensure!(
-            rows > 0
-                && self.inputs.validation.rows > 0
-                && rows.checked_mul(self.epoch_limit.into()).is_some(),
-            "invalid input sizes"
-        );
         let ranking = profile.schema.task == Task::Ranking;
-        for split in [&self.inputs.train, &self.inputs.validation] {
-            ensure!(
-                split.sha256.len() == 64
-                    && split
-                        .sha256
-                        .bytes()
-                        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()),
-                "invalid dataset fingerprint"
-            );
-            ensure!(
-                match split.groups {
-                    Some(n) => ranking && (1..=split.rows).contains(&n),
-                    None => !ranking,
-                },
-                "invalid dataset group count"
-            );
-        }
-        ensure!(
-            self.inputs.train.sha256 != self.inputs.validation.sha256,
-            "identical checkpoint splits"
-        );
         let size = self.settings.batch_size as u64;
         let block = size * self.settings.shuffle_batches as u64;
         let consumed = self.cursor.consumed as u64;
@@ -179,23 +155,7 @@ impl Progress {
             );
         }
         for metric in self.last.iter().chain(self.best.iter().map(|v| &v.metrics)) {
-            ensure!(
-                metric.rows() == self.inputs.validation.rows && metric.valid_values(),
-                "invalid validation metric"
-            );
-            ensure!(
-                match metric {
-                    Metrics::Regression { .. } => profile.schema.task == Task::Regression,
-                    Metrics::Poisson { .. } => profile.schema.task == Task::Poisson,
-                    Metrics::Quantile { quantile, .. } =>
-                        profile.schema.quantile == Some(*quantile),
-                    Metrics::Classification { .. } => profile.schema.task.is_classification(),
-                    Metrics::Ranking { groups, .. } =>
-                        profile.schema.task == Task::Ranking
-                            && Some(*groups) == self.inputs.validation.groups,
-                },
-                "metrics incompatible with task"
-            );
+            metric.validate_record(&profile.schema, &self.inputs.validation)?;
         }
         Ok(())
     }

@@ -15,10 +15,17 @@ pub struct StoppingPreview {
     pub early_stopped: bool,
 }
 
-impl Training {
-    pub(super) fn validate_stopping(&self) -> Result<()> {
+/// The epoch cap is separate: a resume can extend it, but cannot reset patience.
+#[derive(Clone, Copy)]
+pub(crate) struct StoppingRule {
+    pub min_delta: f64,
+    pub patience: u32,
+}
+
+impl StoppingRule {
+    pub fn validate(self, epochs: u32) -> Result<()> {
         ensure!(
-            (1..=1_000_000).contains(&self.epochs),
+            (1..=1_000_000).contains(&epochs),
             "epochs must be 1..1000000"
         );
         ensure!(
@@ -28,12 +35,46 @@ impl Training {
         Ok(())
     }
 
-    pub(crate) fn improves_score(&self, candidate: f64, selected: f64) -> bool {
+    pub fn improves(self, candidate: f64, selected: f64) -> bool {
         candidate < selected - self.min_delta
     }
 
-    pub(crate) fn patience_exhausted(&self, stale: u32) -> bool {
+    pub fn exhausted(self, stale: u32) -> bool {
         self.patience > 0 && stale >= self.patience
+    }
+}
+
+impl StoppingPreview {
+    pub(crate) const EMPTY: Self = Self {
+        best_epoch: 0,
+        best_score: f64::INFINITY,
+        completed_epochs: 0,
+        early_stopped: false,
+    };
+
+    /// Advance one validated loss. The caller controls the epoch cap.
+    pub(crate) fn observe(&mut self, rule: StoppingRule, score: f64) -> bool {
+        self.completed_epochs += 1;
+        let improved = rule.improves(score, self.best_score);
+        if improved {
+            self.best_epoch = self.completed_epochs;
+            self.best_score = score;
+        }
+        self.early_stopped = rule.exhausted(self.completed_epochs - self.best_epoch);
+        improved
+    }
+}
+
+impl Training {
+    pub(crate) fn stopping_rule(&self) -> StoppingRule {
+        StoppingRule {
+            min_delta: self.min_delta,
+            patience: self.patience,
+        }
+    }
+
+    pub(super) fn validate_stopping(&self) -> Result<()> {
+        self.stopping_rule().validate(self.epochs)
     }
 
     /// Replay `epochs`, `patience` and `min_delta` without retraining.
@@ -46,7 +87,8 @@ impl Training {
     ///
     /// Reads only through the stopping point and uses constant extra space.
     /// Returns an error if the history ends before a decision can be made.
-    /// This estimates neither held-out quality nor runtime.
+    /// This estimates neither held-out quality nor runtime. To compare
+    /// several rules on one saved run use [`crate::StoppingGrid`].
     ///
     /// ```
     /// use tabrivet::config::Training;
@@ -66,8 +108,8 @@ impl Training {
     ) -> Result<StoppingPreview> {
         self.validate_stopping()?;
         let mut losses = losses.into_iter();
-        let mut best_epoch = 0;
-        let mut best_score = f64::INFINITY;
+        let rule = self.stopping_rule();
+        let mut preview = StoppingPreview::EMPTY;
         for completed_epochs in 1..=self.epochs {
             let Some(score) = losses.next() else {
                 anyhow::bail!("missing validation loss for epoch {completed_epochs}");
@@ -76,18 +118,9 @@ impl Training {
                 score.is_finite() && score >= 0.,
                 "invalid validation loss at epoch {completed_epochs}"
             );
-            if self.improves_score(score, best_score) {
-                best_epoch = completed_epochs;
-                best_score = score;
-            }
-            let early_stopped = self.patience_exhausted(completed_epochs - best_epoch);
-            if early_stopped || completed_epochs == self.epochs {
-                return Ok(StoppingPreview {
-                    best_epoch,
-                    best_score,
-                    completed_epochs,
-                    early_stopped,
-                });
+            preview.observe(rule, score);
+            if preview.early_stopped || completed_epochs == self.epochs {
+                return Ok(preview);
             }
         }
         unreachable!("validated positive epoch limit")

@@ -1,6 +1,7 @@
 //! Versioned YAML and TOML experiments. Unknown fields are errors.
 mod stopping;
 pub use stopping::StoppingPreview;
+pub(crate) use stopping::StoppingRule;
 
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,16 @@ pub const MAX_PIECEWISE_BINS: usize = 1024;
 pub const MAX_PIECEWISE_COLUMNS: usize = 32;
 pub(crate) const MAX_PARAMETERS: usize = 2_000_000;
 pub(crate) const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MAX_GRID: usize = 256;
+
+pub(crate) fn distinct<T: PartialEq>(name: &str, axis: &[T]) -> Result<()> {
+    ensure!(!axis.is_empty(), "{name} cannot be empty");
+    ensure!(axis.len() <= MAX_GRID, "grid exceeds {MAX_GRID} fits");
+    for (i, v) in axis.iter().enumerate() {
+        ensure!(!axis[..i].contains(v), "duplicate {name} value");
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
@@ -43,6 +54,17 @@ pub enum Task {
 impl Task {
     pub fn is_classification(self) -> bool {
         matches!(self, Self::Binary | Self::Multiclass)
+    }
+
+    /// Name of the loss minimized by [`crate::Metrics::score`].
+    pub fn selection_metric(self) -> &'static str {
+        match self {
+            Self::Binary | Self::Multiclass => "log_loss",
+            Self::Regression => "rmse",
+            Self::Poisson => "mean_deviance",
+            Self::Quantile => "pinball",
+            Self::Ranking => "1 - ndcg_at_10",
+        }
     }
 }
 

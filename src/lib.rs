@@ -36,6 +36,8 @@
 //! # Choose an entry point
 //!
 //! - [`config::Config::load`] resolves CSV paths against the YAML or TOML file.
+//! - [`StoppingGrid::preview`] compares checkpoint choices from a saved log.
+//!   Use [`config::Training::preview_stopping`] for a sequence of validation losses.
 //! - [`data::describe`] compares incoming features with the training distribution.
 //! - [`data::baseline`] scores a constant prediction or a random ordering before training.
 //! - [`data::CsvFolds`] splits a training CSV by customer, subject or query.
@@ -119,6 +121,7 @@ mod model;
 mod order;
 mod predict;
 pub mod ranking;
+mod stopping;
 mod storage;
 mod svg;
 pub mod text;
@@ -152,6 +155,7 @@ pub use ranking::{
     ExposureAtK, IndexPrecision, RankingAtK, RankingCsv, RankingCsvReport, RankingReport,
     RankingScores, RecommendationReport,
 };
+pub use stopping::{StoppingGrid, StoppingOutcome, StoppingReport, StoppingTrial};
 #[cfg(feature = "train")]
 pub use train::fit;
 #[cfg(feature = "train")]
