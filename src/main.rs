@@ -403,6 +403,9 @@ enum Training {
         /// Also score with total weight one per held-out group (non-ranking only).
         #[arg(long, conflicts_with = "weight_column")]
         equal_groups: bool,
+        /// Save out-of-fold.csv in source order, with one prediction per training row.
+        #[arg(long)]
+        out_of_fold: bool,
         /// New directory for splits, models and the complete report.
         #[arg(long)]
         run: PathBuf,
@@ -866,6 +869,7 @@ fn fit(command: Training) -> Result<()> {
             split_seed,
             weight_column,
             equal_groups,
+            out_of_fold,
             run,
         } => {
             let options = tabrivet::FoldOptions {
@@ -875,11 +879,11 @@ fn fit(command: Training) -> Result<()> {
                 weight_column: weight_column.as_deref(),
             };
             let recipe = Config::load(&config)?;
-            let report = if equal_groups {
-                options.run_equal_groups(&recipe, &run, Some(&stop))?
-            } else {
-                options.run(&recipe, &run, Some(&stop))?
+            let outputs = tabrivet::FoldOutputs {
+                equal_groups,
+                out_of_fold,
             };
+            let report = options.run_with(&recipe, &run, outputs, Some(&stop))?;
             return print_json(&report);
         }
         Training::Resume {

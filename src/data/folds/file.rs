@@ -114,28 +114,6 @@ fn write_row(out: &mut Writer<impl Write>, fields: Fields<'_>) -> Result<()> {
     Ok(())
 }
 
-// Hash the exact routed bytes, including CSV escaping, before handing
-// these files to independent training and scoring passes.
-#[cfg(feature = "train")]
-struct SplitFile {
-    file: fs::File,
-    hash: sha2::Sha256,
-}
-
-#[cfg(feature = "train")]
-impl Write for SplitFile {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        use sha2::Digest;
-        let n = self.file.write(bytes)?;
-        self.hash.update(&bytes[..n]);
-        Ok(n)
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.file.flush()
-    }
-}
-
 impl CsvFolds {
     /// Scan a UTF-8 CSV with a header. Group IDs need not be contiguous.
     /// They must be nonempty, already trimmed, free of control characters
@@ -307,30 +285,59 @@ impl CsvFolds {
             .sizes()
             .get(holdout)
             .context("holdout fold out of range")?;
-        let mut rows = Rows::open(&self.path, &self.group)?;
+        let rows = Rows::open(&self.path, &self.group)?;
         let header = rows.decoder.replay(rows.width)?;
         write_row(train, header)?;
         write_row(held_out, header)?;
         let mut held = 0;
-        while let Some((id, fields)) = rows.next()? {
-            let fold = self.plan.fold(id).context("new group in changed input")?;
+        self.visit(rows, check, |_, fold, fields| {
             if fold == holdout {
                 write_row(held_out, fields)?;
                 held += 1;
             } else {
                 write_row(train, fields)?;
             }
-            if rows.count.is_multiple_of(65536) {
+            Ok(())
+        })?;
+        ensure!(held == expected.rows, "CSV changed since planning folds");
+        Ok(())
+    }
+
+    // Routing, weight checks and source-order export must all consume
+    // the same physical CSV, including the original order within each ID.
+    fn visit(
+        &self,
+        mut rows: Rows,
+        check: impl Fn() -> Result<()>,
+        mut visit: impl FnMut(u64, usize, Fields<'_>) -> Result<()>,
+    ) -> Result<()> {
+        let mut row = 0;
+        while let Some((id, fields)) = rows.next()? {
+            row += 1;
+            let fold = self.plan.fold(id).context("new group in changed input")?;
+            visit(row, fold, fields)?;
+            if row.is_multiple_of(65536) {
                 check()?;
             }
         }
         ensure!(
-            rows.count == self.input.rows
-                && held == expected.rows
-                && rows.decoder.into_sha256()? == self.input.sha256,
+            row == self.input.rows && rows.decoder.into_sha256()? == self.input.sha256,
             "CSV changed since planning folds"
         );
         Ok(())
+    }
+
+    #[cfg(feature = "train")]
+    pub(crate) fn source_order(
+        &self,
+        check: impl Fn() -> Result<()>,
+        mut emit: impl FnMut(u64, usize) -> Result<()>,
+    ) -> Result<()> {
+        self.visit(
+            Rows::open(&self.path, &self.group)?,
+            check,
+            |row, fold, _| emit(row, fold),
+        )
     }
 
     /// Check the selection IDs against the entire plan, not just the
@@ -368,25 +375,16 @@ impl CsvFolds {
     /// Reject empty weighted populations before paying for any fits.
     #[cfg(feature = "train")]
     pub(crate) fn check_weights(&self, name: &str, check: impl Fn() -> Result<()>) -> Result<()> {
-        let mut rows = Rows::open(&self.path, &self.group)?;
+        let rows = Rows::open(&self.path, &self.group)?;
         let header = rows.decoder.replay(rows.width)?;
         let column = (0..rows.width)
             .find(|&i| header.field(i) == name)
             .with_context(|| format!("missing CSV weight column {name}"))?;
         let mut positive = vec![false; self.plan.sizes().len()];
-        let mut number = 0u64;
-        while let Some((id, fields)) = rows.next()? {
-            number += 1;
-            let fold = self.plan.fold(id).context("new group in changed input")?;
+        self.visit(rows, check, |number, fold, fields| {
             positive[fold] |= crate::data::parse_weight(fields.field(column), number, name)? > 0.;
-            if number.is_multiple_of(65536) {
-                check()?;
-            }
-        }
-        ensure!(
-            rows.decoder.into_sha256()? == self.input.sha256,
-            "CSV changed since planning folds"
-        );
+            Ok(())
+        })?;
         for (fold, any) in positive.into_iter().enumerate() {
             ensure!(any, "outer fold {fold} needs at least one positive weight");
         }
@@ -402,20 +400,19 @@ impl CsvFolds {
         output: &Path,
         check: impl Fn() -> Result<()>,
     ) -> Result<[String; 2]> {
-        use sha2::Digest;
+        use crate::storage::DigestWriter;
         fs::create_dir(output)?;
         let open = |name| -> Result<_> {
-            Ok(Writer::from_writer(SplitFile {
-                file: fs::File::create_new(output.join(name))?,
-                hash: sha2::Sha256::new(),
-            }))
+            let file = fs::File::create_new(output.join(name))?;
+            Ok(Writer::from_writer(DigestWriter::new(file)))
         };
-        let finish = |writer: Writer<SplitFile>| -> Result<String> {
-            let split = writer
+        let finish = |writer: Writer<DigestWriter<fs::File>>| -> Result<String> {
+            let (file, hash) = writer
                 .into_inner()
-                .map_err(csv::IntoInnerError::into_error)?;
-            split.file.sync_all()?;
-            Ok(hex::encode(split.hash.finalize()))
+                .map_err(csv::IntoInnerError::into_error)?
+                .finish();
+            file.sync_all()?;
+            Ok(hash)
         };
         let mut train = open("train.csv")?;
         let mut outer = open("outer.csv")?;

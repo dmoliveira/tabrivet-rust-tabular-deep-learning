@@ -5,6 +5,42 @@ use std::io::{Read, Write};
 use std::path::Path;
 use tempfile::NamedTempFile;
 
+/// Hash exactly the bytes accepted by the destination, including short writes.
+#[cfg(feature = "train")]
+pub(crate) struct DigestWriter<W> {
+    inner: W,
+    hash: sha2::Sha256,
+}
+
+#[cfg(feature = "train")]
+impl<W> DigestWriter<W> {
+    pub fn new(inner: W) -> Self {
+        Self {
+            inner,
+            hash: Default::default(),
+        }
+    }
+
+    pub fn finish(self) -> (W, String) {
+        use sha2::Digest;
+        (self.inner, hex::encode(self.hash.finalize()))
+    }
+}
+
+#[cfg(feature = "train")]
+impl<W: Write> Write for DigestWriter<W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        use sha2::Digest;
+        let n = self.inner.write(bytes)?;
+        self.hash.update(&bytes[..n]);
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.flush()
+    }
+}
+
 /// Conformal cutoffs, binary rules and temperatures each fit in one page.
 pub(crate) fn read_sidecar<T: serde::de::DeserializeOwned>(path: &Path, kind: &str) -> Result<T> {
     let file =

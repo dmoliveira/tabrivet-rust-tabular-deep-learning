@@ -297,7 +297,9 @@ if let Some(weighted) = &report.weighted {
 }
 ```
 
-Use a fresh output directory. For [ranking](ranking.md), the recipe
+Use a fresh output directory. [Add `--out-of-fold`](tuning.md#save-held-out-predictions-in-source-order)
+to save the predictions in trip order, including Hill at row 4.
+For [ranking](ranking.md), the recipe
 supplies the query column. To run the [restaurant SDK example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/cross_validate.rs)
 and verify the archived predictions offline:
 

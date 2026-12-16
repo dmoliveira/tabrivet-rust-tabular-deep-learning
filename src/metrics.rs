@@ -234,11 +234,26 @@ fn class_loss(
 
 fn softmax(logits: &[f32], inverse_temperature: f64) -> (Vec<f64>, usize) {
     let mut p = Vec::with_capacity(logits.len().max(2));
+    let best = softmax_into(logits, inverse_temperature, &mut p);
+    (p, best)
+}
+
+pub(crate) fn softmax_into(logits: &[f32], inverse_temperature: f64, p: &mut Vec<f64>) -> usize {
+    p.clear();
     let (best, _, sum) = class_stats(logits, inverse_temperature, |w| p.push(w));
-    for value in &mut p {
+    for value in p {
         *value /= sum;
     }
-    (p, best)
+    best
+}
+
+pub(crate) fn scalar(task: Task, target: data::Scale, value: f32) -> f64 {
+    match task {
+        Task::Regression | Task::Quantile => target.restore(value),
+        Task::Poisson => crate::model::poisson_rate(value),
+        Task::Ranking => f64::from(value),
+        Task::Binary | Task::Multiclass => unreachable!("expected scalar prediction"),
+    }
 }
 
 pub(crate) fn decode(profile: &Profile, logits: &[f32]) -> Prediction {
@@ -247,11 +262,8 @@ pub(crate) fn decode(profile: &Profile, logits: &[f32]) -> Prediction {
 
 pub(crate) fn decode_at(profile: &Profile, logits: &[f32], inverse_temperature: f64) -> Prediction {
     match profile.schema.task {
-        Task::Regression | Task::Quantile => Prediction::Regression {
-            prediction: profile.target.restore(logits[0]),
-        },
-        Task::Poisson => Prediction::Regression {
-            prediction: crate::model::poisson_rate(logits[0]),
+        Task::Regression | Task::Quantile | Task::Poisson => Prediction::Regression {
+            prediction: scalar(profile.schema.task, profile.target, logits[0]),
         },
         Task::Ranking => Prediction::Ranking {
             score: logits[0].into(),

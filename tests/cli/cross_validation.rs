@@ -1,6 +1,14 @@
 use super::{Backend, Path, Predictor, Result, Value, check_peak_ram, fs, reject, run};
 use std::sync::atomic::AtomicBool;
-use tabrivet::{Config, FoldOptions, Metrics, Schema, Task, WeightedScores, cross_validate};
+use tabrivet::{
+    Config, FoldOptions, FoldOutputs, Metrics, RankingCsv, Schema, Task, WeightedScores,
+    cross_validate,
+};
+
+const EXPORT: FoldOutputs = FoldOutputs {
+    equal_groups: false,
+    out_of_fold: true,
+};
 
 fn recipe(dir: &Path, task: Task) -> Result<Config> {
     let mut schema = Schema::new(task, "y", vec!["x".into()]);
@@ -74,7 +82,15 @@ fn pooled_metrics_match_scoring_all_outer_exports_together() -> Result<()> {
         let tmp = tempfile::tempdir()?;
         let c = recipe(tmp.path(), task)?;
         let dir = tmp.path().join("run");
-        let r = cross_validate(&c, &options(), &dir)?;
+        let r = options().run_with(&c, &dir, EXPORT, None)?;
+        let file = r.out_of_fold.as_ref().unwrap();
+        assert_eq!(file.path, dir.join("out-of-fold.csv"));
+        assert_eq!(file.rows, 10);
+        let mut merged = csv::Reader::from_path(&file.path)?;
+        let header = merged.headers()?.clone();
+        let joined = merged.into_records().collect::<csv::Result<Vec<_>>>()?;
+        assert_eq!(joined.len(), 10);
+        assert_eq!((&header[0], &header[1]), ("source_row", "fold"));
         let w = r.weighted.as_ref().unwrap();
         assert_eq!((r.training_seed, r.split_seed), (7, 83));
         assert_eq!((r.source.groups, r.selection.groups), (Some(3), Some(1)));
@@ -111,8 +127,19 @@ fn pooled_metrics_match_scoring_all_outer_exports_together() -> Result<()> {
             assert_eq!(model.predict_csv(&outer, &export, 2)?, count);
             let mut labels = csv::Reader::from_path(outer)?;
             let mut predictions = csv::Reader::from_path(export)?;
+            assert!(header.iter().skip(2).eq(predictions.headers()?.iter()));
             for (y, p) in labels.records().zip(predictions.records()) {
                 let (y, p) = (y?, p?);
+                // In this fixture the feature is the original zero-based
+                // position, independent of group, target or fold assignment.
+                let index: usize = y[1].parse()?;
+                let oof = &joined[index];
+                assert_eq!(oof[0].parse::<usize>()?, index + 1);
+                assert_eq!(oof[1].parse::<usize>()?, f.fold);
+                assert!(
+                    oof.iter().skip(2).eq(p.iter()),
+                    "{task:?}: {oof:?} vs {p:?}"
+                );
                 for (s, weight) in [(&mut plain, 1.), (&mut weighted, y[3].parse()?)] {
                     if task.is_classification() {
                         let probs = p
@@ -237,6 +264,7 @@ fn equal_group_mode_is_explicit_and_rejects_ambiguous_requests() -> Result<()> {
         "--folds",
         "2",
         "--equal-groups",
+        "--out-of-fold",
         "--run",
         "run",
     ];
@@ -266,6 +294,29 @@ fn equal_group_mode_is_explicit_and_rejects_ambiguous_requests() -> Result<()> {
     assert_eq!(r["weighted"]["column"], "id");
     assert_eq!(r["weighted"]["inverse_group_size"], true);
     assert_eq!(r["weighted"]["pooled"]["weight_sum"], 3.);
+    let file = path.join("out-of-fold.csv");
+    let scores = run(
+        root,
+        &[
+            "score-predictions",
+            "train.csv",
+            "--target",
+            "y",
+            "--classes",
+            "2",
+            "--scores",
+            "run/out-of-fold.csv",
+        ],
+    )?;
+    assert_eq!(
+        r["out_of_fold"]["path"],
+        serde_json::json!(Path::new("run").join("out-of-fold.csv"))
+    );
+    assert_eq!(r["out_of_fold"]["rows"], 10);
+    assert_eq!(r["out_of_fold"]["bytes"], fs::metadata(file)?.len());
+    assert_eq!(r["out_of_fold"]["sha256"], scores["scores_sha256"]);
+    assert_eq!(r["source"]["sha256"], scores["input_sha256"]);
+    assert_eq!(scores["accuracy"], r["pooled"]["accuracy"]);
     Ok(())
 }
 
@@ -296,6 +347,8 @@ fn outer_labels_cannot_choose_their_model_or_profile() -> Result<()> {
         serde_json::from_slice::<Value>(&fs::read(root.join("a/report.json"))?)?
     );
     assert!(first.get("weighted").is_none());
+    assert!(first.get("out_of_fold").is_none());
+    assert!(!root.join("a/out-of-fold.csv").exists());
     reject(root, &args, "new cross-validation directory")?;
     let source = fs::read_to_string(&c.data.train)?;
     fs::write(&c.data.train, source.replace("山,2,0,1", "山,2,1000,1"))?;
@@ -368,13 +421,14 @@ fn overlap_invalid_inputs_and_interruption_never_publish_a_summary() -> Result<(
             .replace("01,3,1,0", "01,3,0,0")
             .replace("01,7,1,1", "01,7,0,1"),
     )?;
-    let err = cross_validate(&c, &options(), &path).unwrap_err();
+    let err = options().run_with(&c, &path, EXPORT, None).unwrap_err();
     assert!(
         format!("{err:#}").contains("every declared class"),
         "{err:#}"
     );
     assert!(path.join("fold-000/fit/best.safetensors").exists());
     assert!(!path.join("report.json").exists());
+    assert!(!path.join("out-of-fold.csv").exists());
     Ok(())
 }
 
@@ -396,7 +450,14 @@ fn ranking_pools_eligible_queries_across_fold_boundaries() -> Result<()> {
         ..Default::default()
     };
     let path = root.join("run");
-    let r = cross_validate(&c, &opts, &path)?;
+    let r = opts.run_with(&c, &path, EXPORT, None)?;
+    let file = r.out_of_fold.unwrap();
+    let mut csv = RankingCsv::new("id", "y");
+    csv.scores = Some(&file.path);
+    let evaluated = csv.report(&c.data.train, &[1, 3, 5, 10])?;
+    assert_eq!(evaluated.input_sha256, r.source.sha256);
+    assert_eq!(evaluated.scores_sha256, Some(file.sha256));
+    near(&r.pooled, &evaluated.report.metrics)?;
     let mut sum = 0.;
     for f in r.folds {
         let Metrics::Ranking {

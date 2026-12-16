@@ -312,11 +312,7 @@ impl WeightedScores {
             if schema.task.is_classification() {
                 self.push_logits(y as usize, logits, w)?;
             } else {
-                let value = if schema.task == Task::Poisson {
-                    crate::model::poisson_rate(logits[0])
-                } else {
-                    profile.target.restore(logits[0])
-                };
+                let value = super::scalar(schema.task, profile.target, logits[0]);
                 self.push(f64::from(y), value, w)?;
             }
         }

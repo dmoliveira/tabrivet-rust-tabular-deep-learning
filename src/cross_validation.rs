@@ -5,6 +5,9 @@
 //! Every source row is scored by a model that never saw its group.
 //! For planning or writing a single split, use [`CsvFolds`] directly.
 
+mod export;
+pub use export::FoldPredictions;
+
 use crate::{
     Backend, Config, Metrics, Predictor, ProcessMemory, WeightedReport,
     data::{CsvFolds, Dataset},
@@ -44,6 +47,16 @@ impl Default for FoldOptions<'_> {
             weight_column: None,
         }
     }
+}
+
+/// Additional results requested from [`FoldOptions::run_with`].
+/// The default is the same as [`FoldOptions::run`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FoldOutputs {
+    /// Also weight each source group equally. See [`FoldOptions::run_equal_groups`].
+    pub equal_groups: bool,
+    /// Save one prediction per source row in `out-of-fold.csv`.
+    pub out_of_fold: bool,
 }
 
 /// One fit and its independent evaluation. `train` and `outer` include
@@ -100,7 +113,10 @@ pub struct FoldReport {
     pub equal_fold: Metrics,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub weighted: Option<WeightedFolds>,
-    /// From planning through scoring, before writing the report.
+    /// Present only if [`FoldOutputs::out_of_fold`] was requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub out_of_fold: Option<FoldPredictions>,
+    /// From planning through scoring and optional export, before writing the report.
     pub elapsed_seconds: f64,
     /// Process-wide high-water mark through scoring, not a sum of fit peaks.
     #[serde(flatten)]
@@ -140,7 +156,7 @@ impl FoldOptions<'_> {
         run: &Path,
         interrupt: Option<&AtomicBool>,
     ) -> Result<FoldReport> {
-        self.run_inner(config, run, interrupt, false)
+        self.run_with(config, run, FoldOutputs::default(), interrupt)
     }
 
     /// Like [`Self::run`], also scoring the held-out predictions with
@@ -173,16 +189,59 @@ impl FoldOptions<'_> {
         run: &Path,
         interrupt: Option<&AtomicBool>,
     ) -> Result<FoldReport> {
-        self.run_inner(config, run, interrupt, true)
+        self.run_with(
+            config,
+            run,
+            FoldOutputs {
+                equal_groups: true,
+                ..Default::default()
+            },
+            interrupt,
+        )
     }
 
-    fn run_inner(
+    /// Choose optional outputs without fitting or predicting a second time.
+    ///
+    /// `out-of-fold.csv` is in the original training CSV order, even for
+    /// interleaved groups. It contains `source_row` (one-based data record),
+    /// `fold` (zero-based index into [`FoldReport::folds`]) and the ordinary
+    /// [`Predictor::predict_csv`] fields. It omits targets, IDs and weights.
+    /// Pair it with the exact source via [`crate::PredictionCsv::scores`] or
+    /// [`crate::RankingCsv::scores`]. Check both SHA-256 values before using
+    /// scores from separate files.
+    ///
+    /// Export uses one temporary file under `run` (four bytes per raw
+    /// output per row), then scans the source IDs once with at most 8 KiB
+    /// of prediction data per fold. It publishes a complete CSV before
+    /// `report.json`. Use the report as the run's completion marker.
+    ///
+    /// ```
+    /// use tabrivet::{Config, FoldOptions, FoldOutputs, PredictionColumns, PredictionCsv};
+    /// let config = Config::load("examples/stops/wait.yaml".as_ref())?;
+    /// let opts = FoldOptions { group: Some("stop"), folds: 2, ..Default::default() };
+    /// let outputs = FoldOutputs { equal_groups: true, out_of_fold: true };
+    /// let temp = tempfile::tempdir()?;
+    /// let report = opts.run_with(&config, &temp.path().join("run"), outputs, None)?;
+    /// let file = report.out_of_fold.unwrap();
+    /// let mut csv = PredictionCsv::new("minutes", PredictionColumns::Regression("prediction"));
+    /// csv.scores = Some(&file.path);
+    /// let scores = csv.report(&config.data.train)?;
+    /// assert_eq!(scores.input_sha256, report.source.sha256);
+    /// assert_eq!(scores.scores_sha256, Some(file.sha256));
+    /// assert_eq!(scores.report.metrics.rows(), 9);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn run_with(
         &self,
         config: &Config,
         run: &Path,
+        outputs: FoldOutputs,
         interrupt: Option<&AtomicBool>,
-        equal_groups: bool,
     ) -> Result<FoldReport> {
+        let FoldOutputs {
+            equal_groups,
+            out_of_fold,
+        } = outputs;
         let start = Instant::now();
         let check = || check_interrupt(interrupt);
         check()?;
@@ -219,6 +278,9 @@ impl FoldOptions<'_> {
             recipe,
             interrupt,
             weights,
+            export: out_of_fold
+                .then(|| export::Spool::new(run, &config.schema))
+                .transpose()?,
         };
         let mut scores = Scores::new(&config.schema, weights.is_some())?;
         let mut folds = Vec::with_capacity(self.folds);
@@ -248,6 +310,10 @@ impl FoldOptions<'_> {
                 equal_fold,
             }
         });
+        let out_of_fold = fits
+            .export
+            .map(|spool| spool.publish(run, &plan, &config.schema, check))
+            .transpose()?;
         let report = FoldReport {
             group: summary.group.into(),
             split_seed: self.split_seed,
@@ -258,6 +324,7 @@ impl FoldOptions<'_> {
             pooled,
             equal_fold: equal,
             weighted,
+            out_of_fold,
             elapsed_seconds: start.elapsed().as_secs_f64(),
             memory: ProcessMemory::capture(),
         };
@@ -354,6 +421,7 @@ struct Fits<'a> {
     run: &'a Path,
     interrupt: Option<&'a AtomicBool>,
     weights: Option<Weights<'a>>,
+    export: Option<export::Spool>,
 }
 
 impl Fits<'_> {
@@ -399,6 +467,10 @@ impl Fits<'_> {
                 self.recipe.training.batch_size,
                 self.weights,
                 check,
+                |logits| match &mut self.export {
+                    Some(export) => export.append(logits),
+                    None => Ok(()),
+                },
             )
             .with_context(|| format!("scoring fold {fold}"))?;
         ensure!(
@@ -406,6 +478,9 @@ impl Fits<'_> {
             "fold {fold} outer input changed"
         );
         outer.groups = Some(size.groups as u64);
+        if let Some(export) = &mut self.export {
+            export.seal(outer.rows, predictor.profile().target)?;
+        }
         Ok(FoldResult {
             fold,
             train,

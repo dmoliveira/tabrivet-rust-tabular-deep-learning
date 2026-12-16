@@ -58,6 +58,7 @@ impl Scores {
         size: usize,
         weights: Option<Weights<'_>>,
         check: impl Fn() -> Result<()>,
+        mut export: impl FnMut(&[f32]) -> Result<()>,
     ) -> Result<(data::Dataset, Metrics, Option<WeightedReport>)> {
         let profile = model.profile();
         let mut fold = Self::new(&profile.schema, weights.is_some())?;
@@ -70,7 +71,7 @@ impl Scores {
                     w.add_batch(profile, batch, weights, &logits)?;
                 }
             }
-            Ok(())
+            export(&logits)
         };
         let data = if let Some(source) = weights {
             let role = match source {

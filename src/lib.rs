@@ -40,6 +40,8 @@
 //! - [`data::baseline`] scores a constant prediction or a random ordering before training.
 //! - [`data::CsvFolds`] splits a training CSV by customer, subject or query.
 //!   Use [`data::GroupFolds`] for your own group IDs and row counts.
+//!   With `train`, `FoldOptions::run_with` can export every held-out
+//!   prediction in source order for scoring with `RankingCsv` or `PredictionCsv`.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
 //!   Set [`config::Training::weight_column`] to weight the training loss
@@ -126,7 +128,10 @@ pub mod train;
 pub mod tuning;
 pub use config::{Config, RankWeighting, Schema, TargetScaling, Task};
 #[cfg(feature = "train")]
-pub use cross_validation::{FoldOptions, FoldReport, FoldResult, WeightedFolds, cross_validate};
+pub use cross_validation::{
+    FoldOptions, FoldOutputs, FoldPredictions, FoldReport, FoldResult, WeightedFolds,
+    cross_validate,
+};
 pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;

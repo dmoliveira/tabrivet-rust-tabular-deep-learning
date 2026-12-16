@@ -136,22 +136,73 @@ An interrupted run can leave individual fits; only a complete run
 publishes the summary. If you use these scores to change the recipe,
 evaluate the final fit on a fresh test set.
 
+### Save held-out predictions in source order
+
+How many good restaurants appear in a list of three instead of ten?
+Use `--out-of-fold` to save the scores when fitting the five models.
+Then change the list length without training or running a model again:
+
+```sh
+cargo tabrivet cross-validate examples/restaurants/ranking.yaml --out-of-fold --run runs/diner-folds
+cargo tabrivet score-ranking examples/restaurants/train.csv --scores runs/diner-folds/out-of-fold.csv --group diner --target rating --top-k 1,3,5,10
+```
+
+The export returns to the order of **`train.csv`**, even when people
+alternate between rows. `source_row` starts at 1 after the header.
+`fold` starts at 0 and points to `folds[fold].model` in `report.json`.
+That model trained without the row's entire group.
+
+| Task | Remaining columns |
+| --- | --- |
+| Ranking | `score`, higher ranks first |
+| Regression, Poisson or quantile | `prediction` in original units |
+| Binary or multiclass | `prediction` (class ID), then `probability_0`, `probability_1`, … |
+
+The file contains no inputs, targets or group names. Keep the original
+CSV: `--scores` pairs rows by position. Before using the result, compare
+`input_sha256` with `source.sha256` and `scores_sha256` with
+`out_of_fold.sha256` from `report.json`. The report also records the path,
+row count and CSV bytes. A completed CSV can precede the report; use
+`report.json` as the completion marker.
+
+For a classifier, try both weighting and export:
+
+```sh
+cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --equal-groups --out-of-fold --run runs/phone-folds
+cargo tabrivet score-predictions examples/motion/train.csv --scores runs/phone-folds/out-of-fold.csv --target activity --classes 6
+```
+
+The second command scores **windows**. The original report also scores
+**people** under `weighted.pooled`. Neither weighting option changes
+exported predictions. External scoring reads decimal targets as `f64`
+and floors true-class probabilities at `1e-15` for log loss. Direct
+evaluation uses `f32` labels and logits. [See when scores can differ](weighted-evaluation.md).
+
+For the merge, allow temporary disk space for four bytes per row per
+raw network output (one for binary and scalar tasks, six for Motion).
+The exporter reads the original IDs once more, checks the source hash
+and buffers at most 8 KiB of predictions per fold. It uses one temporary
+file for all the scores, even with 1,024 folds.
+
 ### Fit all folds in Rust
 
 ```rust
-use tabrivet::{Config, FoldOptions};
+use tabrivet::{Config, FoldOptions, FoldOutputs};
 
 let recipe = Config::load("examples/motion/classifier.yaml".as_ref())?;
 let options = FoldOptions { group: Some("subject"), ..Default::default() };
-let report = options.run_equal_groups(&recipe, "runs/people-sdk".as_ref(), None)?;
+let outputs = FoldOutputs { equal_groups: true, out_of_fold: true };
+let report = options.run_with(&recipe, "runs/people-sdk".as_ref(), outputs, None)?;
+println!("Predictions: {}", report.out_of_fold.unwrap().path.display());
 println!("All windows: {:?}", report.pooled);
 println!("Mean of five scores: {:?}", report.equal_fold);
 println!("Equal people: {:?}", report.weighted.unwrap().pooled.metrics);
 ```
 
-For explicit weights, set `options.weight_column` and call
-`options.run(&recipe, path, None)`. With neither weighting option, use
-`tabrivet::cross_validate(&recipe, &options, path)`. Both `run` methods
+For a report alone, `options.run_equal_groups(&recipe, path, None)`
+gives each person one vote. For explicit weights, set `options.weight_column`
+and call `options.run(&recipe, path, None)`. With neither weighting option,
+use `tabrivet::cross_validate(&recipe, &options, path)`. All three methods
 accept `Some(&stop)` with an `AtomicBool` for cancellation. For a runnable
 ranking example:
 

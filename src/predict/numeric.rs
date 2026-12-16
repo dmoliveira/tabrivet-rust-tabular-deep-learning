@@ -17,7 +17,12 @@ pub(super) struct NumericWriter<W> {
 
 impl<W: Write> NumericWriter<W> {
     pub(super) fn new(out: W, schema: &Schema) -> Result<Self> {
+        Self::with_prefix(out, schema, b"")
+    }
+
+    fn with_prefix(out: W, schema: &Schema, prefix: &[u8]) -> Result<Self> {
         let mut bytes = Vec::with_capacity(CAPACITY);
+        bytes.extend_from_slice(prefix);
         if schema.task == Task::Ranking {
             bytes.extend_from_slice(b"score");
         } else {
@@ -46,8 +51,8 @@ impl<W: Write> NumericWriter<W> {
         })
     }
 
-    fn make_room(&mut self) -> std::io::Result<()> {
-        if self.bytes.len() > self.max_start {
+    fn make_room(&mut self, prefix: usize) -> std::io::Result<()> {
+        if self.bytes.len() + prefix > self.max_start {
             self.out.write_all(&self.bytes)?;
             self.bytes.clear();
         }
@@ -68,7 +73,7 @@ impl<W: Write> NumericWriter<W> {
 
     pub(super) fn scalar(&mut self, value: f64) -> Result<()> {
         ensure!(self.classes == 0, "expected class probabilities");
-        self.make_room()?;
+        self.make_room(0)?;
         self.bytes
             .extend_from_slice(ryu::Buffer::new().format(value).as_bytes());
         self.bytes.push(b'\n');
@@ -80,7 +85,7 @@ impl<W: Write> NumericWriter<W> {
             probabilities.len() == self.classes && label < self.classes,
             "invalid classification width or class index"
         );
-        self.make_room()?;
+        self.make_room(0)?;
         self.bytes
             .extend_from_slice(itoa::Buffer::new().format(label).as_bytes());
         // Use the same shortest decimal representation as csv's serializer.
@@ -96,6 +101,58 @@ impl<W: Write> NumericWriter<W> {
     pub(super) fn finish(mut self) -> std::io::Result<()> {
         self.out.write_all(&self.bytes)?;
         self.out.flush()
+    }
+}
+
+/// Same encoding as `predict`, with the original position and the index
+/// of the model that scored it. Only the target scale varies across folds.
+#[cfg(feature = "train")]
+pub(crate) struct FoldWriter<W> {
+    csv: NumericWriter<W>,
+    task: Task,
+    probabilities: Vec<f64>,
+}
+
+#[cfg(feature = "train")]
+impl<W: Write> FoldWriter<W> {
+    pub fn new(out: W, schema: &Schema) -> Result<Self> {
+        let csv = NumericWriter::with_prefix(out, schema, b"source_row,fold,")?;
+        Ok(Self {
+            probabilities: Vec::with_capacity(csv.classes),
+            csv,
+            task: schema.task,
+        })
+    }
+
+    pub fn push(
+        &mut self,
+        row: u64,
+        fold: usize,
+        target: crate::data::Scale,
+        logits: &[f32],
+    ) -> Result<()> {
+        // At most 20 digits for the record, four for the fold and two commas.
+        self.csv.make_room(26)?;
+        let mut number = itoa::Buffer::new();
+        self.csv
+            .bytes
+            .extend_from_slice(number.format(row).as_bytes());
+        self.csv.bytes.push(b',');
+        self.csv
+            .bytes
+            .extend_from_slice(number.format(fold).as_bytes());
+        self.csv.bytes.push(b',');
+        if self.task.is_classification() {
+            let label = crate::metrics::softmax_into(logits, 1., &mut self.probabilities);
+            self.csv.class(label, &self.probabilities)
+        } else {
+            self.csv
+                .scalar(crate::metrics::scalar(self.task, target, logits[0]))
+        }
+    }
+
+    pub fn finish(self) -> std::io::Result<()> {
+        self.csv.finish()
     }
 }
 

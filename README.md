@@ -679,7 +679,8 @@ separate from every training ID. `report.json` scores each held-out
 window once (`pooled`) and gives each fold one vote (`equal_fold`).
 `--equal-groups` also gives each person one vote (`weighted.pooled`),
 using the window counts already in the split plan.
-For ranking, [try the Rust example](examples/cross_validate.rs) with
+Add `--out-of-fold` to [save each window’s prediction in source order](docs/tuning.md#save-held-out-predictions-in-source-order).
+For ranking, [rescore four list lengths in Rust](examples/cross_validate.rs) with
 `cargo run --release --example cross_validate`.
 
 On the [same 5,962 phone windows](docs/folds.md), shuffled rows gave
