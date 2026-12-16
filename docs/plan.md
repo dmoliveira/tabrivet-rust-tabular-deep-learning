@@ -3,7 +3,7 @@
 **Roadmap · 16 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [36 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
+with the [37 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [repeat probabilities with hashed keys](hash-buckets.md),

@@ -23,6 +23,7 @@ mod digits;
 mod diversity;
 mod energy;
 mod ensemble;
+mod harbor;
 mod headlines;
 mod hybrid;
 mod intervals;
@@ -99,6 +100,7 @@ lessons!(
     bookmarks,
     listeners,
     stops,
+    harbor,
 );
 
 #[derive(Parser)]
@@ -352,7 +354,19 @@ fn main() -> Result<()> {
         let memory = tabrivet::ProcessMemory::capture();
         println!("⏱ Lesson · {:.1} ms · 📦 {memory}", elapsed * 1000.);
         let (fits, charts) = outputs(dir)?;
-        ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");
+        if name == "harbor" {
+            // The search lesson builds two unlabeled indexes, not two model fits.
+            ensure!(
+                (fits, charts) == (0, 2)
+                    && ["bm25", "tfidf"].iter().all(|method| {
+                        dir.join(format!("{method}.safetensors")).is_file()
+                            && dir.join(format!("{method}.svg")).is_file()
+                    }),
+                "expected two search indexes, two charts and no model fits"
+            );
+        } else {
+            ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");
+        }
         if args.check && name == "ranking" {
             check_preferences(root)?;
         }

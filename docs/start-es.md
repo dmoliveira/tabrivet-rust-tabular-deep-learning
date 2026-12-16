@@ -517,7 +517,12 @@ las puntuaciones y el orden en caso de empate.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+En el paso 5 de la [lección 37](story-search.md#try-three-queries), cambia
+`Ferry` por `Harbor lighthouse`. Ya has leído las noticias de las filas 0 y 2.
+Si excluyes esas filas, ¿qué dos titulares crees que aparecerán primero?
 
 ## 13. ¿Cuánto dura el sonido de la campana?
 

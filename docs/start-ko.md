@@ -405,7 +405,12 @@ ReLU 32로 6월 기사 제목을 처리할 때 한 번에 호출하니 워밍업
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+[37과](story-search.md#try-three-queries) 5단계에서 `Ferry`를 `Harbor lighthouse`로 바꿔 보세요.
+0번 행과 2번 행의 기사는 이미 읽었으니 두 행을 제외합니다.
+남은 제목 중 어떤 두 개가 1위와 2위에 오를지 예상해 보세요.
 
 ## 13. 종소리는 몇 초 동안 울릴까요?
 

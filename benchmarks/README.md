@@ -6392,25 +6392,36 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-stops.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-harbor.csv)
 
-The 36 lessons run sequentially in fresh processes, each using its
-recipe’s thread count for fitting. Choose a new directory. `lessons.csv`
+The 37 lessons run sequentially in fresh processes. Training uses each
+recipe’s thread count. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
 On the Apple M5 Pro we counted **109 fits** (106 best neural models and
-three logistic classifiers) and **102 lesson SVGs**.
-The additional history table in lesson 21 is separate.
+three logistic classifiers) and **104 lesson SVGs**.
+The history table in lesson 21 and two search indexes in lesson 37
+are separate from the model count.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 36 lessons took **105.949 s**. [Bus stops](../docs/cross-validation.md)
+- The 37 lessons took **130.521 s**. [Harbor](../notebooks/harbor.ipynb)
+  took **43.443 ms** with **4,915,200 bytes (4.69 MiB)** peak RSS.
+  All 82 shared lesson CSVs matched byte for byte after matching the
+  generated Digits folder names. The 320 existing SafeTensors files
+  matched in decoded headers and exact payloads. Only two timing plots
+  changed among the 102 earlier charts. A separate count-based calculation
+  matched all 12 Harbor scores and ranks. Evcxr 0.23.0 ran all 13 code
+  cells and three query edits, matching the two SVGs with text alternatives,
+  two index contents and four exported CSVs from Cargo.
+- The [36 lessons through Bus stops](results/notebooks-stops.csv) took
+  **105.949 s**. [Bus stops](../docs/cross-validation.md)
   took **2.656 s** with **9,404,416 bytes (8.97 MiB)** peak RSS.
   All 65 shared CSVs and 299 tensor files matched the previous suite
   after accounting for generated paths and metadata order. The extra

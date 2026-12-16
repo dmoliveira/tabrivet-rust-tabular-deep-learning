@@ -525,7 +525,12 @@ eşit puanlı başlıkların sırası dâhil aynı olmalıdır.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+[37. dersin](story-search.md#try-three-queries) 5. adımında `Ferry` yerine
+`Harbor lighthouse` yazın. 0 ve 2 numaralı satırlardaki haberleri zaten okudunuz.
+Bu satırları aramanın dışında bırakırsanız sizce hangi iki başlık ilk iki sırada yer alır?
 
 ## 13. Çan kaç saniye çalar?
 

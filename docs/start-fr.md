@@ -537,7 +537,12 @@ avec les mêmes scores et le même ordre en cas d’égalité.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+À l’étape 5 de la [leçon 37](story-search.md#try-three-queries), remplacez
+`Ferry` par `Harbor lighthouse`. Écartez les lignes 0 et 2, car vous avez
+déjà lu les dépêches correspondantes. À votre avis, quels titres occuperont les deux premières places ?
 
 ## 13. Combien de temps la cloche sonne-t-elle ?
 

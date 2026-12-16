@@ -517,7 +517,12 @@ as pontuações e a ordem em caso de empate.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+No passo 5 da [lição 37](story-search.md#try-three-queries), troque
+`Ferry` por `Harbor lighthouse`. Você já leu as notícias das linhas 0 e 2.
+Se deixar essas linhas de fora, quais duas manchetes você acha que vão aparecer primeiro?
 
 ## 13. Quanto tempo dura o som do sino?
 

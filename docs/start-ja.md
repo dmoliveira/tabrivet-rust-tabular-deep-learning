@@ -405,7 +405,12 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+[第37課](story-search.md#try-three-queries)の手順 5 で、`Ferry` を `Harbor lighthouse` に変えてみましょう。
+行 0 と行 2 の記事はすでに読んだので、検索対象から外します。
+残った見出しのうち、どの 2 件が上位に来るか予想してみましょう。
 
 ## 13. 鐘の音は何秒続く？
 

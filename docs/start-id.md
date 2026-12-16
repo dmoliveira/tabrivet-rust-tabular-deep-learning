@@ -533,7 +533,12 @@ sama, termasuk skor dan urutan judul yang skornya sama.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+Pada langkah 5 di [pelajaran 37](story-search.md#try-three-queries), ganti
+`Ferry` dengan `Harbor lighthouse`. Lewati baris 0 dan 2 karena Anda sudah
+membaca kedua berita itu. Coba tebak, dua judul mana yang akan muncul paling atas?
 
 ## 13. Berapa lama lonceng berbunyi?
 

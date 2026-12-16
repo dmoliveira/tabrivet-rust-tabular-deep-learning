@@ -120,8 +120,9 @@ to count affected rows once, even when several features change together.
 | [34 · Bookmarks](notebooks/bookmarks.ipynb) | [Move the second match](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-map.html) and score predictions from another ranker | `cargo notebooks bookmarks` |
 | [35 · Listeners](notebooks/listeners.ipynb) | [Give each listener a vote](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/weighted-evaluation.html) and see why two classifiers swap places | `cargo notebooks listeners` |
 | [36 · Bus stops](notebooks/stops.ipynb) | [Hold out an entire stop](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/cross-validation.html) and compare scores per window, fold and person | `cargo notebooks stops` |
+| [37 · Harbor](notebooks/harbor.ipynb) | [Search six titles](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html), hide articles you’ve read and reopen two indexes | `cargo notebooks harbor` |
 
-Run all 36 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 37 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.

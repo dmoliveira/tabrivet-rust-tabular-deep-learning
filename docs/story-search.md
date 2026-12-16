@@ -15,6 +15,8 @@ It also lost to TF-IDF on **4,456 of 16,100** eligible test queries.
 
 Start with six invented titles. The only column you need is `title`.
 The first data row has index **0**.
+Run `cargo notebooks harbor` or open [lesson 37](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/harbor.ipynb)
+to change a query, compare both rankings and save the two indexes.
 
 ```csv
 {{#include ../examples/harbor/catalog.csv}}
@@ -60,8 +62,8 @@ cargo tabrivet text search examples/harbor/catalog.csv --text title --top-k 2 -o
 ## Save the index for later
 
 If several batches of queries use the same catalog, build the index
-once. You can close the terminal between these commands. The last two
-need only the saved file and, for `query`, the new queries.
+once. You can close the terminal between these commands. `inspect-index`
+needs only the saved file. `query` also needs the new queries.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}

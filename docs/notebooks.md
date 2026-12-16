@@ -1,14 +1,14 @@
 # Rust notebooks
 
 Choose a question. Read the notebook on GitHub or run the same Rust
-statements from the [checkout](install.md). Each lesson trains fresh
-models on bundled data and prints the path to its `runs/lab.*/` folder.
+statements from the [checkout](install.md). Each lesson uses bundled
+data and prints the path to its `runs/lab.*/` folder.
 
 ```sh
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 36. Each prints settings, timings and
+Run `cargo notebooks` for all 37. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -336,7 +336,21 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks stops</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/stops.ipynb">Open bus stops ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/story-search.webp" width="1200" height="400" loading="lazy" alt="An orange bird follows a thread between two pictures of a lighthouse.">
+<div class="tr-eyebrow">37 / 6 headlines · 3 queries</div>
+<h3>Repairs or tours?</h3>
+<p>Rank the same headlines two ways. Hide the ones you’ve read, then save the indexes and check every answer after reopening.</p>
+<div class="tr-reading"><span>BM25 first <b>Repairs</b></span><span>Cosine first <b>Tours</b></span></div>
+<code>cargo notebooks harbor</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/harbor.ipynb">Open harbor ↗</a>
+</article>
 </div>
+
+In [lesson 37](story-search.md#try-three-queries), change the query in
+step 5 to `Harbor lighthouse`. Which two titles remain when you hide
+rows 0 and 2? Compare the order in the two charts. Each has its own
+score scale. [Try saving a larger catalog](story-search.md#when-does-saving-pay-off).
 
 In [lesson 36](cross-validation.md#nine-trips-two-stops), change `hill`
 to `1.` in step 2. Which scores become equal? In step 6, compare
@@ -465,16 +479,16 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-stops.csv)
-on an Apple M5 Pro, the 36 lessons took **105.95 s** in total.
-**Bus stops** trained and scored seven models in **2.66 s**, using **8.97 MiB** at peak.
-**Hash buckets** had the highest peak RAM at **20.03 MiB**.
-**Robust regression** took the longest: **12.10 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-harbor.csv)
+on an Apple M5 Pro, the 37 lessons took **130.52 s** in total.
+**Harbor** built and checked two indexes in **43 ms**, using **4.69 MiB** at peak.
+**Hash buckets** had the highest peak RAM at **24.14 MiB**.
+**Tuning** took the longest: **16.52 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Bus stops took 2.66 s and Robust regression 12.10 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Bus stops used 8.97 MiB and Hash buckets 20.03 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Harbor took 0.04 s and Tuning 16.52 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Harbor used 4.69 MiB and Hash buckets 24.14 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -484,8 +498,9 @@ Other work was running on this machine.
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
 The **109 fits** include three logistic models in lessons 29 and 30.
-Lesson 21 also saves a separate count table.
-The **102 charts** exclude the two summary plots. For the cost of
+Lesson 21 also saves a separate count table. Lesson 37 builds two
+search indexes and counts zero fits.
+The **104 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

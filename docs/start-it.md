@@ -526,7 +526,12 @@ i punteggi e l’ordine a parità di punteggio.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+Al passo 5 della [lezione 37](story-search.md#try-three-queries), sostituisci
+`Ferry` con `Harbor lighthouse`. Hai già letto le notizie delle righe 0 e 2.
+Se escludi queste righe, quali titoli pensi di trovare ai primi due posti?
 
 ## 13. Quanto dura il suono della campana?
 

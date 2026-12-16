@@ -481,9 +481,14 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
 
 </div>
+
+في الخطوة ٥ من [الدرس ٣٧](story-search.md#try-three-queries)، جرّب البحث عن
+<span dir="ltr">`Harbor lighthouse`</span> بدلًا من <span dir="ltr">`Ferry`</span>.
+استبعد الصفّين ٠ و٢ لأنك قرأت الخبرين من قبل. قبل أن تنظر إلى النتائج، أيّ عنوانين تتوقّع أن يحتلّا المرتبتين الأولى والثانية؟
 
 ## ١٣. كم ثانية يستمرّ رنين الجرس؟
 

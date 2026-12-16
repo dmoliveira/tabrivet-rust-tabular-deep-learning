@@ -531,7 +531,12 @@ Punktzahlen und die Reihenfolge bei Gleichstand.
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+Ersetze in Schritt 5 von [Lektion 37](story-search.md#try-three-queries)
+`Ferry` durch `Harbor lighthouse`. Die Artikel in den Zeilen 0 und 2 hast
+du schon gelesen. Welche beiden Schlagzeilen stehen ganz oben, wenn du diese Zeilen ausschließt?
 
 ## 13. Wie lange klingt die Glocke?
 

@@ -410,7 +410,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 ```sh
 {{#include ../design/start.txt:savedstory}}
+{{#include ../design/start.txt:harbor}}
 ```
+
+[पाठ 37](story-search.md#try-three-queries) के चरण 5 में `Ferry` की जगह `Harbor lighthouse` रखकर देखें।
+पंक्ति 0 और 2 की ख़बरें आप पहले ही पढ़ चुके हैं। अंदाज़ा लगाएँ कि इन दोनों पंक्तियों को हटाने पर कौन-सी दो सुर्खियाँ सबसे ऊपर आएँगी।
 
 ## 13. घंटी कितनी देर बजेगी?
 

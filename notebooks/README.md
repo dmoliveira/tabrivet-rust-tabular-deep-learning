@@ -1,8 +1,8 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-36 with `cargo notebooks`. Each lesson trains on included data,
-prints settings and charts, and saves models and SVGs under `runs/lab.*/`.
+37 with `cargo notebooks`. Each uses included data, prints settings
+and charts, and saves models or search indexes and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
 **↓ Lower is better** · **↑ Higher is better** · Compare coverage with its
@@ -46,6 +46,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [34 · Bookmarks](bookmarks.ipynb) | Which list finds [both matches](../docs/rank-map.md) early? | `bookmarks` |
 | [35 · Listeners](listeners.ipynb) | How does [counting each listener](../docs/weighted-evaluation.md) change the better prediction? | `listeners` |
 | [36 · Bus stops](stops.ipynb) | Should you [pool the trips or average the stops](../docs/cross-validation.md)? | `stops` |
+| [37 · Harbor](harbor.ipynb) | Which [lighthouse headline](../docs/story-search.md) comes first, and does it stay first after reopening the index? | `harbor` |
 
 ## Read the output
 
@@ -148,6 +149,12 @@ In [Bus stops](stops.ipynb), change `hill` to `1.` in step 2. Check
 `sign.svg` before comparing the two trained models in `bus.svg`.
 Steps 5 and 6 hold out whole people. Compare the three losses in
 `motion.svg` with the [five individual folds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/cross-validation.html#count-windows-or-folds).
+
+In [Harbor](harbor.ipynb), compare the order in `bm25.svg` and
+`tfidf.svg`. In step 5, change `Ferry` to `Harbor lighthouse`.
+Which two titles survive after you hide rows 0 and 2? Step 8 checks that
+both indexes reproduce their original CSVs. The runner counts **zero
+fits**: you built two indexes without training a model.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

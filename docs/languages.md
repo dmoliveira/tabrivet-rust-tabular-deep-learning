@@ -7,6 +7,7 @@ in one fold and read a ranking benchmark. Try a spam review budget and
 inspect the restaurant pairs that teach a ranker. Edit a headline and compare the same two
 restaurant reviews with whole words and character triples. Inspect
 the saved model to find the probability column for a positive review.
+Search six headlines and hide the ones you’ve already read.
 Change the weights on four bell recordings and check the validation error.
 Compare the next click for visitors in a busy news section and a quiet one.
 Check who gains a first-time hit when recent purchases count more.

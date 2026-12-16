@@ -132,6 +132,10 @@ cargo tabrivet text inspect-index runs/harbor.safetensors
 cargo tabrivet text query runs/harbor.safetensors examples/harbor/queries.csv --top-k 2 -o runs/reopened.csv
 # ANCHOR_END: savedstory
 
+# ANCHOR: harbor
+cargo notebooks harbor
+# ANCHOR_END: harbor
+
 # ANCHOR: bells
 cargo tabrivet check examples/bells/weighted.yaml
 cargo tabrivet train examples/bells/plain.yaml --run runs/bells-plain
