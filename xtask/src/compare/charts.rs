@@ -227,6 +227,8 @@ fn labeled_panel(
                 "Swap" if group.bars[0].0 == "Uniform" => "dim",
                 "Old robust" | "General 1" | "General 2" => "trees",
                 "Fold mean" if group.bars[0].0 == "Pooled" => "trees",
+                "Windows" if group.bars.last().is_some_and(|bar| bar.0 == "People") => "trees",
+                "Mean of F1s" | "CSV column" => "trees",
                 "Cosine" if group.title.starts_with("Retail · ") => "trees",
                 _ => "rust",
             };
@@ -491,6 +493,8 @@ pub(crate) fn published(write: bool) -> Result<()> {
     let (cv, grouped_folds) = super::paired::folds::cv::verified(data)?;
     figures.extend(folds::figures(&grouped_folds, write)?);
     figures.extend(cross_validation::figures(&cv, write)?);
+    let equal = super::paired::folds::cv::equal::verified(data, &cv, &grouped_folds)?;
+    figures.extend(cross_validation::equal_groups(&equal, write)?);
     figures.extend(group_costs::figures(data, write)?);
     figures.extend(report_speed::figures(data, write)?);
     figures.extend(csv_speed::figures(data, write)?);

@@ -10,32 +10,37 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::Path};
 
+pub(super) fn check_cost(
+    process: &crate::compare::atlas::Timing,
+    report: &Value,
+) -> Result<(f64, Option<u64>)> {
+    process.check()?;
+    let elapsed = report["elapsed_seconds"].as_f64().context("elapsed time")?;
+    let peak: Option<u64> = serde_json::from_value(
+        report
+            .get("peak_rss_bytes")
+            .context("missing peak")?
+            .clone(),
+    )?;
+    let mib = peak.map(|b| (b as f64 * 100. / 1_048_576.).round_ties_even() / 100.);
+    ensure!(
+        elapsed > 0.
+            && elapsed <= process.wall_seconds
+            && peak != Some(0)
+            && report.get("peak_rss_mib") == Some(&json!(mib))
+            && peak.zip(process.peak_rss_bytes).is_none_or(|(x, y)| x <= y),
+        "invalid CLI costs"
+    );
+    Ok((elapsed, peak))
+}
+
 fn exit_costs(rows: &[Observation], split_bytes: usize, selection_bytes: u64) -> Result<Value> {
     let mut operations = vec![];
     let mut wall = vec![];
     let mut rss = vec![];
     let mut internal = vec![];
     for r in rows {
-        r.process.check()?;
-        let report = &r.report;
-        let elapsed = report["elapsed_seconds"].as_f64().context("elapsed time")?;
-        let peak: Option<u64> = serde_json::from_value(
-            report
-                .get("peak_rss_bytes")
-                .context("missing peak")?
-                .clone(),
-        )?;
-        let mib = peak.map(|b| (b as f64 * 100. / 1_048_576.).round_ties_even() / 100.);
-        ensure!(
-            elapsed > 0.
-                && elapsed <= r.process.wall_seconds
-                && peak != Some(0)
-                && report.get("peak_rss_mib") == Some(&json!(mib))
-                && peak
-                    .zip(r.process.peak_rss_bytes)
-                    .is_none_or(|(x, y)| x <= y),
-            "invalid CLI costs"
-        );
+        let (elapsed, peak) = check_cost(&r.process, &r.report)?;
         wall.push(r.process.wall_seconds * 1e3);
         operations.push(elapsed * 1e3);
         if let Some(bytes) = r.process.peak_rss_bytes {

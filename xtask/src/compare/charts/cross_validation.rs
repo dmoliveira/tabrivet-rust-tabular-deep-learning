@@ -165,6 +165,109 @@ fn groups(rows: &Value, labels: [&'static str; 2], field: &str) -> Result<Vec<Gr
         .collect()
 }
 
+pub(super) fn equal_groups(study: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let mut scores = String::from(
+        "| Model | Seed | Log loss ↓ | Accuracy ↑ | Macro F1 ↑ | Mean of 17 F1s ↑ |\n| --- | --- | ---: | ---: | ---: | ---: |\n",
+    );
+    let mut losses = vec![];
+    let mut f1 = vec![];
+    for (i, name) in ["TabRivet", "XGBoost"].into_iter().enumerate() {
+        let engine = &study["quality"][i];
+        ensure!(engine["engine"] == name);
+        for row in list(&engine["seeds"])?.iter().chain([engine]) {
+            let seed = row
+                .get("seed")
+                .map_or_else(|| "Mean".into(), Value::to_string);
+            let p = &row["people"];
+            writeln!(
+                scores,
+                "| {name} | {seed} | {:.6} | {:.6} | {:.6} | {:.6} |",
+                number(&p["log_loss"])?,
+                number(&p["accuracy"])?,
+                number(&p["macro_f1"])?,
+                number(&row["mean_person_f1"])?
+            )?;
+        }
+        losses.push(Group {
+            title: name,
+            bars: vec![
+                ("Windows", number(&engine["windows"]["log_loss"])?),
+                ("People", number(&engine["people"]["log_loss"])?),
+            ],
+        });
+        f1.push(Group {
+            title: name,
+            bars: vec![
+                ("Pool counts", number(&engine["people"]["macro_f1"])?),
+                ("Mean of F1s", number(&engine["mean_person_f1"])?),
+            ],
+        });
+    }
+    generated("design/cv-people.md", &scores, write)?;
+    let cost = &study["cost"];
+    let mut table = String::from(
+        "| Five fits | CSV column | Automatic | Paired Δ | Lower with automatic |\n| --- | ---: | ---: | ---: | ---: |\n",
+    );
+    for (key, label, digits) in [
+        ("wall_ms", "Wall ms ↓", 2),
+        ("operation_ms", "CLI ms ↓", 2),
+        ("peak_bytes", "Exit peak bytes ↓", 0),
+        ("peak_mib", "Exit peak MiB ↓", 3),
+    ] {
+        let v = &cost[key];
+        writeln!(
+            table,
+            "| {label} | {:.digits$} | {:.digits$} | {:+.digits$} | {}/6 |",
+            number(&v["previous"])?,
+            number(&v["current"])?,
+            number(&v["paired_delta"])?,
+            v["wins"]
+        )?;
+    }
+    generated("design/cv-people-cost.md", &table, write)?;
+    let bars = |key: &str| -> Result<_> {
+        Ok([Group {
+            title: "Whole process through exit",
+            bars: vec![
+                ("CSV column", number(&cost[key]["previous"])?),
+                ("Automatic", number(&cost[key]["current"])?),
+            ],
+        }])
+    };
+    let title = "Five Motion fits · six process pairs";
+    Ok(vec![
+        (
+            "cv-people-loss",
+            panel(
+                "Log loss",
+                "5,962 windows · 17 people · three seeds",
+                false,
+                5,
+                &losses,
+            )?,
+        ),
+        (
+            "cv-people-f1",
+            scaled_panel(
+                "Macro F1",
+                "Equal people · two ways to combine F1",
+                true,
+                5,
+                &f1,
+                1.,
+            )?,
+        ),
+        (
+            "cv-people-time",
+            panel("Wall time (ms)", title, false, 2, &bars("wall_ms")?)?,
+        ),
+        (
+            "cv-people-ram",
+            panel("Peak RAM (MiB)", title, false, 3, &bars("peak_mib")?)?,
+        ),
+    ])
+}
+
 pub(super) fn figures(study: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
     tables(study, write)?;
     let rank = |key| {

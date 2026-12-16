@@ -1,5 +1,6 @@
 //! Time one grouped cross-validation command per seed. Verify the saved
 //! checkpoints and export outer predictions only after the timers stop.
+pub(crate) mod equal;
 mod metrics;
 mod replay;
 

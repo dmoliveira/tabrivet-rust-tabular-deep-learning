@@ -1272,6 +1272,80 @@ with exact counts. The direct classifier scores logits. No exported true
 probability needed the historical floor. Missing exit counters remain
 `null` and suppress the peak median.
 
+## Equal weight per person
+
+[Protocol](equal-groups-protocol.md) · [14 process reports](results/native-equal-groups.json)
+· [Paired exports](results/folds.jsonl.gz) · [Rust and CLI examples](../docs/cross-validation.md#give-each-person-one-vote)
+
+```sh
+cargo xtask equal-groups --archive
+cargo xtask equal-groups --archive --json
+cargo xtask equal-groups
+```
+
+The first two replay the original results. The third prepares both
+inputs and runs 14 serial commands. Check a new run with
+`--archive runs/equal-groups.EXAMPLE`. JSON includes `quality`, `cost`
+and `archive.processes`. Within `cost`, `previous` is an explicit
+column and `current` is automatic weighting. Both use the same release
+executable.
+
+**What does a vote mean?** Reuse the [Motion design](#grouped-cross-validation)
+above: five folds on 5,962 windows from 17 people, split seed 42, selection
+on 1,390 windows from four other people. Keep the 36 signal features and
+six activities. Give each person one vote by assigning each of their `n`
+windows weight `1/n`. Folds 0–4 now have masses 3, 3, 4, 3 and 4.
+The weights change only the additional evaluation. The test set stays closed.
+
+| Mean of seeds 42, 7, 123 | Log loss ↓ | Accuracy ↑ | Macro F1 ↑ | Mean of 17 individual macro F1s ↑ |
+| --- | ---: | ---: | ---: | ---: |
+| TabRivet | 0.461948 | 0.824835 | 0.817089 | 0.800991 |
+| XGBoost 3.4.1 | 0.510313 | 0.840548 | 0.833291 | 0.812533 |
+
+For both engines, read the earlier paired exports in source order,
+check the first maximum, normalize each probability vector by its sum
+and floor the true probability at `f64::EPSILON` for log loss. For
+each participant, divide the loss sum and six-by-six confusion matrix
+by the number of windows. Combine these counts **before** calculating
+macro F1. The last column calculates individual F1s first. TabRivet
+has lower average log loss; XGBoost has higher accuracy and macro F1.
+These are diagnostics on the same held-out people. The cost study below
+measures only TabRivet.
+
+**What does the extra column cost?** Apple M5 Pro, macOS 26.4.1,
+Rust 1.100.1, release `a7f9543`, one CPU thread. A reads the
+[lesson 36](../notebooks/stops.ipynb) `share` column. B reads the
+original input and looks up group counts in the split plan. Exclude
+one AB warm-up with seed 42. Alternate AB and BA three times with
+seeds 42, 7, 123 repeated twice. This leaves 12 measured processes,
+60 fits, 716 epochs and 71,544 held-out rows. Only the fitting commands
+are timed. Preparing the input CSV and auditing the files are separate.
+
+| Five fits per command | A · Column | B · Automatic | Median paired B − A | B lower |
+| --- | ---: | ---: | ---: | ---: |
+| Source bytes ↓ | 2,581,548 | 2,453,542 | −128,006 | 6/6 |
+| Ten split files, bytes ↓ | 12,910,720 | 12,270,660 | −640,060 | 6/6 |
+| CLI before report, ms ↓ | 2,013.285 | 2,090.827 | −5.139 | 3/6 |
+| Wall through exit, ms ↓ | 2,032.419 | 2,109.044 | −12.349 | 3/6 |
+| Peak RSS through exit, bytes ↓ | 13,606,912 | 13,950,976 | +106,496 | 2/6 |
+| Peak RSS through exit, MiB ↓ | 12.977 | 13.305 | +0.102 | 2/6 |
+
+The two arm medians and the median paired difference can point in
+opposite directions. The wall times split evenly; automatic weighting
+saves disk and a CSV preparation step, with no consistent speed or RAM
+advantage here. Both methods also store the same 574,591-byte selection
+snapshot and separate model files. An unavailable exit counter stays
+`null` and suppresses the paired peak comparison.
+
+**Replay checks.** All seven pairs, including warm-up, gave identical
+weighted scores and weight summaries. All 70 selected model digests,
+selection metrics, epoch counts and unweighted scores matched the
+original cross-validation reports. Rebuild each source and split digest,
+check the original paired predictions for both engines, then compare the
+native weighted fold, pooled and fold-mean scores to `1e-12` absolute
+(`1e-9` for effective rows). The [Rust runner](../xtask/src/compare/paired/folds/cv/equal.rs)
+binds each report and its timing to the executable, recipe, mode and round.
+
 ## Airfoil Self-Noise
 
 [Interactive analysis](../docs/airfoil.md) · [Data and split rules](../examples/README.md#airfoil-self-noise)

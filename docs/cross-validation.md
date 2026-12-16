@@ -230,6 +230,54 @@ took 373.43 ms longer outside than inside the CLI.
 
 </details>
 
+## Give each person one vote
+
+Use `--equal-groups` when one person can supply many more windows than
+another. A participant with 300 windows gets weight `1/300` on each.
+The 17 people together have weight 17. All windows still contribute to
+the ordinary `pooled` score.
+
+With seed 42, giving people equal weight **raises** TabRivet’s log loss
+from 0.489616 to 0.493032. For seeds 7 and 123 it **lowers** the loss.
+Across all three seeds, TabRivet still has lower loss and XGBoost has
+higher accuracy and macro F1.
+
+<div class="tr-figures">
+<img src="assets/benchmark-cv-people-loss.svg" alt="Mean log loss per window and per person. TabRivet 0.46293 and 0.46195, XGBoost 0.52087 and 0.51031. Lower is better.">
+<img src="assets/benchmark-cv-people-f1.svg" alt="Macro F1 from pooled weighted counts is higher for both models than the mean of 17 individual F1 scores.">
+</div>
+
+**When do we calculate F1?** For `weighted.pooled.macro_f1`, give
+each person one vote, combine their weighted class counts and calculate
+F1 for each of the six activities. Average those six numbers. The last
+column below instead calculates a complete macro F1 for each person
+first. The two answers differ because F1 divides by a count that varies
+from person to person.
+
+{{#include ../design/cv-people.md}}
+
+### Can we skip the extra CSV?
+
+The command with `--equal-groups` reads the original 2,453,542-byte
+training file. The `--weight-column share` command uses the
+2,581,548-byte copy from lesson 36. Across five pairs of split files,
+skipping the column saves **640,060 bytes**.
+
+<div class="tr-figures">
+<img src="assets/benchmark-cv-people-time.svg" alt="Median wall time for five fits with a prepared weight column and with automatic group weights. Lower is better.">
+<img src="assets/benchmark-cv-people-ram.svg" alt="Median process peak RAM through exit with explicit and automatic weights. Lower is better.">
+</div>
+
+{{#include ../design/cv-people-cost.md}}
+
+Each column shows the median of six commands. Δ is the median of the
+six **paired** differences, automatic minus explicit. `CLI ms` ends
+before the final report. The explicit CSV was ready before timing began.
+Automatic weighting was faster in three of six pairs. Its paired peak
+RAM was **0.102 MiB higher**. The benefit here is a smaller input and
+one less preparation step. [Replay all 14 commands](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#equal-weight-per-person),
+including the two warm-ups.
+
 ## Rust SDK and replay
 
 ```rust
@@ -257,6 +305,7 @@ and verify the archived predictions offline:
 cargo run --locked --release --example cross_validate
 cargo xtask cross-validation --archive
 cargo xtask cross-validation --archive --json
+cargo xtask equal-groups --archive
 ```
 
 See [report fields and constraints](tuning.md#read-a-cross-validation-report),

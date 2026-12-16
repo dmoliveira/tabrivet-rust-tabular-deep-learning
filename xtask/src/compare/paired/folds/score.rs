@@ -44,14 +44,21 @@ pub struct Outcome {
     pub method: String,
     pub seed: u64,
     pub score: Score,
-    pub people: BTreeMap<u8, (usize, Score)>,
+    pub people: BTreeMap<u8, Person>,
     pub seconds: Vec<f64>,
     pub peaks: Vec<Option<u64>>,
 }
 
+pub struct Person {
+    pub rows: usize,
+    pub score: Score,
+    /// Keep integer counts until the population and fold are chosen.
+    pub confusion: [[usize; 6]; 6],
+}
+
 impl Outcome {
     pub fn loss_per_person(&self) -> f64 {
-        self.people.values().map(|(_, s)| s.log_loss).sum::<f64>() / self.people.len() as f64
+        self.people.values().map(|p| p.score.log_loss).sum::<f64>() / self.people.len() as f64
     }
 }
 
@@ -119,7 +126,21 @@ impl Predictions {
                         .flat_map(|&i| &buf.values[i * WIDTH..(i + 1) * WIDTH])
                         .copied()
                         .collect();
-                    people.insert(person, (indices.len(), score(&labels, &p)?));
+                    // score validates the class, all probabilities and the first
+                    // maximum before we use the exported prediction as an index.
+                    let score = score(&labels, &p)?;
+                    let mut confusion = [[0; 6]; 6];
+                    for (&label, prediction) in labels.iter().zip(p.as_chunks::<WIDTH>().0) {
+                        confusion[label as usize][prediction[0] as usize] += 1;
+                    }
+                    people.insert(
+                        person,
+                        Person {
+                            rows: indices.len(),
+                            score,
+                            confusion,
+                        },
+                    );
                 }
                 results.push(Outcome {
                     policy,

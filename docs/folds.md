@@ -92,6 +92,8 @@ cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --
 ```
 
 [Read `pooled`, `equal_fold` and each fold’s selection score](tuning.md#read-a-cross-validation-report).
+Add `--equal-groups` to [give each participant one vote](cross-validation.md#give-each-person-one-vote)
+using the same predictions.
 
 To [write a checked YAML recipe or reuse the split in Rust](tuning.md#keep-each-person-together),
 choose `--holdout 0` through `4`. That recipe uses the held-out fold

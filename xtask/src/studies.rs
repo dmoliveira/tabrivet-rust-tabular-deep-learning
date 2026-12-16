@@ -51,6 +51,8 @@ pub(crate) enum Study {
     Folds(paired::folds::Args),
     /// Fit five grouped complements and verify pooled and equal-fold scoring.
     CrossValidation(paired::folds::cv::Args),
+    /// Compare automatic equal-person weights with an explicit CSV column on Motion.
+    EqualGroups(paired::folds::cv::equal::Args),
     /// Balance current MSNBC sections, then compare section and visitor log loss.
     Sections(paired::sections::Args),
     /// Compare raw and externally bucketed repeat-purchase inputs with a no-key control.
@@ -130,6 +132,7 @@ impl Study {
             Self::Signals(args) => paired::run(args, paired::SIGNALS),
             Self::Folds(args) => paired::folds::run(args),
             Self::CrossValidation(args) => paired::folds::cv::run(args),
+            Self::EqualGroups(args) => paired::folds::cv::equal::run(args),
             Self::Sections(args) => paired::sections::run(args),
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),

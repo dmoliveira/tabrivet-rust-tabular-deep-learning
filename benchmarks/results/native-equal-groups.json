@@ -1,0 +1,4048 @@
+{
+  "cli_sha256": "b3ad4c56e5b5fe9ea6cb1c697cf51c4453dc4d514cdb142218d434001efc7487",
+  "cv_sha256": "b0e0e0df70f47f1d791ce362d1070a9c3d9be396f172786d862539b125f736b3",
+  "folds_sha256": "b9ce6c5ad8fa17b55a41841b91d89d35edcbd65eef7db506166a35aa3a6dad6e",
+  "processes": [
+    {
+      "binding_sha256": "c2064bf95eae0bd2414596216786f0fcde763054c4debf4978eadd7dddc042c1",
+      "mode": "column",
+      "process": {
+        "peak_rss_bytes": 13189120,
+        "wall_seconds": 2.244163625
+      },
+      "recipe_sha256": "34f1f589546ca4ff9790702bb3efb5252efe97bc281062d9e0b3175369d89b20",
+      "report": {
+        "elapsed_seconds": 1.874285708,
+        "equal_fold": {
+          "accuracy": 0.8209465191352153,
+          "kind": "classification",
+          "log_loss": 0.47776701961633156,
+          "macro_f1": 0.8072066986221692,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "66e91aad8aab7cc26ece4e8db3b9fd54311f1574a58023b55181635c6b544f57",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8877551020408163,
+              "kind": "classification",
+              "log_loss": 0.3115385037861519,
+              "macro_f1": 0.8755591413737465,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "79cfa34ea4ad3317b5161b9ce67830d971d9d24a580a5603eb075cc527969e61"
+            },
+            "selection": {
+              "accuracy": 0.8136690647482014,
+              "kind": "classification",
+              "log_loss": 0.4325630552655137,
+              "macro_f1": 0.8084751626238199,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "38ba5cabb8d8951e0a540963100293a76c0bcaebb91ce4e9b0a9bef419c89392"
+            },
+            "weighted": {
+              "accuracy": 0.895379758313282,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.29950513777961335,
+              "macro_f1": 0.8841158457224653,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "3264d78b78f8c76ed91e057245d7d8e23aa0ae3da2c3aa5db31dece7570225e5",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.79182156133829,
+              "kind": "classification",
+              "log_loss": 0.43688136551525086,
+              "macro_f1": 0.7722195745785086,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "799c90550baf05c05c312850ccc42b3a91e96dcf161fea466b61ecec21af51f1"
+            },
+            "selection": {
+              "accuracy": 0.7856115107913669,
+              "kind": "classification",
+              "log_loss": 0.45805032691995523,
+              "macro_f1": 0.7814484570310268,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "430ba2cc5af22d979df918100abe3104595830b911d00da529dd7c60cecc9345"
+            },
+            "weighted": {
+              "accuracy": 0.7959522241568303,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.4401961361197819,
+              "macro_f1": 0.7766401449340758,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 6,
+            "completed_epochs": 16,
+            "content_sha256": "00c77b0c837c6e606f23842dba90e1d5d4f18d8924e2f6b6d31d7b53673de948",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.8200589970501475,
+              "kind": "classification",
+              "log_loss": 0.6577800796816008,
+              "macro_f1": 0.7972061742349364,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "b5572e0dee3a1ec9f49c044d6bff9137e93bf857c76f6aa009477dd6f8cdb1f8"
+            },
+            "selection": {
+              "accuracy": 0.8496402877697842,
+              "kind": "classification",
+              "log_loss": 0.4194103988724849,
+              "macro_f1": 0.8562419840542691,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "f76e63964ecb823538a490cdb478aea5d440b67b0506ff19f1e94432bc5cd8c5"
+            },
+            "weighted": {
+              "accuracy": 0.8135040083961411,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.6813227969817378,
+              "macro_f1": 0.79018375357299,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "663e4d44ec07940f053557bdc7305c6fb4d19ff9b084528689da4f0fe79fc46f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8020446096654275,
+              "kind": "classification",
+              "log_loss": 0.43630083184792967,
+              "macro_f1": 0.7919292671493307,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "443042ed82b5ecfe2475e528510e68935612f49b2329480bc81fe20ef27a1fcd"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4468976182789655,
+              "macro_f1": 0.8024185582257145,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "eb1a66dc8b11b0011c907cba963780b66841de4f90859323a94d45a0b218ff83"
+            },
+            "weighted": {
+              "accuracy": 0.8046378048673996,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.4327173895176648,
+              "macro_f1": 0.7946081954204561,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "810710d6bd7ff2a97a4b2bab2c1d45f074fe69663c8e6e82b9ce1d253f6f91f1",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8030523255813954,
+              "kind": "classification",
+              "log_loss": 0.546334317250724,
+              "macro_f1": 0.7991193357743244,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "158dee364e6c46b9fce4628343e851b2a41c5cb7faa326216ed85dfba3184fe4"
+            },
+            "selection": {
+              "accuracy": 0.7834532374100719,
+              "kind": "classification",
+              "log_loss": 0.502963231090112,
+              "macro_f1": 0.7680391509191109,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "1a2ea12012f68a5c281d7252042c3ceb93d9cb4feedd3bcebb2930ea92e4cfd6"
+            },
+            "weighted": {
+              "accuracy": 0.8077599613319619,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5347485990672545,
+              "macro_f1": 0.8038780910386936,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13041664,
+        "peak_rss_mib": 12.44,
+        "pooled": {
+          "accuracy": 0.8200268366320027,
+          "kind": "classification",
+          "log_loss": 0.4896156256339322,
+          "macro_f1": 0.8092261083541304,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "0d1ef164e555097f47941c6b8f426379db2e9e9716a4561831cfe7b318aa7f46"
+        },
+        "split_seed": 42,
+        "training_seed": 42,
+        "weighted": {
+          "column": "share",
+          "equal_fold": {
+            "accuracy": 0.8234467514131228,
+            "kind": "classification",
+            "log_loss": 0.4776980118932105,
+            "macro_f1": 0.8098852061377361,
+            "rows": 5962
+          },
+          "pooled": {
+            "accuracy": 0.8219391318191146,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.4930318573204206,
+            "macro_f1": 0.8114504193438666,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 0,
+      "seed": 42
+    },
+    {
+      "binding_sha256": "a3669333df11fe6df4a10b77b4e34036c5183164a24779d3f1c1b58dd224985f",
+      "mode": "automatic",
+      "process": {
+        "peak_rss_bytes": 13287424,
+        "wall_seconds": 1.8864459999999998
+      },
+      "recipe_sha256": "34f1f589546ca4ff9790702bb3efb5252efe97bc281062d9e0b3175369d89b20",
+      "report": {
+        "elapsed_seconds": 1.869057083,
+        "equal_fold": {
+          "accuracy": 0.8209465191352153,
+          "kind": "classification",
+          "log_loss": 0.47776701961633156,
+          "macro_f1": 0.8072066986221692,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "66e91aad8aab7cc26ece4e8db3b9fd54311f1574a58023b55181635c6b544f57",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8877551020408163,
+              "kind": "classification",
+              "log_loss": 0.3115385037861519,
+              "macro_f1": 0.8755591413737465,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8136690647482014,
+              "kind": "classification",
+              "log_loss": 0.4325630552655137,
+              "macro_f1": 0.8084751626238199,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            },
+            "weighted": {
+              "accuracy": 0.895379758313282,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.29950513777961335,
+              "macro_f1": 0.8841158457224653,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "3264d78b78f8c76ed91e057245d7d8e23aa0ae3da2c3aa5db31dece7570225e5",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.79182156133829,
+              "kind": "classification",
+              "log_loss": 0.43688136551525086,
+              "macro_f1": 0.7722195745785086,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.7856115107913669,
+              "kind": "classification",
+              "log_loss": 0.45805032691995523,
+              "macro_f1": 0.7814484570310268,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            },
+            "weighted": {
+              "accuracy": 0.7959522241568303,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.4401961361197819,
+              "macro_f1": 0.7766401449340758,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 6,
+            "completed_epochs": 16,
+            "content_sha256": "00c77b0c837c6e606f23842dba90e1d5d4f18d8924e2f6b6d31d7b53673de948",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.8200589970501475,
+              "kind": "classification",
+              "log_loss": 0.6577800796816008,
+              "macro_f1": 0.7972061742349364,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.8496402877697842,
+              "kind": "classification",
+              "log_loss": 0.4194103988724849,
+              "macro_f1": 0.8562419840542691,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            },
+            "weighted": {
+              "accuracy": 0.8135040083961411,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.6813227969817378,
+              "macro_f1": 0.79018375357299,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "663e4d44ec07940f053557bdc7305c6fb4d19ff9b084528689da4f0fe79fc46f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8020446096654275,
+              "kind": "classification",
+              "log_loss": 0.43630083184792967,
+              "macro_f1": 0.7919292671493307,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4468976182789655,
+              "macro_f1": 0.8024185582257145,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            },
+            "weighted": {
+              "accuracy": 0.8046378048673996,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.4327173895176648,
+              "macro_f1": 0.7946081954204561,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "810710d6bd7ff2a97a4b2bab2c1d45f074fe69663c8e6e82b9ce1d253f6f91f1",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8030523255813954,
+              "kind": "classification",
+              "log_loss": 0.546334317250724,
+              "macro_f1": 0.7991193357743244,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.7834532374100719,
+              "kind": "classification",
+              "log_loss": 0.502963231090112,
+              "macro_f1": 0.7680391509191109,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            },
+            "weighted": {
+              "accuracy": 0.8077599613319619,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5347485990672545,
+              "macro_f1": 0.8038780910386936,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13139968,
+        "peak_rss_mib": 12.53,
+        "pooled": {
+          "accuracy": 0.8200268366320027,
+          "kind": "classification",
+          "log_loss": 0.4896156256339322,
+          "macro_f1": 0.8092261083541304,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 42,
+        "weighted": {
+          "column": "subject",
+          "equal_fold": {
+            "accuracy": 0.8234467514131228,
+            "kind": "classification",
+            "log_loss": 0.4776980118932105,
+            "macro_f1": 0.8098852061377361,
+            "rows": 5962
+          },
+          "inverse_group_size": true,
+          "pooled": {
+            "accuracy": 0.8219391318191146,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.4930318573204206,
+            "macro_f1": 0.8114504193438666,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 0,
+      "seed": 42
+    },
+    {
+      "binding_sha256": "83b60b7fec5d9deb66d2f2e1d44327ffb4aed62d9a1c41208f6524f3391e947c",
+      "mode": "column",
+      "process": {
+        "peak_rss_bytes": 13615104,
+        "wall_seconds": 1.9883317090000001
+      },
+      "recipe_sha256": "34f1f589546ca4ff9790702bb3efb5252efe97bc281062d9e0b3175369d89b20",
+      "report": {
+        "elapsed_seconds": 1.9703865839999999,
+        "equal_fold": {
+          "accuracy": 0.8209465191352153,
+          "kind": "classification",
+          "log_loss": 0.47776701961633156,
+          "macro_f1": 0.8072066986221692,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "66e91aad8aab7cc26ece4e8db3b9fd54311f1574a58023b55181635c6b544f57",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8877551020408163,
+              "kind": "classification",
+              "log_loss": 0.3115385037861519,
+              "macro_f1": 0.8755591413737465,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "79cfa34ea4ad3317b5161b9ce67830d971d9d24a580a5603eb075cc527969e61"
+            },
+            "selection": {
+              "accuracy": 0.8136690647482014,
+              "kind": "classification",
+              "log_loss": 0.4325630552655137,
+              "macro_f1": 0.8084751626238199,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "38ba5cabb8d8951e0a540963100293a76c0bcaebb91ce4e9b0a9bef419c89392"
+            },
+            "weighted": {
+              "accuracy": 0.895379758313282,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.29950513777961335,
+              "macro_f1": 0.8841158457224653,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "3264d78b78f8c76ed91e057245d7d8e23aa0ae3da2c3aa5db31dece7570225e5",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.79182156133829,
+              "kind": "classification",
+              "log_loss": 0.43688136551525086,
+              "macro_f1": 0.7722195745785086,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "799c90550baf05c05c312850ccc42b3a91e96dcf161fea466b61ecec21af51f1"
+            },
+            "selection": {
+              "accuracy": 0.7856115107913669,
+              "kind": "classification",
+              "log_loss": 0.45805032691995523,
+              "macro_f1": 0.7814484570310268,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "430ba2cc5af22d979df918100abe3104595830b911d00da529dd7c60cecc9345"
+            },
+            "weighted": {
+              "accuracy": 0.7959522241568303,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.4401961361197819,
+              "macro_f1": 0.7766401449340758,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 6,
+            "completed_epochs": 16,
+            "content_sha256": "00c77b0c837c6e606f23842dba90e1d5d4f18d8924e2f6b6d31d7b53673de948",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.8200589970501475,
+              "kind": "classification",
+              "log_loss": 0.6577800796816008,
+              "macro_f1": 0.7972061742349364,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "b5572e0dee3a1ec9f49c044d6bff9137e93bf857c76f6aa009477dd6f8cdb1f8"
+            },
+            "selection": {
+              "accuracy": 0.8496402877697842,
+              "kind": "classification",
+              "log_loss": 0.4194103988724849,
+              "macro_f1": 0.8562419840542691,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "f76e63964ecb823538a490cdb478aea5d440b67b0506ff19f1e94432bc5cd8c5"
+            },
+            "weighted": {
+              "accuracy": 0.8135040083961411,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.6813227969817378,
+              "macro_f1": 0.79018375357299,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "663e4d44ec07940f053557bdc7305c6fb4d19ff9b084528689da4f0fe79fc46f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8020446096654275,
+              "kind": "classification",
+              "log_loss": 0.43630083184792967,
+              "macro_f1": 0.7919292671493307,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "443042ed82b5ecfe2475e528510e68935612f49b2329480bc81fe20ef27a1fcd"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4468976182789655,
+              "macro_f1": 0.8024185582257145,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "eb1a66dc8b11b0011c907cba963780b66841de4f90859323a94d45a0b218ff83"
+            },
+            "weighted": {
+              "accuracy": 0.8046378048673996,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.4327173895176648,
+              "macro_f1": 0.7946081954204561,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "810710d6bd7ff2a97a4b2bab2c1d45f074fe69663c8e6e82b9ce1d253f6f91f1",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8030523255813954,
+              "kind": "classification",
+              "log_loss": 0.546334317250724,
+              "macro_f1": 0.7991193357743244,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "158dee364e6c46b9fce4628343e851b2a41c5cb7faa326216ed85dfba3184fe4"
+            },
+            "selection": {
+              "accuracy": 0.7834532374100719,
+              "kind": "classification",
+              "log_loss": 0.502963231090112,
+              "macro_f1": 0.7680391509191109,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "1a2ea12012f68a5c281d7252042c3ceb93d9cb4feedd3bcebb2930ea92e4cfd6"
+            },
+            "weighted": {
+              "accuracy": 0.8077599613319619,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5347485990672545,
+              "macro_f1": 0.8038780910386936,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13467648,
+        "peak_rss_mib": 12.84,
+        "pooled": {
+          "accuracy": 0.8200268366320027,
+          "kind": "classification",
+          "log_loss": 0.4896156256339322,
+          "macro_f1": 0.8092261083541304,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "0d1ef164e555097f47941c6b8f426379db2e9e9716a4561831cfe7b318aa7f46"
+        },
+        "split_seed": 42,
+        "training_seed": 42,
+        "weighted": {
+          "column": "share",
+          "equal_fold": {
+            "accuracy": 0.8234467514131228,
+            "kind": "classification",
+            "log_loss": 0.4776980118932105,
+            "macro_f1": 0.8098852061377361,
+            "rows": 5962
+          },
+          "pooled": {
+            "accuracy": 0.8219391318191146,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.4930318573204206,
+            "macro_f1": 0.8114504193438666,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 1,
+      "seed": 42
+    },
+    {
+      "binding_sha256": "7145afc2009a6737a08a9b0691628efd823e1480d6a8a7b4b6fd0e5fe811cb6d",
+      "mode": "automatic",
+      "process": {
+        "peak_rss_bytes": 13680640,
+        "wall_seconds": 2.013798583
+      },
+      "recipe_sha256": "34f1f589546ca4ff9790702bb3efb5252efe97bc281062d9e0b3175369d89b20",
+      "report": {
+        "elapsed_seconds": 1.995479375,
+        "equal_fold": {
+          "accuracy": 0.8209465191352153,
+          "kind": "classification",
+          "log_loss": 0.47776701961633156,
+          "macro_f1": 0.8072066986221692,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "66e91aad8aab7cc26ece4e8db3b9fd54311f1574a58023b55181635c6b544f57",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8877551020408163,
+              "kind": "classification",
+              "log_loss": 0.3115385037861519,
+              "macro_f1": 0.8755591413737465,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8136690647482014,
+              "kind": "classification",
+              "log_loss": 0.4325630552655137,
+              "macro_f1": 0.8084751626238199,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            },
+            "weighted": {
+              "accuracy": 0.895379758313282,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.29950513777961335,
+              "macro_f1": 0.8841158457224653,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "3264d78b78f8c76ed91e057245d7d8e23aa0ae3da2c3aa5db31dece7570225e5",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.79182156133829,
+              "kind": "classification",
+              "log_loss": 0.43688136551525086,
+              "macro_f1": 0.7722195745785086,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.7856115107913669,
+              "kind": "classification",
+              "log_loss": 0.45805032691995523,
+              "macro_f1": 0.7814484570310268,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            },
+            "weighted": {
+              "accuracy": 0.7959522241568303,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.4401961361197819,
+              "macro_f1": 0.7766401449340758,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 6,
+            "completed_epochs": 16,
+            "content_sha256": "00c77b0c837c6e606f23842dba90e1d5d4f18d8924e2f6b6d31d7b53673de948",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.8200589970501475,
+              "kind": "classification",
+              "log_loss": 0.6577800796816008,
+              "macro_f1": 0.7972061742349364,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.8496402877697842,
+              "kind": "classification",
+              "log_loss": 0.4194103988724849,
+              "macro_f1": 0.8562419840542691,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            },
+            "weighted": {
+              "accuracy": 0.8135040083961411,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.6813227969817378,
+              "macro_f1": 0.79018375357299,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "663e4d44ec07940f053557bdc7305c6fb4d19ff9b084528689da4f0fe79fc46f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8020446096654275,
+              "kind": "classification",
+              "log_loss": 0.43630083184792967,
+              "macro_f1": 0.7919292671493307,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4468976182789655,
+              "macro_f1": 0.8024185582257145,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            },
+            "weighted": {
+              "accuracy": 0.8046378048673996,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.4327173895176648,
+              "macro_f1": 0.7946081954204561,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "810710d6bd7ff2a97a4b2bab2c1d45f074fe69663c8e6e82b9ce1d253f6f91f1",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8030523255813954,
+              "kind": "classification",
+              "log_loss": 0.546334317250724,
+              "macro_f1": 0.7991193357743244,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.7834532374100719,
+              "kind": "classification",
+              "log_loss": 0.502963231090112,
+              "macro_f1": 0.7680391509191109,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            },
+            "weighted": {
+              "accuracy": 0.8077599613319619,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5347485990672545,
+              "macro_f1": 0.8038780910386936,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13533184,
+        "peak_rss_mib": 12.91,
+        "pooled": {
+          "accuracy": 0.8200268366320027,
+          "kind": "classification",
+          "log_loss": 0.4896156256339322,
+          "macro_f1": 0.8092261083541304,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 42,
+        "weighted": {
+          "column": "subject",
+          "equal_fold": {
+            "accuracy": 0.8234467514131228,
+            "kind": "classification",
+            "log_loss": 0.4776980118932105,
+            "macro_f1": 0.8098852061377361,
+            "rows": 5962
+          },
+          "inverse_group_size": true,
+          "pooled": {
+            "accuracy": 0.8219391318191146,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.4930318573204206,
+            "macro_f1": 0.8114504193438666,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 1,
+      "seed": 42
+    },
+    {
+      "binding_sha256": "bd670515f89103c56f6470d92d2d07342ae6a9fe610ff6fdaec10b7964d66ef1",
+      "mode": "automatic",
+      "process": {
+        "peak_rss_bytes": 14516224,
+        "wall_seconds": 2.204290125
+      },
+      "recipe_sha256": "f101dc8f678a8ff9d0f11904e01f2d5ead0c3d46b3e4ad8fa452aaf636444bbb",
+      "report": {
+        "elapsed_seconds": 2.186173792,
+        "equal_fold": {
+          "accuracy": 0.8364615670452107,
+          "kind": "classification",
+          "log_loss": 0.44021786595697004,
+          "macro_f1": 0.824812500956319,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "8236ef18aa7885000648251b4fae1b27da9b3589ddcfa6c754513be9e7bd9560",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8116883116883117,
+              "kind": "classification",
+              "log_loss": 0.45228723338031396,
+              "macro_f1": 0.8002959972702008,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.46181086718596726,
+              "macro_f1": 0.8199840399671375,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            },
+            "weighted": {
+              "accuracy": 0.8207083361532623,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.44003131698180215,
+              "macro_f1": 0.8097409386325395,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 8,
+            "completed_epochs": 18,
+            "content_sha256": "377b0f0ab9a9929e905268c82b3416449ffb622c2b33993009dc683a14ebec50",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.8782527881040892,
+              "kind": "classification",
+              "log_loss": 0.3246038328170379,
+              "macro_f1": 0.8644837936856072,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.8532374100719424,
+              "kind": "classification",
+              "log_loss": 0.45028382210271417,
+              "macro_f1": 0.8571472424224232,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            },
+            "weighted": {
+              "accuracy": 0.8819983877092005,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.31343286823825917,
+              "macro_f1": 0.8691972787076697,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "5f6d82ca1cf39be165a539b0dabfaddffe061f01863fe24138679317c73ca484",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.827433628318584,
+              "kind": "classification",
+              "log_loss": 0.4855600793271741,
+              "macro_f1": 0.8075453421886373,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.7928057553956834,
+              "kind": "classification",
+              "log_loss": 0.4685898576896237,
+              "macro_f1": 0.8010434768381122,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            },
+            "weighted": {
+              "accuracy": 0.8214096448968549,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.49709649521262417,
+              "macro_f1": 0.8018933262284528,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "7f6b735979a547ae8f6de267dd80528ef432dede5aff5f9fa8b7159c13f5083f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8531598513011153,
+              "kind": "classification",
+              "log_loss": 0.4040060864820089,
+              "macro_f1": 0.8453148457737317,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8107913669064748,
+              "kind": "classification",
+              "log_loss": 0.45165068815685333,
+              "macro_f1": 0.8064554280438524,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            },
+            "weighted": {
+              "accuracy": 0.8527365660411409,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.40290638569419035,
+              "macro_f1": 0.8443917606262618,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "f4b48ac8d520976155e1bd16185e636cf28d6ff699911c65b524e80a9170b03d",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8117732558139535,
+              "kind": "classification",
+              "log_loss": 0.5346320977783153,
+              "macro_f1": 0.8064225258634178,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.8050359712230216,
+              "kind": "classification",
+              "log_loss": 0.4556334049762734,
+              "macro_f1": 0.7945069364178488,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            },
+            "weighted": {
+              "accuracy": 0.8114370163150988,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5261176521187834,
+              "macro_f1": 0.8058001382659151,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 14368768,
+        "peak_rss_mib": 13.7,
+        "pooled": {
+          "accuracy": 0.8347869842334787,
+          "kind": "classification",
+          "log_loss": 0.4471021712278362,
+          "macro_f1": 0.8269037427360441,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 7,
+        "weighted": {
+          "column": "subject",
+          "equal_fold": {
+            "accuracy": 0.8376579902231114,
+            "kind": "classification",
+            "log_loss": 0.4359169436491318,
+            "macro_f1": 0.8262046884921677,
+            "rows": 5962
+          },
+          "inverse_group_size": true,
+          "pooled": {
+            "accuracy": 0.8351597949740368,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.44482166482755203,
+            "macro_f1": 0.8274948505282743,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 2,
+      "seed": 7
+    },
+    {
+      "binding_sha256": "7cf372020f3d516125eb1449cdfcb77e7ccb3d43ee7f56ef38aae0c336f63691",
+      "mode": "column",
+      "process": {
+        "peak_rss_bytes": 13369344,
+        "wall_seconds": 2.106001041
+      },
+      "recipe_sha256": "f101dc8f678a8ff9d0f11904e01f2d5ead0c3d46b3e4ad8fa452aaf636444bbb",
+      "report": {
+        "elapsed_seconds": 2.087401042,
+        "equal_fold": {
+          "accuracy": 0.8364615670452107,
+          "kind": "classification",
+          "log_loss": 0.44021786595697004,
+          "macro_f1": 0.824812500956319,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "8236ef18aa7885000648251b4fae1b27da9b3589ddcfa6c754513be9e7bd9560",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8116883116883117,
+              "kind": "classification",
+              "log_loss": 0.45228723338031396,
+              "macro_f1": 0.8002959972702008,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "79cfa34ea4ad3317b5161b9ce67830d971d9d24a580a5603eb075cc527969e61"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.46181086718596726,
+              "macro_f1": 0.8199840399671375,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "38ba5cabb8d8951e0a540963100293a76c0bcaebb91ce4e9b0a9bef419c89392"
+            },
+            "weighted": {
+              "accuracy": 0.8207083361532623,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.44003131698180215,
+              "macro_f1": 0.8097409386325395,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 8,
+            "completed_epochs": 18,
+            "content_sha256": "377b0f0ab9a9929e905268c82b3416449ffb622c2b33993009dc683a14ebec50",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.8782527881040892,
+              "kind": "classification",
+              "log_loss": 0.3246038328170379,
+              "macro_f1": 0.8644837936856072,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "799c90550baf05c05c312850ccc42b3a91e96dcf161fea466b61ecec21af51f1"
+            },
+            "selection": {
+              "accuracy": 0.8532374100719424,
+              "kind": "classification",
+              "log_loss": 0.45028382210271417,
+              "macro_f1": 0.8571472424224232,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "430ba2cc5af22d979df918100abe3104595830b911d00da529dd7c60cecc9345"
+            },
+            "weighted": {
+              "accuracy": 0.8819983877092005,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.31343286823825917,
+              "macro_f1": 0.8691972787076697,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "5f6d82ca1cf39be165a539b0dabfaddffe061f01863fe24138679317c73ca484",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.827433628318584,
+              "kind": "classification",
+              "log_loss": 0.4855600793271741,
+              "macro_f1": 0.8075453421886373,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "b5572e0dee3a1ec9f49c044d6bff9137e93bf857c76f6aa009477dd6f8cdb1f8"
+            },
+            "selection": {
+              "accuracy": 0.7928057553956834,
+              "kind": "classification",
+              "log_loss": 0.4685898576896237,
+              "macro_f1": 0.8010434768381122,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "f76e63964ecb823538a490cdb478aea5d440b67b0506ff19f1e94432bc5cd8c5"
+            },
+            "weighted": {
+              "accuracy": 0.8214096448968549,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.49709649521262417,
+              "macro_f1": 0.8018933262284528,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "7f6b735979a547ae8f6de267dd80528ef432dede5aff5f9fa8b7159c13f5083f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8531598513011153,
+              "kind": "classification",
+              "log_loss": 0.4040060864820089,
+              "macro_f1": 0.8453148457737317,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "443042ed82b5ecfe2475e528510e68935612f49b2329480bc81fe20ef27a1fcd"
+            },
+            "selection": {
+              "accuracy": 0.8107913669064748,
+              "kind": "classification",
+              "log_loss": 0.45165068815685333,
+              "macro_f1": 0.8064554280438524,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "eb1a66dc8b11b0011c907cba963780b66841de4f90859323a94d45a0b218ff83"
+            },
+            "weighted": {
+              "accuracy": 0.8527365660411409,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.40290638569419035,
+              "macro_f1": 0.8443917606262618,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "f4b48ac8d520976155e1bd16185e636cf28d6ff699911c65b524e80a9170b03d",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8117732558139535,
+              "kind": "classification",
+              "log_loss": 0.5346320977783153,
+              "macro_f1": 0.8064225258634178,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "158dee364e6c46b9fce4628343e851b2a41c5cb7faa326216ed85dfba3184fe4"
+            },
+            "selection": {
+              "accuracy": 0.8050359712230216,
+              "kind": "classification",
+              "log_loss": 0.4556334049762734,
+              "macro_f1": 0.7945069364178488,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "1a2ea12012f68a5c281d7252042c3ceb93d9cb4feedd3bcebb2930ea92e4cfd6"
+            },
+            "weighted": {
+              "accuracy": 0.8114370163150988,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5261176521187834,
+              "macro_f1": 0.8058001382659151,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13221888,
+        "peak_rss_mib": 12.61,
+        "pooled": {
+          "accuracy": 0.8347869842334787,
+          "kind": "classification",
+          "log_loss": 0.4471021712278362,
+          "macro_f1": 0.8269037427360441,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "0d1ef164e555097f47941c6b8f426379db2e9e9716a4561831cfe7b318aa7f46"
+        },
+        "split_seed": 42,
+        "training_seed": 7,
+        "weighted": {
+          "column": "share",
+          "equal_fold": {
+            "accuracy": 0.8376579902231114,
+            "kind": "classification",
+            "log_loss": 0.4359169436491318,
+            "macro_f1": 0.8262046884921677,
+            "rows": 5962
+          },
+          "pooled": {
+            "accuracy": 0.8351597949740368,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.44482166482755203,
+            "macro_f1": 0.8274948505282743,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 2,
+      "seed": 7
+    },
+    {
+      "binding_sha256": "7627bd20fc305b908138af989f1ac3692edd3e37c15ca8bb4e937e160b2842fb",
+      "mode": "column",
+      "process": {
+        "peak_rss_bytes": 13598720,
+        "wall_seconds": 1.834111417
+      },
+      "recipe_sha256": "8f181fe382fec0bf9ab4a52813a4b084486d3a55dca4f41501f5640e6e74c063",
+      "report": {
+        "elapsed_seconds": 1.8116457910000001,
+        "equal_fold": {
+          "accuracy": 0.8167764371902001,
+          "kind": "classification",
+          "log_loss": 0.4464714175296091,
+          "macro_f1": 0.8053370015027502,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "6e3e0d7cd1505bf3e37639ed4561bd5eaf5b5993247d82554e792cbcc730ea39",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8766233766233766,
+              "kind": "classification",
+              "log_loss": 0.3822559039562898,
+              "macro_f1": 0.8681605936436038,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "79cfa34ea4ad3317b5161b9ce67830d971d9d24a580a5603eb075cc527969e61"
+            },
+            "selection": {
+              "accuracy": 0.8489208633093526,
+              "kind": "classification",
+              "log_loss": 0.41186843955274327,
+              "macro_f1": 0.8440144139575995,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "38ba5cabb8d8951e0a540963100293a76c0bcaebb91ce4e9b0a9bef419c89392"
+            },
+            "weighted": {
+              "accuracy": 0.88277455892958,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.373798330887827,
+              "macro_f1": 0.874909952938506,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "a459f929feb7c794617f704b02f4eea0dd60553d9812e22faca5838896c69427",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.7639405204460966,
+              "kind": "classification",
+              "log_loss": 0.4212456716816285,
+              "macro_f1": 0.7318578505316973,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "799c90550baf05c05c312850ccc42b3a91e96dcf161fea466b61ecec21af51f1"
+            },
+            "selection": {
+              "accuracy": 0.7892086330935252,
+              "kind": "classification",
+              "log_loss": 0.4747836860353506,
+              "macro_f1": 0.792925122143333,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "430ba2cc5af22d979df918100abe3104595830b911d00da529dd7c60cecc9345"
+            },
+            "weighted": {
+              "accuracy": 0.7707424450383814,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.41290402555436834,
+              "macro_f1": 0.7393641873971705,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "baa2c19b271cd9f07f00414b24ff8692caaa7d2c7a2f4e1db6e3f08c7616c787",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.7817109144542773,
+              "kind": "classification",
+              "log_loss": 0.43705903098284493,
+              "macro_f1": 0.7690459448449237,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "b5572e0dee3a1ec9f49c044d6bff9137e93bf857c76f6aa009477dd6f8cdb1f8"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.43855715867782297,
+              "macro_f1": 0.8225929689091975,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "f76e63964ecb823538a490cdb478aea5d440b67b0506ff19f1e94432bc5cd8c5"
+            },
+            "weighted": {
+              "accuracy": 0.7807580115145265,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.44112203042908626,
+              "macro_f1": 0.7680557819055737,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "147a0b02d1260847d320cc6e5302ef3a5f65e591947b6bf8c97a289c041660d4",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8345724907063197,
+              "kind": "classification",
+              "log_loss": 0.4247802133174498,
+              "macro_f1": 0.828039833177557,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "443042ed82b5ecfe2475e528510e68935612f49b2329480bc81fe20ef27a1fcd"
+            },
+            "selection": {
+              "accuracy": 0.8122302158273381,
+              "kind": "classification",
+              "log_loss": 0.4330624641885488,
+              "macro_f1": 0.8167424492197973,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "eb1a66dc8b11b0011c907cba963780b66841de4f90859323a94d45a0b218ff83"
+            },
+            "weighted": {
+              "accuracy": 0.8340032047643581,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.42552241600941915,
+              "macro_f1": 0.8270177106434572,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "b49e73d0d1ccddd446ba0d467521c3646cbdc0d268986cead7ebefc3f1c5cc26",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8270348837209303,
+              "kind": "classification",
+              "log_loss": 0.5670162677098323,
+              "macro_f1": 0.8295807853159688,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "158dee364e6c46b9fce4628343e851b2a41c5cb7faa326216ed85dfba3184fe4"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4382352991860384,
+              "macro_f1": 0.811746335211994,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "1a2ea12012f68a5c281d7252042c3ceb93d9cb4feedd3bcebb2930ea92e4cfd6"
+            },
+            "weighted": {
+              "accuracy": 0.827577535108887,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5536691471901469,
+              "macro_f1": 0.8297890898131551,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13451264,
+        "peak_rss_mib": 12.83,
+        "pooled": {
+          "accuracy": 0.8156658839315666,
+          "kind": "classification",
+          "log_loss": 0.4520734899539348,
+          "macro_f1": 0.8104477726726677,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "0d1ef164e555097f47941c6b8f426379db2e9e9716a4561831cfe7b318aa7f46"
+        },
+        "split_seed": 42,
+        "training_seed": 123,
+        "weighted": {
+          "column": "share",
+          "equal_fold": {
+            "accuracy": 0.8191711510711466,
+            "kind": "classification",
+            "log_loss": 0.4414031900141696,
+            "macro_f1": 0.8078273445395725,
+            "rows": 5962
+          },
+          "pooled": {
+            "accuracy": 0.8174060478053302,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.447990531048928,
+            "macro_f1": 0.8123225950191766,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 3,
+      "seed": 123
+    },
+    {
+      "binding_sha256": "eef151083eb536d355148fce0683a12d18d2334d5dd6ef90e57d24fc532fe9d1",
+      "mode": "automatic",
+      "process": {
+        "peak_rss_bytes": 14123008,
+        "wall_seconds": 1.633408084
+      },
+      "recipe_sha256": "8f181fe382fec0bf9ab4a52813a4b084486d3a55dca4f41501f5640e6e74c063",
+      "report": {
+        "elapsed_seconds": 1.61640275,
+        "equal_fold": {
+          "accuracy": 0.8167764371902001,
+          "kind": "classification",
+          "log_loss": 0.4464714175296091,
+          "macro_f1": 0.8053370015027502,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "6e3e0d7cd1505bf3e37639ed4561bd5eaf5b5993247d82554e792cbcc730ea39",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8766233766233766,
+              "kind": "classification",
+              "log_loss": 0.3822559039562898,
+              "macro_f1": 0.8681605936436038,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8489208633093526,
+              "kind": "classification",
+              "log_loss": 0.41186843955274327,
+              "macro_f1": 0.8440144139575995,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            },
+            "weighted": {
+              "accuracy": 0.88277455892958,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.373798330887827,
+              "macro_f1": 0.874909952938506,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "a459f929feb7c794617f704b02f4eea0dd60553d9812e22faca5838896c69427",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.7639405204460966,
+              "kind": "classification",
+              "log_loss": 0.4212456716816285,
+              "macro_f1": 0.7318578505316973,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.7892086330935252,
+              "kind": "classification",
+              "log_loss": 0.4747836860353506,
+              "macro_f1": 0.792925122143333,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            },
+            "weighted": {
+              "accuracy": 0.7707424450383814,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.41290402555436834,
+              "macro_f1": 0.7393641873971705,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "baa2c19b271cd9f07f00414b24ff8692caaa7d2c7a2f4e1db6e3f08c7616c787",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.7817109144542773,
+              "kind": "classification",
+              "log_loss": 0.43705903098284493,
+              "macro_f1": 0.7690459448449237,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.43855715867782297,
+              "macro_f1": 0.8225929689091975,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            },
+            "weighted": {
+              "accuracy": 0.7807580115145265,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.44112203042908626,
+              "macro_f1": 0.7680557819055737,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "147a0b02d1260847d320cc6e5302ef3a5f65e591947b6bf8c97a289c041660d4",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8345724907063197,
+              "kind": "classification",
+              "log_loss": 0.4247802133174498,
+              "macro_f1": 0.828039833177557,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8122302158273381,
+              "kind": "classification",
+              "log_loss": 0.4330624641885488,
+              "macro_f1": 0.8167424492197973,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            },
+            "weighted": {
+              "accuracy": 0.8340032047643581,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.42552241600941915,
+              "macro_f1": 0.8270177106434572,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "b49e73d0d1ccddd446ba0d467521c3646cbdc0d268986cead7ebefc3f1c5cc26",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8270348837209303,
+              "kind": "classification",
+              "log_loss": 0.5670162677098323,
+              "macro_f1": 0.8295807853159688,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4382352991860384,
+              "macro_f1": 0.811746335211994,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            },
+            "weighted": {
+              "accuracy": 0.827577535108887,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5536691471901469,
+              "macro_f1": 0.8297890898131551,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13975552,
+        "peak_rss_mib": 13.33,
+        "pooled": {
+          "accuracy": 0.8156658839315666,
+          "kind": "classification",
+          "log_loss": 0.4520734899539348,
+          "macro_f1": 0.8104477726726677,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 123,
+        "weighted": {
+          "column": "subject",
+          "equal_fold": {
+            "accuracy": 0.8191711510711466,
+            "kind": "classification",
+            "log_loss": 0.4414031900141696,
+            "macro_f1": 0.8078273445395725,
+            "rows": 5962
+          },
+          "inverse_group_size": true,
+          "pooled": {
+            "accuracy": 0.8174060478053302,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.447990531048928,
+            "macro_f1": 0.8123225950191766,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 3,
+      "seed": 123
+    },
+    {
+      "binding_sha256": "7c30b5d0c94689e917fef411ae9ec7bdfc1c92904f553a6672ddf29348338029",
+      "mode": "automatic",
+      "process": {
+        "peak_rss_bytes": 13434880,
+        "wall_seconds": 1.771660583
+      },
+      "recipe_sha256": "34f1f589546ca4ff9790702bb3efb5252efe97bc281062d9e0b3175369d89b20",
+      "report": {
+        "elapsed_seconds": 1.7536906669999999,
+        "equal_fold": {
+          "accuracy": 0.8209465191352153,
+          "kind": "classification",
+          "log_loss": 0.47776701961633156,
+          "macro_f1": 0.8072066986221692,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "66e91aad8aab7cc26ece4e8db3b9fd54311f1574a58023b55181635c6b544f57",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8877551020408163,
+              "kind": "classification",
+              "log_loss": 0.3115385037861519,
+              "macro_f1": 0.8755591413737465,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8136690647482014,
+              "kind": "classification",
+              "log_loss": 0.4325630552655137,
+              "macro_f1": 0.8084751626238199,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            },
+            "weighted": {
+              "accuracy": 0.895379758313282,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.29950513777961335,
+              "macro_f1": 0.8841158457224653,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "3264d78b78f8c76ed91e057245d7d8e23aa0ae3da2c3aa5db31dece7570225e5",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.79182156133829,
+              "kind": "classification",
+              "log_loss": 0.43688136551525086,
+              "macro_f1": 0.7722195745785086,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.7856115107913669,
+              "kind": "classification",
+              "log_loss": 0.45805032691995523,
+              "macro_f1": 0.7814484570310268,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            },
+            "weighted": {
+              "accuracy": 0.7959522241568303,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.4401961361197819,
+              "macro_f1": 0.7766401449340758,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 6,
+            "completed_epochs": 16,
+            "content_sha256": "00c77b0c837c6e606f23842dba90e1d5d4f18d8924e2f6b6d31d7b53673de948",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.8200589970501475,
+              "kind": "classification",
+              "log_loss": 0.6577800796816008,
+              "macro_f1": 0.7972061742349364,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.8496402877697842,
+              "kind": "classification",
+              "log_loss": 0.4194103988724849,
+              "macro_f1": 0.8562419840542691,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            },
+            "weighted": {
+              "accuracy": 0.8135040083961411,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.6813227969817378,
+              "macro_f1": 0.79018375357299,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "663e4d44ec07940f053557bdc7305c6fb4d19ff9b084528689da4f0fe79fc46f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8020446096654275,
+              "kind": "classification",
+              "log_loss": 0.43630083184792967,
+              "macro_f1": 0.7919292671493307,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4468976182789655,
+              "macro_f1": 0.8024185582257145,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            },
+            "weighted": {
+              "accuracy": 0.8046378048673996,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.4327173895176648,
+              "macro_f1": 0.7946081954204561,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "810710d6bd7ff2a97a4b2bab2c1d45f074fe69663c8e6e82b9ce1d253f6f91f1",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8030523255813954,
+              "kind": "classification",
+              "log_loss": 0.546334317250724,
+              "macro_f1": 0.7991193357743244,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.7834532374100719,
+              "kind": "classification",
+              "log_loss": 0.502963231090112,
+              "macro_f1": 0.7680391509191109,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            },
+            "weighted": {
+              "accuracy": 0.8077599613319619,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5347485990672545,
+              "macro_f1": 0.8038780910386936,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13287424,
+        "peak_rss_mib": 12.67,
+        "pooled": {
+          "accuracy": 0.8200268366320027,
+          "kind": "classification",
+          "log_loss": 0.4896156256339322,
+          "macro_f1": 0.8092261083541304,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 42,
+        "weighted": {
+          "column": "subject",
+          "equal_fold": {
+            "accuracy": 0.8234467514131228,
+            "kind": "classification",
+            "log_loss": 0.4776980118932105,
+            "macro_f1": 0.8098852061377361,
+            "rows": 5962
+          },
+          "inverse_group_size": true,
+          "pooled": {
+            "accuracy": 0.8219391318191146,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.4930318573204206,
+            "macro_f1": 0.8114504193438666,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 4,
+      "seed": 42
+    },
+    {
+      "binding_sha256": "6bb3ce6111836f29c769a14fe8304fd34e70bb7327308ff70b8c60c58b51ca11",
+      "mode": "column",
+      "process": {
+        "peak_rss_bytes": 13565952,
+        "wall_seconds": 1.8268776249999998
+      },
+      "recipe_sha256": "34f1f589546ca4ff9790702bb3efb5252efe97bc281062d9e0b3175369d89b20",
+      "report": {
+        "elapsed_seconds": 1.807624125,
+        "equal_fold": {
+          "accuracy": 0.8209465191352153,
+          "kind": "classification",
+          "log_loss": 0.47776701961633156,
+          "macro_f1": 0.8072066986221692,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "66e91aad8aab7cc26ece4e8db3b9fd54311f1574a58023b55181635c6b544f57",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8877551020408163,
+              "kind": "classification",
+              "log_loss": 0.3115385037861519,
+              "macro_f1": 0.8755591413737465,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "79cfa34ea4ad3317b5161b9ce67830d971d9d24a580a5603eb075cc527969e61"
+            },
+            "selection": {
+              "accuracy": 0.8136690647482014,
+              "kind": "classification",
+              "log_loss": 0.4325630552655137,
+              "macro_f1": 0.8084751626238199,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "38ba5cabb8d8951e0a540963100293a76c0bcaebb91ce4e9b0a9bef419c89392"
+            },
+            "weighted": {
+              "accuracy": 0.895379758313282,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.29950513777961335,
+              "macro_f1": 0.8841158457224653,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "3264d78b78f8c76ed91e057245d7d8e23aa0ae3da2c3aa5db31dece7570225e5",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.79182156133829,
+              "kind": "classification",
+              "log_loss": 0.43688136551525086,
+              "macro_f1": 0.7722195745785086,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "799c90550baf05c05c312850ccc42b3a91e96dcf161fea466b61ecec21af51f1"
+            },
+            "selection": {
+              "accuracy": 0.7856115107913669,
+              "kind": "classification",
+              "log_loss": 0.45805032691995523,
+              "macro_f1": 0.7814484570310268,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "430ba2cc5af22d979df918100abe3104595830b911d00da529dd7c60cecc9345"
+            },
+            "weighted": {
+              "accuracy": 0.7959522241568303,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.4401961361197819,
+              "macro_f1": 0.7766401449340758,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 6,
+            "completed_epochs": 16,
+            "content_sha256": "00c77b0c837c6e606f23842dba90e1d5d4f18d8924e2f6b6d31d7b53673de948",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.8200589970501475,
+              "kind": "classification",
+              "log_loss": 0.6577800796816008,
+              "macro_f1": 0.7972061742349364,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "b5572e0dee3a1ec9f49c044d6bff9137e93bf857c76f6aa009477dd6f8cdb1f8"
+            },
+            "selection": {
+              "accuracy": 0.8496402877697842,
+              "kind": "classification",
+              "log_loss": 0.4194103988724849,
+              "macro_f1": 0.8562419840542691,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "f76e63964ecb823538a490cdb478aea5d440b67b0506ff19f1e94432bc5cd8c5"
+            },
+            "weighted": {
+              "accuracy": 0.8135040083961411,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.6813227969817378,
+              "macro_f1": 0.79018375357299,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "663e4d44ec07940f053557bdc7305c6fb4d19ff9b084528689da4f0fe79fc46f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8020446096654275,
+              "kind": "classification",
+              "log_loss": 0.43630083184792967,
+              "macro_f1": 0.7919292671493307,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "443042ed82b5ecfe2475e528510e68935612f49b2329480bc81fe20ef27a1fcd"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4468976182789655,
+              "macro_f1": 0.8024185582257145,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "eb1a66dc8b11b0011c907cba963780b66841de4f90859323a94d45a0b218ff83"
+            },
+            "weighted": {
+              "accuracy": 0.8046378048673996,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.4327173895176648,
+              "macro_f1": 0.7946081954204561,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "810710d6bd7ff2a97a4b2bab2c1d45f074fe69663c8e6e82b9ce1d253f6f91f1",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8030523255813954,
+              "kind": "classification",
+              "log_loss": 0.546334317250724,
+              "macro_f1": 0.7991193357743244,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "158dee364e6c46b9fce4628343e851b2a41c5cb7faa326216ed85dfba3184fe4"
+            },
+            "selection": {
+              "accuracy": 0.7834532374100719,
+              "kind": "classification",
+              "log_loss": 0.502963231090112,
+              "macro_f1": 0.7680391509191109,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "1a2ea12012f68a5c281d7252042c3ceb93d9cb4feedd3bcebb2930ea92e4cfd6"
+            },
+            "weighted": {
+              "accuracy": 0.8077599613319619,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5347485990672545,
+              "macro_f1": 0.8038780910386936,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13418496,
+        "peak_rss_mib": 12.8,
+        "pooled": {
+          "accuracy": 0.8200268366320027,
+          "kind": "classification",
+          "log_loss": 0.4896156256339322,
+          "macro_f1": 0.8092261083541304,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "0d1ef164e555097f47941c6b8f426379db2e9e9716a4561831cfe7b318aa7f46"
+        },
+        "split_seed": 42,
+        "training_seed": 42,
+        "weighted": {
+          "column": "share",
+          "equal_fold": {
+            "accuracy": 0.8234467514131228,
+            "kind": "classification",
+            "log_loss": 0.4776980118932105,
+            "macro_f1": 0.8098852061377361,
+            "rows": 5962
+          },
+          "pooled": {
+            "accuracy": 0.8219391318191146,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.4930318573204206,
+            "macro_f1": 0.8114504193438666,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 4,
+      "seed": 42
+    },
+    {
+      "binding_sha256": "ba4876ad59a00b4548c50aef7723d02daa09f01f6abee589ea820256be665396",
+      "mode": "column",
+      "process": {
+        "peak_rss_bytes": 13631488,
+        "wall_seconds": 2.076505417
+      },
+      "recipe_sha256": "f101dc8f678a8ff9d0f11904e01f2d5ead0c3d46b3e4ad8fa452aaf636444bbb",
+      "report": {
+        "elapsed_seconds": 2.05618325,
+        "equal_fold": {
+          "accuracy": 0.8364615670452107,
+          "kind": "classification",
+          "log_loss": 0.44021786595697004,
+          "macro_f1": 0.824812500956319,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "8236ef18aa7885000648251b4fae1b27da9b3589ddcfa6c754513be9e7bd9560",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8116883116883117,
+              "kind": "classification",
+              "log_loss": 0.45228723338031396,
+              "macro_f1": 0.8002959972702008,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "79cfa34ea4ad3317b5161b9ce67830d971d9d24a580a5603eb075cc527969e61"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.46181086718596726,
+              "macro_f1": 0.8199840399671375,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "38ba5cabb8d8951e0a540963100293a76c0bcaebb91ce4e9b0a9bef419c89392"
+            },
+            "weighted": {
+              "accuracy": 0.8207083361532623,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.44003131698180215,
+              "macro_f1": 0.8097409386325395,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 8,
+            "completed_epochs": 18,
+            "content_sha256": "377b0f0ab9a9929e905268c82b3416449ffb622c2b33993009dc683a14ebec50",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.8782527881040892,
+              "kind": "classification",
+              "log_loss": 0.3246038328170379,
+              "macro_f1": 0.8644837936856072,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "799c90550baf05c05c312850ccc42b3a91e96dcf161fea466b61ecec21af51f1"
+            },
+            "selection": {
+              "accuracy": 0.8532374100719424,
+              "kind": "classification",
+              "log_loss": 0.45028382210271417,
+              "macro_f1": 0.8571472424224232,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "430ba2cc5af22d979df918100abe3104595830b911d00da529dd7c60cecc9345"
+            },
+            "weighted": {
+              "accuracy": 0.8819983877092005,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.31343286823825917,
+              "macro_f1": 0.8691972787076697,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "5f6d82ca1cf39be165a539b0dabfaddffe061f01863fe24138679317c73ca484",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.827433628318584,
+              "kind": "classification",
+              "log_loss": 0.4855600793271741,
+              "macro_f1": 0.8075453421886373,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "b5572e0dee3a1ec9f49c044d6bff9137e93bf857c76f6aa009477dd6f8cdb1f8"
+            },
+            "selection": {
+              "accuracy": 0.7928057553956834,
+              "kind": "classification",
+              "log_loss": 0.4685898576896237,
+              "macro_f1": 0.8010434768381122,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "f76e63964ecb823538a490cdb478aea5d440b67b0506ff19f1e94432bc5cd8c5"
+            },
+            "weighted": {
+              "accuracy": 0.8214096448968549,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.49709649521262417,
+              "macro_f1": 0.8018933262284528,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "7f6b735979a547ae8f6de267dd80528ef432dede5aff5f9fa8b7159c13f5083f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8531598513011153,
+              "kind": "classification",
+              "log_loss": 0.4040060864820089,
+              "macro_f1": 0.8453148457737317,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "443042ed82b5ecfe2475e528510e68935612f49b2329480bc81fe20ef27a1fcd"
+            },
+            "selection": {
+              "accuracy": 0.8107913669064748,
+              "kind": "classification",
+              "log_loss": 0.45165068815685333,
+              "macro_f1": 0.8064554280438524,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "eb1a66dc8b11b0011c907cba963780b66841de4f90859323a94d45a0b218ff83"
+            },
+            "weighted": {
+              "accuracy": 0.8527365660411409,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.40290638569419035,
+              "macro_f1": 0.8443917606262618,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "f4b48ac8d520976155e1bd16185e636cf28d6ff699911c65b524e80a9170b03d",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8117732558139535,
+              "kind": "classification",
+              "log_loss": 0.5346320977783153,
+              "macro_f1": 0.8064225258634178,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "158dee364e6c46b9fce4628343e851b2a41c5cb7faa326216ed85dfba3184fe4"
+            },
+            "selection": {
+              "accuracy": 0.8050359712230216,
+              "kind": "classification",
+              "log_loss": 0.4556334049762734,
+              "macro_f1": 0.7945069364178488,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "1a2ea12012f68a5c281d7252042c3ceb93d9cb4feedd3bcebb2930ea92e4cfd6"
+            },
+            "weighted": {
+              "accuracy": 0.8114370163150988,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5261176521187834,
+              "macro_f1": 0.8058001382659151,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13484032,
+        "peak_rss_mib": 12.86,
+        "pooled": {
+          "accuracy": 0.8347869842334787,
+          "kind": "classification",
+          "log_loss": 0.4471021712278362,
+          "macro_f1": 0.8269037427360441,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "0d1ef164e555097f47941c6b8f426379db2e9e9716a4561831cfe7b318aa7f46"
+        },
+        "split_seed": 42,
+        "training_seed": 7,
+        "weighted": {
+          "column": "share",
+          "equal_fold": {
+            "accuracy": 0.8376579902231114,
+            "kind": "classification",
+            "log_loss": 0.4359169436491318,
+            "macro_f1": 0.8262046884921677,
+            "rows": 5962
+          },
+          "pooled": {
+            "accuracy": 0.8351597949740368,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.44482166482755203,
+            "macro_f1": 0.8274948505282743,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 5,
+      "seed": 7
+    },
+    {
+      "binding_sha256": "b084a8a6ea9d51166a2dffcada413b5e48fb3918d6d303f228439ab8f74948c8",
+      "mode": "automatic",
+      "process": {
+        "peak_rss_bytes": 13778944,
+        "wall_seconds": 2.4810828750000002
+      },
+      "recipe_sha256": "f101dc8f678a8ff9d0f11904e01f2d5ead0c3d46b3e4ad8fa452aaf636444bbb",
+      "report": {
+        "elapsed_seconds": 2.458501,
+        "equal_fold": {
+          "accuracy": 0.8364615670452107,
+          "kind": "classification",
+          "log_loss": 0.44021786595697004,
+          "macro_f1": 0.824812500956319,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "8236ef18aa7885000648251b4fae1b27da9b3589ddcfa6c754513be9e7bd9560",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8116883116883117,
+              "kind": "classification",
+              "log_loss": 0.45228723338031396,
+              "macro_f1": 0.8002959972702008,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.46181086718596726,
+              "macro_f1": 0.8199840399671375,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            },
+            "weighted": {
+              "accuracy": 0.8207083361532623,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.44003131698180215,
+              "macro_f1": 0.8097409386325395,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 8,
+            "completed_epochs": 18,
+            "content_sha256": "377b0f0ab9a9929e905268c82b3416449ffb622c2b33993009dc683a14ebec50",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.8782527881040892,
+              "kind": "classification",
+              "log_loss": 0.3246038328170379,
+              "macro_f1": 0.8644837936856072,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.8532374100719424,
+              "kind": "classification",
+              "log_loss": 0.45028382210271417,
+              "macro_f1": 0.8571472424224232,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            },
+            "weighted": {
+              "accuracy": 0.8819983877092005,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.31343286823825917,
+              "macro_f1": 0.8691972787076697,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 2,
+            "completed_epochs": 12,
+            "content_sha256": "5f6d82ca1cf39be165a539b0dabfaddffe061f01863fe24138679317c73ca484",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.827433628318584,
+              "kind": "classification",
+              "log_loss": 0.4855600793271741,
+              "macro_f1": 0.8075453421886373,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.7928057553956834,
+              "kind": "classification",
+              "log_loss": 0.4685898576896237,
+              "macro_f1": 0.8010434768381122,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            },
+            "weighted": {
+              "accuracy": 0.8214096448968549,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.49709649521262417,
+              "macro_f1": 0.8018933262284528,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "7f6b735979a547ae8f6de267dd80528ef432dede5aff5f9fa8b7159c13f5083f",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8531598513011153,
+              "kind": "classification",
+              "log_loss": 0.4040060864820089,
+              "macro_f1": 0.8453148457737317,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8107913669064748,
+              "kind": "classification",
+              "log_loss": 0.45165068815685333,
+              "macro_f1": 0.8064554280438524,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            },
+            "weighted": {
+              "accuracy": 0.8527365660411409,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.40290638569419035,
+              "macro_f1": 0.8443917606262618,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "f4b48ac8d520976155e1bd16185e636cf28d6ff699911c65b524e80a9170b03d",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8117732558139535,
+              "kind": "classification",
+              "log_loss": 0.5346320977783153,
+              "macro_f1": 0.8064225258634178,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.8050359712230216,
+              "kind": "classification",
+              "log_loss": 0.4556334049762734,
+              "macro_f1": 0.7945069364178488,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            },
+            "weighted": {
+              "accuracy": 0.8114370163150988,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5261176521187834,
+              "macro_f1": 0.8058001382659151,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 13631488,
+        "peak_rss_mib": 13.0,
+        "pooled": {
+          "accuracy": 0.8347869842334787,
+          "kind": "classification",
+          "log_loss": 0.4471021712278362,
+          "macro_f1": 0.8269037427360441,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 7,
+        "weighted": {
+          "column": "subject",
+          "equal_fold": {
+            "accuracy": 0.8376579902231114,
+            "kind": "classification",
+            "log_loss": 0.4359169436491318,
+            "macro_f1": 0.8262046884921677,
+            "rows": 5962
+          },
+          "inverse_group_size": true,
+          "pooled": {
+            "accuracy": 0.8351597949740368,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.44482166482755203,
+            "macro_f1": 0.8274948505282743,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 5,
+      "seed": 7
+    },
+    {
+      "binding_sha256": "709ff28c55f278c42ff238443e4542be4175dd21f8a7b13863517b5310820a85",
+      "mode": "automatic",
+      "process": {
+        "peak_rss_bytes": 14794752,
+        "wall_seconds": 2.31602775
+      },
+      "recipe_sha256": "8f181fe382fec0bf9ab4a52813a4b084486d3a55dca4f41501f5640e6e74c063",
+      "report": {
+        "elapsed_seconds": 2.291055042,
+        "equal_fold": {
+          "accuracy": 0.8167764371902001,
+          "kind": "classification",
+          "log_loss": 0.4464714175296091,
+          "macro_f1": 0.8053370015027502,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "6e3e0d7cd1505bf3e37639ed4561bd5eaf5b5993247d82554e792cbcc730ea39",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8766233766233766,
+              "kind": "classification",
+              "log_loss": 0.3822559039562898,
+              "macro_f1": 0.8681605936436038,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "61b6349bb4f0cb2de94b82bae465af056a271d9d4c92ee522a81f13faedc4ecc"
+            },
+            "selection": {
+              "accuracy": 0.8489208633093526,
+              "kind": "classification",
+              "log_loss": 0.41186843955274327,
+              "macro_f1": 0.8440144139575995,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "a8938d1d4bc80a046d1ed34ba6bd519f1856a1ba67920085e61b6f171b958d38"
+            },
+            "weighted": {
+              "accuracy": 0.88277455892958,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.373798330887827,
+              "macro_f1": 0.874909952938506,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "a459f929feb7c794617f704b02f4eea0dd60553d9812e22faca5838896c69427",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.7639405204460966,
+              "kind": "classification",
+              "log_loss": 0.4212456716816285,
+              "macro_f1": 0.7318578505316973,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "8ba63db001392a81203153ba136e539fe9a570643389acf56bebf84e8a46f50d"
+            },
+            "selection": {
+              "accuracy": 0.7892086330935252,
+              "kind": "classification",
+              "log_loss": 0.4747836860353506,
+              "macro_f1": 0.792925122143333,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "25c2387660f79431a236ece7e543020ebd7d62415aaa7c547974f88acb729484"
+            },
+            "weighted": {
+              "accuracy": 0.7707424450383814,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.41290402555436834,
+              "macro_f1": 0.7393641873971705,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "baa2c19b271cd9f07f00414b24ff8692caaa7d2c7a2f4e1db6e3f08c7616c787",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.7817109144542773,
+              "kind": "classification",
+              "log_loss": 0.43705903098284493,
+              "macro_f1": 0.7690459448449237,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "90d418599d4f00818163458617649b3aca93e7eb40bb5ee64f4c5738ce212921"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.43855715867782297,
+              "macro_f1": 0.8225929689091975,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "ad46d70e65953c9a39a3d64a9c465216b1db68d41bd8ed6c58b895519e9e26ec"
+            },
+            "weighted": {
+              "accuracy": 0.7807580115145265,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.44112203042908626,
+              "macro_f1": 0.7680557819055737,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "147a0b02d1260847d320cc6e5302ef3a5f65e591947b6bf8c97a289c041660d4",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8345724907063197,
+              "kind": "classification",
+              "log_loss": 0.4247802133174498,
+              "macro_f1": 0.828039833177557,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "5038b97ceec4dfe9c757817cc1b699570f0b046f70880a5cac530ef7ba08f484"
+            },
+            "selection": {
+              "accuracy": 0.8122302158273381,
+              "kind": "classification",
+              "log_loss": 0.4330624641885488,
+              "macro_f1": 0.8167424492197973,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "fd58ff4c980d28d1fa7852e857778c6905961a5ef7b861a63b2499014d9f7839"
+            },
+            "weighted": {
+              "accuracy": 0.8340032047643581,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.42552241600941915,
+              "macro_f1": 0.8270177106434572,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "b49e73d0d1ccddd446ba0d467521c3646cbdc0d268986cead7ebefc3f1c5cc26",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8270348837209303,
+              "kind": "classification",
+              "log_loss": 0.5670162677098323,
+              "macro_f1": 0.8295807853159688,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "967885b700f66dc7ddc424dfa92911623550ea4c26908c29fbe5aa443a70a63e"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4382352991860384,
+              "macro_f1": 0.811746335211994,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "41f031a293d6053bb1191aa0857fdd27bd140ef281ed8e98a34fd848b88be982"
+            },
+            "weighted": {
+              "accuracy": 0.827577535108887,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5536691471901469,
+              "macro_f1": 0.8297890898131551,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 14647296,
+        "peak_rss_mib": 13.97,
+        "pooled": {
+          "accuracy": 0.8156658839315666,
+          "kind": "classification",
+          "log_loss": 0.4520734899539348,
+          "macro_f1": 0.8104477726726677,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "d0636222a1f3983c40fa96b3c5c65bcee0a5250c5c5368189e9a56092d526ece"
+        },
+        "split_seed": 42,
+        "training_seed": 123,
+        "weighted": {
+          "column": "subject",
+          "equal_fold": {
+            "accuracy": 0.8191711510711466,
+            "kind": "classification",
+            "log_loss": 0.4414031900141696,
+            "macro_f1": 0.8078273445395725,
+            "rows": 5962
+          },
+          "inverse_group_size": true,
+          "pooled": {
+            "accuracy": 0.8174060478053302,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.447990531048928,
+            "macro_f1": 0.8123225950191766,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 6,
+      "seed": 123
+    },
+    {
+      "binding_sha256": "5a4369788c6c3ebd7da8328e268b09fd238c4551e8c2170d5bf5de76329153b0",
+      "mode": "column",
+      "process": {
+        "peak_rss_bytes": 14958592,
+        "wall_seconds": 2.36619275
+      },
+      "recipe_sha256": "8f181fe382fec0bf9ab4a52813a4b084486d3a55dca4f41501f5640e6e74c063",
+      "report": {
+        "elapsed_seconds": 2.32642625,
+        "equal_fold": {
+          "accuracy": 0.8167764371902001,
+          "kind": "classification",
+          "log_loss": 0.4464714175296091,
+          "macro_f1": 0.8053370015027502,
+          "rows": 5962
+        },
+        "folds": [
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "6e3e0d7cd1505bf3e37639ed4561bd5eaf5b5993247d82554e792cbcc730ea39",
+            "fold": 0,
+            "metrics": {
+              "accuracy": 0.8766233766233766,
+              "kind": "classification",
+              "log_loss": 0.3822559039562898,
+              "macro_f1": 0.8681605936436038,
+              "rows": 1078
+            },
+            "model": "fold-000/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1078,
+              "sha256": "79cfa34ea4ad3317b5161b9ce67830d971d9d24a580a5603eb075cc527969e61"
+            },
+            "selection": {
+              "accuracy": 0.8489208633093526,
+              "kind": "classification",
+              "log_loss": 0.41186843955274327,
+              "macro_f1": 0.8440144139575995,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4884,
+              "sha256": "38ba5cabb8d8951e0a540963100293a76c0bcaebb91ce4e9b0a9bef419c89392"
+            },
+            "weighted": {
+              "accuracy": 0.88277455892958,
+              "effective_rows": 1068.081967680929,
+              "kind": "classification",
+              "log_loss": 0.373798330887827,
+              "macro_f1": 0.874909952938506,
+              "max_weight": 0.003048780487804878,
+              "min_positive": 0.0024449877750611247,
+              "positive_rows": 1078,
+              "rows": 1078,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "a459f929feb7c794617f704b02f4eea0dd60553d9812e22faca5838896c69427",
+            "fold": 1,
+            "metrics": {
+              "accuracy": 0.7639405204460966,
+              "kind": "classification",
+              "log_loss": 0.4212456716816285,
+              "macro_f1": 0.7318578505316973,
+              "rows": 1076
+            },
+            "model": "fold-001/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "799c90550baf05c05c312850ccc42b3a91e96dcf161fea466b61ecec21af51f1"
+            },
+            "selection": {
+              "accuracy": 0.7892086330935252,
+              "kind": "classification",
+              "log_loss": 0.4747836860353506,
+              "macro_f1": 0.792925122143333,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "430ba2cc5af22d979df918100abe3104595830b911d00da529dd7c60cecc9345"
+            },
+            "weighted": {
+              "accuracy": 0.7707424450383814,
+              "effective_rows": 1065.3296139150004,
+              "kind": "classification",
+              "log_loss": 0.41290402555436834,
+              "macro_f1": 0.7393641873971705,
+              "max_weight": 0.003115264797507788,
+              "min_positive": 0.0024509803921568627,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "baa2c19b271cd9f07f00414b24ff8692caaa7d2c7a2f4e1db6e3f08c7616c787",
+            "fold": 2,
+            "metrics": {
+              "accuracy": 0.7817109144542773,
+              "kind": "classification",
+              "log_loss": 0.43705903098284493,
+              "macro_f1": 0.7690459448449237,
+              "rows": 1356
+            },
+            "model": "fold-002/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1356,
+              "sha256": "b5572e0dee3a1ec9f49c044d6bff9137e93bf857c76f6aa009477dd6f8cdb1f8"
+            },
+            "selection": {
+              "accuracy": 0.8244604316546763,
+              "kind": "classification",
+              "log_loss": 0.43855715867782297,
+              "macro_f1": 0.8225929689091975,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4606,
+              "sha256": "f76e63964ecb823538a490cdb478aea5d440b67b0506ff19f1e94432bc5cd8c5"
+            },
+            "weighted": {
+              "accuracy": 0.7807580115145265,
+              "effective_rows": 1335.1700511855292,
+              "kind": "classification",
+              "log_loss": 0.44112203042908626,
+              "macro_f1": 0.7680557819055737,
+              "max_weight": 0.0035587188612099642,
+              "min_positive": 0.002551020408163265,
+              "positive_rows": 1356,
+              "rows": 1356,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "147a0b02d1260847d320cc6e5302ef3a5f65e591947b6bf8c97a289c041660d4",
+            "fold": 3,
+            "metrics": {
+              "accuracy": 0.8345724907063197,
+              "kind": "classification",
+              "log_loss": 0.4247802133174498,
+              "macro_f1": 0.828039833177557,
+              "rows": 1076
+            },
+            "model": "fold-003/fit/best.safetensors",
+            "outer": {
+              "groups": 3,
+              "rows": 1076,
+              "sha256": "443042ed82b5ecfe2475e528510e68935612f49b2329480bc81fe20ef27a1fcd"
+            },
+            "selection": {
+              "accuracy": 0.8122302158273381,
+              "kind": "classification",
+              "log_loss": 0.4330624641885488,
+              "macro_f1": 0.8167424492197973,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 14,
+              "rows": 4886,
+              "sha256": "eb1a66dc8b11b0011c907cba963780b66841de4f90859323a94d45a0b218ff83"
+            },
+            "weighted": {
+              "accuracy": 0.8340032047643581,
+              "effective_rows": 1070.7554692106105,
+              "kind": "classification",
+              "log_loss": 0.42552241600941915,
+              "macro_f1": 0.8270177106434572,
+              "max_weight": 0.003076923076923077,
+              "min_positive": 0.0026109660574412533,
+              "positive_rows": 1076,
+              "rows": 1076,
+              "weight_sum": 3.0,
+              "zero_rows": 0
+            }
+          },
+          {
+            "best_epoch": 1,
+            "completed_epochs": 11,
+            "content_sha256": "b49e73d0d1ccddd446ba0d467521c3646cbdc0d268986cead7ebefc3f1c5cc26",
+            "fold": 4,
+            "metrics": {
+              "accuracy": 0.8270348837209303,
+              "kind": "classification",
+              "log_loss": 0.5670162677098323,
+              "macro_f1": 0.8295807853159688,
+              "rows": 1376
+            },
+            "model": "fold-004/fit/best.safetensors",
+            "outer": {
+              "groups": 4,
+              "rows": 1376,
+              "sha256": "158dee364e6c46b9fce4628343e851b2a41c5cb7faa326216ed85dfba3184fe4"
+            },
+            "selection": {
+              "accuracy": 0.8079136690647482,
+              "kind": "classification",
+              "log_loss": 0.4382352991860384,
+              "macro_f1": 0.811746335211994,
+              "rows": 1390
+            },
+            "train": {
+              "groups": 13,
+              "rows": 4586,
+              "sha256": "1a2ea12012f68a5c281d7252042c3ceb93d9cb4feedd3bcebb2930ea92e4cfd6"
+            },
+            "weighted": {
+              "accuracy": 0.827577535108887,
+              "effective_rows": 1361.3324528644057,
+              "kind": "classification",
+              "log_loss": 0.5536691471901469,
+              "macro_f1": 0.8297890898131551,
+              "max_weight": 0.0033112582781456954,
+              "min_positive": 0.002617801047120419,
+              "positive_rows": 1376,
+              "rows": 1376,
+              "weight_sum": 4.0,
+              "zero_rows": 0
+            }
+          }
+        ],
+        "group": "subject",
+        "peak_rss_bytes": 14811136,
+        "peak_rss_mib": 14.12,
+        "pooled": {
+          "accuracy": 0.8156658839315666,
+          "kind": "classification",
+          "log_loss": 0.4520734899539348,
+          "macro_f1": 0.8104477726726677,
+          "rows": 5962
+        },
+        "selection": {
+          "groups": 4,
+          "rows": 1390,
+          "sha256": "bdaea4139ee6c0acb6a8093519dad68dcf98d8597517084bbd62202627f108e3"
+        },
+        "source": {
+          "groups": 17,
+          "rows": 5962,
+          "sha256": "0d1ef164e555097f47941c6b8f426379db2e9e9716a4561831cfe7b318aa7f46"
+        },
+        "split_seed": 42,
+        "training_seed": 123,
+        "weighted": {
+          "column": "share",
+          "equal_fold": {
+            "accuracy": 0.8191711510711466,
+            "kind": "classification",
+            "log_loss": 0.4414031900141696,
+            "macro_f1": 0.8078273445395725,
+            "rows": 5962
+          },
+          "pooled": {
+            "accuracy": 0.8174060478053302,
+            "effective_rows": 5895.989126020844,
+            "kind": "classification",
+            "log_loss": 0.447990531048928,
+            "macro_f1": 0.8123225950191766,
+            "max_weight": 0.0035587188612099642,
+            "min_positive": 0.0024449877750611247,
+            "positive_rows": 5962,
+            "rows": 5962,
+            "weight_sum": 17.0,
+            "zero_rows": 0
+          }
+        }
+      },
+      "round": 6,
+      "seed": 123
+    }
+  ],
+  "protocol_sha256": "a8f5aed491b72b7ebff0a4221a3447a071e57e744380b3cf20e9ded925de82d7",
+  "version": 1
+}

@@ -85,8 +85,8 @@ fn people(study: &Study, write: bool) -> Result<()> {
             let mut losses = [0.; 2];
             for (i, policy) in POLICIES.into_iter().enumerate() {
                 let fits = study.outcomes(policy, method)?;
-                ensure!(fits.iter().all(|r| r.people[&person].0 == rows));
-                let values = fits.map(|r| &r.people[&person].1);
+                ensure!(fits.iter().all(|r| r.people[&person].rows == rows));
+                let values = fits.map(|r| &r.people[&person].score);
                 let average = Score::mean(values);
                 losses[i] = average.log_loss;
                 let mut seeds = Value::Object(Default::default());
