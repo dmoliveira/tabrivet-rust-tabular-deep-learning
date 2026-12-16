@@ -497,8 +497,8 @@ body, .menu-title, .sidebar, .content {
 @container (max-width: 510px) {
   .tr-trials { grid-template-columns: repeat(6, 1fr); }
 }
-.tr-response:is([data-rank-map],[data-bookmarks]) { font-variant-numeric: tabular-nums; }
-.tr-response:is([data-rank-map],[data-bookmarks]) .tr-controls { grid-template-columns: 1.25fr 1fr 1fr; }
+.tr-response:is([data-rank-map],[data-bookmarks],[data-rank-ensemble]) { font-variant-numeric: tabular-nums; }
+.tr-response:is([data-rank-map],[data-bookmarks],[data-rank-ensemble]) .tr-controls { grid-template-columns: 1.25fr 1fr 1fr; }
 .tr-response[data-bookmarks] .tr-order [data-hit=true] b::before {
   content: ""; display: block; width: 14px; height: 19px; background: var(--tr-copper);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);

@@ -13,6 +13,9 @@ more to NDCG@10. It won validation on Retail, but its small lead
 disappeared on the next two months of purchases. **Start with Uniform**
 unless repeated comparisons on your own lists support a change.
 
+Each rule was trained three times. What happens if you [combine the
+three models before sorting](rank-ensemble.md) instead of serving one?
+
 ## Follow a lunch bag
 
 Start with **Shopper 0**. Find product **2**, then switch **Rank with**

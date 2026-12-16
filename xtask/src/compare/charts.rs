@@ -43,6 +43,7 @@ mod piecewise;
 mod pools;
 mod purchase_tables;
 mod quartiles;
+mod rank_ensemble;
 mod rank_ids;
 mod rank_inputs;
 mod rank_map;
@@ -238,6 +239,7 @@ fn labeled_panel(
                 "Votes" | "Scale" if group.bars[0].0 == "Count" => "dim",
                 "Raw" if title == "RMSE (dB)" => "trees",
                 "Seed 42" if group.bars.last().is_some_and(|b| b.0 == "Mean") => "trees",
+                "Seed 42" if subtitle == "RankNet and XGBoost · scale 0–1" => "dim",
                 "Seed 7" | "Seed 123" if group.bars.last().is_some_and(|b| b.0 == "Mean") => "dim",
                 "Scalar" if group.bars[0].0 == "Scalar" => "trees",
                 "Pad 5" | "Pad 9" => "dim",
@@ -560,6 +562,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(packing::figures(data, write)?);
     figures.extend(rank_pairs::figures(data, write)?);
     figures.extend(rank_weighting::figures(data, write)?);
+    figures.extend(rank_ensemble::figures(data, write)?);
     figures.extend(rank_map::figures(data, write)?);
     figures.extend(rank_ids::figures(data, write)?);
     figures.extend(rank_session::figures(data, write)?);

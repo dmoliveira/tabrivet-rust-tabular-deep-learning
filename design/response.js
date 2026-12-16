@@ -889,6 +889,56 @@
     draw();
     root.hidden = false;
   }
+  function rankEnsemble(root, { diners, seeds }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const query = choose("Validation diner", Object.keys(diners).map(id => [id, id]));
+    const model = choose("Sort by", [...seeds.map((s, i) => [i, `Seed ${s}`]), ["mean", "Mean score"]]);
+    const cutoff = choose("List length", [1, 3, 5, 10].map(k => [k, `Top ${k}`]));
+    query.value = "U1023";
+    cutoff.value = "10";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), hits = element("span");
+    heading.append(title, hits);
+    const detail = element("p", undefined, "tr-meaning");
+    const list = element("ol", undefined, "tr-order");
+    list.setAttribute("aria-label", "Restaurants in score order, with grades and positions at seed 42");
+    plot.append(heading, detail, list);
+    let previous;
+    function draw() {
+      const k = Number(cutoff.value);
+      const rows = diners[query.value].map(([item, grade, scores], i) => {
+        const mean = (scores[0] + scores[1] + scores[2]) / 3;
+        const score = model.value === "mean" ? mean : scores[model.selectedIndex];
+        return { item, grade, scores, mean, score, i };
+      });
+      const first = [...rows].sort((a, b) => b.scores[0] - a.scores[0] || a.i - b.i);
+      const ideal = [...rows].sort((a, b) => b.grade - a.grade);
+      const dcg = items => items.slice(0, k).reduce((sum, r, i) =>
+        sum + (2 ** r.grade - 1) / Math.log2(i + 2), 0);
+      const best = dcg(ideal);
+      rows.sort((a, b) => b.score - a.score || a.i - b.i);
+      const shown = rows.slice(0, k), leader = shown[0];
+      title.textContent = `NDCG@${k} ↑ ${best ? number(dcg(shown) / best, 5) : "excluded"}`;
+      hits.textContent = best ? `${shown.filter(r => r.grade > 0).length} of ${rows.filter(r => r.grade > 0).length} positive ratings shown` :
+        "All ratings are zero";
+      const terms = leader.scores.map(x => number(x, 5)).join(", ");
+      detail.textContent = `Venue ${leader.item} · scores in seed order: ${terms}. Mean ${number(leader.mean, 5)}. ` +
+        "Positions use full precision. Earlier rows win ties.";
+      reorder(list, shown.map((r, i) => {
+        const row = element("li"), label = element("span", `Venue ${r.item}`);
+        row.dataset.item = r.item;
+        row.dataset.hit = r.grade > 0;
+        const tied = rows.some(other => other !== r && other.score === r.score);
+        label.append(element("small", `Grade ${r.grade} · score ${number(r.score, 5)}${tied ? " · tied" : ""}`));
+        row.append(element("b", `${i + 1}.`), label, element("span", `Seed 42: ${first.indexOf(r) + 1}`));
+        return row;
+      }), previous === query.value);
+      previous = query.value;
+    }
+    draw();
+    root.hidden = false;
+  }
   function rankedLists(root, examples) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -4530,6 +4580,7 @@
     if (root.hasAttribute("data-ranked-lists")) return rankedLists(root, JSON.parse(source));
     if (root.hasAttribute("data-bookmarks")) return bookmarks(root, source);
     if (root.hasAttribute("data-rank-map")) return rankMap(root, JSON.parse(source));
+    if (root.hasAttribute("data-rank-ensemble")) return rankEnsemble(root, JSON.parse(source));
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));

@@ -200,3 +200,11 @@ generated the 2172 × 724 original through the subscription image tool.
 The Rust converter resized it to 1200 × 400 and checked all 480,000 RGB
 pixels after decoding the WebP. The interactive exercise uses the
 [nine invented trips](../examples/stops/train.csv).
+
+## Three scores, one list
+
+The [three songbirds](../docs/assets/rank-ensemble.webp) sit on wires
+that meet on their way to a bistro. The original 2170 × 725 illustration
+came from the Codex subscription image tool. `cwebp -q 90 -m 6 -metadata
+none -resize 1200 400` made the web version. The rankings below it come
+from three saved model outputs on the restaurant validation rows.

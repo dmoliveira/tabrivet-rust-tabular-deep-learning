@@ -3772,6 +3772,108 @@ exit, including verification. A missing counter is unavailable.
 metrics and ordered validation CSVs. The generated long lists exercise
 sampling and recovery only. Their features encode the answer.
 
+## Ranking ensembles
+
+[Frozen protocol](rank-ensemble-protocol.md) · [63 native CLI reports](results/native-rank-ensemble.json) ·
+[Combined tie blocks](results/rank-ensemble.jsonl.gz) · [Rust replay](../xtask/src/compare/paired/ranking/ensemble.rs) ·
+[Interactive lists](../docs/rank-ensemble.md)
+
+```sh
+# Reconstruct all four cutoffs and both tie orders from the repository.
+cargo xtask rank-ensemble --archive
+cargo xtask rank-ensemble --archive --json > ensemble-ranks.json
+
+# With the exact full ranking study retained locally, including its CSVs:
+cargo xtask rank-ensemble --ranking runs/rank-weighting.EXAMPLE
+cargo xtask rank-ensemble --archive runs/rank-ensemble.EXAMPLE --json
+```
+
+This is a retrospective replay of [NDCG-weighted RankNet](#ndcg-weighted-ranknet).
+The original validation choices and previously reported test splits are
+fixed. No refits. Compare **seed 42** with **the list ranked by the mean**
+of scores from seeds **42, 7, 123**, added and divided in that order in
+`f64`. This differs from the mean of separately measured NDCGs. Ties
+keep input order. Every eligible query counts once. Zero-gain queries
+still receive recommendations. The [data and feature definitions](rank-weighting-protocol.md#same-queries-three-different-questions)
+apply to all three UCI datasets (CC BY 4.0).
+
+| Dataset · RankNet rule | Training rows | Validation · rows / eligible queries | Test · rows / eligible queries |
+| --- | ---: | ---: | ---: |
+| [Online Retail](../docs/retail.md) · Swap | 241,152 | 373,760 / 1,161 | 428,928 / 1,521 |
+| [Microsoft Web](../docs/msweb.md) · Uniform | 184,928 | 989,271 / 3,398 | 1,004,991 / 3,453 |
+| [Restaurants](../docs/ranking.md) · Uniform | 610 | 238 / 23 | 251 / 26 |
+
+Retail uses a fixed 128-product catalog, six pre-cutoff purchase and
+similarity features and the next 61 days as labels. Web hides one area
+and ranks all unseen areas using eight visit, text and co-visit features
+from 19,522 separate reference visitors and the visible areas.
+Restaurants uses eight categorical diner and venue attributes with
+disjoint diners and grades 0–2. All networks use width 16, one residual
+block and training-only transforms. See [settings and selection](rank-weighting-protocol.md#fit-and-select).
+Official XGBoost 3.4.1 `gbtree` `rank:ndcg` uses the same encoded inputs
+and its own pair construction. Its three score files are identical
+within each split and dataset. It is a quality reference only.
+
+| Dataset | Validation NDCG@10 ↑ · 42 → mean | Test NDCG@10 ↑ · 42 → mean | Test MAP@10 ↑ · 42 → mean | Test hit@1 ↑ · 42 → mean | XGBoost test NDCG@10 ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Retail | 0.516387 → 0.516703 | 0.460162 → 0.459056 | 0.346710 → 0.345414 | 0.459566 → 0.454964 | 0.443890 |
+| Web | 0.549135 → 0.550439 | 0.557497 → 0.556835 | 0.489750 → 0.489342 | 0.361714 → 0.362583 | 0.571412 |
+| Restaurants | 0.855710 → 0.868701 | 0.848130 → 0.837386 | 0.857300 → 0.855222 | 0.884615 → 0.846154 | 0.845882 |
+
+**All three validation gains reversed on test.** The small Web hit@1
+gain was three extra first-place hits. Restaurants has only 26 eligible
+test diners and many ties: reversing exact ties changes Δ test NDCG@10
+from −0.010743 to +0.000167. See the [quality and storage tables](../design/rank-ensemble-matches.md)
+and [tie sensitivity](../design/rank-ensemble-quality.md).
+
+**Serving.** One native inference-only release CLI on CPU, one thread,
+batch size 512. Evaluate validation at 1, 3, 5 and 10 together. For each
+dataset, exclude one warm-up per mode, then execute all six permutations
+in order, serially. A = one resident model; B = three resident;
+C = three streamed. Load includes initial verification. Evaluation includes
+CSV parsing, shared preprocessing, network calls, ranking and streamed
+reloads. Wall time includes startup through process exit. RSS is the
+process high-water mark through exit. Each process starts fresh; the OS
+file cache may be warm. These are full CSV scans, not per-request latency.
+
+| Validation | Wall ms ↓ · A / B / C | Peak MiB ↓ · A / B / C | Paired wall ms · B − A / C − B |
+| --- | ---: | ---: | ---: |
+| Retail | 132.127 / 210.888 / 285.616 | 4.398 / 4.484 / 4.867 | +78.761 / +72.922 |
+| Web | 503.872 / 734.988 / 1,068.776 | 4.414 / 4.523 / 4.938 | +214.414 / +315.441 |
+| Restaurants | 3.743 / 4.389 / 4.832 | 4.422 / 4.539 / 4.672 | +0.624 / +0.113 |
+
+Three resident models took longer than one in **17/18** rounds.
+Streaming took longer than three resident models in **16/18** and
+used more peak RAM in **18/18**. The three native files together were
+only 9,732–15,348 bytes. A cap on live model weights did not translate
+into a lower process peak on these small networks.
+
+See [all medians in ms, bytes and MiB](../design/rank-ensemble-costs.md)
+and [median paired differences and strict wins](../design/rank-ensemble-pairs.md).
+Negative differences favor the first named mode. The JSON also contains
+every measurement pair. Missing exit peaks suppress that paired memory
+comparison.
+
+**Verification.** The `--ranking` command requires the frozen study
+with its original manifest. It checks CSVs, models, fitted matrices,
+metadata, logs and exported scores against that study. It reconstructs
+candidate means and sorts each complete query. It compares every native
+score export from both modes and every top-three entry against this order,
+including skipped queries. These checks are outside the timers.
+Replay reads the [original grades and individual tie blocks](results/rank-weighting.jsonl.gz)
+and the combined tie blocks through rank ten, including the entire last
+tie. The 238 validation triples in the restaurant viewer reproduce all
+three original CSV digests. Other splits keep ordered positions, not full
+tail scores. The archive is sufficient to replay quality and costs;
+recomputing new means from scratch requires the original columns.
+
+Two independent Rust checks matched all **5,594,878** native mean scores,
+**39,534** recommendations, **192** quality records (six metrics each),
+all counts, ordered ties, 63 process reports and six paired comparisons.
+Collected on Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. The CLI at
+`fa03b78` (`--release --no-default-features`) had SHA-256
+`d883d64b182db9b37bcaa673cde09abaee63a04e6343ddd8dd12a94fc74f43d7`.
+
 ## Mean average precision at four cutoffs
 
 [Frozen protocol](rank-map-protocol.md) · [54 CLI reports](results/native-rank-map.json) ·

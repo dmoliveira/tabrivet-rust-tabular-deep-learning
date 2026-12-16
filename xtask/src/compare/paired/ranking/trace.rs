@@ -153,8 +153,12 @@ impl Labels {
 
 pub(super) type Order = Vec<Vec<u16>>;
 
-pub(super) fn order(x: &[f32]) -> Result<Order> {
-    ensure!(x.iter().all(|v| v.is_finite()), "non-finite prediction");
+// Mean scores must not be rounded back to the original f32 precision.
+pub(super) fn order<T: Copy + PartialOrd + Into<f64>>(x: &[T]) -> Result<Order> {
+    ensure!(
+        x.iter().all(|&v| v.into().is_finite()),
+        "non-finite prediction"
+    );
     let mut indices: Vec<_> = (0..u16::try_from(x.len())?).collect();
     indices.sort_by(|&a, &b| x[b as usize].partial_cmp(&x[a as usize]).unwrap());
     let mut n = 0;
@@ -167,6 +171,26 @@ pub(super) fn order(x: &[f32]) -> Result<Order> {
         }
     }
     Ok(blocks)
+}
+
+pub(super) fn check_blocks(blocks: &Order, rows: usize) -> Result<()> {
+    let mut seen = [false; 294];
+    ensure!((1..=seen.len()).contains(&rows), "invalid query length");
+    let mut n = 0;
+    for block in blocks {
+        ensure!(
+            n < 10 && !block.is_empty() && block.windows(2).all(|w| w[0] < w[1]),
+            "invalid tie block"
+        );
+        for &j in block {
+            let j = j as usize;
+            ensure!(j < rows && !seen[j], "invalid row in top ten");
+            seen[j] = true;
+            n += 1;
+        }
+    }
+    ensure!(n >= 10.min(rows), "incomplete top ten");
+    Ok(())
 }
 
 pub(in crate::compare::paired) fn dcg(grades: impl Iterator<Item = u8>) -> f64 {
@@ -267,21 +291,7 @@ impl Lists {
         let mut examples = Vec::new();
         let mut prefix = self.prefix.as_slice();
         for (i, (blocks, y)) in self.orders.iter().zip(&labels.grades).enumerate() {
-            let mut seen = [false; 294];
-            let mut n = 0;
-            for block in blocks {
-                ensure!(
-                    n < 10 && !block.is_empty() && block.windows(2).all(|w| w[0] < w[1]),
-                    "invalid tie block"
-                );
-                for &j in block {
-                    let j = j as usize;
-                    ensure!(j < y.len() && !seen[j], "invalid row in top ten");
-                    seen[j] = true;
-                    n += 1;
-                }
-            }
-            ensure!(n >= 10.min(y.len()), "incomplete top ten");
+            check_blocks(blocks, y.len())?;
             let forward = blocks.iter().flatten().copied();
             if self.case.seed == 42 && labels.split == "validation" && i < 128 {
                 let (x, rest) = prefix.split_at_checked(y.len()).context("short prefix")?;
@@ -490,6 +500,22 @@ pub(super) fn visit(
         }
     }
     stream.finish()
+}
+
+#[cfg(test)]
+#[test]
+fn reject_invalid_archived_tie_blocks() {
+    for invalid in [
+        vec![vec![0, 2], vec![1, 2]], // repeated across blocks
+        vec![vec![1, 0], vec![2, 3]], // reversed inside a tie
+        vec![vec![0, 1, 2]],          // missing fourth candidate
+        vec![vec![0, 1, 2, 4]],       // out of range
+        vec![vec![], vec![0, 1, 2, 3]],
+    ] {
+        assert!(check_blocks(&invalid, 4).is_err());
+    }
+    // A block crossing ten must stay whole, but the next block is extraneous.
+    assert!(check_blocks(&vec![(0..11).collect(), vec![11]], 12).is_err());
 }
 
 #[cfg(test)]

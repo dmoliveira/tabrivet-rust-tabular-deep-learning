@@ -33,6 +33,7 @@ decisions	Choose a binary alert threshold in Rust · TabRivet	Compare class weig
 ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compare hit rate, precision, recall, NDCG and reciprocal rank for several shortlist lengths in one pass.
 rank-pairs	Which pairs does RankNet compare? · TabRivet	Inspect one diner’s ratings before fitting. Step through six epochs of preferences and compare native training time and peak RAM on five ranking workloads.
 rank-weighting	Does weighting the top ten help? · TabRivet	Reorder 84 real lists. Compare RankNet, NDCG swap weights and XGBoost by quality, query latency and peak RAM on purchases, web visits and restaurant ratings.
+rank-ensemble	Average ranking scores in Rust · TabRivet	Reorder 28 restaurant lists. Compare one RankNet model with three on purchases, visits and ratings. See NDCG, wall time, model size and peak RAM.
 rank-map	Mean average precision for ranking in Rust · TabRivet	Move a bookmark to calculate MAP at three cutoffs. Score a ranking CSV and compare RankNet with XGBoost on purchases, visits and restaurant ratings.
 rank-session	Serve a shortlist in Rust · TabRivet	Reuse a CPU ranking session. Compare batch and borrowed results on the same 284 lists, including warm time, p99, allocations and peak RAM.
 rank-projection	Speed up a ranking query · TabRivet	See how a 16-output layer reduced CPU time on 284 shopping, web and restaurant queries. Compare dense and sparse calls, p99 and peak RAM.

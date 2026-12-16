@@ -78,7 +78,7 @@ pub(in crate::compare) struct Quality {
 }
 
 impl Quality {
-    pub(in crate::compare::paired) fn check(&self, cli: &Quality) -> Result<()> {
+    pub(in crate::compare) fn check(&self, cli: &Quality) -> Result<()> {
         ensure!(
             self.rows == cli.rows
                 && self.groups == cli.groups
@@ -99,7 +99,10 @@ impl Quality {
 
 /// Called only after the trace reader has checked complete queries, valid
 /// indices and the entire tie at the tenth position, even for skipped lists.
-pub(super) fn score(grades: &[Vec<u8>], orders: &[Order]) -> Result<[Quality; 2]> {
+pub(in crate::compare::paired::ranking) fn score(
+    grades: &[Vec<u8>],
+    orders: &[Order],
+) -> Result<[Quality; 2]> {
     let mut result = [Quality {
         rows: 0,
         groups: grades.len(),

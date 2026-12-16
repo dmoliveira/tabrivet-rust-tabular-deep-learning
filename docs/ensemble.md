@@ -172,6 +172,8 @@ highly rated venues first. Seed 42 scored **0.855710**. Averaging
 the three separate metrics gives **0.865800**. Ranking the mean
 scores gives **0.868701**. The same models appear in
 [trial 10 of the extended search](tuning.md#does-a-better-mean-give-you-a-better-model).
+See [which diners got a better recommendation](rank-ensemble.md#follow-a-restaurant)
+and how the mean fared on test.
 
 Change the last line to choose an output:
 

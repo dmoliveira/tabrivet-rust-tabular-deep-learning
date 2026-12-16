@@ -396,6 +396,15 @@ validation and test before looking at ratings. Drop 10 training diners
 Keep all evaluation rows. Sort by diner then venue ID. The resulting
 splits have **610 / 238 / 251 rows**. A venue can occur in several splits.
 
+To [rank by the mean of three scores](../docs/rank-ensemble.md), fit the
+same recipe with three seeds. The [inference-only example](rank_ensemble.rs)
+scores four list lengths and writes up to three venues per diner.
+
+```sh
+cargo tabrivet tune examples/restaurants/ranking.yaml --grid examples/ensemble.yaml --run runs/three
+cargo run --locked --no-default-features --example rank_ensemble -- runs/three/trial-001 runs/three/top3.csv
+```
+
 Run `cargo run --example rank_weights` to compare the 17 pair weights
 for the first shuffled diner under a hypothetical all-tied score order.
 Then fit [both weighting rules](../docs/ranking.md#weight-the-first-ten-results)

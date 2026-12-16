@@ -1,6 +1,6 @@
 //! Re-score frozen RankNet and XGBoost lists at four lengths. Only the
 //! scoring CLI is timed. Replay needs neither model nor original score CSV.
-mod metrics;
+pub(super) mod metrics;
 
 use super::{
     Case, Dataset, Method, Plan, RESULTS, SEEDS, atlas, digest, document, methods, trace,

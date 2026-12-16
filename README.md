@@ -763,6 +763,14 @@ If you know you want six trials, one run was faster than two in five of six
 pairs. [Compare the winners](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#does-a-better-mean-give-you-a-better-model):
 mean validation NDCG@10 ↑ improved, but the seed-42 model scored lower.
 
+You can also [average each candidate’s three scores](docs/ensemble.md#rank-the-mean-score)
+before ranking. `ensemble --top-k 1,3,5,10` evaluates complete lists;
+`--item venue --top-k 3 -o top3.csv` writes recommendations.
+On Restaurants, the combined validation NDCG@10 ↑ was **0.86870**,
+above seed 42’s **0.85571**. Test NDCG@10 fell **0.84813 → 0.83739**.
+[Follow one venue from fourth to first](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-ensemble.html#follow-a-restaurant)
+or run `cargo xtask rank-ensemble --archive` for all three datasets.
+
 For a full search, omit `sample` and give `--run` a fresh directory:
 
 ```sh
