@@ -276,6 +276,12 @@
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[同じ 3 モデルで `k=10` の結果を比べましょう](ensemble-session.md#compare-one-request)。
+**Restaurants · Rows** を選ぶと、モデルの読み込み後の処理時間が
+1 件あたり 6.63 µs から 5.76 µs に短縮されたことがわかります。
+**Peak RAM** に切り替えてみましょう。6 回ともメモリ使用量が少なかったのは
+どちらの方法ですか。どちらの指標も小さいほど良い値です。
+
 ### 1 人に 3 店ずつおすすめする
 
 モデルを学習させてから、[1 人分ずつ候補の店を順位付けしましょう](ranking.md#serve-one-list-at-a-time)。

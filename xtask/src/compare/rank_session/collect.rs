@@ -16,6 +16,13 @@ pub(super) fn check_inputs(dir: &Path, p: &Plan) -> Result<String> {
 }
 
 pub(super) fn check_width(dir: &Path, p: &Plan, width: usize) -> Result<String> {
+    check_prefix(dir, p, width)?;
+    // SafeTensors metadata can change order. Require the same file within
+    // this run and the original content digest in every worker.
+    digest(&dir.join("uniform-42/best.safetensors"))
+}
+
+pub(super) fn check_prefix(dir: &Path, p: &Plan, width: usize) -> Result<()> {
     let groups = File::open(dir.join("prefix.groups"))?;
     let matrix = File::open(dir.join("prefix.f32"))?;
     ensure!(
@@ -25,9 +32,33 @@ pub(super) fn check_width(dir: &Path, p: &Plan, width: usize) -> Result<String> 
             && digest(&dir.join("validation.csv"))? == p.validation_sha256,
         "validation rows or fitted prefix changed"
     );
-    // SafeTensors metadata can change order. Require the same file within
-    // this run and the original content digest in every worker.
-    digest(&dir.join("uniform-42/best.safetensors"))
+    Ok(())
+}
+
+pub(super) fn workload(
+    plan: &Plan,
+    format: &str,
+    command: impl Fn(&Path) -> Command,
+    worker: &Path,
+    counter: &Path,
+    check: impl FnOnce(&Allocation) -> Result<()>,
+) -> Result<Workload> {
+    println!("{} · {format}", plan.dataset.title());
+    let allocations: Allocation = serde_json::from_value(invoke(&mut command(counter))?)?;
+    check(&allocations)?;
+    let [throughput, latency] = calls::measure(
+        |_| command(worker),
+        &MODES,
+        MODES,
+        plan.passes,
+        &plan.output(format),
+    )?;
+    Ok(Workload {
+        format: format.into(),
+        allocations,
+        throughput,
+        latency,
+    })
 }
 
 fn experiment(root: &Path, plan: Plan, worker: &Path, counter: &Path) -> Result<Experiment> {
@@ -35,23 +66,14 @@ fn experiment(root: &Path, plan: Plan, worker: &Path, counter: &Path) -> Result<
     let model_file_sha256 = check_inputs(&dir, &plan)?;
     let mut workloads = Vec::new();
     for format in FORMATS {
-        println!("{} · {format}", plan.dataset.title());
         let command = |program: &Path| {
             let mut cmd = Command::new(program);
             cmd.arg(&dir).arg(format);
             cmd
         };
-        let allocations: Allocation = serde_json::from_value(invoke(&mut command(counter))?)?;
-        allocations.check(&plan, format)?;
-        let output = plan.output(format);
-        let [throughput, latency] =
-            calls::measure(|_| command(worker), &MODES, MODES, plan.passes, &output)?;
-        workloads.push(Workload {
-            format: format.into(),
-            allocations,
-            throughput,
-            latency,
-        });
+        workloads.push(workload(&plan, format, command, worker, counter, |a| {
+            a.check(&plan, format)
+        })?);
     }
     ensure!(
         model_file_sha256 == check_inputs(&dir, &plan)?,

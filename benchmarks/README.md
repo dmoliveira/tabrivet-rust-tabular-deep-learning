@@ -4094,6 +4094,84 @@ Retained capacity covers one encoded row, two hidden vectors, the
 selection heap and the output slice. It excludes model weights and
 caller-owned inputs. Use the batch API to collect scores in input order.
 
+## Ranking ensemble sessions
+
+[Inspect all nine inputs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-session.html#compare-one-request) ·
+[Frozen protocol](ensemble-session-protocol.md) ·
+[Scores, clocks and allocations](results/native-ensemble-session.json.gz) ·
+[Collector and replay](../xtask/src/compare/rank_session/ensemble.rs)
+
+**Eight of nine inputs met the speed rule.** Both paths used the
+same three resident RankNet models. On the primary input, Retail
+with parsed rows, warm time fell from **60.607 to 56.334 µs/query**.
+The session won five of six rounds, with a median paired change of
+**−3.749 µs (−6.19%)**. Process peak RAM fell from **3.992 to 3.906 MiB**.
+The [quality comparison](#ranking-ensembles) covers whether to use
+three models in the first place.
+
+| Median paired warm time change ↓ | Parsed rows | Dense | CSR | Session bytes at k = 10 |
+| --- | ---: | ---: | ---: | ---: |
+| Retail · Swap | **−6.19%** | **−8.68%** | **−6.15%** | 512 |
+| Microsoft Web · Uniform | −6.71% | **−5.72%** | **−5.36%** | 528 |
+| Restaurants · Uniform | **−12.64%** | **−8.94%** | **−18.51%** | 528 |
+
+Bold requires five strict warm wins or more, at least 2% less time,
+at most 5% higher p99 and at most 1 MiB more peak RAM, with all peaks
+available. Subtract batch from session in each pair, take the median,
+then divide by the batch median for percentages. **Web · Rows** was
+faster on the outer clock six times, but paired p99 rose **47.458 µs
+(19.28%)**. Across all 54 pairs the session won 52 on warm time, 51
+on process wall time, 38 on p99 and 54 on peak RAM. Individual peak
+savings ranged from 32 to 592 KiB.
+
+```sh
+# Replay without model files. Add --json for the individual pairs.
+cargo xtask ensemble-session --archive
+
+# Fresh collection from an existing or newly generated ranking run.
+cargo xtask rank-weighting
+cargo xtask ensemble-session --ranking runs/rank-weighting.EXAMPLE
+cargo xtask ensemble-session --archive runs/ensemble-session.EXAMPLE --json
+```
+
+Use the directories printed by the commands. Keep the original
+[ranking inputs and native exports](#ndcg-weighted-ranknet), including
+`prefix.groups`, `prefix.f32`, the validation CSV, and each selected
+fit’s validation scores and `best.safetensors`. The collector checks
+these against the original fitted inputs, model content IDs and score
+digests. The [adapter](native/rank_inputs.rs) verifies that freshly
+encoded rows match the dense prefix bit for bit. CSR omits zeros.
+Only parsed rows include feature encoding in the warm timer.
+
+Take the first 128 complete validation queries in file order for
+Retail (16,384 candidates) and Web (37,259), plus all 28 diners (238).
+Keep all 70 queries without positive grades. The archive includes
+**161,643 native scores**. Recompute 53,881 means in seed order
+42, 7, 123 using `f64`. A stable full sort checks all ranks and all
+2,773 returned positions at `k=10`. Hash list lengths and indices
+as little-endian `u32` and scores as little-endian `f64`. Each record
+binds its complete clocks and probe to the request and both binaries.
+
+**Apple M5 Pro, macOS 26.4.1, Rust 1.100.1.** One caller, release
+`--no-default-features`. Kept the first complete run, serially.
+[Time both APIs](native/rank_calls.rs) in fresh processes, alternating
+order from batch first. Batch materializes every score and calls
+`ranking::top_k`; the session returns borrowed hits. Consume every index
+and score and drop owned results inside the timer. Exclude model load,
+input preparation, session setup, first call, hashing and warm-up.
+
+For each API, input and clock, discard one process and keep six.
+Run 32 passes on Retail and Web (4,096 calls each process), 512 on
+Restaurants (14,336). The outer clock gives warm time, throughput,
+wall time and peak RSS through exit. Separate processes measure
+nearest-rank p50/p95/p99 from exact nanosecond counts. **252 timing
+processes**, 36 excluded, **1,622,016 measured calls** across the
+two clocks. Nine [allocator probes](native/rank_alloc.rs) checked
+quiet and positive controls, then one warmed pass per API. Session
+capacity stayed fixed with zero allocations, resizes or frees.
+Batch allocated 21,203,380 bytes across those passes. This cumulative
+traffic differs from the peak live memory of any process.
+
 ## CPU projection at width 16
 
 [Compare the two builds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-projection.html#compare-the-same-call) ·

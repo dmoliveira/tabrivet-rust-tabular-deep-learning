@@ -368,6 +368,11 @@ los 28 comensales. Compara las 84 recomendaciones con el CSV.
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[Compara los mismos tres modelos con `k=10`](ensemble-session.md#compare-one-request).
+Elige **Restaurants · Rows**. Con los modelos ya cargados, el tiempo
+por consulta bajó de 6,63 a 5,76 µs. Cambia a **Peak RAM**. ¿Qué método
+usó menos memoria en las seis rondas? En ambas métricas, menos es mejor.
+
 ### Recomienda tres restaurantes por comensal
 
 Entrena el modelo y [ordena la lista de cada comensal por separado](ranking.md#serve-one-list-at-a-time).

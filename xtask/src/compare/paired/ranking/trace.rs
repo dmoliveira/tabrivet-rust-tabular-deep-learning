@@ -369,12 +369,20 @@ pub(in crate::compare) struct UniformPrefix {
 }
 
 pub(in crate::compare) fn uniform_prefixes() -> Result<Vec<UniformPrefix>> {
+    Ok(validation_prefixes()?
+        .into_iter()
+        .map(|(_, prefix)| prefix)
+        .collect())
+}
+
+/// Keep the selected fits with the query boundaries for ensemble replay.
+pub(in crate::compare) fn validation_prefixes() -> Result<Vec<(super::Experiment, UniformPrefix)>> {
     let root = Path::new(super::RESULTS);
     let study = super::manifest(root)?;
     // Reader::open checks the entire compressed file against that manifest.
     let mut stream = Reader::open(&root.join(TRACE), &study.trace_sha256)?;
     let mut result = Vec::new();
-    for ex in study.experiments {
+    for ex in &study.experiments {
         let labels: Labels = stream.next(None)?;
         ensure!(labels.dataset == ex.dataset && labels.split == "validation");
         for f in &ex.fits {
@@ -405,7 +413,7 @@ pub(in crate::compare) fn uniform_prefixes() -> Result<Vec<UniformPrefix>> {
         }
     }
     ensure!(result.iter().map(|p| p.dataset).eq(super::DATASETS));
-    Ok(result)
+    Ok(study.experiments.into_iter().zip(result).collect())
 }
 
 #[derive(Default)]

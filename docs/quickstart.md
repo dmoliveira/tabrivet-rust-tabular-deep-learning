@@ -187,6 +187,11 @@ tie for `U1004`?
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[Compare the same three models at `k=10`](ensemble-session.md#compare-one-request).
+Select **Restaurants · Rows**. Warm time fell from 6.63 to 5.76 µs per
+query. Switch to **Peak RAM**. Which method used less memory in all
+six rounds? Lower is better for both measures.
+
 ## Recommend three restaurants per diner
 
 Train the model, then [rank one diner’s list at a time](ranking.md#serve-one-list-at-a-time).

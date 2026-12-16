@@ -385,6 +385,12 @@ Quels sont les deux restaurants à égalité pour `U1004` ?
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[Comparez les trois mêmes modèles avec `k=10`](ensemble-session.md#compare-one-request).
+Choisissez **Restaurants · Rows**. Une fois les modèles chargés, le temps
+par requête est passé de 6,63 à 5,76 µs. Sélectionnez **Peak RAM**.
+Quelle méthode a utilisé le moins de mémoire à chacun des six tours ?
+Pour les deux mesures, une valeur plus faible est préférable.
+
 ### Recommander trois restaurants par personne
 
 Entraînez le modèle, puis [classez les restaurants séparément pour chaque personne](ranking.md#serve-one-list-at-a-time).

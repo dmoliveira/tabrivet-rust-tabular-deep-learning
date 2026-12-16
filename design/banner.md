@@ -208,3 +208,11 @@ that meet on their way to a bistro. The original 2170 × 725 illustration
 came from the Codex subscription image tool. `cwebp -q 90 -m 6 -metadata
 none -resize 1200 400` made the web version. The rankings below it come
 from three saved model outputs on the restaurant validation rows.
+
+## Three rankers share a workspace
+
+The [birds at the counter](../docs/assets/ensemble-session.webp) keep
+three menu cards in one wooden rail. The Codex subscription image tool
+generated the 2172 × 724 original. `cwebp -q 90 -m 6 -metadata none
+-resize 1200 400` produced the web version. The charts and round
+selector use recorded measurements, independently of the illustration.

@@ -375,6 +375,12 @@ Quali due ristoranti hanno lo stesso punteggio per `U1004`?
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[Confronta gli stessi tre modelli con `k=10`](ensemble-session.md#compare-one-request).
+Seleziona **Restaurants · Rows**. Con i modelli già caricati, il tempo
+per richiesta è sceso da 6,63 a 5,76 µs. Passa a **Peak RAM**. Quale
+metodo ha usato meno memoria in tutte e sei le prove? Per entrambe le
+misure è meglio un valore più basso.
+
 ### Consiglia tre ristoranti a ogni cliente
 
 Addestra il modello, poi [ordina la lista di ciascun cliente separatamente](ranking.md#serve-one-list-at-a-time).

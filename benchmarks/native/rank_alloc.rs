@@ -5,11 +5,10 @@ mod rank_inputs;
 use allocations::{ALLOCATOR, controls, events};
 use anyhow::{Result, ensure};
 use clap::Parser;
-use rank_inputs::{Batch, Input, Query, Reader, fingerprint};
+use rank_inputs::{Batch, Input, Query, Reader};
 use serde_json::json;
 use stats_alloc::Stats;
 use std::hint::black_box;
-use tabrivet::{Backend, Predictor};
 
 #[derive(Parser)]
 struct Args {
@@ -31,13 +30,13 @@ fn count(reader: &mut impl Reader, queries: &[Query<'_>]) -> Result<(Stats, u64)
 
 fn main() -> Result<()> {
     let input = Args::parse().input;
-    let model = Predictor::load(&input.model(), Backend::Cpu)?;
-    input.with_queries(&model, |queries| {
+    let model = input.load()?;
+    input.with_queries(model.first(), |queries| {
         controls(queries)?;
         let mut session = model.rank_session(10)?;
         let mut batch = Batch(&model, 10);
-        let top = fingerprint(&mut batch, queries, 10)?;
-        ensure!(top == fingerprint(&mut session, queries, 10)?);
+        let top = input.fingerprint(&mut batch, queries, 10)?;
+        ensure!(top == input.fingerprint(&mut session, queries, 10)?);
         let bytes = session.buffer_bytes();
         let (a, x) = count(&mut batch, queries)?;
         let (b, y) = count(&mut session, queries)?;
@@ -51,8 +50,8 @@ fn main() -> Result<()> {
         );
 
         let k = 65536;
-        let full = fingerprint(&mut Batch(&model, k), queries, k)?;
-        ensure!(full == fingerprint(&mut model.rank_session(k)?, queries, k)?);
+        let full = input.fingerprint(&mut Batch(&model, k), queries, k)?;
+        ensure!(full == input.fingerprint(&mut model.rank_session(k)?, queries, k)?);
         let result = json!({
             "queries":queries.len(), "content_sha256":model.content_sha256(), "format":input.format(),
             "top_sha256":top, "full_sha256":full, "buffer_bytes":bytes,

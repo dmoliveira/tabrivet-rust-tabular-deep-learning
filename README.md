@@ -194,10 +194,14 @@ across diners. The [Rust example](examples/rank_session.rs) works with
 all twelve inputs and met the speed criteria on eight.
 [Compare six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-session.html#compare-one-round)
 or run `cargo xtask rank-session --archive`.
+
 With [three resident rankers](docs/ensemble.md#serve-one-diner-at-a-time),
 `Ensemble::rank_session(3)` shares one row of scratch space across the
 models. [Serve 28 diners](examples/ensemble_session.rs) and compare
-the 84 results with the CSV export.
+the 84 results with the CSV export. At `k=10`, [the three-model session](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-session.html#compare-one-request)
+used less peak RAM in all 54 pairs and met the speed rule on eight of
+nine inputs. On raw Web rows, paired p99 rose **19.28%**. Replay
+`cargo xtask ensemble-session --archive`.
 
 The [width-16 CPU update](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-projection.html)
 cut warm query time in all 108 pairs that used the new loop. On Retail,

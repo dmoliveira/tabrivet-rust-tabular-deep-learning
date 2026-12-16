@@ -379,6 +379,12 @@ Restoran mana saja yang mendapat skor sama untuk `U1004`?
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[Bandingkan tiga model yang sama dengan `k=10`](ensemble-session.md#compare-one-request).
+Pilih **Restaurants · Rows**. Setelah model dimuat, waktu per kueri
+turun dari 6,63 menjadi 5,76 µs. Beralihlah ke **Peak RAM**. Metode
+mana yang memakai lebih sedikit memori dalam keenam putaran?
+Untuk kedua ukuran ini, makin rendah makin baik.
+
 ### Rekomendasikan tiga restoran untuk setiap pelanggan
 
 Latih model, lalu [urutkan daftar restoran tiap pelanggan secara terpisah](ranking.md#serve-one-list-at-a-time).

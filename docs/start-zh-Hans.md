@@ -272,6 +272,11 @@
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[用同样的三个模型比较 `k=10` 时的表现](ensemble-session.md#compare-one-request)。
+选择 **Restaurants · Rows**。模型加载后，每次查询耗时从 6.63 微秒降至 5.76 微秒。
+切换到 **Peak RAM**。哪种方法在六轮测试中的内存峰值都更低？
+这两项指标都是越低越好。
+
 ### 为每位顾客推荐三家餐厅
 
 先训练模型，再[为每位顾客单独排序候选餐厅](ranking.md#serve-one-list-at-a-time)。

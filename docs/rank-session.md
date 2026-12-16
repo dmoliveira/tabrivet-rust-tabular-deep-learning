@@ -15,6 +15,7 @@ memory, the session was faster in all six.
 This comparison used the original CPU loop. In a follow-up we
 [sped up both APIs](rank-projection.md#compare-the-same-call) on
 the same queries, keeping the model and scores fixed.
+For a mean of several models, [share a workspace across three rankers](ensemble-session.md).
 
 ## Break a tie for third place
 

@@ -369,6 +369,12 @@ aynı puanı aldı?
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[`k=10` için aynı üç modeli karşılaştır](ensemble-session.md#compare-one-request).
+**Restaurants · Rows** seçeneğini seç. Modeller yüklendikten sonra
+sorgu başına süre 6,63 µs’den 5,76 µs’ye düştü. **Peak RAM** görünümüne
+geç. Hangi yöntem altı turun hepsinde daha az bellek kullandı?
+Her iki ölçümde de düşük değer daha iyidir.
+
 ### Her müşteriye üç restoran öner
 
 Modeli eğit, ardından [her müşterinin listesini ayrı ayrı sırala](ranking.md#serve-one-list-at-a-time).

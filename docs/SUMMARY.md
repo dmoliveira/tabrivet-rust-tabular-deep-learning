@@ -57,6 +57,7 @@
 - [Rank the mean score](rank-ensemble.md)
 - [Find the second match](rank-map.md)
 - [Serve a shortlist in Rust](rank-session.md)
+- [Serve three rankers together](ensemble-session.md)
 - [Speed up a ranking query](rank-projection.md)
 - [Skip inactive categories](rank-inputs.md)
 - [Compare restaurant features](dining.md)

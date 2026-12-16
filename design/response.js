@@ -2480,6 +2480,9 @@
     function size(s) {
       if (rows) return `${number(s.calls)} requests · ${number(s.rows)} rows per process`;
       const queries = `${number(s.calls)} queries per process`;
+      if (root.hasAttribute("data-ensemble-session")) {
+        return `${queries} · 3 models · ${number(s.session_buffer_bytes)} bytes of session buffers`;
+      }
       if (!direct) return queries;
       const [a, b] = s.session_buffer_bytes;
       return `${queries} · session buffers: ${number(a)} → ${number(b)} bytes`;
@@ -4612,7 +4615,7 @@
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
-    if (root.matches("[data-rank-session],[data-rank-projection],[data-rank-inputs],[data-row-projection],[data-ensemble-inputs]")) return inferenceCalls(root, JSON.parse(source));
+    if (root.matches("[data-rank-session],[data-ensemble-session],[data-rank-projection],[data-rank-inputs],[data-row-projection],[data-ensemble-inputs]")) return inferenceCalls(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));

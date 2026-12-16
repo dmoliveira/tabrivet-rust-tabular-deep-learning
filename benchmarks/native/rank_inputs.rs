@@ -9,7 +9,7 @@ use std::{
     path::PathBuf,
 };
 use tabrivet::{
-    Prediction, Predictor, RankSession, Row, Task,
+    Backend, Ensemble, EnsembleRankSession, Prediction, Predictor, RankSession, Row, Task,
     matrix::{CsrMatrix, DenseMatrix},
     ranking::top_k,
 };
@@ -26,6 +26,52 @@ enum Format {
 pub struct Input {
     dir: PathBuf,
     format: Format,
+    /// Load three rankers in the frozen seed order instead of Uniform 42.
+    #[arg(long, value_parser = ["uniform", "swap"])]
+    ensemble: Option<String>,
+}
+
+pub enum Model {
+    Single(Box<Predictor>),
+    Mean(Ensemble),
+}
+
+pub enum Session<'a> {
+    Single(RankSession<'a>),
+    Mean(EnsembleRankSession<'a>),
+}
+
+impl Model {
+    pub fn first(&self) -> &Predictor {
+        match self {
+            Self::Single(p) => p,
+            Self::Mean(m) => &m.resident_members().expect("resident models")[0],
+        }
+    }
+
+    pub fn content_sha256(&self) -> String {
+        match self {
+            Self::Single(p) => p.content_sha256().to_owned(),
+            // Ordered, fixed-length ASCII hex digests.
+            Self::Mean(m) => hex::encode(Sha256::digest(m.member_sha256().concat())),
+        }
+    }
+
+    pub fn rank_session(&self, k: usize) -> Result<Session<'_>> {
+        Ok(match self {
+            Self::Single(p) => Session::Single(p.rank_session(k)?),
+            Self::Mean(m) => Session::Mean(m.rank_session(k)?),
+        })
+    }
+}
+
+impl Session<'_> {
+    pub fn buffer_bytes(&self) -> usize {
+        match self {
+            Self::Single(s) => s.buffer_bytes(),
+            Self::Mean(s) => s.buffer_bytes(),
+        }
+    }
 }
 
 pub enum Query<'a> {
@@ -63,8 +109,21 @@ impl Input {
         }
     }
 
-    pub fn model(&self) -> PathBuf {
-        self.dir.join("uniform-42/best.safetensors")
+    pub fn load(&self) -> Result<Model> {
+        let path = |method, seed| self.dir.join(format!("{method}-{seed}/best.safetensors"));
+        if let Some(method) = &self.ensemble {
+            ensure!(
+                !matches!(self.format, Format::Embeddings),
+                "embeddings depend on their model"
+            );
+            let files = [42, 7, 123].map(|s| path(method.as_str(), s));
+            Ok(Model::Mean(Ensemble::load(&files)?))
+        } else {
+            Ok(Model::Single(Box::new(Predictor::load(
+                &path("uniform", 42),
+                Backend::Cpu,
+            )?)))
+        }
     }
 
     fn raw(&self, model: &Predictor, groups: &[usize]) -> Result<Raw> {
@@ -198,15 +257,19 @@ pub trait Reader {
     fn visit(&mut self, q: &Query<'_>, consume: impl FnMut(usize, f64)) -> Result<()>;
 }
 
-pub struct Batch<'a>(pub &'a Predictor, pub usize);
+pub struct Batch<'a>(pub &'a Model, pub usize);
 
 impl Reader for Batch<'_> {
     fn visit(&mut self, q: &Query<'_>, mut consume: impl FnMut(usize, f64)) -> Result<()> {
-        let predictions = match black_box(q) {
-            Query::Dense(x) => self.0.predict_transformed(x)?,
-            Query::Rows(x) => self.0.predict_mixed_batch(x)?,
-            Query::Csr(x) => self.0.predict_sparse(x)?,
-            Query::Embeddings(x) => self.0.predict_embeddings(x)?,
+        let predictions = match (self.0, black_box(q)) {
+            (Model::Single(m), Query::Dense(x)) => m.predict_transformed(x)?,
+            (Model::Single(m), Query::Rows(x)) => m.predict_mixed_batch(x)?,
+            (Model::Single(m), Query::Csr(x)) => m.predict_sparse(x)?,
+            (Model::Single(m), Query::Embeddings(x)) => m.predict_embeddings(x)?,
+            (Model::Mean(m), Query::Dense(x)) => m.predict_transformed(x)?,
+            (Model::Mean(m), Query::Rows(x)) => m.predict_mixed_batch(x)?,
+            (Model::Mean(m), Query::Csr(x)) => m.predict_sparse(x)?,
+            (Model::Mean(_), Query::Embeddings(_)) => anyhow::bail!("expected fitted inputs"),
         };
         let scores = predictions
             .into_iter()
@@ -222,13 +285,17 @@ impl Reader for Batch<'_> {
     }
 }
 
-impl Reader for RankSession<'_> {
+impl Reader for Session<'_> {
     fn visit(&mut self, q: &Query<'_>, mut consume: impl FnMut(usize, f64)) -> Result<()> {
-        let hits = match black_box(q) {
-            Query::Dense(x) => self.rank_transformed(x)?,
-            Query::Rows(x) => self.rank(x)?,
-            Query::Csr(x) => self.rank_sparse(x)?,
-            Query::Embeddings(x) => self.rank_embeddings(x)?,
+        let hits = match (self, black_box(q)) {
+            (Self::Single(s), Query::Dense(x)) => s.rank_transformed(x)?,
+            (Self::Single(s), Query::Rows(x)) => s.rank(x)?,
+            (Self::Single(s), Query::Csr(x)) => s.rank_sparse(x)?,
+            (Self::Single(s), Query::Embeddings(x)) => s.rank_embeddings(x)?,
+            (Self::Mean(s), Query::Dense(x)) => s.rank_transformed(x)?,
+            (Self::Mean(s), Query::Rows(x)) => s.rank(x)?,
+            (Self::Mean(s), Query::Csr(x)) => s.rank_sparse(x)?,
+            (Self::Mean(_), Query::Embeddings(_)) => anyhow::bail!("expected fitted inputs"),
         };
         for hit in hits {
             consume(hit.index, hit.score);
@@ -237,18 +304,29 @@ impl Reader for RankSession<'_> {
     }
 }
 
-pub fn fingerprint(reader: &mut impl Reader, queries: &[Query<'_>], k: usize) -> Result<String> {
-    let mut hash = Sha256::new();
-    for q in queries {
-        let n = q.len().min(k);
-        hash.update((n as u32).to_le_bytes());
-        let mut hits = 0;
-        reader.visit(q, |index, value| {
-            hash.update((index as u32).to_le_bytes());
-            hash.update((value as f32).to_le_bytes());
-            hits += 1;
-        })?;
-        ensure!(hits == n, "incomplete response");
+impl Input {
+    pub fn fingerprint(
+        &self,
+        reader: &mut impl Reader,
+        queries: &[Query<'_>],
+        k: usize,
+    ) -> Result<String> {
+        let mut hash = Sha256::new();
+        for q in queries {
+            let n = q.len().min(k);
+            hash.update((n as u32).to_le_bytes());
+            let mut hits = 0;
+            reader.visit(q, |index, value| {
+                hash.update((index as u32).to_le_bytes());
+                if self.ensemble.is_some() {
+                    hash.update(value.to_le_bytes());
+                } else {
+                    hash.update((value as f32).to_le_bytes());
+                }
+                hits += 1;
+            })?;
+            ensure!(hits == n, "incomplete response");
+        }
+        Ok(hex::encode(hash.finalize()))
     }
-    Ok(hex::encode(hash.finalize()))
 }

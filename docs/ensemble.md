@@ -260,6 +260,9 @@ uncached weights are packed per session. LibTorch batch calls may round
 close scores differently. For a streamed ensemble or a query larger than
 one batch, use `recommend_csv`.
 
+[Compare the two APIs on nine inputs](ensemble-session.md#compare-one-request)
+to see the difference between retained buffers, allocations and peak RAM.
+
 ## Compare the three tasks
 
 We [set the rule before implementing averaging](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/a5b4e06/benchmarks/ensemble-protocol.md).

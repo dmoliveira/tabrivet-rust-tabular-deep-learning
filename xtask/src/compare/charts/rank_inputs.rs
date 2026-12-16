@@ -31,7 +31,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         } else {
             "rank_sparse"
         };
-        let ram = queries.add(&name, Some(api), r.primary(), s, Some(r.buffers))?;
+        let ram = queries.add(&name, Some(api), r.primary(), s, Some(r.buffers.into()))?;
         let table = if r.control() {
             &mut controls
         } else {

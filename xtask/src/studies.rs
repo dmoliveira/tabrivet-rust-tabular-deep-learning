@@ -31,6 +31,8 @@ pub(crate) enum Study {
     RankIds(paired::ranking::ids::Args),
     /// Compare one CPU ranking session with batch scoring and stable top-k.
     RankSession(compare::rank_session::Args),
+    /// Compare scoring and sorting a batch with one shared session for three rankers.
+    EnsembleSession(compare::rank_session::Args),
     /// Compare two CPU projection kernels on matched batch and session queries.
     RankProjection(compare::rank_session::projection::Args),
     /// Compare ranking sessions on original and wider categorical inputs.
@@ -136,6 +138,7 @@ impl Study {
             Self::RankEnsemble(args) => paired::ranking::ensemble::run(args),
             Self::RankIds(args) => paired::ranking::ids::run(args),
             Self::RankSession(args) => compare::rank_session::run(args),
+            Self::EnsembleSession(args) => compare::rank_session::ensemble::run(args),
             Self::RankProjection(args) => compare::rank_session::projection::run(args),
             Self::RankInputs(args) => compare::rank_session::inputs::run(args),
             Self::RowProjection(args) => paired::piecewise::inference::PROJECTION.run(args),

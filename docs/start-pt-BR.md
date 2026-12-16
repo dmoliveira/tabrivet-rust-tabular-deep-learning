@@ -368,6 +368,12 @@ restaurantes que empataram para `U1004`?
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[Compare os mesmos três modelos com `k=10`](ensemble-session.md#compare-one-request).
+Selecione **Restaurants · Rows**. Com os modelos já carregados, o tempo
+por consulta caiu de 6,63 para 5,76 µs. Mude para **Peak RAM**. Qual
+método usou menos memória nas seis rodadas? Nas duas medidas, quanto
+menor, melhor.
+
 ### Recomende três restaurantes por cliente
 
 Treine o modelo e [ordene a lista de cada cliente separadamente](ranking.md#serve-one-list-at-a-time).

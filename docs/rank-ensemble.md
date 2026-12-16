@@ -126,6 +126,10 @@ peaked higher in RAM in all 18 comparisons with three resident models.
 All three native model files together use less than 16 KiB per dataset.
 Saving the space for two sets of weights matters little at this scale.
 
+Already have all three models and a list in memory? [Compare two ways
+to serve a top ten](ensemble-session.md#compare-one-request) without
+reading a CSV on every request.
+
 The native Rust CLI read **373,760** Retail rows, **989,271** Web rows
 or **238** restaurant rows per validation pass. All three modes use
 `ensemble`, one CPU thread, batches of 512 and the same four cutoffs.

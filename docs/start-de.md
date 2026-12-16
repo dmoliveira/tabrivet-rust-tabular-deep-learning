@@ -379,6 +379,12 @@ Restaurants haben für `U1004` die gleiche Punktzahl?
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[Vergleiche dieselben drei Modelle mit `k=10`](ensemble-session.md#compare-one-request).
+Wähle **Restaurants · Rows**. Bei bereits geladenen Modellen sank die
+Zeit pro Anfrage von 6,63 auf 5,76 µs. Wechsle zu **Peak RAM**. Welche
+Methode brauchte in allen sechs Runden weniger Arbeitsspeicher?
+Bei beiden Messwerten gilt: Je niedriger, desto besser.
+
 ### Drei Restaurants pro Gast empfehlen
 
 Trainiere das Modell und [sortiere für jeden Gast die Liste separat](ranking.md#serve-one-list-at-a-time).

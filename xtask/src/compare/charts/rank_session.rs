@@ -57,7 +57,7 @@ impl Queries {
         api: Option<&str>,
         primary: bool,
         s: &Summary,
-        buffers: Option<[usize; 2]>,
+        buffers: Option<Value>,
     ) -> Result<[f64; 2]> {
         let label = api.map_or_else(|| name.to_owned(), |a| format!("{name} · {a}"));
         let rss = self.tables.add(&label, s)?;
@@ -77,7 +77,7 @@ impl Queries {
             record["api"] = api.into();
         }
         if let Some(bytes) = buffers {
-            record["session_buffer_bytes"] = json!(bytes);
+            record["session_buffer_bytes"] = bytes;
         }
         self.records.push(record);
         Ok(rss)
@@ -95,6 +95,25 @@ impl Queries {
 }
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let mut charts = session_figures(rank_session::summaries(data)?, false, write)?;
+    charts.extend(session_figures(
+        rank_session::ensemble::summaries(data)?,
+        true,
+        write,
+    )?);
+    Ok(charts)
+}
+
+fn session_figures(
+    summaries: Vec<rank_session::Summary>,
+    ensemble: bool,
+    write: bool,
+) -> Result<Vec<(&'static str, String)>> {
+    let (prefix, primary_format, other_format) = if ensemble {
+        ("ensemble-session", "rows", "csr")
+    } else {
+        ("rank-session", "dense", "embeddings")
+    };
     let mut queries = Queries::new();
     let mut times = String::from(
         "| Input | ns/query ↓ | Paired Δ ns | Change | Faster | Speed criteria met? |\n| --- | ---: | ---: | ---: | ---: | --- |\n",
@@ -102,13 +121,13 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     let mut memory = String::from(
         "| Input | Queries | Allocations ↓ | Resizes ↓ | Frees ↓ | Bytes allocated ↓ | Session buffers (bytes) |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n",
     );
-    let (mut dense, mut vectors, mut tail, mut peaks) = (vec![], vec![], vec![], vec![]);
-    for row in rank_session::summaries(data)? {
+    let (mut warm, mut other, mut tail, mut peaks) = (vec![], vec![], vec![], vec![]);
+    for row in summaries {
         let s = &row.stats;
         let title = row.dataset.title();
         let name = name(row.dataset, row.format)?;
-        let primary = row.dataset == Dataset::Retail && row.format == "dense";
-        let rss = queries.add(&name, None, primary, s, None)?;
+        let primary = row.dataset == Dataset::Retail && row.format == primary_format;
+        let rss = queries.add(&name, None, primary, s, ensemble.then(|| s.buffers.into()))?;
         let [a, b] = s.mean_ns();
         writeln!(
             times,
@@ -133,28 +152,54 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             title,
             bars: vec![("Batch", x), ("Session", y)],
         };
-        if row.format == "dense" {
-            dense.push(group([a, b]));
-            tail.push(group(s.latency_ns.map(|q| q[2])));
+        // For three models, use µs on the small plots so the longest
+        // labels fit. Keep the full ns readings in tables and the viewer.
+        let scale = |ns| if ensemble { ns / 1e3 } else { ns };
+        if row.format == primary_format {
+            warm.push(group([a, b].map(scale)));
+            tail.push(group(s.latency_ns.map(|q| scale(q[2]))));
             peaks.push(group(rss));
-        } else if row.format == "embeddings" {
-            vectors.push(group([a, b]));
+        } else if row.format == other_format {
+            other.push(group([a, b].map(scale)));
         }
     }
-    ensure!(queries.records.len() == 12 && dense.len() == 3 && vectors.len() == 3);
-    queries.generate("rank-session", write)?;
-    generated("design/rank-session-time.md", &times, write)?;
-    generated("design/rank-session-allocations.md", &memory, write)?;
+    ensure!(queries.records.len() == if ensemble { 9 } else { 12 });
+    ensure!(warm.len() == 3 && other.len() == 3);
+    queries.generate(prefix, write)?;
+    generated(&format!("design/{prefix}-time.md"), &times, write)?;
+    generated(&format!("design/{prefix}-allocations.md"), &memory, write)?;
+    if ensemble {
+        let rows = "Raw rows · median of six processes";
+        let csr = "Sparse rows · median of six processes";
+        return Ok(vec![
+            (
+                "ensemble-session-rows",
+                panel("Warm query (µs)", rows, false, 2, &warm)?,
+            ),
+            (
+                "ensemble-session-csr",
+                panel("Warm query (µs)", csr, false, 2, &other)?,
+            ),
+            (
+                "ensemble-session-tail",
+                panel("Query p99 (µs)", rows, false, 2, &tail)?,
+            ),
+            (
+                "ensemble-session-ram",
+                panel("Peak RAM (MiB)", rows, false, 3, &peaks)?,
+            ),
+        ]);
+    }
     let rows = "Dense inputs · median of six processes";
     let cached = "Cached vectors · median of six processes";
     Ok(vec![
         (
             "rank-session-dense",
-            panel("Warm query (ns)", rows, false, 1, &dense)?,
+            panel("Warm query (ns)", rows, false, 1, &warm)?,
         ),
         (
             "rank-session-vectors",
-            panel("Warm query (ns)", cached, false, 1, &vectors)?,
+            panel("Warm query (ns)", cached, false, 1, &other)?,
         ),
         (
             "rank-session-tail",

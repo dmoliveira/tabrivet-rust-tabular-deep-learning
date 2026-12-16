@@ -11,7 +11,7 @@ mod trace;
 
 pub(in crate::compare) use report::Summary;
 pub(super) use trace::dcg;
-pub(in crate::compare) use trace::{UniformPrefix, uniform_prefixes};
+pub(in crate::compare) use trace::{UniformPrefix, uniform_prefixes, validation_prefixes};
 
 use super::{
     SEEDS, digest,

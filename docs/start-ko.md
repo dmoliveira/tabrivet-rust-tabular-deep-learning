@@ -277,6 +277,12 @@
 {{#include ../design/start.txt:rankserve}}
 ```
 
+[같은 세 모델로 `k=10`일 때의 성능을 비교해 보세요](ensemble-session.md#compare-one-request).
+**Restaurants · Rows**를 선택하세요. 모델을 불러온 뒤 쿼리당 처리 시간이
+6.63µs에서 5.76µs로 줄었습니다. **Peak RAM**으로 바꿔 보세요.
+여섯 번 모두 최대 메모리 사용량이 더 낮았던 방법은 무엇인가요?
+두 지표 모두 낮을수록 좋습니다.
+
 ### 한 사람당 식당 세 곳 추천하기
 
 모델을 학습시킨 다음 [고객별로 후보 식당에 순위를 매겨 보세요](ranking.md#serve-one-list-at-a-time).

@@ -1,5 +1,6 @@
 //! One validation query at a time: public batch SDK + top_k vs RankSession.
 mod collect;
+pub(crate) mod ensemble;
 pub(crate) mod inputs;
 pub(crate) mod projection;
 
@@ -28,7 +29,7 @@ pub struct Args {
     /// A complete local `cargo xtask rank-weighting` run (native fits suffice).
     #[arg(long, required_unless_present = "archive")]
     ranking: Option<PathBuf>,
-    /// Replay the published measurements or a local rank-session run.
+    /// Replay the published measurements or a local run of this study.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with="ranking")]
     archive: Option<PathBuf>,
     /// Print paired measurements, heap counters and recommendations as JSON.
@@ -66,10 +67,26 @@ impl Plan {
     /// Independent of both SDK heap selectors. Use the validation export's
     /// finite f32 values, preserving row order for ties, including ±0.
     fn new(input: UniformPrefix) -> Self {
+        Self::from_scores(
+            &input,
+            input.content_sha256.clone(),
+            &input.queries,
+            f32::to_le_bytes,
+        )
+    }
+
+    // Preserve the original f32 fingerprints. Ensemble means must instead
+    // keep their f64 precision through both the stable sort and the digest.
+    fn from_scores<T: Copy + PartialOrd, const N: usize>(
+        input: &UniformPrefix,
+        content_sha256: String,
+        queries: &[Vec<T>],
+        encode: fn(T) -> [u8; N],
+    ) -> Self {
         let mut top = Sha256::new();
         let mut full = Sha256::new();
         let mut hits = 0;
-        for query in &input.queries {
+        for query in queries {
             let mut order: Vec<_> = query.iter().copied().enumerate().collect();
             order.sort_by(|a, b| b.1.partial_cmp(&a.1).expect("finite archived scores"));
             let n = 10.min(order.len());
@@ -78,23 +95,23 @@ impl Plan {
                 hash.update((list.len() as u32).to_le_bytes());
                 for &(i, score) in list {
                     hash.update((i as u32).to_le_bytes());
-                    hash.update(score.to_le_bytes());
+                    hash.update(encode(score));
                 }
             }
         }
         Self {
             dataset: input.dataset,
-            queries: input.queries.len(),
-            candidates: input.queries.iter().map(Vec::len).sum(),
+            queries: queries.len(),
+            candidates: queries.iter().map(Vec::len).sum(),
             hits,
             passes: if input.dataset == Dataset::Restaurants {
                 512
             } else {
                 32
             },
-            content_sha256: input.content_sha256,
-            validation_sha256: input.validation_sha256,
-            prefix_sha256: input.prefix_sha256,
+            content_sha256,
+            validation_sha256: input.validation_sha256.clone(),
+            prefix_sha256: input.prefix_sha256.clone(),
             top_sha256: hex::encode(top.finalize()),
             full_sha256: hex::encode(full.finalize()),
         }
@@ -122,15 +139,7 @@ impl Allocation {
     }
 
     fn check_widths(&self, plan: &Plan, format: &str, widths: &[usize]) -> Result<()> {
-        let a = &self.batch;
-        ensure!(
-            self.format == format
-                && self.queries == plan.queries
-                && self.content_sha256 == plan.content_sha256
-                && self.top_sha256 == plan.top_sha256
-                && self.full_sha256 == plan.full_sha256,
-            "changed model, queries, ranked scores or indices"
-        );
+        self.check_response(plan, format)?;
         // v1 reserves one input and two width-16 f32 rows, plus ten
         // (f64,u64) heap slots and ten (f64,usize) results. A 32-bit
         // target may lay out the latter in 12 rather than 16 bytes.
@@ -142,6 +151,19 @@ impl Allocation {
                     .contains(&self.buffer_bytes)
             }),
             "unexpected ranking session capacity"
+        );
+        Ok(())
+    }
+
+    fn check_response(&self, plan: &Plan, format: &str) -> Result<()> {
+        let a = &self.batch;
+        ensure!(
+            self.format == format
+                && self.queries == plan.queries
+                && self.content_sha256 == plan.content_sha256
+                && self.top_sha256 == plan.top_sha256
+                && self.full_sha256 == plan.full_sha256,
+            "changed model, queries, ranked scores or indices"
         );
         ensure!(
             a.allocations >= self.queries as u64
@@ -162,6 +184,30 @@ struct Workload {
     allocations: Allocation,
     throughput: Vec<Sample>,
     latency: Vec<Sample>,
+}
+
+impl Workload {
+    fn summary(self, p: &Plan, format: &'static str) -> Result<Summary> {
+        ensure!(self.format == format, "changed format order");
+        let stats = calls::analyze(
+            &self.throughput,
+            &self.latency,
+            &MODES,
+            p.queries * p.passes,
+            [None, Some(self.allocations.buffer_bytes)],
+        )
+        .with_context(|| format!("{} · {format}", p.dataset.title()))?;
+        Ok(Summary {
+            dataset: p.dataset,
+            format,
+            queries: p.queries,
+            candidates: p.candidates,
+            hits: p.hits,
+            batch: self.allocations.batch,
+            session: self.allocations.session,
+            stats,
+        })
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -254,28 +300,11 @@ pub(super) fn summaries(dir: &Path) -> Result<Vec<Summary>> {
         for (w, format) in ex.workloads.into_iter().zip(FORMATS) {
             let bytes = w.allocations.buffer_bytes;
             ensure!(
-                w.format == format && retained.replace(bytes).is_none_or(|prev| prev == bytes),
-                "changed format order or session capacity"
+                retained.replace(bytes).is_none_or(|prev| prev == bytes),
+                "changed session capacity"
             );
             w.allocations.check(&p, format)?;
-            let stats = calls::analyze(
-                &w.throughput,
-                &w.latency,
-                &MODES,
-                p.queries * p.passes,
-                [None, Some(bytes)],
-            )
-            .with_context(|| format!("{} · {format}", p.dataset.title()))?;
-            summaries.push(Summary {
-                dataset: p.dataset,
-                format,
-                queries: p.queries,
-                candidates: p.candidates,
-                hits: p.hits,
-                batch: w.allocations.batch,
-                session: w.allocations.session,
-                stats,
-            });
+            summaries.push(w.summary(&p, format)?);
         }
     }
     Ok(summaries)
@@ -286,17 +315,26 @@ pub fn run(args: Args) -> Result<()> {
         Some(dir) => dir,
         None => collect::measure(&args.ranking.context("missing --ranking")?)?,
     };
-    let studies = summaries(&dir)?;
-    if args.json {
+    report("rank-session", PLAN, "dense", &summaries(&dir)?, args.json)
+}
+
+fn report(
+    name: &str,
+    protocol: &str,
+    primary: &str,
+    studies: &[Summary],
+    as_json: bool,
+) -> Result<()> {
+    if as_json {
         return calls::print_json(
-            "rank-session",
-            PLAN,
+            name,
+            protocol,
             MODES,
             None,
             studies.iter().map(|s| {
                 json!({
                     "dataset": s.dataset, "format": s.format, "calls_per_probe": s.queries,
-                    "primary": s.dataset == Dataset::Retail && s.format == "dense",
+                    "primary": s.dataset == Dataset::Retail && s.format == primary,
                     "candidates_per_pass": s.candidates, "hits_per_pass": s.hits,
                     "heap": [s.batch, s.session], "recommend_session": s.recommended(),
                     "metrics": s.stats.report("queries_per_second", 2),
