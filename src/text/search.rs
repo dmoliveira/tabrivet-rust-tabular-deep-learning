@@ -1,6 +1,7 @@
 //! Lexical retrieval. Store one sparse posting per (term, document), never
 //! the original documents or the document × document score matrix.
 mod build;
+mod candidates;
 mod file;
 #[cfg(test)]
 mod tests;
@@ -205,6 +206,17 @@ pub struct SearchSession<'a> {
 }
 
 impl SearchSession<'_> {
+    /// Retained bytes for lowercasing, term IDs, query weights and
+    /// [`SparseSearch::buffer_bytes`]. Excludes the shared index, inputs,
+    /// temporary Unicode strings and allocator overhead. Buffers grow on
+    /// demand; drop this caller's session to release them.
+    pub fn buffer_bytes(&self) -> usize {
+        self.lower.capacity()
+            + self.columns.capacity() * size_of::<u32>()
+            + self.query.capacity() * size_of::<(u32, f32)>()
+            + self.search.buffer_bytes()
+    }
+
     /// Encode one query as sorted `(term ID, weight)` pairs. Skip unknown
     /// words. The document and word limits also apply to queries.
     pub fn encode(&mut self, text: &str) -> Result<&[(u32, f32)]> {
@@ -250,6 +262,32 @@ impl SearchSession<'_> {
         self.encode(text)?;
         self.search.search_excluding(&self.query, excluded, k)
     }
+
+    /// Rank only the supplied documents, using the **original** catalog's
+    /// vocabulary, frequencies and weights. Supply strictly increasing
+    /// zero-based IDs. An empty list gives no matches. The eligible list
+    /// can change between queries. Like [`Self::search`], the result borrows
+    /// the session and contains only positive scores.
+    ///
+    /// ```
+    /// use tabrivet::text::{SearchIndex, SearchMethod};
+    /// let titles = ["Harbor tours", "Museum tours", "Harbor market", "City park"];
+    /// let index = SearchIndex::new(titles, SearchMethod::default(), 4096)?;
+    /// let mut s = index.session();
+    /// assert_eq!(s.search("Harbor", 1)?[0].0, 0);
+    /// // Row 0 is unavailable. Select after applying the filter.
+    /// assert_eq!(s.search_within("Harbor", &[1, 2], 1)?[0].0, 2);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn search_within(
+        &mut self,
+        text: &str,
+        eligible: &[u32],
+        k: usize,
+    ) -> Result<&[(u32, f32)]> {
+        self.encode(text)?;
+        self.search.search_within(&self.query, eligible, k)
+    }
 }
 
 /// Configuration for [`Self::search_csv`]. Defaults to BM25, ten matches
@@ -277,6 +315,9 @@ impl Default for SearchOptions {
 pub struct SearchReport {
     pub catalog: Dataset,
     pub queries: Dataset,
+    /// Identity of the optional single-column candidate CSV.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub within: Option<Dataset>,
     pub options: SearchOptions,
     pub exclude_self: bool,
     pub terms: usize,
@@ -292,6 +333,9 @@ pub struct SearchReport {
 #[derive(Debug, Serialize)]
 pub struct SearchExport {
     pub queries: Dataset,
+    /// Identity of the optional single-column candidate CSV.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub within: Option<Dataset>,
     pub k: usize,
     pub empty_lists: u64,
     pub output_rows: u64,
@@ -313,6 +357,21 @@ impl SearchOptions {
         text: &str,
         output: &Path,
     ) -> Result<SearchReport> {
+        self.search_csv_filtered(catalog, queries, text, None, output)
+    }
+
+    /// Like [`Self::search_csv`], optionally limiting matches to the IDs
+    /// in a separate `index` CSV. See [`SearchIndex::search_csv_filtered`]
+    /// for the format. All catalog rows still determine word weights.
+    /// Omitting `queries` still hides each row from its own results.
+    pub fn search_csv_filtered(
+        self,
+        catalog: &Path,
+        queries: Option<&Path>,
+        text: &str,
+        within: Option<&Path>,
+        output: &Path,
+    ) -> Result<SearchReport> {
         check_k(self.k)?;
         storage::atomic(output, false, |file| {
             let index = SearchIndex::from_csv(catalog, text, self.method, self.max_index_bytes)?;
@@ -321,6 +380,7 @@ impl SearchOptions {
                 text,
                 self.k,
                 queries.is_none(),
+                within,
                 file,
             )?;
             let catalog = index.source.context("missing catalog identity")?.catalog;
@@ -331,6 +391,7 @@ impl SearchOptions {
             Ok(SearchReport {
                 catalog,
                 queries: export.queries,
+                within: export.within,
                 options: self,
                 exclude_self: queries.is_none(),
                 terms: index.terms.len(),
@@ -354,9 +415,26 @@ impl SearchIndex {
         k: usize,
         output: &Path,
     ) -> Result<SearchExport> {
+        self.search_csv_filtered(queries, text, None, k, output)
+    }
+
+    /// Stream queries against a fixed list of eligible documents.
+    /// `within` is a CSV with one column, `index`, containing up to
+    /// 1,048,576 strictly increasing zero-based catalog IDs. Header only
+    /// means no eligible titles. `None` means the full catalog. The
+    /// returned fingerprint covers the entire filter file. To change the
+    /// list per request, use [`SearchSession::search_within`] instead.
+    pub fn search_csv_filtered(
+        &self,
+        queries: &Path,
+        text: &str,
+        within: Option<&Path>,
+        k: usize,
+        output: &Path,
+    ) -> Result<SearchExport> {
         check_k(k)?;
         storage::atomic(output, false, |file| {
-            self.export(queries, text, k, false, file)
+            self.export(queries, text, k, false, within, file)
         })
     }
 
@@ -366,8 +444,12 @@ impl SearchIndex {
         text: &str,
         k: usize,
         exclude_self: bool,
+        within: Option<&Path>,
         file: &mut std::fs::File,
     ) -> Result<SearchExport> {
+        let candidates = within
+            .map(|path| candidates::read(path, self.postings.shape().1))
+            .transpose()?;
         let mut input = rows::open(path, text, None)?;
         let mut session = self.session();
         let mut csv = csv::Writer::from_writer(file);
@@ -375,12 +457,15 @@ impl SearchIndex {
         let (mut empty_lists, mut output_rows) = (0, 0);
         for (i, row) in input.by_ref().enumerate() {
             let (s, _) = row?;
-            let list = if exclude_self {
-                session.search_excluding(&s, &[u32::try_from(i)?], k)
+            let hide = exclude_self.then(|| u32::try_from(i)).transpose()?;
+            let context = || format!("searching query {}", i + 1);
+            let list = if let Some((ids, _)) = &candidates {
+                session.encode(&s).with_context(context)?;
+                session.search.within(&session.query, ids, hide, k)
             } else {
-                session.search(&s, k)
+                session.search_excluding(&s, hide.as_slice(), k)
             }
-            .with_context(|| format!("searching query {}", i + 1))?;
+            .with_context(context)?;
             empty_lists += u64::from(list.is_empty());
             for (rank, &(id, score)) in list.iter().enumerate() {
                 csv.serialize((i, rank + 1, id, score))?;
@@ -390,6 +475,7 @@ impl SearchIndex {
         csv.flush()?;
         Ok(SearchExport {
             queries: input.finish()?,
+            within: candidates.map(|(_, source)| source),
             k,
             empty_lists,
             output_rows,

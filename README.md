@@ -144,6 +144,8 @@ On **16,100** eligible news queries, BM25 improved NDCG@10 ↑ from **0.5871 to 
 or replay the results offline with `cargo xtask story-search --archive`.
 For a recurring search, [save an index once](docs/story-search.md#save-the-index-for-later)
 with `text index`, then run `text query` without the original catalog.
+Pass [`--within examples/harbor/available.csv`](docs/story-search.md#search-only-available-titles)
+to rank only available titles. In Rust, `session.search_within` accepts a new list per query.
 On this machine, saving paid off [by the second batch of 64 queries](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html#when-does-saving-pay-off).
 
 For a larger text example, [follow one news desk](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/news.html#follow-one-desk).

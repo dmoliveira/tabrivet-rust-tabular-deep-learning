@@ -538,6 +538,13 @@ Ersetze in Schritt 5 von [Lektion 37](story-search.md#try-three-queries)
 `Ferry` durch `Harbor lighthouse`. Die Artikel in den Zeilen 0 und 2 hast
 du schon gelesen. Welche beiden Schlagzeilen stehen ganz oben, wenn du diese Zeilen ausschließt?
 
+[Durchsuche jetzt nur die Zeilen 1, 3 und 4](story-search.md#search-only-available-titles).
+Welche Schlagzeile steht in `runs/available.csv` an zweiter Stelle?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. Wie lange klingt die Glocke?
 
 Eine erfundene Glocke klingt 6, 6, 2 und 10 Sekunden lang. Die Eingabe

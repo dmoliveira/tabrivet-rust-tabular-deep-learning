@@ -93,6 +93,44 @@ counts the complete SafeTensors file on disk. The default logical
 budget is 64 MiB; saved indexes support up to 256 MiB.
 For two much larger catalogs, [see when saving paid off](#when-does-saving-pay-off).
 
+## Search only available titles
+
+Suppose a reader can open only rows **1, 3 and 4**. The original top
+two for *Harbor lighthouse* were 0 and 1. Removing row 0 from that
+pair leaves one result. If you rank the available titles first, **Harbor
+market moves indoors** fills the second spot because it mentions *Harbor*.
+
+Put the original row IDs in one column named `index`. The example file
+is `examples/harbor/available.csv`:
+
+```csv
+{{#include ../examples/harbor/available.csv}}
+```
+
+Use the [saved index](#save-the-index-for-later) from the previous step:
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
+Open `runs/available.csv`. You should see **three results**:
+
+| Query | First match | Second match |
+| --- | --- | --- |
+| Harbor lighthouse | 1 · Lighthouse tours | 3 · Harbor market moves indoors |
+| Ferry | 4 · Winter ferry timetable | — |
+| Orchard | — | — |
+
+Keep IDs in strictly increasing order, without duplicates. The file can
+hold up to 1,048,576 IDs. A header alone means nothing is available.
+Omitting `--within` searches the whole catalog. The JSON field `within`
+gives the row count and SHA-256 of the list when supplied.
+
+You can also add `--within` to `text search`. The restriction applies to
+matches, never to the input queries. Without `--query`, all six rows
+still run as queries and each skips its own ID. Both commands keep the
+original scores, including word frequencies from the full catalog.
+
 ## Reuse the index in Rust
 
 `cargo run --locked --no-default-features --example story_search`
@@ -121,6 +159,13 @@ let next = session.search_excluding("Harbor lighthouse", &[0], 2)?;
 assert_eq!((next[0].0, next[1].0), (1, 2));
 ```
 
+If you have the IDs the reader **can** open, pass those instead. The
+list can change on each call, even when callers share a saved index.
+
+```rust,ignore
+{{#include ../examples/story_search.rs:within}}
+```
+
 Use `SearchIndex::try_new` for a fallible iterator. For files,
 `settings.search_csv(catalog, queries, text, output)` returns
 counts, input SHA-256 fingerprints, settings and logical index size.
@@ -139,6 +184,9 @@ fingerprint. `index.source()` returns `None` for an iterator of titles.
 `SearchIndex::load(path, limit)` verifies the file and returns just the
 index. To export a new batch, call
 `index.search_csv(queries, "title", k, output)` on either kind of index.
+For a fixed candidate file, use
+`index.search_csv_filtered(queries, "title", Some(ids_path), k, output)`
+or `settings.search_csv_filtered(catalog, queries, "title", Some(ids_path), output)`.
 
 ## How the scores work
 
@@ -175,14 +223,16 @@ the query words. It never builds a query × catalog score matrix.
 ```rust,ignore
 let mut scores = index.postings().search_session();
 let row = session.encode("Harbor lighthouse")?;
-let hits = scores.search_excluding(row, &[0], 2)?;
+let hits = scores.search_within(row, &[1, 3, 4], 2)?;
 ```
 
 Use `CsrMatrix::search_session()` on any feature × item matrix.
 `matrix::SparseSearch` accepts a slice of `(u32, f32)` pairs with
 increasing feature IDs and finite, nonzero weights. If you already
 have item × feature rows, transpose once before serving queries.
-The same [block selection](shelves.md#why-can-we-skip-a-shelf)
+`search_within` computes only the requested scores. `search_excluding`
+checks even excluded scores for overflow. Ordinary search uses the
+[block selection](shelves.md#why-can-we-skip-a-shelf) that
 also powers [hybrid recommendations](indexing.md).
 
 ## Set a budget
@@ -199,9 +249,15 @@ for TF-IDF. The extra 128 bytes are 16 query weights of eight bytes each.
 `index.storage_bytes()` measures this logical size. **Peak process RAM**
 also includes temporary counts, the dictionary under construction,
 unused vector capacity and the session. A separate eight-byte-per-title
-length array must fit the same budget on its own. Each session uses up
-to 4 MiB of direct lookup slots, switching to a sparse map above
-1,048,576 titles, plus buffers that grow with the matches.
+length array must fit the same budget on its own.
+
+`session.buffer_bytes()` reports the retained capacity for that caller.
+`search` and `search_excluding` allocate up to 4 MiB of lookup slots
+on first use, switching to a sparse map above 1,048,576 titles, plus
+buffers that grow with the matches. A session using only `search_within`
+needs a temporary pair per candidate and at most 256 KiB for an optional
+lookup table. Very small or widely spaced lists use binary searches.
+Reusing a session retains earlier allocations. Drop it to release them.
 
 ## Find the same story
 

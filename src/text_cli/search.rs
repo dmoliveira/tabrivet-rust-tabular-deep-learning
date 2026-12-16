@@ -54,6 +54,9 @@ pub(crate) struct Saved {
 
 #[derive(Args)]
 pub(crate) struct Results {
+    /// Limit matches to a CSV with one column, index (sorted unique zero-based IDs).
+    #[arg(long)]
+    within: Option<PathBuf>,
     /// Maximum positive matches per query (1–65,536).
     #[arg(long, default_value_t = 10)]
     top_k: usize,
@@ -113,10 +116,11 @@ impl Action {
                     k: results.top_k,
                     max_index_bytes: index_limit(input.max_index_mib)?,
                 };
-                let mut report = to_value(options.search_csv(
+                let mut report = to_value(options.search_csv_filtered(
                     &input.catalog,
                     query.as_deref(),
                     &input.text,
+                    results.within.as_deref(),
                     &results.output,
                 )?)?;
                 report["output"] = name;
@@ -147,7 +151,13 @@ impl Action {
                     .as_deref()
                     .or_else(|| index.source().map(|s| s.text.as_str()))
                     .unwrap_or("text");
-                let export = index.search_csv(&queries, text, results.top_k, &results.output)?;
+                let export = index.search_csv_filtered(
+                    &queries,
+                    text,
+                    results.within.as_deref(),
+                    results.top_k,
+                    &results.output,
+                )?;
                 #[derive(serde::Serialize)]
                 struct Query<'a> {
                     #[serde(flatten)]

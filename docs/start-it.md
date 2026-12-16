@@ -533,6 +533,13 @@ Al passo 5 della [lezione 37](story-search.md#try-three-queries), sostituisci
 `Ferry` con `Harbor lighthouse`. Hai già letto le notizie delle righe 0 e 2.
 Se escludi queste righe, quali titoli pensi di trovare ai primi due posti?
 
+Ora [cerca solo nelle righe 1, 3 e 4](story-search.md#search-only-available-titles).
+In `runs/available.csv`, quale titolo è al secondo posto?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. Quanto dura il suono della campana?
 
 Una campana immaginaria suona per 6, 6, 2 e 10 secondi. L’ingresso è

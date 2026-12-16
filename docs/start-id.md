@@ -540,6 +540,13 @@ Pada langkah 5 di [pelajaran 37](story-search.md#try-three-queries), ganti
 `Ferry` dengan `Harbor lighthouse`. Lewati baris 0 dan 2 karena Anda sudah
 membaca kedua berita itu. Coba tebak, dua judul mana yang akan muncul paling atas?
 
+Sekarang [cari hanya di baris 1, 3, dan 4](story-search.md#search-only-available-titles).
+Di `runs/available.csv`, judul mana yang menempati urutan kedua?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. Berapa lama lonceng berbunyi?
 
 Bayangkan sebuah lonceng berbunyi selama 6, 6, 2, dan 10 detik.

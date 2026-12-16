@@ -401,6 +401,13 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 在[第 37 课](story-search.md#try-three-queries)的第 5 步中，把 `Ferry` 换成 `Harbor lighthouse`。
 第 0 行和第 2 行的新闻已经读过了。先猜一猜，排除这两行后，哪两条标题会排在前两位？
 
+现在[只搜索第 1、3、4 行](story-search.md#search-only-available-titles)。
+在 `runs/available.csv` 中，哪条标题排在第二位？
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. 钟声能持续几秒？
 
 假设一口钟响了四次，分别持续 6 秒、6 秒、2 秒和 10 秒。每次的输入都一样。如果只能给出一个预测值，你会选几秒？

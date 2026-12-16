@@ -136,6 +136,10 @@ cargo tabrivet text query runs/harbor.safetensors examples/harbor/queries.csv --
 cargo notebooks harbor
 # ANCHOR_END: harbor
 
+# ANCHOR: within
+cargo tabrivet text query runs/harbor.safetensors examples/harbor/queries.csv --within examples/harbor/available.csv --top-k 2 -o runs/available.csv
+# ANCHOR_END: within
+
 # ANCHOR: bells
 cargo tabrivet check examples/bells/weighted.yaml
 cargo tabrivet train examples/bells/plain.yaml --run runs/bells-plain

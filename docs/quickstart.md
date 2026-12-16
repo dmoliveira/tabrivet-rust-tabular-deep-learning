@@ -588,3 +588,10 @@ including the scores and the tie order.
 In step 5 of [lesson 37](story-search.md#try-three-queries), change
 `Ferry` to `Harbor lighthouse`. You’ve already read rows 0 and 2.
 Which two headlines do you expect to see when you skip those rows?
+
+Now [search only rows 1, 3 and 4](story-search.md#search-only-available-titles).
+In `runs/available.csv`, which headline fills the second spot?
+
+```sh
+{{#include ../design/start.txt:within}}
+```

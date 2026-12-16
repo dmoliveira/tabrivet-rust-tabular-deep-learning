@@ -416,6 +416,13 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 [पाठ 37](story-search.md#try-three-queries) के चरण 5 में `Ferry` की जगह `Harbor lighthouse` रखकर देखें।
 पंक्ति 0 और 2 की ख़बरें आप पहले ही पढ़ चुके हैं। अंदाज़ा लगाएँ कि इन दोनों पंक्तियों को हटाने पर कौन-सी दो सुर्खियाँ सबसे ऊपर आएँगी।
 
+अब [सिर्फ़ पंक्ति 1, 3 और 4 में खोजें](story-search.md#search-only-available-titles)।
+`runs/available.csv` में कौन-सी सुर्ख़ी दूसरे स्थान पर है?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. घंटी कितनी देर बजेगी?
 
 मान लें कि एक घंटी 6, 6, 2 और 10 सेकंड तक बजती है। हर बार इनपुट एक ही है।

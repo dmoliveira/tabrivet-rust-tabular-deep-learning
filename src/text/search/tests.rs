@@ -47,6 +47,40 @@ fn tfidf_matches_original_matrix_path_including_contextual_case() -> Result<()> 
 }
 
 #[test]
+fn candidate_only_session_keeps_catalog_weights_and_reuses_small_buffers() -> Result<()> {
+    let docs = (0..8192).map(|i| match i % 4 {
+        0 => "blue café",
+        1 => "café café",
+        2 => "red",
+        _ => "",
+    });
+    let ids: Vec<u32> = (0..8192).step_by(257).collect();
+    for method in [SearchMethod::default(), SearchMethod::Tfidf] {
+        let index = SearchIndex::new(docs.clone(), method, 1 << 20)?;
+        let text = "CAFÉ café blue";
+        let mut s = index.session();
+        let mut full = index.session();
+        let expected: Vec<_> = full
+            .search(text, 8192)?
+            .iter()
+            .copied()
+            .filter(|p| ids.contains(&p.0))
+            .collect();
+        assert_eq!(s.buffer_bytes(), 0);
+        assert_eq!(s.search_within(text, &ids, 20)?, expected);
+        let bytes = s.buffer_bytes();
+        assert!(bytes > 0 && bytes < 4096);
+        assert!(s.search_within("?", &[1, 1], 1).is_err());
+        assert!(s.search_within(text, &[], 1)?.is_empty());
+        assert_eq!(s.search_within(text, &ids, 3)?, &expected[..3]);
+        assert_eq!(s.buffer_bytes(), bytes);
+        assert_eq!(s.search(text, 3)?, full.search(text, 3)?);
+        assert!(s.buffer_bytes() >= 8192 * size_of::<u32>());
+    }
+    Ok(())
+}
+
+#[test]
 fn bm25_counts_repeats_once_in_the_query_and_includes_empty_documents() -> Result<()> {
     let docs = ["red red", "", "red mug", "blue mug"];
     let index = SearchIndex::new(docs, SearchMethod::default(), 1024)?;

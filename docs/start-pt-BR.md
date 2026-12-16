@@ -524,6 +524,13 @@ No passo 5 da [lição 37](story-search.md#try-three-queries), troque
 `Ferry` por `Harbor lighthouse`. Você já leu as notícias das linhas 0 e 2.
 Se deixar essas linhas de fora, quais duas manchetes você acha que vão aparecer primeiro?
 
+Agora [pesquise só nas linhas 1, 3 e 4](story-search.md#search-only-available-titles).
+Em `runs/available.csv`, qual manchete fica em segundo lugar?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. Quanto tempo dura o som do sino?
 
 Um sino imaginário toca por 6, 6, 2 e 10 segundos. A entrada é sempre

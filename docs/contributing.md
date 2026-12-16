@@ -183,6 +183,12 @@ strictly below the cutoff. Four full-sort fixtures check Rust selection
 against Lean. The specification starts with ordered nonnegative score
 keys, after accumulation and masking.
 
+`proofs/Within.lean` proves that filtering the first *k* results gives
+a prefix of the [first *k* available results](story-search.md#search-only-available-titles).
+It assumes a fixed order, including ties. Rust checks both lists against
+eight full sorts in Lean, including empty lists and IDs on either side
+of a 32-item boundary. The proof starts after scoring.
+
 `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the
 sorted query, and that distinct offsets cannot select the same pair.

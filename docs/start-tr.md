@@ -532,6 +532,13 @@ eşit puanlı başlıkların sırası dâhil aynı olmalıdır.
 `Harbor lighthouse` yazın. 0 ve 2 numaralı satırlardaki haberleri zaten okudunuz.
 Bu satırları aramanın dışında bırakırsanız sizce hangi iki başlık ilk iki sırada yer alır?
 
+Şimdi [yalnızca 1, 3 ve 4 numaralı satırlarda arama yapın](story-search.md#search-only-available-titles).
+`runs/available.csv` dosyasında hangi başlık ikinci sırada?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. Çan kaç saniye çalar?
 
 Hayalî bir çan sırasıyla 6, 6, 2 ve 10 saniye çalıyor. Girdi hep aynı.

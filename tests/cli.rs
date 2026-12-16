@@ -154,6 +154,76 @@ fn text_search_keeps_empty_queries_and_excludes_only_the_requested_rows() -> Res
 }
 
 #[test]
+fn candidate_csv_applies_before_selection_and_keeps_original_row_ids() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fs::write(
+        p.join("catalog"),
+        "text\ntea\ntea\ntea\ntea\niced tea\ncoffee\n",
+    )?;
+    fs::write(p.join("queries"), "text\ntea\nunknown\n")?;
+    fs::write(p.join("ids"), "index\n2\n4\n")?;
+    let one = run(
+        p,
+        &[
+            "text", "search", "catalog", "--within", "ids", "--top-k", "1", "-o", "related",
+        ],
+    )?;
+    assert_eq!(one["within"]["rows"], 2);
+    assert_eq!(one["exclude_self"], true);
+    let read = |file: &str| -> Result<Vec<(usize, usize, usize, f32)>> {
+        Ok(csv::Reader::from_path(p.join(file))?
+            .deserialize()
+            .collect::<csv::Result<_>>()?)
+    };
+    let related = read("related")?;
+    assert_eq!(
+        related.iter().map(|r| r.2).collect::<Vec<_>>(),
+        [2, 2, 4, 2, 2]
+    );
+    let args = [
+        "text", "query", "saved", "queries", "--within", "ids", "--top-k", "2", "-o", "out",
+    ];
+    for method in ["bm25", "tfidf"] {
+        run(
+            p,
+            &[
+                "text", "index", "catalog", "--method", method, "-o", "saved",
+            ],
+        )?;
+        run(p, &["text", "query", "saved", "queries", "-o", "all"])?;
+        let full = read("all")?;
+        let report = run(p, &args)?;
+        assert_eq!(one["within"], report["within"]);
+        assert_eq!(report["empty_lists"], 1);
+        assert_eq!(read("out")?, [(0, 1, 2, full[2].3), (0, 2, 4, full[4].3)]);
+        for file in ["saved", "all", "out"] {
+            fs::remove_file(p.join(file))?;
+        }
+    }
+    run(p, &["text", "index", "catalog", "-o", "saved"])?;
+    fs::remove_file(p.join("catalog"))?;
+    for (content, message) in [
+        ("item\n1\n", "one candidate column"),
+        ("index\n1,2\n", "one candidate ID"),
+        ("index\n3\n3\n", "strictly increasing"),
+        ("index\n3\n1\n", "strictly increasing"),
+        ("index\n6\n", "in bounds"),
+        ("index\n\"\"\n", "invalid candidate ID"),
+    ] {
+        fs::write(p.join("ids"), content)?;
+        reject(p, &args, message)?;
+        assert!(!p.join("out").exists());
+    }
+    fs::write(p.join("ids"), "index\n")?;
+    let report = run(p, &args)?;
+    assert_eq!(report["within"]["rows"], 0);
+    assert_eq!(report["empty_lists"], 2);
+    assert!(read("out")?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn text_index_is_portable_and_does_not_need_the_original_catalog() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();

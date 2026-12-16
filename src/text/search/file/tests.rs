@@ -55,7 +55,11 @@ fn saved_search_preserves_the_exact_index_and_query_arithmetic() -> Result<()> {
             assert_eq!(before.search(q, 3)?, after.search(q, 3)?);
             assert_eq!(
                 before.search_excluding(q, &[1], 2)?,
-                after.search_excluding(q, &[1], 2)?
+                after.search_within(q, &[0, 2, 3, 4, 5], 2)?
+            );
+            assert_eq!(
+                before.search_within(q, &[1, 3], 1)?,
+                after.search_excluding(q, &[0, 2, 4, 5], 1)?
             );
         }
     }

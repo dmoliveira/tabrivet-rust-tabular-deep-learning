@@ -29,6 +29,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
 | Searchable titles | [`text::SearchIndex`](story-search.md) builds a word × document index with BM25 or TF-IDF weights. [Save it for another process](story-search.md#save-the-index-for-later). |
 | A single sparse query | `postings.search_session()` [borrows a CSR index](story-search.md#bring-your-own-weights) and reuses the search buffers. |
+| Only certain items are available | [`session.search_within(query, ids, k)`](story-search.md#search-only-available-titles) uses the original scores but selects only from the supplied IDs. Works for text and sparse queries. |
 | Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows), optionally adding [character triples](#recognize-part-of-a-new-word). |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |

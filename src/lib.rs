@@ -74,6 +74,8 @@
 //! - [`text::SearchIndex`] finds matching documents with BM25 or TF-IDF.
 //!   [Save](text::SearchIndex::save) and [reopen](text::SearchIndex::load)
 //!   the postings between processes without rereading the catalog.
+//!   [Rank only available titles](text::SearchSession::search_within)
+//!   without refitting the vocabulary or removing hits after selection.
 //!   [`matrix::SparseSearch`] accepts your own sparse query weights.
 //! - [`matrix`] combines sparse interactions with text or embeddings and retrieves
 //!   the [top positive scores](matrix::CsrMatrix::mul_sparse_top_k) per row.

@@ -412,6 +412,13 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 行 0 と行 2 の記事はすでに読んだので、検索対象から外します。
 残った見出しのうち、どの 2 件が上位に来るか予想してみましょう。
 
+今度は[行 1、3、4 だけを検索](story-search.md#search-only-available-titles)します。
+`runs/available.csv` で 2 位に入った見出しはどれですか？
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. 鐘の音は何秒続く？
 
 架空の鐘が 6 秒、6 秒、2 秒、10 秒鳴りました。入力は毎回同じです。4 回とも同じ長さを予測するなら、何秒にしますか。

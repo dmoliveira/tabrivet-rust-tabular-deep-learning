@@ -32,6 +32,15 @@ fn main() -> Result<()> {
         let remaining = session.search_excluding(&queries[0], &[first], settings.k)?;
         println!("Without #{first}: {remaining:?}");
 
+        // ANCHOR: within
+        let available = [1, 3, 4];
+        let hits = session.search_within("Harbor lighthouse", &available, 2)?;
+        assert_eq!((hits[0].0, hits[1].0), (1, 3));
+        for &(id, score) in hits {
+            println!("Available: {score:.6} · {}", catalog[id as usize]);
+        }
+        // ANCHOR_END: within
+
         // ANCHOR: save
         let dir = tempfile::tempdir()?;
         let path = dir.path().join("headlines.safetensors");

@@ -524,6 +524,13 @@ En el paso 5 de la [lección 37](story-search.md#try-three-queries), cambia
 `Ferry` por `Harbor lighthouse`. Ya has leído las noticias de las filas 0 y 2.
 Si excluyes esas filas, ¿qué dos titulares crees que aparecerán primero?
 
+Ahora [busca solo en las filas 1, 3 y 4](story-search.md#search-only-available-titles).
+En `runs/available.csv`, ¿qué titular ocupa el segundo puesto?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. ¿Cuánto dura el sonido de la campana?
 
 Una campana imaginaria suena durante 6, 6, 2 y 10 segundos. La entrada

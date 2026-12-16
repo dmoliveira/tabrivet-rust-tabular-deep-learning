@@ -490,6 +490,17 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 <span dir="ltr">`Harbor lighthouse`</span> بدلًا من <span dir="ltr">`Ferry`</span>.
 استبعد الصفّين ٠ و٢ لأنك قرأت الخبرين من قبل. قبل أن تنظر إلى النتائج، أيّ عنوانين تتوقّع أن يحتلّا المرتبتين الأولى والثانية؟
 
+الآن [احصر البحث في الصفوف ١ و٣ و٤](story-search.md#search-only-available-titles).
+أيّ عنوان يحتلّ المرتبة الثانية في <span dir="ltr">`runs/available.csv`</span>؟
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
+</div>
+
 ## ١٣. كم ثانية يستمرّ رنين الجرس؟
 
 تخيّل جرسًا يرنّ أربع مرات، لمدة ٦ و٦ و٢ و١٠ ثوانٍ على الترتيب. المُدخل واحد في كل مرة. لو اخترت مدة واحدة للمرات الأربع، فكم ثانية تختار؟

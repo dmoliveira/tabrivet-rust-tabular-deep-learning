@@ -544,6 +544,13 @@ avec les mêmes scores et le même ordre en cas d’égalité.
 `Ferry` par `Harbor lighthouse`. Écartez les lignes 0 et 2, car vous avez
 déjà lu les dépêches correspondantes. À votre avis, quels titres occuperont les deux premières places ?
 
+Maintenant, [limitez la recherche aux lignes 1, 3 et 4](story-search.md#search-only-available-titles).
+Dans `runs/available.csv`, quel titre arrive en deuxième position ?
+
+```sh
+{{#include ../design/start.txt:within}}
+```
+
 ## 13. Combien de temps la cloche sonne-t-elle ?
 
 Une cloche imaginaire sonne pendant 6, 6, 2 et 10 secondes. L’entrée

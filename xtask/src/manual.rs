@@ -157,7 +157,29 @@ pub fn guide() -> Result<()> {
                         "different harbor index"
                     );
                 }
-                if line.contains("text query ") {
+                if line.contains("--within ") {
+                    let mut csv = csv::Reader::from_path(dir.join("available.csv"))?;
+                    let hits = csv
+                        .deserialize::<(usize, usize, usize, f32)>()
+                        .collect::<csv::Result<Vec<_>>>()?;
+                    ensure!(
+                        report["within"]["rows"] == 3
+                            && report["within"]["sha256"]
+                                == crate::compare::digest(Path::new(
+                                    "examples/harbor/available.csv"
+                                ))?
+                            && report["empty_lists"] == 1
+                            && report["output_rows"] == 3
+                            && hits.iter().map(|h| (h.0, h.1, h.2)).eq([
+                                (0, 1, 1),
+                                (0, 2, 3),
+                                (1, 1, 4)
+                            ])
+                            && hits[0].3 == 1.2648116
+                            && hits[2].3 == 1.1123567,
+                        "changed filtered harbor ranking or original scores"
+                    );
+                } else if line.contains("text query ") {
                     ensure!(
                         report["empty_lists"] == 1
                             && fs::read(dir.join("reopened.csv"))?
