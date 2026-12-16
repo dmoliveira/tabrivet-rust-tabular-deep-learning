@@ -360,6 +360,10 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:withvector}}
 ```
 
+代表负面评价的 `embedding_0` 得分更高：**1.71**，而正面评价的得分是 **−1.71**。
+[比较一次调用和两次调用](text-pair.md#compare-one-message)。
+用 ReLU 32 处理 6 月的新闻标题时，合并为一次调用后，预热后每条消息的处理时间缩短了 **37.25%**。
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

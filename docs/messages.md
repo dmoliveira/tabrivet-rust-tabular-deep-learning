@@ -103,6 +103,10 @@ model, one CPU caller and one message per call. We used six pairs of
 processes per model and timer, alternating which API went first.
 The session had a lower warm time in **36 of 36 pairs**.
 
+These timings cover probabilities alone. If your app also needs a
+vector, [compare two borrowed calls with one combined call](text-pair.md#compare-one-message)
+on the same six models.
+
 <div class="tr-figures">
 <img src="assets/benchmark-message-time.svg" loading="lazy" alt="Warm time ↓. On news with ReLU, owned 679.3 ns per call, session 443.2. On reviews with words and triples, ReLU took 1754.1 and 1251.9 ns.">
 <img src="assets/benchmark-message-ram.svg" loading="lazy" alt="Peak process RAM ↓. On news with ReLU, owned 13.35 MiB, session 13.11. On reviews with words and triples, ReLU used 3.77 and 3.41 MiB.">

@@ -368,6 +368,10 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:withvector}}
 ```
 
+부정 평가를 나타내는 `embedding_0`이 **1.71**로, 긍정 평가의 **−1.71**보다 높아요.
+[한 번 호출할 때와 두 번 호출할 때를 비교해 보세요](text-pair.md#compare-one-message).
+ReLU 32로 6월 기사 제목을 처리할 때 한 번에 호출하니 워밍업 후 메시지당 처리 시간이 **37.25%** 줄었어요.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

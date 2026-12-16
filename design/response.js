@@ -2470,6 +2470,30 @@
     });
     return () => studies.find(s => menus.every(([key, menu]) => s[key] === menu.value));
   }
+  function callMeasures(unit, rates) {
+    return {
+      warm_ns: [`Warm ${unit}`, "ns", 1],
+      ...rates,
+      p50_ns: ["Typical · p50", "ns", 1],
+      p95_ns: ["p95", "ns", 1],
+      p99_ns: ["p99", "ns", 1],
+      wall_ms: ["Wall time", "ms", 3],
+      peak_mib: ["Peak RAM", "MiB", 3],
+      load_us: ["Model load", "µs", 3],
+      first_ns: [`First ${unit}`, "ns", 1],
+    };
+  }
+  function textPair(root, studies) {
+    pairedProcesses(root, studies, {
+      task: "Input and model", control: "Separate", after: "Together",
+      name: s => s.name,
+      size: s => `${number(s.calls)} messages per process · ${s.width} vector values · ${number(s.session_buffer_bytes)} bytes per session`,
+      measures: {
+        ...callMeasures("message", { messages_per_second: ["Throughput", "messages/s", 0, true] }),
+        setup_ns: ["Session setup", "ns", 1],
+      },
+    });
+  }
   function inferenceCalls(root, studies) {
     const shared = root.hasAttribute("data-ensemble-inputs");
     const direct = root.hasAttribute("data-rank-inputs");
@@ -2492,20 +2516,10 @@
       control: version ? "Before" : "Batch", after: version || "Session",
       name: s => rows ? `${s.name} · ${s.input} · ${s.batch}` : version ? `${s.name} · ${s.api}` : s.name,
       size,
-      measures: {
-        warm_ns: [`Warm ${unit}`, "ns", 1],
-        ...rows ? {
-          requests_per_second: ["Request rate", "requests/s", 0, true],
-          rows_per_second: ["Row rate", "rows/s", 0, true],
-        } : { queries_per_second: ["Throughput", "queries/s", 0, true] },
-        p50_ns: ["Typical · p50", "ns", 1],
-        p95_ns: ["p95", "ns", 1],
-        p99_ns: ["p99", "ns", 1],
-        wall_ms: ["Wall time", "ms", 3],
-        peak_mib: ["Peak RAM", "MiB", 3],
-        load_us: ["Model load", "µs", 3],
-        first_ns: [`First ${unit}`, "ns", 1],
-      },
+      measures: callMeasures(unit, rows ? {
+        requests_per_second: ["Request rate", "requests/s", 0, true],
+        rows_per_second: ["Row rate", "rows/s", 0, true],
+      } : { queries_per_second: ["Throughput", "queries/s", 0, true] }),
     });
   }
   // The Rust replay pairs each round before sorting the differences.
@@ -4615,6 +4629,7 @@
     if (root.hasAttribute("data-adaptive")) return adaptiveRequests(root, JSON.parse(source));
     if (root.hasAttribute("data-csv-costs")) return csvCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-history-costs")) return historyCosts(root, JSON.parse(source));
+    if (root.hasAttribute("data-text-pair")) return textPair(root, JSON.parse(source));
     if (root.matches("[data-rank-session],[data-ensemble-session],[data-rank-projection],[data-rank-inputs],[data-row-projection],[data-ensemble-inputs]")) return inferenceCalls(root, JSON.parse(source));
     if (root.matches("[data-candidates],[data-rerank],[data-graph]")) return candidates(root, JSON.parse(source));
     if (root.hasAttribute("data-clicks")) return clicks(root, JSON.parse(source));

@@ -96,6 +96,12 @@ for logistic regression, **0.556** for ReLU and **0.614** for XGBoost.
 Median training peaks were **36.41, 45.34 and 224.48 MiB** respectively.
 [Follow the predictions for one topic](news.md#follow-one-desk).
 
+**[Probabilities and embeddings together](text-pair.md#compare-one-message).**
+On 67,257 June headlines, one ReLU 32 call instead of two reduced warm
+time from **680.3 to 429.7 ns/message ↓** and p99 from **1,166 to 750 ns ↓**.
+Median peak RAM rose from **13.156 to 13.164 MiB ↓**. Both paths
+returned identical values on all six text models.
+
 **New settings, same wind tunnel.** On [Airfoil Self-Noise](airfoil.md#what-changed-on-test),
 logged inputs reduced mean neural test RMSE ↓ from **2.46 to 2.27 dB**
 over 309 readings. One of three seeds drove the improvement. XGBoost

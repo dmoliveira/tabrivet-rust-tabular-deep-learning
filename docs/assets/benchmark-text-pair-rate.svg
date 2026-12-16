@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="633" viewBox="0 0 420 633" role="img">
+<title>Million messages/s</title>
+<desc>Two outputs · median of six processes. ↑ Higher is better. Reviews · words · logistic: Separate 2.61. Together 4.46. Reviews · words · ReLU 32: Separate 1.90. Together 3.00. Reviews · words + triples · logistic: Separate 0.48. Together 0.96. Reviews · words + triples · ReLU 32: Separate 0.40. Together 0.76. News · words · logistic: Separate 1.96. Together 3.38. News · words · ReLU 32: Separate 1.47. Together 2.33.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="633" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">Million messages/s</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↑ Higher is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">Two outputs · median of six processes</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">Reviews · words · logistic</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Separate</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="122.86" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.61</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Together</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">4.46</text>
+</g>
+<path d="M20 164H400" stroke="var(--rail)"/>
+<text x="20" y="188" font-weight="650">Reviews · words · ReLU 32</text>
+<g transform="translate(20 214)">
+<text fill="var(--dim)">Separate</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="89.67" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.90</text>
+</g>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Together</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="141.46" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">3.00</text>
+</g>
+<path d="M20 255H400" stroke="var(--rail)"/>
+<text x="20" y="279" font-weight="650">Reviews · words + triples · logistic</text>
+<g transform="translate(20 305)">
+<text fill="var(--dim)">Separate</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="22.84" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.48</text>
+</g>
+<g transform="translate(20 331)">
+<text fill="var(--dim)">Together</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="45.35" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.96</text>
+</g>
+<path d="M20 346H400" stroke="var(--rail)"/>
+<text x="20" y="370" font-weight="650">Reviews · words + triples · ReLU 32</text>
+<g transform="translate(20 396)">
+<text fill="var(--dim)">Separate</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="18.75" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.40</text>
+</g>
+<g transform="translate(20 422)">
+<text fill="var(--dim)">Together</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="35.73" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">0.76</text>
+</g>
+<path d="M20 437H400" stroke="var(--rail)"/>
+<text x="20" y="461" font-weight="650">News · words · logistic</text>
+<g transform="translate(20 487)">
+<text fill="var(--dim)">Separate</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="92.32" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.96</text>
+</g>
+<g transform="translate(20 513)">
+<text fill="var(--dim)">Together</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="159.31" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">3.38</text>
+</g>
+<path d="M20 528H400" stroke="var(--rail)"/>
+<text x="20" y="552" font-weight="650">News · words · ReLU 32</text>
+<g transform="translate(20 578)">
+<text fill="var(--dim)">Separate</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="69.23" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">1.47</text>
+</g>
+<g transform="translate(20 604)">
+<text fill="var(--dim)">Together</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="109.62" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">2.33</text>
+</g>
+</g>
+</svg>

@@ -560,6 +560,7 @@ fn json_reports_cannot_start_fresh_benchmarks() {
     for (study, fresh) in [
         ("rank-session", &["--ranking", "data"][..]),
         ("ensemble-session", &["--ranking", "data"]),
+        ("text-pair", &["--sentiment", "reviews", "--topics", "news"]),
         ("rank-map", &["--ranking", "data"]),
         ("rank-ensemble", &["--ranking", "data"]),
         ("rank-ids", &["--ranking", "data", "--previous", "bin"]),

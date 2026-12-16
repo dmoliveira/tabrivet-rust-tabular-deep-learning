@@ -479,6 +479,11 @@ Compara `embedding_0` y `embedding_1` en `runs/soup-vectors.csv`.
 {{#include ../design/start.txt:withvector}}
 ```
 
+Gana `embedding_0`: **1,71** para la clase negativa frente a **−1,71**
+para la positiva. [Compara una llamada con dos](text-pair.md#compare-one-message).
+Con ReLU 32 y los titulares de junio, una sola llamada redujo el tiempo
+por mensaje en un **37,25 %** tras el calentamiento.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

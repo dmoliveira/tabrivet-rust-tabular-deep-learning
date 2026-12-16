@@ -8,8 +8,8 @@ use tabrivet::text::{Predictor, Session};
 #[derive(Args)]
 pub struct Input {
     pub model: PathBuf,
-    csv: PathBuf,
-    column: String,
+    pub csv: PathBuf,
+    pub column: String,
 }
 
 impl Input {
@@ -31,20 +31,41 @@ impl Input {
     }
 }
 
-// Monomorphize both loops. The callback borrows the same output type;
-// the owned result is freed before the call returns.
+pub enum Part {
+    Probabilities,
+    Embedding,
+}
+
+// Monomorphize each loop. Even when the two slices cannot be borrowed
+// simultaneously, both sides consume them in the same order without copies.
 pub trait Reader {
-    fn read<T>(&mut self, text: &str, use_row: impl FnOnce(&[f32]) -> T) -> Result<T>;
+    fn read(&mut self, text: &str, emit: impl FnMut(Part, &[f32]) -> Result<()>) -> Result<()>;
 }
 
 impl Reader for &Predictor {
-    fn read<T>(&mut self, text: &str, use_row: impl FnOnce(&[f32]) -> T) -> Result<T> {
-        Ok(use_row(&self.predict_one(black_box(text))?))
+    fn read(&mut self, text: &str, mut emit: impl FnMut(Part, &[f32]) -> Result<()>) -> Result<()> {
+        emit(Part::Probabilities, &self.predict_one(black_box(text))?)
     }
 }
 
 impl Reader for Session<'_> {
-    fn read<T>(&mut self, text: &str, use_row: impl FnOnce(&[f32]) -> T) -> Result<T> {
-        Ok(use_row(self.predict_one(black_box(text))?))
+    fn read(&mut self, text: &str, mut emit: impl FnMut(Part, &[f32]) -> Result<()>) -> Result<()> {
+        emit(Part::Probabilities, self.predict_one(black_box(text))?)
+    }
+}
+
+pub struct Pair<'a, 'm, const TOGETHER: bool>(pub &'a mut Session<'m>);
+
+impl<const TOGETHER: bool> Reader for Pair<'_, '_, TOGETHER> {
+    fn read(&mut self, text: &str, mut emit: impl FnMut(Part, &[f32]) -> Result<()>) -> Result<()> {
+        let text = black_box(text);
+        if TOGETHER {
+            let row = self.0.predict_with_embedding(text)?;
+            emit(Part::Probabilities, row.probabilities)?;
+            emit(Part::Embedding, row.embedding)
+        } else {
+            emit(Part::Probabilities, self.0.predict_one(text)?)?;
+            emit(Part::Embedding, self.0.embed_one(text)?)
+        }
     }
 }

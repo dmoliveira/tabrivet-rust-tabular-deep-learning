@@ -492,6 +492,11 @@ Welcher Wert ist bei der zweiten Bewertung höher?
 {{#include ../design/start.txt:withvector}}
 ```
 
+`embedding_0` ist höher: **1,71** für negativ gegenüber **−1,71**
+für positiv. [Vergleiche einen Aufruf mit zwei Aufrufen](text-pair.md#compare-one-message).
+Bei den Schlagzeilen vom Juni sparte ein einzelner Aufruf mit ReLU 32
+nach der Aufwärmphase **37,25 %** der Zeit pro Nachricht.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

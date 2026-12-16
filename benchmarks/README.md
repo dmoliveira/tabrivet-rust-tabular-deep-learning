@@ -973,6 +973,114 @@ cargo xtask text-calls --archive runs/text-calls.YOUR_ID
 For the batch check, [build a separate reference pair](#measure-the-two-builds-locally)
 at `ac71008` and run the same `text-speed` commands.
 
+## Probabilities and vectors together
+
+[Explore the six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/text-pair.html#compare-one-message) ·
+[Frozen protocol](text-pair-protocol.md) · [Measurements](results/native-text-pair.json.gz) ·
+[Rust calls](native/messages.rs) · [Clock](native/text_calls.rs) · [Heap probe](native/text_alloc.rs) ·
+[Replay](../xtask/src/compare/text_speed/calls/pair.rs)
+
+**When the application needs both outputs**, one call saved 37.25–49.25%
+of warm time across six classifiers. Both sides used one open model and
+one reusable session. **Separate** consumed `predict_one(text)` before
+calling `embed_one(text)`. **Together** called `predict_with_embedding(text)`
+and consumed both slices in the same order. Each completed message counts
+once. Neither path copied the results. Search and CSV export are outside
+the clocks.
+
+**Separate → Together**. Medians of six processes per side, one CPU
+caller on Apple M5 Pro, macOS 26.4.1, Rust 1.100.1, `--release
+--no-default-features`. For time and RAM **↓ lower is better**. Paired
+change is the median of six differences divided by the separate median.
+
+| Validation input | Model | Warm ns/message ↓ | Paired change | p99 ns ↓ | Peak MiB ↓ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 412 reviews · words | Logistic | 383.4 → 224.3 | −42.32% | 1,209 → 687.5 | 2.750 → 2.781 |
+| Same | ReLU 32 | 525.2 → 333.0 | −37.78% | 1,520.5 → 937 | 2.961 → 2.969 |
+| 412 reviews · words + triples | Logistic | 2,062.1 → 1,038.6 | −49.25% | 7,687.5 → 3,771 | 2.953 → 2.969 |
+| Same | ReLU 32 | 2,511.4 → 1,318.3 | −47.05% | 9,229 → 4,708.5 | 3.367 → 3.391 |
+| 67,257 June titles · words | Logistic | 510.2 → 295.6 | −42.07% | 917 → 542 | 10.328 → 10.320 |
+| Same · primary | ReLU 32 | 680.3 → 429.7 | −37.25% | 1,166 → 750 | 13.156 → 13.164 |
+
+**Inputs.** We reused the [sentiment](#sentiment-transfer) split by
+word bag (1,227 training rows, 412 validation) and the [news](#news-aggregator)
+chronological split (253,441 training rows, 67,257 validation). Each
+feature is binary. Learn terms on training only: document frequency ≥2
+for reviews and ≥3 for headlines. Reviews use 1,168 words or 3,477
+words and padded character triples; news uses 23,104 words. All
+seed-42 checkpoints and documents are from the original studies, including
+two headlines with no known words. No new fitting or test-set selection.
+
+**Measurements.** A fresh process loads the document strings, verifies the
+model, creates one session, records the first call and checks a full pass
+before timing. Warm time includes tokenization through `black_box` of both
+slices. Each worker measures 256 passes for reviews or two for news.
+One initial process per side and clock is excluded. Six pairs then
+alternate order, separate first in odd rounds. All 36 pairs improved
+on warm time, p99 and wall time. Peak RAM fell in nine, tied in eight
+and rose in 19. On the primary comparison, **messages/s ↑** went from
+1,469,874 to 2,327,459. The paired peak increase was 24,576 bytes.
+
+* [Warm time](../design/text-pair-time.md) and [throughput](../design/text-pair-rates.md)
+  use an outer clock. [Wall time and peak RSS](../design/text-pair-process.md)
+  cover the entire process through exit, including [startup](../design/text-pair-startup.md)
+  and checks. JSON retains the exact peak byte readings.
+* [Latency](../design/text-pair-latency.md) uses separate processes
+  and nearest ranks `ceil(p × messages / 100)` on exact integer-ns
+  frequencies. Kept all 54 zero ticks in measured rounds. We counted
+  **8,290,992** messages per clock, excluding 24 warm-up processes across
+  both clocks. We did not subtract timer overhead.
+* [Heap counts](../design/text-pair-allocations.md) come from `stats_alloc`
+  0.1.10 with positive and quiet controls. The six warmed passes counted
+  136,162 messages per side, zero allocations, resizes or frees. Session
+  buffers held 336–2,913 bytes, identical on both sides. The timing
+  worker uses the normal allocator.
+
+**Decision.** Recommend the combined call for speed with ≥5/6 warm
+wins, a paired saving ≥10%, paired p99 increase ≤5%, paired peak increase
+≤1 MiB and all measured peak readings. All six passed. A preliminary
+[run excluded for possible build overlap](results/excluded-build-overlap/native-text-pair.json.gz)
+had two build processes visible at exit. Its inputs, outputs, workers
+and probes matched. We used the first run with clear build checks at
+the start of every workload and at exit. The two runs are separate.
+
+**Output checks.** A second Rust implementation read the fitted vocabulary
+and parameters directly. It deduplicated and sorted hits, added feature
+rows to the bias in `f64` and returned logits or post-ReLU activations.
+The class head and softmax used unrounded inputs. All **541,352**
+probability and **2,449,268** embedding values agreed bit for bit with
+both session paths and separate CSR streams. For each model, hash each
+output independently as row-major little-endian `f32`. The three CLI
+exports (prediction, embedding, combined) used batches of 128, 127 and
+251 documents. Every combined record, including the header, matched
+the concatenated fields of the separate exports. Original probability
+CSV bytes and class order also matched.
+
+**Independent replay.** A standalone Rust reader reconstructed all
+1,204 summary values from the records, including each round, both
+clocks and all six decisions. It checked 16,541 histogram bins across
+84 processes, including the discarded warm-ups. That checks the recorded
+counts and calculations. The [worker](native/text_calls.rs) defines
+where each timer starts and stops.
+
+```sh
+# Offline: verify fingerprints, schedules, histograms and paired decisions.
+cargo xtask text-pair --archive
+cargo xtask text-pair --archive --json
+
+# To collect locally, use the output folders printed by these commands.
+cargo xtask sentiment
+cargo xtask topics
+cargo xtask text-pair --sentiment runs/sentiment.YOUR_ID --topics runs/topics.YOUR_ID
+cargo xtask text-pair --archive runs/text-pair.YOUR_ID --json
+```
+
+The compressed record binds each request, answer digests, allocator
+probe and both schedules to the two measured binaries. Replay validates
+the recorded evidence; only fresh collection runs the models. The
+original texts and trained weights stay local. See [source credits and
+split details for reviews](#sentiment-transfer) and [headlines](#news-aggregator).
+
 ## Sparse model files
 
 [Explore the six rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bundles.html#measure-save-and-load) · [Protocol](bundles-protocol.md) · [Rust worker](native/bundle.rs) · [Measurements](results/native-bundles.json)

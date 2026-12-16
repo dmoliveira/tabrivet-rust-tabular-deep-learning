@@ -367,6 +367,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:withvector}}
 ```
 
+否定的な評価を表す `embedding_0` が **1.71** で、肯定的な評価の
+**−1.71** より高くなります。[呼び出しが 1 回と 2 回の場合を比べましょう](text-pair.md#compare-one-message)。
+6 月の見出しを ReLU 32 で処理すると、呼び出しを 1 回にまとめることで、
+ウォームアップ後の 1 件あたりの時間が **37.25%** 短縮されました。
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

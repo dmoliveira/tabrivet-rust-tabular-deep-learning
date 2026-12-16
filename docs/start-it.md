@@ -487,6 +487,11 @@ Quale punteggio è più alto nella seconda recensione?
 {{#include ../design/start.txt:withvector}}
 ```
 
+Vince `embedding_0`: **1,71** per la classe negativa contro **−1,71**
+per quella positiva. [Confronta una chiamata con due](text-pair.md#compare-one-message).
+Sui titoli di giugno, con ReLU 32, una sola chiamata ha ridotto del
+**37,25%** il tempo per messaggio a regime.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

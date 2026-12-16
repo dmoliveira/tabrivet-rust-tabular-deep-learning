@@ -149,6 +149,10 @@ or replay the measurements with `cargo xtask text-calls --archive`.
 Need a vector too? `session.predict_with_embedding(text)?` returns both
 in one pass. [Find the closest training review](examples/review_neighbors.rs)
 or append vectors to a CSV with [`text predict --with-embeddings`](docs/text-pair.md).
+On June headlines with ReLU 32, [one call instead of two](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/text-pair.html#compare-one-message)
+cut warm time from **680.3 to 429.7 ns/message ↓**. Peak RAM rose
+from **13.156 to 13.164 MiB ↓**. Both outputs matched bit for bit.
+Replay the six comparisons with `cargo xtask text-pair --archive`.
 
 [Which file should my application load?](docs/bundles.md) See how to
 distinguish a predictor from a training checkpoint and [check a text model’s

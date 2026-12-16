@@ -499,6 +499,11 @@ Quel score est le plus élevé pour le deuxième avis ?
 {{#include ../design/start.txt:withvector}}
 ```
 
+`embedding_0` l’emporte : **1,71** pour la classe négative contre
+**−1,71** pour la classe positive. [Comparez un appel à deux appels](text-pair.md#compare-one-message).
+Pour les titres de juin, avec ReLU 32, un seul appel a réduit le
+temps par message de **37,25 %** après le préchauffage.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

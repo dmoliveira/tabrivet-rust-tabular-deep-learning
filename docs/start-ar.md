@@ -431,6 +431,12 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 
 </div>
 
+الدرجة الأعلى هي <bdi dir="ltr">`embedding_0`</bdi>:
+<bdi dir="ltr">**١٫٧١**</bdi> للفئة السلبية مقابل <bdi dir="ltr">**−١٫٧١**</bdi> للفئة الإيجابية.
+[قارن استدعاءً واحدًا باستدعاءين](text-pair.md#compare-one-message).
+عند معالجة عناوين أخبار يونيو باستخدام <bdi dir="ltr">ReLU 32</bdi>،
+خفّض الاستدعاء الواحد زمن معالجة كل رسالة بعد الإحماء بنسبة **٣٧٫٢٥٪**.
+
 <div dir="ltr">
 
 ```sh

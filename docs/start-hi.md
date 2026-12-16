@@ -372,6 +372,11 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 {{#include ../design/start.txt:withvector}}
 ```
 
+नकारात्मक वर्ग का स्कोर `embedding_0` ज़्यादा है: **1.71**। सकारात्मक वर्ग का स्कोर **−1.71** है।
+[एक कॉल की तुलना दो कॉल से करें](text-pair.md#compare-one-message)।
+जून की सुर्खियों पर ReLU 32 के साथ एक ही कॉल करने से वार्म-अप के बाद
+हर संदेश को संसाधित करने में **37.25%** कम समय लगा।
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

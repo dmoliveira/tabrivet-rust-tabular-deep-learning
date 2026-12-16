@@ -55,6 +55,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <img width="1200" height="400" src="assets/sentiment.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Amazon, IMDb and Yelp</span><strong>When does better accuracy cost more? →</strong>Follow 999 Yelp sentences. See how a few confident mistakes can outweigh hundreds of small gains.</span>
 </a>
+<a class="tr-study" href="text-pair.html">
+<img width="1200" height="400" src="assets/text-pair.webp" alt="">
+<span><span class="tr-eyebrow">Rust SDK / Six classifiers</span><strong>Can one message do two jobs? →</strong>Score a review, find a similar sentence and measure how much time a shared pass saves.</span>
+</a>
 <a class="tr-study" href="headlines.html">
 <img width="1200" height="400" src="assets/headlines.webp" alt="">
 <span><span class="tr-eyebrow">Try it / 16 invented headlines</span><strong>Who gets the robot story? →</strong>Remove one word and the story moves from entertainment to technology. Compare the probabilities and watch six hidden units change.</span>

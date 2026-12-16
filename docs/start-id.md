@@ -493,6 +493,11 @@ Skor mana yang lebih tinggi untuk ulasan kedua?
 {{#include ../design/start.txt:withvector}}
 ```
 
+Skor `embedding_0` lebih tinggi: **1,71** untuk kelas negatif dan
+**−1,71** untuk kelas positif. [Bandingkan satu dan dua panggilan](text-pair.md#compare-one-message).
+Pada judul berita bulan Juni, satu panggilan dengan ReLU 32 menghemat
+**37,25%** waktu per pesan setelah pemanasan.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

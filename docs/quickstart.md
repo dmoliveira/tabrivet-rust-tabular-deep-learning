@@ -546,6 +546,10 @@ Which raw score is higher for the second review?
 {{#include ../design/start.txt:withvector}}
 ```
 
+`embedding_0` wins: **1.71** for negative versus **−1.71** for
+positive. [Compare one call with two](text-pair.md#compare-one-message).
+On June headlines with ReLU 32, one call saved **37.25%** of warm time.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

@@ -1,35 +1,18 @@
 //! Isolate model loading and in-memory text encoding. Use `text predict`
 //! in a separate process for the streaming CSV workflow and its peak RAM.
+mod csr_hash;
+
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use serde_json::json;
-use sha2::{Digest, Sha256};
 use std::{path::PathBuf, time::Instant};
-use tabrivet::{ProcessMemory, matrix::CsrMatrix, text::Predictor};
+use tabrivet::{ProcessMemory, text::Predictor};
 
 #[derive(Parser)]
 struct Args {
     model: PathBuf,
     input: PathBuf,
     text: String,
-}
-
-// Independently reproduce the byte stream of topics::write_matrix so that
-// older study digests cover every column, value and row boundary.
-fn fingerprint(x: &CsrMatrix) -> Result<String> {
-    let (rows, columns) = x.shape();
-    let mut hash = Sha256::new();
-    hash.update((rows as u64).to_le_bytes());
-    hash.update((columns as u64).to_le_bytes());
-    for i in 0..rows {
-        let row = x.row(i)?;
-        hash.update((row.len() as u64).to_le_bytes());
-        for &(column, value) in row {
-            hash.update(column.to_le_bytes());
-            hash.update(value.to_le_bytes());
-        }
-    }
-    Ok(hex::encode(hash.finalize()))
 }
 
 fn main() -> Result<()> {
@@ -53,7 +36,7 @@ fn main() -> Result<()> {
     let start = Instant::now();
     let x = model.vocabulary().transform(&texts, 32 << 20)?;
     let encode_seconds = start.elapsed().as_secs_f64();
-    let csr_sha256 = fingerprint(&x)?;
+    let csr_sha256 = csr_hash::fingerprint(&x)?;
     println!(
         "{}",
         json!({

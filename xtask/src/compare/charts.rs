@@ -73,6 +73,7 @@ mod sparse_inputs;
 mod suffix;
 mod sweep;
 mod text_calls;
+mod text_pair;
 mod text_speed;
 mod timings;
 mod topics;
@@ -520,6 +521,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(sentiment::figures(data, write)?);
     figures.extend(text_speed::figures(data, write)?);
     figures.extend(text_calls::figures(data, write)?);
+    figures.extend(text_pair::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
     let baseline = super::paired::folds::cv::out_of_fold::published()?;

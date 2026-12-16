@@ -1,6 +1,7 @@
 //! Single-message calls on the published sparse text models. Each sample
 //! retains its process boundary; the two clocks are never pooled.
 mod collect;
+pub(crate) mod pair;
 mod verify;
 
 use super::{

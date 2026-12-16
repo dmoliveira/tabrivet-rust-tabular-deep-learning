@@ -13,7 +13,7 @@ use std::{fs::File, io::Read, path::Path};
 // Independently parsed from the original seed-42 probability CSVs, hashing
 // each f32 in little-endian row order. Check local replays too: a plausible
 // but swapped digest should not pass just because it has the right length.
-const OUTPUT_BITS: [&str; 6] = [
+pub(super) const OUTPUT_BITS: [&str; 6] = [
     "2200ff8716766104d9a1421cbe4cad2909aa0dc125e1269e999612fb83542ac5",
     "accf76bb8ff3bc7f56d099979996daab0bf94f04feabfcba00434cb84166df25",
     "5eeaa2426b62bb2e5196c397cbbffd72baa3145450ead6dd7e736b953d7eb5f1",

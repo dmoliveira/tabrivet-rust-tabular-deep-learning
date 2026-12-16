@@ -479,6 +479,11 @@ Qual pontuação é maior na segunda avaliação?
 {{#include ../design/start.txt:withvector}}
 ```
 
+`embedding_0` é maior: **1,71** para a classe negativa e **−1,71**
+para a positiva. [Compare uma chamada com duas](text-pair.md#compare-one-message).
+Nas manchetes de junho, com ReLU 32, uma única chamada reduziu o tempo
+por mensagem em **37,25%** após o aquecimento.
+
 ```sh
 {{#include ../design/start.txt:groups}}
 ```

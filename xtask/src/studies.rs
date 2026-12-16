@@ -93,6 +93,8 @@ pub(crate) enum Study {
     TextSpeed(compare::text_speed::Args),
     /// Time individual messages, check prediction bits and count warmed allocations.
     TextCalls(compare::text_speed::calls::Args),
+    /// Compare a single text prediction and embedding pass with two borrowed calls.
+    TextPair(compare::text_speed::calls::pair::PairArgs),
     /// Compare sparse model saves and loads across two builds, then verify streaming inspection.
     Bundles(compare::bundles::Args),
     /// Compare raw and logged airfoil inputs on complete frequency sweeps.
@@ -169,6 +171,7 @@ impl Study {
             Self::Sentiment(args) => compare::sentiment::run(args),
             Self::TextSpeed(args) => compare::text_speed::run(args),
             Self::TextCalls(args) => compare::text_speed::calls::run(args),
+            Self::TextPair(args) => compare::text_speed::calls::pair::run(args),
             Self::Bundles(args) => compare::bundles::run(args),
             Self::Noise(args) => paired::run(args, paired::noise::PAIRED),
             Self::NoiseGrid { archive } => paired::grid::compare(archive, paired::noise::GRID),
