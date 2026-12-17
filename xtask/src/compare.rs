@@ -39,6 +39,7 @@ pub(crate) mod requests;
 mod resample;
 pub(crate) mod retail;
 pub(crate) mod robust;
+mod schedule;
 pub(crate) mod search_budget;
 pub(crate) mod selected_history;
 pub(crate) mod sentiment;

@@ -4135,19 +4135,79 @@ each product’s total buyer count on the diagonal.
 
 ### Weight shared buyers with BM25
 
-Do two products belong together because of a few repeat customers,
-or because lots of people tried both? The [frozen comparison](buyer-bm25-protocol.md)
+**Keep cosine as the default.** Buyer BM25 put more purchases near the
+top, but two fewer buyers got a first-time match in their first ten
+suggestions on the larger catalog. The [frozen comparison](buyer-bm25-protocol.md)
 uses the same ten outgoing links, count queries and 50 recommendation
 slots for buyer cosine and [buyer BM25](../docs/features.md#weight-repeat-orders-with-bm25).
 The latter weights purchases by the shopper’s range of products and the
 product’s total demand. Both allow repeats.
 
+**October–November 2011.** Use the [UCI Online Retail extracts](../examples/README.md#retrieve-candidates-from-a-larger-catalog)
+with frozen product descriptions. Fit on distinct purchase days before
+1 October (day 304). In **All**, fit and query on every earlier shopper.
+In **Incoming**, fit on even shopper IDs and query on odd IDs. For each
+returning buyer, keep every distinct product bought over the next 61
+days in the denominator, including products missing from both lists.
+The cohorts overlap, as do the catalogs. Compare each row separately.
+
+| Products · shoppers | Buyers | NDCG@10 ↑ Cosine → BM25 | Δ and paired 95% interval | Recall@50 ↑ | Buyers with a first-time hit@10 ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2,877 · All | 1,706 | 0.222789 → 0.228353 | +0.005564 [+0.000250, +0.010807] | 28.74% → 29.93% | 385 → 383 |
+| 2,877 · Incoming | 854 | 0.213685 → 0.214762 | +0.001077 [−0.006153, +0.008257] | 26.82% → 27.91% | 205 → 203 |
+| 128 · All | 1,521 | 0.244014 → 0.263284 | +0.019270 [+0.014007, +0.024766] | 59.07% → 62.94% | 422 → 434 |
+| 128 · Incoming | 724 | 0.236956 → 0.250622 | +0.013665 [+0.006230, +0.021246] | 58.18% → 61.35% | 193 → 206 |
+
+On **2,877 · All**, NDCG improved for **603** buyers, tied for **599**
+and fell for **504**. The mean gain cleared 0.003, its lower bound was
+positive, and the Incoming mean improved, although its interval includes
+zero. Recall rose by 0.011934 [0.007710, 0.016282], clearing the −0.005
+lower-bound requirement. Clipping each buyer’s lists to equal length
+gave +0.011927. **Discovery failed:** 81 buyers gained a first-time match
+in ten and 83 lost their last one. There were 69 more repeat hits and
+12 fewer first-time hits. At 50, first-time matches reached 995 buyers
+instead of 973. That deeper cutoff was not the decision rule.
+
+The [six reports per case](results/native-buyer-bm25.json) include MAP,
+coverage and separate hits at both cutoffs. The [paired results](results/native-buyer-bm25-effects.json)
+use 10,000 buyer resamples with seed 42 and ties within 10⁻¹². Intervals
+condition on this previously studied period and these graphs. The other
+comparisons help explain the result: replacing the counts with ones
+**only at fit** reduced full-catalog All NDCG to 0.21015. Peer votes
+found more of the basket at 50 (31.04%). Adding TF-IDF by equal-weight
+reciprocal rank fusion raised both graphs’ NDCG but reduced the number
+of buyers with a first-time hit in ten to 280 and 275 respectively.
+
+**Costs ↓ · All.** Apple M5 Pro, 64 GiB, macOS 26.4.1, Rust 1.100.1
+release, inference only, `RAYON_NUM_THREADS=1`. Each [guarded pair](results/native-buyer-bm25-costs.json)
+used two fresh serial processes. Verify one warm-up pair, then take six
+alternating pairs per catalog, starting with cosine. All 28 processes
+matched their graph and batch hashes, with zero deferrals or discarded
+commands. Δ is the median of the six within-pair differences.
+
+| Products · queries | Measure ↓ | Cosine | BM25 | Paired Δ | BM25 lower |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2,877 · 3,602 | Graph ms | 34.9397 | 40.1079 | +2.5671 | 2/6 |
+| | Batch ms | 8.4158 | 7.8480 | −0.3195 | 3/6 |
+| | Wall ms | 62.6243 | 67.6145 | +3.7641 | 2/6 |
+| | Exit peak bytes (MiB) | 13,279,232 (12.664) | 13,008,896 (12.406) | −360,448 | 3/6 |
+| 128 · 3,351 | Graph ms | 0.8090 | 0.9470 | +0.0591 | 2/6 |
+| | Batch ms | 2.0489 | 1.9165 | −0.0846 | 5/6 |
+| | Wall ms | 9.6345 | 10.0359 | +0.3981 | 2/6 |
+| | Exit peak bytes (MiB) | 5,586,944 (5.328) | 5,865,472 (5.594) | +303,104 | 2/6 |
+
+Graph and batch times cover construction and whole-cohort retrieval
+separately. Wall time through exit includes CSV input, text and history
+preparation and checksums. Timed workers stop at the cutoff without
+scoring future purchases. Both graphs occupy **252,816 logical bytes**
+on the larger catalog and **11,272** on the smaller one. Peak RSS includes
+the entire process. The two methods return different answers.
+
 **August–September rehearsal.** The [native release worker](native/buyer_bm25.rs)
 scored four fixed graphs and two text hybrids on each of four cases.
-The two UCI Online Retail catalogs overlap; never pool the cases.
-All shoppers with history before day 243 receive a list in **All**.
-For **Incoming**, fit only on even shopper IDs and recommend only to odd
-IDs. Buyers with a purchase in the next 61 days contribute to both means.
+Move the cutoff to day 243, keeping the cohort rules and 61-day horizon.
+The [rehearsal lock](results/native-buyer-bm25-lock.json) was published at
+`1aa77f1` before running the October comparison.
 
 | Products | Shoppers | Buyers | BM25 links | Returned scores | BM25 NDCG@10 ↑ | BM25 recall@50 ↑ |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -4162,20 +4222,33 @@ The [independent reference](implicit-bm25.py) fits `implicit` 0.7.3
 selection rule. Drop the diagonal, keep positive f32 links and resolve
 ties by smaller product ID. Multiply the ten-link graph by original counts
 in ascending source ID order, rounding each product and sum to f32.
-The [reference hashes](results/implicit-bm25-243.json) matched the
-[saved Rust results](results/native-buyer-bm25-lock.json) for all
-**58,835 links** and **374,703 recommendation scores**. This compares
+The [August hashes](results/implicit-bm25-243.json) matched all **58,835
+links** and **374,703 recommendation scores**. The [October hashes](results/implicit-bm25-304.json)
+matched all **59,113 links** and **431,582 scores**. These are checks of
 the weighting and retrieval rules, not library defaults or speed.
 
+**Replay.** The four compressed traces contain 62,574 ordered lists and
+2,707,326 ranked IDs:
+[128 All](results/native-buyer-bm25-128-all.json.gz),
+[128 Incoming](results/native-buyer-bm25-128-incoming.json.gz),
+[2,877 All](results/native-buyer-bm25-2877-all.json.gz) and
+[2,877 Incoming](results/native-buyer-bm25-2877-incoming.json.gz).
+`--archive` checks every list, the 56 paired intervals and all process
+measurements offline. Add `--json` to read the full summaries.
+
 ```sh
-# Offline: check the retained release and reference results, no Python needed.
+# Offline, no Python or full-catalog download needed.
+cargo xtask buyer-bm25 --archive
 cargo xtask buyer-bm25 --check-lock benchmarks/results
 
-# From the two CSV extracts: save a fresh rehearsal under runs/.
+# Fresh study on Unix: replace EXAMPLE with the printed directory suffix.
 cargo xtask retail --all-items
 cargo xtask buyer-bm25
+cargo xtask buyer-bm25 --score runs/buyer-bm25.EXAMPLE
+cargo xtask buyer-bm25 --time runs/buyer-bm25.EXAMPLE
+cargo xtask buyer-bm25 --archive runs/buyer-bm25.EXAMPLE
 
-# Independently reproduce the optional reference, writing a new file.
+# Optional independent reference. Use 304 and a new file for October.
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run --no-project --python 3.12.16 \
   --with implicit==0.7.3 --with numpy==2.5.5 --with scipy==1.18.1 \
   python -B benchmarks/implicit-bm25.py 243 runs/reference-243.json

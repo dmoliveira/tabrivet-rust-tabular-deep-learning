@@ -11,13 +11,12 @@ pub(crate) mod noise;
 pub(crate) mod piecewise;
 pub(crate) mod ranking;
 mod records;
-mod schedule;
 pub(crate) mod score_folds;
 pub(crate) mod sections;
 mod serve;
 pub(crate) mod time_folds;
 
-use super::{Worker, digest, fixtures, invoke, read_json, save, seeded_text, valid_hash};
+use super::{Worker, digest, fixtures, invoke, read_json, save, schedule, seeded_text, valid_hash};
 use crate::replay::timed;
 use anyhow::{Context, Result, ensure};
 use flate2::{Compression, bufread::GzDecoder, write::GzEncoder};

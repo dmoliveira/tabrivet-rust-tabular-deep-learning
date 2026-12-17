@@ -53,7 +53,7 @@ pub struct Args {
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with="include_test")]
     archive: Option<PathBuf>,
     /// Print all member scores, choices, costs and six-round comparisons.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with = "include_test")]
     json: bool,
 }
 

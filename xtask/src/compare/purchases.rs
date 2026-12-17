@@ -10,7 +10,7 @@ use super::{buyer_design::Cohort, report::median, valid_hash};
 use anyhow::{Context, Result, ensure};
 pub(super) use format::*;
 use serde_json::{Value, json};
-pub(super) use trace::read;
+pub(super) use trace::{read, read_lists};
 
 pub(super) const DRAWS: usize = 10_000;
 pub(super) const SEED: u64 = 42;
@@ -25,6 +25,25 @@ pub(super) const GRAPH_CASES: [(usize, Cohort); 4] = [
 
 pub(super) fn hash(v: &Value) -> bool {
     v.as_str().is_some_and(valid_hash)
+}
+
+/// The full earlier population is independent of the retrieval method.
+/// Incoming refers to odd shopper IDs, not row positions in a snapshot.
+pub(super) fn check_cohort<const N: usize, const M: usize>(
+    rows: &[Query<N>],
+    population: &[Query<M>],
+    cohort: Cohort,
+) -> Result<()> {
+    let expected = population
+        .iter()
+        .filter(|q| cohort == Cohort::All || q.shopper % 2 == 1);
+    ensure!(
+        rows.iter()
+            .map(|q| (q.shopper, q.gap, &q.history, &q.labels))
+            .eq(expected.map(|q| (q.shopper, q.gap, &q.history, &q.labels))),
+        "changed shopper IDs, inactivity, history or labels"
+    );
+    Ok(())
 }
 
 /// The primary treatment and control are always at positions 1 and 0.

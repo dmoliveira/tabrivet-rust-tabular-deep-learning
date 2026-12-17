@@ -1,6 +1,8 @@
 //! Fit graphs on the same reference shoppers and retrieve with identical
 //! count queries. Validate earlier windows before scoring the last period.
 mod controls;
+mod costs;
+mod quality;
 
 use super::{
     buyer_design::*,
@@ -23,12 +25,28 @@ const LOCK: &str = "native-buyer-bm25-lock.json";
 const REHEARSED: &str = "62ebdb175cd7ef4b82192ef357c4af702ff16c6936c68154999a1627ddf572af";
 const PLAN: &str = "804ef2956d95c6a2bd37edb292976a0d150e71e31c3211fb3797fc60e21f8d42";
 const AUGUST: &str = "be58d998e3dc6454b02b93894e7968a35341957efdb37148ea920abeeee0886d";
+const OCTOBER: &str = "a05d39d0089c076ef891e60d0cd8853369181d80308133ff333407495a706f99";
+const SCORES: &str = "native-buyer-bm25.json";
+const EFFECTS: &str = "native-buyer-bm25-effects.json";
 
 #[derive(clap::Args)]
+#[command(group(clap::ArgGroup::new("stage").args(["check_lock", "score", "time", "archive"])))]
 pub struct Args {
     /// Verify the August results and their reference hashes without running a worker.
     #[arg(long, value_name = "STUDY_DIR")]
     check_lock: Option<PathBuf>,
+    /// Score the four October windows once using the saved rehearsal.
+    #[arg(long, value_name = "STUDY_DIR")]
+    score: Option<PathBuf>,
+    /// Measure All on Unix, rejecting pairs that overlap with builds.
+    #[arg(long, value_name = "SCORED_DIR")]
+    time: Option<PathBuf>,
+    /// Replay all lists, buyer comparisons and cost pairs without a worker.
+    #[arg(long, num_args=0..=1, default_missing_value=RESULTS)]
+    archive: Option<PathBuf>,
+    /// Print the verified reports, buyer effects and paired cost summaries.
+    #[arg(long, requires = "archive", conflicts_with_all = ["check_lock", "score", "time"])]
+    json: bool,
 }
 
 fn settings() -> Value {
@@ -123,6 +141,29 @@ impl Lock {
 }
 
 pub fn run(args: Args) -> Result<()> {
+    if let Some(dir) = args.score {
+        return quality::collect(&dir);
+    }
+    if let Some(dir) = args.time {
+        let (study, _) = quality::verified(&dir)?;
+        costs::collect(&dir, &study)?;
+        costs::print(&costs::verified(&dir, &study)?);
+        return Ok(());
+    }
+    if let Some(dir) = args.archive {
+        let (study, effects) = quality::verified(&dir)?;
+        let costs = costs::verified(&dir, &study)?;
+        if args.json {
+            println!(
+                "{}",
+                json!({"study":study, "effects":effects, "costs":costs})
+            );
+        } else {
+            quality::print(&effects);
+            costs::print(&costs);
+        }
+        return Ok(());
+    }
     let dir = if let Some(dir) = args.check_lock {
         dir
     } else {

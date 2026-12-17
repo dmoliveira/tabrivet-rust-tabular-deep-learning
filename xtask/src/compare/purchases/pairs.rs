@@ -50,7 +50,13 @@ fn matched<const N: usize>(buyer: &Buyer<N>, indices: [usize; 2]) -> [Outcome; 2
         if list.len() == len {
             buyer.scores[i]
         } else {
-            shortened(buyer.query, &list[..len])
+            let mut result = shortened(buyer.query, &list[..len]);
+            // Trimming below rank ten cannot affect the first page. Keep
+            // its verified value across platforms with different log2.
+            if len >= 10 {
+                result.metrics[0] = buyer.scores[i].metrics[0];
+            }
+            result
         }
     })
 }

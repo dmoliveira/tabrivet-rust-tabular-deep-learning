@@ -1,5 +1,6 @@
-//! Command studies keep the first uninterrupted schedule. Rejected prefixes
-//! remain part of the archive and get exactly the same checks as kept rows.
+//! A round can be one pair or an entire sequence of commands. Keep the
+//! first uninterrupted attempt. Validate rejected prefixes as strictly as
+//! retained commands; a replay never makes a decision based on their times.
 use crate::compare::{atlas::Timing, calls::Guard, report::median, trials::costs::check_cost};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -18,13 +19,14 @@ pub(super) struct Attempt<T> {
 }
 
 pub(super) fn collect<T: Serialize + DeserializeOwned, const N: usize>(
-    root: &Path,
+    log: &Path,
     guarded: bool,
+    round: usize,
     mut next: impl FnMut(usize) -> Result<T>,
 ) -> Result<Vec<Attempt<T>>> {
     if !guarded {
         return Ok(vec![Attempt {
-            round: 0,
+            round,
             histogram: false,
             waits: 0,
             busy: vec![],
@@ -32,8 +34,7 @@ pub(super) fn collect<T: Serialize + DeserializeOwned, const N: usize>(
             samples: (0..N).map(|i| next(i).map(Some)).collect::<Result<_>>()?,
         }]);
     }
-    let log = root.join("attempts.jsonl");
-    let kept = Guard::new(&log)?.schedule::<_, N>(next)?;
+    let kept = Guard::new(log)?.schedule::<_, N>(round, next)?;
     let attempts = fs::read_to_string(log)?
         .lines()
         .map(serde_json::from_str)
@@ -52,6 +53,7 @@ pub(super) struct Kept<'a, T> {
 pub(super) fn audit<T>(
     attempts: &[Attempt<T>],
     guarded: bool,
+    round: usize,
     commands: usize,
     check: impl Fn(usize, &T) -> Result<()>,
 ) -> Result<Kept<'_, T>> {
@@ -60,7 +62,7 @@ pub(super) fn audit<T>(
     for (i, attempt) in attempts.iter().enumerate() {
         let count = attempt.samples.iter().take_while(|x| x.is_some()).count();
         ensure!(
-            attempt.round == 0
+            attempt.round == round
                 && !attempt.histogram
                 && attempt.accepted == (i + 1 == attempts.len())
                 && attempt.accepted == attempt.busy.is_empty()

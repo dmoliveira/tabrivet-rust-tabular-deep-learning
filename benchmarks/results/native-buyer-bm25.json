@@ -1,0 +1,2283 @@
+{
+  "cases": [
+    {
+      "report": {
+        "cohort": "all",
+        "days": [
+          304,
+          365
+        ],
+        "graphs": {
+          "binary": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "a2b7bba42014fad7c56ae3b86cf81ac566d8c4626f0d5e2e68a1dca92504d449"
+          },
+          "bm25": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "6bc65ca4dde695cd8b704ae44b708fe582a2798b6de714da32347f7a684c132e"
+          },
+          "cosine": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "262bc99cb3547b9f54b9f0b99ec100cdc2a6658f4d8a380128fe0ed909422b98"
+          },
+          "votes": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "98eb9a48ef036e77178a41ff29cd5b95c65ea26e8dcaf04785008d04076bf00b"
+          }
+        },
+        "history": {
+          "columns": 128,
+          "dense_bytes": 1715712,
+          "density": 0.08640144732915547,
+          "nonzero": 37060,
+          "rows": 3351,
+          "sparse_bytes": 323296
+        },
+        "history_sha256": "4ceb8440473b8e277b2b0faa59babe3851b2d272f15d56818742d1a1018f52cd",
+        "index_bytes": {
+          "bm25": 23472,
+          "cosine": 23472
+        },
+        "labels": {
+          "columns": 128,
+          "dense_bytes": 1715712,
+          "density": 0.026407695464040586,
+          "nonzero": 11327,
+          "rows": 3351,
+          "sparse_bytes": 117432
+        },
+        "labels_sha256": "876a83fc6ae101cbec03f75c81b1f6b132ac37ae38bc2632bd09bffb4511de35",
+        "methods": {
+          "binary": {
+            "candidates_sha256": "d7a344a84c3bf3efaf0e310b1bd5cf197fdecb6b7def190c63572c84637395e8",
+            "ranked_sha256": "00e00508e7b1187920abb86d22c0d5598af4d89b540c9c48b2b4ee52b6822f4d",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 444,
+                  "groups_with_repeat_hit": 854,
+                  "k": 10,
+                  "new_hits": 624,
+                  "repeat_hits": 2266
+                },
+                {
+                  "groups_with_new_hit": 905,
+                  "groups_with_repeat_hit": 1116,
+                  "k": 50,
+                  "new_hits": 2095,
+                  "repeat_hits": 5218
+                }
+              ],
+              "new_positives": 4548,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.9765625,
+                    "distinct_items": 125,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 33510
+                  },
+                  {
+                    "catalog_coverage": 0.984375,
+                    "distinct_items": 126,
+                    "k": 50,
+                    "lists_shorter_than_k": 2157,
+                    "returned": 119056
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1063,
+                      "hit_rate": 0.6988823142669297,
+                      "hits": 2890,
+                      "k": 10,
+                      "map": 0.16693694332506875,
+                      "mrr": 0.3668991265145108,
+                      "ndcg": 0.26723159468992297,
+                      "precision": 0.19000657462195886,
+                      "recall": 0.2825093113187591,
+                      "returned": 15210
+                    },
+                    {
+                      "groups_with_hit": 1359,
+                      "hit_rate": 0.893491124260355,
+                      "hits": 7313,
+                      "k": 50,
+                      "map": 0.20634617119865215,
+                      "mrr": 0.37776052260011894,
+                      "ndcg": 0.38466278174214824,
+                      "precision": 0.11250857147931367,
+                      "recall": 0.6288755251989647,
+                      "returned": 61417
+                    }
+                  ],
+                  "groups": 3351,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.3668991265145108,
+                  "ndcg_at_10": 0.26723159468992297,
+                  "positive_rows": 11327,
+                  "rows": 119056,
+                  "skipped_zero_gain": 1830
+                }
+              },
+              "repeat_positives": 6779
+            }
+          },
+          "bm25": {
+            "candidates_sha256": "96215fb64b1c0055c26c293f618ea27749b68cc587fb0c794ae2391ad7f5fa53",
+            "ranked_sha256": "5b6498c987abbe27e2e234a161ac4e3c7617f2b3b459d03df87d275311d18eff",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 434,
+                  "groups_with_repeat_hit": 854,
+                  "k": 10,
+                  "new_hits": 612,
+                  "repeat_hits": 2229
+                },
+                {
+                  "groups_with_new_hit": 905,
+                  "groups_with_repeat_hit": 1119,
+                  "k": 50,
+                  "new_hits": 2090,
+                  "repeat_hits": 5204
+                }
+              ],
+              "new_positives": 4548,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.96875,
+                    "distinct_items": 124,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 33510
+                  },
+                  {
+                    "catalog_coverage": 0.984375,
+                    "distinct_items": 126,
+                    "k": 50,
+                    "lists_shorter_than_k": 2236,
+                    "returned": 116960
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1054,
+                      "hit_rate": 0.6929651545036161,
+                      "hits": 2841,
+                      "k": 10,
+                      "map": 0.1639971496305438,
+                      "mrr": 0.36727690637947047,
+                      "ndcg": 0.26328396268923876,
+                      "precision": 0.1867850098619325,
+                      "recall": 0.27690546402015903,
+                      "returned": 15210
+                    },
+                    {
+                      "groups_with_hit": 1359,
+                      "hit_rate": 0.893491124260355,
+                      "hits": 7294,
+                      "k": 50,
+                      "map": 0.2041107323373568,
+                      "mrr": 0.3786433478162341,
+                      "ndcg": 0.3830408506237911,
+                      "precision": 0.11343577831733549,
+                      "recall": 0.6294382282015628,
+                      "returned": 60576
+                    }
+                  ],
+                  "groups": 3351,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.36727690637947047,
+                  "ndcg_at_10": 0.26328396268923876,
+                  "positive_rows": 11327,
+                  "rows": 116960,
+                  "skipped_zero_gain": 1830
+                }
+              },
+              "repeat_positives": 6779
+            }
+          },
+          "bm25_text": {
+            "candidates_sha256": "7d632815a9fd97a5007f19e63daaf8f5fe57db09bdbcee01a25c9494cb473b21",
+            "ranked_sha256": "f3ff127a2b6852632ec6d494a5b60c37b53afe683fc90b383032c43bef3a8a17",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 363,
+                  "groups_with_repeat_hit": 1027,
+                  "k": 10,
+                  "new_hits": 482,
+                  "repeat_hits": 2980
+                },
+                {
+                  "groups_with_new_hit": 915,
+                  "groups_with_repeat_hit": 1261,
+                  "k": 50,
+                  "new_hits": 2126,
+                  "repeat_hits": 5974
+                }
+              ],
+              "new_positives": 4548,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 33510
+                  },
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 50,
+                    "lists_shorter_than_k": 990,
+                    "returned": 149170
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1152,
+                      "hit_rate": 0.757396449704142,
+                      "hits": 3462,
+                      "k": 10,
+                      "map": 0.23328369899594942,
+                      "mrr": 0.4551942122454946,
+                      "ndcg": 0.34379503293855357,
+                      "precision": 0.22761341222879738,
+                      "recall": 0.3602490095091386,
+                      "returned": 15210
+                    },
+                    {
+                      "groups_with_hit": 1444,
+                      "hit_rate": 0.9493754109138725,
+                      "hits": 8100,
+                      "k": 50,
+                      "map": 0.27523339541790687,
+                      "mrr": 0.46576142019489447,
+                      "ndcg": 0.46756838120966704,
+                      "precision": 0.11081653821820088,
+                      "recall": 0.7413507619181616,
+                      "returned": 71236
+                    }
+                  ],
+                  "groups": 3351,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.4551942122454946,
+                  "ndcg_at_10": 0.34379503293855357,
+                  "positive_rows": 11327,
+                  "rows": 149170,
+                  "skipped_zero_gain": 1830
+                }
+              },
+              "repeat_positives": 6779
+            }
+          },
+          "cosine": {
+            "candidates_sha256": "58a9aa273203f47d88a5cda58cd70fb77d834d7a5e313952162d62da475e7ddd",
+            "ranked_sha256": "cd602c37194db45f550a58d21443d987d0d18ad4b9479cf7abdec806b88ed4f8",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 422,
+                  "groups_with_repeat_hit": 786,
+                  "k": 10,
+                  "new_hits": 614,
+                  "repeat_hits": 2129
+                },
+                {
+                  "groups_with_new_hit": 861,
+                  "groups_with_repeat_hit": 1089,
+                  "k": 50,
+                  "new_hits": 1981,
+                  "repeat_hits": 5066
+                }
+              ],
+              "new_positives": 4548,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.9921875,
+                    "distinct_items": 127,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 33510
+                  },
+                  {
+                    "catalog_coverage": 0.9921875,
+                    "distinct_items": 127,
+                    "k": 50,
+                    "lists_shorter_than_k": 2198,
+                    "returned": 118626
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 990,
+                      "hit_rate": 0.650887573964497,
+                      "hits": 2743,
+                      "k": 10,
+                      "map": 0.1507527061095944,
+                      "mrr": 0.3366052513488409,
+                      "ndcg": 0.24401410669717463,
+                      "precision": 0.1803418803418797,
+                      "recall": 0.25423331097302965,
+                      "returned": 15210
+                    },
+                    {
+                      "groups_with_hit": 1328,
+                      "hit_rate": 0.8731097961867192,
+                      "hits": 7047,
+                      "k": 50,
+                      "map": 0.18674755243893068,
+                      "mrr": 0.3495117624893734,
+                      "ndcg": 0.3577657075735947,
+                      "precision": 0.10823631273590828,
+                      "recall": 0.5906593677830765,
+                      "returned": 61201
+                    }
+                  ],
+                  "groups": 3351,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.3366052513488409,
+                  "ndcg_at_10": 0.24401410669717463,
+                  "positive_rows": 11327,
+                  "rows": 118626,
+                  "skipped_zero_gain": 1830
+                }
+              },
+              "repeat_positives": 6779
+            }
+          },
+          "cosine_text": {
+            "candidates_sha256": "0779c7a2c8df4779bed201b6ef62187c67e8f3dfb9db2a863e8d9dba6e03e3bb",
+            "ranked_sha256": "bcd2dbd0f3933ef33b6e8a815dfd5cd0a536b4b7eb9c7a6a4f1154f43232179f",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 366,
+                  "groups_with_repeat_hit": 988,
+                  "k": 10,
+                  "new_hits": 492,
+                  "repeat_hits": 2856
+                },
+                {
+                  "groups_with_new_hit": 891,
+                  "groups_with_repeat_hit": 1263,
+                  "k": 50,
+                  "new_hits": 2081,
+                  "repeat_hits": 5971
+                }
+              ],
+              "new_positives": 4548,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 33510
+                  },
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 50,
+                    "lists_shorter_than_k": 984,
+                    "returned": 149465
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1116,
+                      "hit_rate": 0.7337278106508875,
+                      "hits": 3348,
+                      "k": 10,
+                      "map": 0.21730826234845374,
+                      "mrr": 0.42800919403483506,
+                      "ndcg": 0.3239686376650929,
+                      "precision": 0.22011834319526696,
+                      "recall": 0.33708401928514425,
+                      "returned": 15210
+                    },
+                    {
+                      "groups_with_hit": 1440,
+                      "hit_rate": 0.9467455621301775,
+                      "hits": 8052,
+                      "k": 50,
+                      "map": 0.259680725408065,
+                      "mrr": 0.43957345140170756,
+                      "ndcg": 0.4517326141921361,
+                      "precision": 0.10980175159406477,
+                      "recall": 0.7324030661500426,
+                      "returned": 71366
+                    }
+                  ],
+                  "groups": 3351,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.42800919403483506,
+                  "ndcg_at_10": 0.3239686376650929,
+                  "positive_rows": 11327,
+                  "rows": 149465,
+                  "skipped_zero_gain": 1830
+                }
+              },
+              "repeat_positives": 6779
+            }
+          },
+          "votes": {
+            "candidates_sha256": "8609fc6f60fe4ddbc2a4b6f46407e440e4d3b81cbbcd6e3635d6a99f584e629c",
+            "ranked_sha256": "8f560e38baeeadc6bfafea501fd40a25161d5a46c078241b0026e1587e7b064a",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 455,
+                  "groups_with_repeat_hit": 892,
+                  "k": 10,
+                  "new_hits": 631,
+                  "repeat_hits": 2098
+                },
+                {
+                  "groups_with_new_hit": 897,
+                  "groups_with_repeat_hit": 1130,
+                  "k": 50,
+                  "new_hits": 2036,
+                  "repeat_hits": 5231
+                }
+              ],
+              "new_positives": 4548,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.9375,
+                    "distinct_items": 120,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 33510
+                  },
+                  {
+                    "catalog_coverage": 0.953125,
+                    "distinct_items": 122,
+                    "k": 50,
+                    "lists_shorter_than_k": 2460,
+                    "returned": 110189
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1095,
+                      "hit_rate": 0.7199211045364892,
+                      "hits": 2729,
+                      "k": 10,
+                      "map": 0.14977672540757603,
+                      "mrr": 0.37009747137952215,
+                      "ndcg": 0.25520622407293375,
+                      "precision": 0.17942143326758597,
+                      "recall": 0.278247904274238,
+                      "returned": 15210
+                    },
+                    {
+                      "groups_with_hit": 1365,
+                      "hit_rate": 0.8974358974358975,
+                      "hits": 7267,
+                      "k": 50,
+                      "map": 0.19548662635090114,
+                      "mrr": 0.3801637115255777,
+                      "ndcg": 0.3778625862797179,
+                      "precision": 0.11724347777626587,
+                      "recall": 0.6237620152078561,
+                      "returned": 57664
+                    }
+                  ],
+                  "groups": 3351,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.37009747137952215,
+                  "ndcg_at_10": 0.25520622407293375,
+                  "positive_rows": 11327,
+                  "rows": 110189,
+                  "skipped_zero_gain": 1830
+                }
+              },
+              "repeat_positives": 6779
+            }
+          }
+        },
+        "queries_sha256": "d3483659ad8666e92232be233c8ee6efc3d0689a03647b156571896144c502a6",
+        "reference": {
+          "columns": 128,
+          "dense_bytes": 1715712,
+          "density": 0.08640144732915547,
+          "nonzero": 37060,
+          "rows": 3351,
+          "sparse_bytes": 323296
+        },
+        "reference_sha256": "4ceb8440473b8e277b2b0faa59babe3851b2d272f15d56818742d1a1018f52cd",
+        "text": {
+          "columns": 233,
+          "dense_bytes": 119296,
+          "density": 0.019480954935622317,
+          "nonzero": 581,
+          "rows": 128,
+          "sparse_bytes": 5680
+        },
+        "text_pool_sha256": "208959c561a017085c7cd35faa3ee3f852b650fbfe7d648cabb575d7466c96bd",
+        "text_sha256": "5a83c03a97b585610a391b8ab00d9b7f34c3c8effa4c7fc62d8b2a235ef4e11f",
+        "window_sha256": "d3483659ad8666e92232be233c8ee6efc3d0689a03647b156571896144c502a6"
+      },
+      "trace_sha256": "60baa2ed82bcb1a5ae3750366a195bcc050f22b0ce12e5890b7bda8f9bd5512f"
+    },
+    {
+      "report": {
+        "cohort": "incoming",
+        "days": [
+          304,
+          365
+        ],
+        "graphs": {
+          "binary": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "24d12a9f3d03298d70ff1286c9b8a648a6f8b6dcf0c78ed7a5fc02401a5d430f"
+          },
+          "bm25": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "0249c957909dd6c62e44496c0925ae2cb1f7dc1a2796769ac58b917e55427220"
+          },
+          "cosine": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "63fa6b6de9e11446dfa7a345a68a2062ef1f7e9817a55b9b493a943280544414"
+          },
+          "votes": {
+            "matrix": {
+              "columns": 128,
+              "dense_bytes": 65536,
+              "density": 0.078125,
+              "nonzero": 1280,
+              "rows": 128,
+              "sparse_bytes": 11272
+            },
+            "sha256": "5f1f2f1cdc6355785762f68931de7a94944d02cdc6b7eb0c01ca216a2c2d9022"
+          }
+        },
+        "history": {
+          "columns": 128,
+          "dense_bytes": 857600,
+          "density": 0.08823694029850747,
+          "nonzero": 18918,
+          "rows": 1675,
+          "sparse_bytes": 164752
+        },
+        "history_sha256": "95b01c51c9aeff91eb59f5e912e1fe94332f628152158fade4af7ec827f0df61",
+        "index_bytes": {
+          "bm25": 23472,
+          "cosine": 23472
+        },
+        "labels": {
+          "columns": 128,
+          "dense_bytes": 857600,
+          "density": 0.02492070895522388,
+          "nonzero": 5343,
+          "rows": 1675,
+          "sparse_bytes": 56152
+        },
+        "labels_sha256": "e6a7dde4e23e46b768db46198932363206bf06303f39b70c33733ff380632f13",
+        "methods": {
+          "binary": {
+            "candidates_sha256": "45d47e6a755be1837414b7f53b6a021b06a88cfafe22ef909832079f64af503d",
+            "ranked_sha256": "10bbb9d2834293b818e241df851a320ec0535ef54b523530d15143734f51f521",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 208,
+                  "groups_with_repeat_hit": 395,
+                  "k": 10,
+                  "new_hits": 278,
+                  "repeat_hits": 1035
+                },
+                {
+                  "groups_with_new_hit": 426,
+                  "groups_with_repeat_hit": 524,
+                  "k": 50,
+                  "new_hits": 984,
+                  "repeat_hits": 2429
+                }
+              ],
+              "new_positives": 2145,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.96875,
+                    "distinct_items": 124,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 16750
+                  },
+                  {
+                    "catalog_coverage": 0.9765625,
+                    "distinct_items": 125,
+                    "k": 50,
+                    "lists_shorter_than_k": 1011,
+                    "returned": 61291
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 487,
+                      "hit_rate": 0.6726519337016574,
+                      "hits": 1313,
+                      "k": 10,
+                      "map": 0.1588954028127517,
+                      "mrr": 0.35446154520740114,
+                      "ndcg": 0.2551903918941615,
+                      "precision": 0.18135359116022035,
+                      "recall": 0.2661237405555482,
+                      "returned": 7240
+                    },
+                    {
+                      "groups_with_hit": 642,
+                      "hit_rate": 0.8867403314917127,
+                      "hits": 3413,
+                      "k": 50,
+                      "map": 0.19888382979585173,
+                      "mrr": 0.3671896321735103,
+                      "ndcg": 0.3754830764905644,
+                      "precision": 0.10797788205940828,
+                      "recall": 0.6150523603549113,
+                      "returned": 29902
+                    }
+                  ],
+                  "groups": 1675,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.35446154520740114,
+                  "ndcg_at_10": 0.2551903918941615,
+                  "positive_rows": 5343,
+                  "rows": 61291,
+                  "skipped_zero_gain": 951
+                }
+              },
+              "repeat_positives": 3198
+            }
+          },
+          "bm25": {
+            "candidates_sha256": "1f3a52cd9b1be5e8b3cc634bde91b6e92530c05ef8ab21a64c20e9c221fbb56c",
+            "ranked_sha256": "daf4a7a64a3f31819844ca76ca9b5b31a44627f27064bca08bed2ac0fa658644",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 206,
+                  "groups_with_repeat_hit": 394,
+                  "k": 10,
+                  "new_hits": 275,
+                  "repeat_hits": 1022
+                },
+                {
+                  "groups_with_new_hit": 429,
+                  "groups_with_repeat_hit": 523,
+                  "k": 50,
+                  "new_hits": 982,
+                  "repeat_hits": 2413
+                }
+              ],
+              "new_positives": 2145,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.96875,
+                    "distinct_items": 124,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 16750
+                  },
+                  {
+                    "catalog_coverage": 0.9765625,
+                    "distinct_items": 125,
+                    "k": 50,
+                    "lists_shorter_than_k": 1060,
+                    "returned": 60248
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 488,
+                      "hit_rate": 0.6740331491712708,
+                      "hits": 1297,
+                      "k": 10,
+                      "map": 0.15445085135803852,
+                      "mrr": 0.3516492370428832,
+                      "ndcg": 0.2506215241480562,
+                      "precision": 0.17914364640883917,
+                      "recall": 0.26248649779024547,
+                      "returned": 7240
+                    },
+                    {
+                      "groups_with_hit": 642,
+                      "hit_rate": 0.8867403314917127,
+                      "hits": 3395,
+                      "k": 50,
+                      "map": 0.1945939339553664,
+                      "mrr": 0.36419606132139026,
+                      "ndcg": 0.37135453461446744,
+                      "precision": 0.1087278859920605,
+                      "recall": 0.6134688956821744,
+                      "returned": 29471
+                    }
+                  ],
+                  "groups": 1675,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.3516492370428832,
+                  "ndcg_at_10": 0.2506215241480562,
+                  "positive_rows": 5343,
+                  "rows": 60248,
+                  "skipped_zero_gain": 951
+                }
+              },
+              "repeat_positives": 3198
+            }
+          },
+          "bm25_text": {
+            "candidates_sha256": "b8ea8b1b852e9f05f56a80f59e8a5792b374f369633162793c82ff0d65e6ad08",
+            "ranked_sha256": "25f51916cb19136e24d00b5694abeeea474816a19b59b193ff217760a80f570f",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 175,
+                  "groups_with_repeat_hit": 483,
+                  "k": 10,
+                  "new_hits": 217,
+                  "repeat_hits": 1390
+                },
+                {
+                  "groups_with_new_hit": 425,
+                  "groups_with_repeat_hit": 593,
+                  "k": 50,
+                  "new_hits": 973,
+                  "repeat_hits": 2807
+                }
+              ],
+              "new_positives": 2145,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 16750
+                  },
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 50,
+                    "lists_shorter_than_k": 447,
+                    "returned": 75440
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 553,
+                      "hit_rate": 0.7638121546961326,
+                      "hits": 1607,
+                      "k": 10,
+                      "map": 0.22186848977364623,
+                      "mrr": 0.43702369990353396,
+                      "ndcg": 0.3317560627396708,
+                      "precision": 0.2219613259668502,
+                      "recall": 0.35272053329035236,
+                      "returned": 7240
+                    },
+                    {
+                      "groups_with_hit": 681,
+                      "hit_rate": 0.9406077348066298,
+                      "hits": 3780,
+                      "k": 50,
+                      "map": 0.2623754540132385,
+                      "mrr": 0.44658287474337727,
+                      "ndcg": 0.4542800958853739,
+                      "precision": 0.10778623159423906,
+                      "recall": 0.727887707007889,
+                      "returned": 34191
+                    }
+                  ],
+                  "groups": 1675,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.43702369990353396,
+                  "ndcg_at_10": 0.3317560627396708,
+                  "positive_rows": 5343,
+                  "rows": 75440,
+                  "skipped_zero_gain": 951
+                }
+              },
+              "repeat_positives": 3198
+            }
+          },
+          "cosine": {
+            "candidates_sha256": "af8638e8310ea4902918b08cedb3e49cacfffd009f0dbb432ccec8994d841d9e",
+            "ranked_sha256": "3e4798f5bd88d0bc244ee50c336caf1da4da1b9bd2d6af6177f01dab6b08bcfd",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 193,
+                  "groups_with_repeat_hit": 377,
+                  "k": 10,
+                  "new_hits": 271,
+                  "repeat_hits": 977
+                },
+                {
+                  "groups_with_new_hit": 409,
+                  "groups_with_repeat_hit": 515,
+                  "k": 50,
+                  "new_hits": 932,
+                  "repeat_hits": 2372
+                }
+              ],
+              "new_positives": 2145,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.9765625,
+                    "distinct_items": 125,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 16750
+                  },
+                  {
+                    "catalog_coverage": 0.9765625,
+                    "distinct_items": 125,
+                    "k": 50,
+                    "lists_shorter_than_k": 1025,
+                    "returned": 60953
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 474,
+                      "hit_rate": 0.6546961325966851,
+                      "hits": 1248,
+                      "k": 10,
+                      "map": 0.14438496957254365,
+                      "mrr": 0.3312856265894937,
+                      "ndcg": 0.2369560636220928,
+                      "precision": 0.17237569060773417,
+                      "recall": 0.2496512914629161,
+                      "returned": 7240
+                    },
+                    {
+                      "groups_with_hit": 628,
+                      "hit_rate": 0.8674033149171271,
+                      "hits": 3304,
+                      "k": 50,
+                      "map": 0.18145998597323085,
+                      "mrr": 0.3436654377490765,
+                      "ndcg": 0.3521468645778951,
+                      "precision": 0.10470672837743505,
+                      "recall": 0.5818471681627281,
+                      "returned": 29753
+                    }
+                  ],
+                  "groups": 1675,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.3312856265894937,
+                  "ndcg_at_10": 0.2369560636220928,
+                  "positive_rows": 5343,
+                  "rows": 60953,
+                  "skipped_zero_gain": 951
+                }
+              },
+              "repeat_positives": 3198
+            }
+          },
+          "cosine_text": {
+            "candidates_sha256": "24845c475ea5ac40734ff5cc646b0f52e13f616f3b0a112f9e5111175d45a506",
+            "ranked_sha256": "55343df8d25aa3da2b0d59addeffb2ae2226edefb0f374ddcb0a5a770616b58c",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 164,
+                  "groups_with_repeat_hit": 475,
+                  "k": 10,
+                  "new_hits": 207,
+                  "repeat_hits": 1326
+                },
+                {
+                  "groups_with_new_hit": 419,
+                  "groups_with_repeat_hit": 593,
+                  "k": 50,
+                  "new_hits": 937,
+                  "repeat_hits": 2795
+                }
+              ],
+              "new_positives": 2145,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 16750
+                  },
+                  {
+                    "catalog_coverage": 1.0,
+                    "distinct_items": 128,
+                    "k": 50,
+                    "lists_shorter_than_k": 449,
+                    "returned": 75417
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 537,
+                      "hit_rate": 0.7417127071823204,
+                      "hits": 1533,
+                      "k": 10,
+                      "map": 0.21032621514945207,
+                      "mrr": 0.42153380689292286,
+                      "ndcg": 0.31661103484806025,
+                      "precision": 0.21174033149171193,
+                      "recall": 0.3339583070839591,
+                      "returned": 7240
+                    },
+                    {
+                      "groups_with_hit": 678,
+                      "hit_rate": 0.93646408839779,
+                      "hits": 3732,
+                      "k": 50,
+                      "map": 0.25151431811972774,
+                      "mrr": 0.43196331101186614,
+                      "ndcg": 0.44193865672976285,
+                      "precision": 0.10617631529918099,
+                      "recall": 0.7145198204799343,
+                      "returned": 34220
+                    }
+                  ],
+                  "groups": 1675,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.42153380689292286,
+                  "ndcg_at_10": 0.31661103484806025,
+                  "positive_rows": 5343,
+                  "rows": 75417,
+                  "skipped_zero_gain": 951
+                }
+              },
+              "repeat_positives": 3198
+            }
+          },
+          "votes": {
+            "candidates_sha256": "5b3111e0c8b233f672c917cd41a2cdcbe2fc4071d21f9192605e03e687880ce6",
+            "ranked_sha256": "807a2ff71893c80e91fec8245ce7ace51cab1f733080290413ee9839ddea3207",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 220,
+                  "groups_with_repeat_hit": 409,
+                  "k": 10,
+                  "new_hits": 302,
+                  "repeat_hits": 956
+                },
+                {
+                  "groups_with_new_hit": 438,
+                  "groups_with_repeat_hit": 532,
+                  "k": 50,
+                  "new_hits": 991,
+                  "repeat_hits": 2445
+                }
+              ],
+              "new_positives": 2145,
+              "recommendations": {
+                "catalog_size": 128,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.953125,
+                    "distinct_items": 122,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 16750
+                  },
+                  {
+                    "catalog_coverage": 0.96875,
+                    "distinct_items": 124,
+                    "k": 50,
+                    "lists_shorter_than_k": 1165,
+                    "returned": 57368
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 515,
+                      "hit_rate": 0.7113259668508287,
+                      "hits": 1258,
+                      "k": 10,
+                      "map": 0.1460983647090921,
+                      "mrr": 0.37645630535823865,
+                      "ndcg": 0.24961312310939793,
+                      "precision": 0.17375690607734737,
+                      "recall": 0.26688359926610217,
+                      "returned": 7240
+                    },
+                    {
+                      "groups_with_hit": 651,
+                      "hit_rate": 0.899171270718232,
+                      "hits": 3436,
+                      "k": 50,
+                      "map": 0.19188113589181313,
+                      "mrr": 0.3872721603924081,
+                      "ndcg": 0.37637849502274295,
+                      "precision": 0.11305572227884023,
+                      "recall": 0.6257543788268592,
+                      "returned": 28325
+                    }
+                  ],
+                  "groups": 1675,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.37645630535823865,
+                  "ndcg_at_10": 0.24961312310939793,
+                  "positive_rows": 5343,
+                  "rows": 57368,
+                  "skipped_zero_gain": 951
+                }
+              },
+              "repeat_positives": 3198
+            }
+          }
+        },
+        "queries_sha256": "a0c2be52e77ff1296600cf3f8e59fcd25137eb9157e45c1bbd1e977ec2b2db90",
+        "reference": {
+          "columns": 128,
+          "dense_bytes": 858112,
+          "density": 0.08456704952267304,
+          "nonzero": 18142,
+          "rows": 1676,
+          "sparse_bytes": 158552
+        },
+        "reference_sha256": "8f89cdb157ecf80a9b54733472472d90e6269100dd4fb5c0839e0f7332fa25ac",
+        "text": {
+          "columns": 233,
+          "dense_bytes": 119296,
+          "density": 0.019480954935622317,
+          "nonzero": 581,
+          "rows": 128,
+          "sparse_bytes": 5680
+        },
+        "text_pool_sha256": "c362c9dfb6826a46940dc2e0cdf28e379e8f8b429f79c031550d0ccf8d424146",
+        "text_sha256": "5a83c03a97b585610a391b8ab00d9b7f34c3c8effa4c7fc62d8b2a235ef4e11f",
+        "window_sha256": "d3483659ad8666e92232be233c8ee6efc3d0689a03647b156571896144c502a6"
+      },
+      "trace_sha256": "53030587db0a6522c85226bef1a14df7dde1d71a11bdf433fce8abdaeed47ecd"
+    },
+    {
+      "report": {
+        "cohort": "all",
+        "days": [
+          304,
+          365
+        ],
+        "graphs": {
+          "binary": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003470285409349063,
+              "nonzero": 28724,
+              "rows": 2877,
+              "sparse_bytes": 252816
+            },
+            "sha256": "1d38dd590201f6186912a5515e226293eb53d13148c609b1fa36ed933261ffc4"
+          },
+          "bm25": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003470285409349063,
+              "nonzero": 28724,
+              "rows": 2877,
+              "sparse_bytes": 252816
+            },
+            "sha256": "cf331b81356f45dc3af7d1ad5fff6f38a301883de1b194eec8dd1864d965a55e"
+          },
+          "cosine": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003470285409349063,
+              "nonzero": 28724,
+              "rows": 2877,
+              "sparse_bytes": 252816
+            },
+            "sha256": "c4c137fa70c02af68de5c0d6fb697e3b492b87c8c84295bc5e836ac42e6d81f2"
+          },
+          "votes": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003470285409349063,
+              "nonzero": 28724,
+              "rows": 2877,
+              "sparse_bytes": 252816
+            },
+            "sha256": "e81f2bdb9f390f1609d1665132dcc2db79accd916fa615e6cde338af73e28640"
+          }
+        },
+        "history": {
+          "columns": 2877,
+          "dense_bytes": 41451816,
+          "density": 0.015725052914448912,
+          "nonzero": 162958,
+          "rows": 3602,
+          "sparse_bytes": 1332488
+        },
+        "history_sha256": "f7d4bac4aa7c260d5944adfc2f60e1b0e46a5380b6c7a53dbabe24e6ff6f83af",
+        "index_bytes": {
+          "bm25": 494536,
+          "cosine": 494536
+        },
+        "labels": {
+          "columns": 2877,
+          "dense_bytes": 41451816,
+          "density": 0.0045790997431813365,
+          "nonzero": 47453,
+          "rows": 3602,
+          "sparse_bytes": 408448
+        },
+        "labels_sha256": "62f23225ec58c5947f725397666cb778ebbb6b905169d9c95486f3663ed13b12",
+        "methods": {
+          "binary": {
+            "candidates_sha256": "efc555d7efcdfb188a2877002d6217f7703ae2a0692269e8f8857d1e441ddba3",
+            "ranked_sha256": "2d7dbf462f3eba32d7ed463f00fa988e2d50fdef1a850ecce71be17bff949590",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 364,
+                  "groups_with_repeat_hit": 917,
+                  "k": 10,
+                  "new_hits": 531,
+                  "repeat_hits": 2746
+                },
+                {
+                  "groups_with_new_hit": 957,
+                  "groups_with_repeat_hit": 1305,
+                  "k": 50,
+                  "new_hits": 2305,
+                  "repeat_hits": 7961
+                }
+              ],
+              "new_positives": 28181,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.5613486270420577,
+                    "distinct_items": 1615,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 36020
+                  },
+                  {
+                    "catalog_coverage": 0.7966631908237748,
+                    "distinct_items": 2292,
+                    "k": 50,
+                    "lists_shorter_than_k": 465,
+                    "returned": 169743
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1034,
+                      "hit_rate": 0.6060961313012896,
+                      "hits": 3277,
+                      "k": 10,
+                      "map": 0.12856533023960323,
+                      "mrr": 0.321897039394108,
+                      "ndcg": 0.21014602841529856,
+                      "precision": 0.1920867526377495,
+                      "recall": 0.10968506882839504,
+                      "returned": 17060
+                    },
+                    {
+                      "groups_with_hit": 1462,
+                      "hit_rate": 0.8569753810082064,
+                      "hits": 10266,
+                      "k": 50,
+                      "map": 0.10926531443487292,
+                      "mrr": 0.3352257171968772,
+                      "ndcg": 0.24034226069161796,
+                      "precision": 0.1226826547370073,
+                      "recall": 0.28611841520928916,
+                      "returned": 82833
+                    }
+                  ],
+                  "groups": 3602,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.321897039394108,
+                  "ndcg_at_10": 0.21014602841529856,
+                  "positive_rows": 47453,
+                  "rows": 169743,
+                  "skipped_zero_gain": 1896
+                }
+              },
+              "repeat_positives": 19272
+            }
+          },
+          "bm25": {
+            "candidates_sha256": "5a5a1ed6b038e1ae332244ce44d913f9a2b5d3b9823ba97e447fe91ec8105a2d",
+            "ranked_sha256": "df3c3b689044303f7fd1a3620f7c89ee6ec7c366f94a8c47fea7838e02a0cd47",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 383,
+                  "groups_with_repeat_hit": 971,
+                  "k": 10,
+                  "new_hits": 554,
+                  "repeat_hits": 2946
+                },
+                {
+                  "groups_with_new_hit": 995,
+                  "groups_with_repeat_hit": 1318,
+                  "k": 50,
+                  "new_hits": 2465,
+                  "repeat_hits": 8194
+                }
+              ],
+              "new_positives": 28181,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.49739311783107404,
+                    "distinct_items": 1431,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 36020
+                  },
+                  {
+                    "catalog_coverage": 0.754257907542579,
+                    "distinct_items": 2170,
+                    "k": 50,
+                    "lists_shorter_than_k": 474,
+                    "returned": 169449
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1085,
+                      "hit_rate": 0.6359906213364596,
+                      "hits": 3500,
+                      "k": 10,
+                      "map": 0.14187405730061534,
+                      "mrr": 0.3550105603007131,
+                      "ndcg": 0.22835294161000882,
+                      "precision": 0.20515826494724568,
+                      "recall": 0.11642398729701717,
+                      "returned": 17060
+                    },
+                    {
+                      "groups_with_hit": 1492,
+                      "hit_rate": 0.8745603751465416,
+                      "hits": 10659,
+                      "k": 50,
+                      "map": 0.11764604101636905,
+                      "mrr": 0.36762458612391335,
+                      "ndcg": 0.2542505671823615,
+                      "precision": 0.12750383121192188,
+                      "recall": 0.2993397657417472,
+                      "returned": 82759
+                    }
+                  ],
+                  "groups": 3602,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.3550105603007131,
+                  "ndcg_at_10": 0.22835294161000882,
+                  "positive_rows": 47453,
+                  "rows": 169449,
+                  "skipped_zero_gain": 1896
+                }
+              },
+              "repeat_positives": 19272
+            }
+          },
+          "bm25_text": {
+            "candidates_sha256": "ce4f15ab8f24404db495c18ab00ae2cc2dfbb353bd10bc62096910db1782694c",
+            "ranked_sha256": "d922e57a1771f0f2c29aaef30d8780b6a58515d5dcdfc6f0aee33f5a4aeb5668",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 275,
+                  "groups_with_repeat_hit": 1128,
+                  "k": 10,
+                  "new_hits": 368,
+                  "repeat_hits": 3609
+                },
+                {
+                  "groups_with_new_hit": 904,
+                  "groups_with_repeat_hit": 1389,
+                  "k": 50,
+                  "new_hits": 2082,
+                  "repeat_hits": 8124
+                }
+              ],
+              "new_positives": 28181,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.654153632255822,
+                    "distinct_items": 1882,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 36020
+                  },
+                  {
+                    "catalog_coverage": 0.9596802224539451,
+                    "distinct_items": 2761,
+                    "k": 50,
+                    "lists_shorter_than_k": 17,
+                    "returned": 179733
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1178,
+                      "hit_rate": 0.690504103165299,
+                      "hits": 3977,
+                      "k": 10,
+                      "map": 0.17395855347805392,
+                      "mrr": 0.416270073875584,
+                      "ndcg": 0.26926243865837657,
+                      "precision": 0.23311840562719865,
+                      "recall": 0.1427049080495981,
+                      "returned": 17060
+                    },
+                    {
+                      "groups_with_hit": 1502,
+                      "hit_rate": 0.88042203985932,
+                      "hits": 10206,
+                      "k": 50,
+                      "map": 0.1335072272606539,
+                      "mrr": 0.4264048367703273,
+                      "ndcg": 0.272026683972353,
+                      "precision": 0.1196593338390459,
+                      "recall": 0.30784698442542063,
+                      "returned": 85248
+                    }
+                  ],
+                  "groups": 3602,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.416270073875584,
+                  "ndcg_at_10": 0.26926243865837657,
+                  "positive_rows": 47453,
+                  "rows": 179733,
+                  "skipped_zero_gain": 1896
+                }
+              },
+              "repeat_positives": 19272
+            }
+          },
+          "cosine": {
+            "candidates_sha256": "7e28ce201706382814c3109752f9a33476ad043d59c8ec071ba945d8290b886d",
+            "ranked_sha256": "e425e24c47330c93b0e20bbc9a2f3f43ae3760259e7b84ee81403b10e90b489c",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 385,
+                  "groups_with_repeat_hit": 957,
+                  "k": 10,
+                  "new_hits": 566,
+                  "repeat_hits": 2877
+                },
+                {
+                  "groups_with_new_hit": 973,
+                  "groups_with_repeat_hit": 1317,
+                  "k": 50,
+                  "new_hits": 2392,
+                  "repeat_hits": 8004
+                }
+              ],
+              "new_positives": 28181,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.6402502606882169,
+                    "distinct_items": 1842,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 36020
+                  },
+                  {
+                    "catalog_coverage": 0.9339589850538755,
+                    "distinct_items": 2687,
+                    "k": 50,
+                    "lists_shorter_than_k": 461,
+                    "returned": 169696
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1092,
+                      "hit_rate": 0.6400937866354045,
+                      "hits": 3443,
+                      "k": 10,
+                      "map": 0.1367131333558996,
+                      "mrr": 0.35749385920839644,
+                      "ndcg": 0.22278856874748454,
+                      "precision": 0.20181711606096178,
+                      "recall": 0.11076948864110195,
+                      "returned": 17060
+                    },
+                    {
+                      "groups_with_hit": 1477,
+                      "hit_rate": 0.865767878077374,
+                      "hits": 10396,
+                      "k": 50,
+                      "map": 0.10950690847128405,
+                      "mrr": 0.36928450888917563,
+                      "ndcg": 0.24437960165635045,
+                      "precision": 0.12411989377577652,
+                      "recall": 0.2874058467529822,
+                      "returned": 82807
+                    }
+                  ],
+                  "groups": 3602,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.35749385920839644,
+                  "ndcg_at_10": 0.22278856874748454,
+                  "positive_rows": 47453,
+                  "rows": 169696,
+                  "skipped_zero_gain": 1896
+                }
+              },
+              "repeat_positives": 19272
+            }
+          },
+          "cosine_text": {
+            "candidates_sha256": "8f2281779640cbd9796c93a47f4b97a62ffe00f049e06617600335b5cc5def15",
+            "ranked_sha256": "0c031b58adaa0657571e7feca27254ad8f4748ceadffb7333a42abb3dca90276",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 280,
+                  "groups_with_repeat_hit": 1115,
+                  "k": 10,
+                  "new_hits": 371,
+                  "repeat_hits": 3497
+                },
+                {
+                  "groups_with_new_hit": 892,
+                  "groups_with_repeat_hit": 1384,
+                  "k": 50,
+                  "new_hits": 2007,
+                  "repeat_hits": 8097
+                }
+              ],
+              "new_positives": 28181,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.7462634688912061,
+                    "distinct_items": 2147,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 36020
+                  },
+                  {
+                    "catalog_coverage": 0.9888773027459159,
+                    "distinct_items": 2845,
+                    "k": 50,
+                    "lists_shorter_than_k": 17,
+                    "returned": 179733
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1170,
+                      "hit_rate": 0.6858147713950762,
+                      "hits": 3868,
+                      "k": 10,
+                      "map": 0.16582750046742667,
+                      "mrr": 0.4091572228735183,
+                      "ndcg": 0.2609205154020496,
+                      "precision": 0.22672919109027045,
+                      "recall": 0.13956500873732067,
+                      "returned": 17060
+                    },
+                    {
+                      "groups_with_hit": 1495,
+                      "hit_rate": 0.8763188745603752,
+                      "hits": 10104,
+                      "k": 50,
+                      "map": 0.1275422673632169,
+                      "mrr": 0.4195953211563739,
+                      "ndcg": 0.26569854670314885,
+                      "precision": 0.11846355423763903,
+                      "recall": 0.3034755813211646,
+                      "returned": 85250
+                    }
+                  ],
+                  "groups": 3602,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.4091572228735183,
+                  "ndcg_at_10": 0.2609205154020496,
+                  "positive_rows": 47453,
+                  "rows": 179733,
+                  "skipped_zero_gain": 1896
+                }
+              },
+              "repeat_positives": 19272
+            }
+          },
+          "votes": {
+            "candidates_sha256": "5e2a708e41e421ab160e7fda6a2e517c8237eab0365bc010cc997c5f21626632",
+            "ranked_sha256": "9fc3d39105ab4848b7363ff59ecd7ae586d197d034758c4bfc931b7ea0ca3727",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 419,
+                  "groups_with_repeat_hit": 1087,
+                  "k": 10,
+                  "new_hits": 566,
+                  "repeat_hits": 2661
+                },
+                {
+                  "groups_with_new_hit": 1051,
+                  "groups_with_repeat_hit": 1395,
+                  "k": 50,
+                  "new_hits": 2573,
+                  "repeat_hits": 8010
+                }
+              ],
+              "new_positives": 28181,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.42370524852276675,
+                    "distinct_items": 1219,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 36020
+                  },
+                  {
+                    "catalog_coverage": 0.6777893639207507,
+                    "distinct_items": 1950,
+                    "k": 50,
+                    "lists_shorter_than_k": 710,
+                    "returned": 165797
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 1221,
+                      "hit_rate": 0.7157092614302462,
+                      "hits": 3227,
+                      "k": 10,
+                      "map": 0.1201136176595165,
+                      "mrr": 0.3777473064255014,
+                      "ndcg": 0.21578350813205507,
+                      "precision": 0.18915592028135964,
+                      "recall": 0.11770008178603396,
+                      "returned": 17060
+                    },
+                    {
+                      "groups_with_hit": 1564,
+                      "hit_rate": 0.9167643610785463,
+                      "hits": 10583,
+                      "k": 50,
+                      "map": 0.11006020595529795,
+                      "mrr": 0.3886068177203129,
+                      "ndcg": 0.25584329948075124,
+                      "precision": 0.12783684775522713,
+                      "recall": 0.3103622767049907,
+                      "returned": 81740
+                    }
+                  ],
+                  "groups": 3602,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.3777473064255014,
+                  "ndcg_at_10": 0.21578350813205507,
+                  "positive_rows": 47453,
+                  "rows": 165797,
+                  "skipped_zero_gain": 1896
+                }
+              },
+              "repeat_positives": 19272
+            }
+          }
+        },
+        "queries_sha256": "328413a5905425531cdc059ad710ea971c09a479b9bcff49217df2362eeaf272",
+        "reference": {
+          "columns": 2877,
+          "dense_bytes": 41451816,
+          "density": 0.015725052914448912,
+          "nonzero": 162958,
+          "rows": 3602,
+          "sparse_bytes": 1332488
+        },
+        "reference_sha256": "f7d4bac4aa7c260d5944adfc2f60e1b0e46a5380b6c7a53dbabe24e6ff6f83af",
+        "text": {
+          "columns": 1808,
+          "dense_bytes": 20806464,
+          "density": 0.0024538528026674788,
+          "nonzero": 12764,
+          "rows": 2877,
+          "sparse_bytes": 125136
+        },
+        "text_pool_sha256": "f2c708323b5bbfb0eae71e7fe6fcb45d1a3e1ffbaffe03ba7162cfcb7d9e96e3",
+        "text_sha256": "0d641ac2c3cb69c29421bc07eb7d4e856e4218df31127b089cbcb764635148b9",
+        "window_sha256": "328413a5905425531cdc059ad710ea971c09a479b9bcff49217df2362eeaf272"
+      },
+      "trace_sha256": "064f96d9f41c597481287274ba3b314ec26d90afb7f6a00111f3bed4d0590e80"
+    },
+    {
+      "report": {
+        "cohort": "incoming",
+        "days": [
+          304,
+          365
+        ],
+        "graphs": {
+          "binary": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003362156129256896,
+              "nonzero": 27829,
+              "rows": 2877,
+              "sparse_bytes": 245656
+            },
+            "sha256": "383d8611c64ea3ad42bcd670031ed774ab9b0ab0aded38603ec20bba9a6cc602"
+          },
+          "bm25": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003362156129256896,
+              "nonzero": 27829,
+              "rows": 2877,
+              "sparse_bytes": 245656
+            },
+            "sha256": "ad00b3de34dc70ab00aaaff300daa5f46d7ce417e0a036530dd38f231eb38e49"
+          },
+          "cosine": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003362156129256896,
+              "nonzero": 27829,
+              "rows": 2877,
+              "sparse_bytes": 245656
+            },
+            "sha256": "42f8fc1e0e476baa44bfd91467acb580ceeb0ba9003fc79c1758033ba7646029"
+          },
+          "votes": {
+            "matrix": {
+              "columns": 2877,
+              "dense_bytes": 33108516,
+              "density": 0.003362156129256896,
+              "nonzero": 27829,
+              "rows": 2877,
+              "sparse_bytes": 245656
+            },
+            "sha256": "84518d7842e12555f41cdcc50e7ffd6c5763fe6284046e88d3bd45215869678f"
+          }
+        },
+        "history": {
+          "columns": 2877,
+          "dense_bytes": 20725908,
+          "density": 0.015424559445115745,
+          "nonzero": 79922,
+          "rows": 1801,
+          "sparse_bytes": 653792
+        },
+        "history_sha256": "e09c09cfb7c7ceed638dbaf9e1eee0aca30500d2db782e67159befee679bfdcc",
+        "index_bytes": {
+          "bm25": 487376,
+          "cosine": 487376
+        },
+        "labels": {
+          "columns": 2877,
+          "dense_bytes": 20725908,
+          "density": 0.004493892378563101,
+          "nonzero": 23285,
+          "rows": 1801,
+          "sparse_bytes": 200696
+        },
+        "labels_sha256": "27a03bf31ae64188c116d65f8d5270b996b449c49f1a8e5a6a60e1c2e1932b73",
+        "methods": {
+          "binary": {
+            "candidates_sha256": "7fc65c671995b3b5812e64dfe05da87b694465e041eac4f7f1d05652ea8619e0",
+            "ranked_sha256": "de04652d39717157438936561f02af8c68d80464e8c41e999eef6fdaa9666e2c",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 180,
+                  "groups_with_repeat_hit": 435,
+                  "k": 10,
+                  "new_hits": 264,
+                  "repeat_hits": 1296
+                },
+                {
+                  "groups_with_new_hit": 474,
+                  "groups_with_repeat_hit": 627,
+                  "k": 50,
+                  "new_hits": 1152,
+                  "repeat_hits": 3765
+                }
+              ],
+              "new_positives": 14273,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.47375738616614527,
+                    "distinct_items": 1363,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 18010
+                  },
+                  {
+                    "catalog_coverage": 0.7285366701425096,
+                    "distinct_items": 2096,
+                    "k": 50,
+                    "lists_shorter_than_k": 213,
+                    "returned": 85105
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 499,
+                      "hit_rate": 0.5843091334894613,
+                      "hits": 1560,
+                      "k": 10,
+                      "map": 0.12068785982169777,
+                      "mrr": 0.31500548306754383,
+                      "ndcg": 0.2001388831219757,
+                      "precision": 0.18266978922716579,
+                      "recall": 0.10288011541427852,
+                      "returned": 8540
+                    },
+                    {
+                      "groups_with_hit": 723,
+                      "hit_rate": 0.8466042154566745,
+                      "hits": 4917,
+                      "k": 50,
+                      "map": 0.10241129157054953,
+                      "mrr": 0.3288983645034997,
+                      "ndcg": 0.22800695408125543,
+                      "precision": 0.11687179931957169,
+                      "recall": 0.2676237286742147,
+                      "returned": 41564
+                    }
+                  ],
+                  "groups": 1801,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.31500548306754383,
+                  "ndcg_at_10": 0.2001388831219757,
+                  "positive_rows": 23285,
+                  "rows": 85105,
+                  "skipped_zero_gain": 947
+                }
+              },
+              "repeat_positives": 9012
+            }
+          },
+          "bm25": {
+            "candidates_sha256": "1f954ac0aa0cc36c01bdd4aa02240575468b53ac4b3cb888cf30f38305ac98f2",
+            "ranked_sha256": "319ab409e75a55d0245926dea82d7bc6f0f7607927b9ed8feb955cf2ce03f6ba",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 203,
+                  "groups_with_repeat_hit": 449,
+                  "k": 10,
+                  "new_hits": 303,
+                  "repeat_hits": 1369
+                },
+                {
+                  "groups_with_new_hit": 498,
+                  "groups_with_repeat_hit": 637,
+                  "k": 50,
+                  "new_hits": 1238,
+                  "repeat_hits": 3858
+                }
+              ],
+              "new_positives": 14273,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.4153632255822037,
+                    "distinct_items": 1195,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 18010
+                  },
+                  {
+                    "catalog_coverage": 0.664928745220716,
+                    "distinct_items": 1913,
+                    "k": 50,
+                    "lists_shorter_than_k": 225,
+                    "returned": 84925
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 519,
+                      "hit_rate": 0.607728337236534,
+                      "hits": 1672,
+                      "k": 10,
+                      "map": 0.13294161650478564,
+                      "mrr": 0.3355019330136426,
+                      "ndcg": 0.21476218209966763,
+                      "precision": 0.1957845433255262,
+                      "recall": 0.10826263045390462,
+                      "returned": 8540
+                    },
+                    {
+                      "groups_with_hit": 729,
+                      "hit_rate": 0.8536299765807962,
+                      "hits": 5096,
+                      "k": 50,
+                      "map": 0.10819782071538887,
+                      "mrr": 0.3488236777862322,
+                      "ndcg": 0.23838113689148718,
+                      "precision": 0.1212251757388545,
+                      "recall": 0.2791361877328518,
+                      "returned": 41502
+                    }
+                  ],
+                  "groups": 1801,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.3355019330136426,
+                  "ndcg_at_10": 0.21476218209966763,
+                  "positive_rows": 23285,
+                  "rows": 84925,
+                  "skipped_zero_gain": 947
+                }
+              },
+              "repeat_positives": 9012
+            }
+          },
+          "bm25_text": {
+            "candidates_sha256": "30a373395c807ff2bb4a4e56d676163d1df112a0036bcfc255e673e5a62e2a52",
+            "ranked_sha256": "78cb1f168f53385147275855d0c2151ec3204b9fd533e3f9bcf2b61aa9c051d4",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 142,
+                  "groups_with_repeat_hit": 548,
+                  "k": 10,
+                  "new_hits": 188,
+                  "repeat_hits": 1726
+                },
+                {
+                  "groups_with_new_hit": 461,
+                  "groups_with_repeat_hit": 679,
+                  "k": 50,
+                  "new_hits": 1042,
+                  "repeat_hits": 3981
+                }
+              ],
+              "new_positives": 14273,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.5356273896419882,
+                    "distinct_items": 1541,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 18010
+                  },
+                  {
+                    "catalog_coverage": 0.9169273548835593,
+                    "distinct_items": 2638,
+                    "k": 50,
+                    "lists_shorter_than_k": 10,
+                    "returned": 89851
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 581,
+                      "hit_rate": 0.680327868852459,
+                      "hits": 1914,
+                      "k": 10,
+                      "map": 0.16986518690223953,
+                      "mrr": 0.40957167019813406,
+                      "ndcg": 0.2619867314475817,
+                      "precision": 0.224121779859484,
+                      "recall": 0.13989328137207033,
+                      "returned": 8540
+                    },
+                    {
+                      "groups_with_hit": 737,
+                      "hit_rate": 0.8629976580796253,
+                      "hits": 5023,
+                      "k": 50,
+                      "map": 0.1323939003609467,
+                      "mrr": 0.4196866260815997,
+                      "ndcg": 0.2683533308414889,
+                      "precision": 0.11765473402475758,
+                      "recall": 0.30259680940369804,
+                      "returned": 42670
+                    }
+                  ],
+                  "groups": 1801,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.40957167019813406,
+                  "ndcg_at_10": 0.2619867314475817,
+                  "positive_rows": 23285,
+                  "rows": 89851,
+                  "skipped_zero_gain": 947
+                }
+              },
+              "repeat_positives": 9012
+            }
+          },
+          "cosine": {
+            "candidates_sha256": "cf3ecb3f918ee5a0125480f82e4a82cbc1cee831d54393466fe4ed1f6fc765f9",
+            "ranked_sha256": "5025998a54cde281464ffd7aa3d41cf01be299efe5b2ea6a1632219a91a3dc60",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 205,
+                  "groups_with_repeat_hit": 460,
+                  "k": 10,
+                  "new_hits": 300,
+                  "repeat_hits": 1350
+                },
+                {
+                  "groups_with_new_hit": 482,
+                  "groups_with_repeat_hit": 628,
+                  "k": 50,
+                  "new_hits": 1181,
+                  "repeat_hits": 3717
+                }
+              ],
+              "new_positives": 14273,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.5158150851581509,
+                    "distinct_items": 1484,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 18010
+                  },
+                  {
+                    "catalog_coverage": 0.8561001042752867,
+                    "distinct_items": 2463,
+                    "k": 50,
+                    "lists_shorter_than_k": 215,
+                    "returned": 85029
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 541,
+                      "hit_rate": 0.6334894613583139,
+                      "hits": 1650,
+                      "k": 10,
+                      "map": 0.13005627704286685,
+                      "mrr": 0.34863341511467943,
+                      "ndcg": 0.2136848150830396,
+                      "precision": 0.19320843091334794,
+                      "recall": 0.1072139282873382,
+                      "returned": 8540
+                    },
+                    {
+                      "groups_with_hit": 720,
+                      "hit_rate": 0.8430913348946136,
+                      "hits": 4898,
+                      "k": 50,
+                      "map": 0.1031908755472642,
+                      "mrr": 0.3594583747133791,
+                      "ndcg": 0.23145414823781646,
+                      "precision": 0.11649752028590091,
+                      "recall": 0.26823467296850534,
+                      "returned": 41525
+                    }
+                  ],
+                  "groups": 1801,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.34863341511467943,
+                  "ndcg_at_10": 0.2136848150830396,
+                  "positive_rows": 23285,
+                  "rows": 85029,
+                  "skipped_zero_gain": 947
+                }
+              },
+              "repeat_positives": 9012
+            }
+          },
+          "cosine_text": {
+            "candidates_sha256": "bce53f01639bd4d7b858206c3308d3c319c364901f8d095bc296337e44d4026a",
+            "ranked_sha256": "5d2971908c2368405e4144ca664f789f81d61a7f34b099c51afcdec2f10790e3",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 142,
+                  "groups_with_repeat_hit": 543,
+                  "k": 10,
+                  "new_hits": 192,
+                  "repeat_hits": 1696
+                },
+                {
+                  "groups_with_new_hit": 454,
+                  "groups_with_repeat_hit": 680,
+                  "k": 50,
+                  "new_hits": 1025,
+                  "repeat_hits": 3902
+                }
+              ],
+              "new_positives": 14273,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.6054918317692041,
+                    "distinct_items": 1742,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 18010
+                  },
+                  {
+                    "catalog_coverage": 0.9586374695863747,
+                    "distinct_items": 2758,
+                    "k": 50,
+                    "lists_shorter_than_k": 10,
+                    "returned": 89858
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 574,
+                      "hit_rate": 0.6721311475409836,
+                      "hits": 1888,
+                      "k": 10,
+                      "map": 0.16632118030662688,
+                      "mrr": 0.42423097654362285,
+                      "ndcg": 0.25970533902934445,
+                      "precision": 0.22107728337236437,
+                      "recall": 0.1368024151748785,
+                      "returned": 8540
+                    },
+                    {
+                      "groups_with_hit": 737,
+                      "hit_rate": 0.8629976580796253,
+                      "hits": 4927,
+                      "k": 50,
+                      "map": 0.12780282479734595,
+                      "mrr": 0.4348834556422389,
+                      "ndcg": 0.2642019679687304,
+                      "precision": 0.1154046317980746,
+                      "recall": 0.29754980201636533,
+                      "returned": 42672
+                    }
+                  ],
+                  "groups": 1801,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.42423097654362285,
+                  "ndcg_at_10": 0.25970533902934445,
+                  "positive_rows": 23285,
+                  "rows": 89858,
+                  "skipped_zero_gain": 947
+                }
+              },
+              "repeat_positives": 9012
+            }
+          },
+          "votes": {
+            "candidates_sha256": "1d969ba69761fe88c2f62cb509aecf125bffcd91dd72c762f92fa56c510369fb",
+            "ranked_sha256": "e5cd6bcdd4d61a84bb23ccdf19e7e42221edceb35b7122ce1b7c09d78fd8bfc7",
+            "report": {
+              "at_k": [
+                {
+                  "groups_with_new_hit": 225,
+                  "groups_with_repeat_hit": 490,
+                  "k": 10,
+                  "new_hits": 332,
+                  "repeat_hits": 1189
+                },
+                {
+                  "groups_with_new_hit": 531,
+                  "groups_with_repeat_hit": 657,
+                  "k": 50,
+                  "new_hits": 1344,
+                  "repeat_hits": 3624
+                }
+              ],
+              "new_positives": 14273,
+              "recommendations": {
+                "catalog_size": 2877,
+                "exposure": [
+                  {
+                    "catalog_coverage": 0.3072645116440737,
+                    "distinct_items": 884,
+                    "k": 10,
+                    "lists_shorter_than_k": 0,
+                    "returned": 18010
+                  },
+                  {
+                    "catalog_coverage": 0.5870698644421272,
+                    "distinct_items": 1689,
+                    "k": 50,
+                    "lists_shorter_than_k": 275,
+                    "returned": 84224
+                  }
+                ],
+                "ranking": {
+                  "at_k": [
+                    {
+                      "groups_with_hit": 585,
+                      "hit_rate": 0.6850117096018735,
+                      "hits": 1521,
+                      "k": 10,
+                      "map": 0.10542638354890924,
+                      "mrr": 0.35772043790193647,
+                      "ndcg": 0.19743489618379179,
+                      "precision": 0.17810304449648648,
+                      "recall": 0.10329403176115086,
+                      "returned": 8540
+                    },
+                    {
+                      "groups_with_hit": 760,
+                      "hit_rate": 0.8899297423887588,
+                      "hits": 4968,
+                      "k": 50,
+                      "map": 0.0949394829364808,
+                      "mrr": 0.3686459297889138,
+                      "ndcg": 0.23229912677544715,
+                      "precision": 0.11846089391884831,
+                      "recall": 0.27922965622499896,
+                      "returned": 41336
+                    }
+                  ],
+                  "groups": 1801,
+                  "kind": "ranking",
+                  "mrr_at_10": 0.35772043790193647,
+                  "ndcg_at_10": 0.19743489618379179,
+                  "positive_rows": 23285,
+                  "rows": 84224,
+                  "skipped_zero_gain": 947
+                }
+              },
+              "repeat_positives": 9012
+            }
+          }
+        },
+        "queries_sha256": "328545254311e504db07dd1328f646191f83cacbe05c5c87a2f58a01e54dcd37",
+        "reference": {
+          "columns": 2877,
+          "dense_bytes": 20725908,
+          "density": 0.016025546383782077,
+          "nonzero": 83036,
+          "rows": 1801,
+          "sparse_bytes": 678704
+        },
+        "reference_sha256": "d2847a64e7cbe025f81c031fa83cbcd990d9be2c43d3e858a32afc97a48131a0",
+        "text": {
+          "columns": 1808,
+          "dense_bytes": 20806464,
+          "density": 0.0024538528026674788,
+          "nonzero": 12764,
+          "rows": 2877,
+          "sparse_bytes": 125136
+        },
+        "text_pool_sha256": "79a44a8154eaafd9afffbaea2e837e2073d009221478dd33342edb51c4ca2bee",
+        "text_sha256": "0d641ac2c3cb69c29421bc07eb7d4e856e4218df31127b089cbcb764635148b9",
+        "window_sha256": "328413a5905425531cdc059ad710ea971c09a479b9bcff49217df2362eeaf272"
+      },
+      "trace_sha256": "1a52ba63e0165ab6af1feb574fee21560360f5298c009f06e9ccc8032af37eaf"
+    }
+  ],
+  "implicit_sha256": "a05d39d0089c076ef891e60d0cd8853369181d80308133ff333407495a706f99",
+  "lock_sha256": "62ebdb175cd7ef4b82192ef357c4af702ff16c6936c68154999a1627ddf572af",
+  "worker_sha256": "feb7a4f5a5af640559d06562fb1445cd779b95bb4f6101d2dc3c16df8c050aae"
+}

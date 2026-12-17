@@ -67,15 +67,7 @@ fn analyze(dir: &Path, study: &Study, lock: &Lock) -> Result<Value> {
             );
             let methods = RULES.map(Rule::name);
             let rows = purchases::read(&trace, width, report, methods)?;
-            let expected = population
-                .iter()
-                .filter(|q| cohort == Cohort::All || q.shopper % 2 == 1);
-            ensure!(
-                rows.iter()
-                    .map(|q| (q.shopper, q.gap, &q.history, &q.labels))
-                    .eq(expected.map(|q| (q.shopper, q.gap, &q.history, &q.labels))),
-                "wrong shopper IDs, inactivity, history or labels"
-            );
+            purchases::check_cohort(&rows, &population, cohort)?;
             let costs = costs::summarize(case, &times)?;
             let mut result =
                 purchases::analyze(&rows, width, report, methods, &[[1, 0], [2, 0], [3, 0]])?;

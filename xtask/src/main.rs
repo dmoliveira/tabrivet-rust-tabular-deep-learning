@@ -591,6 +591,10 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("story-filter", &["--news", "data/text/news"]),
         ("story-engines", &["--news", "data/text/news"]),
         ("hybrid-stock", &["--full", "data/shopping/retail-full"]),
+        ("buyer-bm25", &[]),
+        ("buyer-bm25", &["--check-lock", "study"]),
+        ("buyer-bm25", &["--score", "study"]),
+        ("buyer-bm25", &["--time", "study"]),
         ("dense-filter", &["--full", "data/shopping/retail-full"]),
         (
             "dense-filter",
@@ -606,6 +610,10 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("cross-validation", &[]),
         ("equal-groups", &[]),
         ("out-of-fold", &[]),
+        ("time-folds", &["--xgboost", "lib"]),
+        ("backtest", &["--guard-builds"]),
+        ("score-folds", &["--prepare", "runs/exports"]),
+        ("score-folds", &["--guard-builds"]),
         ("min-delta", &[]),
         ("stopping-replay", &[]),
         ("search-budget", &[]),
@@ -630,6 +638,7 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("piecewise", &["--xgboost", "lib"]),
         ("ensemble", &["--include-test"]),
         ("ensemble", &["--xgboost", "lib"]),
+        ("shared-ensemble", &["--include-test"]),
         (
             "ensemble-csv",
             &[

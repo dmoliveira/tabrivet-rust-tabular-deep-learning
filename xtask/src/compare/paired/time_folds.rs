@@ -35,7 +35,7 @@ pub struct Args {
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with="xgboost")]
     archive: Option<PathBuf>,
     /// Print weekly, pooled and per-seed scores with the process costs.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with = "xgboost")]
     json: bool,
 }
 

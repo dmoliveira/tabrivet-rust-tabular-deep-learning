@@ -42,7 +42,7 @@ pub struct Args {
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS)]
     archive: Option<PathBuf>,
     /// Print seed scores, CSV sizes, and the separate process and operation costs.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with = "guard_builds")]
     json: bool,
 }
 
@@ -146,11 +146,17 @@ fn verify(dir: &Path, table: &Table, references: Vec<Reference>) -> Result<Study
             && references.len() == COMMANDS,
         "changed backtest schedule or reference"
     );
-    let kept = schedule::audit(&archive.attempts, archive.guarded, COMMANDS, |j, sample| {
-        sample.check(j, &archive.cli_sha256, table, &references[j])?;
-        check_cost(&sample.process, &sample.report)?;
-        Ok(())
-    })?;
+    let kept = schedule::audit(
+        &archive.attempts,
+        archive.guarded,
+        0,
+        COMMANDS,
+        |j, sample| {
+            sample.check(j, &archive.cli_sha256, table, &references[j])?;
+            check_cost(&sample.process, &sample.report)?;
+            Ok(())
+        },
+    )?;
     let mut references = references.into_iter();
     let mut histories = vec![];
     let mut saved = vec![];

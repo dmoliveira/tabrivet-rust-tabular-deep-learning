@@ -36,6 +36,9 @@ impl Guard {
                 | "story_reference"
                 | "story_filters"
                 | "story_alloc"
+                | "buyer_bm25"
+                | "graph_sweep"
+                | "hybrid_age"
                 | "hybrid_stock"
                 | "dense_filter"
                 | "csr_cosine"
@@ -81,9 +84,10 @@ impl Guard {
     /// the entire prefix. Retain every attempt, including the first clear one.
     pub(in crate::compare) fn schedule<T: Serialize, const N: usize>(
         &mut self,
+        round: usize,
         run: impl FnMut(usize) -> Result<T>,
     ) -> Result<[T; N]> {
-        self.first_clear(false, 0, run, competing)
+        self.first_clear(false, round, run, competing)
     }
 
     fn first_clear<T: Serialize, const N: usize>(

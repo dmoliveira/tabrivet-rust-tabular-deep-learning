@@ -43,7 +43,7 @@ pub struct Args {
     #[arg(long)]
     guard_builds: bool,
     /// Include every command, cost, digest and result.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires = "archive", conflicts_with_all = ["prepare", "guard_builds"])]
     json: bool,
 }
 
@@ -123,7 +123,7 @@ fn collect(inputs: &[Input<'_>]) -> Result<PathBuf> {
     let cli_sha256 = digest(&cli.bin)?;
     let root = crate::output_dir("score-folds.")?;
     prepare(&root, inputs)?;
-    let attempts = schedule::collect::<_, COMMANDS>(&root, true, |i| {
+    let attempts = schedule::collect::<_, COMMANDS>(&root.join("attempts.jsonl"), true, 0, |i| {
         let input = &inputs[i];
         ensure!(digest(&cli.bin)? == cli_sha256, "changed executable");
         let mut cmd = cli.command();
@@ -205,7 +205,7 @@ fn verify(dir: &Path, inputs: &[Input<'_>]) -> Result<Study> {
             && inputs.len() == COMMANDS,
         "wrong scoring protocol"
     );
-    let kept = schedule::audit(&archive.attempts, true, COMMANDS, |i, row| {
+    let kept = schedule::audit(&archive.attempts, true, 0, COMMANDS, |i, row| {
         row.check(&inputs[i], &archive.cli_sha256)
     })?;
     let mut summaries = vec![];
@@ -317,7 +317,7 @@ mod tests {
             let log = serde_json::from_value::<Vec<schedule::Attempt<Observation>>>(json!([
                 prefix, kept
             ]))?;
-            let result = schedule::audit(&log, true, COMMANDS, |_, row| {
+            let result = schedule::audit(&log, true, 0, COMMANDS, |_, row| {
                 ensure!(row.binding(&archive.cli_sha256)? == row.binding_sha256);
                 Ok(())
             })?;

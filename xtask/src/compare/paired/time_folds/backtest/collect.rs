@@ -130,13 +130,14 @@ pub(super) fn run(table: &Table, references: &[Reference], guarded: bool) -> Res
         )?;
     }
     let mut serial = 0;
-    let attempts = schedule::collect::<_, COMMANDS>(&root, guarded, |i| {
-        if i == 0 {
-            serial += 1;
-            fs::create_dir(root.join(format!("schedule-{serial:03}")))?;
-        }
-        measure(&cli, &cli_sha256, &root, serial, i)
-    })?;
+    let attempts =
+        schedule::collect::<_, COMMANDS>(&root.join("attempts.jsonl"), guarded, 0, |i| {
+            if i == 0 {
+                serial += 1;
+                fs::create_dir(root.join(format!("schedule-{serial:03}")))?;
+            }
+            measure(&cli, &cli_sha256, &root, serial, i)
+        })?;
     let archive = Archive {
         version: 1,
         protocol_sha256: PLAN.into(),
