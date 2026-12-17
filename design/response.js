@@ -4049,6 +4049,44 @@
     draw();
     root.hidden = false;
   }
+  // The two lists can end at different ranks. Recall always uses all later
+  // purchases, including products absent from both lists.
+  function snap(root, { shopper, history, labels, lists, titles }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { plot } = panel(root, draw);
+    const last = Math.max(...lists.map(ids => ids.length));
+    const { slider, count } = rangeControl(root, "Show up to", `suggestions for shopper ${shopper}`, draw,
+      { min: 1, max: last, value: 4 }, [["Top 2", 2], ["Top 4", 4], ["Top 5", 5], ["Full lists", last]]);
+    const header = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    header.append(title, element("span", `Full bar = ${labels.length} later purchases`));
+    plot.append(header);
+    const rows = ["Cosine", "BM25"].map((name, i) => {
+      const show = bar(plot, i ? "network" : "dense", name);
+      const item = element("p", undefined, "tr-meaning");
+      plot.append(item);
+      return k => {
+        const ids = lists[i], id = ids[k - 1];
+        const hits = ids.slice(0, k).filter(x => labels.includes(x)).length;
+        show(hits / labels.length, `${hits} / ${labels.length}`);
+        if (id === undefined) {
+          item.textContent = `${name} ends at ${ids.length}. No suggestion in slot ${k}.`;
+          return;
+        }
+        const result = !labels.includes(id) ? "No hit" : history.includes(id) ? "Repeat hit" : "First-time hit";
+        item.replaceChildren(`Slot ${k}: ${titles[id]} (${id}) · `, element("strong", result));
+      };
+    });
+    function draw() {
+      const k = +slider.value;
+      count.textContent = `${k} ${k === 1 ? "suggestion" : "suggestions"}`;
+      slider.setAttribute("aria-valuetext", count.textContent);
+      title.textContent = `Shopper ${shopper} · recall@${k} ↑`;
+      rows.forEach(update => update(k));
+    }
+    draw();
+    root.hidden = false;
+  }
   // Changes pair the same buyer under both rules. The metric chooses the
   // cutoff for discovery too, so a new hit at 14 never counts at 10.
   function purchaseAge(root, studies) {
@@ -5778,6 +5816,7 @@
     if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
     if (root.hasAttribute("data-repeats")) return repeats(root, JSON.parse(source));
     if (root.hasAttribute("data-buyer-reach")) return buyerReach(root, JSON.parse(source));
+    if (root.hasAttribute("data-snap")) return snap(root, JSON.parse(source));
     if (root.hasAttribute("data-buyer-costs")) return pairedProcesses(root, JSON.parse(source), {
       task: "Catalog · All shoppers", control: "Cosine", after: "BM25",
       name: s => `${number(s.products)} products`,

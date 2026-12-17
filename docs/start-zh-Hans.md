@@ -192,6 +192,9 @@
 [比较余弦相似度和 BM25](buyer-bm25.md#who-gets-a-match)。保留 2,877 件商品、**All** 和 **First-time**，选择 **Top 20**。
 两种方法各为 617 位买家猜中了至少一件首次购买的商品。其中有多少位买家是两种方法都猜中的？
 
+运行 `cargo notebooks snap`。在[顾客 2738 的示例](buyer-bm25.md#follow-shopper-2738)中，
+从 **Top 4** 切换到 **Top 5**。哪种方法推荐了那副游戏卡牌？
+
 运行 `cargo xtask hybrid-age --archive`，[只调整文本搜索](hybrid-age.md#change-one-search)。
 在 2,877 件商品上测试时，选择 **Text** 和 **Recall@50** ↑。
 仅在文本搜索中提高近期购买记录的权重后，召回率从 30.35% 升至 31.23%。

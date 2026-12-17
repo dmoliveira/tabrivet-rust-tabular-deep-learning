@@ -196,6 +196,9 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 どちらの方法も、617 人が初めて買う商品を少なくとも 1 つ当てました。
 両方の方法で予測が当たったのは何人でしょうか。
 
+`cargo notebooks snap` を実行します。[顧客 2738](buyer-bm25.md#follow-shopper-2738) の
+表示を **Top 4** から **Top 5** に切り替えます。カードゲームが出てくるのはどちらの方法でしょうか。
+
 `cargo xtask hybrid-age --archive` を実行し、[テキスト検索だけを変更してみましょう](hybrid-age.md#change-one-search)。
 2,877 商品を対象に、**Text** と **Recall@50** ↑ を選びます。
 テキスト検索でのみ最近の購入を重視すると、再現率は 30.35% から 31.23% に上がりました。

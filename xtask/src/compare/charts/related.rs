@@ -21,12 +21,7 @@ struct Evidence {
 }
 
 fn explorer(data: &Evidence, write: bool) -> Result<()> {
-    let mut names = vec![];
-    for record in csv::Reader::from_path("examples/retail/catalog.csv")?.deserialize() {
-        let (id, name): (usize, String) = record?;
-        ensure!(id == names.len(), "catalog order");
-        names.push(name);
-    }
+    let names = super::retail_names()?;
     let mut buyers = vec![BTreeSet::new(); names.len()];
     for event in csv::Reader::from_path("examples/retail/events.csv")?.deserialize() {
         let (day, shopper, item): (u32, u64, usize) = event?;

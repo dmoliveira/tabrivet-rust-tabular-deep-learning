@@ -8,7 +8,7 @@ use crate::compare::{
     buyer_bm25::{Shopper, reports},
     purchases::POOL,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -27,6 +27,27 @@ struct Reach {
     hits: [usize; 2],
     buyers: [usize; 2],
     both: usize,
+}
+
+// Resolve titles only for display, after verifying the complete ranked IDs.
+fn snap(rows: &[Shopper], write: bool) -> Result<()> {
+    let buyer = rows
+        .iter()
+        .find(|q| q.shopper == 2738)
+        .context("missing Snap example")?;
+    let lists = [&buyer.lists[0].ids, &buyer.lists[1].ids];
+    let names = super::retail_names()?;
+    let mut titles = std::collections::BTreeMap::new();
+    for &id in lists.into_iter().flatten().chain(&buyer.labels) {
+        titles.insert(id, &names[id as usize]);
+    }
+    let data = json!({
+        "shopper":buyer.shopper, "history":buyer.history, "labels":buyer.labels,
+        "lists":lists, "titles":titles,
+    })
+    .to_string();
+    ensure!(!data.contains("--") && !data.contains(['<', '>']));
+    generated("design/snap.json", &(data + "\n"), write)
 }
 
 fn prefixes(rows: &[Shopper], report: &Value, summary: &Value) -> Result<Value> {
@@ -160,6 +181,9 @@ fn uncertainty(cases: &Value, first: usize, radius: f64) -> Result<String> {
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let mut viewer = vec![];
     let (reports, effects, costs) = reports(dir, |rows, report, summary| {
+        if summary["products"] == 128 && summary["cohort"] == "all" {
+            snap(rows, write)?;
+        }
         viewer.push(prefixes(rows, report, summary)?);
         Ok(())
     })?;

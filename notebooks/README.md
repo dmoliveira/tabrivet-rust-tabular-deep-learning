@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-41 with `cargo notebooks`. Each uses included data, prints settings
+42 with `cargo notebooks`. Each uses included data, prints settings
 and charts, and saves its outputs and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -51,6 +51,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [39 · Trolley](trolley.ipynb) | Does [searching only eligible products](../docs/dense-filter.md) leave room for a lunch bag? | `trolley` |
 | [40 · Spool](spool.ipynb) | Why does a doormat [with no shared words](../docs/inverted-cosine.md#follow-one-word) make the top 50? | `spool` |
 | [41 · Kettle](kettle.ipynb) | Which readings were [available at 15:30](../docs/time-folds.md#move-the-clock) to pick a model for 16:30? | `kettle` |
+| [42 · Snap](snap.ipynb) | How can [two fewer first-time matches](../docs/buyer-bm25.md#follow-shopper-2738) reach twelve more buyers? | `snap` |
 
 ## Read the output
 
@@ -190,6 +191,15 @@ from `394` to `0`, then `6`. Check the clocks and `last_wh` against
 `forecasts.csv`. Compare `rmse.svg` with `mae.svg`, then choose
 **Fold 0** and seed **42** in the [weekly comparison](../docs/time-folds.md#move-the-clock).
 Switch to the mean of three seeds. Which history now has lower RMSE?
+
+In [Snap](snap.ipynb), set `slots` to 4, then 5 in step 3. Rerun steps
+3–6 for each choice. Compare `ranks.csv` with shopper 2738 in `buyers.csv`.
+Open `depths.csv` at `k = 10`. Why do `hits.svg` and `reach.svg` favor
+different graphs at that cutoff? Choose **128 products**, **All** and
+**First-time** in [the explorer](../docs/buyer-bm25.md#who-gets-a-match)
+to check all 50 cutoffs. The lesson reads only `events.csv` and fits
+no network. `cargo notebooks snap --check` compares both lists and
+the first-time and repeat counts with the manual’s archived results.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

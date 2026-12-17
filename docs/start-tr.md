@@ -252,6 +252,9 @@ uzun süre önce alışveriş yapmıştı. NDCG@10 ↑ neden düştü?
 Her yöntem 617 alıcının ilk kez satın aldığı en az bir ürünü doğru tahmin
 etti. Kaç alıcı için iki yöntem de doğru tahminde bulundu?
 
+`cargo notebooks snap` komutunu çalıştır. [2738 numaralı müşteri](buyer-bm25.md#follow-shopper-2738)
+için **Top 4** yerine **Top 5** seç. Hangi yöntem oyun kartlarını öneriyor?
+
 `cargo xtask hybrid-age --archive` komutunu çalıştır ve [yalnızca metin aramasını değiştir](hybrid-age.md#change-one-search).
 2.877 ürün için **Text** ve **Recall@50** ↑ seçeneklerini seç.
 Yalnızca metin aramasında yakın tarihli alışverişlere daha fazla ağırlık verildiğinde hatırlama oranı %30,35’ten %31,23’e yükseldi.

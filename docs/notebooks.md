@@ -8,7 +8,7 @@ data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 41. Each prints settings, timings and
+Run `cargo notebooks` for all 42. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -381,7 +381,22 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks kettle</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/kettle.ipynb">Open kettle ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/snap.webp" width="1200" height="400" loading="lazy" alt="A butterfly from a felt heart appears on two matching picture cards.">
+<div class="tr-eyebrow">42 / Online Retail · 128 products</div>
+<h3>Can fewer matches reach more buyers?</h3>
+<p>Compare cosine and BM25. Count buyers with a first-time purchase in their top ten. Which graph finds the most purchases?</p>
+<div class="tr-reading"><span>Cosine <b>422 buyers</b></span><span>BM25 <b>434 buyers</b></span></div>
+<code>cargo notebooks snap</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/snap.ipynb">Open snap ↗</a>
+</article>
 </div>
+
+In [lesson 42](buyer-bm25.md#follow-shopper-2738), change `slots` from
+4 to 5 in step 3. Does shopper 2738 get a match on an item they had
+never bought before? Rerun steps 3–6. Compare `ranks.csv` for this
+shopper with `buyers.csv` for all 1,521 returning buyers. Then find
+`k = 10` in `depths.csv` and compare first-time hits with buyers reached.
 
 In [lesson 41](time-folds.md#move-the-clock), change `gap` to `5` in
 step 2. In step 6, compare `offset = 0` with `offset = 6`. When can
@@ -560,7 +575,9 @@ three separate fits as the baseline and trains one shared network.
 Lesson 39 compares dense and sparse retrieval without fitting a network.
 Lesson 40 follows posting lists and checks all the Float32 results
 against a row scan. Lesson 41 trains two networks for the same
-evaluation week. The chart count excludes the two summary plots.
+evaluation week. Lesson 42 builds two product graphs from purchase
+counts without training a network. The chart count excludes the two
+summary plots.
 For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 

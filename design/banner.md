@@ -333,3 +333,12 @@ jug. The Codex subscription image tool generated the 2172 × 724
 original. The web version uses `cwebp -q 90 -m 6 -metadata none
 -resize 1200 400`. Product IDs and votes in the viewer come from the
 Retail comparison.
+
+## A fifth suggestion
+
+The [Snap illustration](../docs/assets/snap.webp) connects a felt
+flower kit and butterfly heart to a pair of cards. The butterfly motif
+is invented. The [ranked products](snap.json) come from shopper 2738’s
+two archived lists. The Codex subscription image tool (`gpt-codex-images`)
+made the 2172 × 724 original. The web copy uses
+`cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.

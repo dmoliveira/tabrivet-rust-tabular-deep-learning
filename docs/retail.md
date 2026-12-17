@@ -255,6 +255,11 @@ This evaluates the graph without opening `catalog.csv`. Look for
 **65.28% recall@50 ↑** and **0.31476 NDCG@10 ↑**. Try lowering
 `--window-bytes` by one. The limit applies before graph construction.
 
+For a later window, run `cargo notebooks snap`. [Lesson 42](buyer-bm25.md#follow-shopper-2738)
+uses 467,536 bytes for 3,351 IDs, earlier counts and October–November
+labels. Compare the two lists for shopper 2738, then change the number
+of slots for everyone.
+
 ### Look up one shopper
 
 If you have a log and just need one profile, call `history_for`.

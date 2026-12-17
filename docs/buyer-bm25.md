@@ -46,6 +46,47 @@ Try **Repeat** at ten. BM25 found **69 more repeat purchases** but
 hits. That’s why counting purchases and counting people answer different
 questions.
 
+## Follow shopper 2738
+
+On the **128-product** catalog, this shopper bought a felt flower kit
+on three days and butterfly hearts on one. In October–November they
+bought three products: the hearts again, a pack of Snap cards and a
+second card game. Start at **Top 4**. What changes at **Top 5**?
+
+<img class="tr-cover" src="assets/snap.webp" width="1200" height="400" loading="lazy" alt="A thread leads from a butterfly on a felt heart to two matching picture cards. A goldfinch looks on.">
+
+<div class="tr-response" data-snap role="group" aria-label="Compare each suggestion and cumulative recall for shopper 2738" hidden>
+<template><!--
+{{#include ../design/snap.json}}
+--></template>
+</div>
+
+| Through slot | Cosine · last suggestion | Hits ↑ | BM25 · last suggestion | Hits ↑ |
+| ---: | --- | ---: | --- | ---: |
+| 2 | Butterfly hearts | 1 of 3 | Butterfly hearts | 1 of 3 |
+| 4 | Easter chicks | 1 of 3 | Easter chicks | 1 of 3 |
+| 5 | Red lunch bag | 1 of 3 | Snap cards | 2 of 3 |
+
+Both methods find the **repeat** at slot 2. Only BM25 finds the
+**first-time** purchase at slot 5. Choose **Full lists**. BM25 stops
+at 14 suggestions and cosine at 16. Neither finds the second card
+game, but it still counts in the denominator for recall.
+
+```sh
+cargo notebooks snap
+```
+
+[Lesson 42](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/snap.ipynb)
+uses [only the event file](retail.md#export-a-purchase-window).
+In step 3, set `slots` to `5` and rerun steps 3–6. Find shopper 2738
+in `buyers.csv` and check the **BM25 only** result against `ranks.csv`.
+In `depths.csv`, compare **all** returning buyers at ten. BM25 found
+**two fewer** first-time purchases, yet reached **twelve more** buyers.
+How many buyers went from zero first-time hits to at least one, or
+the other way around?
+
+{{#include ../design/lesson-costs.md:snap}}
+
 ## Try the green clock in Rust
 
 Run these from the repository root. The bundled example uses **128

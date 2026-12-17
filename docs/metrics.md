@@ -104,6 +104,9 @@ retrieval cannot be rescued by reranking. For a concrete example of
 retail searches](hybrid.md#what-counts-as-a-win). Even if two methods
 reach the same number of buyers, [do they reach the same people?](buyer-bm25.md#who-gets-a-match)
 
+Try [shopper 2738](buyer-bm25.md#follow-shopper-2738). Both methods
+miss the second card game. Does that change recall’s denominator?
+
 [Filling empty places](dense-filter.md#how-deep-is-the-gain) gives
 another trade-off. Recall can rise as precision falls. One hit in 19
 suggestions gives 5.26% precision. Two hits in 50 give 4.00%. If this

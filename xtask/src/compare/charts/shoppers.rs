@@ -6,13 +6,7 @@ use serde_json::{Value, json};
 use std::{fmt::Write, path::Path};
 
 fn viewer(data: &Value, write: bool) -> Result<()> {
-    let mut names = vec![];
-    for row in csv::Reader::from_path("examples/retail/catalog.csv")?.deserialize() {
-        let (id, name): (usize, String) = row?;
-        ensure!(id == names.len() && !name.is_empty());
-        names.push(name);
-    }
-    ensure!(names.len() == 128);
+    let names = super::retail_names()?;
     let examples = &data["walkthroughs"];
     for key in ["gain", "loss"] {
         let items = examples[key]["items"]

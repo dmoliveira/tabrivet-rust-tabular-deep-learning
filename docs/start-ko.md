@@ -197,6 +197,9 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 두 방법 모두 각각 617명이 처음 구매한 상품을 하나 이상 맞혔습니다.
 두 방법이 모두 맞힌 구매자는 몇 명인가요?
 
+`cargo notebooks snap`을 실행하세요. [고객 2738](buyer-bm25.md#follow-shopper-2738)의
+목록을 **Top 4**에서 **Top 5**로 바꿔 보세요. 어느 방법이 카드 게임을 추천하나요?
+
 `cargo xtask hybrid-age --archive`를 실행하고 [텍스트 검색만 변경해 보세요](hybrid-age.md#change-one-search).
 상품 2,877개를 대상으로 **Text**와 **Recall@50** ↑를 선택하세요.
 텍스트 검색에서만 최근 구매에 더 높은 가중치를 주니 재현율이 30.35%에서 31.23%로 올랐습니다.

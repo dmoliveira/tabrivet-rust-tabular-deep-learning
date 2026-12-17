@@ -8373,9 +8373,9 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-kettle.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-snap.csv)
 
-The 41 lessons run sequentially in fresh processes. Training uses each
+The 42 lessons run sequentially in fresh processes. Training uses each
 recipe’s thread count. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
@@ -8383,9 +8383,9 @@ startup, counting the artifacts, exporting editor states and writing the timing 
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
 On the Apple M5 Pro we counted **115 fits** (112 best neural models and
-three logistic classifiers) and **115 lesson SVGs**.
-The history table in lesson 21 and two search indexes in lesson 37
-are separate from the model count.
+three logistic classifiers) and **118 lesson SVGs**.
+The history table in lesson 21, two search indexes in lesson 37 and
+two product graphs in lesson 42 are separate from the model count.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units. The [same renderer](../xtask/src/compare/charts/lessons.rs)
@@ -8393,7 +8393,25 @@ verifies the table, figures and time and RAM values quoted in the chapters.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 41 lessons took **130.794 s**. [Kettle](../notebooks/kettle.ipynb)
+- The 42 lessons took **108.187 s**. [Snap](../notebooks/snap.ipynb)
+  took **17.933 ms** with **8,126,464 bytes (7.75 MiB)** peak RSS.
+  It built the 128-product October **All** case of the [buyer study](#weight-shared-buyers-with-bm25)
+  directly from 79,150 purchase records. Both graphs used **11,272 bytes**.
+  Cosine and BM25 returned 118,626 and 116,960 suggestions across 3,351
+  shoppers. An independent calculation from the CSV and [archived lists](results/native-buyer-bm25-128-all.json.gz)
+  matched all 100 rows of `depths.csv` (maximum score difference
+  `1.12e-16` or less), all 30 positions for shopper 2738 and both kinds of
+  hits for all 1,521 returning buyers at ten. BM25 found two fewer
+  first-time purchases but reached twelve more buyers. The three CSVs
+  and three SVGs matched the standalone Cargo run byte for byte.
+  Across the previous 41 lessons, all 98 CSVs and 340 decoded tensor
+  files matched. Only `candidates/elapsed.svg` and `hybrid/reuse.svg`
+  changed among the previous 115 charts. We used the first complete run.
+  In Evcxr 0.23.0, changing `slots` from 10 to 1, 4, 5, 20, 50 and
+  back to 10 reproduced the per-buyer counts at each cutoff. All 21
+  charts matched their text alternatives. The six final files again
+  matched Cargo byte for byte.
+- The [41 lessons through Kettle](results/notebooks-kettle.csv) took **130.794 s**. [Kettle](../notebooks/kettle.ipynb)
   took **881.108 ms** with **9,666,560 bytes (9.22 MiB)** peak RSS.
   It fits the two native histories for fold 0, seed 42. The selected
   epochs (7 and 3), decoded models and all **2,016 forecasts** matched

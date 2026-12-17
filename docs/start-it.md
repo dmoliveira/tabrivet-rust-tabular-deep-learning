@@ -257,6 +257,9 @@ Mantieni i 2.877 prodotti, **All** e **First-time**. Scegli **Top 20**.
 Ogni metodo prevede correttamente per 617 persone l’acquisto di un prodotto
 mai comprato prima. Per quante persone indovinano entrambi?
 
+Esegui `cargo notebooks snap`. Per il [cliente 2738](buyer-bm25.md#follow-shopper-2738),
+passa da **Top 4** a **Top 5**. Quale metodo trova il mazzo di carte?
+
 Esegui `cargo xtask hybrid-age --archive` e [modifica solo la ricerca testuale](hybrid-age.md#change-one-search).
 Con 2.877 prodotti, seleziona **Text** e **Recall@50** ↑.
 Dando più peso agli acquisti recenti solo nella ricerca testuale, la recall è salita dal 30,35% al 31,23%.

@@ -3,7 +3,7 @@
 **Roadmap · 17 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [41 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
+with the [42 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [repeat probabilities with hashed keys](hash-buckets.md),
@@ -13,6 +13,7 @@ Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [dense search for active products](dense-filter.md), [sparse cosine search](csr-cosine.md),
 [inverted product lists](inverted-cosine.md) with [bounded caller memory](inverted-cosine.md#reuse-32-product-sums),
 [event-only histories](retail.md#work-from-events-alone), [streamed purchase files](purchase-csv.md),
+[buyer BM25 and first-time matches](buyer-bm25.md#follow-shopper-2738),
 [on-demand shopper profiles](live-profiles.md), [hidden visits](msweb.md)
 and [next-section prediction](clicks.md) with [smoothed histories](suffix.md)
 or [section weights](sections.md).

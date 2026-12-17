@@ -46,6 +46,8 @@ mod robust;
 mod shoppers;
 mod shuffle;
 mod similar;
+mod snap;
+mod snap_check;
 mod spam;
 mod spool;
 mod stops;
@@ -111,6 +113,7 @@ lessons!(
     trolley,
     spool,
     kettle,
+    snap,
 );
 
 #[derive(Parser)]
@@ -245,6 +248,35 @@ fn outputs(dir: &Path) -> Result<(usize, usize)> {
     Ok((fits, charts))
 }
 
+// These lessons build indexes or retrieve products without fitting a model.
+fn retrieval_files(name: &str) -> Option<&'static [&'static str]> {
+    Some(match name {
+        "harbor" => &[
+            "bm25.safetensors",
+            "tfidf.safetensors",
+            "bm25.svg",
+            "tfidf.svg",
+        ],
+        "trolley" => &["index.svg", "recall.svg", "shortlists.csv"],
+        "spool" => &[
+            "space.svg",
+            "trace.svg",
+            "zeros.svg",
+            "visits.csv",
+            "scores.csv",
+        ],
+        "snap" => &[
+            "order.svg",
+            "hits.svg",
+            "reach.svg",
+            "ranks.csv",
+            "depths.csv",
+            "buyers.csv",
+        ],
+        _ => return None,
+    })
+}
+
 // The guide uses a small independent enumeration of every unequal pair.
 // Check it against the actual training API outside the lesson timer.
 fn check_preferences(root: &Path) -> Result<()> {
@@ -373,39 +405,21 @@ fn main() -> Result<()> {
         let memory = tabrivet::ProcessMemory::capture();
         println!("⏱ Lesson · {:.1} ms · 📦 {memory}", elapsed * 1000.);
         let (fits, charts) = outputs(dir)?;
-        if name == "harbor" {
-            // The search lesson builds two unlabeled indexes, not two model fits.
-            ensure!(
-                (fits, charts) == (0, 2)
-                    && ["bm25", "tfidf"].iter().all(|method| {
-                        dir.join(format!("{method}.safetensors")).is_file()
-                            && dir.join(format!("{method}.svg")).is_file()
-                    }),
-                "expected two search indexes, two charts and no model fits"
-            );
-        } else if matches!(name, "trolley" | "spool") {
-            let files: &[&str] = if name == "trolley" {
-                &["index.svg", "recall.svg", "shortlists.csv"]
-            } else {
-                &[
-                    "space.svg",
-                    "trace.svg",
-                    "zeros.svg",
-                    "visits.csv",
-                    "scores.csv",
-                ]
-            };
+        if let Some(files) = retrieval_files(name) {
             ensure!(
                 fits == 0
                     && charts == files.iter().filter(|f| f.ends_with(".svg")).count()
                     && files.iter().all(|file| dir.join(file).is_file()),
-                "missing search charts or CSVs: {name}"
+                "expected retrieval outputs and no model fits: {name}"
             );
         } else {
             ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");
         }
         if args.check && name == "ranking" {
             check_preferences(root)?;
+        }
+        if args.check && name == "snap" {
+            snap_check::verify(root, dir)?;
         }
         if name == "headlines" {
             switches::export(dir, args.check.then(|| root.join("design/headlines.json")))?;

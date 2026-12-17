@@ -120,6 +120,17 @@ fn list(value: &Value) -> Result<&[Value]> {
     Ok(value.as_array().context("missing study rows")?)
 }
 
+fn retail_names() -> Result<Vec<String>> {
+    let mut names = Vec::new();
+    for row in csv::Reader::from_path("examples/retail/catalog.csv")?.deserialize() {
+        let (id, name): (usize, String) = row?;
+        ensure!(id == names.len() && !name.is_empty(), "invalid catalog row");
+        names.push(name);
+    }
+    ensure!(names.len() == 128, "expected the bundled Retail catalog");
+    Ok(names)
+}
+
 pub(crate) fn grouped(n: u64) -> String {
     if n < 1000 {
         n.to_string()
