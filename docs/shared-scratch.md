@@ -61,6 +61,7 @@ over the pass. You hold more of them at once: a full batch keeps
 For the same input, **Raw** and **Scaled** have identical allocation
 counts. Scaling changes the probabilities. The shortlist still uses
 the unadjusted order, with smaller class IDs first on ties.
+If you can consume each list immediately, [compare an owned list with a borrowed one](class-session.md#count-heap-requests).
 
 <details>
 <summary>All 55 comparisons · Before → Reuse</summary>

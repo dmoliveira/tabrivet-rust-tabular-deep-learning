@@ -1,35 +1,24 @@
 //! Reconstruct the first clear two-clock schedule from the guard's JSONL.
 use super::{Guard, Sample, Summary, analyze, trials};
+use crate::compare::DigestWriter;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     fs::File,
-    io::{self, BufRead, BufReader, BufWriter, Read, Write},
+    io::{BufRead, BufReader, BufWriter, Read, Write},
     path::{Path, PathBuf},
 };
 
 // Stream the canonical representation instead of keeping another copy of a
 // full ranking trace (up to 21 MB) or latency histogram alongside it.
 pub(in crate::compare) fn json_digest(value: &impl Serialize) -> Result<String> {
-    struct Sink(Sha256);
-    impl Write for Sink {
-        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-            self.0.update(buf);
-            Ok(buf.len())
-        }
-
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-    let mut sink = Sink(Sha256::new());
+    let mut sink = DigestWriter::default();
     let mut stream = BufWriter::new(&mut sink);
     serde_json::to_writer(&mut stream, value)?;
     stream.flush()?;
     drop(stream);
-    Ok(hex::encode(sink.0.finalize()))
+    Ok(sink.finish())
 }
 
 /// The same binding covers the archived attempts and the original JSONL.

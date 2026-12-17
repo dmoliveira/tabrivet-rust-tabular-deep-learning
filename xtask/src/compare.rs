@@ -9,6 +9,7 @@ pub(crate) mod buyer_bm25;
 mod buyer_design;
 mod calls;
 pub(crate) mod charts;
+pub(crate) mod class_session;
 pub(crate) mod confidence;
 pub(crate) mod csr_cosine;
 pub(crate) mod decay;
@@ -64,6 +65,7 @@ use archive::document;
 use fixtures::Pair;
 use flate2::{Compression, write::GzEncoder};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use stats::Samples;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -132,6 +134,27 @@ fn batch(text: &str) -> Result<(u64, u64), String> {
 
 pub(super) fn digest(path: &Path) -> Result<String> {
     crate::install::sha256(fs::File::open(path).with_context(|| path.display().to_string())?)
+}
+
+/// Hash canonical CSV and JSON output without retaining another copy.
+#[derive(Default)]
+struct DigestWriter(Sha256);
+
+impl Write for DigestWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.update(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl DigestWriter {
+    fn finish(self) -> String {
+        hex::encode(self.0.finalize())
+    }
 }
 
 fn valid_hash(value: &str) -> bool {

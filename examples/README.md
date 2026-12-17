@@ -622,6 +622,19 @@ The first command runs offline. The second rebuilds and checks all four
 CSV files byte for byte. Omit `examples` to rebuild in `data/clicks/msnbc`,
 or set `MSNBC_ARCHIVE` to a local copy of the original ZIP.
 
+To reuse [one class shortlist](class_session.rs) across all 37,053
+validation visitors, fit the full recipe with three seeds. The example
+also prints each member’s top three for one visitor. Try row 13, then
+27243. Count rows from 1 after the header.
+
+```sh
+cargo tabrivet tune examples/msnbc/next.yaml --grid examples/ensemble.yaml --run runs/newsstand
+cargo run --locked --release --no-default-features --example class_session -- runs/newsstand/trial-001 13
+```
+
+[Compare the next sections and the heap requests](../docs/class-session.md)
+or run `cargo xtask class-session --archive` without fitting.
+
 For a [second comparison](../docs/sections.md), run `cargo xtask sections`.
 It copies the data into a fresh run, adds `unit` and `section_weight` to
 training only, and writes YAML recipes beside the copies. Counts come from

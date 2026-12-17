@@ -233,6 +233,7 @@ For batches use `models.top_classes_batch(&rows, 3)?`. If you have
 already transformed the rows with one member, reuse its
 [dense or sparse inputs](classification.md#choose-a-shortlist-by-input).
 For a file use `models.top_classes_csv(input, output, 512, 3)?`.
+To process lists as they arrive, [borrow one at a time](class-session.md#reuse-one-list-in-rust).
 
 ## Score the mean in Rust
 

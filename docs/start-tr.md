@@ -47,6 +47,11 @@ oranını görmek için `top_k_accuracy` altında `k = 2` değerine bakın.
 Doğrulama kümesindeki 414 numaralı görüntü için listedeki seçenek sayısını ikiden üçe çıkarın.
 Listeye hangi rakam eklendi? İlk iki seçeneğin olasılıkları değişti mi?
 
+[Üç haber kategorisi önerin](class-session.md#follow-one-reader).
+Doğrulama kümesindeki 13 numaralı ziyaretçi için **Seed 42**, **Seed 7** ve **Seed 123** sonuçlarını **Mean** sonucuyla karşılaştırın.
+Hangi kategori yalnızca her kategori için üç olasılığın ortalamasını aldığınızda görünüyor?
+Okur bu kategoriyi seçti mi?
+
 ### Tek eğitimle üç tahmin alın
 
 ```sh

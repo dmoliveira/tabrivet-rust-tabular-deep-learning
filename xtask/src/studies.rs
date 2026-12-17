@@ -98,6 +98,8 @@ pub(crate) enum Study {
     SharedSpeed(paired::ensemble::speed::Args),
     /// Check heap requests, timing and RAM for two ensemble CSV builds.
     EnsembleCsv(paired::ensemble::shared::csv_costs::Args),
+    /// Compare owned and borrowed class shortlists on 80 matched CPU workloads.
+    ClassSession(compare::class_session::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
     WeightedEvaluation(paired::ensemble::weighted::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
@@ -205,6 +207,7 @@ impl Study {
             Self::SharedScratch(args) => paired::ensemble::scratch::run(args),
             Self::SharedSpeed(args) => paired::ensemble::speed::run(args),
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
+            Self::ClassSession(args) => compare::class_session::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),
             Self::ReportSpeed(args) => compare::group_costs::speed::run(args),

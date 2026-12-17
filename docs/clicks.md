@@ -61,6 +61,7 @@ shopper. To serve a live history, compute the same [counts in Rust](features.md#
 and pass them with the five IDs to `model.top_classes`.
 For many visitors, [pack the same inputs into nine pairs per row](sparse-inputs.md#follow-one-visitor).
 Lesson 10 turns those pairs into [one vector for prediction and search](embedding-reuse.md).
+For three independent models, [see how a fourth choice gets into the top three](class-session.md#follow-one-reader).
 
 ## Fit and reuse history counts
 

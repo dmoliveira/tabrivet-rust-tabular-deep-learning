@@ -3,6 +3,7 @@
 pub(crate) mod exports;
 mod measure;
 mod quality;
+pub(super) mod shortlists;
 
 use super::{digest, read_json, report::median, trials, valid_hash};
 use anyhow::{Context, Result, ensure};
@@ -201,7 +202,7 @@ impl Study {
     }
 }
 
-pub(super) fn verify(dir: &Path, archive: bool) -> Result<(Study, Value)> {
+fn load(dir: &Path, archive: bool) -> Result<Study> {
     let record = dir.join(FILE);
     if archive {
         ensure!(
@@ -227,19 +228,17 @@ pub(super) fn verify(dir: &Path, archive: bool) -> Result<(Study, Value)> {
             && study.weights == WEIGHTS
             && study.fits.len() == SEEDS.len()
     );
-    let data = Data::read()?;
-    let (grid, best, history) = data.grid()?;
-    ensure!(study.rule == best && study.grid.len() == grid.len() && data.size == study.size);
-    for (saved, actual) in study.grid.iter().zip(&grid) {
-        ensure!(saved.order == actual.order && saved.strength == actual.strength);
-        saved.quality.check(&actual.quality)?;
-    }
-    study.history.check(None)?;
-    ensure!(
-        study.index_bytes == data.size.packed_bytes(grid[best].order)
-            && study.history.artifact_bytes > study.index_bytes as u64
-    );
-    let reader = GzDecoder::new(BufReader::new(fs::File::open(trace)?));
+    Ok(study)
+}
+
+// Decode each stream just once when building both sets of figures.
+fn predictions(
+    dir: &Path,
+    study: &Study,
+    mut visit: impl FnMut(&Fit, Vec<Probabilities>, Option<Vec<Probabilities>>) -> Result<()>,
+) -> Result<()> {
+    let trees = study.xgboost_3_4_1_sha256.is_some();
+    let reader = GzDecoder::new(BufReader::new(fs::File::open(dir.join(TRACE))?));
     let mut records =
         serde_json::Deserializer::from_reader(BufReader::new(reader)).into_iter::<Trace>();
     for (fit, seed) in study.fits.iter().zip(SEEDS) {
@@ -252,19 +251,59 @@ pub(super) fn verify(dir: &Path, archive: bool) -> Result<(Study, Value)> {
                 && fit.tree_quality.is_some() == trees
         );
         fit.network.check(Some(16))?;
-        let network = record.network.unpack()?;
+        if let Some(tree) = &fit.tree {
+            tree.check(Some(2000))?;
+        }
+        visit(
+            fit,
+            record.network.unpack()?,
+            record.tree.map(Stream::unpack).transpose()?,
+        )?;
+    }
+    ensure!(
+        records.next().transpose()?.is_none(),
+        "extra prediction trace"
+    );
+    Ok(())
+}
+
+pub(super) fn verify(dir: &Path, archive: bool) -> Result<(Study, Value)> {
+    verify_with(dir, archive, None)
+}
+
+pub(super) fn verify_with(
+    dir: &Path,
+    archive: bool,
+    mut sections: Option<&mut shortlists::Samples>,
+) -> Result<(Study, Value)> {
+    let study = load(dir, archive)?;
+    let data = Data::read()?;
+    let (grid, best, history) = data.grid()?;
+    ensure!(study.rule == best && study.grid.len() == grid.len() && data.size == study.size);
+    for (saved, actual) in study.grid.iter().zip(&grid) {
+        ensure!(saved.order == actual.order && saved.strength == actual.strength);
+        saved.quality.check(&actual.quality)?;
+    }
+    study.history.check(None)?;
+    ensure!(
+        study.index_bytes == data.size.packed_bytes(grid[best].order)
+            && study.history.artifact_bytes > study.index_bytes as u64
+    );
+    predictions(dir, &study, |fit, network, tree| {
         let sweep = data.sweep(&network, &history)?;
         ensure!(sweep.len() == fit.sweep.len());
         for (actual, expected) in sweep.iter().zip(&fit.sweep) {
             actual.check(expected)?;
         }
-        if let (Some(tree), Some(saved), Some(scores)) = (&fit.tree, &fit.tree_quality, record.tree)
-        {
-            tree.check(Some(2000))?;
-            saved.check(&data.score(&scores.unpack()?, Some(&network), 1e-5)?)?;
+        if let (Some(saved), Some(scores)) = (&fit.tree_quality, &tree) {
+            saved.check(&data.score(scores, Some(&network), 1e-5)?)?;
         }
-    }
-    ensure!(records.next().transpose()?.is_none() && study.choose_weight()? == study.weight);
+        if let Some(samples) = sections.as_deref_mut() {
+            samples.add(fit, network, tree)?;
+        }
+        Ok(())
+    })?;
+    ensure!(study.choose_weight()? == study.weight);
     study.summary()?;
     Ok((study, data.examples()?))
 }

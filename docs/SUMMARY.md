@@ -56,6 +56,7 @@
 - [Read a classifier report](classification.md)
 - [Compare scores by group](groups.md)
 - [Combine three spam scores](ensemble-review.md)
+- [Suggest three news sections](class-session.md)
 - [Weight evaluation rows](weighted-evaluation.md)
 - [Set a spam review budget](spam.md)
 - [Follow later bank calls](bank.md)

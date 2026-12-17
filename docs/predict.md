@@ -348,6 +348,8 @@ on a [temperature-scaled classifier](classification.md#adjust-the-probabilities)
 or an [independent ensemble](ensemble-review.md#inspect-an-image-in-rust).
 If you already have the hidden vectors of a single network, use
 `model.top_classes_embeddings(&vectors, 3)?` to run just the last layer.
+For repeated classifications, [visit each CSR row](class-session.md#choose-a-session-input)
+with `session.for_each_sparse(&x, visit)?` and reuse the same buffers.
 
 **A missing value and a zero are different.** Omitted CSR entries are
 zeros *after* preprocessing. A missing number sets its flag. A scalar

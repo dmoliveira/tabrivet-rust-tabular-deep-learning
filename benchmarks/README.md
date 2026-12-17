@@ -27,6 +27,8 @@ Validation inputs must match the archived SHA-256.
 Already have predictions? [Rescore 15 saved runs](#rescore-saved-folds)
 with the inference build. The examples include both whole-group folds
 and forecasts that start partway through the original table.
+For class recommendations, [replay three networks and XGBoost](#class-shortlist-sessions)
+and compare heap use for owned and borrowed results.
 
 ### Export paired timings as JSON
 
@@ -3413,6 +3415,126 @@ hits and file sizes. The full export here has SHA-256
 `2927d80f3afa32ca4a75c770a4342fd734649c7ba5ff9d69c4600124fbf39ab8`.
 Output bytes measure file space. The process and allocation results
 below predate ranked class exports.
+
+## Class shortlist sessions
+
+[Frozen protocol and answer hashes](class-session-protocol.md) ·
+[Eight process records](results/class-session.json.gz) ·
+[Build and collection](results/class-session-build.json) ·
+[Try the requests](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/class-session.html)
+
+When you can consume one answer at a time, how much does borrowing
+the list save? In one inference-only build, compare `top_classes` and
+the owned batch methods with the [session SDK](../src/predict/shortlist/session.rs).
+Replay the first valid collection offline, without fitting any models:
+
+```sh
+cargo xtask class-session --archive
+cargo xtask class-session --archive --json > classes.json
+```
+
+| Primary: MSNBC Mean, three suggestions for each of 37,053 readers | Owned | Session with setup | Reduction |
+| --- | ---: | ---: | ---: |
+| Cumulative allocated bytes ↓ | 40,017,240 | 876 | 99.99781% |
+| Heap requests ↓ | 407,583 | 9 | 99.99779% |
+
+For a direct call, Owned requested **1,080 bytes** per reader. That
+includes 412 bytes for 103 encoded channels, 204 for three sets of
+logits, 136 to sum 17 probabilities, 256 for probability scratch and
+72 for the list and its vector header. Eight allocations plus three
+resizes (4 → 8 → 16 → 32 probabilities) make **11 requests**. Session
+stored only the active category IDs and reused its buffers across rows.
+
+The [80 comparisons](../design/class-allocations.md) cover Direct 1 and
+Rows, Dense and CSR up to 1, 32 and 512. Solo uses seed 42. Mean uses
+all three independent classifiers. Scaled uses a three-member shared
+network and a separate temperature. The [recipes, CC BY 4.0 sources,
+sizes and splits](class-session-protocol.md#eight-fixtures) are fixed.
+In particular, Scaled uses different rows from Solo and Mean.
+
+Each API and pass covered **320,544 calls**, **781,830 lists** and
+**2,301,990** exact class ID and probability pairs. Both counts fell
+in **80/80** comparisons after charging one construction per warmed
+pass. All 160 first and warmed session traversals made **zero** heap
+requests after setup. This met the primary 95% thresholds and the
+no-increase rule. The study measured allocations, not speed.
+
+![Requests for 425 Scaled Spambase predictions. Direct: 425 to seven. Dense 32: 439 to seven. Dense 512: 426 to seven. Lower is better.](../docs/assets/benchmark-class-requests.svg)
+![Cumulative bytes on the same messages. Direct: 6,800 to 900. Both dense batches: 17,000 to 900. Lower is better.](../docs/assets/benchmark-class-bytes.svg)
+
+The [worker](native/class_alloc.rs) used Rust 1.100.1, Apple M5 Pro,
+macOS 26.4.1, one thread and `stats_alloc` 0.1.10. We ran an answer
+check, then retained the first collection with no failed attempts.
+Cold means the first measured pass after preparing the references.
+Both passes included a nonallocating consumer and dropping owned
+results. Dense and CSR started with prepared matrices. The totals
+include positive reallocation growth and count resizes as requests.
+
+Session capacity was **724–1,632 heap bytes** plus 280 inline bytes.
+Peak RSS was **4.80–87.52 MiB** across eight processes. Each reading
+covers preparation, models, references and **both APIs** through the
+last case, before report serialization. It cannot measure the change
+in peak RAM from switching APIs. Missing peaks stay null.
+
+![Reusable heap bytes for each model and dataset. The smallest was 724 bytes on MSNBC Solo.](../docs/assets/benchmark-class-buffers.svg)
+![Process peaks with both APIs. MSNBC Mean had the highest reading at 87.52 MiB.](../docs/assets/benchmark-class-peak.svg)
+
+### Which three sections?
+
+The APIs agree. Changing the **model** changes the suggestions. Replay
+all six [archived streams](results/suffix.jsonl.gz) from the [click
+history study](#click-history). Predict the sixth request from five
+observed sections and their counts. Compare the same 37,053 validation
+visitors, once each, without refitting. The three XGBoost 3.4.1 streams
+are identical; use seed 42 with its original float32 rounding.
+
+| Validation | Top 1 hits ↑ | Top 3 hits ↑ | Log loss ↓ | Brier ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Solo | 25,432 | 32,333 | 1.099993 | 0.451697 |
+| Mean | 25,472 | 32,322 | 1.093984 | 0.450216 |
+| XGBoost | 25,582 | 32,385 | 1.088527 | 0.447300 |
+
+Mean fixed **211** top-three misses but lost **222** hits against
+Solo. Six fixes cancelled six losses on stays. All 11 net losses came
+from switches. Mean added a section outside every member top three
+for **173 readers**: 111 stays and 62 switches. Five of these new
+suggestions were correct, all on switches. [See the first examples](../design/section-examples.md),
+[all group scores](../design/section-quality.md) and
+[paired changes](../design/section-pairs.md). These are validation
+scores after selecting epochs, separate from held-out evaluation.
+
+In `classes.json`, `cases` pairs are `[Owned, Session]`. `inputs`
+holds setup counts, model and answer digests and fixture-level peaks.
+`validation.scores` is in Solo, Mean, XGBoost order; groups and
+`validation.outside` are All, Stay, Switch. Hit, fix (`helped`) and
+loss (`hurt`) arrays use cutoffs 1 and 3. The [replay](../xtask/src/compare/suffix/shortlists.rs)
+checks both the full and ranked MSNBC CSV hashes from before the SDK
+change. The [allocation verifier](../xtask/src/compare/class_session.rs)
+checks archive and build hashes, request order, setup, both passes,
+release and the [published buffer layouts](../xtask/src/compare/class_session/layout.rs).
+
+### Collect on another machine
+
+Use a fresh directory on a 64-bit host. `shared-fixtures` also fits
+Airfoil, which this worker skips. The independent grid fits one recipe
+per dataset with seeds 42, 7, 123 in order.
+
+```sh
+cargo tabrivet tune examples/spam/classifier.yaml --grid examples/ensemble.yaml --run runs/classes/spam
+cargo tabrivet tune examples/digits/classifier.yaml --grid examples/ensemble.yaml --run runs/classes/digits
+cargo tabrivet tune examples/msnbc/next.yaml --grid examples/ensemble.yaml --run runs/classes/msnbc
+cargo xtask shared-fixtures runs/classes/scaled
+cargo build --locked --release --no-default-features --example class_alloc
+cargo xtask class-session --models runs/classes --worker target/release/examples/class_alloc
+cargo xtask class-session --archive runs/class-session.YOUR_ID --json
+```
+
+Replace the last path with the directory the collector prints. Add
+`--pinned` to the collection command to require the original model
+content, temperature and CSV hashes. Other builds can produce different
+fits. Each process still compares both APIs against a complete reference
+from the same local models. Local archive replay reports allocations
+only; the published replay also reads the historical validation scores.
 
 ## Classifier CSV buffers
 

@@ -1146,6 +1146,11 @@ probabilities. On Digits, [three guesses covered 768 of 769 validation images](d
 and used **68.52% fewer CSV bytes** than the full distribution.
 In Rust, [request a shortlist from cached inputs](docs/classification.md#choose-a-shortlist-by-input)
 with `top_classes_transformed` for dense rows or `top_classes_sparse` for CSR.
+To consume one list at a time, [reuse a CPU class session](docs/class-session.md#reuse-one-list-in-rust).
+On 37,053 MSNBC validation visitors, the three-network session made **9 heap
+requests** at setup and zero while scoring. Owned lists used **407,583**
+requests over the same pass. [Replay all 80 comparisons](benchmarks/README.md#class-shortlist-sessions).
+
 To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),
 fit `temperature` on separate labeled rows. Use the saved JSON with
 `predict --temperature`, `evaluate --temperature` or `benchmark --temperature`.

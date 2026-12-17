@@ -48,6 +48,11 @@ dabei war. [Probiere es mit 26 Buchstaben aus](classification.md#shortlist-three
 Erweitere für Bild 414 aus den Validierungsdaten die Liste von zwei auf drei Einträge.
 Welche Ziffer kommt hinzu? Haben sich die ersten beiden Wahrscheinlichkeiten geändert?
 
+[Schlage drei Nachrichtenressorts vor](class-session.md#follow-one-reader).
+Vergleiche für Besucher 13 aus den Validierungsdaten die Ergebnisse von **Seed 42**, **Seed 7** und **Seed 123** mit dem von **Mean**.
+Welches Ressort erscheint erst, wenn du die drei Wahrscheinlichkeiten je Ressort mittelst?
+Hat der Leser dieses Ressort gewählt?
+
 ### Drei Vorhersagen aus einem Trainingslauf
 
 ```sh

@@ -48,6 +48,11 @@ jawaban yang benar termasuk dalam dua pilihan itu.
 Untuk gambar 414 pada data validasi, tambah jumlah pilihan dalam daftar dari dua menjadi tiga.
 Angka mana yang muncul? Apakah peluang kedua pilihan pertama berubah?
 
+[Sarankan tiga rubrik berita](class-session.md#follow-one-reader).
+Untuk pengunjung 13 pada data validasi, bandingkan **Seed 42**, **Seed 7**, dan **Seed 123** dengan **Mean**.
+Rubrik mana yang baru muncul setelah Anda menghitung rata-rata tiga peluang untuk tiap rubrik?
+Apakah pembaca memilih rubrik itu?
+
 ### Tiga prediksi dari satu kali pelatihan
 
 ```sh

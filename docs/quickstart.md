@@ -66,6 +66,11 @@ see how often either guess was right. [Try three guesses for 26 letters](classif
 For validation image 414, increase the list from two to three. Which
 digit appears? Did the first two probabilities change?
 
+[Suggest three news sections](class-session.md#follow-one-reader).
+For validation visitor 13, compare **Seed 42**, **Seed 7** and **Seed 123**
+with **Mean**. Which section appears only after averaging the three
+scores for each section? Did the reader choose it?
+
 ## Compare three predictions from one fit
 
 ```sh

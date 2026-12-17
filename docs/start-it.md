@@ -48,6 +48,11 @@ corretta era tra le due proposte. [Prova con 26 lettere](classification.md#short
 Per l’immagine 414 del set di validazione, porta l’elenco da due a tre voci.
 Quale cifra compare? Le prime due probabilità sono cambiate?
 
+[Suggerisci tre sezioni di notizie](class-session.md#follow-one-reader).
+Per il visitatore 13 del set di validazione, confronta **Seed 42**, **Seed 7** e **Seed 123** con **Mean**.
+Quale sezione compare solo quando calcoli la media delle tre probabilità per ciascuna sezione?
+Il lettore l’ha scelta?
+
 ### Tre previsioni con un solo addestramento
 
 ```sh

@@ -266,7 +266,8 @@ fn writers(data: &Path, study: &Study, write: bool) -> Result<[String; 2]> {
 }
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let (study, viewer) = suffix::verify(data, true)?;
+    let mut samples = suffix::shortlists::Samples::default();
+    let (study, viewer) = suffix::verify_with(data, true, Some(&mut samples))?;
     let rule = &study.grid[study.rule];
     ensure!((rule.order, rule.strength) == (5, 100) && WEIGHTS[study.weight] == 0.25);
     generated("design/suffix.json", &(viewer.to_string() + "\n"), write)?;
@@ -275,7 +276,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     let [fixed, lost] = changes(&study)?;
     let [time, peak] = resources(&study, write)?;
     let [exports, ram] = writers(data, &study, write)?;
-    Ok(vec![
+    let mut figures = vec![
         ("suffix-loss", loss),
         ("suffix-switches", switches),
         ("suffix-fixed", fixed),
@@ -284,5 +285,11 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
         ("suffix-ram", peak),
         ("exports-time", exports),
         ("exports-ram", ram),
-    ])
+    ];
+    figures.extend(super::class_session::figures(
+        data,
+        samples.finish(&study)?,
+        write,
+    )?);
+    Ok(figures)
 }

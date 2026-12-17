@@ -18,9 +18,9 @@ pub(super) fn inputs() -> Result<Vec<String>> {
         .collect()
 }
 
-struct Visitor {
-    history: [u8; DEPTH],
-    truth: usize,
+pub(super) struct Visitor {
+    pub history: [u8; DEPTH],
+    pub truth: usize,
 }
 
 impl Visitor {
@@ -28,12 +28,12 @@ impl Visitor {
         &self.history[DEPTH - depth..]
     }
 
-    fn stays(&self) -> bool {
+    pub(super) fn stays(&self) -> bool {
         self.truth == self.history[DEPTH - 1] as usize
     }
 }
 
-fn visitors(split: &str, rows: usize) -> Result<Vec<Visitor>> {
+pub(super) fn visitors(split: &str, rows: usize) -> Result<Vec<Visitor>> {
     let mut reader = csv::Reader::from_path(Path::new(DATA).join(split))?;
     ensure!(reader.headers()?.iter().eq([
         "lag5",
@@ -58,6 +58,17 @@ fn visitors(split: &str, rows: usize) -> Result<Vec<Visitor>> {
     }
     ensure!(result.len() == rows, "wrong number of visitors in {split}");
     Ok(result)
+}
+
+pub(super) fn names() -> Result<Vec<String>> {
+    let mut names = vec![];
+    for row in csv::Reader::from_path(Path::new(DATA).join("sections.csv"))?.deserialize() {
+        let (id, name): (usize, String) = row?;
+        ensure!(id == names.len());
+        names.push(name);
+    }
+    ensure!(names.len() == CLASSES);
+    Ok(names)
 }
 
 #[derive(Default, Serialize, Deserialize, Clone, Copy)]
@@ -198,13 +209,7 @@ impl Data {
     }
 
     pub fn examples(&self) -> Result<Value> {
-        let mut names = vec![];
-        for row in csv::Reader::from_path(Path::new(DATA).join("sections.csv"))?.deserialize() {
-            let (id, name): (usize, String) = row?;
-            ensure!(id == names.len());
-            names.push(name);
-        }
-        ensure!(names.len() == CLASSES);
+        let names = names()?;
         let examples = [91, 24, 2409, 1].map(|row| {
             let v = &self.validation[row - 1];
             let levels: Vec<_> = (0..=DEPTH)
@@ -245,40 +250,55 @@ impl Data {
         network: Option<&[Probabilities]>,
         tolerance: f64,
     ) -> Result<Outcome> {
-        ensure!(rows.len() == QUERIES && network.is_none_or(|n| n.len() == QUERIES));
-        let mut groups = [Metrics::default(); 3];
-        for (i, (v, p)) in self.validation.iter().zip(rows).enumerate() {
-            let y = v.truth;
-            ensure!(
-                p[y] > 0.
-                    && p.iter().all(|x| (0.0..=1.).contains(x))
-                    && (p.iter().sum::<f64>() - 1.).abs() < tolerance,
-                "invalid distribution on row {}",
-                i + 1
-            );
-            let hit = hits(p, y);
-            let base = network.map_or(hit, |n| hits(&n[i], y));
-            let loss = -p[y].ln();
-            let brier = p
-                .iter()
-                .enumerate()
-                .map(|(j, x)| (x - f64::from(j == y)).powi(2))
-                .sum();
-            for group in [0, if v.stays() { 1 } else { 2 }] {
-                groups[group].push(hit, base, loss, brier);
-            }
-        }
-        for group in &mut groups {
-            ensure!(group.rows != 0);
-            group.log_loss /= group.rows as f64;
-            group.brier /= group.rows as f64;
-        }
-        Ok(Outcome {
-            groups,
-            probabilities_sha256: hash(rows),
-        })
+        score(&self.validation, rows, network, tolerance)
     }
+}
 
+pub(super) fn score(
+    validation: &[Visitor],
+    rows: &[Probabilities],
+    network: Option<&[Probabilities]>,
+    tolerance: f64,
+) -> Result<Outcome> {
+    ensure!(
+        validation.len() == QUERIES
+            && rows.len() == QUERIES
+            && network.is_none_or(|n| n.len() == QUERIES)
+    );
+    let mut groups = [Metrics::default(); 3];
+    for (i, (v, p)) in validation.iter().zip(rows).enumerate() {
+        let y = v.truth;
+        ensure!(
+            p[y] > 0.
+                && p.iter().all(|x| (0.0..=1.).contains(x))
+                && (p.iter().sum::<f64>() - 1.).abs() < tolerance,
+            "invalid distribution on row {}",
+            i + 1
+        );
+        let hit = hits(p, y);
+        let base = network.map_or(hit, |n| hits(&n[i], y));
+        let loss = -p[y].ln();
+        let brier = p
+            .iter()
+            .enumerate()
+            .map(|(j, x)| (x - f64::from(j == y)).powi(2))
+            .sum();
+        for group in [0, if v.stays() { 1 } else { 2 }] {
+            groups[group].push(hit, base, loss, brier);
+        }
+    }
+    for group in &mut groups {
+        ensure!(group.rows != 0);
+        group.log_loss /= group.rows as f64;
+        group.brier /= group.rows as f64;
+    }
+    Ok(Outcome {
+        groups,
+        probabilities_sha256: hash(rows),
+    })
+}
+
+impl Data {
     pub fn grid(&self) -> Result<(Vec<Rule>, usize, Vec<Probabilities>)> {
         let mut grid = vec![];
         let mut best = (f64::INFINITY, 0, vec![]);

@@ -1940,32 +1940,40 @@
     parent.append(grid);
     return ink => pixels.forEach((pixel, i) => { pixel.style.opacity = ink[i] / 16; });
   }
+  function choicePanel(root, draw) {
+    // Let the select handle its own navigation keys before mdBook does.
+    root.addEventListener("keydown", event => {
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    return panel(root, draw);
+  }
+  function probabilityBars(plot, n, digits) {
+    const half = .005 / (10 ** digits);
+    return Array.from({ length: n }, () => {
+      const fill = bar(plot, "guess"), row = plot.lastChild;
+      return (shown, label, p, correct) => {
+        row.hidden = !shown;
+        if (!shown) return;
+        const percent = p > 0 && p < half ? `<${number(200 * half, digits)}%` :
+          p < 1 && p >= 1 - half ? `>${number(100 - 200 * half, digits)}%` : `${number(p * 100, digits)}%`;
+        fill(p, percent, label, correct ? "match" : "guess");
+      };
+    });
+  }
   function digitShortlist(root, { images, hits, rows, bytes, full }) {
     if (location.pathname.endsWith("/print.html")) return;
-    const { choose, plot } = panel(root, draw);
+    const { choose, plot } = choicePanel(root, draw);
     const image = choose("Validation image", images.map(({ row }) => [row, `Image ${row}`]));
     const size = choose("Guesses per image", hits.map((_, i) => [i + 1, i + 1]));
     image.value = "414";
     size.value = "2";
-    root.addEventListener("keydown", event => {
-      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
-    });
     const preview = element("div", undefined, "tr-digit-example");
     const ink = digitGrid(preview);
     const details = element("div"), title = element("strong"), members = element("p"), result = element("p");
     details.append(title, members, result);
     preview.append(details);
     plot.append(preview);
-    const bars = hits.map(() => {
-      const fill = bar(plot, "guess"), row = plot.lastChild;
-      return (shown, label, p, correct) => {
-        row.hidden = !shown;
-        if (shown) {
-          const percent = p > 0 && p < .00005 ? "<0.01%" : p < 1 && p >= .99995 ? ">99.99%" : `${number(p * 100, 2)}%`;
-          fill(p, percent, label, correct ? "match" : "guess");
-        }
-      };
-    });
+    const bars = probabilityBars(plot, hits.length, 2);
     const score = element("strong", undefined, "tr-size"), cost = element("p");
     plot.append(score, cost);
     function draw() {
@@ -1982,6 +1990,72 @@
       score.textContent = `Top ${k} accuracy ↑ · ${hits[k - 1]} of ${rows} images (${number(100 * hits[k - 1] / rows, 2)}%)`;
       cost.textContent = `CSV ↓ · ${number(bytes[k - 1])} bytes. That’s ${number(Math.abs(change))} bytes ` +
         `${change < 0 ? "less" : "more"} than the full prediction file. Bars run from 0% to 100%.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function sectionLists(root, { names, examples }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = choicePanel(root, draw);
+    const reader = choose("Validation visitor", examples.map(({ row }) => [row, `Visitor ${number(row)}`]));
+    const models = ["Seed 42", "Seed 7", "Seed 123", "Mean", "XGBoost"];
+    const model = choose("Model", models.map(name => [name, name]));
+    const size = choose("Suggestions", names.map((_, i) => [i + 1, i + 1]));
+    model.value = "Mean";
+    size.value = "3";
+    const title = element("strong"), history = element("p", undefined, "tr-meaning");
+    plot.append(title, history);
+    const bars = probabilityBars(plot, names.length, 3);
+    const outcome = element("strong", undefined, "tr-size"), third = element("p");
+    plot.append(outcome, third, element("p", "Bars run from 0% to 100% of the full distribution."));
+    function draw() {
+      const { row, actual, history: clicks, top, probabilities } = examples[reader.selectedIndex];
+      const k = Number(size.value), p = probabilities[model.selectedIndex];
+      const order = values => names.map((_, i) => i).sort((a, b) => values[b] - values[a] || a - b);
+      const ranked = order(p), rank = ranked.indexOf(actual) + 1;
+      title.textContent = `Visitor ${number(row)} · first five requests`;
+      history.textContent = clicks.map(id => names[id]).join(" → ");
+      ranked.forEach((id, i) => bars[i](i < k,
+        `${i + 1}. ${names[id]}` + (id === actual ? " · correct" : ""), p[id], id === actual));
+      outcome.textContent = `Next: ${names[actual]} · ${model.value} ranks it ${rank} of ${names.length}. ` +
+        (rank <= k ? "It’s on the list." : "It’s outside the list.");
+      const id = top[3][2], places = probabilities.slice(0, 3).map(v => order(v).indexOf(id) + 1);
+      third.textContent = `Mean’s third choice is ${names[id]}. Seeds 42, 7 and 123 rank it ` +
+        `${places[0]}, ${places[1]} and ${places[2]}, respectively.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function classAllocations(root, fixtures) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = choicePanel(root, draw);
+    const dataset = choose("Data and model", fixtures.map(f => [`${f.dataset}-${f.mode}`, `${f.dataset} · ${f.mode}`]));
+    const request = choose("Input and batch", fixtures[0].cases.map(c => [`${c.route}-${c.batch}`, `${c.route} · ${c.batch}`]));
+    const metric = choose("Measure", [["allocated_bytes", "Allocated bytes"], ["requests", "Heap requests"]]);
+    dataset.value = "MSNBC-Mean";
+    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
+    heading.append(title, element("span", "↓ Lower is better"));
+    const count = element("p", undefined, "tr-meaning");
+    plot.append(heading, count);
+    const owned = bar(plot, "text", "Owned"), session = bar(plot, "network", "Session");
+    const reduction = element("strong", undefined, "tr-size"), setup = element("p"), scale = element("p");
+    plot.append(reduction, setup, scale);
+    function draw() {
+      const f = fixtures[dataset.selectedIndex], c = f.cases[request.selectedIndex];
+      const field = metric.value, [a, b] = c[field];
+      const format = x => number(x) + (field === "requests" ? "" : " B");
+      const max = Math.max(...f.cases.flatMap(r => r[field]));
+      const last = f.rows - (c.calls - 1) * c.batch;
+      title.textContent = `${metric.selectedOptions[0].text} in one pass`;
+      count.textContent = `${number(f.rows)} rows · top ${f.k} · ${number(c.calls)} calls` +
+        (last < c.batch ? ` · ${last} ${last === 1 ? "row" : "rows"} in the final call` : "");
+      owned(a / max, format(a));
+      session(b / max, format(b));
+      reduction.textContent = `Session saves ${format(a - b)} (${number(100 * (a - b) / a, b / a < .001 ? 4 : 2)}%), including setup.`;
+      const peak = f.peak_rss_bytes == null ? "unavailable" : `${number(f.peak_rss_bytes / 1048576, 2)} MiB`;
+      setup.textContent = `${number(c.requests[1])} requests for ${number(f.buffer_bytes)} buffer bytes at setup. ` +
+        `Zero further requests. Process peak for setup and both APIs: ${peak}.`;
+      scale.textContent = `Scale: 0 to ${format(max)} across all ten ${f.dataset} · ${f.mode} inputs.`;
     }
     draw();
     root.hidden = false;
@@ -6045,6 +6119,8 @@
     if (root.hasAttribute("data-digit-votes")) return digitVotes(root, JSON.parse(source));
     if (root.hasAttribute("data-compact-index")) return compactIndex(root, JSON.parse(source));
     if (root.hasAttribute("data-suffix")) return suffix(root, JSON.parse(source));
+    if (root.hasAttribute("data-section-lists")) return sectionLists(root, JSON.parse(source));
+    if (root.hasAttribute("data-class-allocations")) return classAllocations(root, JSON.parse(source));
     if (root.hasAttribute("data-packing")) return packing(root, JSON.parse(source));
     if (root.hasAttribute("data-letter-precision")) return letterPrecision(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));

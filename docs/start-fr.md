@@ -49,6 +49,11 @@ proportion de fleurs dont l’espèce figure parmi ces deux choix.
 Pour l’image 414 du jeu de validation, faites passer la liste de deux à trois propositions.
 Quel chiffre apparaît ? Les deux premières probabilités ont-elles changé ?
 
+[Proposez trois rubriques d’actualité](class-session.md#follow-one-reader).
+Pour le visiteur 13 du jeu de validation, comparez **Seed 42**, **Seed 7** et **Seed 123** à **Mean**.
+Quelle rubrique n’apparaît que lorsque vous faites la moyenne des trois probabilités par rubrique ?
+Le lecteur l’a-t-il choisie ?
+
 ### Trois prédictions en un seul entraînement
 
 ```sh

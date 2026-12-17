@@ -14,6 +14,7 @@ mod bundles;
 mod buyer_bm25;
 mod call_tables;
 mod candidates;
+mod class_session;
 mod clicks;
 mod compact;
 mod confidence;
@@ -266,6 +267,17 @@ fn labeled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
+                "Solo"
+                    if matches!(
+                        subtitle,
+                        "Reusable heap capacity · one caller" | "One process · setup and both APIs"
+                    ) =>
+                {
+                    "dim"
+                }
+                "Scaled" if group.bars[0].0 == "Solo" => "trees",
+                "Stay" if subtitle == "MSNBC validation · compared with Solo" => "rust",
+                "Switch" if subtitle == "MSNBC validation · compared with Solo" => "trees",
                 "Fit" if subtitle.starts_with("History index ·") => "dim",
                 "Clone" if subtitle.starts_with("History index ·") => "trees",
                 "Collect" if subtitle.starts_with("Purchase CSV ·") => "trees",

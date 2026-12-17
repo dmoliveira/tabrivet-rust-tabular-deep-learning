@@ -250,6 +250,7 @@ The SDK encodes each raw batch once for all members.
 | A CSV with named columns | `predict_csv` or `evaluate` |
 | [Likely labels per row](ensemble-review.md#shortlist-three-digits) | `top_classes`, `top_classes_batch` or `top_classes_csv` |
 | Likely labels from fitted inputs | `top_classes_transformed` or `top_classes_sparse` |
+| [One borrowed shortlist per row](class-session.md#reuse-one-list-in-rust) | `class_session` on resident CPU classifiers |
 | Labeled messages or images | [`classification_report`](ensemble-review.md#score-the-mean-in-rust) |
 | Binary review budgets | `classification_report_with_review` |
 | Overall and per-group classifier scores | `grouped_classification_report` |
@@ -379,8 +380,8 @@ the [batch limits](predict.md#use-the-rust-api). The CPU session reuses
 one row of scratch space across members and keeps at most `k` results.
 This example retained **304 bytes** on a 64-bit Mac. That excludes
 weights, the caller’s rows, stack and allocator overhead. With `torch`,
-overlapping sessions share a packed copy of uncached weights. LibTorch batch calls may round
-close scores differently. For a streamed ensemble or a query larger than
+overlapping sessions share a packed copy of uncached weights. LibTorch
+batch calls may round close scores differently. For a streamed ensemble or a query larger than
 one batch, use `recommend_csv`.
 
 [Compare the two APIs on nine inputs](ensemble-session.md#compare-one-request)

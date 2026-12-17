@@ -47,6 +47,11 @@ dos era la correcta. [Prueba con 26 letras](classification.md#shortlist-three-le
 Para la imagen 414 del conjunto de validación, amplía la lista de dos a tres opciones.
 ¿Qué dígito aparece? ¿Han cambiado las dos primeras probabilidades?
 
+[Sugiere tres secciones de noticias](class-session.md#follow-one-reader).
+Para el visitante 13 del conjunto de validación, compara **Seed 42**, **Seed 7** y **Seed 123** con **Mean**.
+¿Qué sección aparece solo al calcular la media de las tres probabilidades de cada sección?
+¿La eligió el lector?
+
 ### Tres predicciones en un solo entrenamiento
 
 ```sh
