@@ -96,6 +96,9 @@
 //!   member with `predict_member_batch` or `predict_member_csv`. Evaluate
 //!   the mean with [`Predictor::classification_report`] or
 //!   [`Predictor::grouped_classification_report`].
+//! - [`Ensemble::classification_report`] scores mean probabilities from
+//!   independent fits. [`Ensemble::grouped_classification_report`] includes
+//!   per-group results and optional binary review budgets.
 //! - [`Ensemble::ranking_report`] evaluates averaged candidate scores.
 //!   [`Ensemble::recommend_csv`] writes one stable shortlist per group.
 //!   [`Ensemble::rank_session`] reuses one workspace across resident rankers.

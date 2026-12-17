@@ -336,6 +336,7 @@ impl Reducer {
 
     /// Already decoded means have no single set of logits. Keep the f64
     /// probabilities and use the exported-score floor only for log loss.
+    #[cfg(not(feature = "torch"))]
     pub(crate) fn add_mean(&mut self, actual: f32, mean: &Prediction) {
         match mean {
             Prediction::Regression { prediction } => {
@@ -344,15 +345,16 @@ impl Reducer {
             Prediction::Classification {
                 prediction,
                 probabilities,
-            } => {
-                let label = actual as usize;
-                self.record_class(label, *prediction, -probabilities[label].max(1e-15).ln());
-            }
+            } => self.add_probabilities(actual as usize, *prediction, probabilities),
             Prediction::Ranking { .. } => unreachable!("ranking uses a per-query reducer"),
         }
     }
 
-    fn add_regression(&mut self, actual: f64, prediction: f64) {
+    pub(crate) fn add_probabilities(&mut self, actual: usize, best: usize, p: &[f64]) {
+        self.record_class(actual, best, -p[actual].max(1e-15).ln());
+    }
+
+    pub(crate) fn add_regression(&mut self, actual: f64, prediction: f64) {
         self.rows += 1;
         let err = prediction - actual;
         self.loss += err * err;

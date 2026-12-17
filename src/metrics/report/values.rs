@@ -8,7 +8,8 @@ use anyhow::Result;
 pub(super) enum Values<'a> {
     Logits(&'a [f32], f64),
     Probabilities(&'a [f32]),
-    Probabilities64(&'a [f64]),
+    // A one-member ensemble has a logit order as well as decoded scores.
+    Probabilities64(&'a [f64], Option<&'a [f32]>),
 }
 
 pub(super) struct Binary {
@@ -31,7 +32,7 @@ impl<'a> Values<'a> {
         match self {
             Self::Logits(..) => Input::Logits,
             Self::Probabilities(_) => Input::Probabilities,
-            Self::Probabilities64(_) => Input::Probabilities64,
+            Self::Probabilities64(..) => Input::Probabilities64,
         }
     }
 
@@ -39,14 +40,14 @@ impl<'a> Values<'a> {
         match self {
             Self::Logits(z, _) => validate_logits(classes, z),
             Self::Probabilities(p) => validate_probabilities(classes, p),
-            Self::Probabilities64(p) => validate_probabilities(classes, p),
+            Self::Probabilities64(p, _) => validate_probabilities(classes, p),
         }
     }
 
     // Spill before committing counts to either population.
     pub fn binary(self, actual: usize, id: u16, scores: &mut curves::Ranking) -> Result<Binary> {
-        let probabilities = |p: [f64; 2]| {
-            let best = usize::from(p[1] > p[0]);
+        let probabilities = |p: [f64; 2], positive: bool| {
+            let best = usize::from(positive);
             Binary {
                 best,
                 loss: -p[actual].max(1e-15).ln(),
@@ -70,11 +71,11 @@ impl<'a> Values<'a> {
             }
             Self::Probabilities(p) => {
                 scores.push(p[1], actual, id)?;
-                probabilities([p[0].into(), p[1].into()])
+                probabilities([p[0].into(), p[1].into()], p[1] > p[0])
             }
-            Self::Probabilities64(p) => {
+            Self::Probabilities64(p, logits) => {
                 scores.push_probability(p[1], actual, id)?;
-                probabilities([p[0], p[1]])
+                probabilities([p[0], p[1]], logits.map_or(p[1] > p[0], |z| z[0] > 0.))
             }
         })
     }
@@ -97,12 +98,18 @@ impl<'a> Values<'a> {
                 scratch.extend(p.iter().copied().map(f64::from));
                 scratch.as_slice()
             }
-            Self::Probabilities64(p) => p,
+            Self::Probabilities64(p, _) => p,
         };
-        let best = best_class(weights);
+        let (best, rank) = if let Self::Probabilities64(_, Some(z)) = self {
+            let best = best_class(z);
+            (best, class_rank(z, best, actual))
+        } else {
+            let best = best_class(weights);
+            (best, class_rank(weights, best, actual))
+        };
         Multiclass {
             best,
-            rank: class_rank(weights, best, actual),
+            rank,
             loss: -weights[actual].max(1e-15).ln(),
             weights,
             divisor: 1.,

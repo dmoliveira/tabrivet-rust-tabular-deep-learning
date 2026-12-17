@@ -240,7 +240,7 @@ impl ClassificationScores {
     /// # Ok::<(), anyhow::Error>(())
     /// ```
     pub fn push_probabilities_f64(&mut self, actual: usize, probabilities: &[f64]) -> Result<()> {
-        self.push(0, actual, Values::Probabilities64(probabilities))
+        self.push(0, actual, Values::Probabilities64(probabilities, None))
     }
 
     pub(crate) fn probabilities_at(
@@ -286,6 +286,19 @@ impl ClassificationScores {
         self.record(0, actual, Values::Logits(logits, inverse_temperature))
     }
 
+    /// CSV decoding has checked the label and the ensemble has checked its
+    /// probabilities. Singleton logits affect class order only, never ROC/AP.
+    pub(crate) fn add_decoded(
+        &mut self,
+        id: u16,
+        actual: usize,
+        probabilities: &[f64],
+        logits: Option<&[f32]>,
+    ) -> Result<()> {
+        self.check_input(Input::Probabilities64)?;
+        self.record(id, actual, Values::Probabilities64(probabilities, logits))
+    }
+
     // Both CSV reports use this path. The decoder and network already
     // checked labels and finite outputs; external callers use validate.
     pub(crate) fn batch(
@@ -296,10 +309,7 @@ impl ClassificationScores {
         groups: Option<&[u16]>,
         scale: f64,
     ) -> Result<()> {
-        let mut add = |i: usize, values: Values<'_>| {
-            self.check_input(values.input())?;
-            self.record(groups.map_or(0, |ids| ids[i]), batch.y[i] as usize, values)
-        };
+        let group = |i: usize| groups.map_or(0, |ids| ids[i]);
         #[cfg(not(feature = "torch"))]
         if profile.model.shared_members > 1 {
             let inputs = crate::model::row::Inputs::Dense(&batch.x);
@@ -308,13 +318,14 @@ impl ClassificationScores {
                 let super::Prediction::Classification { probabilities, .. } = mean else {
                     unreachable!("expected a classifier")
                 };
-                add(i, Values::Probabilities64(probabilities))?;
+                self.add_decoded(group(i), batch.y[i] as usize, probabilities, None)?;
             }
             return Ok(());
         }
         let logits = net.logits(batch)?;
         for (i, row) in logits.chunks_exact(profile.schema.outputs()).enumerate() {
-            add(i, Values::Logits(row, scale))?;
+            self.check_input(Input::Logits)?;
+            self.record(group(i), batch.y[i] as usize, Values::Logits(row, scale))?;
         }
         Ok(())
     }

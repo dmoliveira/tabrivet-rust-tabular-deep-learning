@@ -2,6 +2,9 @@ use super::*;
 use serde_json::json;
 use tabrivet::{Ensemble, Metrics};
 
+#[path = "ensemble/classification.rs"]
+mod classification;
+
 // Fixed head biases let us check the reducer independently of training.
 pub(super) fn constant(path: &Path, task: &str, output: &[f32]) -> Result<()> {
     let n = output.len();

@@ -15,6 +15,20 @@ theorem budget_floor (n q : Nat) (hq : 1 ≤ q ∧ q ≤ 100) :
   unfold budget
   omega
 
+-- Pooling can recover one place at each merge of two nonempty lists.
+-- The result concerns review places, not the number of positives found.
+theorem separate_budgets (sizes : List Nat) (q : Nat) :
+    (sizes.map (fun n => budget n q)).sum ≤ budget sizes.sum q ∧
+    budget sizes.sum q ≤ (sizes.map (fun n => budget n q)).sum + (sizes.length - 1) := by
+  induction sizes with
+  | nil => simp [budget]
+  | cons n tail ih =>
+    cases tail with
+    | nil => simp [budget]
+    | cons m rest =>
+      simp only [List.sum_cons, List.map_cons, List.length_cons, budget, Nat.add_mul] at *
+      omega
+
 -- A prefix with x positives must contain exactly m - x negatives.
 def Possible (a b m x : Nat) : Prop :=
   ∃ y, y ≤ a ∧ x ≤ b ∧ x + y = m

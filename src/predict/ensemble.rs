@@ -1,10 +1,13 @@
 //! Equal-weight means of decoded predictions from independent CPU fits.
+mod classification;
+
 use super::{
     Backend, Metrics, Prediction, Predictor, Profile, Row, Task, data, metrics, numeric, rank,
     ranking, row, storage,
 };
 use crate::matrix::{CsrMatrix, DenseMatrix};
 use anyhow::{Context, Result, ensure};
+use classification::ClassBatch;
 use std::path::{Path, PathBuf};
 
 enum Members {
@@ -33,6 +36,12 @@ enum Members {
 /// Ranking averages raw scores for each candidate **before** ordering a
 /// query. Use comparable model scales: a member with larger score differences
 /// has more influence. Quantile and Poisson models are unsupported.
+///
+/// For classifier CSV evaluation, reports and prediction with multiple
+/// members, allow `8 × batch_size × classes` bytes for probability sums,
+/// in addition to the encoded input, model, activations, logits and any
+/// report state. Lower the batch size to reduce this buffer. [`Self::stream`]
+/// limits resident weights and still uses the same batch workspace.
 ///
 /// ```no_run
 /// use tabrivet::Ensemble;
@@ -254,18 +263,19 @@ impl Ensemble {
     pub fn predict_csv(&self, input: &Path, output: &Path, batch_size: usize) -> Result<u64> {
         storage::atomic(output, false, |file| {
             let mut writer = numeric::NumericWriter::new(file, &self.profile().schema)?;
-            let rows = if self.profile().schema.task == Task::Ranking {
-                data::batches(input, self.profile(), false, batch_size, |batch| {
+            let mut classes = ClassBatch::default();
+            let rows = data::batches(input, self.profile(), false, batch_size, |batch| {
+                if self.profile().schema.task.is_classification() {
+                    classes.score(self, batch, |_, row| {
+                        writer.class(row.best, row.probabilities)
+                    })
+                } else {
                     for score in self.scores(batch)? {
                         writer.scalar(score)?;
                     }
                     Ok(())
-                })?
-            } else {
-                self.csv(input, batch_size, false, |_, prediction| {
-                    writer.prediction(prediction)
-                })?
-            };
+                }
+            })?;
             writer.finish()?;
             Ok(rows)
         })
@@ -284,9 +294,19 @@ impl Ensemble {
         } else {
             metrics::Reducer::default()
         };
-        self.csv(input, batch_size, true, |actual, prediction| {
-            stats.add_mean(actual, prediction);
-            Ok(())
+        let mut classes = ClassBatch::default();
+        data::batches(input, self.profile(), true, batch_size, |batch| {
+            if schema.task.is_classification() {
+                classes.score(self, batch, |i, row| {
+                    stats.add_probabilities(batch.y[i] as usize, row.best, row.probabilities);
+                    Ok(())
+                })
+            } else {
+                for (&actual, prediction) in batch.y.iter().zip(self.scores(batch)?) {
+                    stats.add_regression(actual.into(), prediction);
+                }
+                Ok(())
+            }
         })?;
         stats.finish()
     }
@@ -370,22 +390,6 @@ impl Ensemble {
             ensure!(score.is_finite(), "non-finite ensemble prediction");
         }
         Ok(sums)
-    }
-
-    fn csv(
-        &self,
-        input: &Path,
-        size: usize,
-        labeled: bool,
-        mut emit: impl FnMut(f32, &Prediction) -> Result<()>,
-    ) -> Result<u64> {
-        data::batches(input, self.profile(), labeled, size, |batch| {
-            let means = self.reduce(|m| Ok(m.decode_batch(&m.net.logits(batch)?, 1.)))?;
-            for (&actual, prediction) in batch.y.iter().zip(&means) {
-                emit(actual, prediction)?;
-            }
-            Ok(())
-        })
     }
 
     // Drop a streamed member before opening the next one, even for a batch
@@ -477,17 +481,21 @@ pub(super) fn finish(sum: &mut Prediction, n: f64) -> Result<()> {
                 // A nonzero logit can still yield exactly equal rounded probabilities.
                 return Ok(());
             }
-            let mut mass = 0.;
-            for p in probabilities.iter_mut() {
-                *p /= n;
-                ensure!((0.0..=1.0).contains(p), "invalid mean probability");
-                mass += *p;
-            }
-            ensure!((mass - 1.).abs() <= 1e-12, "invalid mean probability mass");
-            *prediction = metrics::best_class(probabilities);
+            *prediction = finish_class(probabilities, n)?;
         }
     }
     Ok(())
+}
+
+fn finish_class(probabilities: &mut [f64], n: f64) -> Result<usize> {
+    let mut mass = 0.;
+    for p in probabilities.iter_mut() {
+        *p /= n;
+        ensure!((0.0..=1.0).contains(p), "invalid mean probability");
+        mass += *p;
+    }
+    ensure!((mass - 1.).abs() <= 1e-12, "invalid mean probability mass");
+    Ok(metrics::best_class(probabilities))
 }
 
 #[cfg(test)]

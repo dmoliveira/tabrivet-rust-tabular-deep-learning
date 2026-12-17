@@ -105,7 +105,7 @@ impl GroupedClassificationScores {
         actual: usize,
         probabilities: &[f64],
     ) -> Result<()> {
-        self.push(group, actual, Values::Probabilities64(probabilities))
+        self.push(group, actual, Values::Probabilities64(probabilities, None))
     }
 
     fn push(&mut self, group: &str, actual: usize, values: Values<'_>) -> Result<()> {

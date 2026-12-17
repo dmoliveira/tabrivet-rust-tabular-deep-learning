@@ -1,3 +1,4 @@
+mod ensemble_cli;
 mod history_cli;
 mod report_cli;
 mod text_cli;
@@ -12,9 +13,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tabrivet::{
-    BinaryThreshold, Calibrated, Calibration, Ensemble, ErrorCosts, IndexPrecision,
-    NeighborOptions, Predictor, RetrievalOptions, Temperature, artifact, config::Config, data,
-    device::Backend,
+    BinaryThreshold, Calibrated, Calibration, ErrorCosts, IndexPrecision, NeighborOptions,
+    Predictor, RetrievalOptions, Temperature, artifact, config::Config, data, device::Backend,
 };
 #[cfg(feature = "train")]
 use tabrivet::{
@@ -574,30 +574,7 @@ enum Serving {
         output: PathBuf,
     },
     /// Average CPU predictions from independent fits. Omit -o to evaluate labeled rows.
-    Ensemble {
-        /// Input CSV, with the target column when evaluating.
-        input: PathBuf,
-        /// Repeat once per distinct model, in the order to average.
-        #[arg(long = "model", required = true, value_name = "FILE")]
-        models: Vec<PathBuf>,
-        /// Keep one model in memory at a time, reloading each for every batch.
-        #[arg(long)]
-        stream: bool,
-        #[arg(long, default_value_t = 512)]
-        batch_size: usize,
-        /// Ranking cutoffs to evaluate (e.g. 1,3,10), or one list size with --item (default 10).
-        #[arg(long, value_delimiter = ',')]
-        top_k: Vec<usize>,
-        /// Write a shortlist per group using this candidate ID column.
-        #[arg(long, requires = "output")]
-        item: Option<String>,
-        /// Sorted group column for --item. Defaults to the fitted ranking query column.
-        #[arg(long, requires = "item")]
-        group: Option<String>,
-        /// Write predictions or shortlists to this new CSV instead of evaluating.
-        #[arg(long, short)]
-        output: Option<PathBuf>,
-    },
+    Ensemble(ensemble_cli::Options),
     /// Write fitted input features before the network to a new CSV.
     Transform {
         #[command(flatten)]
@@ -1255,60 +1232,7 @@ fn serve(command: Serving) -> Result<()> {
             }
             return print_measured(report, start);
         }
-        Serving::Ensemble {
-            input,
-            models,
-            stream,
-            batch_size,
-            top_k,
-            item,
-            group,
-            output,
-        } => {
-            ensure!(
-                output.is_none() || top_k.is_empty() || item.is_some(),
-                "use --item to export a shortlist with --top-k"
-            );
-            ensure!(
-                item.is_none() || top_k.len() <= 1,
-                "shortlist export requires a single --top-k"
-            );
-            let start = std::time::Instant::now();
-            #[cfg(feature = "torch")]
-            tch::set_num_threads(1);
-            let mean = if stream {
-                Ensemble::stream(&models)?
-            } else {
-                Ensemble::load(&models)?
-            };
-            let load = start.elapsed().as_secs_f64();
-            let begin = std::time::Instant::now();
-            let mut report = if let Some(path) = output {
-                let rows = if let Some(item) = item {
-                    let group = group
-                        .as_deref()
-                        .or(mean.profile().schema.group.as_deref())
-                        .context("provide --group for a non-ranking model")?;
-                    let k = top_k.first().copied().unwrap_or(10);
-                    mean.recommend_csv(&input, &path, batch_size, group, &item, k)?
-                } else {
-                    mean.predict_csv(&input, &path, batch_size)?
-                };
-                json!({"rows":rows, "output":path, "predict_seconds":begin.elapsed().as_secs_f64()})
-            } else if !top_k.is_empty() {
-                let report = mean.ranking_report(&input, batch_size, &top_k)?;
-                json!({"rows":report.metrics.rows(), "metrics":report, "evaluate_seconds":begin.elapsed().as_secs_f64()})
-            } else {
-                let metrics = mean.evaluate(&input, batch_size)?;
-                json!({"rows":metrics.rows(), "metrics":metrics, "evaluate_seconds":begin.elapsed().as_secs_f64()})
-            };
-            report["load_seconds"] = json!(load);
-            report["member_sha256"] = json!(mean.member_sha256());
-            report["stream"] = json!(stream);
-            report["batch_size"] = json!(batch_size);
-            report["threads"] = json!(1);
-            return print_measured(report, start);
-        }
+        Serving::Ensemble(options) => return options.run(),
         Serving::Transform { scoring: s, output } => {
             let predictor = s.predictor()?;
             let start = std::time::Instant::now();

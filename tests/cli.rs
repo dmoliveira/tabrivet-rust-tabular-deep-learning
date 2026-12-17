@@ -12,6 +12,8 @@ use tabrivet::{Predictor, artifact, device::Backend, metrics::Prediction};
 
 #[path = "cli/cross_validation.rs"]
 mod cross_validation;
+#[path = "cli/ensemble.rs"]
+mod ensemble;
 #[path = "cli/grouped.rs"]
 mod grouped;
 #[path = "cli/search.rs"]
@@ -631,6 +633,9 @@ fn ensemble_reuses_one_tuning_trial_and_checks_member_order() -> Result<()> {
     check_peak_ram(&report);
     assert_eq!(report["member_sha256"], Value::Array(hashes));
     assert_eq!(report["metrics"]["rows"], 14);
+    let mut detailed = args.clone();
+    detailed.push("--detailed");
+    reject(p, &detailed, "binary or multiclass classifier")?;
     args.extend(["--stream", "-o", "mean.csv"]);
     let export = run(p, &args)?;
     assert_eq!(export["member_sha256"], report["member_sha256"]);
@@ -682,8 +687,25 @@ fn ranking_ensemble_shortlists_agree_with_export_and_complete_query_metrics() ->
     ][..];
     let score = run(p, &[args, &["--top-k", "3,1,10"]].concat())?;
     check_peak_ram(&score);
+    let explicit = run(p, &[args, &["--detailed", "--top-k", "3,1,10"]].concat())?;
+    assert_eq!(explicit["metrics"], score["metrics"]);
     assert_eq!(score["metrics"]["groups"], 3);
     assert_eq!(score["metrics"]["at_k"][0]["k"], 1);
+    let detailed = run(p, &[args, &["--detailed"]].concat())?;
+    assert_eq!(
+        detailed["metrics"]["at_k"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["k"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        [1, 3, 5, 10]
+    );
+    reject(
+        p,
+        &[args, &["--group-by", "visit"]].concat(),
+        "binary or multiclass classifier",
+    )?;
     let export = run(p, &[args, &["--stream", "-o", "mean.csv"]].concat())?;
     assert_eq!(export["member_sha256"], score["member_sha256"]);
     assert_eq!(export["rows"], 9);
