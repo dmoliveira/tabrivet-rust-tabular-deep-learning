@@ -309,6 +309,11 @@ Pada fold 0, 1.078 jendela waktu dari tiga orang disisihkan untuk validasi.
 Semua 4.884 jendela waktu untuk pelatihan berasal dari 14 orang lainnya.
 [Bandingkan pembagian berdasarkan orang dengan pembagian baris secara acak](folds.md).
 
+Dalam `time-folds`, prediksi untuk pukul 16.30 dibuat pada pukul 15.30.
+[Kurangi kedua jeda menjadi empat baris](time-folds.md#move-the-clock).
+Hasil pengukuran terakhir untuk memilih model baru tersedia pada pukul
+15.40, terlambat sepuluh menit.
+
 [Periksa hasil uji Online Retail di atlas tolok ukur](atlas-ranking.md#online-retail).
 Data uji memuat 428.928 kandidat yang dikelompokkan menurut pembeli.
 Dari 3.351 kelompok, hanya 1.521 yang berisi produk yang dibeli dan

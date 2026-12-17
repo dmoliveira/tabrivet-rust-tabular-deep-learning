@@ -9,6 +9,7 @@ sentiment	When better accuracy costs more · TabRivet	Train on Amazon and IMDb, 
 airfoil	Predict airfoil noise in Rust · TabRivet	Trace a frequency sweep, compare raw and logged inputs, and check three neural seeds against XGBoost on 21 new wind tunnel settings. Includes wall time and RAM.
 piecewise	Give a number several slopes · TabRivet	Try training quantiles at 500 Hz. Compare numeric ramps, equally wide controls and XGBoost on airfoil noise, shell age and bank calls, with time and peak RAM.
 energy	Forecast a meter reading in Rust · TabRivet	Step through a one-hour appliance forecast. Compare a network, five simple rules and XGBoost on 3,024 test readings, then inspect spikes, input changes and RAM.
+time-folds	Expanding or rolling time splits in Rust · TabRivet	Move a weekly forecast window, spot a ten-minute leak and compare all history with four weeks of training. Includes Rust, CLI, RMSE, MAE, time and peak RAM.
 motion	Classify phone motion in Rust · TabRivet	Explore 1,390 validation windows by person. Compare six activity probabilities, confusion counts, accuracy and log loss for networks and XGBoost.
 folds	Split by person or by row? · TabRivet	Follow one person through five folds. Compare TabRivet and XGBoost on the same 5,962 motion windows, then split a CSV by participant, diner or query.
 cross-validation	Grouped cross-validation in Rust · TabRivet	Compare pooled, equal-fold and per-person scores. Start with nine bus trips, then inspect 45 fits on phone activities, car rankings and restaurant ratings.

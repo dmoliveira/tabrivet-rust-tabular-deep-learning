@@ -47,6 +47,10 @@ last label arrives. That leaves **18,717 targets**, with no missing inputs.
 | Validation | 3,024 | Apr 15 – May 6 | 94.82 | 20–870 |
 | Test | 3,024 | May 6 – May 27 | 96.53 | 20–850 |
 
+Should the model remember January when it predicts April? [Move a
+one-week window](time-folds.md#move-the-clock) through the training
+rows and compare the full history with just the last four weeks.
+
 For a target at `t`, the **origin** is `t − 6`. The network sees:
 
 - Appliance use, lights, kitchen and living room temperature and humidity at the origin.

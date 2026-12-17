@@ -339,6 +339,16 @@ every ten-minute timestamp and the bundled splits byte for byte. Omit
 `examples` to rebuild under `data/signals/energy`. Set `ENERGY_ARCHIVE`
 to use a local ZIP.
 
+To [compare two training histories](../docs/time-folds.md), preview
+five weekly evaluation windows inside `train.csv`. Add `--max-train-rows
+4032` to the preview for four weeks of training. The second command
+replays the saved network and tree predictions offline.
+
+```sh
+cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
+cargo xtask time-folds --archive
+```
+
 ## Airfoil Self-Noise
 
 T. Brooks, D. Pope and M. Marcolini (1989), [Airfoil Self-Noise](https://doi.org/10.24432/C5VW2C),

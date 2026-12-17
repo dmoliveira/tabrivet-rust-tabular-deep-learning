@@ -1,0 +1,197 @@
+# How much history should you keep?
+
+It’s **15:30 on 11 March**. You need a forecast for 16:30. Can the
+model use the 15:40 reading to choose its best checkpoint? That reading
+is earlier than the target, but it’s still ten minutes in the future.
+
+<img class="tr-cover" src="assets/time-folds.webp" width="1200" height="400" alt="Steam from a kettle crosses three views of the same house, from sunrise to night. A wren sits beside the clock.">
+
+## Move the clock
+
+Choose **4 rows** for both gaps. Check the last selection label against
+the first forecast time. Return to **5 rows**, then move to fold 4.
+Which window gets longer?
+
+<div class="tr-response" data-time-folds role="group" aria-label="Explore the two training histories, label arrival times and weekly errors" hidden>
+<template><!--
+{{#include ../design/time-folds.json}}
+--></template>
+</div>
+
+Both models make a new forecast every ten minutes for **one reading
+an hour ahead**. The **origin** is when you make the forecast. The
+**target time** is when you learn the answer. We assume the answer
+arrives immediately. That lets the previous window finish exactly at
+the next window’s first origin.
+
+| At the start of fold 0 | Gap of 5 rows | Gap of 4 rows |
+| --- | --- | --- |
+| Last training reading, 4 March | 14:40 | 15:00 |
+| First selection forecast made, 4 March | 14:40 | 14:50 |
+| Last selection reading, 11 March | 15:30 | 15:40 |
+| First evaluation forecast made, 11 March | 15:30 | 15:30 |
+
+Why **five**, if an hour is six steps? The reading at 15:30 is already
+available. Skip 15:40, 15:50, 16:00, 16:10 and 16:20. The first target
+is 16:30. If the meter reports late, allow for that delay too.
+
+## Preview five weeks
+
+```sh
+cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
+```
+
+This scans the recipe’s **training CSV** in file order. Read `windows[0]`
+in the JSON. Row numbers start at zero, skip the header and exclude the
+right endpoint. For example, `0..6611` ends at row 6610.
+
+| Purpose | Fold 0 | Fold 4 |
+| --- | --- | --- |
+| Expanding: fit on all earlier rows | `0..6611` | `0..10643` |
+| Rolling: fit on the last 28 days | `2579..6611` | `6611..10643` |
+| Selection: choose when to stop | `6616..7624` | `10648..11656` |
+| Evaluation: score the chosen model | `7629..8637` | `11661..12669` |
+
+The preview uses **Expanding**. Append `--max-train-rows 4032` for
+**Rolling**. Only the start of training changes. Both leave a week
+for selection and a five-row gap on each side of it. A model keeps
+its weights for the evaluation week, while its input readings update.
+Older readings can still contribute to [precomputed lags](energy.md#what-goes-into-one-row).
+
+## Write one week and fit a model
+
+```sh
+cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --holdout 0 -o runs/march
+cargo tabrivet train runs/march/config.yaml --run runs/march-fit
+cargo tabrivet evaluate runs/march-fit/best.safetensors runs/march/test.csv
+```
+
+Use new output directories. The generated recipe fits preprocessing and
+weights on `train.csv`. Its `validation.csv` picks the checkpoint. Open
+`test.csv` for scoring only after that choice. The five evaluation weeks
+are disjoint. A later fit can use earlier evaluation readings once they
+have arrived.
+
+**Have a CSV but no recipe?** This version writes just `train.csv` and
+`test.csv`. Add `--selection-rows 1008` for a third file.
+
+```sh
+cargo tabrivet time-folds --input examples/energy/train.csv --time target_time --origin origin_time --test-rows 1008 --gap 5 --holdout 0 -o runs/two-way
+```
+
+## Plan in Rust
+
+`TimeSplit::plan` needs only a row count. `CsvTimeFolds` also checks the
+clocks and fingerprints the source. Both work with `--no-default-features`.
+
+```rust
+use tabrivet::{Config, data::{CsvTimeFolds, TimeAxis, TimeSplit}};
+
+let options = TimeSplit {
+    test_rows: Some(1008),
+    selection_rows: 1008,
+    gap: 5,
+    max_train_rows: Some(4032),
+    ..Default::default()
+};
+assert_eq!(options.plan(12669)?[0].train, 2579..6611);
+
+let config = Config::load("examples/energy/forecast.yaml".as_ref())?;
+let axis = TimeAxis::new("target_time").with_origin("origin_time");
+let plan = CsvTimeFolds::from_config(&config, axis, options)?;
+for (i, week) in plan.summary().windows.iter().enumerate() {
+    println!("{i}: train {:?}, evaluate {:?}", week.train, week.test);
+}
+plan.write(0, "runs/rolling-week".as_ref())?;
+```
+
+- **Sizes count rows.** `folds` accepts 2–1,024 and defaults to 5.
+  `test_rows` defaults to `rows / (folds + 1)` rounded down. The initial
+  training prefix gets any remainder. Uneven sampling means equal row
+  counts can span different lengths of time.
+- **Use one ordered series.** `--time` must increase strictly.
+  Fixed-width text sorts by UTF-8 bytes. Use a single time zone and
+  format such as `YYYY-MM-DD HH:MM:SS`. For signed 64-bit counters use
+  `--time-order integer` or `axis.order = TimeOrder::Integer` on a
+  mutable axis. Keys must be nonempty, at most 256 bytes and free of
+  control characters and surrounding whitespace.
+- **Supply `--origin` to check availability.** Origins may repeat but
+  cannot go backwards or exceed their targets. Without this column the
+  planner can check order, but cannot tell when you made a prediction.
+  You still need to build features using only information available then.
+- **Keep clocks out of the model.** Recipes require positive selection
+  rows. A clock column cannot be a feature, label or weight. The CLI
+  resolves both recipe paths but reads data only from `data.train`.
+  For ranking, [keep each query together](folds.md).
+
+Run `cargo doc --no-deps --lib --open` for `data::TimeWindow`,
+`data::TimeSummary` and the `CsvTimeFolds::from_csv` alternative.
+
+## Which history worked better?
+
+**Keep the expanding history for this recipe.** In the last week alone,
+Rolling had lower native RMSE averaged across seeds, **89.15 vs 90.18 Wh**.
+Across all five weeks it had higher pooled RMSE for **every seed**.
+
+<div class="tr-figures">
+<img src="assets/benchmark-time-folds-rmse.svg" alt="Expanding gives the lowest pooled RMSE for both models: TabRivet 89.80 Wh and XGBoost 90.85 Wh. Repeating the last reading scores 114.42 Wh.">
+<img src="assets/benchmark-time-folds-mae.svg" alt="XGBoost with expanding history has the lowest MAE at 45.81 Wh, compared with TabRivet at 48.49 Wh.">
+</div>
+
+**RMSE ↓** gives extra weight to large misses. **MAE ↓** is the
+average absolute miss. Both are in watt-hours (Wh); lower is better.
+For each seed, pool the 5,040 errors before computing either score.
+Then average the three scores. Averaging five weekly RMSEs or combining
+the models’ predictions would answer different questions.
+
+<details>
+<summary>Compare every week with repeating the last reading</summary>
+
+{{#include ../design/time-folds-weeks.md}}
+
+</details>
+
+<details>
+<summary>Check the three seeds · changes are Rolling minus Expanding RMSE in Wh</summary>
+
+{{#include ../design/time-folds-seeds.md}}
+
+</details>
+
+We set the rule [before fitting](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/time-folds-protocol.md):
+prefer Rolling only if mean native RMSE falls by at least 1%, every
+seed improves and mean MAE stays level or falls. Instead, RMSE rose
+**1.77 Wh (1.97%)** and MAE rose **1.24 Wh**. The weeks share training
+history and come from one home.
+
+## Time, RAM and saved size
+
+<div class="tr-figures">
+<img src="assets/benchmark-time-folds-wall.svg" alt="Within TabRivet, median fit wall falls from 0.3313 to 0.2450 seconds with Rolling. Within XGBoost it falls from 0.1015 to 0.0739 seconds.">
+<img src="assets/benchmark-time-folds-ram.svg" alt="Median peak RSS falls from 11.83 to 11.42 MiB for TabRivet and from 20.30 to 16.98 MiB for XGBoost.">
+</div>
+
+{{#include ../design/time-folds-costs.md}}
+
+Compare the two histories **within each model**. Native wall time
+includes CSV preprocessing and checkpoints. The tree timer starts with
+prepared matrices and includes exporting predictions. Peak RSS measures
+resident RAM through saving the model. Each number is the median of 15
+fits on an Apple M5 Pro with one CPU thread. Lower costs are better.
+
+## Replay the comparison
+
+```sh
+cargo xtask time-folds --archive
+cargo xtask time-folds --archive --json
+```
+
+The replay uses the [Energy training data](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/examples/energy)
+and saved predictions. The original validation and test readings stay
+outside this comparison. Both the width-48 network and XGBoost 3.4.1
+used the same 55 training-fitted channels. Selection RMSE chose the
+epoch or tree round for each fit.
+
+See the [data extraction, settings and scikit-learn check](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#five-later-weeks-of-electricity-readings).
+Source: Luis Candanedo, [UCI Appliances Energy Prediction](https://doi.org/10.24432/C5VC8G),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

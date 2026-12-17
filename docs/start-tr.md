@@ -307,6 +307,10 @@ Her iki kümede de kimin verileri var? `group-folds` çıktısına bak.
 Eğitimdeki 4.884 zaman penceresinin tamamı diğer 14 kişiye aittir.
 [Kişiye göre gruplama ile satırları rastgele bölmeyi karşılaştır](folds.md).
 
+`time-folds` örneğinde 16:30 için tahmin 15:30’da yapılır.
+[Her iki aralığı da dört satıra indir](time-folds.md#move-the-clock).
+Model seçiminde kullanılan son ölçüm 15:40’ta, yani on dakika geç gelir.
+
 [Kıyaslama atlasında Online Retail’i bul](atlas-ranking.md#online-retail).
 Test kümesinde 428.928 aday ve 3.351 liste var. Yalnızca satın alınan
 ürün içeren 1.521 liste NDCG@10 ↑ hesabına giriyor. Puan ne kadar yüksekse o kadar iyi.

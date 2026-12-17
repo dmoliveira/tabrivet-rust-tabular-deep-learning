@@ -507,6 +507,10 @@ MAE is the average absolute miss; RMSE gives large errors more weight.
 Fold 0 holds out 1,078 windows from three people. All 4,884 training
 windows come from the other 14. [Compare this with shuffling rows](folds.md).
 
+**Which readings have arrived?** In `time-folds`, the first forecast
+for 16:30 uses readings through 15:30. [Cut both gaps to four rows](time-folds.md#move-the-clock).
+The last reading used to select the model now arrives at 15:40, ten minutes too late.
+
 ## How much can you review?
 
 ```sh

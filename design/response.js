@@ -1475,6 +1475,69 @@
     draw();
     root.hidden = false;
   }
+  function timeFolds(root, { rows, weeks, scores }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const fold = choose("Evaluation week", weeks.map((_, i) => [i, `Fold ${i}`]));
+    const gap = choose("Both gaps", [[5, "5 rows"], [4, "4 rows"]]);
+    const seed = choose("Training seed", [["mean", "Mean of 3"], ...scores.seeds.map(n => [n, n])]);
+    const metric = choose("Weekly error", [["rmse", "RMSE ↓"], ["mae", "MAE ↓"]]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), scale = element("span", `Row 0 to ${number(rows - 1)}`);
+    heading.append(title, scale);
+    plot.append(heading);
+    const timeline = ["Expanding", "Rolling", "Selection", "Evaluation"].map(name => {
+      const row = element("div", undefined, "tr-time-range");
+      row.dataset.period = name;
+      const label = element("b", name), range = element("span"), track = element("div"), fill = element("span");
+      track.setAttribute("aria-hidden", "true");
+      track.append(fill);
+      row.append(label, range, track);
+      plot.append(row);
+      return (start, end) => {
+        range.textContent = `${start}..${end} · ${number(end - start)} rows`;
+        fill.style.left = `${100 * start / rows}%`;
+        fill.style.width = `${100 * (end - start) / rows}%`;
+      };
+    });
+    const selection = element("p"), evaluation = element("p"), verdict = element("p", undefined, "tr-meaning");
+    const results = element("div", undefined, "tr-week-scores"), note = element("p");
+    const short = time => time.slice(0,16);
+    const barLabels = scores.series.map(s => `${s.method} · ${s.policy}`);
+    const bars = barLabels.map((label, i) => bar(results, i % 2 ? "Rolling" : "Expanding", label));
+    bars.push(bar(results, "reference", "Last reading"));
+    results.append(note);
+    plot.append(selection, evaluation, verdict, results);
+    function draw() {
+      const i = fold.selectedIndex, w = weeks[i], shift = gap.selectedIndex;
+      title.textContent = `First target: ${short(w.first)}`;
+      // Dropping one row from both gaps moves training two rows later.
+      // The rolling window moves as a unit. Evaluation never moves.
+      timeline[0](0, w.train[0].end + 2 * shift);
+      timeline[1](w.train[1].start + 2 * shift, w.train[1].end + 2 * shift);
+      timeline[2](w.selection.start + shift, w.selection.end + shift);
+      timeline[3](w.test.start, w.test.end);
+      const edge = ([last, origin]) => `${short(last)} · next window starts forecasting at ${origin.slice(11,16)}.`;
+      selection.textContent = `Last training label: ${edge(w.select_at[shift])}`;
+      evaluation.textContent = `Last selection label: ${edge(w.predict_at[shift])}`;
+      const late = [w.select_at, w.predict_at].some(cut => cut[shift][0] > cut[shift][1]);
+      results.hidden = seed.disabled = metric.disabled = late;
+      if (late) {
+        verdict.textContent = "Rejected. At both boundaries the last label arrives ten minutes late. Restore five rows to see measured scores.";
+        return;
+      }
+      const key = metric.value, upper = key === "rmse" ? 130 : 70;
+      verdict.textContent = `Both labels arrive on time. ${key.toUpperCase()} ↓ lower is better. Bars: 0–${upper} Wh.`;
+      const values = scores.series.map(s =>
+        (seed.value === "mean" ? s.mean : s.by_seed[seed.selectedIndex - 1]).weeks[i][key]);
+      values.push(scores.persistence.weeks[i][key]);
+      bars.forEach((set, j) => set(values[j] / upper, `${number(values[j], 2)} Wh`));
+      const delta = values[1] - values[0];
+      note.textContent = `TabRivet · Rolling minus Expanding: ${delta > 0 ? "+" : ""}${number(delta, 2)} Wh this week.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Each forecast only sees readings t−11 through t−6. Show the outcome on request.
   function energyView(root, { first, readings, network }) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -5443,6 +5506,7 @@
     if (root.hasAttribute("data-news")) return news(root, JSON.parse(source));
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
+    if (root.hasAttribute("data-time-folds")) return timeFolds(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));

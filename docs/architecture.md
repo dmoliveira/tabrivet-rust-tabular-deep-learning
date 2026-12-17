@@ -93,6 +93,14 @@ columns. The strict readers check quoting as they consume input.
 `CsvFolds` writes the decoded header in its original order, preserving
 spaces even though column lookup trims names.
 
+[`CsvTimeFolds`](time-folds.md#plan-in-rust) shares the grouped writer.
+It checks time order in one pass. With forecast origins it makes a second
+pass to compare boundary keys. Sorted row events retain at most one
+pending label per fold, even when the gap exceeds a test window. A
+one-row selection window checks its origin before saving its label.
+Writing a fold streams the file again. Every pass checks the same SHA-256
+before the staged directory becomes visible.
+
 When the next ranking query belongs in the following shuffle block,
 `Rows` defers its first record. `Decoder::replay` borrows and validates
 that record again without reading or hashing more bytes. The saved cursor

@@ -318,6 +318,11 @@ In Fold 0 sind 1.078 Zeitfenster von drei Personen für die Validierung
 reserviert. Alle 4.884 Trainingsfenster stammen von den übrigen 14 Personen.
 [Vergleiche die Aufteilung nach Personen mit der zufälligen Verteilung der Zeilen](folds.md).
 
+In `time-folds` erstellst du um 15:30 Uhr die Vorhersage für 16:30 Uhr.
+[Verkürze beide Abstände auf vier Zeilen](time-folds.md#move-the-clock).
+Der letzte Messwert für die Modellauswahl liegt erst um 15:40 Uhr vor,
+also zehn Minuten zu spät.
+
 Suche [Online Retail im Benchmark-Atlas](atlas-ranking.md#online-retail).
 Die 428.928 Kandidaten im Testsatz bilden 3.351 Listen. Nur die 1.521
 Listen mit einem Kauf zählen für den NDCG@10 ↑. Je höher der Wert, desto besser.

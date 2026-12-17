@@ -277,6 +277,35 @@ pub fn guide() -> Result<()> {
                     );
                 }
             }
+            "time-folds" => {
+                let windows = report["windows"]
+                    .as_array()
+                    .context("missing clock preview")?;
+                ensure!(
+                    report["input"]["rows"] == 12669
+                        && windows.len() == 5
+                        && windows[0]
+                            == serde_json::json!({
+                                "train":0..6611, "selection":6616..7624, "test":7629..8637
+                            })
+                        && windows[4]["test"] == serde_json::json!(11661..12669),
+                    "unexpected weekly forecast windows"
+                );
+                let unsafe_gap = Command::new(&bin)
+                    .args(
+                        line.replace("--gap 5", "--gap 4")
+                            .split_ascii_whitespace()
+                            .skip(2),
+                    )
+                    .output()?;
+                ensure!(
+                    !unsafe_gap.status.success()
+                        && unsafe_gap.stdout.is_empty()
+                        && String::from_utf8_lossy(&unsafe_gap.stderr).contains("increase the gap"),
+                    "a four-row gap must reject late labels"
+                );
+                println!("Energy: five weekly windows and a ten-minute label leak checked");
+            }
             "group-folds" => {
                 ensure!(
                     report["input"]["rows"] == 5962
@@ -1111,6 +1140,12 @@ pub fn build(verify_published: bool) -> Result<()> {
             ensure!(
                 html.contains(history::command()?),
                 "{name}: missing ordered history example"
+            );
+        }
+        if matches!(slug, "quickstart" | "time-folds") {
+            ensure!(
+                html.contains(example_command("cargo tabrivet time-folds ")?),
+                "{name}: missing weekly forecast preview"
             );
         }
         if slug == "purchase-csv" {

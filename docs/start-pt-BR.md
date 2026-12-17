@@ -307,6 +307,11 @@ Na partição 0, ficam reservadas para validação 1.078 janelas de três pessoa
 As 4.884 janelas de treinamento vêm todas das outras 14 pessoas.
 [Compare a divisão por pessoa com a divisão aleatória por linha](folds.md).
 
+Em `time-folds`, a previsão para as 16:30 é feita às 15:30.
+[Reduza os dois intervalos para quatro linhas](time-folds.md#move-the-clock).
+A última leitura usada para escolher o modelo chega às 15:40,
+dez minutos tarde demais.
+
 Procure [Online Retail no atlas de benchmarks](atlas-ranking.md#online-retail).
 Os 428.928 candidatos de teste formam 3.351 listas. Só as 1.521 com
 compras entram no cálculo do NDCG@10 ↑. Quanto maior a pontuação, melhor.

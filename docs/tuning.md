@@ -265,8 +265,9 @@ Reordering source rows preserves assignments. It can still change the
 order seen by the trainer. Ranking inputs must be sorted by query.
 
 This rule balances **row counts**, not labels. The gap between folds
-is at most the size of the largest group. For forecasting, choose a
-[later time period](energy.md) instead of mixing dates.
+is at most the size of the largest group. For forecasting, [use
+`time-folds`](time-folds.md) to keep both selection and evaluation
+after training and check when the labels arrive.
 
 ## Design your own grid
 

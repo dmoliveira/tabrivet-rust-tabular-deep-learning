@@ -324,6 +324,11 @@ Dans le pli 0, on réserve 1 078 fenêtres de trois personnes à la validation
 Les 4 884 fenêtres d’entraînement proviennent toutes des 14 autres personnes.
 [Comparez le découpage par personne à la répartition aléatoire des lignes](folds.md).
 
+Dans `time-folds`, on fait la prévision de 16 h 30 à 15 h 30.
+[Réduisez les deux intervalles à quatre lignes](time-folds.md#move-the-clock).
+Le dernier relevé qui sert à choisir le modèle arrive à 15 h 40,
+soit dix minutes trop tard.
+
 Retrouvez [Online Retail dans l’atlas des performances](atlas-ranking.md#online-retail).
 Les 428 928 candidats du test forment 3 351 listes. Seules les 1 521 listes
 avec un achat comptent pour le NDCG@10 ↑. Plus il est élevé, mieux c’est.

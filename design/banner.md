@@ -263,6 +263,14 @@ The subscription image tool (`gpt-codex-images`) generated the
 2172 × 724 original. The 1200 × 400 WebP uses
 `cwebp -q 88 -m 6 -sharp_yuv -resize 1200 400`.
 
+## One kitchen at three times
+
+In [the time folds illustration](../docs/assets/time-folds.webp), steam
+from a kettle crosses three views of the same house. The clock by the
+wren marks the time of a prediction. The Codex subscription image tool
+(`gpt-codex-images`) made the 2172 × 724 original. The web version uses
+`cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
 ## Three scores, one list
 
 The [three songbirds](../docs/assets/rank-ensemble.webp) sit on wires

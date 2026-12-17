@@ -153,6 +153,8 @@ dates and leave five targets out between splits. Compare **RMSE ↓**
 with the **94.08 Wh** training-mean baseline on the same 3,024 validation
 readings. [Follow a reading](energy.md#follow-a-reading) to see why
 the best rule for this home depends on the cost of a large miss.
+To test earlier weeks without using these validation targets, [write a
+time split](time-folds.md#write-one-week-and-fit-a-model) from the same YAML.
 
 ## Read a phone sensor
 
