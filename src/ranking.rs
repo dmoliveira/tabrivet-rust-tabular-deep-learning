@@ -26,7 +26,7 @@ pub use report::{
 };
 pub use sampling::sample_unseen;
 pub use scores::{RankingCsv, RankingCsvReport, RankingScores};
-pub use sparse_cosine::{CosineTerm, SparseCosineIndex, SparseCosineSession};
+pub use sparse_cosine::{CosineTerm, InvertedCosineIndex, SparseCosineIndex, SparseCosineSession};
 #[cfg(feature = "train")]
 pub(crate) use swap::swap_gradient;
 pub use swap::{RankNetPair, RankNetQuery, ranknet_pairs};

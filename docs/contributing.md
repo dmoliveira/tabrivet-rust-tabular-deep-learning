@@ -181,8 +181,11 @@ establish floating-point rounding or preservation of the original ranking.
 `proofs/ZeroSign.lean` checks a detail of [sparse Float32 cosine](embeddings.md#keep-sparse-product-vectors-sparse).
 When the two rows have no nonzero columns in common, every product is
 a signed zero. Lean proves that two counts and the signs in the product
-row determine whether **all** terms are negative zeros. Rust compares
-both indexes with 464 four-column cases, including 14 negative zeros.
+row determine whether **all** terms are negative zeros. For the
+[inverted layout](csr-cosine.md#follow-the-words), the stored values
+in both vectors must all be negative and the two supports together
+must cover every column. Rust compares dense, CSR and inverted scores
+with 464 four-column cases, including 14 negative zeros.
 The proof models signs for disjoint rows, not floating-point operations.
 
 `proofs/Smoothing.lean` checks [next-event smoothing](features.md#use-more-than-one-click)

@@ -838,6 +838,15 @@ On the bundled catalog, use `--sparse --explain 74` to see the
 [three words behind the lunch bag’s score](../docs/csr-cosine.md#which-words-put-the-bag-ahead).
 Try `--explain 27` instead. Why does rounding hurt the cake stand more?
 
+For the same scores, [follow the words](../docs/csr-cosine.md#follow-the-words)
+with `--inverted` instead of `--sparse`. Compare the output of these
+two commands. Why does product 0 appear without a shared word?
+
+```sh
+cargo run --locked --no-default-features --example active_products -- --sparse --shopper 9 --top-k 50 --explain 0
+cargo run --locked --no-default-features --example active_products -- --inverted --shopper 9 --top-k 50 --explain 0
+```
+
 For a two-source vote, specify the eligible IDs directly:
 
 ```sh

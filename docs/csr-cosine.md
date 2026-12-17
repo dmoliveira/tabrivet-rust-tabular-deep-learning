@@ -92,6 +92,45 @@ after adding the products. A sum of separately rounded contributions
 can differ slightly. Removing a word and recomputing the lengths
 would answer a different question.
 
+## Follow the words
+
+Instead of asking each product “which words do you have?”, ask each
+word “which products use you?”. That list of products is a **posting
+list**. Switch `--sparse` to `--inverted` and try shopper 9:
+
+```sh
+cargo run --locked --no-default-features --example active_products -- \
+  --inverted --shopper 9 --top-k 50 --explain 0
+```
+
+The query has **26 words**. Their lists contain **101 entries**, but
+some products occur on several lists. Only **42 distinct products**
+appear. Of these, 36 are eligible. What fills the last 14 places?
+
+Products with no shared words score zero. The smallest eligible ID
+among them, **0**, wins place **37**. `--explain 0` prints the score
+without any word contributions. On signed inputs, a zero can even
+beat a product that shares a feature with the query.
+
+```rust,ignore
+let bytes = index.inverted_bytes()?;
+let words = index.into_inverted(bytes)?;
+let mut search = words.session(50, words.session_bytes(50)?)?;
+let (features, visits) = words.posting_counts(query)?;
+let hits = search.search_within(query, &eligible)?;
+```
+
+The conversion consumes the row index. Its budget covers the new
+index, including the original vector lengths. Both layouts coexist
+briefly during conversion. If you also build [profiles on demand](live-profiles.md),
+keep the original product matrix for projection.
+
+Each caller needs one sum per product: **8 bytes** for Float32 or
+**4 bytes** for Int8, plus the same heap and results. Searches visit
+the full lists for the query’s nonzero features. A product can receive
+a partial sum even when excluded. Only eligible IDs enter the ranking.
+For just a few eligible products, a row index can read less data.
+
 ## When does CSR save space?
 
 Select **Last saving**, then **One more**. The two indexes now take

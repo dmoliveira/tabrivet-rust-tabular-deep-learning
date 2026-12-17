@@ -175,6 +175,37 @@ pub struct CsrMatrix {
     entries: Vec<(u32, f32)>,
 }
 
+// Scatter canonical rows into sorted columns. A CSR transpose stores
+// each pair together; a cosine index splits IDs and values so even an
+// Int8 posting needs no padding. Neither path needs a second cursor array.
+pub(crate) fn transpose_into<J: Copy + Into<u32>, T: Copy>(
+    width: usize,
+    rows: &[usize],
+    entries: &[(J, T)],
+    mut store: impl FnMut(usize, u32, T),
+) -> Result<Vec<usize>> {
+    let mut offsets = Vec::new();
+    offsets.try_reserve_exact(width + 1)?;
+    offsets.resize(width + 1, 0usize);
+    for &(column, _) in entries {
+        offsets[column.into() as usize + 1] += 1;
+    }
+    for i in 1..offsets.len() {
+        offsets[i] += offsets[i - 1];
+    }
+    for (id, span) in rows.windows(2).enumerate() {
+        for &(column, value) in &entries[span[0]..span[1]] {
+            let next = &mut offsets[column.into() as usize];
+            store(*next, id as u32, value);
+            *next += 1;
+        }
+    }
+    // Each insertion cursor is now the end, rather than the start, of a column.
+    offsets.rotate_right(1);
+    offsets[0] = 0;
+    Ok(offsets)
+}
+
 impl CsrMatrix {
     fn check_dimensions(rows: usize, columns: usize) -> Result<()> {
         let axis = 1..=i32::MAX as usize;
@@ -385,26 +416,12 @@ impl CsrMatrix {
 
     /// Swap rows and columns in linear time, without a dense intermediate.
     pub fn transpose(&self) -> Result<Self> {
-        let mut offsets = Vec::new();
-        offsets.try_reserve_exact(self.width + 1)?;
-        offsets.resize(self.width + 1, 0usize);
-        for &(column, _) in &self.entries {
-            offsets[column as usize + 1] += 1;
-        }
-        for i in 1..offsets.len() {
-            offsets[i] += offsets[i - 1];
-        }
-        let mut entries = vec![(0, 0.); self.entries.len()];
-        for i in 0..self.shape().0 {
-            for &(column, value) in self.row(i)? {
-                let next = &mut offsets[column as usize];
-                entries[*next] = (i as u32, value);
-                *next += 1;
-            }
-        }
-        // Each insertion cursor is now the end, rather than the start, of a row.
-        offsets.rotate_right(1);
-        offsets[0] = 0;
+        let mut entries = Vec::new();
+        entries.try_reserve_exact(self.entries.len())?;
+        entries.resize(self.entries.len(), (0, 0.));
+        let offsets = transpose_into(self.width, &self.offsets, &self.entries, |i, id, x| {
+            entries[i] = (id, x);
+        })?;
         Ok(Self {
             width: self.shape().0,
             offsets,

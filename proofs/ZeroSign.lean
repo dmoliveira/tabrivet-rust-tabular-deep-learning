@@ -63,6 +63,40 @@ theorem sparseSign (row : List Column) :
       have pos := List.length_pos_of_mem gap
       omega
 
+def queried : Column → Bool
+  | .query _ => true
+  | _ => false
+
+-- An inverted index need not keep the product rows. For disjoint
+-- supports it suffices to know their sizes and whether each is negative.
+theorem invertedSign (row : List Column) :
+    (∀ c ∈ row, negative c = true) ↔
+    (∀ c ∈ row.filter stored, negative c = true) ∧
+    (∀ c ∈ row.filter queried, negative c = true) ∧
+    (row.filter stored).length + (row.filter queried).length = row.length := by
+  have queries (hq : ∀ c ∈ row.filter queried, negative c = true) :
+      row.filter negativeQuery = row.filter queried := by
+    apply List.filter_congr
+    intro c hc
+    cases c with
+    | query neg =>
+      have hn : neg = true := hq _ (List.mem_filter.mpr ⟨hc, rfl⟩)
+      rw [hn]
+      rfl
+    | _ => rfl
+  constructor
+  · intro all
+    have ⟨count, items⟩ := (sparseSign row).mp all
+    have hq : ∀ c ∈ row.filter queried, negative c = true :=
+      fun c hc => all c (List.mem_filter.mp hc).1
+    have h := partition row
+    rw [queries hq] at count h
+    exact ⟨items, hq, by omega⟩
+  · rintro ⟨items, hq, width⟩
+    apply (sparseSign row).mpr
+    rw [queries hq, width]
+    exact ⟨Nat.le_refl _, items⟩
+
 def column : Nat → Column
   | 0 => .absent
   | 1 => .item false

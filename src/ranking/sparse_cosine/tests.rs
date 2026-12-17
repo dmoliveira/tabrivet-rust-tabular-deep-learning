@@ -1,6 +1,21 @@
 use super::*;
 use crate::ranking::CosineIndex;
 
+fn inverted(items: &CsrMatrix, precision: IndexPrecision) -> Result<InvertedCosineIndex> {
+    let rows = || match precision {
+        IndexPrecision::F32 => SparseCosineIndex::new(items.clone()),
+        IndexPrecision::Int8 => SparseCosineIndex::quantized(items),
+    };
+    let catalog = rows()?;
+    let bytes = catalog.inverted_bytes()?;
+    assert!(rows()?.into_inverted(bytes - 1).is_err());
+    let index = catalog.into_inverted(bytes)?;
+    assert_eq!(index.storage_bytes(), bytes);
+    assert_eq!(index.shape(), items.shape());
+    assert_eq!(index.precision(), precision);
+    Ok(index)
+}
+
 fn same(actual: &[Hit], expected: &[Hit]) {
     let bits = |list: &[Hit]| {
         list.iter()
@@ -52,6 +67,11 @@ fn lean_disjoint_supports_preserve_the_sign_of_zero() -> Result<()> {
             &[(0, expected)],
         );
         same(search.search(queries.row(0)?)?, &[(0, expected)]);
+        let words = sparse.into_inverted(256)?;
+        let mut search = words.session(1, 256)?;
+        same(search.search(queries.row(0)?)?, &[(0, expected)]);
+        let explained = search.explain(queries.row(0)?, 0, |_| unreachable!())?;
+        assert_eq!(explained.to_bits(), expected.to_bits());
     }
     assert_eq!(negative, 14);
     Ok(())
@@ -73,20 +93,33 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
     ] {
         assert_eq!(sparse.shape(), dense.shape());
         assert_eq!(sparse.precision(), dense.precision());
+        let words = inverted(items, sparse.precision())?;
         for k in [1, 5, 65_536] {
             let bytes = sparse.session_bytes(k)?;
             assert!(sparse.session(k, bytes - 1).is_err());
             let mut session = sparse.session(k, bytes)?;
             assert_eq!(session.buffer_bytes(), bytes);
+            let budget = words.session_bytes(k)?;
+            assert!(words.session(k, budget - 1).is_err());
+            let mut postings = words.session(k, budget)?;
+            assert_eq!(postings.buffer_bytes(), budget);
             for (i, q) in profiles.rows().enumerate() {
                 let row = queries.row(i)?;
                 let all = dense.search(q, n)?;
                 same(session.search(row)?, &all[..n.min(k)]);
+                same(postings.search(row)?, &all[..n.min(k)]);
                 if k == 1 {
                     // Explain any product, including those outside the top k.
                     for &(id, score) in &all {
-                        let explained = session.explain(row, id, |_| Ok(()))?;
-                        assert_eq!(explained.to_bits(), score.to_bits());
+                        let mut terms = [vec![], vec![]];
+                        for (s, out) in [&mut session, &mut postings].into_iter().zip(&mut terms) {
+                            let explained = s.explain(row, id, |term| {
+                                out.push(term);
+                                Ok(())
+                            })?;
+                            assert_eq!(explained.to_bits(), score.to_bits());
+                        }
+                        assert_eq!(terms[0], terms[1]);
                     }
                 }
                 for divisor in [1, 2, 5] {
@@ -100,9 +133,11 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
                         .take(k)
                         .collect::<Vec<_>>();
                     same(session.search_within(row, &ids)?, &expected);
+                    same(postings.search_within(row, &ids)?, &expected);
                 }
             }
             assert_eq!(session.buffer_bytes(), bytes);
+            assert_eq!(postings.buffer_bytes(), budget);
         }
     }
     Ok(())
@@ -118,6 +153,42 @@ fn all_nonzero_ternary_vectors_preserve_signed_zero_and_boundary_ties() -> Resul
     });
     let items = CsrMatrix::from_sorted_rows(4, rows)?;
     compare(&items, &items)
+}
+
+#[test]
+fn posting_work_counts_each_shared_coordinate_after_rowwise_rounding() -> Result<()> {
+    let items = CsrMatrix::from_sorted_rows(
+        6,
+        [
+            vec![(1, 254.), (2, -1.), (4, 0.99)],
+            vec![(2, 0.99), (4, -254.)],
+            vec![(1, -1.), (5, 1.)],
+        ],
+    )?;
+    let q = [(1, 1.), (2, -254.), (3, 1.), (4, 0.99)];
+    let float = inverted(&items, IndexPrecision::F32)?;
+    let codes = inverted(&items, IndexPrecision::Int8)?;
+    let offsets = size_of::<usize>() * 7;
+    assert_eq!(float.storage_bytes(), offsets + 7 * 8 + 3 * 12);
+    assert_eq!(codes.storage_bytes(), offsets + 5 * 5 + 3 * 8);
+    assert_eq!(float.posting_counts(&q)?, (4, 6));
+    assert_eq!(codes.posting_counts(&q)?, (3, 3));
+    for index in [float, codes] {
+        assert_eq!(index.posting_counts(&[(0, -1.)])?, (1, 0));
+        for bad in [&[][..], &[(3, 0.)], &[(6, 1.)], &[(2, -1.), (2, 1.)]] {
+            assert!(index.posting_counts(bad).is_err());
+        }
+        let mut s = index.session(3, 1024)?;
+        let error = s.explain(&q, 0, |t| {
+            assert_eq!(t.column, 1);
+            anyhow::bail!("stop")
+        });
+        assert_eq!(error.unwrap_err().to_string(), "stop");
+        // A query with no matching feature cannot retain old sums.
+        assert_eq!(s.search(&q)?.len(), 3);
+        same(s.search(&[(0, -1.)])?, &[(0, 0.), (1, 0.), (2, 0.)]);
+    }
+    Ok(())
 }
 
 #[test]
@@ -158,11 +229,14 @@ fn reject_invalid_rows_even_with_no_candidates_then_reuse_without_stale_hits() -
     let items = CsrMatrix::from_sorted_rows(4, [vec![(0, -1.)], vec![(1, 2.)], vec![(2, 1.)]])?;
     for index in [
         SparseCosineIndex::quantized(&items)?,
-        SparseCosineIndex::new(items)?,
+        SparseCosineIndex::new(items.clone())?,
     ] {
+        let words = inverted(&items, index.precision())?;
         for k in [0, 65_537] {
             assert!(index.session(k, usize::MAX).is_err());
+            assert!(words.session(k, usize::MAX).is_err());
         }
+        let mut postings = words.session(5, 4096)?;
         let mut s = index.session(5, 4096)?;
         let q = [(2, -3.)];
         assert_eq!(s.search(&q)?, [(0, 0.), (1, 0.), (2, -1.)]);
@@ -178,10 +252,15 @@ fn reject_invalid_rows_even_with_no_candidates_then_reuse_without_stale_hits() -
         ] {
             assert!(s.search_within(&bad, &[]).is_err());
             assert!(s.search(&bad).is_err());
+            assert!(postings.search_within(&bad, &[]).is_err());
+            assert!(postings.search(&bad).is_err());
         }
         for bad in [&[0, 0], &[1, 0], &[0, 3], &[usize::MAX, 0]] {
             assert!(s.search_within(&q, bad).is_err());
+            assert!(postings.search_within(&q, bad).is_err());
         }
+        assert!(postings.search_within(&q, &[])?.is_empty());
+        assert_eq!(postings.search(&q)?, [(0, 0.), (1, 0.), (2, -1.)]);
         assert!(s.search_within(&q, &[])?.is_empty());
         assert_eq!(s.search_within(&[(0, -2.)], &[0, 2])?, [(0, 1.), (2, 0.)]);
         assert_eq!(s.search(&[(1, 1.)])?, [(1, 1.), (0, 0.), (2, 0.)]);
@@ -197,6 +276,7 @@ fn wide_catalog_checks_the_workspace_budget_before_expanding_a_query() -> Result
     let catalog = SparseCosineIndex::new(matrix)?;
     assert!(catalog.storage_bytes() < 64);
     assert!(catalog.session(1, 64 << 20).is_err());
+    assert!(catalog.into_inverted(64 << 20).is_err());
     #[cfg(target_pointer_width = "32")]
     {
         let items = CsrMatrix::from_sorted_rows(1 << 29, [[(0, 1.)]])?;
@@ -224,6 +304,13 @@ fn maximum_heap_replaces_only_the_last_tied_row() -> Result<()> {
         assert_eq!(hits[0], (k, 1.));
         assert!(hits[1..].iter().copied().eq((0..k - 1).map(|id| (id, -1.))));
         assert_eq!(search.buffer_bytes(), bytes);
+        let inverted = index.into_inverted(2 << 20)?;
+        let mut postings = inverted.session(k, 4 << 20)?;
+        let hits = postings.search(&[(0, 1.)])?;
+        assert_eq!(hits[0], (k, 1.));
+        assert_eq!(hits.len(), k);
+        assert!(hits[1..].iter().copied().eq((0..k - 1).map(|id| (id, -1.))));
+        assert_eq!(postings.explain(&[(0, 1.)], k, |_| Ok(()))?, 1.);
     }
     Ok(())
 }
@@ -329,32 +416,18 @@ fn csr_batches_match_dense_scores_at_the_exact_output_budget() -> Result<()> {
             SparseCosineIndex::quantized(&catalog)?,
         ),
     ] {
-        let workspace = sparse.session_bytes(k)?;
-        let mut search = sparse.session(k, workspace)?;
-        let full = budget(5);
-        let expected = dense.search_batch(&profiles, k, full)?;
-        assert!(search.search_batch(&queries, full - 1).is_err());
-        let all = search.search_batch(&queries, full)?;
-        let mut seen = 0;
-        search.search_each(&queries, |i, hits| {
-            assert_eq!(i, seen);
-            same(hits, &expected[i]);
-            same(&all[i], &expected[i]);
-            seen += 1;
-            Ok(())
-        })?;
-        assert_eq!(seen, rows);
-        for ids in [&[1, 2, 3, 4][..], &[2, 4], &[], &[0]] {
-            let bytes = budget(ids.len());
-            let expected = dense.search_batch_within(&profiles, ids, k, bytes)?;
-            assert!(
-                search
-                    .search_batch_within(&queries, ids, bytes - 1)
-                    .is_err()
-            );
-            let all = search.search_batch_within(&queries, ids, bytes)?;
+        let inverted = inverted(&catalog, sparse.precision())?;
+        for mut search in [
+            sparse.session(k, sparse.session_bytes(k)?)?,
+            inverted.session(k, inverted.session_bytes(k)?)?,
+        ] {
+            let workspace = search.buffer_bytes();
+            let full = budget(5);
+            let expected = dense.search_batch(&profiles, k, full)?;
+            assert!(search.search_batch(&queries, full - 1).is_err());
+            let all = search.search_batch(&queries, full)?;
             let mut seen = 0;
-            search.search_each_within(&queries, ids, |i, hits| {
+            search.search_each(&queries, |i, hits| {
                 assert_eq!(i, seen);
                 same(hits, &expected[i]);
                 same(&all[i], &expected[i]);
@@ -362,7 +435,26 @@ fn csr_batches_match_dense_scores_at_the_exact_output_budget() -> Result<()> {
                 Ok(())
             })?;
             assert_eq!(seen, rows);
-            assert_eq!(search.buffer_bytes(), workspace);
+            for ids in [&[1, 2, 3, 4][..], &[2, 4], &[], &[0]] {
+                let bytes = budget(ids.len());
+                let expected = dense.search_batch_within(&profiles, ids, k, bytes)?;
+                assert!(
+                    search
+                        .search_batch_within(&queries, ids, bytes - 1)
+                        .is_err()
+                );
+                let all = search.search_batch_within(&queries, ids, bytes)?;
+                let mut seen = 0;
+                search.search_each_within(&queries, ids, |i, hits| {
+                    assert_eq!(i, seen);
+                    same(hits, &expected[i]);
+                    same(&all[i], &expected[i]);
+                    seen += 1;
+                    Ok(())
+                })?;
+                assert_eq!(seen, rows);
+                assert_eq!(search.buffer_bytes(), workspace);
+            }
         }
     }
     Ok(())
@@ -372,39 +464,41 @@ fn csr_batches_match_dense_scores_at_the_exact_output_budget() -> Result<()> {
 fn csr_stream_preflights_every_row_and_stops_on_the_first_callback_error() -> Result<()> {
     let queries = CsrMatrix::from_sorted_rows(3, [[(0, 1.)], [(1, 1.)], [(2, 1.)]])?;
     let index = SparseCosineIndex::new(queries.clone())?;
-    let mut search = index.session(2, 1024)?;
-    for invalid in [
-        CsrMatrix::from_sorted_rows(4, [[(0, 1.)]])?,
-        CsrMatrix::from_sorted_rows(3, [vec![(1, 1.)], vec![(0, 1.)], vec![]])?,
-    ] {
-        assert!(search.search_each(&invalid, |_, _| unreachable!()).is_err());
-        assert!(
-            search
-                .search_each_within(&invalid, &[], |_, _| unreachable!())
-                .is_err()
-        );
-        assert!(search.search_batch_within(&invalid, &[], 1024).is_err());
-    }
-    for bad in [&[2, 1], &[1, 1], &[0, 3]] {
-        assert!(
-            search
-                .search_each_within(&queries, bad, |_, _| unreachable!())
-                .is_err()
-        );
-        assert!(search.search_batch_within(&queries, bad, 1024).is_err());
-    }
-    for ids in [&[0, 2][..], &[]] {
-        let mut seen = vec![];
-        let error = search
-            .search_each_within(&queries, ids, |i, _| {
-                seen.push(i);
-                ensure!(i != 1, "closed receiver");
-                Ok(())
-            })
-            .unwrap_err();
-        assert_eq!(error.to_string(), "closed receiver");
-        assert_eq!(seen, [0, 1]);
-        same(search.search(queries.row(2)?)?, &[(2, 1.), (0, 0.)]);
+    let inverted = inverted(&queries, IndexPrecision::F32)?;
+    for mut search in [index.session(2, 1024)?, inverted.session(2, 1024)?] {
+        for invalid in [
+            CsrMatrix::from_sorted_rows(4, [[(0, 1.)]])?,
+            CsrMatrix::from_sorted_rows(3, [vec![(1, 1.)], vec![(0, 1.)], vec![]])?,
+        ] {
+            assert!(search.search_each(&invalid, |_, _| unreachable!()).is_err());
+            assert!(
+                search
+                    .search_each_within(&invalid, &[], |_, _| unreachable!())
+                    .is_err()
+            );
+            assert!(search.search_batch_within(&invalid, &[], 1024).is_err());
+        }
+        for bad in [&[2, 1], &[1, 1], &[0, 3]] {
+            assert!(
+                search
+                    .search_each_within(&queries, bad, |_, _| unreachable!())
+                    .is_err()
+            );
+            assert!(search.search_batch_within(&queries, bad, 1024).is_err());
+        }
+        for ids in [&[0, 2][..], &[]] {
+            let mut seen = vec![];
+            let error = search
+                .search_each_within(&queries, ids, |i, _| {
+                    seen.push(i);
+                    ensure!(i != 1, "closed receiver");
+                    Ok(())
+                })
+                .unwrap_err();
+            assert_eq!(error.to_string(), "closed receiver");
+            assert_eq!(seen, [0, 1]);
+            same(search.search(queries.row(2)?)?, &[(2, 1.), (0, 0.)]);
+        }
     }
     Ok(())
 }

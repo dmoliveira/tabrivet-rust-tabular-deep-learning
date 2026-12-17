@@ -15,6 +15,7 @@ use tabrivet::{
 };
 
 #[derive(Parser)]
+#[command(group(clap::ArgGroup::new("layout").args(["sparse", "inverted"])))]
 struct Args {
     /// Folder with catalog.csv and events.csv from the same extraction.
     #[arg(long, default_value = "examples/retail")]
@@ -31,8 +32,11 @@ struct Args {
     /// Keep the catalog and shopper profile in CSR format.
     #[arg(long)]
     sparse: bool,
+    /// Walk product lists by word instead of looking up words by product.
+    #[arg(long)]
+    inverted: bool,
     /// Show the contribution of each shared word for this recommended product ID.
-    #[arg(long, requires = "sparse")]
+    #[arg(long, requires = "layout")]
     explain: Option<usize>,
 }
 
@@ -59,14 +63,26 @@ fn main() -> Result<()> {
     // ANCHOR_END: history
     let mut eligible = Vec::with_capacity(active.len());
     active::unseen(&active, history.row(0)?, &mut eligible);
-    if args.sparse {
+    if args.sparse || args.inverted {
+        let query = profile.row(0)?;
         // ANCHOR: sparse
         let index = match args.precision {
             IndexPrecision::F32 => SparseCosineIndex::new(text)?,
-            IndexPrecision::Int8 => SparseCosineIndex::quantized(&text)?,
+            IndexPrecision::Int8 => {
+                let packed = SparseCosineIndex::quantized(&text)?;
+                drop(text);
+                packed
+            }
         };
-        let mut search = index.session(args.top_k, budget)?;
-        let query = profile.row(0)?;
+        let words;
+        let (mut search, bytes) = if args.inverted {
+            words = index.into_inverted(budget)?;
+            let (features, visits) = words.posting_counts(query)?;
+            println!("{features} query features · {visits} posting visits");
+            (words.session(args.top_k, budget)?, words.storage_bytes())
+        } else {
+            (index.session(args.top_k, budget)?, index.storage_bytes())
+        };
         // Copy the first list only because we want to compare two calls.
         let mut after = search.search(query)?.to_vec();
         after.retain(|(id, _)| eligible.binary_search(id).is_ok());
@@ -80,7 +96,7 @@ fn main() -> Result<()> {
             &names,
             active.len(),
             eligible.len(),
-            index.storage_bytes(),
+            bytes,
             after.len(),
             within,
         );

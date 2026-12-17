@@ -256,6 +256,7 @@ shopper’s **nonempty** CSR row straight to a `SparseCosineIndex` session.
 ```sh
 cargo run --locked --no-default-features --example active_products -- --sparse
 cargo run --locked --no-default-features --example active_products -- --sparse --precision int8
+cargo run --locked --no-default-features --example active_products -- --inverted --explain 74
 ```
 
 Compare the same precision with and without `--sparse`. For the 128
@@ -266,6 +267,7 @@ comes from rounding to Int8.
 ```rust,ignore
 use tabrivet::{IndexPrecision, ranking::SparseCosineIndex};
 
+let query = profile.row(0)?;
 {{#include ../examples/active_products.rs:sparse}}
 ```
 
@@ -279,6 +281,8 @@ from the session. Read it before the next request.
 | --- | --- |
 | How large are the stored item rows and their lengths? | `index.storage_bytes()` |
 | Can I reuse the product rows to [build the next query](live-profiles.md#build-the-query-in-rust)? | `index.float_items()` borrows the original CSR matrix for Float32. For Int8, keep the original matrix separately. |
+| Can I [look up products by word](csr-cosine.md#follow-the-words) at the same precision? | Check `index.inverted_bytes()?` first. `let words = index.into_inverted(max_bytes)?;` consumes the row index and keeps the original product IDs. |
+| How much of the inverted index will I visit? | `words.posting_counts(query)?` returns the number of encoded query features and the total length of their product lists. |
 | What budget will a top-50 session need? | `index.session_bytes(50)?` |
 | Can I cap this caller’s workspace at 1 MiB? | `let mut search = index.session(50, 1 << 20)?;` |
 | What buffer capacity did it reserve? | `search.buffer_bytes()` |
@@ -287,12 +291,13 @@ from the session. Read it before the next request.
 | What if every shopper sees the same eligible products? | `search.search_each_within(&profiles, &eligible, emit)?;` |
 | Can I keep the results under a separate budget? | `search.search_batch(&profiles, max_bytes)?` or `search.search_batch_within(&profiles, &eligible, max_bytes)?` |
 
-The workspace holds one expanded query, a bounded heap and a result
-list. A million Float32 columns still need about 3.8 MiB for **one**
+Both layouts use `SparseCosineSession` with a bounded heap and a result
+list. The row index expands the query. A million Float32 columns need about 3.8 MiB for **one**
 query. [Try the storage calculator](csr-cosine.md#when-does-csr-save-space)
-to see where the cost of column IDs outweighs the saving. For positive
-f32 products from an inverted index, use [sparse search](features.md).
-Cosine search keeps zero and negative scores too.
+to see where the cost of column IDs outweighs the saving. The inverted
+index instead keeps a running sum per product in each session. Both
+layouts keep zero and negative scores. For positive-only f32 products,
+use [sparse search](features.md).
 
 ## Find neighbors for many rows
 

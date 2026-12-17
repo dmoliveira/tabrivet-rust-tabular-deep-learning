@@ -5,7 +5,9 @@ use anyhow::{Context, Result, ensure};
 
 mod batch;
 mod explain;
+mod inverted;
 pub use explain::CosineTerm;
+pub use inverted::InvertedCosineIndex;
 #[cfg(test)]
 mod tests;
 
@@ -31,7 +33,8 @@ enum Catalog {
 
 /// Cosine search over an **item × feature** CSR matrix. Keep one shared
 /// index and create a [`session`](Self::session) for each caller. Only
-/// the current query needs a dense scratch row.
+/// the current query needs a dense scratch row. To accumulate by feature
+/// instead, convert once with [`Self::into_inverted`].
 ///
 /// Use this when you want [`super::CosineIndex`] scores on sparse data,
 /// including negative and zero cosines. For a positive-only f32 product
@@ -55,10 +58,14 @@ pub struct SparseCosineIndex {
     catalog: Catalog,
 }
 
+fn max_abs(row: &[Cell]) -> f32 {
+    row.iter().fold(0f32, |m, &(_, x)| m.max(x.abs()))
+}
+
 // A validated, nonempty CSR row has a strictly positive maximum. Use
 // the same i32 bound as dense Int8, even when no code rounds to zero.
 fn pack(row: &[Cell], mut store: impl FnMut(u16, i8)) -> f64 {
-    let max = row.iter().fold(0f32, |m, &(_, x)| m.max(x.abs()));
+    let max = max_abs(row);
     let mut squared = 0i32;
     for &(j, x) in row {
         let code = quantized::code(x, max);
@@ -177,17 +184,11 @@ impl SparseCosineIndex {
     /// Required logical budget for one session: one query, plus heap
     /// and result slots for `min(k, catalog_rows)` hits. No catalog mask.
     pub fn session_bytes(&self, k: usize) -> Result<usize> {
-        check_k(k)?;
         let per_cell = match self.catalog {
             Catalog::F32(_) => size_of::<f32>(),
             Catalog::Int8(_) => size_of::<i8>(),
         };
-        let selections = k.min(self.norms.len()) * (size_of::<Entry<usize>>() + size_of::<Hit>());
-        self.width
-            .checked_mul(per_cell)
-            .filter(|&n| n <= isize::MAX as usize)
-            .and_then(|n| n.checked_add(selections))
-            .context("sparse cosine session size overflow")
+        session_bytes(k, self.norms.len(), self.width, per_cell)
     }
 
     /// Reserve a workspace for repeated top-`k` requests (`1..=65_536`).
@@ -200,20 +201,27 @@ impl SparseCosineIndex {
             bytes <= max_bytes,
             "sparse cosine session needs {bytes} bytes, budget is {max_bytes}"
         );
-        let k = k.min(self.norms.len());
         let scan = match &self.catalog {
             Catalog::F32(items) => Scan::F32(items, scratch(self.width)?),
             Catalog::Int8(items) => Scan::Int8(items, scratch(self.width)?),
         };
-        let mut hits = Vec::new();
-        hits.try_reserve_exact(k)?;
-        Ok(SparseCosineSession {
-            scan,
-            norms: &self.norms,
-            top: TopK::reserved(k)?,
-            hits,
-        })
+        SparseCosineSession::new(scan, &self.norms, k)
     }
+}
+
+fn session_bytes(k: usize, rows: usize, slots: usize, per_slot: usize) -> Result<usize> {
+    check_k(k)?;
+    let selections = k.min(rows) * (size_of::<Entry<usize>>() + size_of::<Hit>());
+    slots
+        .checked_mul(per_slot)
+        .filter(|&n| n <= isize::MAX as usize)
+        .and_then(|n| n.checked_add(selections))
+        .context("sparse cosine session size overflow")
+}
+
+fn validate_query(query: &[Cell], width: usize) -> Result<()> {
+    ensure!(!query.is_empty(), "empty cosine query");
+    validate_row(query, width)
 }
 
 fn scratch<T: Default + Clone>(width: usize) -> Result<Vec<T>> {
@@ -226,6 +234,7 @@ fn scratch<T: Default + Clone>(width: usize) -> Result<Vec<T>> {
 enum Scan<'a> {
     F32(&'a CsrMatrix, Vec<f32>),
     Int8(&'a Packed, Vec<i8>),
+    Inverted(inverted::Workspace<'a>),
 }
 
 fn expand(query: &[Cell], q: &mut [f32]) -> (f64, usize) {
@@ -268,7 +277,8 @@ fn dot_codes(item: &[(u16, i8)], q: &[i8]) -> f64 {
     f64::from(value)
 }
 
-/// One caller's reusable buffers. Create with [`SparseCosineIndex::session`].
+/// One caller's reusable buffers. Create with [`SparseCosineIndex::session`]
+/// or [`InvertedCosineIndex::session`].
 /// Results borrow the session until the next mutable access. A failed
 /// validation leaves the caller free to retry.
 pub struct SparseCosineSession<'a> {
@@ -278,21 +288,35 @@ pub struct SparseCosineSession<'a> {
     hits: Vec<Hit>,
 }
 
-impl SparseCosineSession<'_> {
+impl<'a> SparseCosineSession<'a> {
+    fn new(scan: Scan<'a>, norms: &'a [f64], k: usize) -> Result<Self> {
+        let k = k.min(norms.len());
+        let mut hits = Vec::new();
+        hits.try_reserve_exact(k)?;
+        Ok(Self {
+            scan,
+            norms,
+            top: TopK::reserved(k)?,
+            hits,
+        })
+    }
+
     fn width(&self) -> usize {
         match &self.scan {
             Scan::F32(_, q) => q.len(),
             Scan::Int8(_, q) => q.len(),
+            Scan::Inverted(work) => work.width(),
         }
     }
 
-    /// Retained capacity in bytes for the query, top-k heap and output.
+    /// Retained capacity in bytes for scratch space, top-k heap and output.
     pub fn buffer_bytes(&self) -> usize {
-        let query = match &self.scan {
+        let scratch = match &self.scan {
             Scan::F32(_, q) => q.capacity() * size_of::<f32>(),
             Scan::Int8(_, q) => q.capacity() * size_of::<i8>(),
+            Scan::Inverted(work) => work.buffer_bytes(),
         };
-        query + self.top.buffer_bytes() + self.hits.capacity() * size_of::<Hit>()
+        scratch + self.top.buffer_bytes() + self.hits.capacity() * size_of::<Hit>()
     }
 
     /// Search all items for a nonempty [`CsrMatrix::row`]. Supply sorted,
@@ -303,10 +327,12 @@ impl SparseCosineSession<'_> {
         self.select_validated(query, 0..self.norms.len())
     }
 
-    /// Search only the given catalog rows. Use ascending, unique original
+    /// Rank only the given catalog rows. Use ascending, unique original
     /// IDs as in [`super::CosineIndex::search_within`]. Returns exactly
     /// `min(k, eligible.len())` hits, including zero and negative scores.
-    /// An empty list still needs a valid query.
+    /// An empty list still needs a valid query. A row index reads only
+    /// eligible rows. An inverted index walks full posting lists but
+    /// considers only eligible IDs for selection.
     pub fn search_within(&mut self, query: &[Cell], eligible: &[usize]) -> Result<&[Hit]> {
         validate_ids(eligible, self.norms.len())?;
         self.check_query(query)?;
@@ -314,8 +340,7 @@ impl SparseCosineSession<'_> {
     }
 
     fn check_query(&self, query: &[Cell]) -> Result<()> {
-        ensure!(!query.is_empty(), "empty cosine query");
-        validate_row(query, self.width())
+        validate_query(query, self.width())
     }
 
     // The single-row entry points check raw slices. Batch callers already
@@ -353,6 +378,7 @@ impl SparseCosineSession<'_> {
                     )?;
                 }
             }
+            Scan::Inverted(work) => work.select(query, ids, norms, top)?,
         }
         hits.clear();
         top.with_sorted(|entries| hits.extend(entries.iter().map(|e| (e.value, e.score))));

@@ -27,8 +27,9 @@ impl SparseCosineSession<'_> {
     /// The score uses the original dot product followed by one division
     /// and clamping. Summing individually divided terms may round differently.
     /// A disjoint pair emits no terms; cancelling terms are both emitted.
-    /// An error from `emit` stops delivery immediately. Reuses the session's
-    /// query buffer and requires no additional storage for the terms.
+    /// An error from `emit` stops delivery immediately. Requires no
+    /// additional storage for the terms. An inverted index looks up the
+    /// requested product by binary search in each relevant posting list.
     ///
     /// ```
     /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
@@ -81,6 +82,7 @@ impl SparseCosineSession<'_> {
                 }
                 (dot_codes(row, q), scale)
             }
+            Scan::Inverted(work) => work.explain(query, id, term)?,
         };
         Ok(similarity(product, scale, length))
     }
