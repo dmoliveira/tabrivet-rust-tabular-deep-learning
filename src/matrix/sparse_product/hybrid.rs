@@ -6,7 +6,7 @@ mod within;
 use super::{
     Cell, CsrMatrix, Output, Positions,
     candidates::{CandidateTable, Candidates},
-    fusion, highest_first, keep_positive, length, output_limit,
+    fusion, highest_first, keep_positive, normalize_profile, output_limit,
     source::{Source, rank_key},
     validate_k, validate_row,
 };
@@ -357,11 +357,7 @@ impl Scratch {
             // drops both exact cancellations and weights rounded to zero.
             self.profile.retain(|e| e.1 != 0.);
             self.profile.sort_unstable_by_key(|e| e.0);
-            let norm = length(&self.profile);
-            self.profile.retain_mut(|(_, v)| {
-                *v = (f64::from(*v) / norm) as f32;
-                *v != 0.
-            });
+            normalize_profile(&mut self.profile);
         }
         let seen = if index.exclude_seen {
             query.history

@@ -5,7 +5,9 @@
 //! [`DenseMatrix`], so learned embeddings work as **V** without copying.
 //! For a sparse vocabulary use [`CsrMatrix::mul_sparse`] and retrieve
 //! candidates directly with [`CsrMatrix::mul_sparse_top_k`] or reuse a
-//! [`SparseSearch`] for individual queries against its right side. To find
+//! [`SparseSearch`] for individual queries against its right side.
+//! For one shopper at a time, [`ProductSession`] turns a borrowed row
+//! of item counts into a sparse profile without a batch matrix. To find
 //! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
 //! To give each basket one vote per source item, use [`CsrMatrix::peer_votes`].
 //! Try smaller link limits on the same graph with [`CsrMatrix::top_k`].
@@ -34,7 +36,7 @@ pub mod classifier;
 mod presence;
 mod sparse_product;
 pub use builder::CsrBuilder;
-pub use sparse_product::{HybridIndex, HybridQuery, HybridSession, SparseSearch};
+pub use sparse_product::{HybridIndex, HybridQuery, HybridSession, ProductSession, SparseSearch};
 pub(crate) use sparse_product::{length as sparse_norm, validate_row};
 
 /// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].

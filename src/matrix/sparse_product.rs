@@ -9,9 +9,11 @@ mod candidates;
 mod fusion;
 mod hybrid;
 mod prefix;
+mod product;
 mod search;
 mod source;
 pub use hybrid::{HybridIndex, HybridQuery, HybridSession};
+pub use product::ProductSession;
 pub use search::SparseSearch;
 
 type Cell = (u32, f32);
@@ -55,6 +57,16 @@ pub(crate) fn length(row: &[Cell]) -> f64 {
         .map(|&(_, x)| f64::from(x).powi(2))
         .sum::<f64>()
         .sqrt()
+}
+
+// Input is already in feature ID order. As in normalize_rows, divide in
+// f64 before rounding once, discarding weights that underflow to zero.
+fn normalize_profile(row: &mut Vec<Cell>) {
+    let norm = length(row);
+    row.retain_mut(|(_, v)| {
+        *v = (f64::from(*v) / norm) as f32;
+        *v != 0.
+    });
 }
 
 // Index the active row directly for ordinary vocabularies. Extremely wide
@@ -230,6 +242,8 @@ impl CsrMatrix {
     /// `max_bytes` bounds output pairs and row offsets. Separate scratch
     /// holds one row of touched columns and a lookup table (up to 4 MiB
     /// for direct indexing, or a sparse map for widths over 2²⁰).
+    /// To supply one borrowed input row at a time and reuse the output,
+    /// create a [`product_session`](Self::product_session) on `rhs`.
     ///
     /// ```
     /// use tabrivet::matrix::CsrMatrix;

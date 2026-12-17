@@ -118,7 +118,8 @@ impl HistorySession<'_> {
     /// Borrow one sorted CSR row of distinct purchase-day counts strictly
     /// before `cutoff`. Returns an empty slice for missing or future-only
     /// shoppers. Read the result before the next lookup. Cutoffs and IDs
-    /// can arrive in any order, including repeats.
+    /// can arrive in any order, including repeats. To turn counts into a
+    /// profile, pass the row to [`crate::matrix::ProductSession::normalized_row`].
     pub fn row(&mut self, cutoff: u32, shopper: u64) -> &[(u32, f32)] {
         let past = self.events.past(shopper, cutoff);
         self.entries.clear();

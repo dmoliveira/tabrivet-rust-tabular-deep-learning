@@ -140,6 +140,28 @@ impl SparseCosineIndex {
         }
     }
 
+    /// Borrow the original product rows of a Float32 index, for example
+    /// to build shopper profiles without keeping another catalog copy.
+    /// An Int8 index holds only codes and returns `None`; keep the original
+    /// matrix if you need it for [`CsrMatrix::product_session`].
+    ///
+    /// ```
+    /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
+    /// let items = CsrMatrix::from_sorted_rows(2, [[(0, 1.)], [(1, 1.)], [(0, 1.)]])?;
+    /// let index = SparseCosineIndex::new(items)?;
+    /// let mut profiles = index.float_items().unwrap().product_session(16)?;
+    /// let mut search = index.session(1, 128)?;
+    /// let query = profiles.normalized_row(&[(0, 3.)])?;
+    /// assert_eq!(search.search_within(query, &[1, 2])?, [(2, 1.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn float_items(&self) -> Option<&CsrMatrix> {
+        match &self.catalog {
+            Catalog::F32(items) => Some(items),
+            Catalog::Int8(_) => None,
+        }
+    }
+
     /// Logical bytes for row offsets, stored column/value pairs (including
     /// padding) and f64 norms. Excludes spare capacity and caller buffers.
     pub fn storage_bytes(&self) -> usize {

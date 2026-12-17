@@ -177,6 +177,7 @@ impl PurchaseLog {
     /// Build history strictly before `cutoff`. Day numbers need only be
     /// consistent: the recent buyer count looks back 30 days. Accessing
     /// the history alone never builds the square co-purchase table.
+    /// Returns an error if the log has no purchases before `cutoff`.
     /// For counts in a specific shopper order, see [`Self::history_for`].
     pub fn before(&self, cutoff: u32) -> Result<Snapshot<'_>> {
         self.snapshot(cutoff, |_, _| Ok(()))
