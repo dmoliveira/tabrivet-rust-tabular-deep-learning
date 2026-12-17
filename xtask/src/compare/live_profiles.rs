@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 const NAME: &str = "live-profiles";
 const PROTOCOL: &str = "fb0264c098999e48911db3bf00189e6f46aa1294dfaf7422e4c17d0648461e4f";
 const HOST: &str = "436049ccb2fd6ba54e0be3bb125d6938c529539ca28291b709ea2b09ba9cb117";
-const AUDITED: &str = "";
+const AUDITED: &str = "16f1c097f07a717b30f81ea96d40f80e80fa6ec2dec330d529350424359e1ed0";
 const MODES: [&str; 2] = ["owned", "borrowed"];
 
 #[derive(Serialize, Deserialize)]

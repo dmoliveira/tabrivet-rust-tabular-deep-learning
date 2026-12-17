@@ -4795,6 +4795,93 @@ allocations and reallocations**. All bytes were released. Borrowed
 made **no allocations, reallocations or frees** after reserving
 1,536 bytes for 128 products or 34,524 bytes for 2,877.
 
+### Build a profile on request
+
+[Frozen protocol](live-profiles-protocol.md) · [One request](native/live_profiles/requests.rs) ·
+[Timer](native/live_profiles.rs) · [Allocation probe](native/live_profiles_alloc.rs) ·
+[First hosted run and digests](retail-runner.md#check-the-live-profile-comparison)
+
+```sh
+cargo xtask live-profiles --archive
+cargo xtask live-profiles --archive --json > live-profiles.json
+```
+
+Start with an **ID**, rather than a ready-made shopper vector. On the
+two [Online Retail extracts](retail-runner.md), keep only events before
+1 October 2011. Fit TF-IDF on the frozen product descriptions with a
+16,384-term limit. Build a purchase log, a sparse cosine index and a
+shared list of products sold on days 297–303. Recent sales stand in for
+availability. Visit every earlier shopper in ascending ID order:
+
+| Products | Earlier events | Shoppers | Distinct shopper–product pairs | Profile cells | Eligible pairs | Results at 50 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 61,152 | 3,351 | 37,060 | 111,212 | 385,429 | 167,415 |
+| 2,877 | 227,050 | 3,602 | 162,958 | 361,977 | 5,447,715 | 180,100 |
+
+* **Owned** builds `history_for(304, &[id], budget)`, calls
+  `mul_sparse`, normalizes the result with `normalize_rows` and drops
+  both one-row matrices inside each request. The logical output limit
+  is 64 MiB per matrix.
+* **Borrowed** reads `HistorySession::row` and calls
+  `ProductSession::normalized_row` with that slice. The two sessions
+  retain space for 12 bytes per product and 8 per feature. Neither
+  stores a profile for a future request.
+
+Count all distinct purchase days. Project the counts using the
+original Float32 product vectors, even when searching with Int8.
+Subtract previously purchased products from the active IDs. Reuse the
+eligible-ID vector and `SparseCosineSession` on both sides. Include ID
+lookup, projection, normalization, eligibility, validation, top-50
+selection, consumption and any releases. Verify every stage against the
+[All histories](selected-history-anchors.json) and the [ten precomputed
+fingerprints](csr-cosine-protocol.md#freeze-the-answers-before-changing-storage).
+Each path matched all **695,030 ranked IDs and f64 cosine bit patterns**
+over the four workloads. No outcomes after the cutoff enter the comparison.
+
+**Allocation result.** The eight independent probes each count one
+pass after setup. They check quiet, allocation, growth and release
+controls, then verify the same fingerprints before and after counting.
+Heap requests include reallocations; allocated bytes include positive
+growth. On each precision the 128-product Owned pass made 23,457
+allocations, 14,732 reallocations and 23,457 frees (7,522,076 bytes
+allocated and released). For 2,877 products those counts were
+25,214, 27,758 and 25,214 (76,578,096 bytes). Borrowed recorded **zero
+events** across 13,906 requests. These are cumulative allocator calls,
+separate from both retained workspace and peak resident memory.
+
+**Clock result.** One Ubuntu CPU caller, locked release inference build.
+For each catalog and precision, measure throughput and then latency in
+separate fresh processes. Each process checks a pass before timing four
+passes of the small catalog or one of the large. Exclude one pair per
+clock, then alternate order for six measured pairs, Owned first in
+round one. Each side is the median of six processes. Paired Δ is the
+median of the six Borrowed minus Owned differences. Divide that by the
+Owned median for the percentage change. Lower times and peaks ↓ are better.
+
+| Products · index | Warm µs/shopper ↓ Owned → Borrowed | Paired warm Δ | p99 µs ↓ Owned → Borrowed | Paired peak Δ MiB | Extra bytes per caller |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · Float32 | 5.68 → 5.22 | −8.18% | 9.03 → 6.93 | +0.131 | 3,400 |
+| 128 · Int8 | 5.79 → 5.31 | −8.28% | 9.52 → 7.36 | −0.059 | 3,400 |
+| **2,877 · Float32** | **30.31 → 29.38** | **−3.11%** | **45.39 → 40.14** | **−0.051** | **48,988** |
+| 2,877 · Int8 | 29.84 → 28.80 | −3.49% | 45.61 → 40.18 | +0.004 | 48,988 |
+
+**No workload qualified for a speed recommendation.** All four won
+six warm and six p99 pairs. None reached the required **10%** paired
+warm reduction. All passed the other limits: at least five warm wins,
+p99 increase at most 5%, complete paired peak increase at most 1 MiB
+and at most 64 KiB **extra** caller space. No regression flags fired.
+On the primary 2,877-product Float32 workload, the caller retained
+21,640 → 70,628 bytes and setup rose from 3.856 to 7.692 µs. Use
+Borrowed to avoid request-time heap traffic when the extra buffers fit.
+
+The [archive](results/live-profiles.json.gz) contains all probes and
+attempts. Replay checks the bindings and recomputes every decision.
+We also checked 69 invalid variants, including changed digests,
+rebound ledgers, malformed histograms and balanced Borrowed allocations.
+An additional replay with a missing peak preserved the null and
+withheld qualification. To run your own study, [prepare both catalogs
+and collect on a quiet machine](retail-runner.md#measure-on-a-quiet-machine).
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and

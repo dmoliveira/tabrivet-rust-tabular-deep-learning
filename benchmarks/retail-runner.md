@@ -77,6 +77,47 @@ a2f9f7bf6160dcefdc711acc8b952b8682cf558e02eb8fb2b970c8444d3c4195  csr-cosine --a
 
 </details>
 
+## Check the live profile comparison
+
+```sh
+cargo xtask live-profiles --archive
+cargo xtask live-profiles --archive --json > live-profiles.json
+```
+
+This [study](README.md#build-a-profile-on-request) starts with one
+shopper ID and includes building the query. The first complete
+schedule came from [run 49996693768, attempt 1](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/49996693768),
+revision [`ceb5f07`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/ceb5f07df7e09e921466e4fe0083ab21214ce172).
+Only `live` was selected. The Ubuntu 24.04 VM (image `20261129.29.1`,
+Linux `7.0.0-1018-aws`, Intel Xeon 6975P-C, 4 logical CPUs,
+16,078,396 KiB RAM) ran Rust and Cargo 1.100.1, one caller and
+`RAYON_NUM_THREADS=1`. Use the two sides **within** each workload:
+the precomputed-profile comparison ran on a different processor.
+
+All 56 pairs were clear: 16 warm-up and 96 measured processes, no
+rejected attempts or waits. All peaks were present. Eight separate
+allocation probes matched the local macOS probes, including the five
+heap counters. Offline replay reproduced the 2,104,563-byte report
+byte for byte. A separate Python calculation checked the original CSVs,
+fingerprints, probes, ledgers, histograms, paired changes and decisions.
+
+<details>
+<summary>SHA-256 checks for the live study</summary>
+
+The CSVs match the [four input hashes](selected-history-anchors.json).
+The workflow hashed the actual supervisor and both release executables.
+
+```text
+0b31fcada22e1ef1bb7563bb9b03eb6e7ff142bd51b037beb3ec3cbdc169fb25  Cargo.lock
+23990bd6c1f268e1d0e8dd00314c6831440f7d91ad1df8b16caee1810886800b  target/debug/xtask
+7269ad2ef19875789af7a1efa2d219cf521f2066f2f7196c01af6b0709abbd61  live_profiles
+ce0502fb9585f062751a7f4dbaee02f0ec66fa3a02f40af178c9df9f905404d3  live_profiles_alloc
+16f1c097f07a717b30f81ea96d40f80e80fa6ec2dec330d529350424359e1ed0  live-profiles.json.gz
+f5367f88504e4e310d0a378cea5c47a8af1aee92f8a781607e6d37a49e13c602  live-profiles --archive --json
+```
+
+</details>
+
 ## Measure on a quiet machine
 
 Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run
