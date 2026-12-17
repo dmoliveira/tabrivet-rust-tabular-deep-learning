@@ -311,6 +311,11 @@ Eğitimdeki 4.884 zaman penceresinin tamamı diğer 14 kişiye aittir.
 [Her iki aralığı da dört satıra indir](time-folds.md#move-the-clock).
 Model seçiminde kullanılan son ölçüm 15:40’ta, yani on dakika geç gelir.
 
+İki aralığı da tekrar beş satıra çıkarıp `backtest` komutunu çalıştır.
+[Beş haftalık raporda](time-folds.md#fit-and-score-all-five-weeks)
+`pooled` ile `equal_fold` değerlerini karşılaştır. RMSE ↓ neden
+90,03 Wh’den 89,60 Wh’ye değişirken MAE ↓ 48,58 Wh’de kalıyor?
+
 [Kıyaslama atlasında Online Retail’i bul](atlas-ranking.md#online-retail).
 Test kümesinde 428.928 aday ve 3.351 liste var. Yalnızca satın alınan
 ürün içeren 1.521 liste NDCG@10 ↑ hesabına giriyor. Puan ne kadar yüksekse o kadar iyi.

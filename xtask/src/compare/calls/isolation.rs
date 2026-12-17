@@ -77,6 +77,15 @@ impl Guard {
         self.first_clear(false, round, run, competing)
     }
 
+    /// A single indivisible schedule: a build after any command invalidates
+    /// the entire prefix. Retain every attempt, including the first clear one.
+    pub(in crate::compare) fn schedule<T: Serialize, const N: usize>(
+        &mut self,
+        run: impl FnMut(usize) -> Result<T>,
+    ) -> Result<[T; N]> {
+        self.first_clear(false, 0, run, competing)
+    }
+
     fn first_clear<T: Serialize, const N: usize>(
         &mut self,
         histogram: bool,

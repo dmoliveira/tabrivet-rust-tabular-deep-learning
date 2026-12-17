@@ -89,6 +89,27 @@ root after averaging all squared errors. The weekly mean takes five
 square roots first. Each week has the same number of readings, so the
 two ways of averaging **MAE** agree: 48.58 Wh.
 
+Switch the test score from **RMSE** to **MAE**, then try **R²**.
+The predictions stay the same. Which scores depend on where one
+week ends and the next begins?
+
+<div class="tr-response" data-backtest role="group" aria-label="Compare pooled, mean and individual weekly scores for one native backtest" hidden>
+<template><!--
+{{#include ../design/backtest.json}}
+--></template>
+</div>
+
+<details>
+<summary>All six runs · pooled score / mean of weekly scores</summary>
+
+{{#include ../design/backtest-seeds.md}}
+
+Lower RMSE and MAE are better. Higher R² is better. Pooled R² uses
+one mean for the full test period. The weekly scores use five different
+means. Each row uses its own five models and one export.
+
+</details>
+
 `out-of-fold.csv` contains **only** the evaluation weeks. Its first
 row is `source_row=7630, fold=0`: one-based data record 7,630, or index
 7,629 in the preview. Match records by `source_row` after checking the
@@ -109,6 +130,9 @@ would score the wrong dates. Omit `--out-of-fold` for metrics only.
   individual fits. Choose a fresh folder to start again.
 
 </details>
+
+[Budget time, RAM and disk](#what-does-one-backtest-cost) for a full
+run, including the five fits and the prediction export.
 
 ## Write one week and fit a model
 
@@ -274,6 +298,46 @@ includes CSV preprocessing and checkpoints. The tree timer starts with
 prepared matrices and includes exporting predictions. Peak RSS measures
 resident RAM through saving the model. Each number is the median of 15
 fits on an Apple M5 Pro with one CPU thread. Lower costs are better.
+
+## What does one backtest cost?
+
+**One command fits five networks.** With Expanding, the median command
+took **1.85 seconds** and used **13.125 MiB** of peak resident RAM.
+All six commands together matched the earlier comparison’s 30 selected
+models and 30,240 individual forecasts exactly.
+
+<div class="tr-figures">
+<img src="assets/benchmark-backtest-wall.svg" alt="Median wall time for all five fits and the export: 1.8515 s with Expanding and 1.4303 s with Rolling.">
+<img src="assets/benchmark-backtest-ram.svg" alt="Median peak RAM through exit: 13.125 MiB for Expanding and 12.594 MiB for Rolling.">
+</div>
+
+{{#include ../design/backtest-costs.md}}
+
+Use **wall** and **exit peak** to budget a command, including planning
+and writing the report. The report’s own `elapsed_seconds` starts
+after planning. Its RAM reading comes before the report is written.
+Each column shows the median of three fresh processes on an Apple M5 Pro.
+These costs cover all five weeks, unlike the single-fit numbers above.
+
+**Disk space.** The planner checks the clock and the two boundaries.
+A third pass writes one temporary CSV. Five separate `time-folds
+--holdout` commands with `--origin` would scan the source **15 times**
+instead of **3**. That counts source reads only. Training rereads the
+saved splits.
+
+{{#include ../design/backtest-disk.md}}
+
+The temporary file starts at the first retained training row. It is
+released before the report is written. Also allow space for the
+checkpoints, logs and optional export (about 130 kB here).
+
+```sh
+cargo xtask backtest --archive
+cargo xtask backtest --archive --json
+```
+
+These commands check the [six saved reports and costs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#one-command-for-five-weeks)
+offline using the earlier predictions. No fitting or XGBoost installation is needed.
 
 ## Replay the comparison
 

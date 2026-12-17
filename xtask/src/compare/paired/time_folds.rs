@@ -1,5 +1,6 @@
 //! The outer weeks are slices of the training CSV. Only the intervening
 //! selection weeks choose epochs and tree rounds.
+pub(crate) mod backtest;
 mod design;
 mod scores;
 
@@ -124,7 +125,11 @@ fn collect(library: &Path, table: &Table) -> Result<PathBuf> {
     Ok(dir)
 }
 
-fn verify(dir: &Path, table: &Table) -> Result<Report> {
+fn verify(
+    dir: &Path,
+    table: &Table,
+    mut observe: impl FnMut(History, usize, &serde_json::Value, &super::Trace) -> Result<()>,
+) -> Result<Report> {
     let manifest = dir.join(FILE);
     if dir == Path::new(RESULTS) {
         ensure!(
@@ -161,7 +166,10 @@ fn verify(dir: &Path, table: &Table) -> Result<Report> {
                     (&name, RECIPE, 0),
                     &table.recipe,
                     expected,
-                    |record| forecasts.add(policy, fold, data, record),
+                    |record| {
+                        observe(policy, fold, data, &record)?;
+                        forecasts.add(policy, fold, data, record)
+                    },
                 )?;
             }
         }
@@ -170,10 +178,10 @@ fn verify(dir: &Path, table: &Table) -> Result<Report> {
     })
 }
 
-pub(in crate::compare) fn published() -> Result<(Report, serde_json::Value)> {
+pub(in crate::compare) fn published() -> Result<(Report, serde_json::Value, backtest::Study)> {
     let table = Table::read()?;
-    let report = verify(Path::new(RESULTS), &table)?;
-    Ok((report, table.boundaries()?))
+    let (report, study) = backtest::published(&table)?;
+    Ok((report, table.boundaries()?, study))
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -185,7 +193,7 @@ pub fn run(args: Args) -> Result<()> {
             &table,
         )?,
     };
-    let report = verify(&dir, &table)?;
+    let report = verify(&dir, &table, |_, _, _, _| Ok(()))?;
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {

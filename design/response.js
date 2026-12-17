@@ -1538,6 +1538,47 @@
     draw();
     root.hidden = false;
   }
+  // One native five-week command at a time. The two summaries refer to
+  // the same 5,040 predictions; the weeks have equal numbers of readings.
+  function backtest(root, { histories }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const history = choose("Training history", histories.map(h => [h.policy, h.policy]));
+    const seed = choose("Training seed", histories[0].seeds.map(s => [s.seed, s.seed]));
+    const metric = choose("Test score", [["rmse", "RMSE ↓"], ["mae", "MAE ↓"], ["r2", "R² ↑"]]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), scale = element("span");
+    heading.append(title, scale);
+    plot.append(heading);
+    const pooled = bar(plot, "pooled", "Pooled"),
+      weekly = bar(plot, "weekly", "Mean of 5 folds");
+    const meaning = element("p", undefined, "tr-meaning");
+    const rows = element("div", undefined, "tr-week-scores");
+    const bars = histories[0].seeds[0].weeks.map(() => bar(rows, "reference", ""));
+    const file = element("p");
+    plot.append(meaning, rows, file);
+    function draw() {
+      const run = histories[history.selectedIndex].seeds[seed.selectedIndex];
+      const key = metric.value, higher = key === "r2";
+      const max = { rmse: 110, mae: 70, r2: 0.35 }[key], unit = higher ? "" : " Wh";
+      const set = (update, score, label) => {
+        update(score[key] / max, number(score[key], 4) + unit, label);
+      };
+      title.textContent = higher ? "R² ↑ higher is better" : `${key.toUpperCase()} ↓ lower is better`;
+      scale.textContent = `5,040 readings · scale 0–${max}${unit}`;
+      set(pooled, run.pooled);
+      set(weekly, run.equal_fold);
+      meaning.textContent = {
+        rmse: "Pooled RMSE takes one square root. The weekly mean takes five first, so a week with large misses has less influence.",
+        mae: "Every fold has 1,008 readings. Averaging the five absolute-error means gives each reading the same weight as pooling.",
+        r2: "Pooled R² compares forecasts with one mean reading for all five weeks. Each weekly R² uses that week’s own mean.",
+      }[key];
+      bars.forEach((update, i) => set(update, run.weeks[i], `Fold ${i} · epoch ${run.best_epochs[i]}`));
+      file.textContent = `Seed ${run.seed} · out-of-fold.csv: ${number(run.export_bytes)} bytes. Each epoch was chosen on the preceding selection week.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Each forecast only sees readings t−11 through t−6. Show the outcome on request.
   function energyView(root, { first, readings, network }) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -5507,6 +5548,7 @@
     if (root.hasAttribute("data-airfoil")) return airfoil(root, JSON.parse(source));
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-time-folds")) return timeFolds(root, JSON.parse(source));
+    if (root.hasAttribute("data-backtest")) return backtest(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));

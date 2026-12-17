@@ -1921,6 +1921,106 @@ The separate selection window and forecast-origin checks are TabRivet
 extensions. For the five-week study apply the training cap **after**
 reserving selection and its earlier gap.
 
+### One command for five weeks
+
+[Frozen workflow](backtest-protocol.md) · [Six reports and process costs](results/native-backtest.json)
+· [Interactive scores](../docs/time-folds.md#fit-and-score-all-five-weeks)
+· [Rust example](../examples/backtest.rs)
+
+**All 30,240 forecasts matched bit for bit.** `backtest` fits all five
+weeks in one invocation. It reproduced the 30 native models from the
+[original comparison](#five-later-weeks-of-electricity-readings), including
+their training-fitted profiles, selected epochs and stopping epochs.
+The three seeds for each history are separate runs. No tuning, forecast
+averaging or new model selection.
+
+```sh
+cargo xtask backtest --archive
+cargo xtask backtest --archive --json
+```
+
+These commands work offline. The [replay](../xtask/src/compare/paired/time_folds/backtest/reference.rs)
+uses the original prediction trace and Energy training rows to rebuild
+the expected reports and prediction CSV hashes. The selection and test
+weeks come from `train.csv`. Each export contains `source_row,fold,prediction`,
+starting with data record 7,630 and ending with 12,669. It excludes the
+entire prefix used to plan the first fit.
+
+**Read each pair as pooled / mean of five weekly scores.** RMSE and
+MAE are in Wh. Lower errors and higher R² are better. The two MAEs
+agree because the five weeks each have 1,008 rows. Pooled R² uses one
+observed mean, whereas each weekly R² uses its own.
+
+| History | Seed | RMSE ↓ (Wh) | MAE ↓ (Wh) | R² ↑ | Export (bytes) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Expanding | 42 | 90.0331 / 89.6028 | 48.5838 / 48.5838 | 0.2431 / 0.2398 | 130,502 |
+| Expanding | 7 | 89.8677 / 89.5595 | 47.9644 / 47.9644 | 0.2459 / 0.2380 | 130,510 |
+| Expanding | 123 | 89.5023 / 89.2208 | 48.9250 / 48.9250 | 0.2520 / 0.2430 | 130,523 |
+| Rolling | 42 | 90.6286 / 90.2277 | 48.4143 / 48.4143 | 0.2331 / 0.2289 | 130,305 |
+| Rolling | 7 | 92.5202 / 92.1806 | 50.0793 / 50.0793 | 0.2007 / 0.1929 | 130,493 |
+| Rolling | 123 | 91.5578 / 91.1407 | 50.6900 / 50.6900 | 0.2173 / 0.2130 | 130,371 |
+
+![Median wall through exit and time from snapshot through export](../docs/assets/benchmark-backtest-wall.svg)
+![Median peak RSS through exit and before report publication](../docs/assets/benchmark-backtest-ram.svg)
+
+| History | Wall ↓ (s) | Exit peak ↓ bytes (MiB) | Timer ↓ (s) | Before report ↓ bytes (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Expanding | 1.851452 | 13,762,560 (13.125) | 1.747636 | 13,598,720 (12.96875) |
+| Rolling | 1.430347 | 13,205,504 (12.59375) | 1.404515 | 13,041,664 (12.4375) |
+
+Each cost is the median of three **five-fit** commands. Wall time
+includes startup, clock checks, fitting, scoring, export, report
+publication and exit. The internal timer starts after planning and
+ends before report publication. Both peaks measure process RSS, at
+different endpoints. An unavailable counter suppresses its own median.
+These descriptive costs do not establish a speedup or RAM reduction
+against running the fits separately.
+
+**Source scans:** each `time-folds --origin … --holdout …` invocation
+checks order, checks label availability, then writes a fold. Five
+invocations consume the 2,111,392-byte source 15 times (31,670,880
+bytes). `backtest` makes the two clock scans and writes one temporary
+CSV: **3 scans, 6,334,176 bytes**. These are logical reads from the
+algorithm, excluding operating system caching and reads of derived
+files. [The snapshot](../src/data/folds/time/snapshot.rs) stores offsets
+only at window boundaries. Training still reads the saved splits.
+One test forward pass per batch supplies both metrics and the export.
+
+| History | Temporary CSV (bytes) | 15 saved splits (bytes) |
+| --- | ---: | ---: |
+| Expanding | 2,111,392 | 8,870,824 |
+| Rolling | 1,682,070 | 5,043,696 |
+
+The snapshot skips history before the first training window. Disk
+figures include CSV headers and exclude models, logs and checkpoints.
+
+To collect a new local schedule on Unix, use a quiet host:
+
+```sh
+cargo xtask backtest --guard-builds
+cargo xtask backtest --archive runs/backtest.EXAMPLE --json
+```
+
+Use the printed directory in the second command. The first published
+schedule used CLI `d69b5c7`, Rust 1.100.1, Apple M5 Pro, 64 GiB,
+macOS 26.4.1, one CPU thread. The [collector](../xtask/src/compare/paired/time_folds/backtest/collect.rs)
+ran Expanding then Rolling, seeds 42, 7, 123, serially in new processes,
+without warm-ups. No XGBoost installation is required. The build guard
+checked process names before the schedule and after each command,
+outside the timers. It deferred the start 26 times, accepted the first
+schedule and discarded no commands. These snapshots cannot detect
+every short-lived overlap. On hosts without `ps`, omit `--guard-builds`
+and ensure isolation separately.
+
+The collector checked all 90 split files, 30 selected models and
+30 latest checkpoints on disk. The archive keeps normalized paths,
+the executable digest and each report bound to its recipe and timing.
+An independent CSV reader verified every forecast’s source position,
+fold and f64 bits. Weekly, pooled and equal-fold scores matched to
+`1e-9` absolute tolerance. Replay rejected 47 altered archives and
+passed four checks covering missing RAM counters, a discarded prefix
+and numerical tolerance.
+
 ## Five-fold validation
 
 [Follow one person](../docs/folds.md) · [Plan recorded before fitting](folds-protocol.md)

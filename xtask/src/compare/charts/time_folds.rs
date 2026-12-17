@@ -1,5 +1,7 @@
 //! From the same checked predictions: pooled scores, five individual
 //! weeks, seeding effects, process costs and the two clock boundaries.
+mod backtest;
+
 use super::{Group, generated, grouped, panel};
 use crate::compare::paired::time_folds::{Report, Series, published};
 use anyhow::{Context, Result};
@@ -86,7 +88,7 @@ fn tables(report: &Report, write: bool) -> Result<()> {
 }
 
 pub(super) fn figures(write: bool) -> Result<Vec<(&'static str, String)>> {
-    let (report, mut view) = published()?;
+    let (report, mut view, commands) = published()?;
     tables(&report, write)?;
     view["scores"] = serde_json::to_value(&report)?;
     generated("design/time-folds.json", &format!("{view}\n"), write)?;
@@ -106,7 +108,7 @@ pub(super) fn figures(write: bool) -> Result<Vec<(&'static str, String)>> {
         Ok(s.peak_rss_bytes.context("missing published fit peak")? as f64 / 1_048_576.)
     })?;
     let quality = "5,040 readings · mean of three pooled scores";
-    Ok(vec![
+    let mut charts = vec![
         (
             "time-folds-rmse",
             panel("RMSE (Wh)", quality, false, 2, &rmse)?,
@@ -135,5 +137,7 @@ pub(super) fn figures(write: bool) -> Result<Vec<(&'static str, String)>> {
                 &ram,
             )?,
         ),
-    ])
+    ];
+    charts.extend(backtest::figures(&commands, write)?);
+    Ok(charts)
 }

@@ -2,14 +2,43 @@
 //! outputs (e.g. deterministic trees) need only a second digest reference.
 use super::{digest, valid_hash};
 use crate::install::sha256;
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use flate2::{Compression, bufread::GzDecoder, write::GzEncoder};
+use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     fs,
     io::{BufRead, BufReader, BufWriter, Read, Write},
     path::{Path, PathBuf},
 };
+
+pub(super) const CSV: &str = "out-of-fold.csv";
+
+pub(super) fn model(id: usize) -> String {
+    format!("fold-{id:03}/fit/best.safetensors")
+}
+
+/// Bind physical files to their reported positions before replacing the
+/// machine-specific prefix. Both chronological and grouped runs use these paths.
+pub(super) fn relative_paths(run: &Path, report: &mut Value) -> Result<()> {
+    let folds = report["folds"].as_array_mut().context("missing folds")?;
+    for (id, entry) in folds.iter_mut().enumerate() {
+        let path = &mut entry["model"];
+        ensure!(
+            *path == json!(run.join(model(id))),
+            "changed model location"
+        );
+        *path = model(id).into();
+    }
+    if let Some(csv) = report.get_mut("out_of_fold") {
+        ensure!(
+            csv["path"] == json!(run.join(CSV)),
+            "changed prediction path"
+        );
+        csv["path"] = CSV.into();
+    }
+    Ok(())
+}
 
 pub(super) fn predictions(bytes: &[u8], rows: usize, classes: usize) -> Result<Vec<f64>> {
     let mut csv = csv::Reader::from_reader(bytes);

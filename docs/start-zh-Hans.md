@@ -234,6 +234,8 @@
 
 在 `time-folds` 示例中，我们在 15:30 预测 16:30 的读数。[把两处间隔都缩短为 4 行](time-folds.md#move-the-clock)。这时，用于选择模型的最后一个读数要到 15:40 才能拿到，晚了 10 分钟。
 
+把两处间隔都恢复为 5 行，运行 `backtest`。在[五周的报告](time-folds.md#fit-and-score-all-five-weeks)中比较 `pooled` 和 `equal_fold`。为什么 RMSE ↓ 从 90.03 Wh 变为 89.60 Wh，而 MAE ↓ 仍是 48.58 Wh？
+
 在[基准测试图集里查看 Online Retail 的测试结果](atlas-ranking.md#online-retail)。测试集共有 428,928 条候选记录。按买家分成的 3,351 组中，只有包含实际购买商品的 1,521 组计入 NDCG@10 ↑。该指标越高越好。
 
 ## 7. 决定复核多少封邮件

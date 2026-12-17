@@ -862,6 +862,7 @@ uses it.
 ```sh
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
 cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
+cargo xtask backtest --archive
 cargo xtask time-folds --archive
 ```
 
@@ -870,7 +871,9 @@ is for data row **7,630**. [Rescore the export in Rust](examples/backtest.rs)
 using `source_row`. Add `--max-train-rows 4032` to the first two commands
 to keep four weeks of training. In the [three-seed replay](benchmarks/README.md#five-later-weeks-of-electricity-readings),
 native pooled RMSE ↓ rose from **89.80 to 91.57 Wh** with the cap.
-Median fit peak RSS ↓ fell from **11.83 to 11.42 MiB**.
+The [five-fit command with export](benchmarks/README.md#one-command-for-five-weeks)
+matched all 30,240 forecasts. With expanding history, median wall
+time ↓ was **1.85 s** and peak RSS ↓ was **13.125 MiB**.
 
 If customers or participants have multiple rows, [keep each person in
 one fold](docs/tuning.md#keep-each-person-together). Preview the five

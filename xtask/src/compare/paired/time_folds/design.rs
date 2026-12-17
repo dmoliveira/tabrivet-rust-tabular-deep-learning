@@ -21,7 +21,7 @@ pub(super) const K: usize = 5;
 pub(super) const FIRST: usize = 7629;
 pub(super) const POLICIES: [History; 2] = [History::Expanding, History::Rolling];
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, serde::Deserialize)]
 pub(in crate::compare) enum History {
     Expanding,
     Rolling,
@@ -32,7 +32,7 @@ impl History {
         format!("{self:?}-{fold}")
     }
 
-    fn ranges(self, fold: usize) -> [Range<usize>; 3] {
+    pub(super) fn ranges(self, fold: usize) -> [Range<usize>; 3] {
         let stop = 6611 + fold * WEEK;
         let first = if self == Self::Rolling {
             stop - 4 * WEEK
@@ -129,7 +129,7 @@ impl Table {
         Ok(json!({"rows":self.rows.len(),"weeks":weeks}))
     }
 
-    fn csv(&self, range: Range<usize>) -> Result<Vec<u8>> {
+    pub(super) fn csv(&self, range: Range<usize>) -> Result<Vec<u8>> {
         let mut out = csv::Writer::from_writer(Vec::new());
         out.write_record(&self.header)?;
         for row in &self.rows[range] {

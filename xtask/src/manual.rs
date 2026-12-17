@@ -306,6 +306,39 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Energy: five weekly windows and a ten-minute label leak checked");
             }
+            "backtest" => {
+                let path = dir.join("weeks/out-of-fold.csv");
+                let mut csv = csv::Reader::from_path(&path)?;
+                ensure!(
+                    csv.headers()?
+                        .iter()
+                        .eq(["source_row", "fold", "prediction"])
+                );
+                let mut count = 0;
+                for record in csv.deserialize::<(usize, usize, f64)>() {
+                    let (row, fold, prediction) = record?;
+                    ensure!(row == count + 7630 && fold == count / 1008 && prediction.is_finite());
+                    count += 1;
+                }
+                ensure!(
+                    count == 5040
+                        && report["pooled"]["rows"] == count
+                        && report["out_of_fold"]["sha256"] == crate::compare::digest(&path)?
+                        && report["folds"][0]["best_epoch"] == 7
+                        && report["folds"][4]["window"]["test"] == serde_json::json!(11661..12669),
+                    "changed five-week forecast export"
+                );
+                for (summary, rmse) in [("pooled", 90.03), ("equal_fold", 89.60)] {
+                    let score = &report[summary];
+                    ensure!(
+                        (score["rmse"].as_f64().context("missing RMSE")? - rmse).abs() < 0.005
+                            && (score["mae"].as_f64().context("missing MAE")? - 48.58).abs()
+                                < 0.005,
+                        "changed {summary} example scores"
+                    );
+                }
+                println!("Energy: verified 5,040 test predictions, pooled and weekly errors");
+            }
             "group-folds" => {
                 ensure!(
                     report["input"]["rows"] == 5962
@@ -1144,8 +1177,9 @@ pub fn build(verify_published: bool) -> Result<()> {
         }
         if matches!(slug, "quickstart" | "time-folds") {
             ensure!(
-                html.contains(example_command("cargo tabrivet time-folds ")?),
-                "{name}: missing weekly forecast preview"
+                html.contains(example_command("cargo tabrivet time-folds ")?)
+                    && html.contains(example_command("cargo tabrivet backtest ")?),
+                "{name}: missing weekly forecast preview or backtest"
             );
         }
         if slug == "purchase-csv" {

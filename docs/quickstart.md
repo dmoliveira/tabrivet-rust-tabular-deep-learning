@@ -511,6 +511,11 @@ windows come from the other 14. [Compare this with shuffling rows](folds.md).
 for 16:30 uses readings through 15:30. [Cut both gaps to four rows](time-folds.md#move-the-clock).
 The last reading used to select the model now arrives at 15:40, ten minutes too late.
 
+Restore both gaps to five rows and run `backtest`. In
+[the five-week report](time-folds.md#fit-and-score-all-five-weeks), compare
+`pooled` with `equal_fold`. Why does RMSE ↓ change from 90.03 to
+89.60 Wh while MAE ↓ stays at 48.58 Wh?
+
 ## How much can you review?
 
 ```sh

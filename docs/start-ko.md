@@ -237,6 +237,8 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 
 `time-folds` 예제에서는 15:30에 16:30의 전력 사용량을 예측합니다. [두 간격을 모두 4행으로 줄여 보세요](time-folds.md#move-the-clock). 모델 선택에 쓰는 마지막 측정값은 15:40에야 도착합니다. 예측 시각보다 10분 늦습니다.
 
+두 간격을 다시 5행으로 설정하고 `backtest`를 실행하세요. [5주간의 보고서](time-folds.md#fit-and-score-all-five-weeks)에서 `pooled`와 `equal_fold`를 비교해 보세요. RMSE ↓는 90.03 Wh에서 89.60 Wh로 바뀌는데 MAE ↓는 왜 48.58 Wh로 같을까요?
+
 [벤치마크 아틀라스에서 Online Retail 테스트 결과를 확인하세요](atlas-ranking.md#online-retail). 후보 428,928건을 구매자별로 나눈 3,351개 그룹 중 실제 구매 상품이 있는 1,521개 그룹만 NDCG@10 ↑ 계산에 포함됩니다. 이 값은 높을수록 좋습니다.
 
 ## 7. 검토할 건수 정하기

@@ -13,7 +13,7 @@ use serde_json::Value;
 use serde_json::json;
 use std::{fs, path::Path};
 
-pub(super) const CSV: &str = "out-of-fold.csv";
+pub(super) use crate::compare::paired::exports::CSV;
 
 pub(super) struct Pair<'a> {
     pub dataset: usize,

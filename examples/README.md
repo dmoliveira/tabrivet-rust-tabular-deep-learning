@@ -344,13 +344,15 @@ five weekly evaluation windows inside `train.csv`, then fit one
 network per week in a new directory. Add `--max-train-rows 4032` to
 both commands to keep four weeks of training. The [Rust example](backtest.rs)
 runs the expanding history in a temporary directory and verifies every
-`source_row` when rescoring. The last command replays the saved network
-and tree predictions offline.
+`source_row` when rescoring. The two offline checks verify the
+[complete backtests](../benchmarks/README.md#one-command-for-five-weeks)
+and the earlier network and tree predictions respectively.
 
 ```sh
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
 cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
 cargo run --release --example backtest
+cargo xtask backtest --archive
 cargo xtask time-folds --archive
 ```
 

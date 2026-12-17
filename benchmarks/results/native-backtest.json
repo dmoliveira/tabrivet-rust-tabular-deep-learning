@@ -1,0 +1,1758 @@
+{
+  "attempts": [
+    {
+      "accepted": true,
+      "busy": [],
+      "histogram": false,
+      "round": 0,
+      "samples": [
+        {
+          "binding_sha256": "8a49206dd7001688afb429c2b7e65a8929db22a655fb41e38d8db07dddddd0f2",
+          "policy": "Expanding",
+          "process": {
+            "peak_rss_bytes": 13746176,
+            "wall_seconds": 2.129767083
+          },
+          "recipe_sha256": "824cdda5843a17c4dff953572cc617c16f572daf5606f92f3959844a9b959199",
+          "report": {
+            "axis": {
+              "order": "text",
+              "origin": "origin_time",
+              "time": "target_time"
+            },
+            "elapsed_seconds": 1.74763625,
+            "equal_fold": {
+              "kind": "regression",
+              "mae": 48.583837955131415,
+              "r2": 0.23981752529327327,
+              "rmse": 89.60284856035356,
+              "rows": 5040
+            },
+            "folds": [
+              {
+                "best_epoch": 7,
+                "completed_epochs": 15,
+                "content_sha256": "f719ea24b6ec9f75263188c9f391a09a1d4ae8a56df6313b279dd8912e8f50ff",
+                "fold": 0,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 53.26793478749502,
+                  "r2": 0.22554425670740053,
+                  "rmse": 100.33672061278739,
+                  "rows": 1008
+                },
+                "model": "fold-000/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "e0e37c6423dffb8ba3e275da8d962051f20478075f3ad891cf93e174011cdf0f"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 52.037495470727805,
+                  "r2": 0.24418952089695967,
+                  "rmse": 89.02268629134487,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 6611,
+                  "sha256": "55b08d701df41a3e8bdbb78481f05d2a6bc90e43b4e88a6308523e3c977c49d0"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "6a02a1e0813910276e4f635fde6f90656bb5a88486dbbdcd0d06426371c621bf"
+                },
+                "window": {
+                  "selection": {
+                    "end": 7624,
+                    "start": 6616
+                  },
+                  "test": {
+                    "end": 8637,
+                    "start": 7629
+                  },
+                  "train": {
+                    "end": 6611,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 4,
+                "completed_epochs": 12,
+                "content_sha256": "c7b6a30ab2b368f49870eea9a6388d4ba3f67d9a847bbc07ac43c1729afcd892",
+                "fold": 1,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 44.51755992564961,
+                  "r2": 0.2639811243106961,
+                  "rmse": 82.33001552854805,
+                  "rows": 1008
+                },
+                "model": "fold-001/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "97ca2638b5982ce617a71e065f245145390f48e479abfe5e144abd6fc19fb179"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 49.8920789209079,
+                  "r2": 0.30924713049061403,
+                  "rmse": 94.76750711911328,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 7619,
+                  "sha256": "7be617b1e21c16153c46ed2581cb4dd391856d45fac80d2b7e44ec290b123d7f"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "1d191b8c5cd75cb04097c9868a5b3c6795e2e30ee17ef5bae8c46876831d0da5"
+                },
+                "window": {
+                  "selection": {
+                    "end": 8632,
+                    "start": 7624
+                  },
+                  "test": {
+                    "end": 9645,
+                    "start": 8637
+                  },
+                  "train": {
+                    "end": 7619,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 4,
+                "completed_epochs": 12,
+                "content_sha256": "3b2d5410ad873d33f0d1ac7ff26f1a0221b8b4640853e81f1e0cc377c815aeed",
+                "fold": 2,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 44.79615962059065,
+                  "r2": 0.21215856919620768,
+                  "rmse": 77.67788463160518,
+                  "rows": 1008
+                },
+                "model": "fold-002/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "6eac636cf8cb9e4a52b1147b14badb0be3672bb80e1481e3fce1062debc1b90c"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 45.392350432226166,
+                  "r2": 0.24142207535619153,
+                  "rmse": 82.50541678515465,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 8627,
+                  "sha256": "72b654e826d03d82141b98e40f93b94e1cfffa46e98ad994223b72d4e0b7ae64"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "d7cbefbde271357cccee2dd25c1e2ba4e629fea513e26c1aab33eaf779e44602"
+                },
+                "window": {
+                  "selection": {
+                    "end": 9640,
+                    "start": 8632
+                  },
+                  "test": {
+                    "end": 10653,
+                    "start": 9645
+                  },
+                  "train": {
+                    "end": 8627,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 2,
+                "completed_epochs": 10,
+                "content_sha256": "3ea91a970cc16d8e11a6c9940588c093d773249163fbf74ea5255897c49ce009",
+                "fold": 3,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 47.57202377880964,
+                  "r2": 0.27943617380186214,
+                  "rmse": 98.3247729053199,
+                  "rows": 1008
+                },
+                "model": "fold-003/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "96c8524fd60ce05a771e73de6986d9d692a9bc3ee090facc8cd57f2a5276b2ab"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 38.761003739556834,
+                  "r2": 0.27535988175243675,
+                  "rmse": 75.61594364379982,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 9635,
+                  "sha256": "7d29f4bc72c15e80ef2f120eeaf26af80808b217cbab035766293df36f9f5310"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "857ecd357536dc1660d2c0dfa0a3d0859dd16ed3ef711b4871324ae07f9e7738"
+                },
+                "window": {
+                  "selection": {
+                    "end": 10648,
+                    "start": 9640
+                  },
+                  "test": {
+                    "end": 11661,
+                    "start": 10653
+                  },
+                  "train": {
+                    "end": 9635,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 5,
+                "completed_epochs": 13,
+                "content_sha256": "153c118448351a5cdff83f9bf73f6d7d61e3b163519c95be6c9893cbe9b634ec",
+                "fold": 4,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 52.76551166311213,
+                  "r2": 0.2179675024501999,
+                  "rmse": 89.34484912350729,
+                  "rows": 1008
+                },
+                "model": "fold-004/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "1fe966ceade6e4d9876e5494d0944dc0142c2fe4bb13652edf78dcf037d93171"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 50.89705138171794,
+                  "r2": 0.33421962762522306,
+                  "rmse": 93.81067623319703,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 10643,
+                  "sha256": "06e10a92ba4a49c02e13b1bb454d10155eeec2df3c9f6839948f97ad1c4e83b9"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "63fde761e8d1e7389e5becb6860b48010f59395caefd4fd9bf0458a0a70074e1"
+                },
+                "window": {
+                  "selection": {
+                    "end": 11656,
+                    "start": 10648
+                  },
+                  "test": {
+                    "end": 12669,
+                    "start": 11661
+                  },
+                  "train": {
+                    "end": 10643,
+                    "start": 0
+                  }
+                }
+              }
+            ],
+            "options": {
+              "folds": 5,
+              "gap": 5,
+              "max_train_rows": null,
+              "selection_rows": 1008,
+              "test_rows": 1008
+            },
+            "out_of_fold": {
+              "bytes": 130502,
+              "path": "out-of-fold.csv",
+              "rows": 5040,
+              "sha256": "f8b5baa991291e7cd20df1d21af8d742b7e0cca6fce76392fcafa1dbb52fdcf3"
+            },
+            "peak_rss_bytes": 13582336,
+            "peak_rss_mib": 12.95,
+            "pooled": {
+              "kind": "regression",
+              "mae": 48.58383795513129,
+              "r2": 0.24314186130022097,
+              "rmse": 90.0331114122861,
+              "rows": 5040
+            },
+            "snapshot_bytes": 2111392,
+            "source": {
+              "rows": 12669,
+              "sha256": "310c8ad3dac70382efaad1641af16464791c0f9b1699489a0c20ed74213c429d"
+            },
+            "training_seed": 42
+          },
+          "seed": 42
+        },
+        {
+          "binding_sha256": "d1fcc7bfb2f89fe0fbee223d664e813ad75bcae368ad3b8aec5048de46525967",
+          "policy": "Expanding",
+          "process": {
+            "peak_rss_bytes": 13778944,
+            "wall_seconds": 1.851451958
+          },
+          "recipe_sha256": "9a59d9ca2035065decf92f06dee945f8f44586417e989e35b2c3d8c2f9a4a380",
+          "report": {
+            "axis": {
+              "order": "text",
+              "origin": "origin_time",
+              "time": "target_time"
+            },
+            "elapsed_seconds": 1.827570708,
+            "equal_fold": {
+              "kind": "regression",
+              "mae": 47.9644477209528,
+              "r2": 0.23798259382307557,
+              "rmse": 89.55945635627658,
+              "rows": 5040
+            },
+            "folds": [
+              {
+                "best_epoch": 5,
+                "completed_epochs": 13,
+                "content_sha256": "92eed86da931b6306c30ca26d4b2e55f64282ab05183aebd4ebbe4e873b4f8b1",
+                "fold": 0,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 53.421504896908054,
+                  "r2": 0.2816143982390188,
+                  "rmse": 96.6363259105472,
+                  "rows": 1008
+                },
+                "model": "fold-000/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "e0e37c6423dffb8ba3e275da8d962051f20478075f3ad891cf93e174011cdf0f"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 50.60908318282079,
+                  "r2": 0.24895425412850103,
+                  "rmse": 88.74163701743299,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 6611,
+                  "sha256": "55b08d701df41a3e8bdbb78481f05d2a6bc90e43b4e88a6308523e3c977c49d0"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "6a02a1e0813910276e4f635fde6f90656bb5a88486dbbdcd0d06426371c621bf"
+                },
+                "window": {
+                  "selection": {
+                    "end": 7624,
+                    "start": 6616
+                  },
+                  "test": {
+                    "end": 8637,
+                    "start": 7629
+                  },
+                  "train": {
+                    "end": 6611,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 8,
+                "completed_epochs": 16,
+                "content_sha256": "94519dc80d91cf09abcd4e5c296f6a6e42b21040fae32da8b9bccf1fe9eea1cb",
+                "fold": 1,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 45.85682493252328,
+                  "r2": 0.22936071752973308,
+                  "rmse": 84.24406075418936,
+                  "rows": 1008
+                },
+                "model": "fold-001/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "97ca2638b5982ce617a71e065f245145390f48e479abfe5e144abd6fc19fb179"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 51.38084850122813,
+                  "r2": 0.30540407332324093,
+                  "rmse": 95.03076465179325,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 7619,
+                  "sha256": "7be617b1e21c16153c46ed2581cb4dd391856d45fac80d2b7e44ec290b123d7f"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "1d191b8c5cd75cb04097c9868a5b3c6795e2e30ee17ef5bae8c46876831d0da5"
+                },
+                "window": {
+                  "selection": {
+                    "end": 8632,
+                    "start": 7624
+                  },
+                  "test": {
+                    "end": 9645,
+                    "start": 8637
+                  },
+                  "train": {
+                    "end": 7619,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 8,
+                "completed_epochs": 16,
+                "content_sha256": "631305da27e60782dddee7cb019ccc4a1e2af2e9c6d7ba87c3857c6421f67981",
+                "fold": 2,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 41.0328426311106,
+                  "r2": 0.2000209618963562,
+                  "rmse": 78.27395638336493,
+                  "rows": 1008
+                },
+                "model": "fold-002/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "6eac636cf8cb9e4a52b1147b14badb0be3672bb80e1481e3fce1062debc1b90c"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 44.05536462184863,
+                  "r2": 0.23639461410758267,
+                  "rmse": 82.77836685550938,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 8627,
+                  "sha256": "72b654e826d03d82141b98e40f93b94e1cfffa46e98ad994223b72d4e0b7ae64"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "d7cbefbde271357cccee2dd25c1e2ba4e629fea513e26c1aab33eaf779e44602"
+                },
+                "window": {
+                  "selection": {
+                    "end": 9640,
+                    "start": 8632
+                  },
+                  "test": {
+                    "end": 10653,
+                    "start": 9645
+                  },
+                  "train": {
+                    "end": 8627,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 1,
+                "completed_epochs": 9,
+                "content_sha256": "2cc072ad12db854d0b1e2b59ac69dfada67b35981f163dc26865b2a6a677e186",
+                "fold": 3,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 48.07128217590428,
+                  "r2": 0.285798650299232,
+                  "rmse": 97.88971349050468,
+                  "rows": 1008
+                },
+                "model": "fold-003/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "96c8524fd60ce05a771e73de6986d9d692a9bc3ee090facc8cd57f2a5276b2ab"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 39.27323458215896,
+                  "r2": 0.2691025578827717,
+                  "rmse": 75.9417166684919,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 9635,
+                  "sha256": "7d29f4bc72c15e80ef2f120eeaf26af80808b217cbab035766293df36f9f5310"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "857ecd357536dc1660d2c0dfa0a3d0859dd16ed3ef711b4871324ae07f9e7738"
+                },
+                "window": {
+                  "selection": {
+                    "end": 10648,
+                    "start": 9640
+                  },
+                  "test": {
+                    "end": 11661,
+                    "start": 10653
+                  },
+                  "train": {
+                    "end": 9635,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 8,
+                "completed_epochs": 16,
+                "content_sha256": "585d8ba651cf377d62605421177d310cef31444234e418cf205e7b416f85c39a",
+                "fold": 4,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 51.43978396831777,
+                  "r2": 0.1931182411510376,
+                  "rmse": 90.75322524277676,
+                  "rows": 1008
+                },
+                "model": "fold-004/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "1fe966ceade6e4d9876e5494d0944dc0142c2fe4bb13652edf78dcf037d93171"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 48.87592087990798,
+                  "r2": 0.3322825518161936,
+                  "rmse": 93.9470473357743,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 10643,
+                  "sha256": "06e10a92ba4a49c02e13b1bb454d10155eeec2df3c9f6839948f97ad1c4e83b9"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "63fde761e8d1e7389e5becb6860b48010f59395caefd4fd9bf0458a0a70074e1"
+                },
+                "window": {
+                  "selection": {
+                    "end": 11656,
+                    "start": 10648
+                  },
+                  "test": {
+                    "end": 12669,
+                    "start": 11661
+                  },
+                  "train": {
+                    "end": 10643,
+                    "start": 0
+                  }
+                }
+              }
+            ],
+            "options": {
+              "folds": 5,
+              "gap": 5,
+              "max_train_rows": null,
+              "selection_rows": 1008,
+              "test_rows": 1008
+            },
+            "out_of_fold": {
+              "bytes": 130510,
+              "path": "out-of-fold.csv",
+              "rows": 5040,
+              "sha256": "aef1ddb4edcd46c7229b0e0d995bb0691cdc8686b5f625ed559d7ab8853435bf"
+            },
+            "peak_rss_bytes": 13615104,
+            "peak_rss_mib": 12.98,
+            "pooled": {
+              "kind": "regression",
+              "mae": 47.96444772095293,
+              "r2": 0.2459207250804596,
+              "rmse": 89.86767762101063,
+              "rows": 5040
+            },
+            "snapshot_bytes": 2111392,
+            "source": {
+              "rows": 12669,
+              "sha256": "310c8ad3dac70382efaad1641af16464791c0f9b1699489a0c20ed74213c429d"
+            },
+            "training_seed": 7
+          },
+          "seed": 7
+        },
+        {
+          "binding_sha256": "e8c9812ee79d4eedcad2a95d688d4b7940b90c71dd11c907dd7394705994fb1d",
+          "policy": "Expanding",
+          "process": {
+            "peak_rss_bytes": 13762560,
+            "wall_seconds": 1.529341584
+          },
+          "recipe_sha256": "09df1da19ee10787f5e7ec14933209a03c9fe84fe66e1f5a70354de2da2e2478",
+          "report": {
+            "axis": {
+              "order": "text",
+              "origin": "origin_time",
+              "time": "target_time"
+            },
+            "elapsed_seconds": 1.506268583,
+            "equal_fold": {
+              "kind": "regression",
+              "mae": 48.92500202755475,
+              "r2": 0.242967566507035,
+              "rmse": 89.22076763180095,
+              "rows": 5040
+            },
+            "folds": [
+              {
+                "best_epoch": 2,
+                "completed_epochs": 10,
+                "content_sha256": "fc3854c493b14e2fd3e5dfc3735e765483975332d091b65d0482826435817ceb",
+                "fold": 0,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 52.82975125829513,
+                  "r2": 0.28232202418953,
+                  "rmse": 96.58871970877306,
+                  "rows": 1008
+                },
+                "model": "fold-000/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "e0e37c6423dffb8ba3e275da8d962051f20478075f3ad891cf93e174011cdf0f"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 51.75679454229754,
+                  "r2": 0.2551320001142674,
+                  "rmse": 88.3759100882988,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 6611,
+                  "sha256": "55b08d701df41a3e8bdbb78481f05d2a6bc90e43b4e88a6308523e3c977c49d0"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "6a02a1e0813910276e4f635fde6f90656bb5a88486dbbdcd0d06426371c621bf"
+                },
+                "window": {
+                  "selection": {
+                    "end": 7624,
+                    "start": 6616
+                  },
+                  "test": {
+                    "end": 8637,
+                    "start": 7629
+                  },
+                  "train": {
+                    "end": 6611,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 2,
+                "completed_epochs": 10,
+                "content_sha256": "1375210f44d8e1d2fa8c9f03ede353c604776efbf88ea45cf1d7d63fcbe6ca97",
+                "fold": 1,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 46.83363471655359,
+                  "r2": 0.2112090262684353,
+                  "rmse": 85.23043153111088,
+                  "rows": 1008
+                },
+                "model": "fold-001/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "97ca2638b5982ce617a71e065f245145390f48e479abfe5e144abd6fc19fb179"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 53.56426786528718,
+                  "r2": 0.29043745727369075,
+                  "rmse": 96.04913286076616,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 7619,
+                  "sha256": "7be617b1e21c16153c46ed2581cb4dd391856d45fac80d2b7e44ec290b123d7f"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "1d191b8c5cd75cb04097c9868a5b3c6795e2e30ee17ef5bae8c46876831d0da5"
+                },
+                "window": {
+                  "selection": {
+                    "end": 8632,
+                    "start": 7624
+                  },
+                  "test": {
+                    "end": 9645,
+                    "start": 8637
+                  },
+                  "train": {
+                    "end": 7619,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 1,
+                "completed_epochs": 9,
+                "content_sha256": "b2695cefd330808d7b319ba7c943d122e0f3c0863083c04ffe484c9ff82865ce",
+                "fold": 2,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 42.75127685799071,
+                  "r2": 0.21119992187347902,
+                  "rmse": 77.72512958121628,
+                  "rows": 1008
+                },
+                "model": "fold-002/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "6eac636cf8cb9e4a52b1147b14badb0be3672bb80e1481e3fce1062debc1b90c"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 45.45136526128449,
+                  "r2": 0.22016467544132734,
+                  "rmse": 83.6534418432596,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 8627,
+                  "sha256": "72b654e826d03d82141b98e40f93b94e1cfffa46e98ad994223b72d4e0b7ae64"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "d7cbefbde271357cccee2dd25c1e2ba4e629fea513e26c1aab33eaf779e44602"
+                },
+                "window": {
+                  "selection": {
+                    "end": 9640,
+                    "start": 8632
+                  },
+                  "test": {
+                    "end": 10653,
+                    "start": 9645
+                  },
+                  "train": {
+                    "end": 8627,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 3,
+                "completed_epochs": 11,
+                "content_sha256": "abba6e03c386edc498b2d54d66aa93a19aee4477c8c5ba5ff7b245dcf8053695",
+                "fold": 3,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 47.782775711587746,
+                  "r2": 0.3112542478339093,
+                  "rmse": 96.12939095624863,
+                  "rows": 1008
+                },
+                "model": "fold-003/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "96c8524fd60ce05a771e73de6986d9d692a9bc3ee090facc8cd57f2a5276b2ab"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 40.88370963447063,
+                  "r2": 0.2394813795299433,
+                  "rmse": 77.46528357832932,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 9635,
+                  "sha256": "7d29f4bc72c15e80ef2f120eeaf26af80808b217cbab035766293df36f9f5310"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "857ecd357536dc1660d2c0dfa0a3d0859dd16ed3ef711b4871324ae07f9e7738"
+                },
+                "window": {
+                  "selection": {
+                    "end": 10648,
+                    "start": 9640
+                  },
+                  "test": {
+                    "end": 11661,
+                    "start": 10653
+                  },
+                  "train": {
+                    "end": 9635,
+                    "start": 0
+                  }
+                }
+              },
+              {
+                "best_epoch": 9,
+                "completed_epochs": 17,
+                "content_sha256": "020e11bedec1017d1553efc627edb21c2ab4f120f36afe1b2cf2f5df69235af6",
+                "fold": 4,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 54.42757159334653,
+                  "r2": 0.19885261236982132,
+                  "rmse": 90.43016638165592,
+                  "rows": 1008
+                },
+                "model": "fold-004/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "1fe966ceade6e4d9876e5494d0944dc0142c2fe4bb13652edf78dcf037d93171"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 50.15602754936172,
+                  "r2": 0.3430621884377407,
+                  "rmse": 93.18562071401772,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 10643,
+                  "sha256": "06e10a92ba4a49c02e13b1bb454d10155eeec2df3c9f6839948f97ad1c4e83b9"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "63fde761e8d1e7389e5becb6860b48010f59395caefd4fd9bf0458a0a70074e1"
+                },
+                "window": {
+                  "selection": {
+                    "end": 11656,
+                    "start": 10648
+                  },
+                  "test": {
+                    "end": 12669,
+                    "start": 11661
+                  },
+                  "train": {
+                    "end": 10643,
+                    "start": 0
+                  }
+                }
+              }
+            ],
+            "options": {
+              "folds": 5,
+              "gap": 5,
+              "max_train_rows": null,
+              "selection_rows": 1008,
+              "test_rows": 1008
+            },
+            "out_of_fold": {
+              "bytes": 130523,
+              "path": "out-of-fold.csv",
+              "rows": 5040,
+              "sha256": "799770f5e8609c44821b3ea058c1c9852ba2b508f63eec2c198fe50992275f7a"
+            },
+            "peak_rss_bytes": 13598720,
+            "peak_rss_mib": 12.97,
+            "pooled": {
+              "kind": "regression",
+              "mae": 48.925002027554704,
+              "r2": 0.25204059774624976,
+              "rmse": 89.50226566943364,
+              "rows": 5040
+            },
+            "snapshot_bytes": 2111392,
+            "source": {
+              "rows": 12669,
+              "sha256": "310c8ad3dac70382efaad1641af16464791c0f9b1699489a0c20ed74213c429d"
+            },
+            "training_seed": 123
+          },
+          "seed": 123
+        },
+        {
+          "binding_sha256": "55fe6d7b2109892416b42bf13801595fa7b8a43ffc39d0e54723e5693ab5ecc2",
+          "policy": "Rolling",
+          "process": {
+            "peak_rss_bytes": 13271040,
+            "wall_seconds": 1.302465291
+          },
+          "recipe_sha256": "824cdda5843a17c4dff953572cc617c16f572daf5606f92f3959844a9b959199",
+          "report": {
+            "axis": {
+              "order": "text",
+              "origin": "origin_time",
+              "time": "target_time"
+            },
+            "elapsed_seconds": 1.278935792,
+            "equal_fold": {
+              "kind": "regression",
+              "mae": 48.414320745965654,
+              "r2": 0.22886759390896358,
+              "rmse": 90.22773146902142,
+              "rows": 5040
+            },
+            "folds": [
+              {
+                "best_epoch": 3,
+                "completed_epochs": 11,
+                "content_sha256": "f150c8a5308f8070a79e34b4573340e70e544033decec29a37a4d113ad066509",
+                "fold": 0,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 53.570641359725116,
+                  "r2": 0.23259309191592514,
+                  "rmse": 99.87906135695238,
+                  "rows": 1008
+                },
+                "model": "fold-000/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "e0e37c6423dffb8ba3e275da8d962051f20478075f3ad891cf93e174011cdf0f"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 50.82886255657425,
+                  "r2": 0.24815839494156544,
+                  "rmse": 88.78864290714759,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "55fc939619392758ad239b45eb838614a2d3b51261e070ce922416a002b6cbac"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "6a02a1e0813910276e4f635fde6f90656bb5a88486dbbdcd0d06426371c621bf"
+                },
+                "window": {
+                  "selection": {
+                    "end": 7624,
+                    "start": 6616
+                  },
+                  "test": {
+                    "end": 8637,
+                    "start": 7629
+                  },
+                  "train": {
+                    "end": 6611,
+                    "start": 2579
+                  }
+                }
+              },
+              {
+                "best_epoch": 3,
+                "completed_epochs": 11,
+                "content_sha256": "0456541035913a3e2d062df733796e1beb6c0e550c2fc440dee20290ecfcdd23",
+                "fold": 1,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 45.722524898279325,
+                  "r2": 0.22817466368550532,
+                  "rmse": 84.30886382041955,
+                  "rows": 1008
+                },
+                "model": "fold-001/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "97ca2638b5982ce617a71e065f245145390f48e479abfe5e144abd6fc19fb179"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 50.11811297048978,
+                  "r2": 0.2862225925848313,
+                  "rmse": 96.33398068280673,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "837e52fb9f38a76508ff212be55a198fbcfad6457f56d5baf617f60e751f00ff"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "1d191b8c5cd75cb04097c9868a5b3c6795e2e30ee17ef5bae8c46876831d0da5"
+                },
+                "window": {
+                  "selection": {
+                    "end": 8632,
+                    "start": 7624
+                  },
+                  "test": {
+                    "end": 9645,
+                    "start": 8637
+                  },
+                  "train": {
+                    "end": 7619,
+                    "start": 3587
+                  }
+                }
+              },
+              {
+                "best_epoch": 5,
+                "completed_epochs": 13,
+                "content_sha256": "88e6cdf9915dc85152f4cc0385ad70950c074d9d94007fd798c8d51482a72905",
+                "fold": 2,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 39.26587440145793,
+                  "r2": 0.2063652657517392,
+                  "rmse": 77.96295932393248,
+                  "rows": 1008
+                },
+                "model": "fold-002/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "6eac636cf8cb9e4a52b1147b14badb0be3672bb80e1481e3fce1062debc1b90c"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 44.59697851238624,
+                  "r2": 0.19692632681608147,
+                  "rmse": 84.89068868714494,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "98cd01d008535352016182f307d6d2d1ad0c0019a26a890e3d48ee55dca53fc5"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "d7cbefbde271357cccee2dd25c1e2ba4e629fea513e26c1aab33eaf779e44602"
+                },
+                "window": {
+                  "selection": {
+                    "end": 9640,
+                    "start": 8632
+                  },
+                  "test": {
+                    "end": 10653,
+                    "start": 9645
+                  },
+                  "train": {
+                    "end": 8627,
+                    "start": 4595
+                  }
+                }
+              },
+              {
+                "best_epoch": 2,
+                "completed_epochs": 10,
+                "content_sha256": "922809b96163235695913ea711ebda39c5716b6737273ba2de674a31f1cb1b34",
+                "fold": 3,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 51.204567443944754,
+                  "r2": 0.26410256158105205,
+                  "rmse": 99.36544222256516,
+                  "rows": 1008
+                },
+                "model": "fold-003/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "96c8524fd60ce05a771e73de6986d9d692a9bc3ee090facc8cd57f2a5276b2ab"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 40.36766699441503,
+                  "r2": 0.282736827422724,
+                  "rmse": 75.23006820996297,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "1717ebde26d46f9537d8d2f08a584811267810a0470bfb10132a17e298e86e39"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "857ecd357536dc1660d2c0dfa0a3d0859dd16ed3ef711b4871324ae07f9e7738"
+                },
+                "window": {
+                  "selection": {
+                    "end": 10648,
+                    "start": 9640
+                  },
+                  "test": {
+                    "end": 11661,
+                    "start": 10653
+                  },
+                  "train": {
+                    "end": 9635,
+                    "start": 5603
+                  }
+                }
+              },
+              {
+                "best_epoch": 2,
+                "completed_epochs": 10,
+                "content_sha256": "2c537a8667c972baeacfb5c7ce0291b877d479f65e8bca7491c329555390b9d4",
+                "fold": 4,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 52.307995626421146,
+                  "r2": 0.21310238661059633,
+                  "rmse": 89.62233062123757,
+                  "rows": 1008
+                },
+                "model": "fold-004/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "1fe966ceade6e4d9876e5494d0944dc0142c2fe4bb13652edf78dcf037d93171"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 54.34727428931973,
+                  "r2": 0.28609847807643796,
+                  "rmse": 97.14175081251071,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "88de98c15db6725999e92c2536a00d610a28675f6df59abadc78b9f494dc9149"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "63fde761e8d1e7389e5becb6860b48010f59395caefd4fd9bf0458a0a70074e1"
+                },
+                "window": {
+                  "selection": {
+                    "end": 11656,
+                    "start": 10648
+                  },
+                  "test": {
+                    "end": 12669,
+                    "start": 11661
+                  },
+                  "train": {
+                    "end": 10643,
+                    "start": 6611
+                  }
+                }
+              }
+            ],
+            "options": {
+              "folds": 5,
+              "gap": 5,
+              "max_train_rows": 4032,
+              "selection_rows": 1008,
+              "test_rows": 1008
+            },
+            "out_of_fold": {
+              "bytes": 130305,
+              "path": "out-of-fold.csv",
+              "rows": 5040,
+              "sha256": "2d181eb4b29eafac299cf6cb1e5ccc5a3b707537d9701dae632d587d384c6b29"
+            },
+            "peak_rss_bytes": 13107200,
+            "peak_rss_mib": 12.5,
+            "pooled": {
+              "kind": "regression",
+              "mae": 48.41432074596556,
+              "r2": 0.2330973935465177,
+              "rmse": 90.62856911244873,
+              "rows": 5040
+            },
+            "snapshot_bytes": 1682070,
+            "source": {
+              "rows": 12669,
+              "sha256": "310c8ad3dac70382efaad1641af16464791c0f9b1699489a0c20ed74213c429d"
+            },
+            "training_seed": 42
+          },
+          "seed": 42
+        },
+        {
+          "binding_sha256": "568a7423594446d855749ce087e0ce6bb9d2effe55aab2eea8b56ca42c8ec2a8",
+          "policy": "Rolling",
+          "process": {
+            "peak_rss_bytes": 13205504,
+            "wall_seconds": 1.430347458
+          },
+          "recipe_sha256": "9a59d9ca2035065decf92f06dee945f8f44586417e989e35b2c3d8c2f9a4a380",
+          "report": {
+            "axis": {
+              "order": "text",
+              "origin": "origin_time",
+              "time": "target_time"
+            },
+            "elapsed_seconds": 1.404514875,
+            "equal_fold": {
+              "kind": "regression",
+              "mae": 50.079299263111665,
+              "r2": 0.1928960785582365,
+              "rmse": 92.18059330420597,
+              "rows": 5040
+            },
+            "folds": [
+              {
+                "best_epoch": 2,
+                "completed_epochs": 10,
+                "content_sha256": "74910335eed8cc2658da722989b5d4f71c7725e0e00791ab2139d89690386a1d",
+                "fold": 0,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 58.81728047742703,
+                  "r2": 0.18398751933376933,
+                  "rmse": 102.99354359252231,
+                  "rows": 1008
+                },
+                "model": "fold-000/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "e0e37c6423dffb8ba3e275da8d962051f20478075f3ad891cf93e174011cdf0f"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 51.03511809242066,
+                  "r2": 0.22396617260384788,
+                  "rmse": 90.20582170338551,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "55fc939619392758ad239b45eb838614a2d3b51261e070ce922416a002b6cbac"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "6a02a1e0813910276e4f635fde6f90656bb5a88486dbbdcd0d06426371c621bf"
+                },
+                "window": {
+                  "selection": {
+                    "end": 7624,
+                    "start": 6616
+                  },
+                  "test": {
+                    "end": 8637,
+                    "start": 7629
+                  },
+                  "train": {
+                    "end": 6611,
+                    "start": 2579
+                  }
+                }
+              },
+              {
+                "best_epoch": 6,
+                "completed_epochs": 14,
+                "content_sha256": "76ce3cb370a0a7677d5e2d1822bc3133435c12f282252250c30107a508824f03",
+                "fold": 1,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 47.02637195664827,
+                  "r2": 0.18481225688408875,
+                  "rmse": 86.64480761841044,
+                  "rows": 1008
+                },
+                "model": "fold-001/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "97ca2638b5982ce617a71e065f245145390f48e479abfe5e144abd6fc19fb179"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 53.31590370086511,
+                  "r2": 0.2599566304352312,
+                  "rmse": 98.09044248791612,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "837e52fb9f38a76508ff212be55a198fbcfad6457f56d5baf617f60e751f00ff"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "1d191b8c5cd75cb04097c9868a5b3c6795e2e30ee17ef5bae8c46876831d0da5"
+                },
+                "window": {
+                  "selection": {
+                    "end": 8632,
+                    "start": 7624
+                  },
+                  "test": {
+                    "end": 9645,
+                    "start": 8637
+                  },
+                  "train": {
+                    "end": 7619,
+                    "start": 3587
+                  }
+                }
+              },
+              {
+                "best_epoch": 8,
+                "completed_epochs": 16,
+                "content_sha256": "aebbc19bbe54363715f6b5f4079c946f56bf127150faa3f94b6102afb9acae3d",
+                "fold": 2,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 41.042600806536846,
+                  "r2": 0.13015154531173334,
+                  "rmse": 81.6205995179013,
+                  "rows": 1008
+                },
+                "model": "fold-002/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "6eac636cf8cb9e4a52b1147b14badb0be3672bb80e1481e3fce1062debc1b90c"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 46.67382478408065,
+                  "r2": 0.18241469986866077,
+                  "rmse": 85.65424663766048,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "98cd01d008535352016182f307d6d2d1ad0c0019a26a890e3d48ee55dca53fc5"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "d7cbefbde271357cccee2dd25c1e2ba4e629fea513e26c1aab33eaf779e44602"
+                },
+                "window": {
+                  "selection": {
+                    "end": 9640,
+                    "start": 8632
+                  },
+                  "test": {
+                    "end": 10653,
+                    "start": 9645
+                  },
+                  "train": {
+                    "end": 8627,
+                    "start": 4595
+                  }
+                }
+              },
+              {
+                "best_epoch": 2,
+                "completed_epochs": 10,
+                "content_sha256": "dc12c4e59daf47bd9653d9eb92397d0ec15957370bf4be75fbad8b7debb3723b",
+                "fold": 3,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 53.154633195538764,
+                  "r2": 0.26466678700133406,
+                  "rmse": 99.32734230809122,
+                  "rows": 1008
+                },
+                "model": "fold-003/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "96c8524fd60ce05a771e73de6986d9d692a9bc3ee090facc8cd57f2a5276b2ab"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 40.77995190758049,
+                  "r2": 0.24776582854939966,
+                  "rmse": 77.0422075023302,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "1717ebde26d46f9537d8d2f08a584811267810a0470bfb10132a17e298e86e39"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "857ecd357536dc1660d2c0dfa0a3d0859dd16ed3ef711b4871324ae07f9e7738"
+                },
+                "window": {
+                  "selection": {
+                    "end": 10648,
+                    "start": 9640
+                  },
+                  "test": {
+                    "end": 11661,
+                    "start": 10653
+                  },
+                  "train": {
+                    "end": 9635,
+                    "start": 5603
+                  }
+                }
+              },
+              {
+                "best_epoch": 3,
+                "completed_epochs": 11,
+                "content_sha256": "e8359762609b42cb16883a97142aafed1e7a05f3659d368d8247327739c4b408",
+                "fold": 4,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 50.3556098794074,
+                  "r2": 0.2008622842602571,
+                  "rmse": 90.31667348410458,
+                  "rows": 1008
+                },
+                "model": "fold-004/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "1fe966ceade6e4d9876e5494d0944dc0142c2fe4bb13652edf78dcf037d93171"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 52.20102129218931,
+                  "r2": 0.306683875318437,
+                  "rmse": 95.73096199522284,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "88de98c15db6725999e92c2536a00d610a28675f6df59abadc78b9f494dc9149"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "63fde761e8d1e7389e5becb6860b48010f59395caefd4fd9bf0458a0a70074e1"
+                },
+                "window": {
+                  "selection": {
+                    "end": 11656,
+                    "start": 10648
+                  },
+                  "test": {
+                    "end": 12669,
+                    "start": 11661
+                  },
+                  "train": {
+                    "end": 10643,
+                    "start": 6611
+                  }
+                }
+              }
+            ],
+            "options": {
+              "folds": 5,
+              "gap": 5,
+              "max_train_rows": 4032,
+              "selection_rows": 1008,
+              "test_rows": 1008
+            },
+            "out_of_fold": {
+              "bytes": 130493,
+              "path": "out-of-fold.csv",
+              "rows": 5040,
+              "sha256": "4931e3bced8999e15561394358b188ed60510acb69649f684d45855d034c0482"
+            },
+            "peak_rss_bytes": 13041664,
+            "peak_rss_mib": 12.44,
+            "pooled": {
+              "kind": "regression",
+              "mae": 50.07929926311173,
+              "r2": 0.20074916803134335,
+              "rmse": 92.52020040386964,
+              "rows": 5040
+            },
+            "snapshot_bytes": 1682070,
+            "source": {
+              "rows": 12669,
+              "sha256": "310c8ad3dac70382efaad1641af16464791c0f9b1699489a0c20ed74213c429d"
+            },
+            "training_seed": 7
+          },
+          "seed": 7
+        },
+        {
+          "binding_sha256": "0a1e76c1c440816711b82a8118b8218056a93f7ec45c1b635d1e57064be7d7a5",
+          "policy": "Rolling",
+          "process": {
+            "peak_rss_bytes": 12713984,
+            "wall_seconds": 1.496932333
+          },
+          "recipe_sha256": "09df1da19ee10787f5e7ec14933209a03c9fe84fe66e1f5a70354de2da2e2478",
+          "report": {
+            "axis": {
+              "order": "text",
+              "origin": "origin_time",
+              "time": "target_time"
+            },
+            "elapsed_seconds": 1.461698625,
+            "equal_fold": {
+              "kind": "regression",
+              "mae": 50.68999192160706,
+              "r2": 0.21297696130769178,
+              "rmse": 91.14069471740792,
+              "rows": 5040
+            },
+            "folds": [
+              {
+                "best_epoch": 4,
+                "completed_epochs": 12,
+                "content_sha256": "c257fde02434309a77a467cfc259aefdf7b9bc9b2ea18cced7219241e60bb237",
+                "fold": 0,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 54.94651084805643,
+                  "r2": 0.19824656133405583,
+                  "rmse": 102.08972072122776,
+                  "rows": 1008
+                },
+                "model": "fold-000/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "e0e37c6423dffb8ba3e275da8d962051f20478075f3ad891cf93e174011cdf0f"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 49.90514390917346,
+                  "r2": 0.2530717002938193,
+                  "rmse": 88.49804927063205,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "55fc939619392758ad239b45eb838614a2d3b51261e070ce922416a002b6cbac"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "6a02a1e0813910276e4f635fde6f90656bb5a88486dbbdcd0d06426371c621bf"
+                },
+                "window": {
+                  "selection": {
+                    "end": 7624,
+                    "start": 6616
+                  },
+                  "test": {
+                    "end": 8637,
+                    "start": 7629
+                  },
+                  "train": {
+                    "end": 6611,
+                    "start": 2579
+                  }
+                }
+              },
+              {
+                "best_epoch": 4,
+                "completed_epochs": 12,
+                "content_sha256": "69d584f268c63e6a9208344bb399fd5cc95e91708520e3013a8ec16ffc8d5587",
+                "fold": 1,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 47.414477277568565,
+                  "r2": 0.19124427308980274,
+                  "rmse": 86.30230708567947,
+                  "rows": 1008
+                },
+                "model": "fold-001/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "97ca2638b5982ce617a71e065f245145390f48e479abfe5e144abd6fc19fb179"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 51.55235457738482,
+                  "r2": 0.27916507633325816,
+                  "rmse": 96.80906318024924,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "837e52fb9f38a76508ff212be55a198fbcfad6457f56d5baf617f60e751f00ff"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "1d191b8c5cd75cb04097c9868a5b3c6795e2e30ee17ef5bae8c46876831d0da5"
+                },
+                "window": {
+                  "selection": {
+                    "end": 8632,
+                    "start": 7624
+                  },
+                  "test": {
+                    "end": 9645,
+                    "start": 8637
+                  },
+                  "train": {
+                    "end": 7619,
+                    "start": 3587
+                  }
+                }
+              },
+              {
+                "best_epoch": 4,
+                "completed_epochs": 12,
+                "content_sha256": "4a537550a19b76d7cef1ce01bbe585c7d33a93ba39b3c18c526b5d45a8bfbeb6",
+                "fold": 2,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 39.1260874952132,
+                  "r2": 0.177205374084895,
+                  "rmse": 79.38230504977507,
+                  "rows": 1008
+                },
+                "model": "fold-002/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "6eac636cf8cb9e4a52b1147b14badb0be3672bb80e1481e3fce1062debc1b90c"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 46.1098973242119,
+                  "r2": 0.16996823934151684,
+                  "rmse": 86.30376014715348,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "98cd01d008535352016182f307d6d2d1ad0c0019a26a890e3d48ee55dca53fc5"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "d7cbefbde271357cccee2dd25c1e2ba4e629fea513e26c1aab33eaf779e44602"
+                },
+                "window": {
+                  "selection": {
+                    "end": 9640,
+                    "start": 8632
+                  },
+                  "test": {
+                    "end": 10653,
+                    "start": 9645
+                  },
+                  "train": {
+                    "end": 8627,
+                    "start": 4595
+                  }
+                }
+              },
+              {
+                "best_epoch": 3,
+                "completed_epochs": 11,
+                "content_sha256": "2a4a1d9e44ec1ff4aa190037465d1e9153c3a92a88a313a69aa8bbe7e176716e",
+                "fold": 3,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 63.939564107469316,
+                  "r2": 0.2482908322857904,
+                  "rmse": 100.42726779592861,
+                  "rows": 1008
+                },
+                "model": "fold-003/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "96c8524fd60ce05a771e73de6986d9d692a9bc3ee090facc8cd57f2a5276b2ab"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 45.16864170377585,
+                  "r2": 0.22944380331394887,
+                  "rmse": 77.9748140646025,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "1717ebde26d46f9537d8d2f08a584811267810a0470bfb10132a17e298e86e39"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "857ecd357536dc1660d2c0dfa0a3d0859dd16ed3ef711b4871324ae07f9e7738"
+                },
+                "window": {
+                  "selection": {
+                    "end": 10648,
+                    "start": 9640
+                  },
+                  "test": {
+                    "end": 11661,
+                    "start": 10653
+                  },
+                  "train": {
+                    "end": 9635,
+                    "start": 5603
+                  }
+                }
+              },
+              {
+                "best_epoch": 4,
+                "completed_epochs": 12,
+                "content_sha256": "50dbdfb74c647b712270c1dc28820495f772f775c1dc64cdfd20f86781b39c90",
+                "fold": 4,
+                "metrics": {
+                  "kind": "regression",
+                  "mae": 48.02331987972779,
+                  "r2": 0.24989776574391498,
+                  "rmse": 87.50187293442869,
+                  "rows": 1008
+                },
+                "model": "fold-004/fit/best.safetensors",
+                "outer": {
+                  "rows": 1008,
+                  "sha256": "1fe966ceade6e4d9876e5494d0944dc0142c2fe4bb13652edf78dcf037d93171"
+                },
+                "selection": {
+                  "kind": "regression",
+                  "mae": 51.267564169009,
+                  "r2": 0.304070412348019,
+                  "rmse": 95.91122175398026,
+                  "rows": 1008
+                },
+                "train": {
+                  "rows": 4032,
+                  "sha256": "88de98c15db6725999e92c2536a00d610a28675f6df59abadc78b9f494dc9149"
+                },
+                "validation": {
+                  "rows": 1008,
+                  "sha256": "63fde761e8d1e7389e5becb6860b48010f59395caefd4fd9bf0458a0a70074e1"
+                },
+                "window": {
+                  "selection": {
+                    "end": 11656,
+                    "start": 10648
+                  },
+                  "test": {
+                    "end": 12669,
+                    "start": 11661
+                  },
+                  "train": {
+                    "end": 10643,
+                    "start": 6611
+                  }
+                }
+              }
+            ],
+            "options": {
+              "folds": 5,
+              "gap": 5,
+              "max_train_rows": 4032,
+              "selection_rows": 1008,
+              "test_rows": 1008
+            },
+            "out_of_fold": {
+              "bytes": 130371,
+              "path": "out-of-fold.csv",
+              "rows": 5040,
+              "sha256": "0d0214fca2a0e6d031bc8e7d4a0afd867ea35423f2e374d49fb9ca0c17f89922"
+            },
+            "peak_rss_bytes": 12550144,
+            "peak_rss_mib": 11.97,
+            "pooled": {
+              "kind": "regression",
+              "mae": 50.689991921607046,
+              "r2": 0.21729020899969165,
+              "rmse": 91.55781072552233,
+              "rows": 5040
+            },
+            "snapshot_bytes": 1682070,
+            "source": {
+              "rows": 12669,
+              "sha256": "310c8ad3dac70382efaad1641af16464791c0f9b1699489a0c20ed74213c429d"
+            },
+            "training_seed": 123
+          },
+          "seed": 123
+        }
+      ],
+      "waits": 26
+    }
+  ],
+  "cli_sha256": "01e74ea3c080ae544bb9a81145e2a91cf236a218fd31c97269245964db45ee50",
+  "guarded": true,
+  "protocol_sha256": "ec2c8974bd86cd5d677c892c43227e640b7cb62ea9fc9ab0a8638756d4a9e400",
+  "reference_sha256": "2f0ccb38da341d2e3fdd09baf2f6ec9e550e2fcb84948335d4a26bdff2d3b1c8",
+  "version": 1
+}

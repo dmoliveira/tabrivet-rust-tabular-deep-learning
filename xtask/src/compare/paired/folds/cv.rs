@@ -8,6 +8,7 @@ pub(crate) mod out_of_fold;
 mod replay;
 
 use super::{
+    super::exports::{model, relative_paths},
     super::{SEEDS, Worker, digest, fixtures, invoke, read_json, records, save, seeded_text},
     K, RESULTS, SEED, SOURCES, Source, Table,
 };
@@ -145,29 +146,6 @@ fn reference() -> Result<Value> {
         );
     }
     Ok(earlier)
-}
-
-fn model(id: usize) -> String {
-    format!("fold-{id:03}/fit/best.safetensors")
-}
-
-fn relative_paths(run: &Path, report: &mut Value) -> Result<()> {
-    for id in 0..K {
-        let path = &mut report["folds"][id]["model"];
-        ensure!(
-            *path == json!(run.join(model(id))),
-            "changed model location"
-        );
-        *path = model(id).into();
-    }
-    if let Some(csv) = report.get_mut("out_of_fold") {
-        ensure!(
-            csv["path"] == json!(run.join(jobs::CSV)),
-            "changed prediction path"
-        );
-        csv["path"] = jobs::CSV.into();
-    }
-    Ok(())
 }
 
 fn history(base: &Path, name: &str, seed: u64, margin: f64, fit: &Value) -> Result<Vec<f64>> {

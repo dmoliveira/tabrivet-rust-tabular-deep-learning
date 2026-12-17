@@ -53,6 +53,8 @@ pub(crate) enum Study {
     Signals(paired::Args),
     /// Compare expanding and four-week training on the same five later weeks.
     TimeFolds(paired::time_folds::Args),
+    /// Run six native backtests and verify every export against the five-week archive.
+    Backtest(paired::time_folds::backtest::Args),
     /// Audit whole-group folds and compare phone activity predictions by row and person.
     Folds(paired::folds::Args),
     /// Fit five grouped complements and verify pooled and equal-fold scoring.
@@ -168,6 +170,7 @@ impl Study {
             Self::Signals(args) => paired::run(args, paired::SIGNALS),
             Self::Folds(args) => paired::folds::run(args),
             Self::TimeFolds(args) => paired::time_folds::run(args),
+            Self::Backtest(args) => paired::time_folds::backtest::run(args),
             Self::CrossValidation(args) => paired::folds::cv::run(args),
             Self::EqualGroups(args) => paired::folds::cv::equal::run(args),
             Self::OutOfFold(args) => paired::folds::cv::out_of_fold::run(args),

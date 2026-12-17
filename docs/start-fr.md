@@ -329,6 +329,11 @@ Dans `time-folds`, on fait la prévision de 16 h 30 à 15 h 30.
 Le dernier relevé qui sert à choisir le modèle arrive à 15 h 40,
 soit dix minutes trop tard.
 
+Rétablissez les deux intervalles de cinq lignes et lancez `backtest`.
+Dans [le bilan des cinq semaines](time-folds.md#fit-and-score-all-five-weeks),
+comparez `pooled` et `equal_fold`. Pourquoi la RMSE ↓ passe-t-elle de
+90,03 à 89,60 Wh alors que la MAE ↓ reste à 48,58 Wh ?
+
 Retrouvez [Online Retail dans l’atlas des performances](atlas-ranking.md#online-retail).
 Les 428 928 candidats du test forment 3 351 listes. Seules les 1 521 listes
 avec un achat comptent pour le NDCG@10 ↑. Plus il est élevé, mieux c’est.

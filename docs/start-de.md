@@ -323,6 +323,11 @@ In `time-folds` erstellst du um 15:30 Uhr die Vorhersage für 16:30 Uhr.
 Der letzte Messwert für die Modellauswahl liegt erst um 15:40 Uhr vor,
 also zehn Minuten zu spät.
 
+Setze beide Abstände wieder auf fünf Zeilen und führe `backtest` aus.
+Vergleiche `pooled` und `equal_fold` im [Bericht für die fünf Wochen](time-folds.md#fit-and-score-all-five-weeks).
+Warum ändert sich der RMSE ↓ von 90,03 auf 89,60 Wh, während der
+MAE ↓ bei 48,58 Wh bleibt?
+
 Suche [Online Retail im Benchmark-Atlas](atlas-ranking.md#online-retail).
 Die 428.928 Kandidaten im Testsatz bilden 3.351 Listen. Nur die 1.521
 Listen mit einem Kauf zählen für den NDCG@10 ↑. Je höher der Wert, desto besser.

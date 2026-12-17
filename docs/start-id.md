@@ -314,6 +314,10 @@ Dalam `time-folds`, prediksi untuk pukul 16.30 dibuat pada pukul 15.30.
 Hasil pengukuran terakhir untuk memilih model baru tersedia pada pukul
 15.40, terlambat sepuluh menit.
 
+Kembalikan kedua jeda ke lima baris lalu jalankan `backtest`.
+Bandingkan `pooled` dan `equal_fold` dalam [laporan lima minggu](time-folds.md#fit-and-score-all-five-weeks).
+Mengapa RMSE ↓ berubah dari 90,03 menjadi 89,60 Wh, sedangkan MAE ↓ tetap 48,58 Wh?
+
 [Periksa hasil uji Online Retail di atlas tolok ukur](atlas-ranking.md#online-retail).
 Data uji memuat 428.928 kandidat yang dikelompokkan menurut pembeli.
 Dari 3.351 kelompok, hanya 1.521 yang berisi produk yang dibeli dan
