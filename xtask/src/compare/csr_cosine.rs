@@ -21,7 +21,7 @@ use std::{
 const FILE: &str = "csr-cosine.json.gz";
 const PROTOCOL: &str = "45282ee2e177943cbef11638174c44cab56eedbaffec34a4a494aa64726cbb8f";
 const REQUESTS: &str = "79bd27f5d712b4ca86dc0df184cef17e133589b55ca23f1097eff177528582f2";
-const AUDITED: &str = "";
+const AUDITED: &str = "55581b4355910776aeac553d687c7458c869c8630b50999d5dcc3856874ab224";
 const MODES: [&str; 2] = ["dense", "csr"];
 const PRIMARY: usize = 2;
 

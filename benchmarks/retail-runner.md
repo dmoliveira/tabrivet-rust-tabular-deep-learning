@@ -29,6 +29,54 @@ both precisions under the [continuation rule](dense-filter-continuation.md).
 We kept 48 measured processes and eight warm-ups. The guard discarded
 38 recorded processes from 28 attempts with build overlap.
 
+## Check the two hosted comparisons
+
+```sh
+cargo xtask selected-history --archive
+cargo xtask csr-cosine --archive
+```
+
+These replay the **first complete schedules** from
+[run 49993122915, attempt 1](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/49993122915),
+revision [`9cf2d08`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/9cf2d0826024cd9eab46455a13fdf1fc34dc8996).
+One Ubuntu 24.04 VM (image `20261129.29.1`, Linux `7.0.0-1020-azure`,
+AMD EPYC 9V74, 4 logical CPUs, 16,367,500 KiB RAM) ran Rust 1.100.1
+and Cargo 1.100.1. The clocks used one caller and `RAYON_NUM_THREADS=1`.
+The hosted VM may share physical resources.
+
+| Study in launch order | Clear pairs | Warm-up processes | Measured processes | Rejected attempts / waits |
+| --- | ---: | ---: | ---: | ---: |
+| [Selected history](README.md#look-up-selected-shoppers) | 84 | 24 | 144 | 0 / 0 |
+| [CSR cosine](README.md#keep-cosine-rankings-in-csr) | 56 | 16 | 96 | 0 / 0 |
+
+Both local `--json` replays matched the runner reports byte for byte.
+Every measured process returned a peak reading. The separate allocation
+checks used 24 history probes and four CSR probes. Compare sides within
+the same row: these clocks use different work and hardware from the
+earlier [dense filtering study](README.md#fill-a-recommendation-list).
+
+<details>
+<summary>SHA-256 checks for the hosted data and release workers</summary>
+
+The workflow hashed the actual executables. Each archive records both
+worker digests in its header. The four CSVs match the
+[independent history reference](selected-history-anchors.json).
+
+```text
+0b31fcada22e1ef1bb7563bb9b03eb6e7ff142bd51b037beb3ec3cbdc169fb25  Cargo.lock
+699131756276171255f3109a0a28469b84baec32f8acc3b5e3b2bd3a0d8e04b7  target/debug/xtask
+3f3292a757f4084ec58c2c011cd7cc334c7d53547c95ec452887554cb19b9aea  selected_history
+f5d17e4868eecb634601828ba274b9cece551a28983eb935d532518c7ca9557f  selected_history_alloc
+7b531872c8fcbdd92db7e4b270f252e4f9fc72f9cfb41533afeff4e0d53d52e0  selected-history.json.gz
+7af657382608910fec60c1404ccd1d6babf9e6c998f8caabd7f43d2b29a71873  selected-history --archive --json
+cfb0f65fdbde9dd9ae87ba0710dc1ce15e1aba599e7e0ce536874d2e82486a47  csr_cosine
+5a4cbde79fdb6e53da18ce34507102087ece9218e9de66db9b004cc2b1d74f33  csr_cosine_alloc
+55581b4355910776aeac553d687c7458c869c8630b50999d5dcc3856874ab224  csr-cosine.json.gz
+a2f9f7bf6160dcefdc711acc8b952b8682cf558e02eb8fb2b970c8444d3c4195  csr-cosine --archive --json
+```
+
+</details>
+
 ## Measure on a quiet machine
 
 Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run
