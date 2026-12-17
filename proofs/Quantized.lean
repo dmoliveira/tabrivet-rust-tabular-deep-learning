@@ -111,6 +111,21 @@ theorem tree_bound (t : SumTree) (h : Valid (leaves t))
 
 def squares (xs : List Int) : List Int := xs.map fun x => x * x
 
+-- CSR stores a product code only when it did not round to zero.
+theorem skip_zero_codes (ps : List (Int × Int)) :
+    total (products (ps.filter fun p => p.1 != 0)) = total (products ps) := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    by_cases h : p.1 = 0 <;> simp [products, total, h] at * <;> exact ih
+
+theorem skip_zero_squares (xs : List Int) :
+    total (squares (xs.filter (· != 0))) = total (squares xs) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    by_cases h : x = 0 <;> simp [squares, total, h] at * <;> exact ih
+
 theorem square_nonneg (x : Int) : 0 ≤ x * x := by
   by_cases h : 0 ≤ x
   · exact Int.mul_nonneg h h
