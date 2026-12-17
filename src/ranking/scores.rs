@@ -121,13 +121,20 @@ impl<'a> RankingCsv<'a> {
     /// # Ok::<(), anyhow::Error>(())
     /// ```
     pub fn report(&self, input: &Path, cutoffs: &[usize]) -> Result<RankingCsvReport> {
+        self.report_aligned(AlignedCsv::open(input, self.scores, self.row_id)?, cutoffs)
+    }
+
+    pub(crate) fn report_aligned(
+        &self,
+        csv: AlignedCsv<'_>,
+        cutoffs: &[usize],
+    ) -> Result<RankingCsvReport> {
         let mut metrics = RankingScores::new(cutoffs)?;
         ensure!(self.group != self.target, "group and target must differ");
         ensure!(
-            self.scores.is_some() || (self.score != self.group && self.score != self.target),
+            csv.separate() || (self.score != self.group && self.score != self.target),
             "score must differ from group and target in a combined CSV"
         );
-        let csv = AlignedCsv::open(input, self.scores, self.row_id)?;
         let group = csv.label(self.group)?;
         let target = csv.label(self.target)?;
         let score = csv.score(self.score)?;

@@ -5,7 +5,7 @@ use super::{
 };
 use std::sync::atomic::AtomicBool;
 use tabrivet::{
-    BacktestOptions, Config, Metrics, PredictionColumns, PredictionCsv, Schema, Task,
+    BacktestOptions, Config, FoldExport, Metrics, PredictionColumns, PredictionCsv, Schema, Task,
     data::{CsvTimeFolds, TimeAxis, TimeOrder, TimeSplit},
 };
 
@@ -108,12 +108,19 @@ fn rolling_scores_match_independent_weekly_exports_and_the_whole_test_suffix() -
         let plain = check.report(&labels)?;
         assert_eq!(plain.scores_sha256, Some(predictions.sha256));
         near(&plain.report.metrics, &report.pooled)?;
+        // Read the original, multiline CSV directly. The unscored history
+        // has blank weights, and each test window uses a different model.
+        let export = FoldExport::open(&dir)?;
+        assert_eq!(export.first_source_row(), 14);
+        let direct = export.score_predictions(&config.data.train, "y", None)?;
+        assert_eq!(direct.input_sha256, report.source.sha256);
+        assert_eq!(direct.report, plain.report);
+        assert_eq!(direct.scores_sha256, plain.scores_sha256);
         check.weight_column = Some("w");
         let weighted = report.weighted.unwrap();
-        near(
-            &check.report(&labels)?.report.metrics,
-            &weighted.pooled.metrics,
-        )?;
+        let scores = export.score_predictions(&config.data.train, "y", Some("w"))?;
+        assert_eq!(scores.report, check.report(&labels)?.report);
+        near(&scores.report.metrics, &weighted.pooled.metrics)?;
         assert_eq!(weighted.pooled.weight_sum, 10.);
         assert_eq!(weighted.pooled.zero_rows, 3);
         let mut rows = csv::Reader::from_path(predictions.path)?.into_records();

@@ -92,6 +92,10 @@ uses the split plan’s counts directly. Compare
 
 ## Score another library’s predictions
 
+Have a saved TabRivet run? Use `score-folds` with the original training
+CSV for [grouped predictions](tuning.md#save-held-out-predictions-in-source-order)
+or [later forecast weeks](time-folds.md#rescore-the-saved-forecasts).
+
 For a combined file, name the target and prediction columns as in the
 bell example. For two files, keep labels and weights together. Here is
 a complete example with the [Iris recipe](quickstart.md):

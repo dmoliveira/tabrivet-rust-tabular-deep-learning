@@ -1,11 +1,12 @@
 //! Classifier diagnostics, model-free prediction evaluation and log replay.
 use super::{chart_output, print_measured};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use clap::Args;
 use std::path::PathBuf;
 use tabrivet::{
-    ClassificationReport, GroupedClassificationReport, PredictionColumns, PredictionCsv,
-    RankingCsv, RankingReport, ReviewReport, StoppingGrid,
+    ClassificationReport, FoldExport, GroupedClassificationReport, Metrics, PredictionColumns,
+    PredictionCsv, PredictionCsvReport, RankingCsv, RankingCsvReport, RankingReport, ReviewReport,
+    StoppingGrid,
 };
 
 #[derive(Args)]
@@ -59,6 +60,14 @@ pub(super) struct ScoreRanking {
     top_k: Vec<usize>,
 }
 
+fn cutoffs(requested: &[usize]) -> &[usize] {
+    if requested.is_empty() {
+        RankingReport::DEFAULT_CUTOFFS
+    } else {
+        requested
+    }
+}
+
 impl ScoreRanking {
     pub(super) fn run(self) -> Result<()> {
         let csv = RankingCsv {
@@ -68,13 +77,8 @@ impl ScoreRanking {
             scores: self.scores.as_deref(),
             row_id: self.row_id.as_deref(),
         };
-        let cutoffs = if self.top_k.is_empty() {
-            RankingReport::DEFAULT_CUTOFFS
-        } else {
-            &self.top_k
-        };
         let start = std::time::Instant::now();
-        print_measured(csv.report(&self.input, cutoffs)?, start)
+        print_measured(csv.report(&self.input, cutoffs(&self.top_k))?, start)
     }
 }
 
@@ -137,6 +141,70 @@ impl ScorePredictions {
         };
         let start = std::time::Instant::now();
         print_measured(csv.report(&self.input)?, start)
+    }
+}
+
+#[derive(Args)]
+pub(super) struct ScoreFolds {
+    /// Completed run containing report.json and out-of-fold.csv.
+    run: PathBuf,
+    /// Original data.train CSV, including the history before a backtest.
+    input: PathBuf,
+    /// Original target column. The report supplies the objective.
+    #[arg(long, value_name = "COLUMN")]
+    target: String,
+    /// Evaluation weights on scored rows only (non-ranking); defaults to one.
+    #[arg(long, value_name = "COLUMN")]
+    weight_column: Option<String>,
+    /// Ranking only: 1–64 distinct list sizes (default: 1,3,5,10).
+    #[arg(long, value_delimiter = ',', conflicts_with = "weight_column")]
+    top_k: Vec<usize>,
+}
+
+impl ScoreFolds {
+    pub(super) fn run(self) -> Result<()> {
+        #[derive(serde::Serialize)]
+        #[serde(untagged)]
+        enum Scores {
+            Ranking(RankingCsvReport),
+            Predictions(PredictionCsvReport),
+        }
+        #[derive(serde::Serialize)]
+        struct Summary {
+            target: String,
+            first_source_row: u64,
+            last_source_row: u64,
+            folds: usize,
+            #[serde(flatten)]
+            scores: Scores,
+        }
+
+        let start = std::time::Instant::now();
+        let run = FoldExport::open(self.run)?;
+        let scores = if matches!(run.pooled(), Metrics::Ranking { .. }) {
+            ensure!(
+                self.weight_column.is_none(),
+                "ranking already gives each eligible query one vote"
+            );
+            Scores::Ranking(run.score_ranking(self.input, &self.target, cutoffs(&self.top_k))?)
+        } else {
+            ensure!(self.top_k.is_empty(), "--top-k requires ranking");
+            Scores::Predictions(run.score_predictions(
+                self.input,
+                &self.target,
+                self.weight_column.as_deref(),
+            )?)
+        };
+        print_measured(
+            Summary {
+                target: self.target,
+                first_source_row: run.first_source_row(),
+                last_source_row: run.source().rows,
+                folds: run.folds(),
+                scores,
+            },
+            start,
+        )
     }
 }
 

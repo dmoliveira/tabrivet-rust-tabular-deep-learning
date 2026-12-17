@@ -516,6 +516,10 @@ Restore both gaps to five rows and run `backtest`. In
 `pooled` with `equal_fold`. Why does RMSE ↓ change from 90.03 to
 89.60 Wh while MAE ↓ stays at 48.58 Wh?
 
+Run [`score-folds`](time-folds.md#rescore-the-saved-forecasts) on the
+original CSV. Why does `first_source_row` say 7,630? The first 7,629
+readings are history. Check that `rows` counts only the 5,040 forecasts.
+
 ## How much can you review?
 
 ```sh

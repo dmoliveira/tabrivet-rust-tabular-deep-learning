@@ -1,18 +1,18 @@
 //! Rank venues for new diners. Hold all of a diner's ratings out together.
-use anyhow::{Result, ensure};
-use tabrivet::{Config, FoldOptions, FoldOutputs, Metrics, RankingCsv};
+use anyhow::Result;
+use tabrivet::{Config, FoldExport, FoldOptions, FoldOutputs, Metrics};
 
 fn main() -> Result<()> {
     let config = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
     let temp = tempfile::tempdir()?;
+    let run = temp.path().join("run");
     // Ranking infers `diner` from schema.group. The original validation
     // diners choose each checkpoint, and never enter the outer scores.
     let outputs = FoldOutputs {
         out_of_fold: true,
         ..Default::default()
     };
-    let report =
-        FoldOptions::default().run_with(&config, &temp.path().join("run"), outputs, None)?;
+    let report = FoldOptions::default().run_with(&config, &run, outputs, None)?;
     for fold in &report.folds {
         println!(
             "Fold {} · {} ratings · selected epoch {}",
@@ -20,13 +20,10 @@ fn main() -> Result<()> {
         );
     }
     // Change the length of the recommendation list without refitting.
-    // The original training CSV holds the grades in the same order.
-    let file = report.out_of_fold.unwrap();
-    let mut csv = RankingCsv::new("diner", "rating");
-    csv.scores = Some(&file.path);
-    let scores = csv.report(&config.data.train, &[1, 3, 5, 10])?;
-    ensure!(scores.input_sha256 == report.source.sha256);
-    ensure!(scores.scores_sha256 == Some(file.sha256));
+    // Check the original training CSV and the scores against report.json.
+    let export = FoldExport::open(&run)?;
+    let scores = export.score_ranking(&config.data.train, "rating", &[1, 3, 5, 10])?;
+    let file = export.predictions();
     println!("{} held-out ratings · {} CSV bytes", file.rows, file.bytes);
     for point in scores.report.at_k {
         println!(

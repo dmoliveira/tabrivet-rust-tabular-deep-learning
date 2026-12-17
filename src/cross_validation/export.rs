@@ -2,36 +2,20 @@
 //! interleaved groups, spool f32 logits in fold order and use the original
 //! IDs to take the next row from the right subsequence without a sort.
 use crate::{
-    Schema,
+    FoldPredictions, Schema,
     data::{CsvFolds, Scale},
     predict::FoldWriter,
     storage::{self, DigestStream},
 };
 use anyhow::{Context, Result, ensure};
-use serde::Serialize;
 use std::{
     fs::File,
     io::{BufWriter, Read, Seek, SeekFrom, Write},
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 #[cfg(test)]
 mod tests;
-
-/// Identity of the optional source-ordered `out-of-fold.csv`. Use
-/// `source_row` to locate the original one-based record in `data.train`.
-/// Grouped runs cover the entire file; backtests cover the test suffix.
-#[derive(Debug, Serialize)]
-pub struct FoldPredictions {
-    /// Output location under the run directory.
-    pub path: PathBuf,
-    /// Scored records, excluding the header.
-    pub rows: u64,
-    /// Actual CSV bytes, including the header.
-    pub bytes: u64,
-    /// SHA-256 of those same bytes.
-    pub sha256: String,
-}
 
 pub(super) type Output<'a> = FoldWriter<&'a mut dyn Write>;
 

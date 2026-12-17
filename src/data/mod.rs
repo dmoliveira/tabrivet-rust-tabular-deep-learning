@@ -32,6 +32,7 @@ pub(crate) use epoch::{Epoch, Shuffle};
 
 use crate::config::{Config, MAX_BATCH_BYTES, Model, Schema, TargetScaling, Task, Training};
 pub(crate) use aligned::AlignedCsv;
+pub use aligned::{FoldExport, FoldPredictions};
 use anyhow::{Context, Result, ensure};
 pub use baseline::{
     BaselineReport, BaselineScore, QuerySummary, SplitSummary, baseline, baseline_csv,

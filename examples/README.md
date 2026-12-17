@@ -342,15 +342,17 @@ to use a local ZIP.
 To [compare two training histories](../docs/time-folds.md), preview
 five weekly evaluation windows inside `train.csv`, then fit one
 network per week in a new directory. Add `--max-train-rows 4032` to
-both commands to keep four weeks of training. The [Rust example](backtest.rs)
-runs the expanding history in a temporary directory and verifies every
-`source_row` when rescoring. The two offline checks verify the
+the first two commands to keep four weeks of training. `score-folds`
+checks both CSVs against the report and scores data rows 7,630–12,669.
+The [Rust example](backtest.rs) fits and rescores the expanding history
+in a temporary directory. The two offline checks verify the
 [complete backtests](../benchmarks/README.md#one-command-for-five-weeks)
 and the earlier network and tree predictions respectively.
 
 ```sh
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
 cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
+cargo tabrivet score-folds runs/weeks examples/energy/train.csv --target appliances_wh
 cargo run --release --example backtest
 cargo xtask backtest --archive
 cargo xtask time-folds --archive

@@ -65,6 +65,7 @@ cargo notebooks motion
 cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
 cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
+cargo tabrivet score-folds runs/weeks examples/energy/train.csv --target appliances_wh
 cargo xtask atlas --archive --only retail
 # ANCHOR_END: signals
 

@@ -53,6 +53,8 @@
 //!   and writes separate training, checkpoint-selection and evaluation files.
 //!   With `train`, `CsvTimeFolds::backtest_with` trains and scores all
 //!   windows and can export the test predictions in chronological order.
+//! - [`FoldExport`] checks and rescores a saved grouped or chronological
+//!   export directly against the original CSV, even without `train`.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
 //!   Set [`config::Training::weight_column`] to weight the training loss
@@ -180,9 +182,10 @@ pub mod tuning;
 pub use config::{Config, RankWeighting, Schema, TargetScaling, Task};
 #[cfg(feature = "train")]
 pub use cross_validation::{
-    BacktestFold, BacktestOptions, BacktestReport, FoldOptions, FoldOutputs, FoldPredictions,
-    FoldReport, FoldResult, WeightedFolds, cross_validate,
+    BacktestFold, BacktestOptions, BacktestReport, FoldOptions, FoldOutputs, FoldReport,
+    FoldResult, WeightedFolds, cross_validate,
 };
+pub use data::{FoldExport, FoldPredictions};
 pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;

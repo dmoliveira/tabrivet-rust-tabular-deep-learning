@@ -449,6 +449,8 @@ enum Assessment {
     ScorePredictions(report_cli::ScorePredictions),
     /// Score exported ranking predictions at several cutoffs, including MAP and NDCG.
     ScoreRanking(report_cli::ScoreRanking),
+    /// Rescore a saved backtest or grouped export against the original training CSV.
+    ScoreFolds(report_cli::ScoreFolds),
     /// Score a labeled CSV in bounded batches. Classifier charts and --group-by imply --detailed.
     #[command(group(clap::ArgGroup::new("other_metrics")
         .args(["calibration", "threshold", "top_k"])
@@ -944,6 +946,7 @@ fn assess(command: Assessment) -> Result<()> {
         Assessment::PreviewStopping(options) => return options.run(),
         Assessment::ScorePredictions(options) => return options.run(),
         Assessment::ScoreRanking(options) => return options.run(),
+        Assessment::ScoreFolds(options) => return options.run(),
         Assessment::ClassifyNeighbors(options) => return options.run(),
         Assessment::Text(options) => return options.run(),
         Assessment::FitHistory(options) => return options.run(),

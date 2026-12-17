@@ -132,9 +132,7 @@ means. Each row uses its own five models and one export.
 
 `out-of-fold.csv` contains **only** the evaluation weeks. Its first
 row is `source_row=7630, fold=0`: one-based data record 7,630, or index
-7,629 in the preview. Match records by `source_row` after checking the
-source SHA-256. Pairing the file with the first 5,040 rows of `train.csv`
-would score the wrong dates. Omit `--out-of-fold` for metrics only.
+7,629 in the preview. Omit `--out-of-fold` for metrics only.
 
 <details>
 <summary>Weights, saved files and interrupted runs</summary>
@@ -153,6 +151,35 @@ would score the wrong dates. Omit `--out-of-fold` for metrics only.
 
 [Budget time, RAM and disk](#what-does-one-backtest-cost) for a full
 run, including the five fits and the prediction export.
+
+## Rescore the saved forecasts
+
+Keep the original `train.csv` intact. Pairing its first 5,040 readings
+with the export would score the wrong dates. Give `score-folds` the
+**whole file** and the target name from your recipe:
+
+```sh
+cargo tabrivet score-folds runs/weeks examples/energy/train.csv --target appliances_wh
+```
+
+Look for `first_source_row: 7630`, `last_source_row: 12669` and
+`rows: 5040`. Which RMSE ↓ do you get? There’s one calculation across
+the entire test period: **90.03 Wh** for Expanding with seed 42.
+MAE ↓ is **48.58 Wh**. The earlier 7,629 readings count toward the
+file fingerprint but contribute no errors.
+
+You can move `report.json` and `out-of-fold.csv` together to a machine
+with just the inference build. The scorer reads each CSV once, checks
+both SHA-256 hashes, verifies the record numbers and test windows, and
+reconstructs each test file’s fingerprint in memory. There’s no label
+file to prepare or checkpoint to load. Use a trusted report: its hashes
+identify the data, and you supply the target column yourself.
+
+To change the evaluation weights, pass `--weight-column NAME` for a
+column already in the original CSV. Only test rows need weights, and
+at least one must be positive across the full period. For classification
+or [ranking](cross-validation.md#rescore-a-shorter-list), the same
+command reads the task from the report.
 
 ## Write one week and fit a model
 
@@ -213,9 +240,20 @@ assert_eq!(report.pooled.rows(), 5040);
 println!("First week: {:?}", report.folds[0].result.metrics);
 ```
 
+Rescore that run with `FoldExport`, available with `--no-default-features`.
+Opening the run reads its report (up to 16 MiB). Scoring verifies the
+two CSVs before returning a result. `None` gives each reading one vote.
+
+```rust
+let saved = tabrivet::FoldExport::open("runs/rolling")?;
+let scores = saved.score_predictions("examples/energy/train.csv", "appliances_wh", None)?;
+assert_eq!(saved.first_source_row(), 7630);
+assert_eq!(scores.report.metrics.rows(), 5040);
+println!("Pooled RMSE ↓ {:.4} Wh", scores.report.metrics.score());
+```
+
 The [complete example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/backtest.rs)
-uses Expanding. It builds a label file for the test rows alone and
-checks their positions with `PredictionCsv::row_id`.
+fits Expanding and checks the rescored RMSE against the saved result.
 
 ```sh
 cargo run --locked --release --example backtest

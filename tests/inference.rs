@@ -16,6 +16,8 @@ use tabrivet::{
 
 #[path = "inference/ensemble.rs"]
 mod ensemble;
+#[path = "inference/fold_export.rs"]
+mod fold_export;
 #[path = "inference/piecewise.rs"]
 mod piecewise;
 #[cfg(not(feature = "torch"))]

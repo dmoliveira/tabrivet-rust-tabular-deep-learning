@@ -151,7 +151,7 @@ Then change the list length without training or running a model again:
 
 ```sh
 cargo tabrivet cross-validate examples/restaurants/ranking.yaml --out-of-fold --run runs/diner-folds
-cargo tabrivet score-ranking examples/restaurants/train.csv --scores runs/diner-folds/out-of-fold.csv --group diner --target rating --top-k 1,3,5,10
+cargo tabrivet score-folds runs/diner-folds examples/restaurants/train.csv --target rating --top-k 1,3,5,10
 ```
 
 The export returns to the order of **`train.csv`**, even when people
@@ -165,23 +165,27 @@ That model trained without the row's entire group.
 | Regression, Poisson or quantile | `prediction` in original units |
 | Binary or multiclass | `prediction` (class ID), then `probability_0`, `probability_1`, … |
 
-The file contains no inputs, targets or group names. Keep the original
-CSV: `--scores` pairs rows by position. Before using the result, compare
-`input_sha256` with `source.sha256` and `scores_sha256` with
-`out_of_fold.sha256` from `report.json`. The report also records the path,
-row count and CSV bytes. A completed CSV can precede the report; use
-`report.json` as the completion marker.
+Keep the original CSV, `report.json` and `out-of-fold.csv`. The report
+marks a complete run. `score-folds` reads the task and query column
+from it. Pass the target name from your recipe. The command checks
+`input_sha256` against `source.sha256` and `scores_sha256` against
+`out_of_fold.sha256`, along with the row numbers and each fold’s
+held-out records. You can move both output files together.
+For a [backtest](time-folds.md#rescore-the-saved-forecasts) it also
+checks the original history, then scores only the evaluation weeks.
 
 For a classifier, try both weighting and export:
 
 ```sh
 cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --equal-groups --out-of-fold --run runs/phone-folds
-cargo tabrivet score-predictions examples/motion/train.csv --scores runs/phone-folds/out-of-fold.csv --target activity --classes 6
+cargo tabrivet score-folds runs/phone-folds examples/motion/train.csv --target activity
 ```
 
-The second command scores **windows**. The original report also scores
-**people** under `weighted.pooled`. Neither weighting option changes
-exported predictions. External scoring reads decimal targets as `f64`
+The second command scores **windows** using all six probability columns.
+The original report also scores **people** under `weighted.pooled`.
+To rescore with a different weight already present in the original
+CSV, pass `--weight-column NAME`. Both scoring modes use the same
+predictions. External scoring reads decimal targets as `f64`
 and floors true-class probabilities at `1e-15` for log loss. Direct
 evaluation uses `f32` labels and logits. [See when scores can differ](weighted-evaluation.md).
 

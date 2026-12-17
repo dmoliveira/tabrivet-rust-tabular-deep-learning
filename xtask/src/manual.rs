@@ -339,6 +339,31 @@ pub fn guide() -> Result<()> {
                 }
                 println!("Energy: verified 5,040 test predictions, pooled and weekly errors");
             }
+            "score-folds" => {
+                let saved: serde_json::Value =
+                    serde_json::from_slice(&fs::read(dir.join("weeks/report.json"))?)?;
+                ensure!(
+                    report["input_sha256"] == saved["source"]["sha256"]
+                        && report["scores_sha256"] == saved["out_of_fold"]["sha256"]
+                        && report["target"] == "appliances_wh"
+                        && report["folds"] == 5
+                        && report["first_source_row"] == 7630
+                        && report["last_source_row"] == 12669
+                        && report["rows"] == 5040,
+                    "wrong source or held-out forecasts"
+                );
+                for metric in ["rmse", "mae", "r2"] {
+                    let expected = saved["pooled"][metric]
+                        .as_f64()
+                        .context("missing pooled score")?;
+                    let actual = report[metric].as_f64().context("missing rescored metric")?;
+                    ensure!(
+                        (expected - actual).abs() < 1e-9,
+                        "changed forecast {metric}"
+                    );
+                }
+                println!("Energy: rescored rows 7,630–12,669 from the original training CSV");
+            }
             "group-folds" => {
                 ensure!(
                     report["input"]["rows"] == 5962
@@ -1178,8 +1203,9 @@ pub fn build(verify_published: bool) -> Result<()> {
         if matches!(slug, "quickstart" | "time-folds") {
             ensure!(
                 html.contains(example_command("cargo tabrivet time-folds ")?)
-                    && html.contains(example_command("cargo tabrivet backtest ")?),
-                "{name}: missing weekly forecast preview or backtest"
+                    && html.contains(example_command("cargo tabrivet backtest ")?)
+                    && html.contains(example_command("cargo tabrivet score-folds ")?),
+                "{name}: missing weekly forecast preview, backtest or rescoring"
             );
         }
         if slug == "purchase-csv" {

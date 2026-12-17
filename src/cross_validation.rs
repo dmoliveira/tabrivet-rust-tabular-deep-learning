@@ -9,8 +9,8 @@
 mod evaluation;
 mod export;
 mod time;
+pub use crate::data::FoldPredictions;
 use evaluation::{Evaluation, Partition};
-pub use export::FoldPredictions;
 pub use time::{BacktestFold, BacktestOptions, BacktestReport};
 
 use crate::{

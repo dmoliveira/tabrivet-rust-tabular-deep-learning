@@ -251,6 +251,10 @@
 
 أعِد كلّ فجوة إلى خمسة صفوف وشغّل <span dir="ltr">`backtest`</span>. في [تقرير الأسابيع الخمسة](time-folds.md#fit-and-score-all-five-weeks)، قارن بين <span dir="ltr">`pooled`</span> و<span dir="ltr">`equal_fold`</span>. لماذا تتغيّر قيمة <span dir="ltr">RMSE ↓</span> من ٩٠٫٠٣ إلى ٨٩٫٦٠ واط ساعة، بينما تبقى قيمة <span dir="ltr">MAE ↓</span> عند ٤٨٫٥٨ واط ساعة؟
 
+شغّل [<span dir="ltr">`score-folds`</span>](time-folds.md#rescore-the-saved-forecasts) على ملفّ <span dir="ltr">CSV</span> الأصلي.
+لماذا يبدأ التقييم من صفّ البيانات رقم ٧٬٦٣٠؟ تمثّل القراءات الـ٧٬٦٢٩ السابقة سجلّ القياسات الماضية.
+تأكّد من أنّ <span dir="ltr">`rows`</span> يحصي التوقّعات الـ٥٬٠٤٠ فقط.
+
 [راجع نتائج اختبار <span dir="ltr">Online Retail</span> في أطلس المقارنات](atlas-ranking.md#online-retail). يضمّ الاختبار ٤٢٨٬٩٢٨ مرشّحًا موزّعين على ٣٬٣٥١ مجموعة، واحدة لكلّ متسوّق. لم تدخل في حساب <span dir="ltr">NDCG@10 ↑</span> سوى المجموعات التي تضمّ منتجًا اشتراه المتسوّق، وعددها ١٬٥٢١. القيمة الأعلى أفضل.
 
 ## ٧. كم رسالة يمكنك مراجعتها؟

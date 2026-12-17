@@ -6,6 +6,7 @@ mod tests;
 mod time;
 
 use anyhow::{Context, Result, ensure};
+pub(super) use file::write_row;
 pub use file::{CsvFolds, FoldSummary};
 use serde::Serialize;
 use std::{

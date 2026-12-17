@@ -1,4 +1,7 @@
 //! Read a combined CSV or two labeled/prediction files in lockstep.
+mod folds;
+pub use folds::{FoldExport, FoldPredictions};
+
 use super::{Decoder, csv::Fields};
 use anyhow::{Context, Result, ensure};
 use std::{collections::HashMap, path::Path};
@@ -22,13 +25,14 @@ impl File {
     }
 }
 
-pub(crate) struct AlignedCsv {
+pub(crate) struct AlignedCsv<'a> {
     labels: File,
     extra: Option<File>,
     ids: Option<(usize, usize)>,
+    folds: Option<folds::Check<'a>>,
 }
 
-impl AlignedCsv {
+impl AlignedCsv<'_> {
     pub fn open(input: &Path, scores: Option<&Path>, row_id: Option<&str>) -> Result<Self> {
         let labels = File::open(input)?;
         let extra = scores.map(File::open).transpose()?;
@@ -40,7 +44,16 @@ impl AlignedCsv {
         } else {
             None
         };
-        Ok(Self { labels, extra, ids })
+        Ok(Self {
+            labels,
+            extra,
+            ids,
+            folds: None,
+        })
+    }
+
+    pub fn separate(&self) -> bool {
+        self.extra.is_some()
     }
 
     pub fn label(&self, name: &str) -> Result<usize> {
@@ -66,6 +79,7 @@ impl AlignedCsv {
         mut push: impl FnMut(u64, Fields<'_>, Fields<'_>) -> Result<()>,
     ) -> Result<(String, Option<String>)> {
         let mut row = 0;
+        let skip = self.folds.as_ref().map_or(0, |check| check.skip());
         while let Some(fields) = self.labels.reader.read()? {
             row += 1;
             ensure!(
@@ -74,6 +88,11 @@ impl AlignedCsv {
                 self.labels.columns.len(),
                 fields.len()
             );
+            // An unscored backtest prefix still contributes to the full
+            // file digest and must be well-formed, including unused fields.
+            if row <= skip {
+                continue;
+            }
             let predictions = if let Some(file) = &mut self.extra {
                 let record = file
                     .reader
@@ -96,17 +115,26 @@ impl AlignedCsv {
                     "data row {row}: blank or mismatched row ID"
                 );
             }
+            if let Some(check) = &mut self.folds {
+                check.push(row, fields, predictions)?;
+            }
             push(row, fields, predictions)?;
         }
+        let input_sha256 = self.labels.reader.into_sha256()?;
         let scores_sha256 = if let Some(mut file) = self.extra {
             ensure!(
                 file.reader.read()?.is_none(),
                 "extra score rows after {row} rows"
             );
-            Some(file.reader.into_sha256()?)
+            let bytes = file.reader.bytes_read();
+            let digest = file.reader.into_sha256()?;
+            if let Some(check) = self.folds {
+                check.finish(row, &input_sha256, bytes, &digest)?;
+            }
+            Some(digest)
         } else {
             None
         };
-        Ok((self.labels.reader.into_sha256()?, scores_sha256))
+        Ok((input_sha256, scores_sha256))
     }
 }

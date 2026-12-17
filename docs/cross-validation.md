@@ -288,7 +288,7 @@ positive ratings do we recover?
 
 ```sh
 cargo tabrivet cross-validate examples/restaurants/ranking.yaml --out-of-fold --run runs/shortlist
-cargo tabrivet score-ranking examples/restaurants/train.csv --scores runs/shortlist/out-of-fold.csv --group diner --target rating --top-k 1,3,5,10
+cargo tabrivet score-folds runs/shortlist examples/restaurants/train.csv --target rating --top-k 1,3,5,10
 ```
 
 With seed 42, three places give **67 of 72 diners** at least one
@@ -298,9 +298,20 @@ reaches all 72 diners and lifts recall to **96.5%**. We’re ranking the
 places each diner rated, not searching the entire restaurant catalog.
 
 The first command saves one score per rating. Every diner’s scores
-come from a model trained without that diner. The second command uses
-the [original row order](tuning.md#save-held-out-predictions-in-source-order)
-to put scores beside ratings. Change `--top-k` and rerun just that line.
+come from a model trained without that diner. The second command
+[checks both CSVs and each fold](tuning.md#save-held-out-predictions-in-source-order)
+against `report.json` and reads `diner` as the query column. Change
+`--top-k` and rerun just that line. Or use Rust with the same files:
+
+```rust
+let saved = tabrivet::FoldExport::open("runs/shortlist")?;
+let result = saved.score_ranking("examples/restaurants/train.csv", "rating", &[3])?;
+let top = &result.report.at_k[0];
+println!("Top 3 · recall ↑ {:.1}%", 100. * top.recall);
+```
+
+`FoldExport` works without the `train` feature. For predictions from
+another ranker use [`score-ranking` or `RankingCsv`](rank-map.md).
 
 <div class="tr-figures">
 <img src="assets/benchmark-cv-export-map.svg" alt="Mean average precision for four list lengths. Restaurants drops from 0.801 at one to 0.783 at three, then rises to 0.843 at ten. Higher is better.">

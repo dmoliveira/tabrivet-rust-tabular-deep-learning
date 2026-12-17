@@ -129,6 +129,11 @@ impl Decoder {
             .context("missing scan digest")?;
         Ok(hex::encode(hash.finalize()))
     }
+
+    /// Physical bytes consumed, including quotes, header and record endings.
+    pub(super) fn bytes_read(&self) -> u64 {
+        self.offset
+    }
 }
 
 pub(super) struct Rows<'a> {

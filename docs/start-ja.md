@@ -239,6 +239,10 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 
 両方の間隔を 5 行に戻して `backtest` を実行し、[5 週間のレポート](time-folds.md#fit-and-score-all-five-weeks)で `pooled` と `equal_fold` を比べてみましょう。RMSE ↓ は 90.03 Wh から 89.60 Wh に変わるのに、MAE ↓ は 48.58 Wh のままなのはなぜでしょうか。
 
+元の CSV で [`score-folds`](time-folds.md#rescore-the-saved-forecasts) を実行してみましょう。
+評価がデータの 7,630 行目から始まるのはなぜでしょうか。先頭の 7,629 件は過去の測定値です。
+`rows` が予測した 5,040 件だけを数えていることを確かめてください。
+
 [ベンチマークアトラスで Online Retail のテスト結果を確認しましょう](atlas-ranking.md#online-retail)。候補は 428,928 件です。購入者ごとに分けた 3,351 グループのうち、実際に購入した商品を含む 1,521 グループだけが NDCG@10 ↑（高いほど良い）の評価対象です。
 
 ## 7. 確認する件数を決める

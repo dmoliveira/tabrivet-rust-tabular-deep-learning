@@ -317,6 +317,10 @@ No [relatório das cinco semanas](time-folds.md#fit-and-score-all-five-weeks),
 compare `pooled` com `equal_fold`. Por que o RMSE ↓ passa de 90,03
 para 89,60 Wh e o MAE ↓ continua em 48,58 Wh?
 
+Execute [`score-folds`](time-folds.md#rescore-the-saved-forecasts) com o
+CSV original. Por que a avaliação começa na linha 7.630? As 7.629 leituras
+anteriores são o histórico. Confira se `rows` conta só as 5.040 previsões.
+
 Procure [Online Retail no atlas de benchmarks](atlas-ranking.md#online-retail).
 Os 428.928 candidatos de teste formam 3.351 listas. Só as 1.521 com
 compras entram no cálculo do NDCG@10 ↑. Quanto maior a pontuação, melhor.

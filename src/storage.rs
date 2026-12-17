@@ -7,13 +7,13 @@ use tempfile::NamedTempFile;
 
 /// Hash exactly the bytes read or accepted by the destination, including
 /// short reads and writes. Buffer *outside* this wrapper for large transfers.
+#[derive(Clone)]
 pub(crate) struct DigestStream<S> {
     inner: S,
     hash: sha2::Sha256,
 }
 
 impl<S> DigestStream<S> {
-    #[cfg(feature = "train")]
     pub fn new(inner: S) -> Self {
         Self::with_hash(inner, Default::default())
     }

@@ -1,8 +1,8 @@
 use super::{Backend, Path, Predictor, Result, Value, check_peak_ram, fs, reject, run};
 use std::sync::atomic::AtomicBool;
 use tabrivet::{
-    Config, FoldOptions, FoldOutputs, Metrics, RankingCsv, Schema, Task, WeightedScores,
-    cross_validate,
+    Config, FoldExport, FoldOptions, FoldOutputs, Metrics, RankingCsv, Schema, Task,
+    WeightedScores, cross_validate,
 };
 
 const EXPORT: FoldOutputs = FoldOutputs {
@@ -170,6 +170,12 @@ fn pooled_metrics_match_scoring_all_outer_exports_together() -> Result<()> {
         }
         near(&r.pooled, &plain.finish()?.metrics)?;
         near(&w.pooled.metrics, &weighted.finish()?.metrics)?;
+        let export = FoldExport::open(&dir)?;
+        assert_eq!(export.first_source_row(), 1);
+        let plain = export.score_predictions(&c.data.train, "y", None)?;
+        let by_weight = export.score_predictions(&c.data.train, "y", Some("w"))?;
+        near(&plain.report.metrics, &r.pooled)?;
+        near(&by_weight.report.metrics, &w.pooled.metrics)?;
         for (mean, values) in [
             (
                 &r.equal_fold,
@@ -472,6 +478,23 @@ fn ranking_pools_eligible_queries_across_fold_boundaries() -> Result<()> {
     assert_eq!(evaluated.input_sha256, r.source.sha256);
     assert_eq!(evaluated.scores_sha256, Some(file.sha256));
     near(&r.pooled, &evaluated.report.metrics)?;
+    let export = FoldExport::open(&path)?;
+    assert_eq!(
+        export.score_ranking(&c.data.train, "y", &[1, 3, 5, 10])?,
+        evaluated
+    );
+    assert!(export.score_predictions(&c.data.train, "y", None).is_err());
+    let args = ["score-folds", "run", "train.csv", "--target", "y"];
+    let shorter = run(root, &[&args[..], &["--top-k", "3,1"]].concat())?;
+    assert_eq!(
+        shorter["at_k"],
+        serde_json::json!(&evaluated.report.at_k[..2])
+    );
+    reject(
+        root,
+        &[&args[..], &["--weight-column", "w"]].concat(),
+        "ranking",
+    )?;
     let mut sum = 0.;
     for f in r.folds {
         check_selection(&f)?;

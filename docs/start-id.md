@@ -318,6 +318,11 @@ Kembalikan kedua jeda ke lima baris lalu jalankan `backtest`.
 Bandingkan `pooled` dan `equal_fold` dalam [laporan lima minggu](time-folds.md#fit-and-score-all-five-weeks).
 Mengapa RMSE ↓ berubah dari 90,03 menjadi 89,60 Wh, sedangkan MAE ↓ tetap 48,58 Wh?
 
+Jalankan [`score-folds`](time-folds.md#rescore-the-saved-forecasts)
+dengan CSV asli. Mengapa evaluasi dimulai dari baris ke-7.630?
+Sebanyak 7.629 pengukuran sebelumnya merupakan data historis.
+Pastikan `rows` hanya menghitung 5.040 prediksi.
+
 [Periksa hasil uji Online Retail di atlas tolok ukur](atlas-ranking.md#online-retail).
 Data uji memuat 428.928 kandidat yang dikelompokkan menurut pembeli.
 Dari 3.351 kelompok, hanya 1.521 yang berisi produk yang dibeli dan

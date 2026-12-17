@@ -72,8 +72,15 @@ impl<'a> PredictionCsv<'a> {
     /// Read one aligned record at a time. Numeric fields are trimmed.
     /// Validate every row including those with zero weight.
     pub fn report(&self, input: &Path) -> Result<PredictionCsvReport> {
+        self.report_aligned(AlignedCsv::open(input, self.scores, self.row_id)?, None)
+    }
+
+    pub(crate) fn report_aligned(
+        &self,
+        csv: AlignedCsv<'_>,
+        predicted_class: Option<usize>,
+    ) -> Result<PredictionCsvReport> {
         use PredictionColumns::*;
-        let csv = AlignedCsv::open(input, self.scores, self.row_id)?;
         let target = csv.label(self.target)?;
         let weight = self
             .weight_column
@@ -96,7 +103,7 @@ impl<'a> PredictionCsv<'a> {
             let i = csv.score(name)?;
             ensure!(!indices.contains(&i), "duplicate prediction column {name}");
             ensure!(
-                self.scores.is_some() || (i != target && weight.is_none_or(|(w, _)| w != i)),
+                csv.separate() || (i != target && weight.is_none_or(|(w, _)| w != i)),
                 "combined prediction columns must differ from target and weight"
             );
             indices.push(i);
@@ -124,6 +131,19 @@ impl<'a> PredictionCsv<'a> {
                     "data row {row}: expected an integer class ID in 0..{}",
                     values.len()
                 );
+                if let Some(column) = predicted_class {
+                    // The exported class came from logits. Two distinct
+                    // logits may round to identical maximum probabilities.
+                    let label = predictions.raw_field(column);
+                    ensure!(
+                        label.parse::<usize>().is_ok_and(|i| {
+                            i < values.len()
+                                && label == itoa::Buffer::new().format(i)
+                                && values.iter().all(|&v| v <= values[i])
+                        }),
+                        "data row {row}: invalid predicted class or probability maximum"
+                    );
+                }
                 scores.push_probabilities(y as usize, &values, w)
             }
             .with_context(|| format!("data row {row}"))

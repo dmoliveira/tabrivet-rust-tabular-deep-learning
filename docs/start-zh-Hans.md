@@ -236,6 +236,8 @@
 
 把两处间隔都恢复为 5 行，运行 `backtest`。在[五周的报告](time-folds.md#fit-and-score-all-five-weeks)中比较 `pooled` 和 `equal_fold`。为什么 RMSE ↓ 从 90.03 Wh 变为 89.60 Wh，而 MAE ↓ 仍是 48.58 Wh？
 
+用原始 CSV 运行 [`score-folds`](time-folds.md#rescore-the-saved-forecasts)。为什么从第 7,630 条数据开始评估？前 7,629 条读数是历史数据。请确认 `rows` 只统计了 5,040 条预测。
+
 在[基准测试图集里查看 Online Retail 的测试结果](atlas-ranking.md#online-retail)。测试集共有 428,928 条候选记录。按买家分成的 3,351 组中，只有包含实际购买商品的 1,521 组计入 NDCG@10 ↑。该指标越高越好。
 
 ## 7. 决定复核多少封邮件

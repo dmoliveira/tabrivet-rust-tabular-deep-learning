@@ -864,13 +864,16 @@ is enough](docs/time-folds.md#preview-five-weeks): use
 ```sh
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
 cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
+cargo tabrivet score-folds runs/weeks examples/energy/train.csv --target appliances_wh
 cargo xtask backtest --archive
 cargo xtask time-folds --archive
 ```
 
-`runs/weeks/report.json` scores 5,040 readings. The first forecast
-is for data row **7,630**. [Rescore the export in Rust](examples/backtest.rs)
-using `source_row`. Add `--max-train-rows 4032` to the first two commands
+`score-folds` checks the whole CSV against `runs/weeks/report.json`
+and scores the 5,040 forecasts starting at data row **7,630**.
+[Use `FoldExport` in Rust](examples/backtest.rs) to do the same with
+just the source, report and predictions. Both work in inference-only builds.
+Add `--max-train-rows 4032` to the first two commands
 to keep four weeks of training. In the [three-seed replay](benchmarks/README.md#five-later-weeks-of-electricity-readings),
 native pooled RMSE ↓ rose from **89.80 to 91.57 Wh** with the cap.
 The [five-fit command with export](benchmarks/README.md#one-command-for-five-weeks)

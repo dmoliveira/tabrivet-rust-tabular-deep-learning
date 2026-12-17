@@ -10,7 +10,7 @@ use crate::{Config, data::Dataset};
 use anyhow::{Context, Result, ensure};
 pub use clock::{TimeAxis, TimeOrder};
 use csv::Writer;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     ops::Range,
     path::{Path, PathBuf},
@@ -34,7 +34,8 @@ use std::{
 /// assert_eq!(windows[1].test, 12..15);
 /// # Ok::<(), anyhow::Error>(())
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TimeSplit {
     /// Number of adjacent, disjoint evaluation windows (2–1,024).
     pub folds: usize,
@@ -63,7 +64,8 @@ impl Default for TimeSplit {
 }
 
 /// Zero-based, end-exclusive data row indices. The header has no index.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TimeWindow {
     /// Fit preprocessing and model parameters here.
     pub train: Range<u64>,

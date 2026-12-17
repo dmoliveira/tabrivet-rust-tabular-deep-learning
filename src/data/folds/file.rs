@@ -108,7 +108,7 @@ impl Rows {
     }
 }
 
-pub(super) fn write_row(out: &mut Writer<impl Write>, fields: Fields<'_>) -> Result<()> {
+pub(in crate::data) fn write_row(out: &mut Writer<impl Write>, fields: Fields<'_>) -> Result<()> {
     out.write_record((0..fields.len()).map(|i| fields.raw_field(i)))?;
     Ok(())
 }

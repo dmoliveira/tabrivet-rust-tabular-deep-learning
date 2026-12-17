@@ -316,6 +316,11 @@ Model seçiminde kullanılan son ölçüm 15:40’ta, yani on dakika geç gelir.
 `pooled` ile `equal_fold` değerlerini karşılaştır. RMSE ↓ neden
 90,03 Wh’den 89,60 Wh’ye değişirken MAE ↓ 48,58 Wh’de kalıyor?
 
+Özgün CSV dosyasıyla [`score-folds`](time-folds.md#rescore-the-saved-forecasts)
+komutunu çalıştır. Değerlendirme neden 7.630. satırda başlıyor?
+İlk 7.629 ölçüm geçmiş verileri oluşturuyor. `rows` alanının yalnızca
+5.040 tahmini saydığını doğrula.
+
 [Kıyaslama atlasında Online Retail’i bul](atlas-ranking.md#online-retail).
 Test kümesinde 428.928 aday ve 3.351 liste var. Yalnızca satın alınan
 ürün içeren 1.521 liste NDCG@10 ↑ hesabına giriyor. Puan ne kadar yüksekse o kadar iyi.
