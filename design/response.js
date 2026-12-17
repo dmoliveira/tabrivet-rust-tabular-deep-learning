@@ -2611,6 +2611,61 @@
     draw();
     root.hidden = false;
   }
+  // Five cutoffs of the bundled example. Changing k takes a prefix of
+  // the checked top ten and changes the session's reserved result slots.
+  function liveList(root, { days, names }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const ids = [0, 3976, 0];
+    const { choose, plot } = panel(root, draw);
+    const row = choose("Preview row", ids.map((id, i) => [i, `Row ${i} · ID ${id}`]));
+    row.value = "1";
+    const date = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
+    const before = choose("Before day", days.map(({ day }) => [day,
+      `${day} · ${date.format(Date.UTC(2010, 11, day + 1))}`]));
+    const precision = choose("Index", [["f32", "Float32"], ["int8", "Int8"]]);
+    const budget = choose("Caller budget", [["exact", "Exact fit"], ["short", "1 byte short"]]);
+    const { slider, count } = rangeControl(root, "Places", "maximum results per shopper", draw,
+      { min: 1, max: 10, value: 5 }, [["First only", 1], ["Top 4", 4], ["Top 5", 5], ["Top 10", 10]]);
+    // Announce the outcome, not the entire list or command on every edit.
+    plot.setAttribute("aria-live", "off");
+    const status = element("div"), result = element("strong"), scope = element("p");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-atomic", "true");
+    status.append(result, scope);
+    const list = element("ol"), unit = element("p", "Cosine ↑ · from 0 to 1 for these product names");
+    list.setAttribute("aria-label", "Ranked suggestions with product IDs and cosine scores");
+    const space = element("p"), flags = element("code");
+    plot.append(status, unit, list, space, flags);
+    function draw() {
+      const s = days[before.selectedIndex], id = ids[row.selectedIndex], i = ids.indexOf(id);
+      const k = +slider.value, short = budget.value === "short";
+      const search = 233 * (precision.value === "f32" ? 4 : 1) + k * 40;
+      const bytes = 1536 + 1864 + s.active * 8 + search;
+      const hits = short ? [] : s[precision.value][i].slice(0, k);
+      count.textContent = k;
+      result.textContent = `Row ${row.value} · ID ${id} · ` + (short ? "1 byte short. No CSV written."
+        : !s.seen[i] ? "no_profile · No purchases before this day."
+        : !hits.length ? "no_candidates · No eligible products."
+        : `ok · ${hits.length} ${hits.length === 1 ? "suggestion" : "suggestions"}`);
+      scope.textContent = `${s.seen[i]} bought before · ${s.active} active · ${s.eligible[i]} active and unseen`;
+      list.hidden = unit.hidden = !hits.length;
+      list.replaceChildren(...hits.map(([item, score], rank) => {
+        const card = element("li");
+        card.dataset.item = item;
+        const title = element("span", names[item]);
+        title.append(element("small", `ID ${item}`));
+        const value = number(score, 5);
+        card.setAttribute("aria-label", `Rank ${rank + 1}, ${names[item]}, ID ${item}, cosine ${value}`);
+        card.style.setProperty("--score", `${100 * score}%`);
+        card.append(element("b", rank + 1), title, element("strong", value));
+        return card;
+      }));
+      space.textContent = `${number(bytes)} bytes needed: 1,536 history + 1,864 profile + ${number(s.active * 8)} IDs + ${number(search)} search.`;
+      flags.textContent = `--before ${s.day} --shopper ${ids.join(",")} --precision ${precision.value} --top-k ${k} --max-bytes ${bytes - Number(short)}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function historyCosts(root, studies) {
     pairedProcesses(root, studies, {
       task: "Products · Job · History", after: "Packed",
@@ -5182,6 +5237,7 @@
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));
     if (root.hasAttribute("data-history-rows")) return historyRows(root, JSON.parse(source));
+    if (root.hasAttribute("data-live-list")) return liveList(root, JSON.parse(source));
     if (root.hasAttribute("data-dense-ranks")) return denseRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-mail-queues")) return mailQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));
@@ -5235,19 +5291,23 @@
         load_us: ["Load and build log", "µs", 1],
       },
     });
-    if (root.matches("[data-dense-costs],[data-csr-costs]")) {
-      const storage = root.hasAttribute("data-csr-costs");
+    if (root.matches("[data-dense-costs],[data-csr-costs],[data-live-costs]")) {
+      const dense = root.hasAttribute("data-dense-costs"), live = root.hasAttribute("data-live-costs");
       const bytes = ([a, b]) => `${number(a)} → ${number(b)} bytes`;
+      const [control, after, setup] = dense ? ["After", "Within", "Index and ID setup"]
+        : live ? ["Owned", "Borrowed", "Caller setup"] : ["Dense", "CSR", "Index and caller setup"];
       return pairedProcesses(root, JSON.parse(source), {
-        task: storage ? "Products and index" : "Index", name: s => s.name,
-        control: storage ? "Dense" : "After", after: storage ? "CSR" : "Within",
-        size: s => storage
-          ? `${number(s.calls / s.passes)} shoppers × ${s.passes} ${s.passes === 1 ? "pass" : "passes"} · index and profiles: ${bytes(s.shared_bytes)} · caller: ${bytes(s.caller_bytes)}`
-          : `${number(s.calls)} shoppers · ${number(s.index_bytes)} index bytes · ID buffers: ${bytes(s.id_buffer_bytes)}`,
+        task: dense ? "Index" : "Products and index", name: s => s.name, control, after,
+        size: s => {
+          if (dense) return `${number(s.calls)} shoppers · ${number(s.index_bytes)} index bytes · ID buffers: ${bytes(s.id_buffer_bytes)}`;
+          const memory = live ? `allocated in one separate pass: ${bytes(s.allocated_bytes)}`
+            : `index and profiles: ${bytes(s.shared_bytes)}`;
+          return `${number(s.calls / s.passes)} shoppers × ${s.passes} ${s.passes === 1 ? "pass" : "passes"} · ${memory} · caller: ${bytes(s.caller_bytes)}`;
+        },
         measures: {
           ...callMeasures("shopper", { shoppers_per_second: ["Throughput", "shoppers/s", 2, true] }),
           load_us: ["Load and prepare", "µs", 1],
-          setup_ns: [storage ? "Index and caller setup" : "Index and ID setup", "ns", 0],
+          setup_ns: [setup, "ns", live ? 1 : 0],
         },
       });
     }

@@ -202,6 +202,15 @@ Mengapa `1,3976,,` muncul di antara dua salinan daftar belanja pelanggan 0?
 {{#include ../design/start.txt:counts}}
 ```
 
+[Buat satu daftar untuk setiap permintaan](live-profiles.md#move-the-date).
+Ganti `--before 304` dengan `--before 365`. Mengapa produk 116 kini
+menempati urutan pertama untuk pelanggan 3976? Coba hari ke-372.
+Apa bedanya `no_candidates` dan `no_profile`?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 Jalankan `cargo notebooks buckets` dan [bandingkan dua produk](hash-buckets.md#follow-two-products)
 di pelajaran 31. Dengan 256 kelompok, kedua kunci pelanggan 203 masuk
 ke kelompok 159. Pilih **Hash 1,024**. Produk mana yang lebih mungkin

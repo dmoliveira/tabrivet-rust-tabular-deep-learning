@@ -1,5 +1,5 @@
 //! Check the shared quickstart command directly against the bundled events.
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -10,10 +10,7 @@ use std::{
 const PREFIX: &str = "cargo run --quiet --locked --no-default-features --example history -- ";
 
 pub(super) fn command() -> Result<&'static str> {
-    include_str!("../../../design/start.txt")
-        .lines()
-        .find(|line| line.starts_with(PREFIX))
-        .context("missing history command")
+    super::example_command(PREFIX)
 }
 
 pub(super) fn example(dir: &Path) -> Result<()> {

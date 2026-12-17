@@ -550,6 +550,26 @@ For an owned row on the 2,877-product catalog,
 took **0.73 µs** versus **1,356.43 µs** to build and select from a
 fresh snapshot. Peak RAM ↓ was **16.88 vs 16.68 MiB**.
 
+### How do I turn that ID into a list?
+
+```sh
+cargo run --quiet --locked --no-default-features --example live_shoppers -- \
+  --before 304 --shopper 0,3976,0 --top-k 5 --max-bytes 5540
+cargo xtask live-profiles --archive
+```
+
+[Change the date](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/live-profiles.html#move-the-date)
+to day 365. The middle request now returns a zinc candle holder first.
+The [Rust example](examples/live_shoppers.rs) borrows one history,
+projects it into word weights and searches only active, unseen products.
+
+Across 13,906 measured requests after setup, reusing those buffers
+cut heap requests ↓ from **182,322 to zero** with identical rankings.
+On 2,877 products, Float32 used **48,988 extra bytes per caller**.
+Warm time ↓ was **30.31 → 29.38 µs** and peak RAM ↓ **16.38 → 16.37 MiB**.
+The [paired reduction of 3.11%](benchmarks/README.md#build-a-profile-on-request)
+fell short of the 10% speed target.
+
 ### How long does one shopper wait?
 
 ```sh

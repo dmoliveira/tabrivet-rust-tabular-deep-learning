@@ -278,6 +278,7 @@ from the session. Read it before the next request.
 | Question | Rust |
 | --- | --- |
 | How large are the stored item rows and their lengths? | `index.storage_bytes()` |
+| Can I reuse the product rows to [build the next query](live-profiles.md#build-the-query-in-rust)? | `index.float_items()` borrows the original CSR matrix for Float32. For Int8, keep the original matrix separately. |
 | What budget will a top-50 session need? | `index.session_bytes(50)?` |
 | Can I cap this caller’s workspace at 1 MiB? | `let mut search = index.session(50, 1 << 20)?;` |
 | What buffer capacity did it reserve? | `search.buffer_bytes()` |

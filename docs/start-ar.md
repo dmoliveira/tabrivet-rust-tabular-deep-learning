@@ -154,6 +154,15 @@
 {{#include ../design/start.txt:counts}}
 ```
 
+[أنشئ قائمة توصيات لكل طلب](live-profiles.md#move-the-date).
+غيّر <span dir="ltr">`--before 304`</span> إلى <span dir="ltr">`--before 365`</span>.
+لماذا يتصدّر المنتج ١١٦ الآن قائمة العميل ٣٩٧٦؟ جرّب اليوم ٣٧٢.
+ما الفرق بين <span dir="ltr">`no_candidates`</span> و<span dir="ltr">`no_profile`</span>؟
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 شغّل <span dir="ltr">`cargo notebooks buckets`</span> و[قارن بين منتجين](hash-buckets.md#follow-two-products) في الدرس ٣١.
 عند استخدام ٢٥٦ مجموعة، يقع مفتاحا العميل ٢٠٣ في المجموعة ١٥٩.
 اختر <span dir="ltr">**Hash 1,024**</span>. أيّ المنتجين يُرجَّح أن يشتريه العميل مرة أخرى؟

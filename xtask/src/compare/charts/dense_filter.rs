@@ -152,7 +152,12 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         let bytes = &october["outputs"][p][0]["index_bytes"];
         sizes.push((name, number(bytes)? / 1_048_576.));
         let mut m = report["timings"][p]["measurements"].clone();
-        shopper::append(&mut costs, name, &m, Some("Index and ID setup ms ↓"))?;
+        shopper::append(
+            &mut costs,
+            name,
+            &m,
+            shopper::Call::Index("Index and ID setup ms ↓"),
+        )?;
         for (key, scale, groups) in [
             ("warm_ns", 1e-6, &mut warm),
             ("p99_ns", 1e-6, &mut tail),

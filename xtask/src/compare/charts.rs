@@ -38,6 +38,7 @@ mod intervals;
 mod lessons;
 mod letter_neighbors;
 mod links;
+mod live_profiles;
 mod motion;
 mod neighbor_votes;
 #[path = "../../../src/data/order.rs"]
@@ -616,6 +617,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(hybrid_stock::figures(data, write)?);
     figures.extend(dense_filter::figures(data, write)?);
     figures.extend(csr_cosine::figures(data, write)?);
+    figures.extend(live_profiles::figures(data, write)?);
     figures.extend(history_speed::figures(data, write)?);
     figures.extend(selected_history::figures(data, write)?);
     figures.extend(pools::figures(data, write)?);

@@ -2,6 +2,7 @@
 //! its theme. Fail a local build on missing chapters, assets or fragments.
 mod history;
 mod inbox;
+mod live;
 
 use anyhow::{Context, Result, ensure};
 use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path, process::Command};
@@ -12,6 +13,13 @@ fn guide_commands() -> impl Iterator<Item = &'static str> {
     include_str!("../../design/start.txt")
         .lines()
         .filter(|line| line.starts_with("cargo tabrivet "))
+}
+
+fn example_command(prefix: &str) -> Result<&'static str> {
+    include_str!("../../design/start.txt")
+        .lines()
+        .find(|line| line.starts_with(prefix))
+        .with_context(|| format!("missing guide example: {prefix}"))
 }
 
 // Keep the interactive example small. The CLI report also includes six
@@ -841,6 +849,7 @@ pub fn guide() -> Result<()> {
     )?;
     inbox::example(&dir)?;
     history::example(&dir)?;
+    live::example(&dir)?;
     // Exercise the borrowed SDK result against the same file and expected
     // identity as the CSV example. Only the formatting rounds the outputs.
     let replay = Command::new(super::artifact("load_text", &["--no-default-features"])?)
@@ -1080,6 +1089,12 @@ pub fn build(verify_published: bool) -> Result<()> {
             ensure!(
                 html.contains(history::command()?),
                 "{name}: missing ordered history example"
+            );
+        }
+        if lang.is_some() || matches!(slug, "quickstart" | "live-profiles") {
+            ensure!(
+                html.contains(live::command()?),
+                "{name}: missing live shopper example"
             );
         }
         if let Some(code) = lang {

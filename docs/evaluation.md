@@ -414,6 +414,13 @@ every surviving product kept its rank in the filtered list. Filling the
 remaining places found **1,134** more purchases with Float32. Only **four**
 were in the first ten places. Run `cargo xtask dense-filter --archive`.
 
+For the same rankings, [keeping ready-made profiles in CSR](csr-cosine.md#compare-two-serving-paths)
+cut peak RAM ↓ from 54.22 to 16.67 MiB on the large Float32 catalog.
+In a separate comparison, [building the query on demand](live-profiles.md#does-reusing-the-buffers-help)
+with reusable buffers eliminated request-time allocations. Warm time ↓
+fell 3.11% in pairs, below the 10% target. Replay the two studies
+with `cargo xtask csr-cosine --archive` and `cargo xtask live-profiles --archive`.
+
 ### Variety within a list
 
 All 128 products appeared somewhere across the 2,920 validation lists.

@@ -148,6 +148,15 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 {{#include ../design/start.txt:counts}}
 ```
 
+[リクエストごとにおすすめの一覧を作ります](live-profiles.md#move-the-date)。
+`--before 304` を `--before 365` に変えると、購入者 3976 の一覧で
+商品 116 が先頭に来ます。なぜでしょうか。日付を 372 に変えてみましょう。
+`no_candidates` と `no_profile` はどう違いますか。
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 `cargo notebooks buckets` を実行し、第 31 課で[2 つの商品を比べてみましょう](hash-buckets.md#follow-two-products)。
 バケット数が 256 のとき、購入者 203 の 2 つのキーはどちらもバケット 159 に入ります。
 **Hash 1,024** に切り替えると、再購入の確率が高いのはどちらですか。XGBoost の決定木でも同じ結果になりますか。

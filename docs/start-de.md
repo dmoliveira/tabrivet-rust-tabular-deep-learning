@@ -208,6 +208,15 @@ Warum steht `1,3976,,` zwischen zwei identischen Listen der Einkäufe von Kunde 
 {{#include ../design/start.txt:counts}}
 ```
 
+[Erstelle für jede Anfrage eine Liste](live-profiles.md#move-the-date).
+Ersetze `--before 304` durch `--before 365`. Warum steht Produkt 116
+jetzt bei Kunde 3976 an erster Stelle? Probiere Tag 372 aus.
+Was unterscheidet `no_candidates` von `no_profile`?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 Starte `cargo notebooks buckets` und [vergleiche zwei Produkte](hash-buckets.md#follow-two-products)
 in Lektion 31. Bei 256 Gruppen landen beide Schlüssel von Kunde 203 in
 Gruppe 159. Wähle **Hash 1,024**. Welches Produkt kauft der Kunde mit

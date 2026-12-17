@@ -21,6 +21,9 @@ checks, Clippy, unit tests, properties and process-level CLI tests.
 `cargo xtask guide` runs the CLI commands shared by the translated quickstarts.
 It compares [owned and streamed purchase counts](retail.md#look-up-one-shopper)
 with the bundled events, including the duplicate shopper and empty row.
+It also replays [live shopper lists](live-profiles.md#move-the-date)
+at five cutoffs with Float32 and Int8, including the difference between
+no history and no eligible products.
 It checks CSV exports, the Auto MPG heatmap and paired shuffles,
 the Bike Sharing category chart, the first restaurant preference and all
 26 top-k results before and after scaling on Letters. It also checks the
@@ -62,6 +65,7 @@ For a single component:
 | [Dense and CSR cosine arithmetic](csr-cosine.md#why-can-we-omit-zeros) | `cargo test --locked --no-default-features --lib ranking::sparse_cosine` |
 | [Identical ranked lists, timing and allocations](csr-cosine.md) | `cargo xtask csr-cosine --archive` |
 | [Ordered histories, timing and allocations](retail.md#one-request-or-every-shopper) | `cargo xtask selected-history --archive` |
+| [One shopper ID to a ranked list](live-profiles.md#replay-offline) | `cargo xtask live-profiles --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |
 | Apple MPS | `cargo test --locked --features torch --test cli mps_restart -- --ignored` |
 | CUDA | `cargo test --locked --features torch --test cli cuda_restart -- --ignored` |

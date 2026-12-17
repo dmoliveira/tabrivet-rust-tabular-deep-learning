@@ -147,7 +147,7 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         let title = ["Single", "Mixed", "All"][i % 3];
         let name = format!("{} · {title}", grouped(count(&w["products"])?));
         let mut m = w["measurements"].clone();
-        shopper::append(&mut table, &name, &m, None)?;
+        shopper::append(&mut table, &name, &m, shopper::Call::History)?;
         let bars = |key: &str, scale: f64| -> Result<Group> {
             Ok(Group {
                 title,

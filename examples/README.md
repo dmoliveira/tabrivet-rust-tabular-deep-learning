@@ -874,6 +874,12 @@ the shared log, catalog and index, request IDs and CSV output. Try
 add `--precision int8` to reduce the total to **4,841 bytes**.
 Int8 packs the search. The [profile still uses the original word weights](retail/online.rs).
 
+[Move the cutoff](../docs/live-profiles.md#move-the-date) to day 372
+to see `no_candidates`. The earlier purchases still count, but no
+products sold in the preceding seven days. Run `cargo xtask live-profiles --archive`
+to [compare the two paths](../benchmarks/README.md#build-a-profile-on-request)
+from one shopper ID to a top-50 list.
+
 ### Find products with shared buyers
 
 ```sh

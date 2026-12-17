@@ -400,6 +400,15 @@ Why does `1,3976,,` appear between two copies of shopper 0’s purchases?
 {{#include ../design/start.txt:counts}}
 ```
 
+[Build one list per request](live-profiles.md#move-the-date). Change
+`--before 304` to `--before 365`. Why does shopper 3976 now get
+product 116 first? Try day 372. How does `no_candidates` differ from
+`no_profile`?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 Run `cargo notebooks buckets` and [follow two products](hash-buckets.md#follow-two-products)
 in lesson 31. With 256 buckets, both of shopper 203’s keys land in
 bucket 159. Switch to **Hash 1,024**. Which product gets the higher

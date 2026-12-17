@@ -173,7 +173,10 @@ the running process, including [timing buffers](predict.md#how-exact-percentiles
 For a product search, the index is shared. Each caller also needs
 space to score a query and keep the best results. [Change the number
 of nonzero cells and the list length](csr-cosine.md#when-does-csr-save-space)
-to see which cost changes.
+to see which cost changes. If you start with a shopper ID, you can
+[reserve the history and profile buffers](live-profiles.md#where-did-the-bytes-go)
+once per caller. The total bytes allocated over a pass can exceed
+the process peak when each call releases its buffers.
 
 TabRivet reports peak resident set size (RSS) on Linux and macOS and peak
 working set on Windows. This measures host RAM, not GPU memory. `null` or

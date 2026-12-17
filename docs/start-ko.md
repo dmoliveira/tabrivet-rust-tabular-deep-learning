@@ -150,6 +150,15 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 {{#include ../design/start.txt:counts}}
 ```
 
+[요청마다 추천 목록을 만들어 보세요](live-profiles.md#move-the-date).
+`--before 304`를 `--before 365`로 바꾸면 왜 구매자 3976의 추천 목록에서
+상품 116이 첫 번째로 나올까요? 날짜를 372로 바꿔 보세요.
+`no_candidates`와 `no_profile`은 어떻게 다른가요?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 `cargo notebooks buckets`를 실행하고 31과에서 [두 상품을 비교해 보세요](hash-buckets.md#follow-two-products).
 버킷이 256개일 때 고객 203의 키 두 개는 모두 159번 버킷에 들어갑니다.
 **Hash 1,024**로 바꾸면 어느 상품의 재구매 확률이 더 높을까요? XGBoost의 결정 트리도 같은 답을 내놓을까요?

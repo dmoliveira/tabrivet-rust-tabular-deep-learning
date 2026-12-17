@@ -200,6 +200,15 @@ El 1 de agosto había comprado 10 de los 21 productos en los 30 días anteriores
 {{#include ../design/start.txt:counts}}
 ```
 
+[Genera una lista por solicitud](live-profiles.md#move-the-date).
+Cambia `--before 304` por `--before 365`. ¿Por qué ahora el producto
+116 encabeza la lista del cliente 3976? Prueba con el día 372.
+¿Qué diferencia hay entre `no_candidates` y `no_profile`?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 Ejecuta `cargo notebooks buckets` y [sigue dos productos](hash-buckets.md#follow-two-products)
 en la lección 31. Con 256 grupos, las dos claves del cliente 203 caen en
 el grupo 159. Elige **Hash 1,024**. ¿Qué producto tiene mayor probabilidad

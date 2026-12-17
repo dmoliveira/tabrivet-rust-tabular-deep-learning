@@ -199,6 +199,15 @@ Por que aparece `1,3976,,` entre duas cópias das compras do cliente 0?
 {{#include ../design/start.txt:counts}}
 ```
 
+[Gere uma lista por pedido de recomendação](live-profiles.md#move-the-date).
+Troque `--before 304` por `--before 365`. Por que o produto 116
+agora aparece em primeiro lugar para o cliente 3976? Experimente o dia
+372. Qual é a diferença entre `no_candidates` e `no_profile`?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 Execute `cargo notebooks buckets` e [acompanhe dois produtos](hash-buckets.md#follow-two-products)
 na lição 31. Com 256 grupos, as duas chaves do cliente 203 caem no grupo
 159. Selecione **Hash 1,024**. Qual produto o cliente tem mais chance

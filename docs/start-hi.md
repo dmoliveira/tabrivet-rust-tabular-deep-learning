@@ -152,6 +152,15 @@ Digits के लिए [मॉडलों के आकार की तुल
 {{#include ../design/start.txt:counts}}
 ```
 
+[हर अनुरोध के लिए एक सूची बनाएँ](live-profiles.md#move-the-date)।
+`--before 304` की जगह `--before 365` लिखें। अब ग्राहक 3976 की सूची में
+उत्पाद 116 सबसे पहले क्यों आता है? दिन 372 भी आज़माएँ।
+`no_candidates` और `no_profile` में क्या अंतर है?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 `cargo notebooks buckets` चलाएँ और पाठ 31 में [दो उत्पादों की तुलना करें](hash-buckets.md#follow-two-products)।
 256 बकेट होने पर ग्राहक 203 की दोनों कुंजियाँ बकेट 159 में जाती हैं।
 **Hash 1,024** चुनें। ग्राहक के किस उत्पाद को दोबारा खरीदने की संभावना ज़्यादा है?

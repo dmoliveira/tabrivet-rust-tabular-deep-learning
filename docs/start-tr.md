@@ -199,6 +199,15 @@ Komutun sonuna `-- --within-days 8` eklersen kaç ürün sayılır?
 {{#include ../design/start.txt:counts}}
 ```
 
+[Her istek için bir liste oluşturun](live-profiles.md#move-the-date).
+`--before 304` yerine `--before 365` yazın. 3976 numaralı müşterinin
+listesinde neden artık 116 numaralı ürün ilk sırada? Bir de 372. günü
+deneyin. `no_candidates` ile `no_profile` arasındaki fark nedir?
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 `cargo notebooks buckets` komutunu çalıştır ve 31. derste [iki ürünü karşılaştır](hash-buckets.md#follow-two-products).
 256 grup kullanıldığında 203 numaralı müşterinin iki anahtarı da 159.
 gruba düşer. **Hash 1,024** seçeneğine geç. Müşterinin hangi ürünü tekrar

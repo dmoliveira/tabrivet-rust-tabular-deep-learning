@@ -39,6 +39,7 @@ CLI or Rust caller
 | `matrix/sparse_product/candidates.rs` | Share a compact ID table across search sources and batch workers. Fall back to binary searches for scattered IDs. |
 | `matrix/sparse_product/search/within.rs`, `text/search/candidates.rs` | [Score only available IDs](story-search.md#search-only-available-titles). Read one bounded, fingerprinted list for a CSV batch. |
 | `matrix/sparse_product.rs` | Sparse products, row normalization and positive top-k selection with a CSR output budget |
+| `matrix/sparse_product/product.rs` | [Project one borrowed row](live-profiles.md#build-the-query-in-rust) in product order, compact the sums in place and optionally normalize them in feature order |
 | `matrix/sparse_product/fusion.rs` | Combine aligned lists with weighted reciprocal rank fusion before truncating |
 | `matrix/sparse_product/hybrid.rs` | Reuse the item graph and text index, compute scores per shopper and emit parallel results in query order |
 | `matrix/sparse_product/hybrid/within.rs` | [Restrict each source](features.md#recommend-only-available-products) before selection and rank voting. Measure [per-caller capacity](hybrid-stock.md#time-and-memory-per-caller) separately from the shared index. |

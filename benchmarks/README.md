@@ -4797,6 +4797,8 @@ made **no allocations, reallocations or frees** after reserving
 
 ### Build a profile on request
 
+[Interactive example and round explorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/live-profiles.html) ·
+[All paired costs](../design/live-profiles-costs.md) · [Heap and caller space](../design/live-profiles-heap.md) ·
 [Frozen protocol](live-profiles-protocol.md) · [One request](native/live_profiles/requests.rs) ·
 [Timer](native/live_profiles.rs) · [Allocation probe](native/live_profiles_alloc.rs) ·
 [First hosted run and digests](retail-runner.md#check-the-live-profile-comparison)

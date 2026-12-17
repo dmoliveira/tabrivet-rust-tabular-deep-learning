@@ -1,0 +1,167 @@
+//! Replay the interactive lists from the example's CSV, including empty
+//! requests. Derive the eligible sets independently from the raw events.
+use anyhow::{Context, Result, ensure};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+    process::Command,
+};
+
+const PREFIX: &str = "cargo run --quiet --locked --no-default-features --example live_shoppers -- ";
+const IDS: [u64; 3] = [0, 3976, 0];
+
+pub(super) fn command() -> Result<&'static str> {
+    super::example_command(PREFIX)
+}
+
+type Hit = (usize, f64);
+
+fn lists(
+    bytes: &[u8],
+    k: usize,
+    history: &[BTreeSet<usize>; 2],
+    active: &BTreeSet<usize>,
+    names: &mut BTreeMap<usize, String>,
+) -> Result<[Vec<Hit>; 2]> {
+    let mut input = csv::Reader::from_reader(bytes);
+    ensure!(input.headers()?.iter().eq([
+        "row",
+        "shopper",
+        "status",
+        "rank",
+        "item",
+        "cosine",
+        "description"
+    ]));
+    let mut records = input.deserialize::<(usize, u64, String, String, String, String, String)>();
+    let mut rows = [vec![], vec![], vec![]];
+    for (i, &id) in IDS.iter().enumerate() {
+        let seen = &history[i % 2];
+        let mut available = active.difference(seen).copied().collect::<BTreeSet<_>>();
+        let expected = if seen.is_empty() {
+            0
+        } else {
+            k.min(available.len())
+        };
+        for n in 1..=expected.max(1) {
+            let (row, shopper, status, rank, product, score, name) =
+                records.next().context("missing live request")??;
+            ensure!((row, shopper) == (i, id), "changed live request order");
+            if expected == 0 {
+                let reason = if seen.is_empty() {
+                    "no_profile"
+                } else {
+                    "no_candidates"
+                };
+                ensure!(
+                    status == reason && [rank, product, score, name].iter().all(String::is_empty),
+                    "wrong empty request: {i}"
+                );
+            } else {
+                let item = product.parse()?;
+                let cosine: f64 = score.parse()?;
+                ensure!(
+                    status == "ok"
+                        && rank.parse::<usize>()? == n
+                        && available.remove(&item)
+                        && cosine.is_finite()
+                        && !name.is_empty(),
+                    "invalid live result: {i} rank {n}"
+                );
+                ensure!(names.entry(item).or_insert_with(|| name.clone()) == &name);
+                rows[i].push((item, cosine));
+            }
+        }
+    }
+    let [first, middle, last] = rows;
+    ensure!(
+        records.next().is_none() && first == last,
+        "changed repeated live request"
+    );
+    Ok([first, middle])
+}
+
+pub(super) fn example(dir: &Path) -> Result<()> {
+    let bin = crate::artifact("live_shoppers", &["--no-default-features"])?;
+    let mut csv = csv::Reader::from_path("examples/retail/events.csv")?;
+    let events = csv
+        .deserialize::<(u32, u64, usize)>()
+        .collect::<csv::Result<Vec<_>>>()?;
+    let mut names = BTreeMap::new();
+    let mut days = vec![];
+    for day in [304, 364, 365, 371, 372] {
+        let mut active = BTreeSet::new();
+        let mut history = [BTreeSet::new(), BTreeSet::new()];
+        for &(d, id, item) in &events {
+            if d < day {
+                if day - d <= 7 {
+                    active.insert(item);
+                }
+                if let Some(i) = IDS[..2].iter().position(|&shopper| shopper == id) {
+                    history[i].insert(item);
+                }
+            }
+        }
+        let mut window = json!({
+            "day":day, "active":active.len(), "seen":history.each_ref().map(BTreeSet::len),
+            "eligible":history.each_ref().map(|seen| active.difference(seen).count())
+        });
+        for (precision, size) in [("f32", 4), ("int8", 1)] {
+            // Documented 64-bit capacity: counters, projection, eligible
+            // IDs, expanded query, and ten heap/result slots.
+            let bytes = 128 * 12 + 233 * 8 + active.len() * 8 + 233 * size + 10 * 40;
+            let out = Command::new(&bin)
+                .args([
+                    "--before",
+                    &day.to_string(),
+                    "--shopper",
+                    "0,3976,0",
+                    "--precision",
+                    precision,
+                    "--top-k",
+                    "10",
+                    "--max-bytes",
+                    &bytes.to_string(),
+                ])
+                .output()?;
+            ensure!(
+                out.status.success(),
+                "live_shoppers: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let top = lists(&out.stdout, 10, &history, &active, &mut names)?;
+            if day == 304 && precision == "f32" {
+                let args = command()?[PREFIX.len()..].split_ascii_whitespace();
+                let starter = Command::new(&bin).args(args.clone()).output()?;
+                ensure!(starter.status.success());
+                let short = Command::new(&bin)
+                    .args(args.take_while(|&arg| arg != "--max-bytes"))
+                    .args(["--max-bytes", "5539"])
+                    .output()?;
+                ensure!(
+                    !short.status.success()
+                        && short.stdout.is_empty()
+                        && String::from_utf8_lossy(&short.stderr)
+                            .contains("caller needs 5540 bytes")
+                );
+                let rows = lists(&starter.stdout, 5, &history, &active, &mut names)?;
+                ensure!(top[0].get(..5) == Some(rows[0].as_slice()) && rows[1].is_empty());
+                fs::write(dir.join("live-shoppers.csv"), starter.stdout)?;
+            }
+            window[precision] = json!(top);
+        }
+        days.push(window);
+    }
+    let data = json!({"days":days,"names":names});
+    fs::write(dir.join("live-shoppers.json"), format!("{data}\n"))?;
+    ensure!(
+        data == serde_json::from_slice::<Value>(&fs::read("design/live-shoppers.json")?)?,
+        "live shopper lists differ from guide output"
+    );
+    println!(
+        "live-shoppers.csv: checked both precisions, five cutoffs, repeated IDs and empty requests"
+    );
+    Ok(())
+}

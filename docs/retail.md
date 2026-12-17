@@ -294,6 +294,10 @@ checks the same IDs and rows before and after measuring.
 
 </details>
 
+To turn that slice into recommendations, [pass it to a reusable
+projection](live-profiles.md#pass-the-slices-along). Move the date
+from day 364 to 365 and see what shopper 3976 gets first.
+
 ## Build the six inputs
 
 `catalog.csv` holds the 128 products with the most distinct early buyers.

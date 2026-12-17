@@ -148,6 +148,10 @@ made **zero allocations, reallocations or frees**. The caller had
 already reserved the session and its eligible-ID list. Creating
 those buffers and collecting owned lists are separate costs.
 
+What if the request gives you just a shopper ID? [Build the query
+as you go](live-profiles.md). The same Float32 product matrix can
+serve both the projection and the cosine search.
+
 ## Stream a group of shoppers
 
 When everyone can buy the same products, pass the whole CSR matrix

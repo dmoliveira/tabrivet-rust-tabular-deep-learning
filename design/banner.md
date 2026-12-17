@@ -235,6 +235,16 @@ a rocket bag and buttons. The larger tray also has thirteen empty cells.
 The Codex subscription image tool generated the 1920 × 640 original.
 The web copy uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
 
+## A list for one shopper
+
+The [live profile illustration](../docs/assets/live-profiles.webp) shows
+a wren feeding one ticket into a hand press. The bag, teapot and clock
+on the paper illustrate the idea of a list. The exercise uses the
+[example’s recorded products and scores](live-shoppers.json).
+The subscription image tool (`gpt-codex-images`) generated the
+2172 × 724 original. The 1200 × 400 WebP uses
+`cwebp -q 88 -m 6 -sharp_yuv -resize 1200 400`.
+
 ## Three scores, one list
 
 The [three songbirds](../docs/assets/rank-ensemble.webp) sit on wires

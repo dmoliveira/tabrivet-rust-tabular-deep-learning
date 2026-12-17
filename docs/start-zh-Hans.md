@@ -148,6 +148,14 @@
 {{#include ../design/start.txt:counts}}
 ```
 
+[为每次请求生成一份推荐列表](live-profiles.md#move-the-date)。
+把 `--before 304` 改成 `--before 365`。为什么商品 116 现在排在买家 3976 的推荐列表首位？
+再试试第 372 天。`no_candidates` 和 `no_profile` 有什么区别？
+
+```sh
+{{#include ../design/start.txt:live}}
+```
+
 运行 `cargo notebooks buckets`，在第 31 课中[比较两件商品](hash-buckets.md#follow-two-products)。
 有 256 个哈希桶时，买家 203 的两个键都落在 159 号桶里。
 切换到 **Hash 1,024**，哪件商品的复购概率更高？XGBoost 的决策树也给出相同的答案吗？

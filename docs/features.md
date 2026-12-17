@@ -34,6 +34,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Sparse product vectors, including zero and negative matches | [`SparseCosineIndex::session`](embeddings.md#keep-sparse-product-vectors-sparse) keeps the product rows compressed. Supply a CSR query and sorted eligible product IDs. |
 | Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows), optionally adding [character triples](#recognize-part-of-a-new-word). |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
+| One sparse row at a time | `let mut product = text.product_session(max_bytes)?;` then `product.row(weights)?` or [`product.normalized_row(weights)?`](live-profiles.md#build-the-query-in-rust). The result borrows the workspace. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
 | Scores already in CSR | `scores.top_k(k, max_bytes)?` [keeps the largest positive entries](#keep-fewer-links) in each row. |
 | Lists with different score scales | `CsrMatrix::fuse_ranks(&sources, k, 60, max_bytes)?` combines [rank positions](#6-combine-two-rankings). |

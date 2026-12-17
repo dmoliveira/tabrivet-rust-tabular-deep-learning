@@ -187,6 +187,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <img width="1200" height="400" src="assets/csr-cosine.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Sparse storage</span><strong>When is it cheaper to store zeros? →</strong>Explain a score word by word, change how full the catalog is and find where sparse rows stop saving memory.</span>
 </a>
+<a class="tr-study" href="live-profiles.html">
+<img width="1200" height="400" src="assets/live-profiles.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Live requests</span><strong>Why is the middle list empty? →</strong>Move the date past a shopper’s first purchase. See the suggestions appear, then check how many bytes it takes to serve them.</span>
+</a>
 <a class="tr-study" href="indexing.html">
 <img width="1200" height="400" src="assets/indexing.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Parallel search</span><strong>When do four threads help? →</strong>Reuse a catalog, compare nine rounds and find the tradeoff between speed and peak RAM.</span>

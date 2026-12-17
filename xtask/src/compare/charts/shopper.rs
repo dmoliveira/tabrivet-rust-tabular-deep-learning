@@ -1,6 +1,6 @@
 //! Paired cost tables for shopper searches and history requests.
-use super::number;
-use anyhow::Result;
+use super::{Group, grouped, number, panel};
+use anyhow::{Result, ensure};
 use serde_json::Value;
 use std::fmt::Write;
 
@@ -10,26 +10,28 @@ pub(super) fn table(group: &str, control: &str, candidate: &str) -> String {
     )
 }
 
-pub(super) fn append(
-    table: &mut String,
-    name: &str,
-    m: &Value,
-    index_setup: Option<&str>,
-) -> Result<()> {
-    let (warm, rate, rate_label, first) = if index_setup.is_some() {
-        (
-            "Warm ns/shopper ↓",
-            "shoppers_per_second",
-            "Shoppers/s ↑",
-            ("First call ms ↓", 1e-6, 3),
-        )
+#[derive(Clone, Copy)]
+pub(super) enum Call {
+    History,
+    Index(&'static str),
+    Live,
+}
+
+pub(super) fn append(table: &mut String, name: &str, m: &Value, call: Call) -> Result<()> {
+    let (warm, rate, rate_label) = if matches!(call, Call::History) {
+        ("Warm ns/request ↓", "requests_per_second", "Requests/s ↑")
     } else {
-        (
-            "Warm ns/request ↓",
-            "requests_per_second",
-            "Requests/s ↑",
-            ("First call ns ↓", 1., 1),
-        )
+        ("Warm ns/shopper ↓", "shoppers_per_second", "Shoppers/s ↑")
+    };
+    let (setup, first) = match call {
+        Call::History => (("", 1., 0), ("First call ns ↓", 1., 1)),
+        Call::Index(label) => ((label, 1e-6, 3), ("First call ms ↓", 1e-6, 3)),
+        // The live index is built during load. Show caller setup and
+        // first call to half a nanosecond (median of six integer clocks).
+        Call::Live => (
+            ("Caller setup µs ↓", 0.001, 4),
+            ("First call µs ↓", 0.001, 4),
+        ),
     };
     for (key, label, scale, digits) in [
         ("warm_ns", warm, 1., 1),
@@ -38,13 +40,13 @@ pub(super) fn append(
         ("p95_ns", "p95 ns ↓", 1., 1),
         ("p99_ns", "p99 ns ↓", 1., 1),
         ("load_us", "Load and prepare ms ↓", 0.001, 3),
-        ("setup_ns", index_setup.unwrap_or_default(), 1e-6, 3),
+        ("setup_ns", setup.0, setup.1, setup.2),
         ("first_ns", first.0, first.1, first.2),
         ("wall_ms", "Process wall ms ↓", 1., 2),
         ("peak_mib", "Peak bytes ↓", 1_048_576., 0),
         ("peak_mib", "Peak MiB ↓", 1., 3),
     ] {
-        if key == "setup_ns" && index_setup.is_none() {
+        if label.is_empty() {
             continue;
         }
         let v = &m[key];
@@ -65,4 +67,96 @@ pub(super) fn append(
         )?;
     }
     Ok(())
+}
+
+pub(super) const CATALOGS: [&str; 4] = [
+    "128 · Float32",
+    "128 · Int8",
+    "2,877 · Float32",
+    "2,877 · Int8",
+];
+
+pub(super) fn change([a, b]: [u64; 2]) -> String {
+    format!("{} → {}", grouped(a), grouped(b))
+}
+
+pub(super) fn bars(title: &'static str, [a, b]: [&'static str; 2], [x, y]: [f64; 2]) -> Group {
+    Group {
+        title,
+        bars: vec![(a, x), (b, y)],
+    }
+}
+
+/// Precomputed and live searches use the same clock schedule. Scale
+/// warm and tail times separately per catalog so small bars stay legible.
+pub(super) fn clocks(
+    rows: &[Value],
+    sides: [&'static str; 2],
+    peak_id: &'static str,
+    [small, full]: [[&'static str; 2]; 2],
+    digits: usize,
+) -> Result<Vec<(&'static str, String)>> {
+    ensure!(rows.len() == CATALOGS.len());
+    let (mut warm, mut tail, mut peak) = (vec![], vec![], vec![]);
+    for (i, (title, m)) in CATALOGS.into_iter().zip(rows).enumerate() {
+        ensure!(m["name"] == title);
+        for (key, scale, groups) in [
+            ("warm_ns", 0.001, &mut warm),
+            ("p99_ns", 0.001, &mut tail),
+            ("peak_mib", 1., &mut peak),
+        ] {
+            let v = &m[key];
+            if key == "peak_mib" && v.is_null() {
+                groups.push(Group {
+                    title: [
+                        "128 · Float32 · unavailable",
+                        "128 · Int8 · unavailable",
+                        "2,877 · Float32 · unavailable",
+                        "2,877 · Int8 · unavailable",
+                    ][i],
+                    bars: vec![],
+                });
+            } else {
+                groups.push(bars(
+                    title,
+                    sides,
+                    [
+                        number(&v["previous"])? * scale,
+                        number(&v["current"])? * scale,
+                    ],
+                ));
+            }
+        }
+    }
+    let mut figures = vec![(
+        peak_id,
+        panel(
+            "Peak RAM (MiB)",
+            "Throughput processes · through exit",
+            false,
+            3,
+            &peak,
+        )?,
+    )];
+    for (offset, subtitle, [warm_id, tail_id]) in [
+        (0, "128 products · 4 passes × 3,351 shoppers", small),
+        (2, "2,877 products · 1 pass × 3,602 shoppers", full),
+    ] {
+        let range = offset..offset + 2;
+        figures.push((
+            warm_id,
+            panel(
+                "Warm call (µs)",
+                subtitle,
+                false,
+                digits,
+                &warm[range.clone()],
+            )?,
+        ));
+        figures.push((
+            tail_id,
+            panel("Shopper p99 (µs)", subtitle, false, digits, &tail[range])?,
+        ));
+    }
+    Ok(figures)
 }
