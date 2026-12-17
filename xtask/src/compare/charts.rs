@@ -92,6 +92,7 @@ mod text_calls;
 mod text_pair;
 mod text_speed;
 mod tiled_cosine;
+mod time_folds;
 mod timings;
 mod topics;
 mod votes;
@@ -241,6 +242,8 @@ fn labeled_panel(
                 "Fit" if subtitle.starts_with("History index ·") => "dim",
                 "Clone" if subtitle.starts_with("History index ·") => "trees",
                 "Collect" if subtitle.starts_with("Purchase CSV ·") => "trees",
+                "Expanding" => "trees",
+                "Last value" => "dim",
                 "Stream" if subtitle.starts_with("Purchase CSV ·") => "rust",
                 "Prior" if subtitle.starts_with("News ·") => "dim",
                 "ReLU 32" if subtitle.starts_with("News ·") || subtitle.contains(" · scale 0–") => {
@@ -559,6 +562,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(story_filter::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
+    figures.extend(time_folds::figures(write)?);
     let baseline = super::paired::folds::cv::out_of_fold::published()?;
     figures.extend(folds::figures(&baseline.study, write)?);
     figures.extend(cross_validation::figures(&baseline.cv, write)?);

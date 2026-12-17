@@ -13,6 +13,7 @@ pub(crate) mod ranking;
 mod records;
 pub(crate) mod sections;
 mod serve;
+pub(crate) mod time_folds;
 
 use super::{Worker, digest, fixtures, invoke, read_json, save, seeded_text, valid_hash};
 use crate::replay::timed;

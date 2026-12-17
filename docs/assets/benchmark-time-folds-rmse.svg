@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="tr-chart" width="420" height="334" viewBox="0 0 420 334" role="img">
+<title>RMSE (Wh)</title>
+<desc>5,040 readings · mean of three pooled scores. ↓ Lower is better. TabRivet: Expanding 89.80. Rolling 91.57. XGBoost: Expanding 90.85. Rolling 93.96. Persistence: Last value 114.42.</desc>
+<style>
+.tr-chart { --paper:#f2f8f5; --ink:#163b3a; --dim:#446761; --rail:#d8e8e2; --rust:#087367; --trees:#b74919; }
+@media (prefers-color-scheme:dark) {
+  .tr-chart { --paper:#122d2f; --ink:#edf7f2; --dim:#b9d2cc; --rail:#2b4949; --rust:#8fdec5; --trees:#ffac78; }
+}
+</style>
+<rect width="420" height="334" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="20" y="34" font-size="21" font-weight="700">RMSE (Wh)</text>
+<text x="400" y="33" text-anchor="end" fill="var(--dim)" font-size="14" font-weight="600">↓ Lower is better</text>
+<text x="20" y="58" fill="var(--dim)" font-size="15">5,040 readings · mean of three pooled scores</text>
+<path d="M20 73H400" stroke="var(--rail)"/>
+<text x="20" y="97" font-weight="650">TabRivet</text>
+<g transform="translate(20 123)">
+<text fill="var(--dim)">Expanding</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="164.81" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">89.80</text>
+</g>
+<g transform="translate(20 149)">
+<text fill="var(--dim)">Rolling</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="168.06" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">91.57</text>
+</g>
+<path d="M20 164H400" stroke="var(--rail)"/>
+<text x="20" y="188" font-weight="650">XGBoost</text>
+<g transform="translate(20 214)">
+<text fill="var(--dim)">Expanding</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="166.73" height="12" rx="3" fill="var(--trees)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">90.85</text>
+</g>
+<g transform="translate(20 240)">
+<text fill="var(--dim)">Rolling</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="172.44" height="12" rx="3" fill="var(--rust)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">93.96</text>
+</g>
+<path d="M20 255H400" stroke="var(--rail)"/>
+<text x="20" y="279" font-weight="650">Persistence</text>
+<g transform="translate(20 305)">
+<text fill="var(--dim)">Last value</text>
+<rect x="99" y="-12" width="210" height="12" rx="3" fill="var(--rail)"/>
+<rect x="99" y="-12" width="210.00" height="12" rx="3" fill="var(--dim)"/>
+<text x="380" text-anchor="end" font-family="ui-monospace,monospace" font-weight="700">114.42</text>
+</g>
+</g>
+</svg>

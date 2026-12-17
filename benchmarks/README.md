@@ -1823,6 +1823,104 @@ to the training and validation inputs, then recomputes the confusion
 counts, per-person results and paired losses from the trace. Browser
 examples use zero-based validation CSV row indices.
 
+## Five later weeks of electricity readings
+
+[Frozen protocol](time-folds-protocol.md) · [Input, model and worker hashes](results/native-time-folds.json)
+· [Selection and evaluation predictions](results/time-folds.jsonl.gz)
+
+```sh
+cargo xtask time-folds --archive
+cargo xtask time-folds --archive --json
+cargo xtask time-folds --xgboost PATH
+cargo xtask time-folds --archive runs/time-folds.EXAMPLE --json
+```
+
+The first two commands run offline. The third collects a fresh comparison
+with the [3.4.1 shared library](#live-xgboost) in a new run directory.
+Pass that directory to the fourth command. Use the order in `seeds` to
+read `by_seed`. Each series has five `weeks` and a `pooled` score.
+
+Use only [training rows](../examples/energy/train.csv) from Luis Candanedo’s
+[UCI Appliances Energy Prediction](https://doi.org/10.24432/C5VC8G)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+The [extractor](../xtask/src/datasets/energy.rs) takes 19,735 readings
+from one home, drops the first week for lags and skips five targets at
+each original split. Of the 12,669 training targets, score the final
+5,040 exactly once per series. The original validation and test data
+play no part. In this archive `validation` means **one earlier week for
+selection**, and `test` means **the following evaluation week**.
+
+Train on all available earlier targets (**Expanding**, 6,611 to 10,643
+rows) or the last 4,032 (**Rolling**). Leave five rows out before each
+of selection and evaluation. Input history for precomputed lags can
+precede the first training row. Each fit estimates scales and calendar
+categories from its training window alone. Both workers get the same
+55 channels. The [protocol](time-folds-protocol.md#compare-the-forecasts)
+lists all settings and the decision rule.
+
+| Forecaster | History | Pooled RMSE ↓ Wh | Pooled MAE ↓ Wh | Wall ↓ s | Peak RSS ↓ MiB | Saved ↓ bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Last reading | — | 114.4234 | 53.9544 | — | — | — |
+| TabRivet | Expanding | 89.8010 | 48.4911 | 0.3313 | 11.828 | 22,300 |
+| TabRivet | Rolling | 91.5689 | 49.7279 | 0.2450 | 11.422 | 22,300 |
+| XGBoost | Expanding | 90.8454 | 45.8081 | 0.1015 | 20.297 | 218,315 |
+| XGBoost | Rolling | 93.9584 | 49.7014 | 0.0739 | 16.984 | 158,168 |
+
+The first complete run used `9d42fae` workers, Rust 1.100.1, Apple M5 Pro,
+64 GiB, macOS 26.4.1, one CPU thread. Each cost is the median of 15
+processes. Native wall includes CSV processing and checkpoints. Tree
+wall starts with prepared matrices and includes prediction export.
+Compare histories within one engine. Peak RSS runs through saving the
+model; a missing counter makes the median unavailable. The files are
+SafeTensors and UBJ respectively.
+
+**Keep Expanding for this recipe.** Pool residuals within seed before
+averaging metrics. Rolling raised native RMSE by +0.5955, +2.6525 and
++2.0555 Wh (seeds 42, 7, 123). Mean **+1.7678 Wh** (+1.97%) missed the
+required reduction of at least 0.8980 Wh. MAE rose by 1.2368 Wh.
+Tree RMSE rose by 3.1130 Wh. All three tree seeds had the same scores
+within each fold and policy. These weeks overlap in training history.
+
+The runner checks all 30 CSV digests before the first fit. Replay
+reconstructs the profiles, float32 matrices and labels, checks file
+hashes and prediction order, then recomputes both scores on both splits.
+An independent check used two-pass population moments, compensated sums
+for the errors and a tolerance of 1e-9 Wh. Reopening the 60 models
+reproduced all 120,960 predictions exactly. We also checked all 364
+native epochs and 1,383 saved tree prefixes against selection RMSE.
+The UBJ models stop at the selected round. Later discarded tree rounds
+cannot be checked from the saved model. The compact archive preserves
+selected epochs and rounds, not model binaries or training histories.
+
+### Check the two-way clock against scikit-learn
+
+The [160 reference cases](results/sklearn-time-folds.csv) cover every
+combination of default and explicit sizes, gap and training cap. Blanks
+mean the library default. Each `train:test` range excludes its end.
+`cargo test --no-default-features --lib sklearn_time_series_split_windows`
+checks all **871** windows without Python. To independently reproduce
+the reference with Python 3.13 and scikit-learn 1.8.0:
+
+```python
+import csv
+from sklearn.model_selection import TimeSeriesSplit
+
+def span(indices):
+    return f"{indices[0]}..{indices[-1] + 1}"
+
+with open("benchmarks/results/sklearn-time-folds.csv", newline="") as source:
+    for case in csv.DictReader(source):
+        expected = case.pop("windows")
+        rows = range(int(case.pop("n_samples")))
+        opts = {k: int(v) for k, v in case.items() if v}
+        windows = TimeSeriesSplit(**opts).split(rows)
+        assert " ".join(f"{span(t)}:{span(v)}" for t, v in windows) == expected
+```
+
+The separate selection window and forecast-origin checks are TabRivet
+extensions. For the five-week study apply the training cap **after**
+reserving selection and its earlier gap.
+
 ## Five-fold validation
 
 [Follow one person](../docs/folds.md) · [Plan recorded before fitting](folds-protocol.md)

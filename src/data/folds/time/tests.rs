@@ -2,6 +2,42 @@ use super::*;
 use crate::{Schema, Task, data::inspect};
 use std::fs;
 
+// These ranges come from scikit-learn 1.8.0, independent of the Rust
+// implementation. See benchmarks/README.md for the replay recipe.
+#[test]
+fn sklearn_time_series_split_windows() -> Result<()> {
+    #[derive(serde::Deserialize)]
+    struct Case {
+        n_samples: u64,
+        n_splits: Option<usize>,
+        test_size: Option<u64>,
+        gap: Option<u64>,
+        max_train_size: Option<u64>,
+        windows: String,
+    }
+    let mut cases = csv::Reader::from_path("benchmarks/results/sklearn-time-folds.csv")?;
+    let mut count = 0;
+    for case in cases.deserialize::<Case>() {
+        let case = case?;
+        let plan = TimeSplit {
+            folds: case.n_splits.unwrap_or(TimeSplit::default().folds),
+            test_rows: case.test_size,
+            gap: case.gap.unwrap_or_default(),
+            max_train_rows: case.max_train_size,
+            selection_rows: 0,
+        };
+        let windows = plan.plan(case.n_samples)?;
+        count += windows.len();
+        let ranges = windows
+            .iter()
+            .map(|w| format!("{:?}:{:?}", w.train, w.test))
+            .collect::<Vec<_>>();
+        assert_eq!(ranges.join(" "), case.windows, "{plan:?}");
+    }
+    assert_eq!(count, 871);
+    Ok(())
+}
+
 #[test]
 fn default_remainder_and_capped_history_do_not_change_evaluation() -> Result<()> {
     let mut options = TimeSplit::default();

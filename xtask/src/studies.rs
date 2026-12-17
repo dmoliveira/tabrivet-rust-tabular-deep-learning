@@ -51,6 +51,8 @@ pub(crate) enum Study {
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
     Signals(paired::Args),
+    /// Compare expanding and four-week training on the same five later weeks.
+    TimeFolds(paired::time_folds::Args),
     /// Audit whole-group folds and compare phone activity predictions by row and person.
     Folds(paired::folds::Args),
     /// Fit five grouped complements and verify pooled and equal-fold scoring.
@@ -165,6 +167,7 @@ impl Study {
             Self::Atlas(args) => compare::atlas::run(args),
             Self::Signals(args) => paired::run(args, paired::SIGNALS),
             Self::Folds(args) => paired::folds::run(args),
+            Self::TimeFolds(args) => paired::time_folds::run(args),
             Self::CrossValidation(args) => paired::folds::cv::run(args),
             Self::EqualGroups(args) => paired::folds::cv::equal::run(args),
             Self::OutOfFold(args) => paired::folds::cv::out_of_fold::run(args),
