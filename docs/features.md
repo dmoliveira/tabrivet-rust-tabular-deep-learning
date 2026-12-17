@@ -30,6 +30,8 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Searchable titles | [`text::SearchIndex`](story-search.md) builds a word × document index with BM25 or TF-IDF weights. [Save it for another process](story-search.md#save-the-index-for-later). |
 | A single sparse query | `postings.search_session()` [borrows a CSR index](story-search.md#bring-your-own-weights) and reuses the search buffers. |
 | Only certain items are available | [`session.search_within(query, ids, k)`](story-search.md#search-only-available-titles) uses the original scores but selects only from the supplied IDs. Works for text and sparse queries. |
+| Dense product vectors and a different list per shopper | [`CosineIndex::search_within`](dense-filter.md#try-the-search-in-rust) scores only eligible rows, with Float32 or Int8 coordinates. |
+| Sparse product vectors, including zero and negative matches | [`SparseCosineIndex::session`](embeddings.md#keep-sparse-product-vectors-sparse) keeps the product rows compressed. Supply a CSR query and sorted eligible product IDs. |
 | Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows), optionally adding [character triples](#recognize-part-of-a-new-word). |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
@@ -282,6 +284,10 @@ one dense buffer. Here it produces exactly the same 233 values:
 
 [`PurchaseLog::from_sparse`](candidates.md#send-only-retrieved-rows-to-ranknet)
 uses this operation when generating rows for training or ranking in memory.
+For just a few profiles, [request the counts by shopper ID](retail.md#look-up-one-shopper)
+with `log.history_for(cutoff, &ids, max_bytes)?`. It keeps empty rows and
+repeated IDs in place. For one request at a time, [borrow a row from a
+history session](retail.md#borrow-one-history-row-at-a-time).
 To find when each product was last bought, pair the row with
 [`past.item_ages(row)?`](retail.md#follow-one-shopper-across-windows).
 Both slices contain only the products this shopper has bought.

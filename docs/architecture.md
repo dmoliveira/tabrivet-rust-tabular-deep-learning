@@ -45,7 +45,8 @@ CLI or Rust caller
 | `matrix/sparse_product/source.rs` | Reuse compact offsets or direct scores for single-source and hybrid search, then select [exact top-k across blocks of 16 products](shelves.md#why-can-we-skip-a-shelf) |
 | `matrix/presence.rs` | Find nearest columns by shared rows, with minimum support and no diagonal matches |
 | `features/history.rs`, `features/transitions.rs` | Project a prefix into behavior counts and learn next-event probabilities from training pairs |
-| `baskets.rs` | Freeze purchase history, separate future labels, export all products or a CSR shortlist with the same features |
+| `baskets.rs` | Freeze purchase history, separate future labels and [move IDs and counts](retail.md#move-the-cutoff) into a serving workflow. Export all products or a CSR shortlist with the same features. |
+| `baskets/purchases.rs`, `baskets/selected.rs` | Index purchases by shopper, day and product. [Look up requested rows](retail.md#look-up-one-shopper) in order, counting each purchase day once. |
 | `baskets/affinity.rs` | Apply [a half-life or your own age rule](features.md#give-recent-purchases-more-weight) to distinct purchase days while retaining the original seen mask |
 | `baskets/peers.rs` | Index buyers lazily, order matching shoppers by exact squared cosine and compute [weighted votes](shoppers.md) for multiple neighborhood sizes |
 | `baskets/rerank.rs` | Generate dense or sparse catalog features, score batches and stream ordered products by shopper |
@@ -68,7 +69,8 @@ CLI or Rust caller
 | `predict/benchmark.rs`, `order.rs`, `data/quartiles.rs` | Count common call durations and share bounded storage for exact latency percentiles, calibration scores and training quartiles |
 | `predict/threshold.rs` | Choose a binary cutoff by total error cost and apply it to fresh rows |
 | `ranking.rs`, `ranking/report.rs` | Sample ordered pairs and score several list lengths with one reusable heap and a 32-grade histogram. [Visit each buyer’s scores](ranking.md#count-retrieval-misses) before averaging |
-| `ranking/search.rs`, `ranking/batch.rs`, `ranking/quantized.rs` | Scan contiguous spans or [eligible catalog IDs](embeddings.md#search-only-eligible-products) with the same float32 or int8 arithmetic for single queries and bounded tiles |
+| `ranking/search.rs`, `ranking/batch.rs`, `ranking/quantized.rs` | Scan contiguous spans or [eligible catalog IDs](embeddings.md#search-only-eligible-products) with the same float32 or int8 arithmetic for single queries and bounded tiles. [Check the rankings](dense-filter.md#replay-offline) against a full sort. |
+| `ranking/sparse_cosine.rs`, `ranking/sparse_cosine/batch.rs` | [Keep item vectors in CSR](embeddings.md#keep-sparse-product-vectors-sparse), expand one query per caller and reuse a fixed-size top-k heap and output list. Check a shared candidate list once and stream results in query order. |
 | `ranking/scores.rs` | [Score an external ranker](rank-map.md#rust-sdk) from sorted groups or aligned CSVs. Stream finite `f64` scores into the same reducer used by the model |
 | `ranking/swap.rs` | Compute [pair weights from the first ten positions](ranking.md#weight-the-first-ten-results) for the Rust SDK and both training backends |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |

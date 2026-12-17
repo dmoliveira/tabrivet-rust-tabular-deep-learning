@@ -1,0 +1,75 @@
+//! Check the shared quickstart command directly against the bundled events.
+use anyhow::{Context, Result, ensure};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+    process::Command,
+};
+
+const PREFIX: &str = "cargo run --quiet --locked --no-default-features --example history -- ";
+
+pub(super) fn command() -> Result<&'static str> {
+    include_str!("../../../design/start.txt")
+        .lines()
+        .find(|line| line.starts_with(PREFIX))
+        .context("missing history command")
+}
+
+pub(super) fn example(dir: &Path) -> Result<()> {
+    let bin = crate::artifact("history", &["--no-default-features"])?;
+    let args = command()?[PREFIX.len()..].split_ascii_whitespace();
+    let out = Command::new(&bin).args(args.clone()).output()?;
+    ensure!(
+        out.status.success(),
+        "history: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let streamed = Command::new(bin)
+        .args(args.take_while(|&arg| arg != "--max-bytes"))
+        .args(["--session-bytes", "1536"])
+        .output()?;
+    ensure!(
+        streamed.status.success() && streamed.stdout == out.stdout,
+        "different history session CSV: {}",
+        String::from_utf8_lossy(&streamed.stderr)
+    );
+    let mut products = BTreeMap::<u32, BTreeSet<u32>>::new();
+    let mut first = u32::MAX;
+    let mut events = csv::Reader::from_path("examples/retail/events.csv")?;
+    for event in events.deserialize::<(u32, u64, u32)>() {
+        let (day, shopper, item) = event?;
+        if shopper == 0 && day < 304 {
+            products.entry(item).or_default().insert(day);
+        } else if shopper == 3976 {
+            first = first.min(day);
+        }
+    }
+    ensure!(
+        products.len() == 24 && first == 364,
+        "changed Retail example"
+    );
+    // Row numbers identify requests. Each nonempty row expands to one
+    // record per product; the middle row must keep two empty CSV fields.
+    let counts = |row| {
+        products
+            .iter()
+            .map(move |(&item, days)| (row, 0u64, Some(item), Some(days.len() as f32)))
+    };
+    let expected = counts(0).chain([(1, 3976, None, None)]).chain(counts(2));
+    let mut csv = csv::Reader::from_reader(out.stdout.as_slice());
+    ensure!(
+        csv.headers()?.iter().eq(["row", "shopper", "item", "days"])
+            && csv
+                .deserialize::<(usize, u64, Option<u32>, Option<f32>)>()
+                .collect::<csv::Result<Vec<_>>>()?
+                .into_iter()
+                .eq(expected),
+        "history: changed ID order, empty row, or purchase counts"
+    );
+    fs::write(dir.join("history.csv"), out.stdout)?;
+    println!(
+        "history.csv: owned and borrowed counts match both 24-product rows and the empty middle row"
+    );
+    Ok(())
+}

@@ -375,6 +375,12 @@ With 128 products and one vote per buyer, 50 links gave the best validation
 recall@50 ↑ (70.84%), but five gave the best raw NDCG@10 ↑ (0.3180).
 Higher is better for both.
 
+Run `cargo notebooks trolley`. On 128 bundled products, filtering the
+top five leaves shopper 0 with no suggestions. Searching just the 102
+eligible products returns five. Which product moves from fifth to fourth
+with Int8? [Try lesson 39](dense-filter.md#try-the-search-in-rust).
+In step 7, sparse rows give the same scores. [Do they always save space?](csr-cosine.md#when-does-csr-save-space)
+
 Run `cargo xtask repeats --archive` and [count first-time purchases](repeats.md).
 On 2,877 products, a repeat bonus of 1 gave 28 first-time hits in the
 first ten suggestions. Reserving every third slot for something the
@@ -386,6 +392,13 @@ in the first ten rose from 366 to 463.
 [Follow shopper 0](retail.md#follow-one-shopper-across-windows) with `cargo run --example history`.
 On 1 August, 10 of 21 products were bought in the previous 30 days.
 How many qualify if you add `-- --within-days 8`?
+
+[Request three history rows](retail.md#look-up-one-shopper) for 1 October.
+Why does `1,3976,,` appear between two copies of shopper 0’s purchases?
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 Run `cargo notebooks buckets` and [follow two products](hash-buckets.md#follow-two-products)
 in lesson 31. With 256 buckets, both of shopper 203’s keys land in

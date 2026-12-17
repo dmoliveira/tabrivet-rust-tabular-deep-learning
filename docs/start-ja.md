@@ -128,6 +128,9 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 128 商品を対象に購入者 1 人につき 1 票とすると、検証データの recall@50 ↑ は 50 本で最高（70.84%）でした。
 一方、並べ替え前の NDCG@10 ↑ は 5 本で最高（0.3180）でした。どちらも値が高いほど良好です。
 
+`cargo notebooks trolley` を実行してみましょう。同梱の 128 商品を検索してから上位 5 件を絞り込むと、購入者 0 におすすめできる商品は 1 件も残りません。条件を満たす 102 商品だけを検索すると、5 件見つかります。Int8 を使うと、5 位から 4 位に上がるのはどの商品でしょうか？ [第39課で試してみましょう](dense-filter.md#try-the-search-in-rust)。
+ステップ 7 では、ゼロ以外の値だけを列番号と一緒に保存しても、スコアは同じです。[この方法なら必ずメモリを節約できるでしょうか？](csr-cosine.md#when-does-csr-save-space)
+
 `cargo xtask repeats --archive` を実行し、[初回購入の的中数を比べましょう](repeats.md)。
 2,877 商品で再購入ボーナスを 1 にすると、上位 10 件で初回購入を 28 件予測できました。
 3 枠に 1 枠をその人がまだ買っていない商品に割り当てると、297 件に増えました。
@@ -137,6 +140,13 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 `cargo run --example history` で[購入者 0 の履歴を見てみましょう](retail.md#follow-one-shopper-across-windows)。
 8 月 1 日時点で、履歴にある 21 商品のうち 10 商品は直前の 30 日間に購入したものです。
 `-- --within-days 8` を追加すると、何商品が該当しますか。
+
+10 月 1 日時点の[購入履歴を 3 行取得しましょう](retail.md#look-up-one-shopper)。
+購入者 0 の同じ履歴が 2 回表示され、その間に `1,3976,,` が入るのはなぜでしょうか。
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 `cargo notebooks buckets` を実行し、第 31 課で[2 つの商品を比べてみましょう](hash-buckets.md#follow-two-products)。
 バケット数が 256 のとき、購入者 203 の 2 つのキーはどちらもバケット 159 に入ります。

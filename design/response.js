@@ -126,6 +126,22 @@
     button.addEventListener("click", click);
     return button;
   }
+  function rangeControl(root, title, name, draw, options, jumps) {
+    const count = element("b"), slider = element("input"), label = element("label", title + " ");
+    Object.assign(slider, { type: "range", step: "1", ...options });
+    slider.setAttribute("aria-label", `${title}: ${name}`);
+    slider.addEventListener("input", draw);
+    label.append(count, slider);
+    const shortcuts = element("div", undefined, "tr-review-shortcuts");
+    for (const [text, target] of jumps) {
+      shortcuts.append(action(text, () => {
+        slider.value = typeof target === "function" ? target() : target;
+        draw();
+      }));
+    }
+    root.querySelector(".tr-controls").append(label, shortcuts);
+    return { slider, count };
+  }
   // Bit i keeps word i. These small editors replay complete inputs encoded
   // by the lesson models; buttons don't add up individual feature effects.
   function wordEditor(root, label, restore, draw) {
@@ -2534,6 +2550,67 @@
       measures: { wall_ms: ["Wall time", "ms", 3], peak_mib: ["Peak RAM", "MiB", 3] },
     });
   }
+  // These are distinct shopper–product–day events from the bundled CSV.
+  // The matrix holds the whole request. A session holds one row at a time.
+  function historyRows(root, events) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const ids = [0, 3976, 0], name = i => `Row ${i} · ID ${ids[i]}`;
+    const { choose, plot } = panel(root, draw);
+    const row = choose("Preview CSV for", ids.map((_, i) => [i, name(i)]));
+    row.value = "1";
+    const budget = choose("Byte budget", [
+      ["exact", "Matrix · exact fit"], ["fixed", "Matrix · 416 bytes"], ["short", "Matrix · 1 byte short"],
+      ["session", "Session · exact fit"], ["session-short", "Session · 1 byte short"],
+    ]);
+    const { slider, count } = rangeControl(root, "Before", "first day to exclude", draw,
+      { min: 0, max: 365, value: 304 }, [["1 April", 121], ["1 October", 304], ["Day 364", 364], ["Day 365", 365]]);
+    const date = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+    const max = Math.max(...ids.map(id => new Set(events.filter(e => e[1] === id).map(e => e[2])).size));
+    const heading = element("div", undefined, "tr-plot-heading");
+    heading.append(element("strong", "Distinct products per row"), element("span", `Scale: 0 to ${max}`));
+    plot.append(heading);
+    const bars = ids.map((_, i) => bar(plot, i === 1 ? "repeats" : "hybrid", name(i)));
+    const size = element("p", undefined, "tr-meaning"), result = element("strong");
+    const flags = element("code"), args = element("p");
+    args.append("Flags for 64-bit hosts: ", flags);
+    plot.append(size, result, args);
+    const csv = element("pre");
+    csv.tabIndex = 0;
+    // Keep the scrollable CSV outside the live region.
+    root.append(csv);
+    function draw() {
+      const day = +slider.value, i = row.selectedIndex;
+      count.textContent = `${date.format(Date.UTC(2010, 11, 1 + day))} · day ${day}`;
+      slider.setAttribute("aria-valuetext", count.textContent);
+      const rows = ids.map((id, j) => {
+        const counts = new Map();
+        for (const [d, shopper, product] of events) {
+          if (d < day && shopper === id) counts.set(product, (counts.get(product) || 0) + 1);
+        }
+        bars[j](counts.size / max, counts.size);
+        return counts;
+      });
+      const cells = rows.reduce((n, r) => n + r.size, 0);
+      const session = budget.value.startsWith("session");
+      const bytes = session ? 128 * 12 : (ids.length + 1 + cells) * 8;
+      const limit = budget.value === "fixed" ? 416 : bytes - Number(budget.value.endsWith("short"));
+      size.textContent = session
+        ? `128 products × (4 bytes per counter + 8 per result slot) = ${number(bytes)} bytes. Reuse this space for each row.`
+        : `64-bit host: 4 offsets + ${cells} stored counts at 8 bytes each = ${bytes} bytes.`;
+      const gap = bytes - limit;
+      result.textContent = gap > 0 ? `${gap} ${gap === 1 ? "byte" : "bytes"} short. No CSV written.` :
+        `${gap === 0 ? "Exact fit" : `${-gap} bytes spare`}. ${name(i)}: ${rows[i].size || "no"} ${rows[i].size === 1 ? "product" : "products"}.`;
+      flags.textContent = `--counts-before ${day} --shopper ${ids.join(",")} --${session ? "session" : "max"}-bytes ${limit}`;
+      csv.hidden = gap > 0;
+      csv.setAttribute("aria-label", `CSV for ${name(i)}`);
+      const prefix = `${i},${ids[i]},`;
+      const lines = [...rows[i]].sort(([a], [b]) => a - b).map(([id, days]) => `${prefix}${id},${days}.0`);
+      csv.textContent = gap > 0 ? "" : `row,shopper,item,days\n${lines.length ? lines.join("\n") : prefix + ","}`;
+      csv.scrollTop = 0;
+    }
+    draw();
+    root.hidden = false;
+  }
   function historyCosts(root, studies) {
     pairedProcesses(root, studies, {
       task: "Products · Job · History", after: "Packed",
@@ -2628,6 +2705,65 @@
         bars[i](value, number(value, 6));
       }
       mean.textContent = `All ${number(w.eligible)} ${stock ? "returning buyers" : "eligible queries"} · mean NDCG@${k} ↑`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  // One ranking per precision. After ends at `shared`; the slider only
+  // changes the portion displayed, never the depth of the original search.
+  function denseRanks(root, { shoppers, buyers, extra, recall }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const shopper = choose("Shopper", shoppers.map(s => [s.shopper, `Shopper ${s.shopper}`]));
+    const precision = choose("Index", [[0, "Float32"], [1, "Int8"]]);
+    const selected = () => shoppers[shopper.selectedIndex].rankings[precision.selectedIndex];
+    const firstExtra = () => {
+      const { items, shared } = selected();
+      return 1 + items.findIndex(([, hit], i) => i >= shared && hit);
+    };
+    const { slider, count: depth } = rangeControl(root, "Show first", "number of places to show", draw,
+      { min: 1, max: 50, value: 38 }, [["First 10", 10], ["Last shared", () => selected().shared],
+        ["First extra hit", firstExtra], ["All 50", 50]]);
+    // Announce the changed rank and counts once, not the entire growing list.
+    plot.setAttribute("aria-live", "off");
+    const scope = element("p", undefined, "tr-meaning"), result = element("div");
+    result.setAttribute("role", "status");
+    result.setAttribute("aria-atomic", "true");
+    const detail = element("strong"), counts = element("p"), total = element("p");
+    result.append(detail, counts, total);
+    const list = element("ol", undefined, "tr-story-list");
+    list.setAttribute("aria-label", "Ranked product IDs");
+    plot.append(scope, result, element("p", "✓ Bought later · × No purchase · Dashed edge: Within only", "tr-meaning"), list);
+    let previous;
+    function draw() {
+      const s = shoppers[shopper.selectedIndex], p = precision.selectedIndex;
+      const { items, shared } = selected(), k = +slider.value;
+      const [id, hit, score] = items[k - 1];
+      const hits = n => {
+        const found = items.slice(0, n).filter(([, bought]) => bought).length;
+        return `${found} ${found === 1 ? "hit" : "hits"} in ${n} ${n === 1 ? "place" : "places"}`;
+      };
+      const n = Math.min(k, shared);
+      depth.textContent = k;
+      slider.setAttribute("aria-valuetext", `${k} of 50 places`);
+      scope.textContent = `${number(s.seen)} products bought before · ${number(s.eligible)} eligible · ${s.eligible_labels} of ${s.labels} later purchases eligible`;
+      detail.textContent = `Rank ${k} · ID ${id} · cosine ${number(score, 5)} · ${k <= shared ? "Both" : "Within only"} · ${hit ? "Bought later" : "No purchase"}`;
+      counts.textContent = `After: ${hits(n)}. Within: ${hits(k)}.`;
+      const more = extra[p].slice(0, k).reduce((a, b) => a + b, 0);
+      const [a, b] = recall[p][k - 1].map(value => number(100 * value, 3) + "%");
+      total.textContent = `All ${number(buyers)} returning buyers: ${number(more)} extra ${more === 1 ? "hit" : "hits"} through rank ${k}. Mean recall ↑: ${a} → ${b}.`;
+      if (items !== previous) list.replaceChildren();
+      previous = items;
+      while (list.children.length > k) list.lastChild.remove();
+      list.lastChild?.removeAttribute("aria-current");
+      for (let i = list.children.length; i < k; i++) {
+        const [product, bought] = items[i];
+        const card = titleCard(product, i + 1, bought, ["Bought later", "No purchase"]);
+        card.dataset.added = i >= shared;
+        card.setAttribute("aria-label", card.getAttribute("aria-label") + (i >= shared ? ", Within only" : ", both lists"));
+        list.append(card);
+      }
+      list.lastChild.setAttribute("aria-current", "true");
     }
     draw();
     root.hidden = false;
@@ -2791,6 +2927,56 @@
     draw();
     root.hidden = false;
   }
+  // Only the original stored counts describe Retail. The slider models
+  // other densities without claiming to predict speed, recall or peak RAM.
+  function cosineBudget(root, catalogs) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", catalogs.map(({ items }, i) => [i, `${number(items)} products`]));
+    catalog.selectedIndex = catalogs.length - 1;
+    const precision = choose("Index", [[4, "Float32"], [1, "Int8"]]);
+    const k = choose("Top k", [1, 5, 50, 500, 65536].map(n => [n, number(n)]));
+    k.value = "50";
+    let last;
+    const { slider, count } = rangeControl(root, "Stored cells", "nonzero product coordinates", draw, {},
+      [["Last saving", () => last], ["One more", () => +slider.value + 1],
+        ["No zeros", () => slider.max], ["Retail", () => catalogs[catalog.selectedIndex].nonzero]]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const source = element("strong"), density = element("span");
+    heading.append(source, density);
+    const detail = element("p", undefined, "tr-meaning");
+    plot.append(heading, detail);
+    const dense = bar(plot, "text", "Dense"), csr = bar(plot, "hybrid", "CSR");
+    const saving = element("strong", undefined, "tr-size"), caller = element("p");
+    plot.append(saving, caller);
+    function draw(event) {
+      const { items, width, nonzero } = catalogs[catalog.selectedIndex];
+      const cells = items * width;
+      if (!slider.min || event?.target === catalog) {
+        // Every indexed row is nonempty, even after quantization.
+        Object.assign(slider, { min: items, max: cells, value: nonzero });
+      }
+      const stored = +slider.value, bytes = +precision.value, pair = bytes === 4 ? 8 : 4;
+      const offsets = 8 * (items + 1), norms = 8 * items;
+      const full = cells * bytes + norms, sparse = stored * pair + offsets + norms;
+      const scale = Math.max(full, sparse), delta = full - sparse;
+      last = Math.floor((cells * bytes - offsets - 1) / pair);
+      count.textContent = `${number(stored)} of ${number(cells)}`;
+      slider.setAttribute("aria-valuetext", `${count.textContent} product cells`);
+      source.textContent = stored === nonzero ? "Retail index · bytes ↓" : "What if? Index bytes ↓";
+      density.textContent = `${number(100 * stored / cells, 3)}% stored`;
+      detail.textContent = `${number(items)} rows × ${number(width)} columns. Both include ${number(norms)} bytes for lengths. ` +
+        `CSR adds ${number(offsets)} bytes for row offsets and ${pair} bytes per stored cell.`;
+      dense(full / scale, number(full));
+      csr(sparse / scale, number(sparse));
+      saving.textContent = delta === 0 ? "The indexes take exactly the same space." :
+        `${delta > 0 ? "CSR" : "Dense"} saves ${number(Math.abs(delta))} bytes.`;
+      const hits = Math.min(items, +k.value);
+      caller.textContent = `Separate CSR session: ${number(width * bytes)} query bytes + ${number(hits)} slots × 40 bytes = ${number(width * bytes + hits * 40)} bytes.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // The CLI checks the logical index and document lengths independently.
   // File size and observed RSS are context, never part of that decision.
   function indexBudget(root, studies) {
@@ -2937,6 +3123,11 @@
         (r ? `round ${r}, ${r % 2 ? control : after} ran first` : "median of six processes per version");
       for (const row of plot.querySelectorAll(".tr-bar")) row.hidden = !m;
       if (!m) {
+        if (id === "peak_mib") {
+          delta.textContent = "Peak RAM unavailable.";
+          explanation.textContent = "At least one process had no peak reading. The comparison needs all six pairs.";
+          return;
+        }
         if (id === "label_ms") {
           delta.textContent = "Serving has no labels.";
           explanation.textContent = "Choose Late to include the next 61 days of purchases at the same cutoff.";
@@ -4990,6 +5181,8 @@
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));
+    if (root.hasAttribute("data-history-rows")) return historyRows(root, JSON.parse(source));
+    if (root.hasAttribute("data-dense-ranks")) return denseRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-mail-queues")) return mailQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));
     if (root.hasAttribute("data-calls-view")) return callsView(root, JSON.parse(source));
@@ -5021,6 +5214,7 @@
     if (root.hasAttribute("data-engine-ranks")) return engineRanks(root, JSON.parse(source));
     if (root.matches("[data-engine-costs],[data-shared-costs]")) return tripleCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-index-budget")) return indexBudget(root, JSON.parse(source));
+    if (root.hasAttribute("data-csr-budget")) return cosineBudget(root, JSON.parse(source));
     if (root.hasAttribute("data-ensemble-csv")) return pairedProcesses(root, JSON.parse(source), {
       task: "CSV workload", after: "Reuse", name: s => s.name,
       size: s => `${s.models} · ${number(s.rows)} rows · heap requests: ${number(s.requests[0])} → ${number(s.requests[1])} · allocated bytes: ${number(s.bytes[0])} → ${number(s.bytes[1])}`,
@@ -5033,6 +5227,30 @@
     });
     if (root.hasAttribute("data-replacements")) return storyReplacements(root, JSON.parse(source));
     if (root.hasAttribute("data-saved-search")) return savedSearch(root, JSON.parse(source));
+    if (root.hasAttribute("data-selected-history")) return pairedProcesses(root, JSON.parse(source), {
+      task: "Products and request", control: "Snapshot", after: "Direct", name: s => s.name,
+      size: s => `${number(s.rows)} ${s.rows === 1 ? "row" : "rows"} (${s.empty} empty) · ${number(s.bytes)} output bytes · allocated per request in separate probes: ${number(s.allocated[0])} → ${number(s.allocated[1])} bytes`,
+      measures: {
+        ...callMeasures("request", { requests_per_second: ["Throughput", "requests/s", 2, true] }),
+        load_us: ["Load and build log", "µs", 1],
+      },
+    });
+    if (root.matches("[data-dense-costs],[data-csr-costs]")) {
+      const storage = root.hasAttribute("data-csr-costs");
+      const bytes = ([a, b]) => `${number(a)} → ${number(b)} bytes`;
+      return pairedProcesses(root, JSON.parse(source), {
+        task: storage ? "Products and index" : "Index", name: s => s.name,
+        control: storage ? "Dense" : "After", after: storage ? "CSR" : "Within",
+        size: s => storage
+          ? `${number(s.calls / s.passes)} shoppers × ${s.passes} ${s.passes === 1 ? "pass" : "passes"} · index and profiles: ${bytes(s.shared_bytes)} · caller: ${bytes(s.caller_bytes)}`
+          : `${number(s.calls)} shoppers · ${number(s.index_bytes)} index bytes · ID buffers: ${bytes(s.id_buffer_bytes)}`,
+        measures: {
+          ...callMeasures("shopper", { shoppers_per_second: ["Throughput", "shoppers/s", 2, true] }),
+          load_us: ["Load and prepare", "µs", 1],
+          setup_ns: [storage ? "Index and caller setup" : "Index and ID setup", "ns", 0],
+        },
+      });
+    }
     if (root.hasAttribute("data-stock-costs")) return pairedProcesses(root, JSON.parse(source), {
       task: "Catalog", control: "After", after: "Within", name: s => s.name,
       size: s => `${number(s.available)} products available · ${number(s.calls)} calls · caller bytes: ${number(s.buffers[0])} → ${number(s.buffers[1])}`,

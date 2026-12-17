@@ -408,6 +408,12 @@ recall was **1.90% vs 1.98%**. The paired 95% interval for the change
 in NDCG@10 ↑ included zero. Warm time ↓ increased **33.74%** and
 peak RAM ↓ changed by **−0.016 MiB** at the paired median.
 
+With [one dense cosine search](dense-filter.md#how-deep-is-the-gain)
+and a different rule (sold last week, never bought by this shopper),
+every surviving product kept its rank in the filtered list. Filling the
+remaining places found **1,134** more purchases with Float32. Only **four**
+were in the first ten places. Run `cargo xtask dense-filter --archive`.
+
 ### Variety within a list
 
 All 128 products appeared somewhere across the 2,920 validation lists.

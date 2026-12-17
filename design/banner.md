@@ -217,6 +217,24 @@ version uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
 The [six review budgets](../docs/assets/ensemble-review.svg) come from
 the CLI and the slider uses the archived Spambase validation predictions.
 
+## One more place on the shelf
+
+In [the dense search exercise](../docs/assets/dense-filter.webp), a wren
+pushes a roll of spotted tape toward a bag with a rocket on it. They
+represent the two hits for shopper 0 in the October shortlist. The
+Codex subscription image tool generated the 1920 × 640 illustration.
+The web copy uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
+The interactive product IDs, cosines and purchases come from the
+[verified rankings](dense-filter-ranks.json).
+
+## Just the occupied cells
+
+The [sparse cosine illustration](../docs/assets/csr-cosine.webp) shows
+the wren moving a button between two trays. Both hold a spotted teapot,
+a rocket bag and buttons. The larger tray also has thirteen empty cells.
+The Codex subscription image tool generated the 1920 × 640 original.
+The web copy uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
+
 ## Three scores, one list
 
 The [three songbirds](../docs/assets/rank-ensemble.webp) sit on wires

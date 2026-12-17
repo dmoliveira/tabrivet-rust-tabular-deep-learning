@@ -180,6 +180,9 @@ Dengan 128 produk dan satu suara per pembeli, recall@50 ↑ tertinggi pada data 
 dicapai dengan 50 tautan (70,84%). Sebelum pemeringkatan ulang, NDCG@10 ↑ tertinggi
 dicapai dengan 5 tautan (0,3180). Untuk keduanya, makin tinggi makin baik.
 
+Jalankan `cargo notebooks trolley`. Jika Anda mencari di antara 128 produk yang disertakan lalu menyaring lima hasil teratas, tidak ada saran yang tersisa untuk pembeli 0. Jika pencarian dibatasi pada 102 produk yang memenuhi syarat, pembeli 0 mendapat lima saran. Produk mana yang naik dari peringkat kelima ke keempat saat menggunakan Int8? [Coba pelajaran 39](dense-filter.md#try-the-search-in-rust).
+Pada langkah 7, Anda hanya menyimpan nilai selain nol dan nomor kolomnya. Skornya tetap sama. [Apakah cara ini selalu menghemat memori?](csr-cosine.md#when-does-csr-save-space)
+
 Jalankan `cargo xtask repeats --archive` dan [bandingkan prediksi pembelian pertama](repeats.md).
 Dengan 2.877 produk dan bonus pembelian ulang 1, sepuluh saran teratas
 berhasil memprediksi 28 pembelian pertama. Jika setiap posisi ketiga diisi
@@ -191,6 +194,13 @@ pembelian pertama yang berhasil diprediksi dalam sepuluh saran naik dari 366 men
 Jalankan `cargo run --example history` untuk [melihat riwayat belanja pelanggan 0](retail.md#follow-one-shopper-across-windows).
 Dalam 30 hari sebelum 1 Agustus, pelanggan ini membeli 10 dari 21 produk dalam riwayatnya.
 Berapa produk yang terhitung jika kamu menambahkan `-- --within-days 8`?
+
+[Minta tiga baris riwayat belanja](retail.md#look-up-one-shopper) per 1 Oktober.
+Mengapa `1,3976,,` muncul di antara dua salinan daftar belanja pelanggan 0?
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 Jalankan `cargo notebooks buckets` dan [bandingkan dua produk](hash-buckets.md#follow-two-products)
 di pelajaran 31. Dengan 256 kelompok, kedua kunci pelanggan 203 masuk

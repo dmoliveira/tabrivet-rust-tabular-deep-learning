@@ -1,5 +1,6 @@
 //! Apply the playbook metadata to mdBook's generated pages without forking
 //! its theme. Fail a local build on missing chapters, assets or fragments.
+mod history;
 mod inbox;
 
 use anyhow::{Context, Result, ensure};
@@ -839,6 +840,7 @@ pub fn guide() -> Result<()> {
             .arg(dir.join("petals")),
     )?;
     inbox::example(&dir)?;
+    history::example(&dir)?;
     // Exercise the borrowed SDK result against the same file and expected
     // identity as the CSV example. Only the formatting rounds the outputs.
     let replay = Command::new(super::artifact("load_text", &["--no-default-features"])?)
@@ -1074,6 +1076,12 @@ pub fn build(verify_published: bool) -> Result<()> {
             "<meta name=\"description\"",
             &format!("<meta name=\"description\" content=\"{summary}\">"),
         )?;
+        if lang.is_some() || matches!(slug, "quickstart" | "retail") {
+            ensure!(
+                html.contains(history::command()?),
+                "{name}: missing ordered history example"
+            );
+        }
         if let Some(code) = lang {
             // Check the rendered snippets, so a missing or misplaced mdBook
             // include cannot silently remove a step in just one language.

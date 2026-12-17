@@ -111,6 +111,7 @@ Why no losses on NDCG? Every title the shortcut keeps stays at the
 same rank in the exact list. Extra hits can only add credit, and
 both lists use the same ideal score. The [prefix proof](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/proofs/Within.lean)
 requires a fixed ranking. Rebuilding the index on a subset could change it.
+The same rule holds for [a dense cosine search](dense-filter.md#find-the-bag).
 With [two searches that vote](hybrid-stock.md#try-three-products),
 even the winner can change when you remove a product.
 

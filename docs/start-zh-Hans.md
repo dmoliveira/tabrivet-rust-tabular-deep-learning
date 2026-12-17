@@ -128,6 +128,9 @@
 在包含 128 件商品的目录中，每位买家投一票。验证时，每件商品保留 50 条链接的 recall@50 ↑ 最高（70.84%），
 保留 5 条时，重排前的 NDCG@10 ↑ 最高（0.3180）。两个指标都是越高越好。
 
+运行 `cargo notebooks trolley`。先在随附的 128 件商品中搜索，再对排名前五的商品进行筛选，结果没有一件商品可以推荐给买家 0。只在符合条件的 102 件商品中搜索，就能得到 5 条推荐。使用 Int8 时，哪件商品会从第五名升到第四名？[到第 39 课试一试](dense-filter.md#try-the-search-in-rust)。
+第 7 步只存储非零值及其列号，得分依然相同。[这样一定更省内存吗？](csr-cosine.md#when-does-csr-save-space)
+
 运行 `cargo xtask repeats --archive`，[比较首次购买的命中数](repeats.md)。
 在 2,877 件商品中，将复购加分设为 1 时，前 10 个推荐位共命中 28 次首次购买。
 每 3 个位置留 1 个给买家没买过的商品后，命中数升至 297 次。
@@ -137,6 +140,13 @@
 运行 `cargo run --example history`，[查看买家 0 的购买记录](retail.md#follow-one-shopper-across-windows)。
 截至 8 月 1 日，记录中的 21 种商品有 10 种是在此前 30 天内买过的。
 加上 `-- --within-days 8` 后，还有几种符合条件？
+
+以 10 月 1 日为截止日期，[查询三行购买记录](retail.md#look-up-one-shopper)。
+为什么买家 0 的购买记录重复了两次，中间还夹着一行 `1,3976,,`？
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 运行 `cargo notebooks buckets`，在第 31 课中[比较两件商品](hash-buckets.md#follow-two-products)。
 有 256 个哈希桶时，买家 203 的两个键都落在 159 号桶里。

@@ -19,6 +19,8 @@ cargo xtask docs
 Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
 checks, Clippy, unit tests, properties and process-level CLI tests.
 `cargo xtask guide` runs the CLI commands shared by the translated quickstarts.
+It compares [owned and streamed purchase counts](retail.md#look-up-one-shopper)
+with the bundled events, including the duplicate shopper and empty row.
 It checks CSV exports, the Auto MPG heatmap and paired shuffles,
 the Bike Sharing category chart, the first restaurant preference and all
 26 top-k results before and after scaling on Letters. It also checks the
@@ -56,12 +58,20 @@ For a single component:
 | [Extend a completed search](tuning.md#is-it-faster-to-extend-the-search) | `cargo xtask search-extension --archive` |
 | [Detailed and grouped reports](groups.md#what-does-grouping-cost) | `cargo xtask group-costs --archive` |
 | [Purchase history and paired buyer scores](decay.md) | `cargo xtask decay --archive` |
+| [Candidates, ranking prefixes and timing](dense-filter.md#replay-offline) | `cargo xtask dense-filter --archive` |
+| [Dense and CSR cosine arithmetic](csr-cosine.md#why-can-we-omit-zeros) | `cargo test --locked --no-default-features --lib ranking::sparse_cosine` |
+| [Identical ranked lists, timing and allocations](csr-cosine.md) | `cargo xtask csr-cosine --archive` |
+| [Ordered histories, timing and allocations](retail.md#one-request-or-every-shopper) | `cargo xtask selected-history --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |
 | Apple MPS | `cargo test --locked --features torch --test cli mps_restart -- --ignored` |
 | CUDA | `cargo test --locked --features torch --test cli cuda_restart -- --ignored` |
 
 Use the last two commands on matching hardware. Do not count skipped device
 tests as passes.
+
+[Reproduce the Retail measurements](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md)
+locally or on a fresh GitHub-hosted runner. To check only the rankings
+and buyer intervals, use `cargo xtask dense-filter --archive --quality-only`.
 
 | Test | Failure it should catch |
 | --- | --- |
@@ -159,9 +169,17 @@ with the single-query scores bit for bit on floating-point inputs.
 [int8 cosine search](embeddings.md#pack-a-smaller-index). For up to 65,536
 coordinates in −127…127, products, squared lengths and intermediate dot
 products fit in a signed 32-bit accumulator, including regrouped sums.
-One ±127 code guarantees a positive squared length. Rust checks 55 pairs
-of vectors against Lean. The proof assumes the packed codes; it does not
+One ±127 code guarantees a positive squared length. Omitting product
+codes that rounded to zero preserves the integer dot and squared length.
+Rust checks 55 pairs of vectors against Lean. The proof assumes the packed codes; it does not
 establish floating-point rounding or preservation of the original ranking.
+
+`proofs/ZeroSign.lean` checks a detail of [sparse Float32 cosine](embeddings.md#keep-sparse-product-vectors-sparse).
+When the two rows have no nonzero columns in common, every product is
+a signed zero. Lean proves that two counts and the signs in the product
+row determine whether **all** terms are negative zeros. Rust compares
+both indexes with 464 four-column cases, including 14 negative zeros.
+The proof models signs for disjoint rows, not floating-point operations.
 
 `proofs/Smoothing.lean` checks [next-event smoothing](features.md#use-more-than-one-click)
 over exact integer counts and rational probabilities. An update preserves
@@ -189,9 +207,12 @@ keys, after accumulation and masking.
 
 `proofs/Within.lean` proves that filtering the first *k* results gives
 a prefix of the [first *k* available results](story-search.md#search-only-available-titles).
-It assumes a fixed order, including ties. Rust checks both lists against
-eight full sorts in Lean, including empty lists and IDs on either side
-of a 32-item boundary. The proof starts after scoring.
+It assumes a fixed order, including ties. A display that fits in both
+lists shows identical items. At any depth, filling the extra places
+cannot reduce the number of hits. Rust checks eight positive-only full sorts
+and 512 [cosine searches](embeddings.md#search-only-eligible-products)
+per precision and storage format: all 128 subsets of seven products at four cutoffs, with
+positive, zero, negative and tied scores. The proof starts after scoring.
 
 `proofs/Pairs.lean` proves
 that a valid pair offset selects one higher and one lower grade in the

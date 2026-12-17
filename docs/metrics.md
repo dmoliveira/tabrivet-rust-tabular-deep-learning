@@ -103,6 +103,11 @@ retrieval cannot be rescued by reranking. For a concrete example of
 **more purchases found but fewer buyers reached**, [compare the two
 retail searches](hybrid.md#what-counts-as-a-win).
 
+[Filling empty places](dense-filter.md#how-deep-is-the-gain) gives
+another trade-off. Recall can rise as precision falls. One hit in 19
+suggestions gives 5.26% precision. Two hits in 50 give 4.00%. If this
+shopper bought 29 products, recall rose from 1/29 to 2/29.
+
 ## Input distributions
 
 [Total variation](analysis.md#plot-category-shift) measures a change in
@@ -164,6 +169,11 @@ count those calls directly.
 The saved Bike Sharing model was about 52 KiB. The process scoring one
 row at a time peaked at **4.23 MiB** (median of nine runs). Budget for
 the running process, including [timing buffers](predict.md#how-exact-percentiles-fit-in-memory).
+
+For a product search, the index is shared. Each caller also needs
+space to score a query and keep the best results. [Change the number
+of nonzero cells and the list length](csr-cosine.md#when-does-csr-save-space)
+to see which cost changes.
 
 TabRivet reports peak resident set size (RSS) on Linux and macOS and peak
 working set on Windows. This measures host RAM, not GPU memory. `null` or

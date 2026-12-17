@@ -2,7 +2,8 @@
 
 Suppose the first product a shopper would see just sold out. Should the
 next product move up one place? That works for a [fixed list of
-headlines](story-filter.md#fill-the-empty-places). When two searches
+headlines](story-filter.md#fill-the-empty-places) or a [single cosine
+search](dense-filter.md#find-the-bag). When two searches
 vote, a product that was **outside** the final list can become the
 new winner.
 

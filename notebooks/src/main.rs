@@ -49,6 +49,7 @@ mod spam;
 mod stops;
 mod suffix;
 mod switches;
+mod trolley;
 mod tuning;
 
 // Keep the command's accepted names, notebook sources and full-run order
@@ -105,6 +106,7 @@ lessons!(
     harbor,
     #[cfg(not(feature = "torch"))]
     petals,
+    trolley,
 );
 
 #[derive(Parser)]
@@ -157,6 +159,15 @@ fn notebook(source: &str) -> Result<String> {
     let mut cells = vec![];
     for block in body.trim_end().split("\n\n") {
         let markdown = block.starts_with("    //");
+        // Evcxr can render a final expression (even a block returning
+        // unit) over the text/plain alternative emitted with a chart.
+        if !markdown && block.contains(".svg\"") {
+            ensure!(
+                block.trim_end().ends_with(';'),
+                "end chart cell {} with a statement to keep its text alternative",
+                cells.len()
+            );
+        }
         let mut lines = Vec::new();
         for line in block.lines() {
             let line = line
@@ -367,6 +378,14 @@ fn main() -> Result<()> {
                             && dir.join(format!("{method}.svg")).is_file()
                     }),
                 "expected two search indexes, two charts and no model fits"
+            );
+        } else if name == "trolley" {
+            ensure!(
+                (fits, charts) == (0, 2)
+                    && ["index.svg", "recall.svg", "shortlists.csv"]
+                        .iter()
+                        .all(|file| dir.join(file).is_file()),
+                "expected two search charts and the ranked products"
             );
         } else {
             ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");

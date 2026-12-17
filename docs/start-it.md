@@ -179,6 +179,13 @@ miglior recall@50 ↑ in validazione (70,84%). Con 5 collegamenti gli acquisti
 salgono nella classifica iniziale (NDCG@10 ↑ di 0,3180). Per entrambe le
 metriche è preferibile un valore più alto.
 
+Esegui `cargo notebooks trolley`. Se cerchi tra i 128 prodotti inclusi e poi
+filtri i primi cinque risultati, il cliente 0 resta senza suggerimenti.
+Se cerchi solo tra i 102 prodotti idonei, ne riceve cinque. Quale prodotto passa
+dal quinto al quarto posto con Int8? [Prova la lezione 39](dense-filter.md#try-the-search-in-rust).
+Al passo 7, le righe sparse danno gli stessi punteggi.
+[Occupano sempre meno spazio?](csr-cosine.md#when-does-csr-save-space)
+
 Esegui `cargo xtask repeats --archive` e [conta i primi acquisti previsti](repeats.md).
 Con 2.877 prodotti e un bonus di riacquisto di 1, i primi dieci suggerimenti
 ne hanno individuati 28. Riservando un posto su tre a un prodotto che il
@@ -190,6 +197,13 @@ acquisti previsti nei dieci suggerimenti passano da 366 a 463.
 [Segui il cliente 0](retail.md#follow-one-shopper-across-windows) con `cargo run --example history`.
 Nei 30 giorni prima del 1º agosto ha comprato 10 dei 21 prodotti nella sua cronologia.
 Quanti ne conti se aggiungi `-- --within-days 8`?
+
+[Richiedi tre righe della cronologia](retail.md#look-up-one-shopper) al 1º ottobre.
+Perché `1,3976,,` compare tra due copie degli acquisti del cliente 0?
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 Esegui `cargo notebooks buckets` e [segui due prodotti](hash-buckets.md#follow-two-products)
 nella lezione 31. Con 256 gruppi, le due chiavi del cliente 203 finiscono

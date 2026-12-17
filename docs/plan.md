@@ -3,13 +3,14 @@
 **Roadmap · 17 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [38 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
+with the [39 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [repeat probabilities with hashed keys](hash-buckets.md),
 [time-weighted purchases](decay.md), [top-ten training weights](rank-weighting.md),
 [MAP for external predictions](rank-map.md),
 [variety within a list](diversity.md), [available products](hybrid-stock.md),
+[dense search for active products](dense-filter.md), [sparse cosine search](csr-cosine.md),
 [hidden visits](msweb.md)
 and [next-section prediction](clicks.md) with [smoothed histories](suffix.md)
 or [section weights](sections.md).
@@ -21,7 +22,7 @@ or [section weights](sections.md).
 | Classification | [Binary and multiclass reports](classification.md), [scores by group](groups.md), [review budgets](classification.md#how-many-rows-can-you-review), [selective neighbor votes](classification.md#search-only-when-confidence-is-low), [temperature scaling](confidence.md), [row and class weights](row-weights.md), [alert thresholds](decisions.md), top-k, ROC AUC, AP, class sets | Validate rare events and calibration on real logs across time windows. |
 | Regression | Continuous values, [piecewise numeric inputs](piecewise.md), [Huber loss and label errors](robust.md), [robust target scaling](scaling.md), [cutoffs in original units](tuning.md#keep-the-cutoff-at-one-ring), quantiles, [adaptive intervals](calibration.md) and Poisson counts | Add Poisson exposure offsets and rolling time splits. |
 | Ranking | [RankNet and shortlist metrics](ranking.md#compare-shortlist-lengths), [NDCG swap weights](ranking.md#weight-the-first-ten-results), [averaging ranking scores](rank-ensemble.md), [catalog coverage](ranking.md#how-much-of-the-catalog-appeared), [sampled alternatives](ranking.md#sample-training-alternatives), diner ratings, [purchases](retail.md), [similar shoppers](shoppers.md) and [web visits](msweb.md) | Test larger graded search logs and new-item splits. |
-| Retrieval | [Exact batch and item-to-item search](embeddings.md#find-neighbors-for-many-rows), [int8 search](compact-index.md), [learned vs input features](letter-neighbors.md), [two-stage ranking](candidates.md), [shared-buyer graphs](related.md), [hybrid retrieval across time](hybrid.md), [parallel index reuse](indexing.md) and [small batches of new shoppers](requests.md) | Compare exhaustive search to methods that skip candidates. Measure queueing under concurrent requests. |
+| Retrieval | [Exact batch and item-to-item search](embeddings.md#find-neighbors-for-many-rows), [int8 search](compact-index.md), [sparse batches](csr-cosine.md#stream-a-group-of-shoppers), [learned vs input features](letter-neighbors.md), [two-stage ranking](candidates.md), [shared-buyer graphs](related.md), [hybrid retrieval across time](hybrid.md), [parallel index reuse](indexing.md) and [small batches of new shoppers](requests.md) | Compare scoring every eligible item to methods that can safely skip more rows. Measure queueing under concurrent requests. |
 | Tuning | [Paired seeds and feature sets](tuning.md), [budgeted random search](tuning.md#put-a-budget-on-a-search), [search recovery](tuning.md#finish-a-search-in-stages), [growing a sample](tuning.md#grow-a-completed-search), [whole-group fits and pooled scores](tuning.md#read-a-cross-validation-report), AdamW, dropout, label smoothing, clipping, warmup, cosine decay and early stopping | Compare fixed budgets with successive halving on the same validation splits. |
 | Explanation | [Masking and permutation](embeddings.md#shuffle-one-feature-at-a-time), [joint shuffles](embeddings.md#shuffle-related-inputs-together), paired repeats, within-query comparisons and [exact sparse column deletions](reviews.md#what-tipped-the-balance) | Check explanation stability across seeds and extend per-row effects to mixed tables. |
 | Text | [Word and character features](reviews.md), direct sparse logistic and ReLU models, [exported probability reports](classification.md#score-another-classifier), [cross-site evaluation](sentiment.md), [CSV timings](latency.md#how-much-does-word-lookup-cost), [reusable sessions](messages.md), [probabilities and vectors in one pass](text-pair.md), [BM25 and TF-IDF retrieval](story-search.md#find-the-same-story), [saved indexes](story-search.md#when-does-saving-pay-off) and [per-query candidate lists](story-search.md#search-only-available-titles) | Measure latency under concurrent requests and compare lexical and learned ranking on the same documents. |

@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>38</b> Rust notebooks</a>
+<a href="notebooks.html"><b>39</b> Rust notebooks</a>
 <a href="atlas.html"><b>20</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -178,6 +178,14 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <a class="tr-study" href="hybrid.html">
 <img width="1200" height="400" src="assets/hybrid.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Hybrid recommendations</span><strong>Can two searches beat one? →</strong>Vote on a teapot, compare three two-month windows and see what RankNet puts first.</span>
+</a>
+<a class="tr-study" href="dense-filter.html">
+<img width="1200" height="400" src="assets/dense-filter.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Cosine search</span><strong>Who finds the shopping bag? →</strong>Move the last place in a recommendation list. See where the extra hits appear and what they cost in time and memory.</span>
+</a>
+<a class="tr-study" href="csr-cosine.html">
+<img width="1200" height="400" src="assets/csr-cosine.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Sparse storage</span><strong>When is it cheaper to store zeros? →</strong>Explain a score word by word, change how full the catalog is and find where sparse rows stop saving memory.</span>
 </a>
 <a class="tr-study" href="indexing.html">
 <img width="1200" height="400" src="assets/indexing.webp" loading="lazy" alt="">

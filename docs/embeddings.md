@@ -2,6 +2,7 @@
 
 An embedding is a list of numbers that describes a row. TabRivet exports
 the last hidden layer of a trained model, just before it makes a prediction.
+Export requires a single network (`model.shared_members = 1`, the default).
 `embed_batch` returns a dense matrix. You can [combine those rows with
 sparse interactions](features.md#choose-a-matrix) to build profiles.
 Already encoded the inputs? Pass the matrix to `embed_transformed` for
@@ -241,7 +242,56 @@ keep the prefix with `score > 0`.
 The batch methods check the ID list once, then visit queries in order.
 For a memory budget, use the [calculation below](#find-neighbors-for-many-rows)
 with the eligible list length as the upper bound on hits per query.
+On 2,877 products, [reveal each extra hit](dense-filter.md#find-the-bag)
+and compare recall, time and peak RAM across both precisions.
 For two voting sources, [restrict each source before fusion](hybrid-stock.md).
+
+## Keep sparse product vectors sparse
+
+Suppose the catalog has one column for every word but a product name
+uses only four. You can keep the **product × word** matrix in CSR
+format and still get the same cosine scores as dense search. Pass a
+shopper’s **nonempty** CSR row straight to a `SparseCosineIndex` session.
+
+```sh
+cargo run --locked --no-default-features --example active_products -- --sparse
+cargo run --locked --no-default-features --example active_products -- --sparse --precision int8
+```
+
+Compare the same precision with and without `--sparse`. For the 128
+products, Float32 stores **581** coordinates instead of **29,824**.
+The cake stand still comes fourth in Float32. The move to fifth
+comes from rounding to Int8.
+
+```rust,ignore
+use tabrivet::{IndexPrecision, ranking::SparseCosineIndex};
+
+{{#include ../examples/active_products.rs:sparse}}
+```
+
+`text` is the catalog and `profile` holds one shopper. Construct a
+session **once per caller**, outside the request loop. Its fixed `k`
+is the maximum number of hits. `search_within` takes a new slice of
+eligible product IDs on each call. Both methods borrow the result
+from the session. Read it before the next request.
+
+| Question | Rust |
+| --- | --- |
+| How large are the stored item rows and their lengths? | `index.storage_bytes()` |
+| What budget will a top-50 session need? | `index.session_bytes(50)?` |
+| Can I cap this caller’s workspace at 1 MiB? | `let mut search = index.session(50, 1 << 20)?;` |
+| What buffer capacity did it reserve? | `search.buffer_bytes()` |
+| [Which words contributed to one score?](csr-cosine.md#which-words-put-the-bag-ahead) | `search.explain(query, id, emit)?` |
+| How do I stream a matrix of shopper profiles? | `search.search_each(&profiles, emit)?;` |
+| What if every shopper sees the same eligible products? | `search.search_each_within(&profiles, &eligible, emit)?;` |
+| Can I keep the results under a separate budget? | `search.search_batch(&profiles, max_bytes)?` or `search.search_batch_within(&profiles, &eligible, max_bytes)?` |
+
+The workspace holds one expanded query, a bounded heap and a result
+list. A million Float32 columns still need about 3.8 MiB for **one**
+query. [Try the storage calculator](csr-cosine.md#when-does-csr-save-space)
+to see where the cost of column IDs outweighs the saving. For positive
+f32 products from an inverted index, use [sparse search](features.md).
+Cosine search keeps zero and negative scores too.
 
 ## Find neighbors for many rows
 

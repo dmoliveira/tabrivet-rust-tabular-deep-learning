@@ -186,6 +186,14 @@ Avec 128 produits et une voix par client, 50 liens par produit donnent le meille
 rappel en validation (recall@50 ↑ : 70,84 %). Avec 5 liens, les achats remontent
 en tête du classement brut (NDCG@10 ↑ : 0,3180). Dans les deux cas, plus le score est élevé, mieux c’est.
 
+Lancez `cargo notebooks trolley`. Si vous cherchez parmi les 128 produits fournis
+puis filtrez les cinq premiers résultats, le client 0 ne reçoit aucune suggestion.
+Si vous limitez la recherche aux 102 produits admissibles, il en reçoit cinq.
+Quel produit passe de la cinquième à la quatrième place avec Int8 ?
+[Essayez la leçon 39](dense-filter.md#try-the-search-in-rust).
+À l’étape 7, le format creux donne les mêmes scores.
+[Prend-il toujours moins de place ?](csr-cosine.md#when-does-csr-save-space)
+
 Lancez `cargo xtask repeats --archive` et [comptez les premiers achats prédits](repeats.md).
 Sur 2 877 produits, avec un bonus de rachat de 1, les dix premières
 suggestions ont permis d’en prédire 28. En réservant une place sur trois
@@ -203,6 +211,13 @@ n’avaient rien acheté depuis plus de 30 jours. Pourquoi le NDCG@10 ↑ a-t-il
 [Suivez le client 0](retail.md#follow-one-shopper-across-windows) avec `cargo run --example history`.
 Dans les 30 jours précédant le 1er août, il a acheté 10 des 21 produits de son historique.
 Combien en reste-t-il si vous ajoutez `-- --within-days 8` ?
+
+[Demandez trois lignes d’historique](retail.md#look-up-one-shopper) au 1er octobre.
+Pourquoi `1,3976,,` apparaît-il entre deux copies des achats du client 0 ?
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 Lancez `cargo notebooks buckets` et [suivez deux produits](hash-buckets.md#follow-two-products)
 dans la leçon 31. Avec 256 groupes, les deux clés du client 203 tombent

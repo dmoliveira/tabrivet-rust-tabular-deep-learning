@@ -173,6 +173,14 @@ göre D var. 12. satırı dene: Bu kez doğru harfi girdilerle buluyorsun.
 50 bağlantıyla (%70,84), yeniden sıralamadan önce en yüksek NDCG@10 ↑ ise
 5 bağlantıyla (0,3180) elde edildi. Her iki ölçütte de yüksek değer daha iyidir.
 
+`cargo notebooks trolley` komutunu çalıştır. Örnekteki 128 ürün arasında arama
+yapıp ilk beş sonucu filtrelediğinde 0 numaralı alıcıya hiç öneri kalmaz.
+Yalnızca koşulları karşılayan 102 ürün arasında arama yaptığında ise beş öneri
+çıkar. Int8 ile hangi ürün beşinci sıradan dördüncü sıraya yükselir?
+[39. dersi dene](dense-filter.md#try-the-search-in-rust).
+7. adımda seyrek satırlarla aynı puanları elde edersin.
+[Seyrek satırlar her zaman daha az yer kaplar mı?](csr-cosine.md#when-does-csr-save-space)
+
 `cargo xtask repeats --archive` komutuyla [ilk kez alınan ürünlere yönelik isabetleri karşılaştır](repeats.md).
 2.877 üründe tekrar satın alma bonusu 1 iken ilk 10 öneride 28 isabet vardı.
 Her üçüncü sırayı müşterinin daha önce almadığı bir ürüne ayırınca bu sayı 297’ye çıktı.
@@ -183,6 +191,13 @@ ilk kez alınan ürünlere yönelik isabet sayısı 366’dan 463’e çıktı.
 `cargo run --example history` komutuyla [0 numaralı müşterinin alışverişlerine bak](retail.md#follow-one-shopper-across-windows).
 Bu müşteri 1 Ağustos’tan önceki 30 günde alışveriş geçmişindeki 21 ürünün 10’unu aldı.
 Komutun sonuna `-- --within-days 8` eklersen kaç ürün sayılır?
+
+1 Ekim itibarıyla [alışveriş geçmişinden üç satır iste](retail.md#look-up-one-shopper).
+0 numaralı müşterinin alışveriş listesi neden iki kez görünüyor? Aradaki `1,3976,,` ne anlama geliyor?
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 `cargo notebooks buckets` komutunu çalıştır ve 31. derste [iki ürünü karşılaştır](hash-buckets.md#follow-two-products).
 256 grup kullanıldığında 203 numaralı müşterinin iki anahtarı da 159.

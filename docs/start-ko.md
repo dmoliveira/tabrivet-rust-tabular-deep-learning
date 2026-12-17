@@ -130,6 +130,9 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 상품 128개에 대해 구매자마다 한 표씩 주면 검증 데이터의 recall@50 ↑는 링크가 50개일 때 가장 높았습니다(70.84%).
 재정렬 전 NDCG@10 ↑는 5개일 때 가장 높았습니다(0.3180). 두 지표 모두 높을수록 좋습니다.
 
+`cargo notebooks trolley`를 실행하세요. 함께 제공된 상품 128개를 검색한 뒤 상위 5개에 필터를 적용하면 구매자 0에게 추천할 상품이 하나도 남지 않습니다. 조건을 충족하는 상품 102개만 검색하면 5개가 나옵니다. Int8을 사용하면 어떤 상품이 5위에서 4위로 올라갈까요? [39과에서 직접 해 보세요](dense-filter.md#try-the-search-in-rust).
+7단계에서는 0이 아닌 값과 해당 열 번호만 저장해도 점수가 같습니다. [이 방법이 항상 메모리를 절약할까요?](csr-cosine.md#when-does-csr-save-space)
+
 `cargo xtask repeats --archive`를 실행하고 [첫 구매 적중 수를 비교하세요](repeats.md).
 상품 2,877개에 재구매 보너스 1을 적용하니 상위 10개 추천에서 첫 구매를 28건 맞혔습니다.
 세 번째 자리마다 고객이 아직 사지 않은 상품을 추천하자 297건으로 늘었습니다.
@@ -139,6 +142,13 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 `cargo run --example history`로 [고객 0의 구매 기록을 살펴보세요](retail.md#follow-one-shopper-across-windows).
 8월 1일 직전 30일 동안 구매한 상품은 기록에 있는 21개 중 10개입니다.
 명령 끝에 `-- --within-days 8`을 추가하면 몇 개가 해당할까요?
+
+10월 1일을 기준으로 [구매 기록 세 행을 조회해 보세요](retail.md#look-up-one-shopper).
+고객 0의 구매 기록이 두 번 나오고 그 사이에 `1,3976,,`이 있는 이유는 무엇일까요?
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 `cargo notebooks buckets`를 실행하고 31과에서 [두 상품을 비교해 보세요](hash-buckets.md#follow-two-products).
 버킷이 256개일 때 고객 203의 키 두 개는 모두 159번 버킷에 들어갑니다.

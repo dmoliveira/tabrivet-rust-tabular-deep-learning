@@ -181,6 +181,14 @@ Bei 128 Produkten und einer Stimme pro Käufer ergaben 50 Verbindungen pro Produ
 den höchsten Recall@50 ↑ auf den Validierungsdaten (70,84 %). Vor der Neusortierung
 war NDCG@10 ↑ mit 5 Verbindungen am höchsten (0,3180). Für beide Werte gilt: höher ist besser.
 
+Starte `cargo notebooks trolley`. Wenn du alle 128 mitgelieferten Produkte
+durchsuchst und dann die ersten fünf Treffer filterst, erhält Käufer 0 keine
+Vorschläge. Beschränkst du die Suche auf die 102 infrage kommenden Produkte,
+erhält er fünf. Welches Produkt rückt mit Int8 von Platz fünf auf Platz vier vor?
+[Probiere Lektion 39 aus](dense-filter.md#try-the-search-in-rust).
+In Schritt 7 liefern dünn besetzte Zeilen dieselben Werte.
+[Brauchen sie immer weniger Speicher?](csr-cosine.md#when-does-csr-save-space)
+
 Starte `cargo xtask repeats --archive` und [zähle die Treffer bei Erstkäufen](repeats.md).
 Bei 2.877 Produkten und einem Wiederkaufsbonus von 1 gab es unter den
 ersten zehn Vorschlägen 28 solcher Treffer. Reserviert man jeden dritten
@@ -192,6 +200,13 @@ Treffer bei Erstkäufen unter den ersten zehn Vorschlägen stieg von 366 auf 463
 [Verfolge die Einkäufe von Kunde 0](retail.md#follow-one-shopper-across-windows) mit `cargo run --example history`.
 In den 30 Tagen vor dem 1. August kaufte er 10 der 21 Produkte aus seiner Kaufhistorie.
 Wie viele zählen noch, wenn du `-- --within-days 8` anhängst?
+
+[Rufe drei Zeilen der Kaufhistorie ab](retail.md#look-up-one-shopper), Stand 1. Oktober.
+Warum steht `1,3976,,` zwischen zwei identischen Listen der Einkäufe von Kunde 0?
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
 
 Starte `cargo notebooks buckets` und [vergleiche zwei Produkte](hash-buckets.md#follow-two-products)
 in Lektion 31. Bei 256 Gruppen landen beide Schlüssel von Kunde 203 in

@@ -1,8 +1,8 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-38 with `cargo notebooks`. Each uses included data, prints settings
-and charts, and saves models or search indexes and SVGs under `runs/lab.*/`.
+39 with `cargo notebooks`. Each uses included data, prints settings
+and charts, and saves its outputs and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
 **↓ Lower is better** · **↑ Higher is better** · Compare coverage with its
@@ -48,6 +48,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [36 · Bus stops](stops.ipynb) | Should you [pool the trips or average the stops](../docs/cross-validation.md)? | `stops` |
 | [37 · Harbor](harbor.ipynb) | Which [lighthouse headline](../docs/story-search.md) comes first, and does it stay first after reopening the index? | `harbor` |
 | [38 · Petals](petals.ipynb) | Can [three members sharing one network](../docs/shared-ensemble.md) correct a mistake on flower 13? | `petals` |
+| [39 · Trolley](trolley.ipynb) | Does [searching only eligible products](../docs/dense-filter.md) leave room for a lunch bag? | `trolley` |
 
 ## Read the output
 
@@ -162,6 +163,16 @@ for each species. Change `row` to `13` in step 5. Open `flower.svg`,
 then compare `loss.svg` with `bytes.svg`. The native CPU lesson fits
 three independent networks and one shared network. The first independent
 fit doubles as the single-network baseline.
+
+In [Trolley](trolley.ipynb), switch `places` to `4` in step 4. Does
+the cake stand make both lists? [Compare its shared words](../docs/csr-cosine.md#which-words-put-the-bag-ahead)
+with those for the lunch bag. In `shortlists.csv`, rank 29 is the
+first refill. Count rows with `bought_later = true` at ranks 29–50 for each index,
+then compare all buyers in `recall.svg`. See `index.svg` for logical
+index bytes and `lesson.json` for process peak RAM. In step 7, share
+one assortment across all 3,351 shoppers. Compare every ID and score
+from a [reusable CSR session](../docs/csr-cosine.md#stream-a-group-of-shoppers)
+with the dense batch.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.
@@ -309,3 +320,10 @@ comments becomes Markdown. Separate cells with a blank line. Format with
 clean notebooks. This replaces edits in the `.ipynb` files. CI runs
 `cargo notebooks --check` to compare each notebook and execute the
 compiled lessons. See [data credits and split rules](../examples/README.md).
+
+End a chart cell with a statement such as `lab::bars(...)?;`.
+If you need a local scope, compute the values in a block and call
+`lab::bars` afterwards, as in [Trolley step 6](src/trolley.rs).
+Evcxr displays a final block’s value, even `()`, which can replace
+the chart’s plain-text alternative. The generator checks for a final
+semicolon in code cells with literal `.svg` filenames.

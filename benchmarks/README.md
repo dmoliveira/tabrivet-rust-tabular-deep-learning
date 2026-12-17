@@ -4364,6 +4364,437 @@ run. The [replay code](../xtask/src/compare/hybrid_stock.rs) checks the
 original window, graph and query digests against the [requests](results/native-requests.json)
 and [hybrid age](results/native-hybrid-age.json) records.
 
+### Fill a recommendation list
+
+[Run the three Retail comparisons on a quiet machine or a GitHub-hosted runner](retail-runner.md).
+
+[Follow the shopping bag](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dense-filter.html#find-the-bag) ·
+[Frozen plan](dense-filter-protocol.md) · [Worker](native/dense_filter.rs) ·
+[Exhaustive sort](native/dense_filter/oracle.rs) · [Offline replay](../xtask/src/compare/dense_filter.rs)
+
+What if we recommend recently sold products the shopper has never
+tried? **After** finds the global top 50 by cosine similarity, then
+removes ineligible items. **Within** finds the best 50 among eligible
+items. At the same precision, every surviving ID and score is identical
+and in the same order. The gain comes entirely from filling empty places.
+
+```sh
+cargo xtask dense-filter --archive
+cargo xtask dense-filter --archive --json > dense-filter.json
+```
+
+**Inputs.** We committed the plan in `5fc0956` before adding the search
+API. We used D. Chen’s [UCI Online Retail](https://doi.org/10.24432/C5BW33)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+The [extraction](../examples/README.md#retrieve-candidates-from-a-larger-catalog)
+keeps 302,614 distinct shopper–product–day purchases for 4,277 shoppers.
+The 2,877 products and their descriptions were known before 1 April 2011.
+Check the two [CSV hashes](decay-protocol.md#data-and-clock).
+
+Rehearse on 1 August 2011 (day 243), then evaluate on 1 October (day
+304). These periods appeared in earlier studies. Use every shopper
+with earlier purchases. Active means sold at least once in the previous
+seven days. This approximates a recent assortment; the data do not
+measure stock. Subtract the shopper’s full history from that set.
+Even the shortest eligible lists had 627 and 636 items respectively.
+
+| Cutoff | Queries | Active | Eligible pairs | Returning buyers | Eligible / all labels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| August | 3,138 | 1,363 | 4,169,644 | 1,290 | 15,140 / 33,459 |
+| October | 3,602 | 1,551 | 5,447,715 | 1,706 | 25,731 / 47,453 |
+
+**Vectors.** Fit TF-IDF to catalog descriptions (16,384 term limit,
+1,808 columns). Sum the product vectors in ID order, weighted by the
+number of earlier days each shopper bought each product. Normalize
+each sum. Use the same 64 MiB budget per matrix and keep the entire
+catalog. No supervised training or selection between precisions.
+Float32 widens both operands before multiplying, accumulating in
+column order in f64. Int8 rounds each vector independently, with
+halves away from zero, and uses integer dots. Keep zero scores and
+break ties by smaller original ID.
+
+**Outcome.** The main comparison uses Float32 in October–November.
+Recall@50 ↑ rose **0.040407 → 0.066249**. The paired gain of
+**+0.025842** (95% interval **[+0.023197, +0.028794]**) clears the
+predeclared positive lower bound. Of 1,706 buyers, 634 improved, 1,072
+tied and none lost a hit. All 3,602 lists were short with After.
+Within filled all 50 places, giving 180,100 results instead of 86,924.
+Of the 1,134 additional hits, four were in the first ten places.
+NDCG@10 ↑ changed **0.051976 → 0.052127**. With Int8 the same two
+policies gave recall@50 **0.040414 → 0.066059**. Within shared a mean
+of 99.45% of IDs between precisions in August and 99.46% in October.
+
+Each returning buyer counts once. Recall and ideal DCG include **every**
+distinct product that buyer bought in the next 61 days, including
+repeats and inactive items. Count an empty answer as zero. Use the
+same 10,000 paired buyer resamples for the two metrics and two
+precisions (SplitMix64, seed 42 per window). The 95% percentile
+intervals estimate uncertainty in the mean paired difference under
+buyer resampling within that window. They do not
+measure uncertainty across time periods or stores.
+
+[Scores, intervals and buyer counts](../design/dense-filter-scores.md) ·
+[Results, short lists, zeros and coverage](../design/dense-filter-lists.md) ·
+[Recall checks and precision](../design/dense-filter-checks.md)
+
+**Descriptive follow-up.** After seeing the lists we inspected display
+depths, precision and four example shoppers. In October Float32,
+returning buyers received 39,351 → 85,300 suggestions. Mean precision@50 ↑
+fell **0.038228 → 0.029555**, averaging hits divided by results actually
+shown per buyer, with zero for empty lists. In the viewer each depth
+reveals a prefix of the saved ranking; it never changes the search
+limit. With both lists truncated to the same length for each buyer,
+all IDs agree by the [prefix rule](../proofs/Within.lean).
+
+**Cost.** The October worker uses a locked release build with
+`--no-default-features`, one caller and one CPU thread. For each
+precision, run the throughput clock and then the latency clock in
+separate processes. Exclude one warm-up pair per clock, then alternate
+six pairs with After first in round one. Report medians per side.
+For paired changes subtract After from Within **inside** each round,
+then take the median. The regression flags use increases above 5%
+of the After median for warm time or p99, and above 1 MiB for peak RSS.
+
+Prepare inputs, build the index, time a first call and check a complete
+answer digest before the warm pass. Each pass visits all 3,602 shoppers
+in order. Include looking up the profile and history, quantizing the
+query for Int8, selecting, consuming and dropping each list. After
+checks membership in two sorted lists. Within merges their difference
+into one reusable vector, checks the IDs and scores 5,447,715 pairs
+instead of 10,362,954. The two searches return different answers.
+
+**Observed costs.** The first complete schedule ran on the original
+Apple M5 Pro (18 CPUs, 64 GiB RAM, macOS 26.4.1, Rust 1.100.1).
+Within won all six warm pairs and all six p99 pairs at each precision.
+The percentage column uses the median paired difference divided by
+the After median. No warm, p99 or peak increase crossed its threshold.
+
+| Index | Warm µs/shopper ↓ | Paired warm Δ | p99 µs ↓ | Peak MiB ↓ | Paired peak Δ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Float32 | 3,634.42 → 1,753.43 | −47.69% | 3,301.29 → 2,147.83 | 64.688 → 65.242 | +0.336 MiB |
+| Int8 | 76.75 → 50.69 | −33.48% | 144.79 → 114.96 | 64.922 → 64.828 | −0.086 MiB |
+
+[Paired time, throughput and peak RAM](../design/dense-filter-costs.md).
+Use the throughput processes for startup, first call, warm ns/shopper ↓,
+shoppers/s ↑, process wall time ↓ and peak RSS through exit ↓.
+Take nearest-rank p50/p95/p99 ↓ within each latency process first.
+Keep missing peaks and their flags null. The ID buffers occupy
+12,408 → 24,816 bytes. Both policies share the same index size:
+20,829,480 bytes for Float32 or 5,224,632 bytes for Int8. Both
+workers prepare Float32 vectors before choosing the index type.
+
+**Verification.** The [August](results/dense-filter-243.json.gz) and
+[October](results/dense-filter-304.json.gz) traces store earlier purchase
+counts, labels, active IDs, global rankings and eligible rankings.
+An independent Python calculation from the CSVs matched the product
+and shopper fingerprints and all **1,661,768** ID and f64 score pairs
+across both precisions, windows and global/After/Within answers.
+The [clock archive](results/dense-filter-clocks.json.gz) binds the plan,
+worker digest, both answer fingerprints and raw attempts per precision.
+The [build guard](story-filter-isolation.md) checks process names at
+pair boundaries and after each side. It can miss shorter jobs.
+The outer launcher stopped during the Float32 latency warm-up.
+We [recorded the continuation rule](dense-filter-continuation.md)
+before resuming with the original binaries. We kept all seven clear
+throughput pairs and all 17 logged overlaps. Process and wait counts
+exclude the interrupted, unrecorded attempt.
+
+| Index | Clear pairs | Rejected attempts | Discarded processes | Measured + warm-up processes | Recorded one-second deferrals |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Float32 | 14 | 26 | 35 | 24 + 4 | 5,448 |
+| Int8 | 14 | 2 | 3 | 24 + 4 | 441 |
+
+The first 24 Float32 attempts reconstruct all 214,180 bytes of the
+[original log](dense-filter-continuation.md). To check this with
+Python 3 and the JSON replay above:
+
+```python
+import hashlib, json
+
+with open("dense-filter.json", encoding="utf-8") as f:
+    attempts = json.load(f)["timings"][0]["attempts"]
+prefix = "".join(json.dumps(a, sort_keys=True, separators=(",", ":")) + "\n"
+                 for a in attempts[:24]).encode()
+assert len(prefix) == 214180
+assert hashlib.sha256(prefix).hexdigest() == "eda3fc1473df199eb0df69af894f4aaaa8ba12dbe041c7c947907aac1477163a"
+```
+
+For a fresh collection on a quiet 64-bit Unix host with `ps`:
+
+```sh
+cargo xtask retail --all-items
+cargo xtask dense-filter --full data/shopping/retail-full
+cargo xtask dense-filter --archive runs/dense-filter.YOUR_ID --json
+```
+
+Interested only in the rankings and scores? Add `--quality-only` to
+the second and third commands. The worker checks the two windows
+against a full sort, writes the two compressed traces and stops
+before any paired measurements. Replay needs only those traces. Its
+JSON says `quality_only: true` and omits timings. A full replay still
+requires all clock records.
+
+Regenerating both windows from the CSVs reproduced both compressed
+traces and the complete quality-only JSON byte for byte (SHA-256
+`392342ad3941dbb0179d6779cced3795ccb31465a6a22d07c97366c2831f0b84`
+on the original Mac). This check did not collect another timing pair.
+
+Replace `runs/dense-filter.YOUR_ID` with the printed directory. Keep
+both `*-builds.jsonl` logs with the three archives for local replay.
+The [bundled lesson](../notebooks/trolley.ipynb) uses a separate
+128-product extract with its own row IDs.
+
+### Keep cosine rankings in CSR
+
+[Reproduce on Linux or macOS](retail-runner.md) ·
+[Storage calculator](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/csr-cosine.html#when-does-csr-save-space) ·
+[Plan and ten fingerprints](csr-cosine-protocol.md) · [Serving worker](native/csr_cosine.rs) ·
+[Allocation probe](native/csr_cosine_alloc.rs) · [Replay](../xtask/src/compare/csr_cosine.rs)
+
+Can we keep the exact [Within answers](#fill-a-recommendation-list)
+without expanding all the sparse rows? The primary comparison is
+**2,877 products, Float32**. The plan, committed at `8b65e37` before
+implementation, also includes the 128-product catalog and Int8.
+The smaller [UCI Online Retail](https://doi.org/10.24432/C5BW33)
+extract overlaps the larger one. Both are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+each has its own row IDs. No new outcome analysis or model fitting.
+
+```sh
+cargo xtask csr-cosine --archive
+cargo xtask csr-cosine --archive --json > csr-cosine.json
+```
+
+**Protocol.** Verify the [source CSVs](decay-protocol.md#data-and-clock).
+Use only purchases before day 304: 61,152 of 79,150 events in the
+smaller extract and 227,050 of 302,614 in the larger one.
+Follow the same description, history and normalization rules as the
+dense study. Hash each product and shopper vector as little-endian
+Float32, one row at a time. Both paths move the history out of the
+snapshot and release the purchase log before computing the profiles.
+Check the eligible IDs for every query.
+An independent CSV implementation supplied the frozen SHA-256 digests
+of each list length, original product ID and f64 score, in rank order.
+
+| Products | Columns | Nonzero product / profile weights | Queries | Eligible pairs | Results per pass | Passes per process |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 233 | 581 / 111,212 | 3,351 | 385,429 | 167,415 | 4 |
+| 2,877 | 1,808 | 12,764 / 361,977 | 3,602 | 5,447,715 | 180,100 | 1 |
+
+**Cost.** Use one release `--no-default-features` worker and one
+CPU caller. Dense expands the matrices, builds `CosineIndex` and
+returns an owned list. CSR uses `SparseCosineIndex` and borrows the
+result from a reusable session. Both time the first call separately,
+then verify one pass before starting the warm clock. Check every list
+length against `min(50, eligible)` and the timed total against the
+expected number of results across all passes. Include building
+and validating eligible IDs, accessing the profile, preparing the query,
+scoring, selection, consumption and dropping owned results. The two paths
+include different workspace management as well as different storage.
+Neither side reuses timings from the earlier study.
+
+For each catalog and precision, run throughput then latency. On each
+clock exclude a warm-up pair and retain six alternating pairs under
+the [build guard](story-filter-isolation.md). Take p50, p95 and p99
+by nearest rank per latency process. Use throughput processes for all
+other costs including peak RSS through exit. Subtract Dense from CSR
+within each round, then report the median. Percent changes for warm
+time and p99 use the Dense median as denominator. Flag increases above
+5% for either or above 1 MiB for peak RSS. Missing peaks and their
+flags stay null.
+
+**Decision.** Require identical answers everywhere. To qualify as
+faster, CSR must win at least five of six warm pairs, cut paired warm
+time by at least 10%, keep the paired p99 increase at or below 5%
+and keep the paired peak increase at or below 1 MiB with all counters
+available. To recommend it for the primary workload also require at
+least 50% less index plus profile storage and an 8 MiB reduction in
+paired peak RSS. The separate allocator checks count successful
+searches after verifying the answer digest and calibrating the counter
+with a quiet traversal and a forced allocation, growth and free.
+
+**Result: use CSR for the large Float32 workload.** On the
+[Ubuntu runner](retail-runner.md#check-the-two-hosted-comparisons) every
+ID and cosine bit matched. CSR won all six warm pairs and all six p99
+pairs for **each** workload. The four separate probes recorded zero
+heap events across 13,906 requests. No regression flag fired.
+
+| Products · index | Warm µs/shopper ↓ Dense → CSR | Paired warm Δ | p99 µs ↓ Dense → CSR | Paired peak Δ MiB ↓ | Storage saved ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · Float32 | 26.08 → 4.86 | −81.32% | 33.69 → 6.08 | +0.242 | 71.54% |
+| 128 · Int8 | 10.60 → 4.81 | −54.55% | 16.28 → 6.03 | +0.020 | 70.80% |
+| 2,877 · Float32 | 2,275.14 → 27.09 | −98.81% | 2,345.05 → 35.14 | −37.518 | 93.45% |
+| 2,877 · Int8 | 550.54 → 26.88 | −95.12% | 598.59 → 35.04 | −39.596 | 90.34% |
+
+The primary process peaks were **54.221 → 16.674 MiB**. On 128
+products the process peaks rose slightly despite the smaller vectors.
+Only the large workloads cleared the 8 MiB peak reduction. The warm
+measurements assume the shopper profiles are ready.
+
+[Storage and workspace](../design/csr-cosine-storage.md) ·
+[Time, throughput and peak RAM](../design/csr-cosine-costs.md) ·
+[Raw archive](results/csr-cosine.json.gz)
+
+For a fresh measurement on a quiet 64-bit Unix host with `ps`:
+
+```sh
+cargo xtask retail --all-items
+cargo xtask csr-cosine --full data/shopping/retail-full
+cargo xtask csr-cosine --archive runs/csr-cosine.YOUR_ID --json
+```
+
+Use the directory printed by the second command. Keep the four
+`*-builds.jsonl` logs with the archive. The local replay checks them
+against the archived attempts as well as verifying the schedule, input
+and output bindings, allocation counters and byte counts.
+
+### Look up selected shoppers
+
+[Reproduce on Linux or macOS](retail-runner.md) ·
+[Plan](selected-history-protocol.md) · [Independent CSV counts](selected-history-anchors.json) ·
+[Worker](native/selected_history.rs) · [Allocation probe](native/selected_history_alloc.rs) ·
+[Replay](../xtask/src/compare/selected_history.rs)
+
+```sh
+cargo xtask selected-history --archive
+cargo xtask selected-history --archive --json > selected-history.json
+```
+
+Compare two ways to get **owned counts** from a `PurchaseLog`.
+**Snapshot** calls `before` for each request, finds the shopper IDs
+and selects their rows. **Direct** calls `history_for` with the same
+IDs. If you have a snapshot cached for that cutoff, `history().row(i)`
+can borrow the row instead. The comparison starts with a log only.
+
+**Data.** Read both [UCI Online Retail extracts](decay-protocol.md#data-and-clock)
+(D. Chen, [UCI](https://doi.org/10.24432/C5BW33), CC BY 4.0) in file
+order. The bundled 128 products have 79,150 shopper–product–day
+events. The larger 2,877 products have 302,614. Fit TF-IDF to the
+descriptions fixed before April, limited to 16,384 terms. Give
+`PurchaseLog::from_sparse` the **whole** event log, including future
+events. Build the log once per process.
+
+The [12 reference matrices](selected-history-anchors.json) were
+frozen at `badedc3` before implementing the API. One CSV calculation
+used a bit per purchase day, another sorted and deduplicated event
+triples. Each request counts days strictly before **1 April** (day
+121) or **1 October** (day 304). Hash every requested ID and row
+length, then each product ID and Float32 count in product order.
+
+- **Single** requests shopper 0. Snapshot uses `select_rows` after
+  a binary search, as in the [earlier example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/22bac5a/examples/active_products.rs).
+- **Mixed** requests eight IDs. Shopper 0 appears twice. Three rows
+  are empty, including one for `u64::MAX` and one for shopper 3976,
+  who has purchases only later. Snapshot binary-searches each ID and
+  appends a row to a `CsrBuilder` even when there is no match.
+- **All** requests every earlier shopper in ascending order. Snapshot
+  uses `into_history` and discards the IDs. Both paths prepare the
+  request list from the events before timing the first call.
+
+**Heap.** Run each method and matrix in its own process with
+`stats_alloc` 0.1.10. Check a quiet traversal, force allocation,
+growth and release, then count one lookup through drop after a verified
+first request. Require balanced allocations and frees, and equal bytes
+allocated and freed. Heap requests include reallocations; allocated
+bytes include positive growth. These counts differ from both the
+logical CSR size and the whole process peak.
+
+**Clocks.** Measure October only, one CPU caller, locked release
+`--no-default-features`, with the allocation counter absent. Pause
+first-call timing for output verification, then include dropping the
+result. Repeat the same complete request 256 times, consuming and
+dropping each result within the clock. Verify the total stored cell
+count. A call can therefore return one, eight or thousands of rows.
+
+Run throughput then latency in separate processes. For each clock
+discard a warm-up pair, then take the first six [clear pairs](story-filter-isolation.md)
+in alternating order. Report side medians and the median paired
+difference, Direct minus Snapshot. Take nearest-rank p50/p95/p99 ↓
+from latency processes. All other measures come from throughput
+processes. Wall time ↓ and exit peak RAM ↓ include reading the CSVs,
+constructing the log, answer verification and all lookups.
+
+**Decision.** To call Direct faster, require at least five warm wins,
+a median paired drop of at least 10% of the Snapshot median, a p99
+increase of at most 5% and complete peak readings with an increase
+of at most 1 MiB. Flag warm or p99 increases over 5% or peak increases
+over 1 MiB on any workload. Missing peaks and their flags stay null.
+To recommend Direct for **2,877 products, Single**, also require at
+least 90% fewer allocated bytes.
+
+**Result: use Direct for Single.** On the
+[Ubuntu runner](retail-runner.md#check-the-two-hosted-comparisons) the
+primary lookup went from **1,356.43 to 0.73 µs**, with six warm wins,
+six p99 wins and **99.62%** fewer allocated bytes (3,281,248 → 12,548).
+Median process peaks were 16.682 → 16.879 MiB. All 24 probes
+balanced and all 12 Direct counts matched a separate calculation
+from the input rows, initial capacities and Rust 1.100.1 vector growth.
+
+| Products · request | Warm µs/request ↓ Snapshot → Direct | Paired warm Δ | p99 µs ↓ Snapshot → Direct | Paired peak Δ MiB ↓ | Allocated bytes saved ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · Single | 310.46 → 0.27 | −99.91% | 345.64 → 0.53 | +0.242 | 99.91% |
+| 128 · Mixed | 306.57 → 1.02 | −99.64% | 352.53 → 1.40 | −0.078 | 99.69% |
+| 128 · All | 303.36 → 303.36 | +0.001% | 332.31 → 328.66 | −0.301 | 35.49% |
+| 2,877 · Single | 1,356.43 → 0.73 | −99.95% | 1,416.87 → 1.06 | +0.0625 | 99.62% |
+| 2,877 · Mixed | 1,360.98 → 2.69 | −99.79% | 1,420.36 → 3.35 | −0.289 | 99.40% |
+| 2,877 · All | 1,364.43 → 1,112.83 | −18.95% | 1,474.81 → 1,145.55 | +0.480 | 34.84% |
+
+Five of six requests qualified as faster. On the bundled All request
+Direct won three warm pairs and the paired difference was +1.68 ns.
+Neither All request cleared the 90% allocation threshold. No workload
+triggered a warm, p99 or peak regression flag.
+
+[All 24 probe readings](../design/selected-history-heap.md) ·
+[Paired costs](../design/selected-history-costs.md) ·
+[Raw archive](results/selected-history.json.gz)
+
+For a fresh measurement on a quiet 64-bit Unix host with `ps`:
+
+```sh
+cargo xtask retail --all-items
+cargo xtask selected-history --full data/shopping/retail-full
+cargo xtask selected-history --archive runs/selected-history.YOUR_ID --json
+```
+
+Use the printed run directory in the last command. Keep its six
+`*-builds.jsonl` logs together with the archive. Replay checks all
+attempts against those logs, then verifies the fingerprints, allocation
+records, paired measurements and decision thresholds.
+
+### Borrow a purchase history
+
+[Allocation protocol](history-session-protocol.md) · [Rust probe](native/history_session.rs) ·
+[All 12 lists](../design/history-session.md) · [Run both catalogs](retail-runner.md#check-allocations-for-one-shopper-at-a-time)
+
+Change the unit of work: one request now asks for **one ID**. Visit
+the same 12 lists one shopper at a time, including duplicates and
+empty rows. For Owned, construct and drop a one-row CSR matrix on
+every request. For Borrowed, keep a `HistorySession` for the whole
+catalog and consume each row before the next call. The log and session
+survive the change from April to October.
+
+Use the [same reference digests](selected-history-anchors.json) before
+counting and again in reverse list order afterwards. The nested
+`case.logical_csr_bytes` describes the original list as one matrix.
+Here the owned control allocates two offsets each time. Both sides
+consume row lengths, and we check stored counts and empty rows
+inside the same process.
+
+The [128-product](results/history-session-128.json) and
+[2,877-product](results/history-session-2877.json) probes run in
+separate processes with `stats_alloc` 0.1.10. Each checks a quiet
+walk and forced heap activity before counting. One session retains
+12 bytes per product: a four-byte counter and an eight-byte result
+slot. These probes measure heap traffic; the preceding timing and
+RSS comparison uses different requests.
+
+**Observed heap traffic.** On the Apple M5 Pro (macOS 26.4.1,
+Rust 1.100.1), both paths matched all 12 reference digests before and
+after counting. The 11,099 lookups returned 297,807 stored counts
+and 12 empty rows. Owned requested **72,539,792 bytes** across **58,107
+allocations and reallocations**. All bytes were released. Borrowed
+made **no allocations, reallocations or frees** after reserving
+1,536 bytes for 128 products or 34,524 bytes for 2,877.
+
 ### Reranking a smaller pool
 
 `cargo notebooks candidates` fits the original 128-product recipe and
@@ -7115,9 +7546,9 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-petals.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-trolley.csv)
 
-The 38 lessons run sequentially in fresh processes. Training uses each
+The 39 lessons run sequentially in fresh processes. Training uses each
 recipe’s thread count. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
@@ -7125,7 +7556,7 @@ startup, counting the artifacts, exporting editor states and writing the timing 
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
 On the Apple M5 Pro we counted **113 fits** (110 best neural models and
-three logistic classifiers) and **107 lesson SVGs**.
+three logistic classifiers) and **109 lesson SVGs**.
 The history table in lesson 21 and two search indexes in lesson 37
 are separate from the model count.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
@@ -7134,7 +7565,19 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 38 lessons took **164.092 s**. [Petals](../notebooks/petals.ipynb)
+- The 39 lessons took **130.893 s**. [Trolley](../notebooks/trolley.ipynb)
+  took **246.365 ms** with **15,843,328 bytes (15.11 MiB)** peak RSS.
+  All 86 earlier CSVs matched byte for byte and all 334 earlier tensor
+  files matched in decoded headers and exact payloads. Only the Candidates
+  and Hybrid timing plots changed among the previous 107 charts.
+  A separate calculation from both CSVs matched every product ID, score,
+  hit and shared-prefix marker on the 100 exported rows, plus all ten
+  values on the two Trolley plots. The standalone run reproduced both
+  SVGs and the CSV byte for byte. Evcxr 0.23.0 executed all 14 code
+  cells, including three edits to `places`. Its two SVGs and CSV
+  matched Cargo, and both chart cells returned all labels and values
+  as a plain-text alternative.
+- The [38 lessons through Petals](results/notebooks-petals.csv) took **164.092 s**. [Petals](../notebooks/petals.ipynb)
   took **3.520 s** with **8,126,464 bytes (7.75 MiB)** peak RSS.
   All 86 earlier CSVs matched byte for byte. All 322 earlier tensor files
   matched in decoded headers and exact payloads. Only the Candidates and

@@ -122,8 +122,9 @@ to count affected rows once, even when several features change together.
 | [36 · Bus stops](notebooks/stops.ipynb) | [Hold out an entire stop](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/cross-validation.html) and compare scores per window, fold and person | `cargo notebooks stops` |
 | [37 · Harbor](notebooks/harbor.ipynb) | [Search six titles](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html), hide articles you’ve read and reopen two indexes | `cargo notebooks harbor` |
 | [38 · Petals](notebooks/petals.ipynb) | Check every Iris probability and [compare three fits with one shared network](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-ensemble.html) | `cargo notebooks petals` |
+| [39 · Trolley](notebooks/trolley.ipynb) | [Fill the empty places](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dense-filter.html) in a recommendation list and compare Float32 with Int8 | `cargo notebooks trolley` |
 
-Run all 38 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 39 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -498,6 +499,56 @@ recall was **1.90% → 1.98%**. The top-ten result was inconclusive.
 Warm time ↓ rose **11.18 → 15.00 µs** per shopper and peak RAM ↓ was
 **16.555 → 16.539 MiB**. [Follow three buyers](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/hybrid-stock.html#follow-a-buyer)
 or [replay all four comparisons](benchmarks/README.md#recommend-what-is-in-stock).
+
+### Which products fill the empty places?
+
+```sh
+cargo run --locked --no-default-features --example active_products
+cargo xtask dense-filter --archive
+```
+
+The first command filters the five closest products for shopper 0.
+All five disappear. Give `CosineIndex::search_within` the 102 eligible
+row IDs instead and it returns five suggestions. Add `-- --precision int8`
+to see the last two trade places. Try `-- --sparse` to
+[keep the product rows in CSR](docs/csr-cosine.md) at the original
+precision. The example prints the index size and the caller’s workspace.
+Add `--explain 74` to the sparse command to see
+[which words favor the lunch bag](docs/csr-cosine.md#which-words-put-the-bag-ahead).
+
+On the [2,877-product catalog](benchmarks/README.md#fill-a-recommendation-list),
+we recommended recently sold products the shopper had never bought.
+October Float32 recall@50 ↑ rose **4.04% → 6.62%**. Just **four** of
+the **1,134** extra hits appeared in the first ten places, and mean
+precision@50 ↑ fell **3.82% → 2.96%**. [Follow a bag to rank 38](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/dense-filter.html#find-the-bag)
+or try [lesson 39](notebooks/trolley.ipynb) offline.
+
+With the same eligible IDs and ready-made Float32 profiles,
+[CSR reproduced all 180,100 scores and ranks](benchmarks/README.md#keep-cosine-rankings-in-csr).
+On one Ubuntu CPU caller, warm time ↓ fell **2,275.14 → 27.09 µs**
+per shopper and peak RAM ↓ fell **54.22 → 16.67 MiB**.
+Replay the matched processes with `cargo xtask csr-cosine --archive`.
+
+### Can I get just one shopper’s history?
+
+```sh
+cargo run --quiet --locked --no-default-features --example history -- \
+  --counts-before 304 --shopper 0,3976,0 --max-bytes 416
+```
+
+Use `log.history_for(304, &[0], budget)?` for one shopper. The command
+above requests three rows so you can see how it handles duplicates
+and empty histories. Shopper 0 bought **24 products** before 1 October.
+Shopper 3976 first appears later, so the CSV keeps `1,3976,,` between
+the two copies. [Try the example and compare lookup costs](docs/retail.md#look-up-one-shopper).
+
+For a stream of IDs, replace `--max-bytes 416` with `--session-bytes 1536`.
+The CSV is identical. A [reusable history session](docs/retail.md#borrow-one-history-row-at-a-time)
+made **zero heap requests** during 11,099 lookups across two catalogs.
+For an owned row on the 2,877-product catalog,
+[looking up shopper 0 directly](benchmarks/README.md#look-up-selected-shoppers)
+took **0.73 µs** versus **1,356.43 µs** to build and select from a
+fresh snapshot. Peak RAM ↓ was **16.88 vs 16.68 MiB**.
 
 ### How long does one shopper wait?
 

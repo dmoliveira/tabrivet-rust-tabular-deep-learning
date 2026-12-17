@@ -725,6 +725,26 @@ for repeat purchases. On 1 August the shopper has 21 products in their
 history. Ten qualify at 30 days, six at eight days. Try `--shopper 2000`
 to see what happens before a shopper first appears.
 
+For counts only, [look up one or more shopper IDs directly](../docs/retail.md#look-up-one-shopper):
+
+```sh
+cargo run --quiet --locked --no-default-features --example history -- \
+  --counts-before 304 --shopper 0,3976,0 --max-bytes 416
+```
+
+Read `row,shopper,item,days` from standard output. Each day strictly
+before the cutoff counts once per product. The CSV preserves both
+copies of shopper 0 and prints `1,3976,,` for the empty row. The
+summary on standard error gives the logical size of the count matrix.
+
+If you can consume each row immediately, replace `--max-bytes 416`
+with `--session-bytes 1536`. A [history session](../docs/retail.md#borrow-one-history-row-at-a-time)
+reuses one row and its counters for the same CSV output. Budget 12
+bytes per product, independent of the number of shopper IDs.
+Run `cargo run --locked --release --no-default-features --example history_session`
+to check the [single-shopper allocation probes](../benchmarks/history-session-protocol.md)
+on the bundled catalog.
+
 ### Predict a repeat purchase
 
 ```sh
@@ -797,6 +817,7 @@ cargo run --locked --release --no-default-features --example candidates -- --dat
 ```sh
 cargo run --locked --no-default-features --example active_products
 cargo run --locked --no-default-features --example active_products -- --precision int8 --top-k 5
+cargo run --locked --no-default-features --example active_products -- --precision int8 --top-k 5 --sparse
 ```
 
 [Search dense vectors](active_products.rs) for products sold in the
@@ -804,7 +825,18 @@ week before 1 October but never bought by shopper 0. On the bundled
 catalog, filtering the five global winners leaves no suggestions.
 [Searching the 102 eligible rows](../docs/embeddings.md#search-only-eligible-products)
 returns five. Try `--shopper 1` or `--data data/shopping/retail-full`.
-Product and shopper IDs belong to the chosen extract.
+The example uses [`history_for`](../docs/retail.md#look-up-one-shopper)
+to retrieve just the requested shopper’s counts. An empty row means
+there are no earlier purchases from which to build a cosine query.
+Product and shopper IDs belong to the chosen extract. With the full
+catalog, use `--top-k 50` to [follow a bag to rank 38](../docs/dense-filter.md#find-the-bag).
+Run `cargo xtask dense-filter --archive` offline to check both precisions.
+Add `--sparse` to the example to [keep both matrices in CSR](../docs/embeddings.md#keep-sparse-product-vectors-sparse).
+The final line reports the caller’s reserved bytes. Compare IDs and
+scores against the same `--precision` and `--top-k` without `--sparse`.
+On the bundled catalog, use `--sparse --explain 74` to see the
+[three words behind the lunch bag’s score](../docs/csr-cosine.md#which-words-put-the-bag-ahead).
+Try `--explain 27` instead. Why does rounding hurt the cake stand more?
 
 For a two-source vote, specify the eligible IDs directly:
 
@@ -820,6 +852,27 @@ the whole catalog. Compare the first three suggestions and the scores
 over all returning buyers. Recall counts every August–September purchase,
 including products that were unavailable. The [Rust API](../docs/features.md#recommend-only-available-products)
 also accepts an empty list and lets you change stock for each request.
+
+### Suggest products from a shopper ID
+
+```sh
+cargo run --quiet --locked --no-default-features --example live_shoppers -- \
+  --before 304 --shopper 0,3976,0 --top-k 5 --max-bytes 5540
+```
+
+The [streaming example](live_shoppers.rs) looks up counts, builds a
+word profile and ranks active, unseen products for each ID. The two
+requests for shopper 0 give the same five suggestions. The CSV keeps
+the middle request as `1,3976,no_profile,,,,`. Try `--before 365`
+without the byte limit to include that shopper’s first two purchases.
+
+On a 64-bit machine, the command above reserves 1,536 bytes for history,
+1,864 for the profile, 1,008 for eligible IDs and 1,132 for search.
+The limit covers those four reusable buffers together. It excludes
+the shared log, catalog and index, request IDs and CSV output. Try
+`--max-bytes 5539` to see the check before any CSV is written, or
+add `--precision int8` to reduce the total to **4,841 bytes**.
+Int8 packs the search. The [profile still uses the original word weights](retail/online.rs).
 
 ### Find products with shared buyers
 

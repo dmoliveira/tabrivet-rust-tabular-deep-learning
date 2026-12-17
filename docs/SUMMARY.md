@@ -80,6 +80,8 @@
 - [Combine text and shared buyers](hybrid.md)
 - [Change one search at a time](hybrid-age.md)
 - [Recommend what is in stock](hybrid-stock.md)
+- [Fill a recommendation list](dense-filter.md)
+- [Skip empty product cells](csr-cosine.md)
 - [Reuse a hybrid index](indexing.md)
 - [Time a shopping request](requests.md)
 - [Find the same products faster](shelves.md)

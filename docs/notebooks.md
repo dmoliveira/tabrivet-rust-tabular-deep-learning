@@ -8,7 +8,7 @@ data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 38. Each prints settings, timings and
+Run `cargo notebooks` for all 39. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -354,7 +354,22 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks petals</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/petals.ipynb">Open petals ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/dense-filter.webp" width="1200" height="400" loading="lazy" alt="A wren pushes a trolley past a shelf of gifts.">
+<div class="tr-eyebrow">39 / Online Retail · 128 products</div>
+<h3>Where did all five suggestions go?</h3>
+<p>Remove previously bought products before or after choosing the best five. Switch to Int8. Which two gifts trade places?</p>
+<div class="tr-reading"><span>After <b>0 results</b></span><span>Within <b>5 results</b></span></div>
+<code>cargo notebooks trolley</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/trolley.ipynb">Open trolley ↗</a>
+</article>
 </div>
+
+In [lesson 39](dense-filter.md#try-the-search-in-rust), change `places`
+from 5 to 4 in step 4. Does the cake stand still fit? Compare
+[the words behind the scores](csr-cosine.md#which-words-put-the-bag-ahead).
+Request 50 in step 5, then open `shortlists.csv` after step 6.
+Find the first row where `shared` changes to `false` for each index.
 
 In [lesson 38](shared-ensemble.md#try-two-flowers), change `row` from
 `1` to `13` in step 5. Compare `flower.svg` with the loss on all
@@ -494,17 +509,17 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-petals.csv)
-on an Apple M5 Pro, the 38 lessons took **164.09 s** in total.
-**Petals** trained four networks in **3.52 s** including scoring and
-charting, using **7.75 MiB** at peak.
-**Similar letters** had the highest peak RAM at **22.77 MiB**.
-**Tuning** took the longest: **21.82 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-trolley.csv)
+on an Apple M5 Pro, the 39 lessons took **130.89 s** in total.
+**Trolley** took **0.25 s** and peaked at **15.11 MiB** while
+comparing the two searches and writing its charts and CSV.
+**Similar letters** had the highest peak RAM at **23.42 MiB**.
+**Tuning** took the longest: **15.77 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson ↓. Petals took 3.52 s and Tuning 21.82 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM ↓. Petals used 7.75 MiB and Similar letters 22.77 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson ↓. Trolley took 0.25 s and Tuning 15.77 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM ↓. Trolley used 15.11 MiB and Similar letters 23.42 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -517,7 +532,8 @@ The **113 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table. Lesson 37 builds two
 search indexes and counts zero fits. Lesson 38 reuses one of its
 three separate fits as the baseline and trains one shared network.
-The **107 charts** exclude the two summary plots. For the cost of
+Lesson 39 compares dense and sparse retrieval without fitting a network.
+The **109 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

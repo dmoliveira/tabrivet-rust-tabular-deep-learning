@@ -116,6 +116,10 @@ cargo notebooks shoppers
 cargo xtask shoppers --archive
 # ANCHOR_END: shoppers
 
+# ANCHOR: counts
+cargo run --quiet --locked --no-default-features --example history -- --counts-before 304 --shopper 0,3976,0 --max-bytes 416
+# ANCHOR_END: counts
+
 # ANCHOR: bundle
 cargo tabrivet text train examples/reviews/triples.yaml -o runs/soup.safetensors
 cargo tabrivet text inspect runs/soup.safetensors

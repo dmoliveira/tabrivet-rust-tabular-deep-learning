@@ -149,12 +149,16 @@ of `history().row(row)`. Keep the future labels separate until you count
 which products sold again.
 
 ```rust,ignore
+{{#include ../examples/history.rs:log}}
 {{#include ../examples/history.rs:windows}}
 ```
 
 For prediction without labels, use `log.before(day)?`. The log groups
 orders by shopper once. Each cutoff reads earlier purchases and builds
-its own snapshot. You can visit dates in any order.
+its own snapshot. You can visit dates in any order. A snapshot needs
+at least one earlier purchase in the log: `before(0)` and `window(0..61)`
+return an error. A [lookup by ID](#look-up-one-shopper) can return
+empty rows even on day zero.
 [Compare the time and memory for one cutoff or four](#reuse-one-log).
 
 Need just the shopper IDs and counts for serving? Move them out of
@@ -175,6 +179,120 @@ snapshot and drops its other buffers, including cached neighbor data.
 On the bundled August cutoff, this avoids copying **294,296 logical
 bytes** on 64-bit hosts: 2,920 shopper IDs, 2,921 row offsets and
 30,946 product–count pairs at eight bytes each.
+
+### Look up one shopper
+
+If you have a log and just need one profile, call `history_for`.
+It looks up the shopper by ID and counts distinct purchase days
+**before** the cutoff. You can ask for several shoppers at once:
+
+```sh
+{{#include ../design/start.txt:counts}}
+```
+
+The CSV starts with `row,shopper,item,days`. Find `1,3976,,`.
+Shopper 3976 first appears on day 364. Both copies of shopper 0
+have the same 24 products, with row numbers 0 and 2.
+
+```rust,ignore
+let counts = log.history_for(304, &[0, 3976, 0], 416)?;
+assert_eq!(counts.shape(), (3, 128)); // bundled catalog
+assert!(counts.row_lengths().eq([24, 0, 24]));
+assert_eq!(counts.row(0)?, counts.row(2)?);
+```
+
+Each ID gets a row in request order, even if it appears twice.
+An unknown shopper or one with only later purchases gets an empty row.
+Choose a fallback for that row before running cosine search, which
+needs a nonzero query. Supply at least one ID.
+
+On a 64-bit host this result needs **416 logical bytes**: four offsets
+and 48 product–count pairs at eight bytes each. Try a budget of `415`
+instead of `416`. The call returns an error rather than a partial list.
+The log, temporary counters and spare capacity are separate.
+
+Try the same three rows on other dates. The preview uses the bundled
+events and 64-bit byte counts. Copy the flags into the command above to export **all three**
+rows together.
+
+<div class="tr-response" data-history-rows data-review-view hidden role="group" aria-label="Explore purchase counts, CSV rows and output size at different cutoffs">
+<template><!--
+{{#include ../design/selected-history-days.json}}
+--></template>
+</div>
+
+* Select **Day 364** with **Matrix · exact fit**, then **Day 365**. The two
+  purchases on day 364 appear in the middle row only on the second
+  cutoff. They add 16 bytes, taking the total from 512 to 528.
+* Preview **row 0** on **1 October**. Product 20, a doormat, appears
+  once with a count of four. It sold to this shopper on days 58, 78,
+  162 and 230. A repeat changes the count without adding another cell.
+* Choose **Session · exact fit** and move the date. The CSV changes
+  but the [reusable buffer](#borrow-one-history-row-at-a-time) stays
+  at 1,536 bytes. Try **Session · 1 byte short** even on day zero.
+
+The [active products example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/active_products.rs)
+uses one row to build a word profile. Here `text` has one row per product.
+
+```rust,ignore
+{{#include ../examples/active_products.rs:history}}
+```
+
+Already have the snapshot for that day? Borrow `past.history().row(i)?`
+using the row number in `past.shoppers()`. Use the snapshot for item
+ages, population counts or [similar shoppers](shoppers.md).
+[Compare the cost of the two lookups](#one-request-or-every-shopper).
+
+### Borrow one history row at a time
+
+If you finish using one row before asking for the next, keep a
+`HistorySession` per caller. The session shares the log. You can change
+both the date and the shopper on every call.
+
+```rust,ignore
+let mut reader = log.history_session(log.history_session_bytes())?;
+for (day, id) in [(304, 0), (304, 3976), (121, 0)] {
+    let row = reader.row(day, id);
+    println!("{id}: {} products before day {day}", row.len());
+}
+```
+
+The bundled log gives **24, 0, 15** products, in that order. The
+slice contains `(product ID, purchase days)` pairs in product order.
+Use it before the next call. To keep several rows, use `history_for`.
+
+Try the same CSV export with `--session-bytes` in place of `--max-bytes`:
+
+```sh
+cargo run --quiet --locked --no-default-features --example history -- \
+  --counts-before 304 --shopper 0,3976,0 --session-bytes 1536
+```
+
+The CSV stays the same. The budget now covers a reusable workspace:
+four bytes for a day counter and eight for a result slot per catalog
+product. That’s **1,536 bytes** for 128 products and **34,524 bytes**
+for 2,877. This can exceed the size of a small result. It stays fixed
+as the number of requests grows. The input log, ID list, CSV writer
+and stack are separate.
+
+We made **11,099 single-ID requests**, including repeated IDs.
+Both paths returned the same 297,807 product counts.
+Creating a matrix for each ID made **58,107 heap requests**. After
+setup, the session made **none**. This measures allocation activity
+during lookups, separate from the RAM needed to load the log.
+
+<details>
+<summary>Heap use for individual requests on both catalogs</summary>
+
+Each lookup asks for **one ID**. The columns show a new one-row
+matrix → a borrowed row. Heap requests include reallocations; bytes
+include growth. Session bytes are reserved once, before counting.
+The [allocation probe](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/history-session-protocol.md)
+checks the same IDs and rows before and after measuring.
+
+{{#include ../design/history-session.md}}
+
+</details>
 
 ## Build the six inputs
 
@@ -382,6 +500,81 @@ records, all three used less than their controls.
 
 Each column compares against its own six fresh control runs.
 [Read the method and replay both comparisons](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#preparing-purchase-histories).
+
+## One request or every shopper?
+
+On 1 October, shopper 0 had bought **115 products** from the large
+catalog. Their count row takes **936 bytes**. Preparing all 3,602
+rows takes **1,332,488 bytes** for the counts and offsets alone.
+What does it cost to get just the row we need?
+
+Both methods start with the same purchase log in memory. **Snapshot**
+builds a fresh snapshot and selects the requested rows. **Direct**
+uses [`history_for`](#look-up-one-shopper). Both return the same count
+matrix. If you reuse a snapshot you already have, you can skip the
+preparation step we measure here.
+
+Try the three requests. **Single** asks for shopper 0. **Mixed**
+asks for eight rows, including shopper 0 twice and three empty rows.
+**All** asks for every earlier shopper in ID order. For All, Snapshot
+can transfer the matrix directly with `into_history`.
+
+**For one shopper, use Direct.** With 2,877 products, a warm request
+took **1,356.43 µs → 0.73 µs**. The returned row was identical.
+Direct allocated 12,548 bytes instead of 3,281,248. Peak process RAM
+stayed close: **16.68 → 16.88 MiB**. The six pairs ran on a
+[single CPU caller on Ubuntu](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#check-the-two-hosted-comparisons).
+
+<div class="tr-response" data-selected-history hidden role="group" aria-label="Compare history lookup time and peak RAM by catalog, shopper list and round">
+<template><!--
+{{#include ../design/selected-history-costs.json}}
+--></template>
+</div>
+
+**Warm request** is the average time to return and release one list
+of rows, repeated 256 times. **p99** is the time by which 99% of calls
+finished, measured in separate processes. Compare **Peak RAM** too:
+both processes read all events and build the same log before the first
+request. **Allocated bytes** include the initial allocations and
+positive growth during one lookup in a separate run.
+
+Select **All**. Direct now visits every shopper. On 2,877 products
+it saved **18.95%** in paired warm time and **34.84%** in allocated
+bytes. On 128 products each method won three warm pairs. If you
+also need ages or population counts, a snapshot gives you those
+along with the full history.
+
+<div class="tr-figures">
+<img src="assets/benchmark-selected-history-warm-2877.svg" loading="lazy" alt="Warm microseconds per request ↓ for one, eight and all 3,602 shoppers on 2,877 products.">
+<img src="assets/benchmark-selected-history-ram-2877.svg" loading="lazy" alt="Peak process RAM in MiB ↓ on 2,877 products, including the purchase log.">
+<img src="assets/benchmark-selected-history-warm-128.svg" loading="lazy" alt="Warm microseconds per request ↓ for one, eight and all 3,351 shoppers on 128 products.">
+<img src="assets/benchmark-selected-history-ram-128.svg" loading="lazy" alt="Peak process RAM in MiB ↓ on the bundled 128 products. Each chart starts at zero.">
+</div>
+
+<details>
+<summary>Count rows, allocated bytes and heap requests on both dates</summary>
+
+Day 121 is 1 April and day 304 is 1 October. Count distinct purchase
+days **before** each date. The last two columns show Snapshot → Direct.
+Output bytes count just the resulting matrix on a 64-bit machine.
+
+{{#include ../design/selected-history-heap.md}}
+
+</details>
+
+<details>
+<summary>Time and peak RAM for October · all six requests</summary>
+
+Each side shows a median of six processes. Paired Δ is the median of
+the differences within rounds, Direct minus Snapshot. ↓ Lower is
+better. ↑ Higher is better.
+
+{{#include ../design/selected-history-costs.md}}
+
+</details>
+
+Run `cargo xtask selected-history --archive` to check the
+[frozen counts, measurements and recommendation](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#look-up-selected-shoppers).
 
 ## Runtime and RAM
 
