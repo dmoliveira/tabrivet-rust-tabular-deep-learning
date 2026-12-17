@@ -976,15 +976,14 @@ fn validate(pages: &BTreeMap<String, String>) -> Result<()> {
 /// Check what an anonymous reader can fetch. The content hash in the URL
 /// bypasses an older cached deployment and makes reruns cacheable.
 fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
-    use std::{io::Read, time::Duration};
+    use std::{io::Read, sync::Mutex, thread, time::Duration};
     let agent = ureq::Agent::config_builder()
         .https_only(true)
         .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(25)))
         .build()
         .new_agent();
-    let mut checked = 0;
-    let mut verify = |path: &str, bytes: &[u8]| -> Result<()> {
+    let verify = |path: &str, bytes: &[u8]| -> Result<()> {
         let hash = super::install::sha256(bytes)?;
         let url = format!("{base}/{path}?v={}", &hash[..12]);
         let mut result = Vec::new();
@@ -1005,26 +1004,47 @@ fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
             .take(bytes.len() as u64 + 1)
             .read_to_end(&mut result)?;
         ensure!(result == bytes, "published content differs: {url}");
-        checked += 1;
         Ok(())
     };
-    for (name, html) in pages {
-        let path = if name == "index.html" { "" } else { name };
-        verify(path, html.as_bytes())?;
-    }
+    let mut paths: Vec<_> = pages.keys().cloned().collect();
     for folder in ["design", "assets"] {
         for entry in fs::read_dir(Path::new("book").join(folder))? {
             let entry = entry?;
             if entry.file_type()?.is_file() {
                 let name = entry.file_name();
-                verify(
-                    &format!("{folder}/{}", name.to_string_lossy()),
-                    &fs::read(entry.path())?,
-                )?;
+                paths.push(format!("{folder}/{}", name.to_string_lossy()));
             }
         }
     }
-    verify("sitemap.xml", &fs::read("book/sitemap.xml")?)?;
+    paths.push("sitemap.xml".into());
+    let checked = paths.len();
+    // Share the HTTPS pool, keeping at most six responses in flight. Read
+    // each asset only when needed and stop assigning work on the first error.
+    let pending = Mutex::new(paths.iter());
+    let worker = || -> Result<()> {
+        while let Some(name) = {
+            let mut queue = pending.lock().unwrap();
+            queue.next()
+        } {
+            let result = if let Some(html) = pages.get(name) {
+                let path = if name == "index.html" { "" } else { name };
+                verify(path, html.as_bytes())
+            } else {
+                fs::read(Path::new("book").join(name))
+                    .with_context(|| format!("reading {name}"))
+                    .and_then(|bytes| verify(name, &bytes))
+            };
+            if result.is_err() {
+                *pending.lock().unwrap() = [].iter();
+                return result;
+            }
+        }
+        Ok(())
+    };
+    thread::scope(|scope| {
+        let jobs: Vec<_> = (0..6).map(|_| scope.spawn(worker)).collect();
+        jobs.into_iter().try_for_each(|job| job.join().unwrap())
+    })?;
     println!("Matched {checked} published files at {base}/");
     Ok(())
 }
