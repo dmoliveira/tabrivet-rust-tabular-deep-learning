@@ -8,9 +8,9 @@ you use to describe it?
 <img class="tr-cover" src="assets/groups.webp" width="1200" height="400" alt="A brass sorter sends postcards from a single belt into three trays by stamp color.">
 
 Use `--group-by` to score the same predictions overall and within each
-group. Try [six reviews](#six-reviews), [five weekdays](#one-queue-or-five)
-or [17 news sections](#follow-one-visitor). All three examples run from
-the checkout. Choose new output paths each time.
+group. Try [six reviews](#six-reviews), [two missed flowers](#two-missed-flowers),
+[five weekdays](#one-queue-or-five) or [17 news sections](#follow-one-visitor).
+Run from the checkout. Choose new output paths each time.
 
 ## Six reviews
 
@@ -48,6 +48,43 @@ penalizes putting little probability on the answer.
 
 These six sentences illustrate the calculation. To check performance
 on new writing, collect more labeled reviews from each topic.
+
+## Two missed flowers
+
+The [shared Iris model](ensemble.md#train-three-members-together) got
+**28 of 30** validation flowers right. Which two did it miss? Open
+`runs/petals/widths.svg` from the [quickstart](quickstart.md#compare-three-predictions-from-one-fit)
+or run these commands with the native CPU build:
+
+```sh
+cargo tabrivet train examples/iris/shared.yaml --run runs/petals
+cargo tabrivet evaluate runs/petals/best.safetensors examples/iris/validation.csv \
+  --group-by petal_width --group-chart runs/petals/widths.svg
+```
+
+<figure class="tr-heatmap">
+<a href="assets/groups-petals.svg"><img src="assets/groups-petals.svg" width="766" height="526" loading="lazy" alt="Iris validation by petal width in cm. At 1.5, two of three were correct. At 1.6, the only flower was wrong. All ten other groups had 100% accuracy."></a>
+<figcaption>Log loss ↓ was 0.13886 per flower and 0.21403 per width. Open the chart to read all 12 widths.</figcaption>
+</figure>
+
+- **1.5 cm:** the first guess was versicolor for all three flowers.
+  [Flower 13](shared-ensemble.md#try-two-flowers) was virginica. The mean
+  probability for that species was **27.13%**.
+- **1.6 cm:** flower 4 was the only example. The model chose virginica
+  and gave the correct species, versicolor, **17.88%**. This one mistake
+  contributes **1/30** of the weight in the per-flower average but
+  **1/12** in the per-width average.
+
+Look at `overall.top_k_accuracy`. The correct species was in the first
+two guesses **30 times**. The model uses petal width as an input. This
+breakdown describes the same validation flowers used to pick the epoch.
+One flower tells us little about future predictions at that width.
+
+The [Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/shared.rs)
+checks the grouped report against the individual mean probabilities
+with `push_probabilities_f64`. Use `--reliability runs/petals/bands.svg`
+in place of `--group-chart runs/petals/widths.svg` to plot the combined
+model’s confidence against accuracy.
 
 ## One queue or five?
 
@@ -136,7 +173,8 @@ across groups stay tied in the overall queue.
 **Charts.** Choose one new file: `--group-chart` compares groups,
 `--reliability` plots overall confidence and accuracy, and
 `--review-chart` plots overall precision and recall. You can combine
-tabular grouping with `--temperature` on data separate from calibration.
+grouping with `--temperature` for a single tabular network on data
+separate from calibration.
 Run `--threshold`, `--calibration` and ranking cutoffs separately.
 
 **IDs.** Rows may arrive in any order. Each ID must be 1–256 UTF-8
@@ -185,17 +223,19 @@ assert_eq!(report.groups[0].group, "app");
 assert_eq!(report.groups[0].scores.roc_auc, None);
 ```
 
-Choose `push_probabilities` or `push_logits` for the entire stream.
+Choose `push_probabilities`, `push_probabilities_f64` or `push_logits`
+for the entire stream.
 Supply a zero-based label and follow the [class order and input rules](classification.md#score-another-classifier).
-The tabular predictor ranks binary logits directly. The text predictor
-scores exported probabilities, including rows with no recognized words.
+One tabular network ranks binary logits directly. A shared ensemble
+ranks mean class-1 probabilities in `f64`. The text predictor scores
+exported probabilities, including rows with no recognized words.
 
 **Memory.** One scan updates both reports. The limit is 1,024 groups
 and **1,048,576** confusion cells in total:
 `(groups + 1) × classes²`. With 256 classes, up to 15 groups fit.
-Binary scores share one **8 MiB** sort buffer across all groups. Above
-1,048,576 rows, allow up to 16 bytes per row of temporary disk during
-merges. The model, batches, IDs and reports use additional memory.
+Binary scores share one **8 MiB** sort buffer across all groups. The
+model, batches, IDs and reports use additional memory. [Check the
+temporary space needed](#when-does-a-report-need-disk) for your input.
 
 ## What does grouping cost?
 
@@ -245,9 +285,27 @@ Replay with `cargo xtask group-costs --archive`.
 
 ## When does a report need disk?
 
-At **1,048,576** rows the binary score buffer is full. One more row
-makes TabRivet sort those scores and write them to a temporary file.
-The buffer is then free for more scores. Try multiplying 8,238 by
+Detailed binary reports sort scores for ROC AUC, average precision
+and review. These three measures share one sort. Multiclass reports
+and ordinary summary scores skip it.
+
+| Binary report | Bytes per key | Rows in 8 MiB | Temporary disk during merges, up to |
+| --- | ---: | ---: | ---: |
+| Single tabular network, text or `f32` inputs, with or without groups | 8 | 1,048,576 | 16 bytes/row |
+| Shared ensemble or `f64` probabilities, overall only | 8 | 1,048,576 | 16 bytes/row |
+| Shared ensemble or `f64` probabilities, grouped | 16 | 524,288 | 32 bytes/row |
+
+The first row **beyond** the limit makes TabRivet sort the buffered
+scores and write them to a temporary file. The buffer is then free
+for more scores. Keeping a group ID alongside an `f64` probability
+requires the wider key. No probability is rounded to fit.
+
+In a [check on 1,050,000 repeated messages](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/shared-ensemble.md#check-detailed-classifier-reports),
+the shared model used **19.60 MiB** of peak RAM overall and **20.05 MiB**
+with 81 groups (medians of four processes). Both gave the same overall
+scores, even where the queue ended halfway through a tie.
+
+Try multiplying the **8,238** contacts from the single Bank network by
 127 and by 128. Which file needs the extra step?
 
 | Copies | Contacts scored | Where the scores go |
@@ -257,8 +315,8 @@ The buffer is then free for more scores. Try multiplying 8,238 by
 
 **Before → after** below compares the first build with groups against
 two changes together. Binary scoring now keeps just the numbers it
-needs for each row. When there is one sorted file, TabRivet reads up
-to 8,192 scores at a time and merges them directly with the scores left
+needs for each row. With one sorted file from the Bank model, TabRivet
+reads up to 8,192 scores at a time and merges them directly with the scores left
 in memory. Equal scores stay together, even across reads and weekdays.
 
 <div class="tr-figures">

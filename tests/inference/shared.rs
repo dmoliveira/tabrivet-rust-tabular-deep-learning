@@ -138,6 +138,54 @@ fn shared_members_restore_factors_and_average_probabilities_before_selection() -
 }
 
 #[test]
+fn shared_reports_rank_the_served_mean_even_when_f32_would_tie() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let path = d.path().join("shared.safetensors");
+    // Only head zero responds to x. A tiny change in its logit reaches
+    // the averaged probability, but would disappear on conversion to f32.
+    fixture(&path, vec![1e-6, 0., 0., 0., 0., 0.], None)?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let probability = |x| -> Result<_> {
+        let Prediction::Classification { probabilities, .. } = model.predict(&[Some(x)])? else {
+            unreachable!()
+        };
+        Ok(probabilities[1])
+    };
+    let (low, high) = (probability(3.)?, probability(5.)?);
+    assert!(low < high);
+    assert_eq!(low as f32, high as f32);
+    let input = d.path().join("rows.csv");
+    fs::write(&input, "x,y,g\n3,0,b\n5,1,a\n5,1,b\n3,0,a\n5,0,01\n")?;
+    let budgets = [20, 50, 100];
+    let plain = model.classification_report_with_review(&input, 2, &budgets)?;
+    assert_eq!(plain.metrics, model.evaluate(&input, 1)?);
+    assert_eq!(plain.roc_auc, Some(5. / 6.));
+    assert_eq!(plain.average_precision, Some(2. / 3.));
+    let first = &plain.review.as_ref().unwrap().budgets[0];
+    assert_eq!(first.expected_positives, 2. / 3.);
+    assert_eq!(first.tie.unwrap().rows, 3);
+    let report = model.grouped_classification_report(&input, "g", 3, &budgets)?;
+    assert_eq!(report.overall, plain);
+    assert_eq!(report.groups[0].group, "01");
+    assert_eq!(report.groups[0].scores.roc_auc, None);
+    let part = d.path().join("part.csv");
+    assert_eq!(report.groups.len(), 3);
+    for (g, csv) in report.groups.iter().zip(["5,0", "5,1\n3,0", "3,0\n5,1"]) {
+        fs::write(&part, format!("x,y\n{csv}\n"))?;
+        assert_eq!(
+            g.scores,
+            model.classification_report_with_review(&part, 1, &budgets)?
+        );
+    }
+    assert!(
+        model
+            .grouped_classification_report(&input, "y", 1, &[])
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
 fn shared_size_limits_include_the_heads_and_factors() -> Result<()> {
     use tabrivet::{Schema, Task, config::Model};
     let mut m = Model::default();

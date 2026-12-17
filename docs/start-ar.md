@@ -44,6 +44,9 @@
 يعرض `first.csv` تقدير العضو ٠ لاحتمال أن تكون الزهرة من نوع virginica،
 ويعرض `mean.csv` [متوسط تقديرات الأعضاء الثلاثة](ensemble.md#train-three-members-together).
 
+افتح <bdi dir="ltr">`widths.svg`</bdi>. [حدّد الخطأين](groups.md#two-missed-flowers)
+عند عرضَي البتلة ١٫٥ و١٫٦ سم. كم زهرة في كل مجموعة؟
+
 شغّل <bdi dir="ltr">`cargo notebooks petals`</bdi>. في [الدرس ٣٨](shared-ensemble.md#try-two-flowers)،
 غيّر قيمة <bdi dir="ltr">`row`</bdi> من `1` إلى `13`. أخطأ الأعضاء الثلاثة في تحديد نوع الزهرة.
 هل يعطيك متوسط الاحتمالات النوع الصحيح؟

@@ -42,6 +42,9 @@
 `first.csv` में सदस्य 0 का अनुमान है कि यह फूल virginica है।
 `mean.csv` में [तीनों सदस्यों के अनुमानों का औसत](ensemble.md#train-three-members-together) है।
 
+`widths.svg` खोलें। 1.5 और 1.6 सेमी चौड़ी पंखुड़ियों वाले फूलों में
+[दोनों गलतियाँ ढूँढें](groups.md#two-missed-flowers)। हर समूह में कितने फूल हैं?
+
 `cargo notebooks petals` चलाएँ। [पाठ 38](shared-ensemble.md#try-two-flowers) में
 `row` का मान `1` से बदलकर `13` करें। तीनों सदस्यों ने फूल की प्रजाति गलत बताई।
 क्या उनकी दी हुई प्रायिकताओं का औसत लेने पर सही प्रजाति मिलती है?

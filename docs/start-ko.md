@@ -41,6 +41,9 @@
 `runs/petals`에서 검증 데이터의 첫 번째 꽃이 virginica일 확률(`probability_2`)을 비교하세요.
 `first.csv`는 멤버 0의 예측값이고 `mean.csv`는 [세 멤버의 평균값](ensemble.md#train-three-members-together)입니다.
 
+`widths.svg`를 열고 꽃잎 너비가 1.5cm와 1.6cm인 두 그룹에서
+[잘못 예측한 꽃 두 송이](groups.md#two-missed-flowers)를 찾아보세요. 각 그룹에는 꽃이 몇 송이씩 있나요?
+
 `cargo notebooks petals`를 실행하세요. [38과](shared-ensemble.md#try-two-flowers)에서
 `row`를 `1`에서 `13`으로 바꿔 보세요. 세 멤버 모두 꽃의 종류를 틀렸습니다.
 각 멤버가 예측한 확률의 평균을 내면 꽃의 종류를 맞힐 수 있을까요?

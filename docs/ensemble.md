@@ -118,6 +118,11 @@ you which architecture to choose for another dataset. In
 [lesson 38 · Petals](shared-ensemble.md#try-two-flowers), check all 90
 probabilities for each ensemble and compare their saved files.
 
+Open `widths.svg`. [Find both misses by petal width](groups.md#two-missed-flowers)
+and check how often the correct species was the **second** guess.
+`evaluate --detailed` scores the mean probabilities. Add `--group-by`
+for a breakdown or `--review-percent 5,10,20` for a binary review queue.
+
 ### Inspect a member in Rust
 
 ```rust
@@ -164,8 +169,8 @@ native CPU. The default `1` uses an ordinary network. Standard and
 [weighted scores](weighted-evaluation.md), masking, permutation importance
 and `benchmark` use the combined predictions. `recommend` ranks the
 mean regression value or class-1 probability. Use a single network for
-the LibTorch build, embeddings, calibration, logit thresholds, detailed
-classifier reports and grouped cross-validation. Use `Predictor` directly
+the LibTorch build, embeddings, calibration, logit thresholds and grouped
+cross-validation. Use `Predictor` directly
 for a shared model; `Ensemble` takes separate single-network fits.
 
 This design borrows the MiniEnsemble idea from Gorishniy, Kotelnikov

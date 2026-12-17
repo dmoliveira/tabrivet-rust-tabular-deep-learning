@@ -19,10 +19,11 @@ cargo xtask docs
 Use `cargo fmt --all` to format Rust. `cargo xtask check` runs formatting
 checks, Clippy, unit tests, properties and process-level CLI tests.
 `cargo xtask guide` runs the CLI commands shared by the translated quickstarts.
-It checks eight CSV outputs, the Auto MPG heatmap and paired shuffles,
+It checks CSV exports, the Auto MPG heatmap and paired shuffles,
 the Bike Sharing category chart, the first restaurant preference and all
-26 top-k results before and after scaling on Letters. It also checks both
-[group charts](groups.md) and the 18 Bank review budgets behind the viewer.
+26 top-k results before and after scaling on Letters. It also checks the
+[three group charts](groups.md), both [Iris mistakes](groups.md#two-missed-flowers)
+and the 18 Bank review budgets behind the viewer.
 On Restaurants it checks six fits against two stopping rules, a
 [four-trial dry run](tuning.md#put-a-budget-on-a-search) and the
 [same plan in two sessions](tuning.md#finish-a-search-in-stages).
@@ -212,10 +213,12 @@ exactly when its score is at most the cutoff. Rust checks 729 fixed-point
 cases. `proofs/Curve.lean` proves the binary ROC tie credit
 and that the accumulated numerator fits in `u128` for up to `u64::MAX`
 rows. Rust compares 512 groups, including counts above 2³².
-`proofs/GroupedCurve.lean` proves the score, group and label fit in one
-64-bit key, decode correctly and sort by score before group. It shows
-how splitting a tied score by group can change ROC credit. Rust checks
-96 packed keys including both zeros and the largest finite `f32` values.
+`proofs/GroupedCurve.lean` checks the [binary ranking keys](groups.md#when-does-a-report-need-disk).
+A grouped `f32` score or ungrouped `f64` probability fits with its label
+in 64 bits. A grouped `f64` probability uses a 128-bit key. The proofs
+check decoding, score order before group and how splitting a tied score
+by group can change ROC credit. Rust compares 192 packed keys, including
+both signs of zero, adjacent probabilities and the largest finite `f32` values.
 
 `proofs/Review.lean` checks rounding a [review budget](classification.md#how-many-rows-can-you-review)
 down, which hit counts a tied score permits and why both extremes are

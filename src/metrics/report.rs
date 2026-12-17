@@ -1,12 +1,14 @@
 //! Optional classifier diagnostics. The training loop only uses the summary
 //! reducer, so it never sorts validation scores or opens temporary files.
 mod grouped;
+mod values;
 pub use grouped::{ClassificationGroup, GroupedClassificationReport, GroupedClassificationScores};
 
 use super::{Metrics, Network, Profile, Reducer, ReviewReport, curves, data};
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::path::Path;
+use values::Values;
 
 /// Per-class scores, ordered by the saved label ID.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -80,6 +82,7 @@ struct Band {
 pub(super) enum Input {
     Logits,
     Probabilities,
+    Probabilities64,
 }
 
 pub(super) fn validate_logits(n: usize, values: &[f32]) -> Result<()> {
@@ -104,8 +107,9 @@ pub(super) fn validate_probabilities<T: Copy + Into<f64>>(n: usize, values: &[T]
 
 /// Accumulate the same diagnostics as [`crate::Predictor::classification_report`]
 /// for a baseline or another classifier, one labeled example at a time.
-/// Use either [`Self::push_logits`] or [`Self::push_probabilities`] throughout:
-/// raw logits and exported probabilities are not comparable ranking keys.
+/// Use one method throughout: [`Self::push_logits`], [`Self::push_probabilities`]
+/// or [`Self::push_probabilities_f64`]. Changing the ranking key or its
+/// precision midstream can change the order of a review queue.
 /// Multiclass memory depends only on the class count. Exact binary ROC and
 /// precision-recall curves spill to temporary files above 1,048,576 rows.
 ///
@@ -128,7 +132,7 @@ pub struct ClassificationScores {
     overall: Totals,
     groups: Vec<Totals>,
     weights: Vec<f64>,
-    scores: Option<curves::Scores>,
+    scores: Option<curves::Ranking>,
     review_percent: Vec<u8>,
 }
 
@@ -153,7 +157,7 @@ impl ClassificationScores {
             } else {
                 Vec::with_capacity(classes)
             },
-            scores: (classes == 2).then(curves::Scores::default),
+            scores: None,
             review_percent: vec![],
         })
     }
@@ -177,7 +181,7 @@ impl ClassificationScores {
     /// ```
     pub fn with_review(mut self, percentages: &[u8]) -> Result<Self> {
         ensure!(
-            percentages.is_empty() || self.scores.is_some(),
+            percentages.is_empty() || self.overall.ranks.len() == 2,
             "review budgets require a binary classifier"
         );
         ensure!(
@@ -194,8 +198,7 @@ impl ClassificationScores {
     /// class IDs. A validation error does not consume the row. Discard the
     /// accumulator if a temporary-file operation fails.
     pub fn push_logits(&mut self, actual: usize, logits: &[f32]) -> Result<()> {
-        self.validate(actual, logits, Input::Logits)?;
-        self.record(0, actual, logits, Input::Logits, 1.)
+        self.push(0, actual, Values::Logits(logits, 1.))
     }
 
     /// Supply one exported probability per class in class-ID order, including
@@ -219,24 +222,46 @@ impl ClassificationScores {
         self.probabilities_at(0, actual, probabilities)
     }
 
+    /// Supply `f64` probabilities in class-ID order, for example from
+    /// [`super::Prediction::Classification`]. The same validation and loss
+    /// floor as [`Self::push_probabilities`] apply. Keep the original `f64`
+    /// values for class order, binary ROC, AP and review, even below the floor.
+    /// Choose one precision for the entire stream.
+    ///
+    /// ```
+    /// use tabrivet::ClassificationScores;
+    /// let mut scores = ClassificationScores::new(2)?.with_review(&[50])?;
+    /// // These two class-1 probabilities would tie after rounding to f32.
+    /// scores.push_probabilities_f64(0, &[0.5, 0.5])?;
+    /// scores.push_probabilities_f64(1, &[0.499999999, 0.500000001])?;
+    /// let report = scores.finish()?;
+    /// assert_eq!(report.roc_auc, Some(1.));
+    /// assert_eq!(report.review.unwrap().budgets[0].min_positives, 1);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn push_probabilities_f64(&mut self, actual: usize, probabilities: &[f64]) -> Result<()> {
+        self.push(0, actual, Values::Probabilities64(probabilities))
+    }
+
     pub(crate) fn probabilities_at(
         &mut self,
         id: u16,
         actual: usize,
         probabilities: &[f32],
     ) -> Result<()> {
-        self.validate(actual, probabilities, Input::Probabilities)?;
-        self.record(id, actual, probabilities, Input::Probabilities, 1.)
+        self.push(id, actual, Values::Probabilities(probabilities))
     }
 
-    fn validate(&self, actual: usize, values: &[f32], input: Input) -> Result<()> {
+    fn push(&mut self, id: u16, actual: usize, values: Values<'_>) -> Result<()> {
+        self.validate(actual, values)?;
+        self.record(id, actual, values)
+    }
+
+    fn validate(&self, actual: usize, values: Values<'_>) -> Result<()> {
         let n = self.overall.ranks.len();
         ensure!(actual < n, "class ID out of bounds");
-        match input {
-            Input::Logits => validate_logits(n, values)?,
-            Input::Probabilities => validate_probabilities(n, values)?,
-        }
-        self.check_input(input)
+        values.validate(n)?;
+        self.check_input(values.input())
     }
 
     fn check_input(&self, input: Input) -> Result<()> {
@@ -246,7 +271,7 @@ impl ClassificationScores {
         );
         ensure!(
             self.input.is_none_or(|previous| previous == input),
-            "cannot mix logits and probabilities"
+            "cannot mix logits and probabilities or change probability precision"
         );
         Ok(())
     }
@@ -257,35 +282,53 @@ impl ClassificationScores {
         logits: &[f32],
         inverse_temperature: f64,
     ) -> Result<()> {
-        self.add_at(0, actual, logits, inverse_temperature)
-    }
-
-    // Labels and finite logits have already been checked by the CSV decoder
-    // and network. External callers go through validate instead.
-    pub(crate) fn add_at(
-        &mut self,
-        id: u16,
-        actual: usize,
-        logits: &[f32],
-        inverse_temperature: f64,
-    ) -> Result<()> {
         self.check_input(Input::Logits)?;
-        self.record(id, actual, logits, Input::Logits, inverse_temperature)
+        self.record(0, actual, Values::Logits(logits, inverse_temperature))
     }
 
-    fn record(
+    // Both CSV reports use this path. The decoder and network already
+    // checked labels and finite outputs; external callers use validate.
+    pub(crate) fn batch(
         &mut self,
-        id: u16,
-        actual: usize,
-        values: &[f32],
-        input: Input,
+        net: &Network,
+        profile: &Profile,
+        batch: &data::Batch,
+        groups: Option<&[u16]>,
         scale: f64,
     ) -> Result<()> {
-        if let Some(scores) = &mut self.scores {
-            // Binary inputs are [logit] or [p0, p1]. Spill before committing
-            // the row to either population.
-            scores.push_group(values[values.len() - 1], actual, id)?;
+        let mut add = |i: usize, values: Values<'_>| {
+            self.check_input(values.input())?;
+            self.record(groups.map_or(0, |ids| ids[i]), batch.y[i] as usize, values)
+        };
+        #[cfg(not(feature = "torch"))]
+        if profile.model.shared_members > 1 {
+            let inputs = crate::model::row::Inputs::Dense(&batch.x);
+            let means = crate::predict::shared::predictions(net, profile, inputs, None)?;
+            for (i, mean) in means.iter().enumerate() {
+                let super::Prediction::Classification { probabilities, .. } = mean else {
+                    unreachable!("expected a classifier")
+                };
+                add(i, Values::Probabilities64(probabilities))?;
+            }
+            return Ok(());
         }
+        let logits = net.logits(batch)?;
+        for (i, row) in logits.chunks_exact(profile.schema.outputs()).enumerate() {
+            add(i, Values::Logits(row, scale))?;
+        }
+        Ok(())
+    }
+
+    fn record(&mut self, id: u16, actual: usize, values: Values<'_>) -> Result<()> {
+        let input = values.input();
+        let binary = if self.overall.ranks.len() == 2 {
+            let scores = self.scores.get_or_insert_with(|| {
+                curves::Ranking::new(id != 0 && input == Input::Probabilities64)
+            });
+            Some(values.binary(actual, id, scores)?)
+        } else {
+            None
+        };
         self.input = Some(input);
         // Nonzero IDs are assigned in order of first appearance.
         let mut group = id.checked_sub(1).map(|i| {
@@ -295,24 +338,16 @@ impl ClassificationScores {
             }
             &mut self.groups[i]
         });
-        if self.scores.is_some() {
-            let (best, loss, confidence, positive) = match input {
-                Input::Logits => {
-                    // class_loss emits weights for [0, z] in order. Keep the
-                    // last one: subtracting p0 from one can erase a small p1.
-                    let mut w1 = 0.;
-                    let (best, sum, loss) = super::class_loss(actual, values, scale, |w| w1 = w);
-                    (best, loss, 1. / sum, w1 / sum)
-                }
-                Input::Probabilities => {
-                    let best = usize::from(values[1] > values[0]);
-                    let loss = -f64::from(values[actual]).max(1e-15).ln();
-                    (best, loss, f64::from(values[best]), f64::from(values[1]))
-                }
-            };
-            let squared = (positive - actual as f64).powi(2);
+        if let Some(row) = binary {
+            let squared = (row.positive - actual as f64).powi(2);
             let add = |totals: &mut Totals| {
-                totals.record(actual, best, usize::from(best != actual), loss, confidence);
+                totals.record(
+                    actual,
+                    row.best,
+                    usize::from(row.best != actual),
+                    row.loss,
+                    row.confidence,
+                );
                 totals.brier += squared;
             };
             add(&mut self.overall);
@@ -322,27 +357,16 @@ impl ClassificationScores {
             return Ok(());
         }
 
-        self.weights.clear();
-        let (best, divisor, loss) = match input {
-            Input::Logits => super::class_loss(actual, values, scale, |w| self.weights.push(w)),
-            Input::Probabilities => {
-                self.weights.extend(values.iter().copied().map(f64::from));
-                (
-                    super::best_class(values),
-                    1.,
-                    -self.weights[actual].max(1e-15).ln(),
-                )
-            }
-        };
-        let confidence = self.weights[best] / divisor;
-        let rank = super::class_rank(values, best, actual);
-        self.overall.record(actual, best, rank, loss, confidence);
+        let row = values.multiclass(actual, &mut self.weights);
+        let confidence = row.weights[row.best] / row.divisor;
+        self.overall
+            .record(actual, row.best, row.rank, row.loss, confidence);
         if let Some(group) = &mut group {
-            group.record(actual, best, rank, loss, confidence);
+            group.record(actual, row.best, row.rank, row.loss, confidence);
         }
         // Keep the same class-by-class addition order as independent scans.
-        for (class, &w) in self.weights.iter().enumerate() {
-            let squared = (w / divisor - f64::from(class == actual)).powi(2);
+        for (class, &w) in row.weights.iter().enumerate() {
+            let squared = (w / row.divisor - f64::from(class == actual)).powi(2);
             self.overall.brier += squared;
             if let Some(g) = &mut group {
                 g.brier += squared;
@@ -489,15 +513,7 @@ pub(crate) fn classification_report(
     let mut report =
         ClassificationScores::new(profile.schema.classes.unwrap_or(2))?.with_review(percentages)?;
     data::batches(path, profile, true, size, |batch| {
-        let outputs = net.logits(batch)?;
-        for (&actual, scores) in batch
-            .y
-            .iter()
-            .zip(outputs.chunks_exact(profile.schema.outputs()))
-        {
-            report.add(actual as usize, scores, 1.)?;
-        }
-        Ok(())
+        report.batch(net, profile, batch, None, 1.)
     })?;
     report.finish()
 }

@@ -52,6 +52,9 @@ Single and Separate each got **29 right**, with log loss ↓ **0.100757**
 and **0.097194**. Shared got **28 right** at **0.138859**. If you could
 keep only one file, Single was also smaller: **6,876 vs 8,172 bytes**.
 
+[Find both of Shared’s mistakes by petal width](groups.md#two-missed-flowers).
+How many correct answers did it put second?
+
 These [Iris flowers](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/iris/README.md)
 illustrate the calculation. All four fits use 90 training flowers and
 the same 30 validation flowers for stopping. The lesson leaves the

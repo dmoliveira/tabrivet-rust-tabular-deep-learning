@@ -442,8 +442,9 @@ impl Predictor {
     }
 
     /// Score a labeled CSV once, including per-class and probability diagnostics.
-    /// Binary ROC AUC and average precision use all distinct scores. More than
-    /// 1,048,576 binary rows require temporary disk space for sorted runs.
+    /// Binary ROC AUC and average precision rank raw logits for a single
+    /// network or exact `f64` mean probabilities for a shared ensemble.
+    /// More than 1,048,576 binary rows require temporary disk for sorted runs.
     pub fn classification_report(
         &self,
         path: &Path,
@@ -462,7 +463,6 @@ impl Predictor {
         batch_size: usize,
         percentages: &[u8],
     ) -> Result<metrics::ClassificationReport> {
-        self.require_single()?;
         metrics::classification_report(&self.net, &self.profile, path, batch_size, percentages)
     }
 
@@ -472,6 +472,8 @@ impl Predictor {
     /// Set `percentages` to `&[]` to omit binary review budgets.
     ///
     /// See [`crate::GroupedClassificationScores`] for ID and memory limits.
+    /// Grouped binary reports spill above 524,288 rows for a shared
+    /// ensemble or 1,048,576 rows for a single network.
     /// If the grouping column is already a feature, the model still uses it.
     ///
     /// ```no_run
@@ -503,7 +505,9 @@ impl Predictor {
         scale: f64,
         calibration_sha256: Option<&str>,
     ) -> Result<metrics::GroupedClassificationReport> {
-        self.require_single()?;
+        if calibration_sha256.is_some() {
+            self.require_single()?;
+        }
         let schema = &self.profile.schema;
         ensure!(
             schema.task.is_classification(),
@@ -519,15 +523,9 @@ impl Predictor {
             &mut report.index,
             calibration_sha256.is_some(),
             |batch, ids| {
-                let raw = self.net.logits(batch)?;
-                for ((&id, &label), logits) in ids
-                    .iter()
-                    .zip(&batch.y)
-                    .zip(raw.chunks_exact(schema.outputs()))
-                {
-                    report.scores.add_at(id, label as usize, logits, scale)?;
-                }
-                Ok(())
+                report
+                    .scores
+                    .batch(&self.net, &self.profile, batch, Some(ids), scale)
             },
         )?;
         if let Some(excluded) = calibration_sha256 {

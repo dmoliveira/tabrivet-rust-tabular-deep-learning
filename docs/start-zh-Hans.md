@@ -41,6 +41,9 @@
 打开 `runs/petals` 中的两个文件，比较验证集第一朵花属于 virginica 的概率（`probability_2`）。
 `first.csv` 记录成员 0 的预测，`mean.csv` 记录[三个成员的平均值](ensemble.md#train-three-members-together)。
 
+打开 `widths.svg`，在花瓣宽度为 1.5 厘米和 1.6 厘米的两组花中
+[找出预测错误的两朵花](groups.md#two-missed-flowers)。每组各有几朵花？
+
 运行 `cargo notebooks petals`。在[第 38 课](shared-ensemble.md#try-two-flowers)中，
 把 `row` 从 `1` 改为 `13`。三个成员都猜错了花的种类。
 把它们预测的概率取平均，能猜对吗？

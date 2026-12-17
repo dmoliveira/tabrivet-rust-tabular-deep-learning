@@ -2659,6 +2659,10 @@ rose **8.70%**. For 24,608 validation rows median peak RAM ↓ went from
 Against **one network**, the shared model passed the quality rule on
 Digits and the independent mean passed on both Digits and Spambase.
 
+[Check the detailed classifier reports](shared-ensemble.md#check-detailed-classifier-reports)
+on the saved predictions and see [all 24 process records](results/shared-report-check.csv)
+for the 1,050,000-row temporary-file check.
+
 ## Average three predictions
 
 [Frozen protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/a5b4e06/benchmarks/ensemble-protocol.md)

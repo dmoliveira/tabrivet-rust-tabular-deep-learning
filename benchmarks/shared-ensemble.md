@@ -251,3 +251,67 @@ Keep the same setting for every arm on that dataset:
 
 This retains the pinned single-network baselines. A three-member fit
 takes one optimizer step per positive-weight batch, including for Spam.
+
+## Check detailed classifier reports
+
+After the study we added `evaluate --detailed` for H. We checked the
+saved models against their original exported probabilities, using the SDK
+loss definition above. No new fits, selection decisions or test choices.
+An independent calculation checked **4,296 rows** and **199 groups**:
+`word_freq_make` on Spambase (81 validation / 84 test groups) and `p33`
+on Digits (17 / 17). Both columns are inputs to their models. The
+inference-only and default builds produced byte-identical JSON. The
+eight corresponding S reports also matched the previous CLI byte for byte.
+
+**What happens when the binary score buffer fills?** We repeated the
+875 Spambase validation messages 1,200 times in order, keeping one header.
+This exercises the [two sort layouts](../docs/groups.md#when-does-a-report-need-disk)
+on **1,050,000 rows**. H filled one 8 MiB buffer without grouping and
+two successive 8 MiB buffers with grouping, leaving 1,424 scores in
+memory in both cases. Both reports gave the same overall result,
+including ROC AUC **0.985439** ↑ and average precision **0.972930** ↑.
+We checked the 492 review budgets (six per group plus six overall)
+against the exported scores and integer multiplicities. **375** cut
+through a tie. At 10% overall the queue takes 600 of 1,200 tied rows.
+
+| Model | Report | Build | Wall ms ↓ | Peak RSS bytes ↓ | MiB ↓ |
+| --- | --- | --- | ---: | ---: | ---: |
+| S | Overall | Before | 3,665.60 | 20,316,160 | 19.375 |
+| S | Overall | After | 3,624.52 | 20,414,464 | 19.469 |
+| S | Grouped | Before | 4,892.38 | 20,807,680 | 19.844 |
+| S | Grouped | After | 4,582.38 | 20,832,256 | 19.867 |
+| H | Overall | After | 9,365.06 | 20,553,728 | 19.602 |
+| H | Grouped | After | 6,923.22 | 21,020,672 | 20.047 |
+
+[All 24 processes in order](results/shared-report-check.csv). Medians
+of four fresh processes per row on the same Mac, with other work running.
+Wall time includes `/usr/bin/time -l`, loading, scoring, sorting, JSON
+output and exit. RSS is the CLI’s peak through exit, one MiB = 1,048,576
+bytes. The control uses the original release CLI above; it rejects H
+reports. S overall peak rose in all four pairs (median **90,112 bytes**).
+The range for H overall was 4.82–11.54 seconds. This was a correctness
+check without the serving study’s isolation guard. The times are too
+variable to infer a speedup or a grouping cost.
+
+To reproduce, set `D` to the `spam` subdirectory from your own
+`cargo xtask shared-ensemble` run. For the ungrouped case omit
+`--group-by word_freq_make`. For S use `TabRivet-42` in place of `shared`.
+
+```sh
+python3 - "$D/validation.csv" "$D/repeated.csv" <<'PY'
+import sys
+with open(sys.argv[1], "rb") as source, open(sys.argv[2], "xb") as output:
+    output.write(source.readline())
+    rows = source.read()
+    for _ in range(1200):
+        output.write(rows)
+PY
+cargo build --locked --release --bin tabrivet
+/usr/bin/time -l target/release/tabrivet evaluate "$D/shared/best.safetensors" \
+  "$D/repeated.csv" --batch-size 512 --threads 1 --detailed \
+  --review-percent 1,5,10,20,50,100 --group-by word_freq_make
+```
+
+Repeated CSV SHA-256: `69f84fbd714925996b05488189d681f2bd37daea048df04e739842aaf4f8e187`
+(159,676,560 bytes). After-build SHA-256:
+`915c3ad53382e46990fa2db797680cad4a41981ce1bd521b14f628f18b2e4432`.

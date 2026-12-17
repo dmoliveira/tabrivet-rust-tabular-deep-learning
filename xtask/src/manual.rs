@@ -638,6 +638,28 @@ pub fn guide() -> Result<()> {
                     },
                 "unexpected shared Iris export"
             ),
+            "evaluate" if line.contains("runs/petals/") => {
+                let overall = &report["overall"];
+                let groups = report["groups"]
+                    .as_array()
+                    .context("missing petal widths")?;
+                let missed: Vec<_> = groups
+                    .iter()
+                    .filter(|g| g["scores"]["accuracy"] != 1.)
+                    .map(|g| (g["group"].as_str(), g["scores"]["rows"].as_u64()))
+                    .collect();
+                ensure!(
+                    overall["rows"] == 30
+                        && overall["top_k_accuracy"][0]["hits"] == 28
+                        && overall["top_k_accuracy"][1]["hits"] == 30
+                        && groups.len() == 12
+                        && missed == [(Some("1.5"), Some(3)), (Some("1.6"), Some(1))]
+                        && fs::read(dir.join("petals/widths.svg"))?
+                            == fs::read("docs/assets/groups-petals.svg")?,
+                    "shared Iris report or chart differs from the guide"
+                );
+                println!("Petals: checked 12 petal widths, both mistakes and the grouped chart");
+            }
             "train" if line.contains("examples/letters/") => ensure!(
                 report["inputs"]["train"]["rows"] == 12_136
                     && report["best"]["metrics"]["rows"] == 1_891

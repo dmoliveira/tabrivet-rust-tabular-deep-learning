@@ -1,7 +1,7 @@
 //! A single scoring stream can update both the whole split and exact groups.
 mod plot;
 
-use super::{ClassificationReport, ClassificationScores, Input};
+use super::{ClassificationReport, ClassificationScores, Values};
 use crate::data::GroupIndex;
 use anyhow::Result;
 use serde::Serialize;
@@ -39,7 +39,8 @@ pub struct GroupedClassificationReport {
 /// Supports up to 1,024 groups and 1,048,576 confusion cells including the
 /// overall matrix: `(groups + 1) × classes²`. For example, 256 classes
 /// allow 15 groups. Binary ROC, average precision and review share one
-/// eight-byte key per row and spill above 1,048,576 rows across all groups.
+/// 8 MiB sort buffer across all groups. It holds 1,048,576 `f32` scores
+/// or 524,288 `f64` scores before spilling to temporary files.
 ///
 /// ```
 /// use tabrivet::GroupedClassificationScores;
@@ -81,7 +82,7 @@ impl GroupedClassificationScores {
     /// Supply one binary logit or a logit per class as in
     /// [`ClassificationScores::push_logits`].
     pub fn push_logits(&mut self, group: &str, actual: usize, logits: &[f32]) -> Result<()> {
-        self.push(group, actual, logits, Input::Logits)
+        self.push(group, actual, Values::Logits(logits, 1.))
     }
 
     /// Supply a probability per class, including both binary probabilities,
@@ -92,13 +93,25 @@ impl GroupedClassificationScores {
         actual: usize,
         probabilities: &[f32],
     ) -> Result<()> {
-        self.push(group, actual, probabilities, Input::Probabilities)
+        self.push(group, actual, Values::Probabilities(probabilities))
     }
 
-    fn push(&mut self, group: &str, actual: usize, values: &[f32], input: Input) -> Result<()> {
-        self.scores.validate(actual, values, input)?;
+    /// As in [`ClassificationScores::push_probabilities_f64`]. For binary
+    /// classification, each 16-byte sort key retains the exact class-1
+    /// probability, group and label, including ties across groups.
+    pub fn push_probabilities_f64(
+        &mut self,
+        group: &str,
+        actual: usize,
+        probabilities: &[f64],
+    ) -> Result<()> {
+        self.push(group, actual, Values::Probabilities64(probabilities))
+    }
+
+    fn push(&mut self, group: &str, actual: usize, values: Values<'_>) -> Result<()> {
+        self.scores.validate(actual, values)?;
         let id = self.index.intern(group)?;
-        self.scores.record(id, actual, values, input, 1.)
+        self.scores.record(id, actual, values)
     }
 
     /// Finalize the report. At least one observation is required.

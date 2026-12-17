@@ -72,6 +72,9 @@ In `runs/petals`, compare `probability_2` for the first validation flower.
 `first.csv` shows member 0’s estimate for virginica. `mean.csv` averages
 all three. [Check the calculation](ensemble.md#train-three-members-together).
 
+Open `widths.svg`. [Find the two mistakes](groups.md#two-missed-flowers)
+at petal widths of 1.5 and 1.6 cm. How many flowers were in each group?
+
 Run `cargo notebooks petals`. In [lesson 38](shared-ensemble.md#try-two-flowers),
 change `row` from `1` to `13`. All three members guessed the wrong species.
 Can averaging their probabilities fix the mistake?

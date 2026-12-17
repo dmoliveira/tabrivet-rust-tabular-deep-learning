@@ -41,6 +41,9 @@
 `runs/petals` で、検証データの最初の花が virginica である確率（`probability_2`）を比べます。
 `first.csv` はメンバー 0 の予測、`mean.csv` は [3 メンバーの平均](ensemble.md#train-three-members-together) です。
 
+`widths.svg` を開き、花弁の幅が 1.5 cm と 1.6 cm のグループで
+[2 件の誤り](groups.md#two-missed-flowers)を探しましょう。各グループの花は何輪ですか？
+
 `cargo notebooks petals` を実行し、[第38課](shared-ensemble.md#try-two-flowers)で
 `row` を `1` から `13` に変えましょう。3 メンバーとも花の種類を間違えました。
 それぞれが出した確率を平均すると、正しい種類を当てられますか？

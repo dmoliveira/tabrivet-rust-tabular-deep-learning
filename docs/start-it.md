@@ -54,6 +54,9 @@ In `runs/petals`, confronta `probability_2` per il primo fiore di validazione.
 `first.csv` mostra la probabilità che sia virginica secondo il membro 0.
 `mean.csv` riporta [la media dei tre](ensemble.md#train-three-members-together).
 
+Apri `widths.svg`. [Trova i due errori](groups.md#two-missed-flowers)
+tra i fiori con petali larghi 1,5 e 1,6 cm. Quanti fiori ci sono in ogni gruppo?
+
 Esegui `cargo notebooks petals`. Nella [lezione 38](shared-ensemble.md#try-two-flowers),
 cambia `row` da `1` a `13`. Tutti e tre i membri hanno sbagliato specie.
 Se fai la media delle loro probabilità, ottieni la specie giusta?

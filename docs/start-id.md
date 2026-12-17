@@ -54,6 +54,9 @@ Di `runs/petals`, bandingkan `probability_2` untuk bunga pertama pada data
 validasi. `first.csv` menunjukkan peluang bunga itu tergolong virginica
 menurut anggota 0. `mean.csv` berisi [rata-rata ketiga anggota](ensemble.md#train-three-members-together).
 
+Buka `widths.svg`. [Temukan dua kesalahan](groups.md#two-missed-flowers)
+pada bunga dengan lebar mahkota 1,5 dan 1,6 cm. Berapa banyak bunga di setiap kelompok?
+
 Jalankan `cargo notebooks petals`. Di [pelajaran 38](shared-ensemble.md#try-two-flowers),
 ubah `row` dari `1` menjadi `13`. Ketiga anggota salah menebak jenis bunga.
 Apakah rata-rata probabilitas mereka memberi jawaban yang benar?

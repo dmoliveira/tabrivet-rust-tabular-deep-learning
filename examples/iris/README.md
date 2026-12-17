@@ -30,11 +30,15 @@ same training and validation rows as `multiclass.toml`. The new
 cargo tabrivet train examples/iris/shared.yaml --run runs/petals
 cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv -o runs/petals/mean.csv
 cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv --member 0 -o runs/petals/first.csv
+cargo tabrivet evaluate runs/petals/best.safetensors examples/iris/validation.csv --group-by petal_width --group-chart runs/petals/widths.svg
 cargo run --locked --no-default-features --example shared -- runs/petals
 ```
 
 The [Rust example](../shared.rs) checks all 90 validation probabilities
-against the three members and compares both exports with the SDK. Try
+against the three members and compares both exports with the SDK. It
+also checks the overall report and each of 12 petal widths using the
+unrounded means. Open `widths.svg`: the model got two of three flowers
+right at **1.5 cm**, and missed the only flower at **1.6 cm**. Try
 [flower 13](../../docs/ensemble.md#train-three-members-together) to see
 why averaging can still give the wrong answer. Run `cargo notebooks petals`
 for a [side-by-side comparison](../../notebooks/petals.ipynb) with three

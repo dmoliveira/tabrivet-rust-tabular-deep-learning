@@ -55,6 +55,9 @@ Dans `runs/petals`, comparez `probability_2` pour la première fleur de
 validation. `first.csv` donne la probabilité que ce soit une virginica
 selon le membre 0. `mean.csv` donne [la moyenne des trois](ensemble.md#train-three-members-together).
 
+Ouvrez `widths.svg`. [Repérez les deux erreurs](groups.md#two-missed-flowers)
+pour les pétales de 1,5 et 1,6 cm de large. Combien de fleurs compte chaque groupe ?
+
 Lancez `cargo notebooks petals`. Dans la [leçon 38](shared-ensemble.md#try-two-flowers),
 faites passer `row` de `1` à `13`. Les trois membres se sont trompés d’espèce.
 La moyenne de leurs probabilités donne-t-elle la bonne espèce ?

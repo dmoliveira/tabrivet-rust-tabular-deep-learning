@@ -88,6 +88,53 @@ fn joint_fit_resumes_all_moments_and_selects_the_mean_on_validation() -> Result<
             .map_err(Into::into)
     };
     let mean = read("mean.csv")?;
+    let detailed = run(
+        path,
+        &[
+            "evaluate",
+            file,
+            input,
+            "--detailed",
+            "--reliability",
+            "bands.svg",
+        ],
+    )?;
+    let grouped = run(
+        path,
+        &[
+            "evaluate",
+            file,
+            input,
+            "--group-by",
+            "petal_width",
+            "--batch-size",
+            "7",
+            "--group-chart",
+            "groups.svg",
+        ],
+    )?;
+    assert_eq!(grouped["overall"], detailed);
+    assert_eq!(detailed["log_loss"], full["best"]["metrics"]["log_loss"]);
+    let mut expected = tabrivet::GroupedClassificationScores::new(3)?;
+    for (row, record) in mean.iter().zip(csv::Reader::from_path(input)?.records()) {
+        let record = record?;
+        expected.push_probabilities_f64(&record[3], record[4].parse()?, &row[1..])?;
+    }
+    let expected = expected.finish()?;
+    assert_eq!(grouped, serde_json::to_value(&expected)?);
+    assert_eq!(
+        fs::read_to_string(path.join("bands.svg"))?,
+        expected.overall.reliability_svg()?
+    );
+    assert_eq!(
+        fs::read_to_string(path.join("groups.svg"))?,
+        expected.loss_svg()?
+    );
+    reject(
+        path,
+        &["evaluate", file, input, "--review-percent", "50"],
+        "binary classifier",
+    )?;
     run(
         path,
         &["predict", file, input, "--top-k", "2", "-o", "top.csv"],

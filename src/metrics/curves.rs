@@ -1,11 +1,8 @@
 //! Exact binary ROC area, average precision and threshold sweeps. Binning
 //! probabilities would lose order near zero and one.
+mod runs;
 use anyhow::Result;
-use std::{
-    collections::BinaryHeap,
-    fs::File,
-    io::{BufReader, BufWriter, Read, Seek, Write},
-};
+use runs::{Key, Runs};
 
 /// Counts and areas above the current threshold.
 #[derive(Default)]
@@ -38,12 +35,58 @@ impl Curve {
     }
 }
 
-// One 8-byte key per row. Keep at most one sorted file per power-of-two
-// number of chunks, so even a billion-row job needs only about ten files.
-#[derive(Default)]
-pub(crate) struct Scores<const CHUNK: usize = 1_048_576> {
-    buffer: Vec<u64>,
-    levels: Vec<Option<File>>,
+// One 8 MiB sort buffer across all groups, regardless of key width.
+const COMPACT_ROWS: usize = (8 << 20) / size_of::<u64>();
+const WIDE_ROWS: usize = (8 << 20) / size_of::<u128>();
+pub(crate) type Scores<const CHUNK: usize = COMPACT_ROWS> = Runs<u64, 8, CHUNK>;
+
+pub(super) enum Ranking<const SMALL: usize = COMPACT_ROWS, const LARGE: usize = WIDE_ROWS> {
+    Compact(Scores<SMALL>),
+    Grouped64(Runs<u128, 16, LARGE>),
+}
+
+impl<const SMALL: usize, const LARGE: usize> Ranking<SMALL, LARGE> {
+    pub(super) fn new(grouped_f64: bool) -> Self {
+        if grouped_f64 {
+            Self::Grouped64(Runs::default())
+        } else {
+            Self::Compact(Scores::default())
+        }
+    }
+
+    pub(super) fn push(&mut self, score: f32, actual: usize, group: u16) -> Result<()> {
+        let Self::Compact(rows) = self else {
+            unreachable!("cannot mix ranking keys")
+        };
+        rows.push_group(score, actual, group)
+    }
+
+    pub(super) fn push_probability(&mut self, p: f64, actual: usize, group: u16) -> Result<()> {
+        // Nonnegative finite IEEE values sort by unsigned bits. Drop the
+        // sign of -0, leaving room for the label in an ungrouped u64.
+        // The grouped layout widens *before* shifting. See GroupedCurve.lean.
+        let bits = if p == 0. { 0 } else { p.to_bits() };
+        match self {
+            Self::Compact(rows) => {
+                debug_assert_eq!(group, 0);
+                rows.push_key((bits << 1) | actual as u64)
+            }
+            Self::Grouped64(rows) => {
+                rows.push_key((u128::from(bits) << 17) | (u128::from(group) << 1) | actual as u128)
+            }
+        }
+    }
+
+    pub(super) fn curves(
+        self,
+        populations: usize,
+        observe: impl FnMut(usize, [u64; 2], [u64; 2]),
+    ) -> Result<Vec<Curve>> {
+        match self {
+            Self::Compact(rows) => rows.curves(populations, observe),
+            Self::Grouped64(rows) => rows.curves(populations, observe),
+        }
+    }
 }
 
 impl<const CHUNK: usize> Scores<CHUNK> {
@@ -54,38 +97,10 @@ impl<const CHUNK: usize> Scores<CHUNK> {
     // Score first, population second, label last. A grouped row costs the
     // same eight bytes as an ungrouped row. Zero denotes the pooled report.
     pub(super) fn push_group(&mut self, score: f32, actual: usize, group: u16) -> Result<()> {
-        if self.buffer.len() == CHUNK {
-            self.spill()?;
-        }
         // IEEE-754 negative bits run backwards. Canonicalize both zeros.
         let bits = if score == 0. { 0 } else { score.to_bits() };
         let key = if score < 0. { !bits } else { bits ^ (1 << 31) };
-        self.buffer
-            .push((u64::from(key) << 17) | (u64::from(group) << 1) | actual as u64);
-        Ok(())
-    }
-
-    fn spill(&mut self) -> Result<()> {
-        let mut run = self.sorted_run()?;
-        for slot in &mut self.levels {
-            let Some(old) = slot.take() else {
-                *slot = Some(run);
-                return Ok(());
-            };
-            run = write_run(|out| merge([old, run], |key| Ok(out.write_all(&key.to_le_bytes())?)))?;
-        }
-        self.levels.push(Some(run));
-        Ok(())
-    }
-
-    fn sorted_run(&mut self) -> Result<File> {
-        self.buffer.sort_unstable();
-        write_run(|out| {
-            for key in self.buffer.drain(..).rev() {
-                out.write_all(&key.to_le_bytes())?;
-            }
-            Ok(())
-        })
+        self.push_key((u64::from(key) << 17) | (u64::from(group) << 1) | actual as u64)
     }
 
     #[cfg(test)]
@@ -109,7 +124,9 @@ impl<const CHUNK: usize> Scores<CHUNK> {
             );
         })
     }
+}
 
+impl<K: Key<N>, const N: usize, const CHUNK: usize> Runs<K, N, CHUNK> {
     /// A tie in the pooled curve includes every population at that score.
     /// Advancing once per population would give their IDs a spurious order.
     pub(super) fn curves(
@@ -146,101 +163,6 @@ impl<const CHUNK: usize> Scores<CHUNK> {
         }
         Ok(curves)
     }
-
-    // The key passed to visit is the ordered score plus its 16-bit group.
-    fn ties(mut self, mut visit: impl FnMut(u64, [u64; 2])) -> Result<()> {
-        let mut previous = None;
-        let mut counts = [0; 2];
-        let mut push = |value: u64| {
-            let key = value >> 1;
-            if let Some(old) = previous.replace(key)
-                && key != old
-            {
-                visit(old, counts);
-                counts = [0; 2];
-            }
-            counts[(value & 1) as usize] += 1;
-        };
-        self.buffer.sort_unstable();
-        if !self.levels.is_empty() {
-            // The tail already fits the score buffer. Merge it in place,
-            // avoiding one temporary file, its write and its read.
-            merge(self.levels.into_iter().flatten(), |key| {
-                while self.buffer.last().is_some_and(|&last| last >= key) {
-                    push(self.buffer.pop().unwrap());
-                }
-                push(key);
-                Ok(())
-            })?;
-        }
-        for key in self.buffer.into_iter().rev() {
-            push(key);
-        }
-        if let Some(key) = previous {
-            visit(key, counts);
-        }
-        Ok(())
-    }
-}
-
-fn write_run(write: impl FnOnce(&mut BufWriter<File>) -> Result<()>) -> Result<File> {
-    let mut writer = BufWriter::with_capacity(128 << 10, tempfile::tempfile()?);
-    write(&mut writer)?;
-    let mut file = writer.into_inner().map_err(|e| e.into_error())?;
-    file.rewind()?;
-    Ok(file)
-}
-
-fn merge(
-    files: impl IntoIterator<Item = File>,
-    mut emit: impl FnMut(u64) -> Result<()>,
-) -> Result<()> {
-    const BLOCK: usize = 64 << 10;
-    let mut readers = Vec::new();
-    let mut heap = BinaryHeap::new();
-    let next = |reader: &mut BufReader<File>| -> Result<u64> {
-        let mut key = [0; 8];
-        reader.read_exact(&mut key)?;
-        Ok(u64::from_le_bytes(key))
-    };
-    let mut files = files.into_iter().peekable();
-    while let Some(mut file) = files.next() {
-        let bytes = file.metadata()?.len();
-        anyhow::ensure!(
-            bytes > 0 && bytes.is_multiple_of(8),
-            "incomplete binary score run"
-        );
-        if readers.is_empty() && files.peek().is_none() {
-            // A single sorted run needs no heap. Keep the same read budget
-            // and feed the tail merge and tie counter across block boundaries.
-            let mut block = vec![0; BLOCK];
-            let mut left = bytes;
-            while left != 0 {
-                let n = left.min(BLOCK as u64) as usize;
-                file.read_exact(&mut block[..n])?;
-                for &key in block[..n].as_chunks::<8>().0 {
-                    emit(u64::from_le_bytes(key))?;
-                }
-                left -= n as u64;
-            }
-            return Ok(());
-        }
-        let mut reader = BufReader::with_capacity(BLOCK, file);
-        heap.push((next(&mut reader)?, readers.len()));
-        readers.push((reader, bytes / 8 - 1));
-    }
-    while let Some(mut head) = heap.peek_mut() {
-        let (key, i) = *head;
-        emit(key)?;
-        let (reader, remaining) = &mut readers[i];
-        if *remaining != 0 {
-            head.0 = next(reader)?;
-            *remaining -= 1;
-        } else {
-            std::collections::binary_heap::PeekMut::pop(head);
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -334,11 +256,11 @@ mod tests {
         );
         let text = std::str::from_utf8(&out.stdout)?;
         anyhow::ensure!(
-            text.lines().count() == 96,
+            text.lines().count() == 192,
             "incomplete packed score fixture"
         );
         let mut rows = Scores::<128>::default();
-        for line in text.lines() {
+        for line in text.lines().take(96) {
             let v = line
                 .split_ascii_whitespace()
                 .map(str::parse::<u64>)
@@ -347,6 +269,100 @@ mod tests {
             rows.push_group(score, v[2].try_into()?, v[1].try_into()?)?;
             assert_eq!(rows.buffer.last(), Some(&v[3]));
         }
+        for line in text.lines().skip(96) {
+            let v = line
+                .split_ascii_whitespace()
+                .map(str::parse::<u128>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let p = f64::from_bits(v[0].try_into()?);
+            let group = v[1].try_into()?;
+            let mut scores: Ranking = Ranking::new(group != 0);
+            scores.push_probability(p, v[2].try_into()?, group)?;
+            let packed = match scores {
+                Ranking::Compact(keys) => u128::from(keys.buffer[0]),
+                Ranking::Grouped64(keys) => keys.buffer[0],
+            };
+            assert_eq!(packed, v[3]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn adjacent_probabilities_and_pooled_ties_survive_both_spill_layouts() -> Result<()> {
+        use crate::metrics::ReviewReport;
+        let half = 0.5_f64;
+        let rows = [
+            (1, half.next_up(), 1),
+            (2, half, 0),
+            (1, half, 1),
+            (2, half, 1),
+            (3, half, 0),
+            (1, -0., 0),
+            (2, 0., 1),
+            (3, f64::from_bits(1), 0),
+        ];
+        for reverse in [false, true] {
+            let mut compact = Ranking::<3, 3>::new(false);
+            let mut wide = Ranking::<1, 1>::new(true);
+            for i in 0..rows.len() {
+                let (group, p, y) = rows[if reverse { rows.len() - 1 - i } else { i }];
+                compact.push_probability(p, y, 0)?;
+                wide.push_probability(p, y, group)?;
+            }
+            let mut pooled = ReviewReport::new(8, 4, 3);
+            let mut grouped = pooled.clone();
+            let budgets = [1, 50, 100];
+            let mut single = compact.curves(1, |_, a, c| pooled.advance(&budgets, a, c))?;
+            let curves = wide.curves(4, |id, a, c| {
+                if id == 0 {
+                    grouped.advance(&budgets, a, c);
+                }
+            })?;
+            let areas: Vec<_> = curves.into_iter().map(Curve::finish).collect();
+            assert_eq!(areas[0], single.pop().unwrap().finish());
+            // Four wins above the tie, three per tied positive, half
+            // a win for the last positive: 10.5 of 16 pairs.
+            assert_eq!(
+                areas[0],
+                (Some(10.5 / 16.), Some((1. + 2. * 0.6 + 0.5) / 4.))
+            );
+            assert_eq!(areas[1], (Some(1.), Some(1.)));
+            assert_eq!(areas[2], (Some(0.25), Some((0.5 + 2. / 3.) / 2.)));
+            assert_eq!(areas[3], (None, None));
+            assert_eq!(pooled, grouped);
+            assert_eq!(pooled.budgets[0].reviewed, 0);
+            let b = &pooled.budgets[1];
+            assert_eq!((b.min_positives, b.max_positives), (2, 3));
+            assert_eq!(b.expected_positives, 2.5);
+            assert_eq!(b.tie.unwrap().rows, 4);
+            assert_eq!(pooled.budgets[2].recall, Some(1.));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn wide_tie_spans_a_read_block_and_the_tail() -> Result<()> {
+        let mut scores = Ranking::<4099, 4099>::new(true);
+        for i in 0..4095 {
+            scores.push_probability(1., i % 2, 1)?;
+        }
+        for (p, y) in [
+            (0.5, 1),
+            (0.5, 0),
+            (0.5, 1),
+            (0., 0),
+            (0.5, 0),
+            (0.5_f64.next_up(), 1),
+        ] {
+            scores.push_probability(p, y, 1)?;
+        }
+        let mut counts = Vec::new();
+        scores.curves(2, |id, _, tie| {
+            if id == 0 {
+                counts.push(tie);
+            }
+        })?;
+        assert_eq!(counts, [[2048, 2047], [0, 1], [2, 2], [1, 0]]);
         Ok(())
     }
 

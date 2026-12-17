@@ -615,6 +615,12 @@ compares one member with the mean using `predict --member 0` and the
 [inference-only Rust SDK](examples/shared.rs). [See why all three missed
 flower 13](docs/ensemble.md#train-three-members-together).
 
+To find both mistakes, run `cargo tabrivet evaluate runs/petals/best.safetensors examples/iris/validation.csv --group-by petal_width`.
+The [report](docs/groups.md#two-missed-flowers) scores the mean probabilities.
+The correct species was the **second guess** for both misses. In Rust,
+`GroupedClassificationScores::push_probabilities_f64` accepts those same
+probabilities directly.
+
 On Digits, [sharing the hidden weights](docs/shared-ensemble.md) cut
 deployed bytes ↓ from **398,880 to 142,680** versus three independent
 fits. Test mistakes ↓ fell from **64 to 60**, but log loss ↓ rose

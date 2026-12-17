@@ -62,7 +62,8 @@
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
 //! - [`features::Associations`] measures support, confidence and lift for item pairs.
 //! - [`ClassificationScores`] accepts [logits](ClassificationScores::push_logits)
-//!   or [exported probabilities](ClassificationScores::push_probabilities).
+//!   or probabilities in [`f32`](ClassificationScores::push_probabilities)
+//!   or [`f64`](ClassificationScores::push_probabilities_f64).
 //!   [`GroupedClassificationScores`] reports by group and across all rows.
 //! - [`Predictor::evaluate_weighted`] gives each row an explicit evaluation
 //!   weight. Use [`WeightedScores`] for individual predictions or
@@ -92,7 +93,9 @@
 //!   returns the best rows without storing every candidate's prediction.
 //! - Set [`config::Model::shared_members`] to train a shared ensemble on native
 //!   CPU. [`Predictor::predict_mixed_batch`] returns its mean. Inspect one
-//!   member with `predict_member_batch` or `predict_member_csv`.
+//!   member with `predict_member_batch` or `predict_member_csv`. Evaluate
+//!   the mean with [`Predictor::classification_report`] or
+//!   [`Predictor::grouped_classification_report`].
 //! - [`Ensemble::ranking_report`] evaluates averaged candidate scores.
 //!   [`Ensemble::recommend_csv`] writes one stable shortlist per group.
 //!   [`Ensemble::rank_session`] reuses one workspace across resident rankers.

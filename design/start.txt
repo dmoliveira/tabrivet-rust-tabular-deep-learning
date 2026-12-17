@@ -20,6 +20,7 @@ cargo tabrivet predict runs/flowers/best.safetensors examples/iris/test.csv --to
 cargo tabrivet train examples/iris/shared.yaml --run runs/petals
 cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv -o runs/petals/mean.csv
 cargo tabrivet predict runs/petals/best.safetensors examples/iris/validation.csv --member 0 -o runs/petals/first.csv
+cargo tabrivet evaluate runs/petals/best.safetensors examples/iris/validation.csv --group-by petal_width --group-chart runs/petals/widths.svg
 # ANCHOR_END: shared
 
 # ANCHOR: probabilities

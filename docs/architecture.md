@@ -107,7 +107,10 @@ Start at the narrowest interface you need:
   and review budgets without requiring a training recipe.
   Use [`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
   when each row also has a group ID. In a binary report, keep the
-  class-1 probability directly: `1 - p0` can round to zero. All groups
+  class-1 probability directly: `1 - p0` can round to zero. For shared
+  models, use `push_probabilities_f64` to preserve the mean. `metrics/report/values.rs`
+  handles the three input types. `metrics/curves/runs.rs` handles both
+  key widths with one bounded external sort. All groups
   share the [same sorted runs](groups.md#when-does-a-report-need-disk).
   Merge by score, then group, and finish the entire tie before updating
   the overall ranking.

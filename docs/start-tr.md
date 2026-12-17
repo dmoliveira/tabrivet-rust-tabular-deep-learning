@@ -53,6 +53,9 @@ oranını görmek için `top_k_accuracy` altında `k = 2` değerine bakın.
 değerlerini karşılaştırın. `first.csv`, 0 numaralı üyenin çiçeğin virginica
 olma olasılığına ilişkin tahminini, `mean.csv` ise [üç üyenin ortalamasını](ensemble.md#train-three-members-together) gösterir.
 
+`widths.svg` dosyasını açın. Taç yaprağı genişliği 1,5 ve 1,6 cm olan
+çiçeklerdeki [iki hatayı bulun](groups.md#two-missed-flowers). Her grupta kaç çiçek var?
+
 `cargo notebooks petals` komutunu çalıştırın. [38. derste](shared-ensemble.md#try-two-flowers)
 `row` değerini `1` yerine `13` yapın. Üç üye de çiçeğin türünü yanlış tahmin etti.
 Olasılıkların ortalamasını alırsanız doğru türü bulabilir misiniz?

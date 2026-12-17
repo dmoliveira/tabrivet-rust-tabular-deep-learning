@@ -54,6 +54,9 @@ Vergleiche in `runs/petals` für die erste Blume im Validierungssatz den
 Wert `probability_2`. `first.csv` zeigt die Schätzung von Mitglied 0 für
 die Art virginica, `mean.csv` den [Mittelwert aller drei](ensemble.md#train-three-members-together).
 
+Öffne `widths.svg`. [Finde die beiden Fehler](groups.md#two-missed-flowers)
+bei Blütenblattbreiten von 1,5 und 1,6 cm. Wie viele Blumen sind in jeder Gruppe?
+
 Führe `cargo notebooks petals` aus. Ändere in [Lektion 38](shared-ensemble.md#try-two-flowers)
 `row` von `1` auf `13`. Alle drei Mitglieder lagen bei der Blumenart falsch.
 Ergibt der Mittelwert ihrer Wahrscheinlichkeiten die richtige Art?

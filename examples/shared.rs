@@ -1,4 +1,4 @@
-//! Run the three Iris commands in `examples/iris/README.md`, then:
+//! Run the Iris commands in `examples/iris/README.md`, then:
 //! `cargo run --locked --no-default-features --example shared -- runs/petals`
 #[cfg(feature = "torch")]
 fn main() -> anyhow::Result<()> {
@@ -9,7 +9,7 @@ fn main() -> anyhow::Result<()> {
 fn main() -> anyhow::Result<()> {
     use anyhow::{Context, Result, ensure};
     use std::path::PathBuf;
-    use tabrivet::{Backend, Prediction, Predictor, Row};
+    use tabrivet::{Backend, GroupedClassificationScores, Prediction, Predictor, Row};
 
     let run = PathBuf::from(
         std::env::args_os()
@@ -27,20 +27,23 @@ fn main() -> anyhow::Result<()> {
         "expected examples/iris/shared.yaml"
     );
 
-    let mut source = csv::Reader::from_path("examples/iris/validation.csv")?;
-    let flowers = source
-        .deserialize()
-        .map(|record| {
-            let (length, width, petal, tip, _, _): (f32, f32, f32, f32, u8, u8) = record?;
-            Ok([length, width, petal, tip].map(Some))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let validation = std::path::Path::new("examples/iris/validation.csv");
+    let mut source = csv::Reader::from_path(validation)?;
+    let mut flowers = Vec::new();
+    let mut labels = Vec::new();
+    for record in source.deserialize() {
+        let (length, width, petal, tip, species, _): (f32, f32, f32, String, usize, u8) = record?;
+        flowers.push([length, width, petal, tip.parse()?].map(Some));
+        // Group by the spelling in the CSV, not a reformatted float.
+        labels.push((tip, species));
+    }
     let rows: Vec<_> = flowers.iter().map(|x| Row::new(x, &[])).collect();
     let mean = model.predict_mixed_batch(&rows)?;
     let heads = (0..3)
         .map(|j| model.predict_member_batch(j, &rows))
         .collect::<Result<Vec<_>>>()?;
-    for (i, value) in mean.iter().enumerate() {
+    let mut widths = GroupedClassificationScores::new(3)?;
+    for (i, (value, (width, species))) in mean.iter().zip(labels).enumerate() {
         let Prediction::Classification { probabilities, .. } = value else {
             anyhow::bail!("expected a classifier")
         };
@@ -58,10 +61,18 @@ fn main() -> anyhow::Result<()> {
             "mean differs on flower {}",
             i + 1
         );
+        widths.push_probabilities_f64(&width, species, probabilities)?;
         if i == 0 || i == 12 {
             println!("Flower {} · P(virginica) = {:.8}", i + 1, probabilities[2]);
         }
     }
+    let report = model.grouped_classification_report(validation, "petal_width", 7, &[])?;
+    ensure!(report == widths.finish()?, "petal width scores differ");
+    ensure!(
+        report.overall == model.classification_report(validation, 16)?,
+        "overall scores differ"
+    );
+    print!("{}", report.table()?);
 
     // Compare both CLI exports with predictions from the inference-only SDK.
     for (name, expected) in [("first.csv", &heads[0]), ("mean.csv", &mean)] {

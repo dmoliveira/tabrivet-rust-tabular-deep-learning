@@ -190,16 +190,16 @@ pub(crate) fn class_order<T: PartialOrd>(scores: &[T], a: usize, b: usize) -> st
 
 /// Zero-based position in the same order as `Predictor::top_classes`.
 /// The winner needs no second scan. See proofs/Shortlist.lean.
-pub(crate) fn class_rank(logits: &[f32], best: usize, actual: usize) -> usize {
+pub(crate) fn class_rank<T: PartialOrd>(scores: &[T], best: usize, actual: usize) -> usize {
     if actual == best {
         return 0;
     }
-    if logits.len() <= 2 {
+    if scores.len() <= 2 {
         // Whether supplied as [logit] or [p0, p1], a miss ranks second.
         return 1;
     }
-    (0..logits.len())
-        .filter(|&i| class_order(logits, i, actual).is_lt())
+    (0..scores.len())
+        .filter(|&i| class_order(scores, i, actual).is_lt())
         .count()
 }
 

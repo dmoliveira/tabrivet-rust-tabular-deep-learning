@@ -131,6 +131,7 @@ gets ROC AUC **1.0 ↑**.
 | Available output | Supply per row | Binary ranking key |
 | --- | --- | --- |
 | `push_probabilities` | One `f32` probability per class, including both binary columns | Class 1 probability |
+| `push_probabilities_f64` | One `f64` probability per class, including both binary columns | Full-precision class 1 probability |
 | `push_logits` | One raw class-1 logit for binary, one logit per class for multiclass | Raw logit |
 
 Choose one method per report. A probability row must sum to 1 within
@@ -138,6 +139,12 @@ Choose one method per report. A probability row must sum to 1 within
 class at `1e-15` for **log loss ↓**. Passing probabilities as logits
 would apply softmax twice. Raw logits can retain differences lost when
 probabilities round to 0 or 1.
+
+**Why keep `f64`?** Suppose a positive row scores `0.500000001` and a
+negative row scores `0.5`. At 50% review, the positive takes the only
+place. Converting both to `f32` creates a tie and cuts expected hits
+from 1 to ½. Pass the original probabilities to `push_probabilities_f64`
+when scoring predictions returned by the Rust SDK.
 
 Have a site or customer ID for each prediction?
 [`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
@@ -307,9 +314,10 @@ cost of misses and false alarms](decisions.md) before scoring the test set.
 | `roc_auc` | Fraction of positive–negative pairs in the right order. A tie gets half credit. | Either class is absent |
 | `average_precision` | Precision at each distinct score, weighted by the increase in recall | No positive rows |
 
-Both fields are `null` for multiclass models. Tabular networks rank raw
-scores before converting them to probabilities. Text evaluation ranks
-the exported class-1 probabilities. Ties enter the calculation together.
+Both fields are `null` for multiclass models. A single tabular network
+ranks raw logits. A [shared ensemble](groups.md#two-missed-flowers)
+ranks the class-1 probability after averaging in `f64`. Text evaluation
+ranks the exported class-1 probabilities. Ties enter the calculation together.
 
 ## How many rows can you review?
 
@@ -349,9 +357,10 @@ sample. It evaluates a queue, without assigning a decision to any row.
 Use increasing whole percentages from 1 through 100. With just
 `--review-chart FILE.svg`, the budgets are 1, 5, 10, 20, 50 and 100%.
 Omit `--review-chart` for JSON alone. One pass and one
-score sort cover every budget, ROC AUC and average precision. Above
-1,048,576 rows the sort uses temporary files. A positive
-[temperature](confidence.md) leaves the order and results unchanged.
+score sort cover every budget, ROC AUC and average precision.
+[Temporary files](groups.md#when-does-a-report-need-disk) let the sort
+handle larger inputs. For one network, a positive [temperature](confidence.md)
+leaves the order and review results unchanged.
 
 ```rust
 let report = model.classification_report_with_review(
@@ -502,9 +511,8 @@ Call `report.reliability_svg()?` for an SVG string or
 `report.save_reliability(path)?` for a new file. Both also work with
 reports built from external logits via `ClassificationScores`.
 
-The report reads the CSV once. Binary ranking uses an 8 MiB score buffer
-and [merges sorted temporary files above 1,048,576 rows](groups.md#when-does-a-report-need-disk).
-Allow up to 16 bytes of temporary disk space per row during merges.
-Standard `evaluate`
-and training use the smaller summary without sorting; validation still
-selects the lowest log loss.
+The report reads the CSV once. Binary ranking uses an 8 MiB score buffer.
+It holds **1,048,576 rows**, or **524,288** when grouping `f64`
+probabilities. [Check temporary disk space](groups.md#when-does-a-report-need-disk)
+for larger files. Standard `evaluate` and training use the smaller
+summary without sorting; validation still selects the lowest log loss.

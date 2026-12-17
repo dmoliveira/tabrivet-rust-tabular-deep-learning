@@ -1,6 +1,62 @@
 use super::*;
 
 #[test]
+fn full_precision_queues_keep_subfloor_scores_and_validate_before_interning() -> Result<()> {
+    let mut grouped = GroupedClassificationScores::new(2)?.with_review(&[25, 75])?;
+    let mut plain = ClassificationScores::new(2)?.with_review(&[25, 75])?;
+    for row in [[0., f64::NAN], [0., 1.01], [0., 0.], [1., -1e-90]] {
+        assert!(grouped.push_probabilities_f64("invalid", 1, &row).is_err());
+    }
+    let half = 0.5_f64;
+    for (group, y, p) in [
+        ("a", 1, [half - f64::EPSILON / 2., half.next_up()]),
+        ("a", 0, [half, half]),
+        ("b", 1, [1., 1e-90]),
+        ("b", 0, [1., 0.]),
+    ] {
+        grouped.push_probabilities_f64(group, y, &p)?;
+        plain.push_probabilities_f64(y, &p)?;
+    }
+    assert!(grouped.push_probabilities("new", 0, &[1., 0.]).is_err());
+    assert!(grouped.push_logits("new", 1, &[0.]).is_err());
+    assert!(plain.push_probabilities(0, &[1., 0.]).is_err());
+    let r = grouped.finish()?;
+    assert_eq!(r.overall, plain.finish()?);
+    assert_eq!(r.groups.len(), 2);
+    assert_eq!(r.overall.roc_auc, Some(0.75));
+    assert_eq!(r.overall.average_precision, Some((1. + 2. / 3.) / 2.));
+    for g in &r.groups {
+        assert_eq!(g.scores.roc_auc, Some(1.));
+        assert_eq!(g.scores.average_precision, Some(1.));
+        let b = &g.scores.review.as_ref().unwrap().budgets[1];
+        assert_eq!(b.min_positives, 1);
+        assert_eq!(b.tie, None);
+    }
+    assert_eq!(r.groups[0].scores.confusion_matrix, [[1, 0], [0, 1]]);
+    assert_eq!(r.groups[1].scores.metrics.score(), -1e-15_f64.ln() / 2.);
+    Ok(())
+}
+
+#[test]
+fn full_precision_class_order_distinguishes_neighbors_and_breaks_exact_ties() -> Result<()> {
+    let high = 0.375_f64.next_up();
+    let mut s = GroupedClassificationScores::new(3)?;
+    s.push_probabilities_f64("a", 2, &[0.25, 0.375, high])?;
+    s.push_probabilities_f64("b", 2, &[0.25, high, high])?;
+    let r = s.finish()?;
+    assert_eq!(r.overall.metrics.score(), -high.ln());
+    assert_eq!(r.overall.confusion_matrix[2], [0, 1, 1]);
+    assert_eq!(r.overall.top_k_accuracy[0].hits, 1);
+    assert_eq!(r.overall.top_k_accuracy[1].hits, 2);
+    assert_eq!(r.overall.confidence_bins[0].mean_confidence, high);
+    assert_eq!(r.groups[0].scores.per_class[2].recall, Some(1.));
+    assert_eq!(r.groups[1].scores.per_class[2].recall, Some(0.));
+    assert_eq!(r.groups[1].scores.per_class[0].recall, None);
+    assert_eq!(r.overall.roc_auc, None);
+    Ok(())
+}
+
+#[test]
 fn interleaved_logits_match_separate_reports_including_cross_group_ties() -> Result<()> {
     let rows = [
         ("北", 0, -0.),
