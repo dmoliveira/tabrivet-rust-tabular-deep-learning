@@ -44,6 +44,10 @@ In `top2.csv` trovi le due specie più probabili per ogni fiore.
 In `top_k_accuracy`, cerca `k = 2` per vedere quante volte la specie
 corretta era tra le due proposte. [Prova con 26 lettere](classification.md#shortlist-three-letters).
 
+[Prova tre previsioni per una cifra scritta a mano](ensemble-review.md#shortlist-three-digits).
+Per l’immagine 414 del set di validazione, porta l’elenco da due a tre voci.
+Quale cifra compare? Le prime due probabilità sono cambiate?
+
 ### Tre previsioni con un solo addestramento
 
 ```sh

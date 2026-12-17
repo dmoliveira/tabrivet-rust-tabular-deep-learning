@@ -32,6 +32,8 @@
 
 `top2.csv`에는 각 꽃에 대해 확률이 가장 높은 두 품종이 표시됩니다. `top_k_accuracy`에서 `k = 2`를 보면 두 후보 중에 정답이 포함된 비율을 알 수 있습니다. [알파벳 대문자 26개로도 실습해 보세요](classification.md#shortlist-three-letters).
 
+[손으로 쓴 숫자 하나에 대해 후보 세 개를 확인해 보세요](ensemble-review.md#shortlist-three-digits). 검증 데이터의 414번 이미지에서 목록의 후보를 두 개에서 세 개로 늘리세요. 어떤 숫자가 새로 나타나나요? 처음 두 후보의 확률이 달라졌나요?
+
 ### 한 번 학습해 세 가지 예측 얻기
 
 ```sh

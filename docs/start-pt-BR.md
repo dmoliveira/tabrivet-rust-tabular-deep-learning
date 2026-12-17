@@ -42,6 +42,10 @@ O arquivo `top2.csv` mostra as duas espécies mais prováveis para cada flor.
 Em `top_k_accuracy`, procure `k = 2` para ver com que frequência a espécie
 correta estava entre as duas. [Experimente com 26 letras](classification.md#shortlist-three-letters).
 
+[Experimente três previsões para um dígito escrito à mão](ensemble-review.md#shortlist-three-digits).
+Para a imagem 414 do conjunto de validação, amplie a lista de duas para três opções.
+Qual dígito aparece? As duas primeiras probabilidades mudaram?
+
 ### Três previsões com um único treinamento
 
 ```sh

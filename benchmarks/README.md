@@ -3379,6 +3379,41 @@ comparison. In each workload, `metrics.warm_ns` ↓ and
 verification. It is null if any measured peak is unavailable; see
 `metrics.peak_bytes` for the individual readings.
 
+## Ranked digit exports
+
+The [Digits explorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-review.html#shortlist-three-digits)
+uses the three **independent** TabRivet fits in the [shared study](results/native-shared-ensemble.json).
+Use the [Digit recipe and split](../examples/README.md#handwritten-digits)
+and [seed order](../examples/ensemble.yaml) 42, 7, 123. We used the
+original 769 validation images once, in file order. The weights were
+selected on validation. This is an output-size comparison on those images.
+
+| Export | Correct in list ↑ | CSV bytes ↓ |
+| --- | ---: | ---: |
+| One prediction and all ten probabilities | 759 first choices | 167,543 |
+| Top 2 ID/probability pairs | 767 | 34,410 |
+| Top 3 pairs | 768 | 52,743 |
+| Top 5 pairs | 769 | 89,304 |
+| Top 10 pairs | 769 | 181,556 |
+
+The [Rust reconstruction](../xtask/src/compare/charts/ensemble_csv.rs)
+uses [archived probabilities](results/shared-ensemble.csv.gz), verifies
+the `f64` means and sorts descending, smaller class IDs first on ties.
+`cargo xtask charts` checks the SHA-256 of all ten CSVs concatenated in
+increasing `k` order against the inference-only CLI:
+`76518069607c660d434241c5a6057b54cb60ddd8bbf7b534142e52b456088cd6`.
+This includes one header per file, LF endings and unrounded probabilities.
+The [table](../design/digit-shortlist.md) covers all ten lengths.
+
+To repeat with your own three models, follow the [training commands](../docs/ensemble-review.md#try-a-second-guess)
+and run the export for `--top-k 1` through `--top-k 10`, choosing a fresh
+file each time. Omit `--top-k` for the complete distribution in class
+order. Compare `member_sha256` first: different weights can change both
+hits and file sizes. The full export here has SHA-256
+`2927d80f3afa32ca4a75c770a4342fd734649c7ba5ff9d69c4600124fbf39ab8`.
+Output bytes measure file space. The process and allocation results
+below predate ranked class exports.
+
 ## Classifier CSV buffers
 
 [Frozen protocol](ensemble-csv-protocol.md) ·

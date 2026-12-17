@@ -32,6 +32,8 @@
 
 `top2.csv` 列出了每朵花最可能的两个品种。在 `top_k_accuracy` 中查看 `k = 2` 的结果，就能知道真实品种出现在前两个候选项中的比例。[试试识别 26 个大写字母](classification.md#shortlist-three-letters)。
 
+[试着为一个手写数字列出三个候选答案](ensemble-review.md#shortlist-three-digits)。对验证集中的第 414 张图片，将列表中的候选项从两个增加到三个。新出现的是哪个数字？前两个候选项的概率变了吗？
+
 ### 一次训练，得到三组预测
 
 ```sh

@@ -44,6 +44,10 @@ Lihat `k = 2` pada `top_k_accuracy` untuk mengetahui seberapa sering
 jawaban yang benar termasuk dalam dua pilihan itu.
 [Coba juga dengan 26 huruf](classification.md#shortlist-three-letters).
 
+[Coba tiga tebakan untuk satu angka tulisan tangan](ensemble-review.md#shortlist-three-digits).
+Untuk gambar 414 pada data validasi, tambah jumlah pilihan dalam daftar dari dua menjadi tiga.
+Angka mana yang muncul? Apakah peluang kedua pilihan pertama berubah?
+
 ### Tiga prediksi dari satu kali pelatihan
 
 ```sh

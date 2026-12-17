@@ -6,6 +6,50 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{fmt::Write, path::Path};
 
+// Rebuild the ten inference-only `ensemble --top-k K` exports from the
+// original means. The pin covers complete files (including headers) in k order.
+fn shortlists(data: csv_costs::DigitLists, write: bool) -> Result<()> {
+    let mut files = Vec::new();
+    let mut sizes = Vec::new();
+    let mut table = String::from(
+        "| Guesses per image | Hits ↑ | Accuracy ↑ | CSV bytes ↓ |\n| ---: | ---: | ---: | ---: |\n",
+    );
+    let rows = data.ranked.len();
+    ensure!(rows == 769 && data.images.len() == 11);
+    for (i, hits) in data.hits.into_iter().enumerate() {
+        let k = i + 1;
+        let start = files.len();
+        let mut csv = csv::WriterBuilder::new()
+            .has_headers(false)
+            .from_writer(&mut files);
+        csv.write_record(
+            (1..=k).flat_map(|r| [format!("class_rank_{r}"), format!("probability_rank_{r}")]),
+        )?;
+        for row in &data.ranked {
+            csv.serialize(&row[..k])?;
+        }
+        csv.flush()?;
+        drop(csv);
+        let bytes = files.len() - start;
+        sizes.push(bytes);
+        writeln!(
+            table,
+            "| {k} | {hits} | {:.2}% | {} |",
+            100. * hits as f64 / rows as f64,
+            grouped(bytes as u64)
+        )?;
+    }
+    ensure!(
+        crate::install::sha256(files.as_slice())?
+            == "76518069607c660d434241c5a6057b54cb60ddd8bbf7b534142e52b456088cd6",
+        "Digits shortlist files differ from the checked CLI exports"
+    );
+    let view = json!({"images":data.images,"rows":rows,"hits":data.hits,
+        "bytes":sizes,"full":data.full_bytes});
+    generated("design/digit-shortlist.json", &format!("{view}\n"), write)?;
+    generated("design/digit-shortlist.md", &table, write)
+}
+
 fn bars(title: &'static str, a: f64, b: f64) -> Group {
     Group {
         title,
@@ -14,7 +58,8 @@ fn bars(title: &'static str, a: f64, b: f64) -> Group {
 }
 
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let report = csv_costs::verified(dir)?;
+    let (report, digits) = csv_costs::verified(dir)?;
+    shortlists(digits, write)?;
     ensure!(report["adopt"] == true, "CSV allocation criteria not met");
     let study = list(&report["workloads"])?;
     let mut heap = String::from(

@@ -1141,6 +1141,9 @@ from **530.2 to 492.7 ms**. Peak RAM stayed near **14.5 MiB**.
 `evaluate --reliability bands.svg` prints the same report and saves a
 [confidence vs accuracy chart](docs/classification.md#plot-reliability) in one pass.
 Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification.md#shortlist-three-letters).
+For independent fits, `ensemble --top-k 3 -o guesses.csv` ranks the mean
+probabilities. On Digits, [three guesses covered 768 of 769 validation images](docs/ensemble-review.md#shortlist-three-digits)
+and used **68.52% fewer CSV bytes** than the full distribution.
 In Rust, [request a shortlist from cached inputs](docs/classification.md#choose-a-shortlist-by-input)
 with `top_classes_transformed` for dense rows or `top_classes_sparse` for CSR.
 To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),

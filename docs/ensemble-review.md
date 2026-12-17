@@ -137,8 +137,102 @@ For image 64, the first guess is **7** (87.23%) and the second is
 **3** (12.71%). It was a **3**.
 
 Use `--group-by p33` to compare the 17 ink counts in one block of the
-image. `--top-k` on `ensemble` is for [ranking candidates](ensemble.md#rank-the-mean-score).
-Classifier reports already include the first several class cutoffs.
+image. The report includes every class cutoff. To save the guesses, pick
+one length and replace `--detailed` with `--top-k K -o FILE`.
+
+## Shortlist three digits
+
+What did a third guess buy us? **One more correct digit on the list.**
+Choose image **414** and change the list length from two to three. Then
+try image **34**. How many guesses does it take to include its label?
+
+<div class="tr-response" data-digit-shortlist role="group" aria-label="Explore the first image and all ten first-choice mistakes on Digits validation" hidden>
+<template><!--
+{{#include ../design/digit-shortlist.json}}
+--></template>
+</div>
+
+<figure class="tr-shortlist">
+<figcaption>Validation image 414 · three independent fits · true digit 8</figcaption>
+<ol>
+<li><strong>6</strong><span>First guess</span>75.12%</li>
+<li><strong>5</strong><span>Second guess</span>19.60%</li>
+<li class="correct"><strong>8</strong><span>Correct · rank 3</span>4.03%</li>
+</ol>
+</figure>
+
+On image 414 the three models picked **6, 5 and 6** first. Each also
+assigned some probability to **8**. We average each digit’s probability
+across the three models, then rank the means. The first two probabilities
+stay the same when we add **8** in third place. The other seven digits
+still hold **1.24%** between them.
+
+```sh
+cargo tabrivet ensemble examples/digits/validation.csv \
+  --model runs/numbers/trial-001/seed-42/best.safetensors \
+  --model runs/numbers/trial-001/seed-7/best.safetensors \
+  --model runs/numbers/trial-001/seed-123/best.safetensors \
+  --top-k 3 -o runs/numbers/top3.csv
+```
+
+Reuse the [three fits above](#try-a-second-guess). The new CSV keeps
+input order. Read `class_rank_1,probability_rank_1`, then the pairs at
+ranks 2 and 3. Labels are optional. Add `--stream` to keep one model in
+memory at a time. To rank **items per group**, use
+[`--item` with a ranker](ensemble.md#rank-the-mean-score), a regression
+model or a binary classifier.
+
+The top three covered **768 of 769** validation images and took
+**52,743 bytes**, down **68.52%** from the full **167,543-byte** file.
+At ten ranks, the paired columns use *more* space: they repeat each
+class ID on every row. To get all probabilities in class order, omit
+`--top-k`. Shorter output still requires all three networks to run.
+
+<details>
+<summary>All ten list lengths · validation hits and file sizes</summary>
+
+{{#include ../design/digit-shortlist.md}}
+
+Each hit means the correct digit appears somewhere in the list.
+Image 34 is the last to enter, at rank 5. These rows helped select
+the models. [Check performance on different writers](ensemble.md#did-the-mean-pass)
+before drawing conclusions about new images.
+
+The [file-size check](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#ranked-digit-exports)
+uses the 769 original images once and includes CSV headers. The
+[timings below](#did-fewer-allocations-make-scoring-faster) cover
+summaries and full exports.
+
+</details>
+
+### Inspect an image in Rust
+
+```sh
+cargo run --locked --no-default-features --example digit_shortlist -- runs/numbers/trial-001 414
+```
+
+The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/digit_shortlist.rs)
+checks the column order and reads the 64 pixel counts. Change `414` to
+another row, counting from 1 after the header.
+
+```rust,ignore
+{{#include ../examples/digit_shortlist.rs:shortlist}}
+```
+
+```text
+1. Digit 6: 75.12%
+2. Digit 5: 19.60%
+3. Digit 8: 4.03%
+Validation image 414 · true digit 8
+Top 1: 759 / 769
+Top 2: 767 / 769
+Top 3: 768 / 769
+```
+
+For batches use `models.top_classes_batch(&rows, 3)?`. If you have
+already transformed the rows with one member, reuse its
+[dense or sparse inputs](classification.md#choose-a-shortlist-by-input).
+For a file use `models.top_classes_csv(input, output, 512, 3)?`.
 
 ## Score the mean in Rust
 
@@ -181,8 +275,9 @@ Use `&[]` to skip the review budgets in a grouped report.
 For three loaded models, the classifier encodes each input once and
 runs all three networks. A reusable buffer holds the sums for the batch.
 For **512 rows and ten classes**, the sums take `512 × 10 × 8` bytes,
-or **40 KiB**. A single member needs no sums. Inputs, weights, logits,
-reports and the operating system need more memory.
+or **40 KiB**, even for a one-class shortlist. A single member needs no
+sums. Inputs, weights, logits, reports and the operating system need
+more memory.
 
 Lower `--batch-size` to shrink the batch. `--stream` keeps one model’s
 weights at a time and reopens and verifies every file for every batch.

@@ -117,6 +117,11 @@ With fewer than three classes, reduce `k` to the class count or less.
 | [Last hidden layer](embedding-reuse.md) of a single network | `model.top_classes_embeddings(&vectors, 3)?` |
 | A CSV file, 512 rows per batch | `model.top_classes_csv(input, output, 512, 3)?` |
 
+For [independent fits](ensemble-review.md#shortlist-three-digits), use
+the same calls on an `Ensemble` for rows, dense inputs, CSR or CSV.
+An ensemble shares fitted inputs across models. Each model computes its
+own hidden layer, so there is no common embedding to pass in.
+
 To use [adjusted probabilities](#adjust-the-probabilities), replace
 `model` with `scaled` in the table. Build the input matrix with the
 original model. Scaling preserves class order, even when two small

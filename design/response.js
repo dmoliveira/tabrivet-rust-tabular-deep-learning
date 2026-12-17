@@ -1932,6 +1932,60 @@
     draw();
     root.hidden = false;
   }
+  function digitGrid(parent) {
+    const grid = element("div", undefined, "tr-pixels");
+    grid.setAttribute("aria-hidden", "true");
+    const pixels = Array.from({ length: 64 }, () => element("span"));
+    grid.append(...pixels);
+    parent.append(grid);
+    return ink => pixels.forEach((pixel, i) => { pixel.style.opacity = ink[i] / 16; });
+  }
+  function digitShortlist(root, { images, hits, rows, bytes, full }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const image = choose("Validation image", images.map(({ row }) => [row, `Image ${row}`]));
+    const size = choose("Guesses per image", hits.map((_, i) => [i + 1, i + 1]));
+    image.value = "414";
+    size.value = "2";
+    root.addEventListener("keydown", event => {
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    const preview = element("div", undefined, "tr-digit-example");
+    const ink = digitGrid(preview);
+    const details = element("div"), title = element("strong"), members = element("p"), result = element("p");
+    details.append(title, members, result);
+    preview.append(details);
+    plot.append(preview);
+    const bars = hits.map(() => {
+      const fill = bar(plot, "guess"), row = plot.lastChild;
+      return (shown, label, p, correct) => {
+        row.hidden = !shown;
+        if (shown) {
+          const percent = p > 0 && p < .00005 ? "<0.01%" : p < 1 && p >= .99995 ? ">99.99%" : `${number(p * 100, 2)}%`;
+          fill(p, percent, label, correct ? "match" : "guess");
+        }
+      };
+    });
+    const score = element("strong", undefined, "tr-size"), cost = element("p");
+    plot.append(score, cost);
+    function draw() {
+      const { row, actual, winners, pixels, ranked } = images[image.selectedIndex];
+      const k = Number(size.value), rank = ranked.findIndex(([digit]) => digit === actual) + 1;
+      ink(pixels);
+      title.textContent = `Image ${row} · true digit ${actual}`;
+      members.textContent = `First choices for seeds 42, 7 and 123: ${winners.join(", ")}.`;
+      result.textContent = `The mean puts ${actual} at rank ${rank}. ` +
+        (rank <= k ? "It’s on the list." : "It’s outside the list.");
+      ranked.forEach(([digit, p], i) => bars[i](i < k,
+        `${i + 1}. Digit ${digit}` + (digit === actual ? " · correct" : ""), p, digit === actual));
+      const change = bytes[k - 1] - full;
+      score.textContent = `Top ${k} accuracy ↑ · ${hits[k - 1]} of ${rows} images (${number(100 * hits[k - 1] / rows, 2)}%)`;
+      cost.textContent = `CSV ↓ · ${number(bytes[k - 1])} bytes. That’s ${number(Math.abs(change))} bytes ` +
+        `${change < 0 ? "less" : "more"} than the full prediction file. Bars run from 0% to 100%.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function digitTemperature(root, fits) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, () => draw());
@@ -1943,13 +1997,10 @@
     const fit = () => fits[seed.selectedIndex];
     let current;
     const preview = element("div", undefined, "tr-digit-example");
-    const grid = element("div", undefined, "tr-pixels");
-    grid.setAttribute("aria-hidden", "true");
-    const pixels = Array.from({ length: 64 }, () => element("span"));
-    grid.append(...pixels);
+    const showDigit = digitGrid(preview);
     const details = element("div"), row = element("strong"), answer = element("p"), penalty = element("p");
     details.append(row, answer, penalty);
-    preview.append(grid, details);
+    preview.append(details);
     plot.append(preview);
     const first = bar(plot, "guess"), next = bar(plot, "match"), rest = bar(plot, "rest", "Other 8 together");
     const note = element("p");
@@ -1973,7 +2024,7 @@
       const correct = winner === actual;
       const other = correct ? raw.indexOf(Math.max(...raw.filter((_, i) => i !== winner))) : actual;
       const remaining = p.reduce((sum, v, i) => i === winner || i === other ? sum : sum + v, 0);
-      pixels.forEach((pixel, i) => { pixel.style.opacity = ink[i] / 16; });
+      showDigit(ink);
       row.textContent = `Test row ${index} · T = ${value}`;
       answer.textContent = `True digit ${actual} · guessed ${winner} · ${correct ? "correct" : "miss"}`;
       penalty.textContent = `Row log loss ↓ ${loss(raw[actual])} → ${loss(p[actual])}`;
@@ -5534,15 +5585,14 @@
     plot.removeAttribute("aria-live");
     const preview = element("div", undefined, "tr-digits");
     const cards = Array.from({ length: 4 }, (_, i) => {
-      const card = element("div"), grid = element("div", undefined, "tr-pixels");
-      grid.setAttribute("aria-hidden", "true");
-      const pixels = Array.from({ length: 64 }, () => element("span"));
-      grid.append(...pixels);
+      const card = element("div");
+      card.append(element("strong", i ? `Neighbor ${i}` : "Query"));
+      const showDigit = digitGrid(card);
       const digit = element("b"), source = element("small");
-      card.append(element("strong", i ? `Neighbor ${i}` : "Query"), grid, digit, source);
+      card.append(digit, source);
       preview.append(card);
       return sample => {
-        pixels.forEach((pixel, j) => { pixel.style.opacity = sample.pixels[j] / 16; });
+        showDigit(sample.pixels);
         digit.textContent = i ? `Digit ${sample.label}` : `True digit ${sample.truth}`;
         source.textContent = `${i ? "Training" : "Validation"} row ${sample.row}`;
       };
@@ -5960,6 +6010,7 @@
     if (root.hasAttribute("data-sections")) return sections(root, JSON.parse(source));
     if (root.hasAttribute("data-collision")) return collision(root, JSON.parse(source));
     if (root.hasAttribute("data-ensemble")) return ensemble(root, JSON.parse(source));
+    if (root.hasAttribute("data-digit-shortlist")) return digitShortlist(root, JSON.parse(source));
     if (root.hasAttribute("data-ensemble-cost")) return ensembleCost(root, JSON.parse(source));
     if (root.hasAttribute("data-shared-choices")) return sharedChoices(root, JSON.parse(source));
     if (root.hasAttribute("data-ramps")) return ramps(root, JSON.parse(source));

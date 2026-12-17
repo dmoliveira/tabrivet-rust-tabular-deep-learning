@@ -21,6 +21,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+pub(in crate::compare) use validation::DigitLists;
 
 const FILE: &str = "ensemble-csv.json.gz";
 const PROTOCOL: &str = "9fcdd9b6b5fbdcd499813a8bcc37f0a6ed48afabf685b2f996ab4af58421e74b";
@@ -116,7 +117,7 @@ struct Reference {
 
 struct Inputs {
     jobs: Vec<Reference>,
-    examples: Value,
+    examples: validation::Examples,
 }
 
 // Use exported labels even for the single-member control, whose winner is
@@ -160,7 +161,7 @@ fn references(repo: &Path) -> Result<Inputs> {
     let study: Study = document(manifest)?;
     let mut reader = exports::Reader::open(&base.join(super::TRACE), &study.trace_sha256)?;
     let mut jobs = vec![];
-    let mut examples = json!({});
+    let mut examples = validation::Examples::default();
     for case in &study.cases {
         let csvs = case.read_split(&mut reader, "validation", None)?;
         // Advance over the held-out exports. They never enter a measured call.
@@ -174,7 +175,7 @@ fn references(repo: &Path) -> Result<Inputs> {
         let y = fixtures::labels(&raw, dataset.target())?;
         let split = &ex.design.splits["validation"];
         ensure!(sha256(&raw[..])? == split.csv_sha256 && y.len() == split.rows);
-        examples[dataset.key()] = validation::example(dataset, &raw, &y, &csvs)?;
+        examples.add(dataset, &raw, &y, &csvs)?;
         for (mode, copies) in [
             ("resident", 1),
             ("resident", 32),
@@ -219,14 +220,14 @@ fn references(repo: &Path) -> Result<Inputs> {
     Ok(Inputs { jobs, examples })
 }
 
-fn replay(root: &Path, inputs: Inputs) -> Result<Value> {
+fn replay(root: &Path, inputs: Inputs) -> Result<(Value, DigitLists)> {
     let archive: Archive = builds::read(root, FILE, AUDITED)?;
     let mut report = archive.verify(&inputs.jobs, (root != Path::new(RESULTS)).then_some(root))?;
-    report["examples"] = inputs.examples;
-    Ok(report)
+    report["examples"] = inputs.examples.report;
+    Ok((report, inputs.examples.digits))
 }
 
-pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
+pub(in crate::compare) fn verified(root: &Path) -> Result<(Value, DigitLists)> {
     replay(root, references(Path::new("."))?)
 }
 
@@ -243,7 +244,7 @@ pub fn run(args: Args) -> Result<()> {
             ],
         )?,
     };
-    let report = replay(&root, inputs)?;
+    let (report, _) = replay(&root, inputs)?;
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
         return Ok(());

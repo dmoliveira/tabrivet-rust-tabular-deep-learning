@@ -44,6 +44,10 @@ In `top2.csv` stehen die beiden wahrscheinlichsten Arten für jede Blume.
 Der Eintrag `k = 2` unter `top_k_accuracy` zeigt, wie oft die richtige Art
 dabei war. [Probiere es mit 26 Buchstaben aus](classification.md#shortlist-three-letters).
 
+[Probiere drei Vorhersagen für eine handgeschriebene Ziffer aus](ensemble-review.md#shortlist-three-digits).
+Erweitere für Bild 414 aus den Validierungsdaten die Liste von zwei auf drei Einträge.
+Welche Ziffer kommt hinzu? Haben sich die ersten beiden Wahrscheinlichkeiten geändert?
+
 ### Drei Vorhersagen aus einem Trainingslauf
 
 ```sh

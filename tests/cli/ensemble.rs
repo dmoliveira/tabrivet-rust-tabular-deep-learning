@@ -36,6 +36,28 @@ fn independent_ensemble_diagnostics_score_the_mean_and_publish_one_chart() -> Re
     let pooled = models.classification_report(&csv, 7)?;
     let summary = run(p, base)?;
     assert_eq!(summary["metrics"], serde_json::to_value(&pooled.metrics)?);
+    let full = run(p, &args(&["-o", "all.csv"]))?;
+    let top = run(p, &args(&["--top-k", "1", "--stream", "-o", "best.csv"]))?;
+    assert_eq!(top["rows"], 30);
+    assert_eq!(top["stream"], true);
+    assert_eq!(top["member_sha256"], full["member_sha256"]);
+    let mut all = csv::Reader::from_path(p.join("all.csv"))?;
+    let mut best = csv::Reader::from_path(p.join("best.csv"))?;
+    let top = best
+        .deserialize::<(usize, f64)>()
+        .collect::<Result<Vec<_>, _>>()?;
+    let full = all
+        .deserialize::<(usize, f64, f64)>()
+        .collect::<Result<Vec<_>, _>>()?;
+    assert_eq!((top.len(), full.len()), (30, 30));
+    for ((id, probability), (winner, p0, p1)) in top.into_iter().zip(full) {
+        assert_eq!(id, winner);
+        assert_eq!(probability.to_bits(), [p0, p1][id].to_bits());
+    }
+    for k in ["0", "3", "1,2"] {
+        reject(p, &args(&["--top-k", k, "-o", "bad.csv"]), "top-k")?;
+    }
+    reject(p, &args(&["--top-k", "1"]), "add -o FILE")?;
     let detailed = run(p, &args(&["--detailed"]))?;
     assert_eq!(detailed["metrics"], serde_json::to_value(&pooled)?);
     let grouped = models.grouped_classification_report(
@@ -116,10 +138,20 @@ fn independent_ensemble_diagnostics_score_the_mean_and_publish_one_chart() -> Re
     )?;
     let mut rows = fs::read_to_string(&csv)?;
     rows.push_str("6.3,2.5,4.9,1.5,2,invalid\n");
-    fs::write(p.join("broken.csv"), rows)?;
+    fs::write(p.join("broken.csv"), &rows)?;
     let mut bad = args(&["--group-by", "petal_width", "--group-chart", "bad.svg"]);
     bad[1] = "broken.csv";
     let fail = exec(p, &bad)?;
+    assert!(!fail.status.success() && fail.stdout.is_empty());
+    // A malformed label does not affect an export. A bad feature in the
+    // final batch must keep the whole file from being published.
+    let mut shortlist = args(&["--top-k", "2", "-o", "unlabeled.csv"]);
+    shortlist[1] = "broken.csv";
+    assert_eq!(run(p, &shortlist)?["rows"], 31);
+    rows.push_str("invalid,2.5,4.9,1.5,2,1\n");
+    fs::write(p.join("broken.csv"), rows)?;
+    *shortlist.last_mut().unwrap() = "bad.csv";
+    let fail = exec(p, &shortlist)?;
     assert!(!fail.status.success() && fail.stdout.is_empty());
     for name in ["bad.csv", "bad.svg", "other.svg"] {
         assert!(!p.join(name).exists());

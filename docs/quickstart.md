@@ -62,6 +62,10 @@ Open `top2.csv` for the two most likely species per flower. Their probabilities
 still refer to all three species. In `top_k_accuracy`, look at `k = 2` to
 see how often either guess was right. [Try three guesses for 26 letters](classification.md#shortlist-three-letters).
 
+[Try three guesses for a handwritten digit](ensemble-review.md#shortlist-three-digits).
+For validation image 414, increase the list from two to three. Which
+digit appears? Did the first two probabilities change?
+
 ## Compare three predictions from one fit
 
 ```sh

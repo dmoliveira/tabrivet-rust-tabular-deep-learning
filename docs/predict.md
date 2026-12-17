@@ -28,6 +28,8 @@ value. [Compare its heap use with a one-row batch](shared-scratch.md#try-two-bat
 Have several fits of one recipe? Use [`ensemble`](ensemble.md#use-your-own-models)
 to average regression predictions or class probabilities. Repeat
 `--model` for each fit. Add `-o` to export, or supply labels to evaluate.
+With a classifier, `--top-k 3 -o guesses.csv` exports the [three most
+likely classes per row](ensemble-review.md#shortlist-three-digits).
 The command uses one CPU thread. In Rust, call
 [`Ensemble::predict_mixed_batch`](ensemble-inputs.md#score-two-bank-contacts)
 to share one conversion of numbers and category strings across all fits.
@@ -307,7 +309,8 @@ and compare it with `model.content_sha256()` before reuse.
 
 For a classifier, use `model.top_classes_transformed(&inputs, 2)?`
 to return just two guesses per row. Each probability still covers the
-full set of classes. This works with a single network or a shared one.
+full set of classes. This works with one network, a shared ensemble or
+an `Ensemble` of independent fits.
 Choose the [shortlist method for your input](classification.md#choose-a-shortlist-by-input):
 `transform_batch` gives inputs to the **first** layer, whereas
 `embed_batch` gives inputs to the **last** layer.
@@ -341,7 +344,8 @@ For a short list instead of all scores, [start a ranking session](ranking.md#ser
 and call `session.rank_sparse(&x)?`.
 For scores alone use `model.predict_sparse(&x)?`. For the top three
 classes use `model.top_classes_sparse(&x, 3)?`. Both calls also work
-on a [temperature-scaled classifier](classification.md#adjust-the-probabilities).
+on a [temperature-scaled classifier](classification.md#adjust-the-probabilities)
+or an [independent ensemble](ensemble-review.md#inspect-an-image-in-rust).
 If you already have the hidden vectors of a single network, use
 `model.top_classes_embeddings(&vectors, 3)?` to run just the last layer.
 

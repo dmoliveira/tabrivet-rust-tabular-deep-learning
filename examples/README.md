@@ -146,6 +146,17 @@ split holds out writers.
 CSVs. Set `DIGITS_ARCHIVE` to a local ZIP for offline use. Omit `examples`
 to rebuild under `data/recognition/digits`.
 
+To see why the third guess matters, fit [three seeds](ensemble.yaml)
+and run the [inference-only example](digit_shortlist.rs):
+
+```sh
+cargo tabrivet tune examples/digits/classifier.yaml --grid examples/ensemble.yaml --run runs/numbers
+cargo run --locked --no-default-features --example digit_shortlist -- runs/numbers/trial-001 414
+```
+
+Try rows 64, 414 and 34. The correct digit appeared at ranks 2, 3 and 5,
+respectively. [Explore the guesses and export a CSV](../docs/ensemble-review.md#shortlist-three-digits).
+
 ## Smartphone activities
 
 J. Reyes-Ortiz, D. Anguita, A. Ghio, L. Oneto and X. Parra,

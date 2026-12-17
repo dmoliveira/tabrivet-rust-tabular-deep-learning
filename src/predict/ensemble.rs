@@ -1,5 +1,6 @@
 //! Equal-weight means of decoded predictions from independent CPU fits.
 mod classification;
+mod shortlist;
 
 use super::{
     Backend, Metrics, Prediction, Predictor, Profile, Row, Task, data, metrics, numeric, rank,
@@ -37,8 +38,8 @@ enum Members {
 /// query. Use comparable model scales: a member with larger score differences
 /// has more influence. Quantile and Poisson models are unsupported.
 ///
-/// For classifier CSV evaluation, reports and prediction with multiple
-/// members, allow `8 × batch_size × classes` bytes for probability sums,
+/// For classifier CSVs, reports and [class shortlists](Self::top_classes)
+/// with multiple members, allow `8 × batch_size × classes` bytes for sums,
 /// in addition to the encoded input, model, activations, logits and any
 /// report state. Lower the batch size to reduce this buffer. [`Self::stream`]
 /// limits resident weights and still uses the same batch workspace.

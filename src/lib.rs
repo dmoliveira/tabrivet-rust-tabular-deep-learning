@@ -122,6 +122,8 @@
 //! - [`Ensemble::ranking_report`] evaluates averaged candidate scores.
 //!   [`Ensemble::recommend_csv`] writes one stable shortlist per group.
 //!   [`Ensemble::rank_session`] reuses one workspace across resident rankers.
+//! - [`Ensemble::top_classes_batch`] ranks classes after averaging all
+//!   probabilities. [`Ensemble::top_classes_csv`] exports one list per row.
 //! - [`RankingScores`] and [`RankingCsv`] score another ranker's predictions
 //!   at multiple cutoffs, including MAP and graded NDCG.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.

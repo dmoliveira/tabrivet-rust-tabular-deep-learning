@@ -45,6 +45,10 @@ chaque fleur. Dans `top_k_accuracy`, cherchez `k = 2` pour connaître la
 proportion de fleurs dont l’espèce figure parmi ces deux choix.
 [Essayez avec 26 lettres](classification.md#shortlist-three-letters).
 
+[Essayez trois prédictions pour un chiffre manuscrit](ensemble-review.md#shortlist-three-digits).
+Pour l’image 414 du jeu de validation, faites passer la liste de deux à trois propositions.
+Quel chiffre apparaît ? Les deux premières probabilités ont-elles changé ?
+
 ### Trois prédictions en un seul entraînement
 
 ```sh

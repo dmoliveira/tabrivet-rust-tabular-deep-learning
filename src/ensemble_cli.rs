@@ -22,7 +22,8 @@ pub(super) struct Options {
     detailed: bool,
     #[command(flatten)]
     diagnostics: Diagnostics,
-    /// Ranking cutoffs to evaluate (e.g. 1,3,10), or one list size with --item (default 10).
+    /// With -o: classes per row. With --item: items per group (default 10).
+    /// Without -o: ranking cutoffs to evaluate (e.g. 1,3,10).
     #[arg(long, value_delimiter = ',', conflicts_with = "Diagnostics")]
     top_k: Vec<usize>,
     /// Write a shortlist per group using this candidate ID column.
@@ -92,11 +93,7 @@ impl Run<'_> {
 impl Options {
     pub(super) fn run(self) -> Result<()> {
         ensure!(
-            self.output.is_none() || self.top_k.is_empty() || self.item.is_some(),
-            "use --item to export a shortlist with --top-k"
-        );
-        ensure!(
-            self.item.is_none() || self.top_k.len() <= 1,
+            self.output.is_none() || self.top_k.len() <= 1,
             "shortlist export requires a single --top-k"
         );
         let diagnostics = self.diagnostics.prepare()?;
@@ -129,6 +126,12 @@ impl Options {
                     .context("provide --group for a non-ranking model")?;
                 let k = self.top_k.first().copied().unwrap_or(10);
                 mean.recommend_csv(input, &path, size, group, &item, k)?
+            } else if let Some(&k) = self.top_k.first() {
+                ensure!(
+                    schema.task.is_classification(),
+                    "class shortlists require a classifier; use --item to export ranked items"
+                );
+                mean.top_classes_csv(input, &path, size, k)?
             } else {
                 mean.predict_csv(input, &path, size)?
             };
@@ -139,13 +142,16 @@ impl Options {
             );
         }
 
+        ensure!(
+            self.top_k.is_empty() || schema.task == Task::Ranking,
+            "--top-k evaluation requires ranking. For a classifier use --detailed for top-k accuracy or add -o FILE to export classes"
+        );
         let budgets = diagnostics.percentages();
         if let Some(group) = diagnostics.group_by.as_deref() {
             let report = mean.grouped_classification_report(input, group, size, budgets)?;
             diagnostics.save_grouped(&report)?;
             run.evaluated(report.overall.metrics.rows(), report)
         } else if diagnostics.requested() || self.detailed && schema.task != Task::Ranking {
-            ensure!(self.top_k.is_empty(), "--top-k evaluation requires ranking");
             let report = mean.classification_report_with_review(input, size, budgets)?;
             diagnostics.save(&report)?;
             run.evaluated(report.metrics.rows(), report)

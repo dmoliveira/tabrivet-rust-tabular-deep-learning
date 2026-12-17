@@ -24,6 +24,20 @@ fn singleton_ranks_by_logits_but_scores_decoded_probabilities() -> Result<()> {
         };
         fs::write(&csv, format!("x,y,site\n{labels}"))?;
         for models in [Ensemble::load(&[&model])?, Ensemble::stream(&[&model])?] {
+            let row = Row::new(&[Some(0.)], &[]);
+            let expected = if task == "binary" {
+                vec![1, 0]
+            } else {
+                vec![1, 2, 0]
+            };
+            for k in 1..=expected.len() {
+                let list = models.top_classes(row, k)?;
+                assert_eq!(
+                    list.iter().map(|s| s.class).collect::<Vec<_>>(),
+                    expected[..k]
+                );
+                assert!(list.iter().all(|s| s.probability == probabilities[0]));
+            }
             let class = Prediction::Classification {
                 prediction: 1,
                 probabilities: probabilities.clone(),
@@ -62,6 +76,158 @@ fn singleton_ranks_by_logits_but_scores_decoded_probabilities() -> Result<()> {
         mean.classification_report(&csv, 1)?.metrics.score(),
         -1e-15_f64.ln()
     );
+    Ok(())
+}
+
+#[test]
+fn winner_can_be_absent_from_every_members_top_one() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    let paths = ["a", "b"].map(|name| p.join(name));
+    // Each member assigns about 47% to class 2. Splitting the other
+    // probability between two different winners puts class 2 first.
+    constant(&paths[0], "multiclass", &[0., -1000., -0.125])?;
+    constant(&paths[1], "multiclass", &[-1000., 0., -0.125])?;
+    let row = Row::new(&[None], &[]);
+    let csv = p.join("unlabeled.csv");
+    fs::write(&csv, "x\nNA\n1\n2\n")?;
+    let resident = Ensemble::load(&paths)?;
+    let [a, b] = resident.resident_members().unwrap() else {
+        unreachable!()
+    };
+    assert_eq!(a.top_classes(row, 1)?[0].class, 0);
+    assert_eq!(b.top_classes(row, 1)?[0].class, 1);
+    let Prediction::Classification { probabilities, .. } =
+        resident.predict_mixed_batch(&[row])?.remove(0)
+    else {
+        unreachable!()
+    };
+    assert_eq!(probabilities[0], probabilities[1]);
+    assert!((0.46..0.48).contains(&probabilities[2]));
+    let expected = [2, 0, 1].map(|class| tabrivet::ClassScore {
+        class,
+        probability: probabilities[class],
+    });
+    let dense = a.transform_batch(&[row])?;
+    let csr = a.transform_sparse(&[row], 128)?;
+    let streamed = Ensemble::stream(&paths)?;
+    for (i, models) in [&resident, &streamed].into_iter().enumerate() {
+        for k in 1..=3 {
+            assert_eq!(models.top_classes(row, k)?, expected[..k]);
+            assert_eq!(models.top_classes_transformed(&dense, k)?[0], expected[..k]);
+            assert_eq!(models.top_classes_sparse(&csr, k)?[0], expected[..k]);
+        }
+        let out = p.join(format!("top-{i}.csv"));
+        assert_eq!(models.top_classes_csv(&csv, &out, 2, 2)?, 3);
+        let mut reader = csv::Reader::from_path(&out)?;
+        assert_eq!(
+            reader.headers()?.iter().collect::<Vec<_>>(),
+            [
+                "class_rank_1",
+                "probability_rank_1",
+                "class_rank_2",
+                "probability_rank_2"
+            ]
+        );
+        let pairs = reader
+            .deserialize::<(usize, f64, usize, f64)>()
+            .collect::<Result<Vec<_>, _>>()?;
+        assert_eq!(pairs, [(2, probabilities[2], 0, probabilities[0]); 3]);
+        assert!(models.top_classes_csv(&csv, &out, 1, 1).is_err());
+        for k in [0, 4, usize::MAX] {
+            assert!(models.top_classes(row, k).is_err());
+            assert!(models.top_classes_transformed(&dense, k).is_err());
+            assert!(models.top_classes_sparse(&csr, k).is_err());
+            assert!(
+                models
+                    .top_classes_csv(&csv, &p.join("bad.csv"), 1, k)
+                    .is_err()
+            );
+        }
+        assert!(!p.join("bad.csv").exists());
+    }
+    constant(&paths[1], "regression", &[0.])?;
+    let regression = Ensemble::load(&paths[1..])?;
+    assert!(regression.top_classes(row, 1).is_err());
+    for err in [
+        streamed.top_classes(row, 1).unwrap_err(),
+        streamed.top_classes_transformed(&dense, 1).unwrap_err(),
+        streamed.top_classes_sparse(&csr, 1).unwrap_err(),
+        streamed
+            .top_classes_csv(&csv, &p.join("stale.csv"), 2, 1)
+            .unwrap_err(),
+    ] {
+        assert!(err.to_string().contains("member 2: content changed"));
+    }
+    assert!(!p.join("stale.csv").exists());
+    assert_eq!(resident.top_classes(row, 1)?, expected[..1]);
+    Ok(())
+}
+
+#[test]
+fn mixed_shortlists_match_each_full_route_with_missing_and_hashed_values() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let paths = ["a", "b", "c"].map(|name| dir.path().join(name));
+    let mut header = piecewise::mixed();
+    header["profile"]["schema"]["task"] = json!("binary");
+    for (path, factor) in paths.iter().zip([1., -0.25, 0.5]) {
+        let weights = (1..=24).map(|i| i as f32 * factor / 32.).collect();
+        write_fixture(path, &header.to_string(), weights, None)?;
+    }
+    let rows = [
+        Row::new(&[None, Some(3.), Some(-5.)], &[Some("foo")]),
+        Row::new(&[Some(8.), None, None], &[Some("hello")]),
+        Row::new(&[Some(10.), Some(3.), None], &[None]),
+    ];
+    let first = Predictor::load(&paths[0], Backend::Cpu)?;
+    let dense = first.transform_batch(&rows)?;
+    let sparse = first.transform_sparse(&rows, 512)?;
+    for models in [Ensemble::load(&paths)?, Ensemble::stream(&paths)?] {
+        let check = |full: Vec<Prediction>, top: Vec<Vec<tabrivet::ClassScore>>| {
+            assert_eq!(full.len(), top.len());
+            for (p, list) in full.into_iter().zip(top) {
+                let Prediction::Classification {
+                    prediction,
+                    probabilities,
+                } = p
+                else {
+                    unreachable!()
+                };
+                assert_eq!([list[0].class, list[1].class], [prediction, 1 - prediction]);
+                for item in list {
+                    assert_eq!(
+                        item.probability.to_bits(),
+                        probabilities[item.class].to_bits()
+                    );
+                }
+            }
+        };
+        for row in rows {
+            check(
+                models.predict_mixed_batch(&[row])?,
+                vec![models.top_classes(row, 2)?],
+            );
+        }
+        check(
+            models.predict_mixed_batch(&rows)?,
+            models.top_classes_batch(&rows, 2)?,
+        );
+        check(
+            models.predict_transformed(&dense)?,
+            models.top_classes_transformed(&dense, 2)?,
+        );
+        check(
+            models.predict_sparse(&sparse)?,
+            models.top_classes_sparse(&sparse, 2)?,
+        );
+        let invalid = Row::new(rows[0].numeric, &[Some("bad\nkey")]);
+        assert!(models.top_classes_batch(&[rows[0], invalid], 1).is_err());
+        assert!(models.top_classes_batch(&[], 1).is_err());
+        assert!(models.top_classes_batch(&vec![rows[0]; 65_537], 1).is_err());
+        let wrong = DenseMatrix::from_flat(1, vec![1.])?;
+        assert!(models.top_classes_transformed(&wrong, 1).is_err());
+        assert!(models.top_classes_sparse(&wrong.to_sparse(64)?, 1).is_err());
+    }
     Ok(())
 }
 

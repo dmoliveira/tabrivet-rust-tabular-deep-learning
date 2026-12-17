@@ -43,6 +43,10 @@ en olası iki türü listeler. Gerçek türün bu iki seçenek arasında yer alm
 oranını görmek için `top_k_accuracy` altında `k = 2` değerine bakın.
 [26 harfle de deneyin](classification.md#shortlist-three-letters).
 
+[Elle yazılmış bir rakam için üç tahmin deneyin](ensemble-review.md#shortlist-three-digits).
+Doğrulama kümesindeki 414 numaralı görüntü için listedeki seçenek sayısını ikiden üçe çıkarın.
+Listeye hangi rakam eklendi? İlk iki seçeneğin olasılıkları değişti mi?
+
 ### Tek eğitimle üç tahmin alın
 
 ```sh

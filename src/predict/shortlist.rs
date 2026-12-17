@@ -1,17 +1,16 @@
-//! Fixed-size classifier shortlists. Rank raw logits or shared mean
+//! Fixed-size classifier shortlists. Rank raw logits or mean
 //! probabilities, retaining the full distribution's probabilities.
-use super::{Embeddings, Predictor, Row, data, metrics, storage};
+use super::{Embeddings, Predictor, Profile, Row, data, metrics, storage};
 #[cfg(not(feature = "torch"))]
 use super::{
     row::{Features, Inputs},
     shared::{scale_mean, serial::Scorer},
 };
-#[cfg(not(feature = "torch"))]
 use crate::config::MAX_CLASSES;
 use crate::matrix::{CsrMatrix, DenseMatrix};
 use anyhow::{Result, ensure};
 use serde::Serialize;
-use std::path::Path;
+use std::{fs::File, path::Path};
 
 /// One label in a classifier's ranked output.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -38,6 +37,32 @@ fn rank<T: PartialOrd>(order: &mut [usize], scores: &[T], k: usize) {
     order[..k].sort_unstable_by(cmp);
 }
 
+// The decoder already knows the winner, even when softmax rounded two
+// probabilities to the same value. Only longer lists need a selection.
+pub(super) fn prefix<'a>(
+    indices: &'a mut [usize; MAX_CLASSES],
+    scores: &[impl PartialOrd],
+    best: usize,
+    k: usize,
+) -> &'a [usize] {
+    if k == 1 {
+        indices[0] = best;
+    } else {
+        rank(&mut indices[..scores.len()], scores, k);
+    }
+    &indices[..k]
+}
+
+pub(super) fn entries<'a>(
+    order: &'a [usize],
+    probabilities: &'a [f64],
+) -> impl ExactSizeIterator<Item = ClassScore> + 'a {
+    order.iter().map(|&class| ClassScore {
+        class,
+        probability: probabilities[class],
+    })
+}
+
 // Reserve only the returned k entries. Scratch for all classes belongs
 // to this request, including when a caller asks for a single class.
 #[cfg(not(feature = "torch"))]
@@ -51,20 +76,9 @@ fn shared_top(
     move |scorer, input| {
         let p = &mut probabilities[..classes];
         let best = scorer.classes(input, p)?;
-        let order = &mut indices[..classes];
-        if k == 1 {
-            order[0] = best;
-        } else {
-            rank(order, p, k);
-        }
+        let order = prefix(&mut indices, p, best, k);
         scale_mean(p, scale);
-        Ok(order[..k]
-            .iter()
-            .map(|&class| ClassScore {
-                class,
-                probability: p[class],
-            })
-            .collect())
+        Ok(entries(order, p).collect())
     }
 }
 
@@ -77,11 +91,7 @@ impl Shortlist {
         self.rank(probabilities, k);
         super::shared::scale_mean(probabilities, scale);
         self.result.clear();
-        self.result
-            .extend(self.order[..k].iter().map(|&class| ClassScore {
-                class,
-                probability: probabilities[class],
-            }));
+        self.result.extend(entries(&self.order[..k], probabilities));
         &self.result
     }
 
@@ -114,9 +124,9 @@ impl Shortlist {
     }
 }
 
-impl Predictor {
-    fn check_classes(&self, k: usize) -> Result<()> {
-        let schema = &self.profile.schema;
+impl Profile {
+    pub(super) fn check_classes(&self, k: usize) -> Result<()> {
+        let schema = &self.schema;
         ensure!(
             schema.task.is_classification(),
             "class shortlists require a classifier"
@@ -128,7 +138,33 @@ impl Predictor {
         );
         Ok(())
     }
+}
 
+pub(super) fn write_csv(
+    profile: &Profile,
+    input: &Path,
+    output: &Path,
+    batch_size: usize,
+    k: usize,
+    mut write: impl FnMut(&data::Batch, &mut csv::Writer<&mut File>) -> Result<()>,
+) -> Result<u64> {
+    profile.check_classes(k)?;
+    storage::atomic(output, false, |file| {
+        let mut writer = csv::WriterBuilder::new()
+            .has_headers(false)
+            .from_writer(file);
+        writer.write_record(
+            (1..=k).flat_map(|i| [format!("class_rank_{i}"), format!("probability_rank_{i}")]),
+        )?;
+        let rows = data::batches(input, profile, false, batch_size, |batch| {
+            write(batch, &mut writer)
+        })?;
+        writer.flush()?;
+        Ok(rows)
+    })
+}
+
+impl Predictor {
     /// Return the `k` most likely classes, highest first. Tied logits (or
     /// tied mean probabilities for shared models) favor smaller IDs. The
     /// probabilities sum to at most one for a partial list.
@@ -142,7 +178,7 @@ impl Predictor {
         k: usize,
         scale: f64,
     ) -> Result<Vec<ClassScore>> {
-        self.check_classes(k)?;
+        self.profile.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
             return self.shared_one(
@@ -169,7 +205,7 @@ impl Predictor {
         k: usize,
         scale: f64,
     ) -> Result<Vec<Vec<ClassScore>>> {
-        self.check_classes(k)?;
+        self.profile.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
             if self.net.pool_for(rows.len()).is_none() {
@@ -213,7 +249,7 @@ impl Predictor {
         k: usize,
         scale: f64,
     ) -> Result<Vec<Vec<ClassScore>>> {
-        self.check_classes(k)?;
+        self.profile.check_classes(k)?;
         let rows = self.check_transformed(inputs)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
@@ -236,7 +272,7 @@ impl Predictor {
         k: usize,
         scale: f64,
     ) -> Result<Vec<Vec<ClassScore>>> {
-        self.check_classes(k)?;
+        self.profile.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
             self.check_sparse(inputs)?;
@@ -283,7 +319,7 @@ impl Predictor {
         k: usize,
         scale: f64,
     ) -> Result<Vec<Vec<ClassScore>>> {
-        self.check_classes(k)?;
+        self.profile.check_classes(k)?;
         let logits = self.score_embeddings(vectors)?;
         Ok(self.shortlists(&logits, k, scale))
     }
@@ -325,16 +361,14 @@ impl Predictor {
         k: usize,
         scale: f64,
     ) -> Result<u64> {
-        self.check_classes(k)?;
-        storage::atomic(output, false, |file| {
-            let mut writer = csv::WriterBuilder::new()
-                .has_headers(false)
-                .from_writer(file);
-            writer.write_record(
-                (1..=k).flat_map(|i| [format!("class_rank_{i}"), format!("probability_rank_{i}")]),
-            )?;
-            let mut list = Shortlist::default();
-            let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
+        let mut list = Shortlist::default();
+        write_csv(
+            &self.profile,
+            input,
+            output,
+            batch_size,
+            k,
+            |batch, writer| {
                 #[cfg(not(feature = "torch"))]
                 if self.profile.model.shared_members > 1 {
                     for mut mean in self.shared_means(super::row::Inputs::Dense(&batch.x), 1.)? {
@@ -347,10 +381,8 @@ impl Predictor {
                     writer.serialize(list.select(row, k, scale))?;
                 }
                 Ok(())
-            })?;
-            writer.flush()?;
-            Ok(rows)
-        })
+            },
+        )
     }
 }
 

@@ -1,6 +1,6 @@
-//! CSV consumers borrow one decoded probability row at a time. Nothing
+//! Classifier consumers borrow one decoded probability row at a time. Nothing
 //! passed to the consumer outlives the batch or a streamed singleton.
-use super::{Ensemble, data, finish_class, metrics};
+use super::{Ensemble, Predictor, data, finish_class, metrics};
 use anyhow::{Result, ensure};
 use std::path::Path;
 
@@ -15,7 +15,7 @@ pub(super) struct Row<'a> {
     pub probabilities: &'a [f64],
     // A singleton preserves logit order even if two probabilities round
     // to the same value. Curves and loss still use decoded probabilities.
-    logits: Option<&'a [f32]>,
+    pub(super) logits: Option<&'a [f32]>,
 }
 
 impl ClassBatch {
@@ -23,22 +23,35 @@ impl ClassBatch {
         &mut self,
         mean: &Ensemble,
         batch: &data::Batch,
+        emit: impl FnMut(usize, Row<'_>) -> Result<()>,
+    ) -> Result<()> {
+        self.score_with(mean, batch.y.len(), |model| model.net.logits(batch), emit)
+    }
+
+    // Keep one flat sum buffer independent of the number of members. A
+    // singleton must emit while its original logits are still available.
+    pub(super) fn score_with(
+        &mut self,
+        mean: &Ensemble,
+        rows: usize,
+        mut forward: impl FnMut(&Predictor) -> Result<Vec<f32>>,
         mut emit: impl FnMut(usize, Row<'_>) -> Result<()>,
     ) -> Result<()> {
         let width = mean.profile().schema.outputs();
         let classes = width.max(2);
-        let rows = batch.y.len();
         let members = mean.hashes.len();
         self.sums.clear();
-        if members > 1 {
-            self.sums.reserve(rows * classes);
-        }
         mean.visit(|member, model| {
-            let logits = model.net.logits(batch)?;
+            let logits = forward(model)?;
             ensure!(
                 logits.len() == rows * width,
                 "wrong classifier output width"
             );
+            // The first forward validates the batch size, width and byte
+            // limits. Reject malformed inputs before reserving a large sum.
+            if member == 0 && members > 1 {
+                self.sums.reserve(rows * classes);
+            }
             for (i, z) in logits.chunks_exact(width).enumerate() {
                 let best = metrics::softmax_into(z, 1., &mut self.scratch);
                 if members == 1 {
