@@ -152,6 +152,9 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 商品名がなくても同じ CSV が得られますか。
 次に `--max-events 79149` を追加します。[何件目で上限を超えますか。](purchase-csv.md#try-eight-receipts)
 
+[レシート8枚の例](purchase-csv.md#export-every-earlier-buyer)で `--all-shoppers` を試してみましょう。
+2日目と5日目で、顧客8の行番号が変わるのはなぜでしょうか。
+
 [リクエストごとにおすすめの一覧を作ります](live-profiles.md#move-the-date)。
 `--before 304` を `--before 365` に変えると、購入者 3976 の一覧で
 商品 116 が先頭に来ます。なぜでしょうか。日付を 372 に変えてみましょう。

@@ -212,6 +212,9 @@ Füge `--products 128` hinzu, um [nur die Käufe einzulesen](retail.md#work-from
 Erhältst du ohne die Produktnamen dieselbe CSV-Datei?
 Füge nun `--max-events 79149` hinzu. [Welcher Datensatz überschreitet die Grenze?](purchase-csv.md#try-eight-receipts)
 
+Probiere `--all-shoppers` im [Beispiel mit acht Kassenbons](purchase-csv.md#export-every-earlier-buyer).
+Warum steht Kunde 8 an Tag 5 in einer anderen Zeile als an Tag 2?
+
 [Erstelle für jede Anfrage eine Liste](live-profiles.md#move-the-date).
 Ersetze `--before 304` durch `--before 365`. Warum steht Produkt 116
 jetzt bei Kunde 3976 an erster Stelle? Probiere Tag 372 aus.

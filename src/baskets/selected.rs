@@ -5,7 +5,7 @@ use anyhow::{Result, ensure};
 // The log already collapsed duplicate (shopper, day, product) events.
 // At most `cutoff` distinct days precede it. Drain just the touched
 // counters in product order; each successful lookup consumes the iterator.
-fn count_days(
+pub(super) fn count_days(
     past: Option<Visits<'_>>,
     counts: &mut [u32],
     seen: &mut Items,
@@ -56,6 +56,7 @@ impl PurchaseHistory {
     /// stored pair and one `usize` per row plus a final offset. Scratch uses
     /// one `u32` per product and a fixed set of at most 4,096 product bits.
     /// For a stream of single-ID requests, reuse a [`Self::history_session`].
+    /// For every earlier shopper in ID order, see [`Self::counts_before`].
     /// If you already have a [`super::Snapshot`], you can borrow rows from
     /// its [`history`](super::Snapshot::history).
     ///
@@ -77,7 +78,7 @@ impl PurchaseHistory {
     ) -> Result<CsrMatrix> {
         ensure!(!shoppers.is_empty(), "expected at least one shopper ID");
         let width = self.item_count();
-        let mut rows = CsrBuilder::with_row_capacity(shoppers.len(), width, max_bytes)?;
+        let mut rows = CsrBuilder::with_capacity(shoppers.len(), width, 0, max_bytes)?;
         let mut counts = vec![0u32; width];
         for &id in shoppers {
             let past = self.past(id, cutoff);

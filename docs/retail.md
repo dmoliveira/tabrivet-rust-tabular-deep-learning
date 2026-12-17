@@ -165,8 +165,8 @@ return an error. A [lookup by ID](#look-up-one-shopper) can return
 empty rows even on day zero.
 [Compare the time and memory for one cutoff or four](#reuse-one-log).
 
-Need just the shopper IDs and counts for serving? Move them out of
-the snapshot together, without copying them. The two buffers can
+Already have a snapshot and need just the shopper IDs and counts
+for serving? Move them out together, without copying them. The two buffers can
 outlive the log. This is how [lesson 12](hybrid.md) reuses the same
 histories across searches.
 
@@ -211,7 +211,49 @@ Already built a `PurchaseLog`? Borrow its event index with
 `log.purchases()`. When you’re done with product features, use
 `log.into_purchases()` to release the vectors and keep the same events.
 Both types support `history_for` and `history_session`. Use the full
-log for [snapshots and future labels](#follow-one-shopper-across-windows).
+log for [ages, popularity and reranking](#follow-one-shopper-across-windows).
+
+### Export a purchase window
+
+To train a [buyer graph](buyer-bm25.md) on **everyone** with earlier
+purchases, use `counts_before`. For evaluation, `window` adds a second
+matrix containing the products those same shoppers bought later.
+Both work with just the event file.
+
+```rust,ignore
+use std::path::Path;
+use tabrivet::baskets::PurchaseHistory;
+
+let path = Path::new("examples/retail/events.csv");
+let sales = PurchaseHistory::from_csv(path, 128, 79_150)?;
+let (ids, counts) = sales.counts_before(243, 294_296)?;
+let w = sales.window(243..304, 391_384)?;
+assert_eq!(w.shoppers, ids);
+assert_eq!(w.history, counts);
+assert_eq!(w.history.shape(), (2_920, 128));
+assert_eq!(w.labels.summary().nonzero, 9_215);
+```
+
+Choose **one** call for your application. The example runs both to
+check alignment. IDs are ascending. Count distinct purchase days
+**before 1 August**; each product bought during August–September gets
+one label. Keep rows for buyers who bought nothing later. Omit buyers
+whose first purchase was on or after 1 August. A cutoff with no earlier
+buyers, or an end day at or before the start, returns an error.
+
+The byte limit covers the whole result. On a 64-bit host, the IDs and
+counts take **294,296 bytes**. Add 2,921 offsets and 9,215 labels at
+eight bytes each: **391,384 bytes** total. Scratch space and the shared
+index are separate. [Try the arithmetic on eight receipts](purchase-csv.md#export-every-earlier-buyer).
+
+```sh
+cargo run --quiet --locked --release --no-default-features --example graph_sweep -- \
+  --products 128 --window-bytes 391384 --method bm25 --links 10
+```
+
+This evaluates the graph without opening `catalog.csv`. Look for
+**65.28% recall@50 ↑** and **0.31476 NDCG@10 ↑**. Try lowering
+`--window-bytes` by one. The limit applies before graph construction.
 
 ### Look up one shopper
 
@@ -230,8 +272,8 @@ have the same 24 products, with row numbers 0 and 2.
 Add `--products 128` to read just `events.csv`. For your own folder
 use `--data path/to/folder` and supply its actual width. Without
 `--products`, the example reads `catalog.csv` to get the width.
-Add `--max-events 79150` to [stream the input](purchase-csv.md#read-your-own-file)
-by column name. A limit of `79149` rejects the last record before
+The example [streams named columns](purchase-csv.md#read-your-own-file).
+`--max-events 79150` fits exactly. A limit of `79149` rejects the last record before
 returning any counts.
 
 ```rust,ignore
@@ -367,6 +409,39 @@ All three builds matched the counts for **11,099 requests** and the
 products sold in the seven days before each cutoff.
 [Run the allocation probes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#measure-history-index-construction)
 on either catalog.
+
+### How much does a window allocate?
+
+For **2,877 products on 1 October**, returning the IDs, counts and
+labels directly required **53.58% fewer allocated bytes**. After
+the call, the same result occupied **34.93% less heap**. The index
+was already in memory for both methods.
+
+<div class="tr-figures">
+<img src="assets/benchmark-purchase-window-allocated.svg" loading="lazy" alt="Allocated MiB ↓ for an October window on 2,877 products: Snapshot 3.660, Events 1.699.">
+<img src="assets/benchmark-purchase-window-retained.svg" loading="lazy" alt="Retained KiB ↓ for the same outputs: Snapshot 2,656.00, Events 1,728.27.">
+</div>
+
+**Snapshot** prepares ages and popularity, then releases them when
+you take the counts. **Events** visits the indexed purchases twice:
+once to count the cells and check the budget, once to fill the exact
+space. It made six heap requests instead of 87, with no resizing.
+The extra pass is over memory, not the CSV.
+
+<details>
+<summary>All eight comparisons · August (day 243) and October (day 304)</summary>
+
+**Counts** includes the shopper IDs. **Window** also includes 61 days
+of labels. All rows and values matched. Allocated bytes include
+temporary work and growth. Retained bytes include spare capacity.
+These counters measure neither elapsed time nor peak process RAM.
+
+{{#include ../design/purchase-window.md}}
+
+[Reproduce the comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#measure-an-owned-purchase-window)
+· [Read the Rust implementation](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/src/baskets/window.rs)
+
+</details>
 
 ## Build the six inputs
 

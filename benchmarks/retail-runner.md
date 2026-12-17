@@ -396,6 +396,43 @@ allocation balances and decision before checking the table and SVGs.
 1a32b63534f8d3cc4fbb05b379b537dc3e67f09846c330f7cd100d87224909ff  history-csv-2877.json
 ```
 
+### Measure an owned purchase window
+
+Run the [allocation worker](native/event_history/window.rs) on the
+bundled catalog first. Prepare the second extract with
+`cargo xtask retail --all-items` if needed.
+
+```sh
+RAYON_NUM_THREADS=1 cargo run --quiet --locked --release --no-default-features --example event_history -- --window
+RAYON_NUM_THREADS=1 cargo run --quiet --locked --release --no-default-features --example event_history -- \
+  --window --data data/shopping/retail-full
+cargo xtask charts
+```
+
+`--window` starts **after** loading, indexing and attaching the same
+product vectors. For each cutoff compare Snapshot then Events, first
+for counts, then for counts and labels together. Each probe records
+construction and drop separately. Check `ids_counts_sha256` between
+the two outputs and `window_sha256` against the corresponding **All**
+report from [the buyer study](buyer-bm25-protocol.md). The four
+matrix pairs also matched an independent reconstruction: group by
+shopper and item, count the set of earlier dates and take the set
+of products inside the label interval, keeping only earlier buyers.
+
+The final command works offline. It checks the first valid records for
+[128](results/purchase-window-128.json) and [2,877](results/purchase-window-2877.json)
+products, buyer references, logical sizes, allocator balances and
+the [predeclared comparison](purchase-window-protocol.md). The original
+64-bit host was an Apple M5 Pro, 64 GiB, macOS 26.4.1, Rust 1.100.1,
+`stats_alloc` 0.1.10. [Read the measurements](README.md#extract-a-purchase-window).
+
+```text
+fdf6ee5304d1a1c3ec6357bc887594b804c74439951cf0e54ab5f7c380ceab4f  purchase-window-protocol.md
+96e247314e7e23ce67b61b2d70887f1a5211adaf48f64703658fe2890f8baa63  event_history (collection)
+749b348f50652856fbe71ee1ad53b68b2b8b8b266eca03cd0d2243949f30d941  purchase-window-128.json
+946c617e17e3b49a9ccaaba62410173631b092c482d1eac190e40436f190cef9  purchase-window-2877.json
+```
+
 ### Include the cost of building a profile
 
 Test the live path on the bundled catalog without collecting clocks:

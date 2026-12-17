@@ -23,7 +23,7 @@ struct Args {
     /// Catalog and purchase CSVs from the same extraction.
     #[arg(long, default_value = "examples/retail")]
     data: PathBuf,
-    /// Stream named CSV columns and reject more than this many events, including duplicates.
+    /// Limit raw CSV records, including duplicates (default: u32::MAX).
     #[arg(long, value_name = "ROWS")]
     max_events: Option<u32>,
     /// Local shopper IDs. Keep duplicates and requests with no suggestions.

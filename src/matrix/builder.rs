@@ -29,22 +29,30 @@ impl CsrBuilder {
     /// per row offset, including the initial offset. Spare vector capacity,
     /// the input and the rest of the process are separate.
     pub fn new(columns: usize, max_bytes: usize) -> Result<Self> {
-        Self::with_row_capacity(0, columns, max_bytes)
+        Self::with_capacity(0, columns, 0, max_bytes)
     }
 
-    /// For a known request count, reject an impossible offset table
-    /// before visiting any input and avoid growing it one row at a time.
-    pub(crate) fn with_row_capacity(rows: usize, columns: usize, max_bytes: usize) -> Result<Self> {
+    /// Reject impossible reservations before allocating. A caller that
+    /// knows only the row count can leave the entry capacity at zero.
+    pub(crate) fn with_capacity(
+        rows: usize,
+        columns: usize,
+        cells: usize,
+        max_bytes: usize,
+    ) -> Result<Self> {
         ensure!(columns > 0, "invalid sparse width");
-        output_limit((rows.max(1), columns), None, max_bytes)?;
+        let limit = output_limit((rows.max(1), columns), None, max_bytes)?;
+        ensure!(cells <= limit, "sparse entries exceed byte budget");
         let mut offsets = Vec::new();
         offsets.try_reserve_exact(rows + 1)?;
         offsets.push(0);
+        let mut entries = Vec::new();
+        entries.try_reserve_exact(cells)?;
         Ok(Self {
             matrix: CsrMatrix {
                 width: columns,
                 offsets,
-                entries: Vec::new(),
+                entries,
             },
             max_bytes,
         })

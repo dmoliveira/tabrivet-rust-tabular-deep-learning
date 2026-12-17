@@ -564,12 +564,18 @@ days without a product matrix. For 2,877 products it [kept 125,136
 fewer heap bytes](benchmarks/README.md#index-purchases-without-product-vectors)
 than copying the matrix into a full log (−8.53%).
 
-To read columns by name and cap the input, add `--max-events 79150`.
+The example reads columns by name. To cap the input, add `--max-events 79150`.
 [`PurchaseHistory::from_csv`](docs/purchase-csv.md#read-your-own-file)
 reads the file in one pass. On 302,614 records the import requested
 [45.86% fewer heap bytes](benchmarks/README.md#read-purchases-in-one-pass)
 than collecting all the triples first. [Try eight receipts](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/purchase-csv.html#try-eight-receipts)
 to see how the input limit differs from the prediction date.
+
+Need **every earlier buyer**? Use `sales.counts_before(304, budget)?`
+for sorted IDs and counts or [`sales.window(304..365, budget)?`](docs/retail.md#export-a-purchase-window)
+to add the next 61 days of labels. On 2,877 products, extracting that
+window directly used [53.58% fewer allocated bytes](benchmarks/README.md#extract-a-purchase-window)
+than making a full snapshot and taking the same rows.
 
 For a stream of IDs, replace `--max-bytes 416` with `--session-bytes 1536`.
 The CSV is identical. A [reusable history session](docs/retail.md#borrow-one-history-row-at-a-time)

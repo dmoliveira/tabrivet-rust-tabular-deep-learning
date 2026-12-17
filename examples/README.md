@@ -774,7 +774,7 @@ only `events.csv`. Use `--data` for a folder containing your own
 unsold items. The [event index](../docs/retail.md#work-from-events-alone)
 accepts unsorted purchases and counts same-day duplicates once.
 
-To stream named columns in any order, set a limit on **input records**.
+The example streams named columns in any order. Set a limit on **input records**.
 Try this small [receipt file](tickets/events.csv) with an extra notes column:
 
 ```sh
@@ -787,6 +787,12 @@ The bag (item 1) appears on two distinct days before day 5. Change
 belongs to another shopper. [Trace the receipts](../docs/purchase-csv.md).
 For the bundled Retail files, `--max-events 79150` fits exactly in
 both `history` and `live_shoppers`.
+
+Replace `--shopper 7` with `--all-shoppers` for all earlier buyers
+in ascending ID order. Add `--max-bytes 64` on a 64-bit host. The
+two IDs, three offsets and three counts fit exactly. [Try an earlier
+date](../docs/purchase-csv.md#export-every-earlier-buyer). To keep empty
+or repeated rows instead, supply explicit IDs with `--shopper`.
 
 If you can consume each row immediately, replace `--max-bytes 416`
 with `--session-bytes 1536`. A [history session](../docs/retail.md#borrow-one-history-row-at-a-time)
@@ -994,6 +1000,8 @@ shopper. Try `--neighbors 50` to keep more links per product, or
 `--min-shared 20` to require 20 distinct buyers per link. Add
 `--model runs/lab.EXAMPLE/ranker/best.safetensors` from the **same
 catalog** to score the pool with RankNet and evaluate the final ten.
+The example fits text features only for `--model`. Plain retrieval
+uses an [event-only window](../docs/retail.md#export-a-purchase-window).
 
 The second command checks that dense and sparse graphs agree across
 20 fresh processes. After `cargo xtask retail --all-items`, try:
@@ -1037,6 +1045,21 @@ again each time. Try `--method cosine`, `--method bm25`, `--strategy rebuild`
 or `--json`.
 The second command checks the [two-catalog study](../docs/graph-sweep.md)
 offline. The notebook fits one RankNet and reranks both 50-link pools.
+
+With only an `events.csv` file, specify the full catalog width. This
+command reads 79,150 records, builds the August–September window and
+reports **65.28% recall@50 ↑** on the bundled extract.
+
+```sh
+cargo run --locked --release --no-default-features --example graph_sweep -- \
+  --products 128 --max-events 79150 --window-bytes 391384 --method bm25 --links 10
+```
+
+On a 64-bit host the 391,384 bytes cover 2,920 IDs and both sparse
+matrices exactly. The graph and each recommendation pool have separate
+64 MiB limits. The event reader used by `history`, `graph_sweep`,
+`related` and `live_shoppers` checks `day`, `shopper` and `item`
+by name, with or without an explicit input limit.
 
 ### Balance repeat purchases and new items
 

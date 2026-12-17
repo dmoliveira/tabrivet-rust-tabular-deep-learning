@@ -163,6 +163,8 @@ a time. **Both returned identical IDs and scores** within each setting.
 **Graph** times building the links. **Wall** includes startup, loading,
 retrieval, evaluation and exit. **Peak RAM** covers the whole process.
 These are medians of five fresh processes on one Apple M5 Pro thread.
+Both archived workers prepared a text catalog. The current example
+only fits text when `--model` needs it.
 On **128 products**, dense built ten links per item faster: **0.21 vs
 0.58 ms**, both at 7.20 MiB. [Compare all four settings](evaluation.md#build-a-product-graph).
 
@@ -178,8 +180,10 @@ saves 20 trials under `runs/related.*/study.json`.
 
 ## When you only need history
 
-For counts or the products sold in a date range, [index the events
-alone](retail.md#work-from-events-alone). You can skip the product vectors.
+For shopper IDs, counts and later labels, use
+[`PurchaseHistory::window`](retail.md#export-a-purchase-window).
+It skips product vectors, ages and popularity. [Compare the heap
+allocations](retail.md#how-much-does-a-window-allocate) for identical rows.
 
 `PurchaseLog::window` returns the history and future labels without
 building a dense graph. On 2,877 products that change saved **31.62 MiB**

@@ -4115,6 +4115,8 @@ Report the median of each column, keeping the first 143.63 ms wall time.
   the same TF-IDF catalog, history × graph, top 50, validation, hashing,
   reporting and exit. **Peak RAM ↓** is high-water RSS at exit. The
   separate `peak_rss_bytes` reading is from inside the worker.
+  The current `related` example uses [event-only extraction](#extract-a-purchase-window)
+  without `--model`; use the archived revision for the original preparation.
 - **Quality ↑** uses the same history, labels and August–September window
   as text retrieval. A separate Rust check intersected buyer bitsets,
   summed contributions into dense rows and sorted every score. It matched
@@ -5402,7 +5404,8 @@ limit and moves the result into a `PurchaseLog`. **Clone** copies an
 existing CSR matrix into the log. **Events** builds `PurchaseHistory`
 from the same purchases and catalog width. All three use the same
 shopper index and count distinct days. Use a full log if you also need
-product features, snapshots or labels.
+product features, ages or popularity. [Labels alone](#extract-a-purchase-window)
+can come directly from the event index.
 
 | Products | Build | Heap requests ↓ | Allocated MiB ↓ | Retained KiB ↓ |
 | ---: | --- | ---: | ---: | ---: |
@@ -5484,6 +5487,49 @@ matched all [12 count references](selected-history-anchors.json),
 four weekly product lists and **695,030** day-304 ranked IDs and score
 bits across the two catalogs and precisions. The streamed live CSV
 matched `9573b81` byte for byte using both row and inverted search.
+
+### Extract a purchase window
+
+[Protocol](purchase-window-protocol.md) · [Worker](native/event_history/window.rs) ·
+[Commands and hashes](retail-runner.md#measure-an-owned-purchase-window) ·
+[All eight pairs](../design/purchase-window.md) · [Rust example](../docs/retail.md#export-a-purchase-window)
+
+Given the same **in-memory event index**, return sorted earlier buyer
+IDs and their purchase-day counts. **Window** also returns a binary
+label matrix for the next 61 days. **Snapshot** prepares ages and
+popularity, then releases them with `into_history()`. **Events** uses
+`PurchaseHistory::counts_before` or `window` directly. Both return
+owned buffers. Input, indexing, TF-IDF, graph construction, verification
+and final drop are outside the construction counters.
+
+| Products · cutoff | Output | Heap requests ↓ | Allocated bytes ↓ | Retained bytes ↓ |
+| --- | --- | ---: | ---: | ---: |
+| 128 · 1 August | Window | 79 → 6 | 625,664 → 391,896 | 491,520 → 391,384 |
+| 128 · 1 October | Window | 81 → 6 | 1,018,880 → 468,048 | 753,664 → 467,536 |
+| 2,877 · 1 August | Window | 87 → 6 | 3,837,368 → 1,426,564 | 2,719,744 → 1,415,056 |
+| 2,877 · 1 October | Window | 87 → 6 | 3,837,368 → 1,781,260 | 2,719,744 → 1,769,752 |
+
+**Use Events for counts and labels.** In the primary October window
+on 2,877 products, allocated bytes fell **53.58%**, passing the 20%
+target. Retained heap fell **34.93%**. With counts alone the reductions
+were **58.15% and 37.06%**. No pair increased allocations in bytes,
+heap requests or retained heap. The first pass counts unique cells
+using a fixed bit set. The second fills the reserved buffers. The only
+temporary heap allocation was four bytes per product for day counts.
+This is a memory tradeoff: the probe measures neither latency nor peak RSS.
+
+![Allocated MiB ↓. October, 2,877 products: Snapshot 3.660, Events 1.699.](../docs/assets/benchmark-purchase-window-allocated.svg)
+![Retained heap in KiB ↓. October, 2,877 products: Snapshot 2,656.00, Events 1,728.27.](../docs/assets/benchmark-purchase-window-retained.svg)
+
+The four windows matched independent CSV day sets, the [August rehearsal](results/native-buyer-bm25-lock.json)
+and the [October holdout](results/native-buyer-bm25.json): 13,011 shopper
+rows, 364,971 count cells and 101,454 labels. These are totals across
+overlapping windows and catalogs, not distinct shoppers. The worker also
+compared every row at the exact combined byte limit and rejected each
+one-byte-short request. The release examples matched the prior graph
+and pool hashes at five limits for cosine, votes and BM25. Both ID
+selection modes now stream CSV columns by name, including when no
+explicit input limit is supplied.
 
 ### Build a profile on request
 
@@ -7633,6 +7679,8 @@ and measure both catalogs. For a single run or custom limits see
   checksums and JSON. Peak RSS is the process high-water mark at exit.
   Each median averages the middle two observations. Paired Δ uses
   the six differences, reuse minus rebuild.
+  The archived worker prepared TF-IDF; the current example uses
+  [counts and labels from events](#extract-a-purchase-window).
 
 Reuse reduced median wall time by **8.8–9.8%** on 128 products and
 **50.1–53.0%** on 2,877. These are ratios of medians. The smaller

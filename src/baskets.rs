@@ -4,8 +4,10 @@
 //! [`Snapshot::rerank_pools`] shares scoring across overlapping pools, and
 //! [`Snapshot::shortlist_csv`] exports the same features for offline use.
 //! Add [`Snapshot::shopper_votes`] to inspect purchases by similar shoppers.
-//! For counts alone, build a [`PurchaseHistory`] from events without
-//! product vectors. Use [`PurchaseHistory::from_csv`] for an event file or
+//! Build a [`PurchaseHistory`] from events without product vectors.
+//! [`PurchaseHistory::counts_before`] returns all earlier buyers and
+//! [`PurchaseHistory::window`] adds separate evaluation labels.
+//! Use [`PurchaseHistory::from_csv`] for an event file or
 //! [`PurchaseHistoryBuilder`] to append individual events as they arrive.
 //! [`PurchaseLog::history_for`] reads the same
 //! purchase counts directly from the log. To borrow one row at a time,
@@ -37,11 +39,13 @@ mod peers;
 mod purchases;
 mod rerank;
 mod selected;
+mod window;
 pub use peers::{ShopperMatch, ShopperVotes};
 use purchases::{Items, Visits};
 pub use purchases::{PurchaseHistory, PurchaseHistoryBuilder};
 pub use rerank::ProductScore;
 pub use selected::HistorySession;
+pub use window::PurchaseWindow;
 
 /// One event is a `(day, shopper ID, zero-based item index)` triple.
 /// Product rows must describe the catalog as known at the earliest cutoff.
@@ -228,6 +232,7 @@ impl PurchaseLog {
     /// the history alone never builds the square co-purchase table.
     /// Returns an error if the log has no purchases before `cutoff`.
     /// For counts in a specific shopper order, see [`Self::history_for`].
+    /// For all counts without a snapshot, use `log.purchases().counts_before(cutoff, max_bytes)`.
     pub fn before(&self, cutoff: u32) -> Result<Snapshot<'_>> {
         self.snapshot(cutoff, |_, _| Ok(()))
     }
@@ -283,6 +288,7 @@ impl PurchaseLog {
     /// with no earlier history are excluded. A product bought on several days
     /// counts once. Use all labels for [`crate::ranking::report_shortlists`],
     /// even when some products never reach the ranker.
+    /// For counts and labels alone, see [`PurchaseHistory::window`].
     pub fn window(&self, window: Range<u32>) -> Result<(Snapshot<'_>, CsrMatrix)> {
         ensure!(!window.is_empty(), "expected a nonempty purchase window");
         let snapshot = self.before(window.start)?;
@@ -303,14 +309,7 @@ impl PurchaseLog {
         ensure!(snapshot.cutoff < end, "expected a nonempty purchase window");
         let mut labels = CsrBuilder::new(self.items.shape().0, usize::MAX)?;
         for (_, _, future) in self.events.split(snapshot.cutoff) {
-            let mut bought = Items::new();
-            for (day, item) in future {
-                if day >= end {
-                    break;
-                }
-                bought.insert(item as usize);
-            }
-            labels.push_row(bought.iter().map(|item| (item, 1.)))?;
+            window::push_labels(&mut labels, future, end)?;
         }
         labels.finish()
     }
@@ -449,6 +448,7 @@ impl Snapshot<'_> {
     }
 
     /// Shopper × item purchase-day counts in compressed sparse rows.
+    /// Counts are stored as `f32` and may round above 2²⁴ distinct days.
     pub fn history(&self) -> &CsrMatrix {
         &self.history
     }

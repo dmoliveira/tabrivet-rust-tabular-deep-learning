@@ -2712,7 +2712,7 @@
     if (location.pathname.endsWith("/print.html")) return;
     const events = source.trim().split(/\r?\n/).slice(1).map(line => line.split(",", 3).map(Number));
     const { choose, plot } = panel(root, draw);
-    const shopper = choose("Shopper", [[7, "7"], [8, "8"], [9, "9 · no purchases"]]);
+    const shopper = choose("Shopper", [[7, "7"], [8, "8"], [9, "9 · no purchases"], ["all", "All earlier buyers"]]);
     const before = choose("Before day", Array.from({ length: 9 }, (_, d) => [d, d]));
     before.value = "5";
     const n = events.length;
@@ -2720,6 +2720,7 @@
       { min: 0, max: n, value: n }, [["Stop at duplicate", 3], ["One short", n - 1], ["All eight", n]]);
     plot.setAttribute("aria-live", "off");
     const status = element("strong"), list = element("ol"), csv = element("pre"), flags = element("code");
+    const labels = element("p", undefined, "tr-meaning");
     status.setAttribute("role", "status");
     status.setAttribute("aria-atomic", "true");
     list.setAttribute("aria-label", "Receipts in file order, starting at record 1");
@@ -2731,36 +2732,60 @@
       list.append(card);
       return { card, note };
     });
-    plot.append(status, list, csv, element("p", "Flags for the history example:"), flags);
+    plot.append(status, list, csv, labels, element("p", "Flags for the history example:"), flags);
     function draw() {
       const limit = +slider.value, day = +before.value, id = +shopper.value;
+      const all = shopper.value === "all";
       count.textContent = `${limit} of ${n} records`;
       slider.setAttribute("aria-valuetext", count.textContent);
-      const days = [new Set(), new Set()];
+      const past = new Map();
+      if (!all) past.set(id, [new Set(), new Set()]);
       events.forEach(([buyer, item, date], i) => {
         let state;
         if (i === limit) state = "Over limit";
         else if (i > limit) state = "Unread";
         else if (limit < n) state = "Read";
-        else if (id !== buyer) state = "Other ID";
+        else if (!all && id !== buyer) state = "Other ID";
         else if (date >= day) state = "Too late";
-        else if (days[item].has(date)) state = "Duplicate";
         else {
-          days[item].add(date);
-          state = "Counted";
+          if (!past.has(buyer)) past.set(buyer, [new Set(), new Set()]);
+          const dates = past.get(buyer)[item];
+          state = dates.has(date) ? "Duplicate" : "Counted";
+          dates.add(date);
         }
         const { card, note } = cards[i];
         note.textContent = card.dataset.state = state;
       });
-      flags.textContent = `--data examples/tickets --products 3 --max-events ${limit} --counts-before ${day} --shopper ${id}`;
-      csv.hidden = limit < n;
+      const mode = all ? "--all-shoppers" : `--shopper ${id}`;
+      flags.textContent = `--data examples/tickets --products 3 --max-events ${limit} --counts-before ${day} ${mode}`;
+      labels.hidden = true;
+      labels.textContent = "";
+      csv.hidden = limit < n || !past.size;
       if (csv.hidden) {
         csv.textContent = "";
-        status.textContent = `Record ${limit + 1} exceeds the input limit. No index or CSV returned.`;
+        status.textContent = limit < n ? `Record ${limit + 1} exceeds the input limit. No index or CSV returned.` :
+          `No purchases before day ${day}. The index is ready, but there are no earlier buyers to export.`;
         return;
       }
-      const rows = days.flatMap((dates, item) => dates.size ? [`0,${id},${item},${dates.size}.0`] : []);
+      const ids = [...past.keys()].sort((a, b) => a - b);
+      const rows = ids.flatMap((buyer, row) => past.get(buyer).flatMap((dates, item) =>
+        dates.size ? [`${row},${buyer},${item},${dates.size}.0`] : []));
       csv.textContent = `row,shopper,item,days\n${rows.length ? rows.join("\n") : `0,${id},,`}`;
+      if (all) {
+        const bytes = 8 * (ids.length * 2 + 1 + rows.length);
+        const future = ids.map(buyer => new Set(events.filter(([i, , d]) =>
+          buyer === i && d >= day && d < day + 3).map(([, item]) => item)));
+        const cells = future.reduce((sum, items) => sum + items.size, 0);
+        const detail = future.map((items, i) => {
+          const names = ["pot", "bag"].filter((_, item) => items.has(item));
+          return `ID ${ids[i]}: ${names.join(" and ") || "none"}`;
+        });
+        status.textContent = `${ids.length} ${ids.length === 1 ? "buyer" : "buyers"} before day ${day} · IDs and counts: ${bytes} bytes on a 64-bit host.`;
+        labels.textContent = `Later labels for days ${day}–${day + 2} · ${detail.join(" · ")}. With labels: ${bytes + 8 * (ids.length + 1 + cells)} bytes.`;
+        labels.hidden = false;
+        return;
+      }
+      const days = past.get(id);
       const total = dates => `${dates.size} ${dates.size === 1 ? "day" : "days"}`;
       status.textContent = `ID ${id} before day ${day} · Pot: ${total(days[0])} · Bag: ${total(days[1])}.`;
     }

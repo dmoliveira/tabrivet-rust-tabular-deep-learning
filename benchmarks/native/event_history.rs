@@ -7,6 +7,8 @@ mod fixture;
 mod retail;
 #[path = "selected_history/rows.rs"]
 mod rows;
+#[path = "event_history/window.rs"]
+mod window;
 
 use allocations::{ALLOCATOR, controls, events};
 use anyhow::{Result, ensure};
@@ -37,6 +39,36 @@ struct Args {
     /// Compare full CSV imports instead of constructors on in-memory events.
     #[arg(long)]
     csv: bool,
+    /// Extract aligned counts and labels from an already built index.
+    #[arg(long, conflicts_with = "csv")]
+    window: bool,
+}
+
+fn probe<T>(
+    name: &str,
+    minimum: usize,
+    build: impl FnOnce() -> Result<T>,
+    verify: impl FnOnce(&T) -> Result<Value>,
+) -> Result<Value> {
+    let before = ALLOCATOR.stats();
+    let output = black_box(build()?);
+    let built = ALLOCATOR.stats() - before;
+    let answers = verify(&output)?;
+    let before_drop = ALLOCATOR.stats();
+    drop(black_box(output));
+    let released = ALLOCATOR.stats() - before_drop;
+    ensure!(
+        released.allocations == 0
+            && released.reallocations == 0
+            && built.allocations == built.deallocations + released.deallocations
+            && built.bytes_allocated == built.bytes_deallocated + released.bytes_deallocated
+            && released.bytes_deallocated >= minimum,
+        "unbalanced {name} construction"
+    );
+    Ok(json!({
+        "method":name,"build":events(built),"drop":events(released),
+        "retained_bytes":released.bytes_deallocated,"answers":answers
+    }))
 }
 
 struct Inputs {
@@ -113,25 +145,9 @@ impl Inputs {
         build: impl FnOnce() -> Result<T>,
         history: impl Fn(&T) -> &PurchaseHistory,
     ) -> Result<Value> {
-        let before = ALLOCATOR.stats();
-        let index = black_box(build()?);
-        let built = ALLOCATOR.stats() - before;
-        let answers = self.verify(history(&index))?;
-        let before_drop = ALLOCATOR.stats();
-        drop(black_box(index));
-        let released = ALLOCATOR.stats() - before_drop;
-        ensure!(
-            released.allocations == 0
-                && released.reallocations == 0
-                && built.allocations == built.deallocations + released.deallocations
-                && built.bytes_allocated == built.bytes_deallocated + released.bytes_deallocated
-                && released.bytes_deallocated >= self.event_bytes,
-            "unbalanced {name} constructor"
-        );
-        Ok(json!({
-            "method":name,"build":events(built),"drop":events(released),
-            "retained_bytes":released.bytes_deallocated,"answers":answers
-        }))
+        probe(name, self.event_bytes, build, |item| {
+            self.verify(history(item))
+        })
     }
 
     fn imports(&self, path: &Path) -> Result<Value> {
@@ -178,6 +194,10 @@ fn main() -> Result<()> {
         lists,
         event_bytes,
     };
+    if args.window {
+        println!("{}", window::study(&inputs)?);
+        return Ok(());
+    }
     if args.csv {
         let report = inputs.imports(&args.data.join("events.csv"))?;
         black_box(&inputs);

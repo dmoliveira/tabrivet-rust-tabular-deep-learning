@@ -206,6 +206,9 @@ Tambahkan `--products 128` untuk [membaca riwayat pembelian saja](retail.md#work
 Apakah CSV yang dihasilkan tetap sama tanpa nama produk?
 Sekarang tambahkan `--max-events 79149`. [Baris data ke berapa yang melebihi batas?](purchase-csv.md#try-eight-receipts)
 
+Coba `--all-shoppers` pada [contoh delapan struk](purchase-csv.md#export-every-earlier-buyer).
+Mengapa nomor baris pelanggan 8 berubah dari hari ke-2 ke hari ke-5?
+
 [Buat satu daftar untuk setiap permintaan](live-profiles.md#move-the-date).
 Ganti `--before 304` dengan `--before 365`. Mengapa produk 116 kini
 menempati urutan pertama untuk pelanggan 3976? Coba hari ke-372.

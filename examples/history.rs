@@ -22,13 +22,16 @@ struct Args {
     /// Export counts strictly before this day instead of looking up later purchases.
     #[arg(long, conflicts_with = "within_days", value_name = "DAY")]
     counts_before: Option<u32>,
+    /// Export every shopper with an earlier purchase, in ascending ID order.
+    #[arg(long, requires = "counts_before", conflicts_with_all = ["shopper", "session_bytes"])]
+    all_shoppers: bool,
     /// Read only events.csv. Give the full catalog width, including unsold products.
     #[arg(long, requires = "counts_before")]
     products: Option<usize>,
-    /// Stream named CSV columns and reject more than this many events, including duplicates.
+    /// Limit raw CSV records, including duplicates (default: u32::MAX).
     #[arg(long, value_name = "ROWS")]
     max_events: Option<u32>,
-    /// Logical CSR limit for the requested rows, including offsets (default: 64 MiB).
+    /// Logical CSR limit (default: 64 MiB). With --all-shoppers, includes the IDs too.
     #[arg(long, requires = "counts_before")]
     max_bytes: Option<usize>,
     /// Stream one count row at a time with this budget for reusable session buffers.
@@ -38,6 +41,7 @@ struct Args {
 
 enum Counts<'a> {
     Owned(CsrMatrix),
+    All(CsrMatrix),
     Borrowed(HistorySession<'a>),
 }
 
@@ -47,7 +51,7 @@ fn export(mut source: Counts<'_>, day: u32, ids: &[u64]) -> Result<()> {
     let mut stored = 0;
     for (row, &id) in ids.iter().enumerate() {
         let entries = match &mut source {
-            Counts::Owned(matrix) => matrix.row(row)?,
+            Counts::Owned(matrix) | Counts::All(matrix) => matrix.row(row)?,
             Counts::Borrowed(reader) => reader.row(day, id),
         };
         stored += entries.len();
@@ -61,6 +65,10 @@ fn export(mut source: Counts<'_>, day: u32, ids: &[u64]) -> Result<()> {
     csv.flush()?;
     let (bytes, kind) = match source {
         Counts::Owned(matrix) => (matrix.summary().sparse_bytes, "logical CSR"),
+        Counts::All(matrix) => (
+            matrix.summary().sparse_bytes + size_of_val(ids),
+            "logical IDs + CSR",
+        ),
         Counts::Borrowed(reader) => (reader.buffer_bytes(), "retained session"),
     };
     eprintln!(
@@ -76,6 +84,7 @@ fn main() -> Result<()> {
         shopper: ids,
         within_days,
         counts_before,
+        all_shoppers,
         products,
         max_events,
         max_bytes,
@@ -91,9 +100,14 @@ fn main() -> Result<()> {
             None => counts::names(&data)?.len(),
         };
         let log = counts::load(&data, width, max_events)?;
+        let budget = max_bytes.unwrap_or(64 << 20);
+        if all_shoppers {
+            let (shoppers, rows) = log.counts_before(day, budget)?;
+            return export(Counts::All(rows), day, &shoppers);
+        }
         let source = match session_bytes {
             Some(limit) => Counts::Borrowed(log.history_session(limit)?),
-            None => Counts::Owned(log.history_for(day, &ids, max_bytes.unwrap_or(64 << 20))?),
+            None => Counts::Owned(log.history_for(day, &ids, budget)?),
         };
         return export(source, day, &ids);
     }

@@ -203,6 +203,9 @@ Komutun sonuna `-- --within-days 8` eklersen kaç ürün sayılır?
 Ürün adları olmadan da aynı CSV dosyasını alıyor musunuz?
 Şimdi `--max-events 79149` ekleyin. [Hangi kayıt sınırı aşıyor?](purchase-csv.md#try-eight-receipts)
 
+[Sekiz fiş örneğinde](purchase-csv.md#export-every-earlier-buyer) `--all-shoppers` seçeneğini deneyin.
+8 numaralı müşterinin satır numarası 2. gün ile 5. gün arasında neden değişiyor?
+
 [Her istek için bir liste oluşturun](live-profiles.md#move-the-date).
 `--before 304` yerine `--before 365` yazın. 3976 numaralı müşterinin
 listesinde neden artık 116 numaralı ürün ilk sırada? Bir de 372. günü

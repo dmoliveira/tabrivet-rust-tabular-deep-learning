@@ -404,6 +404,9 @@ Add `--products 128` to [read just the events](retail.md#work-from-events-alone)
 Do you get the same CSV without the product names?
 Now add `--max-events 79149`. [Which record exceeds the limit](purchase-csv.md#try-eight-receipts)?
 
+In the [eight-receipt example](purchase-csv.md#export-every-earlier-buyer),
+try `--all-shoppers`. Why does shopper 8 change rows between days 2 and 5?
+
 [Build one list per request](live-profiles.md#move-the-date). Change
 `--before 304` to `--before 365`. Why does shopper 3976 now get
 product 116 first? Try day 372. How does `no_candidates` differ from

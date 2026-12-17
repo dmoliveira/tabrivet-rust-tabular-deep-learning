@@ -1,4 +1,5 @@
-//! Initialization costs, not the heap activity inside a request.
+//! Initialization costs and complete extractions from an existing index.
+mod window;
 use super::{Group, document, generated, grouped, list, panel};
 use crate::compare::{calls::Events, digest};
 use anyhow::{Result, ensure};
@@ -215,7 +216,7 @@ pub(super) fn figures(
     }
     generated("design/event-history.md", &table, write)?;
     generated("design/history-csv.md", &imports, write)?;
-    Ok(vec![
+    let mut figures = vec![
         (
             "event-history-retained",
             panel(
@@ -256,5 +257,7 @@ pub(super) fn figures(
                 &file_cost.retained,
             )?,
         ),
-    ])
+    ];
+    figures.extend(window::figures(dir, plan, write)?);
+    Ok(figures)
 }

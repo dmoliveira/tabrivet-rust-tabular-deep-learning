@@ -288,7 +288,14 @@ fn labeled_panel(
                 "Scalar" if group.bars[0].0 == "Scalar" => "trees",
                 "Pad 5" | "Pad 9" => "dim",
                 "Direct" if matches!(group.bars[0].0, "Before" | "Snapshot") => "rust",
-                "Snapshot" if group.bars.last().is_some_and(|b| b.0 == "Direct") => "trees",
+                "Snapshot"
+                    if group
+                        .bars
+                        .last()
+                        .is_some_and(|b| matches!(b.0, "Direct" | "Events")) =>
+                {
+                    "trees"
+                }
                 _ if group.bars[0].0 == "Original" => "dim",
                 "XGBoost" | "Popularity" | "Repeats" | "Text cosine" | "+ 6 pairs" | "Last one"
                 | "Last two" | "Before" | "Dense" | "Text" | "CSV" | "Matrices" => "trees",

@@ -25,6 +25,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
 | Existing CSR buffers | `CsrMatrix::from_csr_parts(columns, offsets, pairs)` checks and takes ownership of sorted rows without copying. `csr_parts()` borrows both slices. |
 | Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |
+| Purchase days and shopper IDs | [`PurchaseHistory::window`](retail.md#export-a-purchase-window) returns aligned IDs, earlier counts and binary labels. Use `counts_before` to skip the labels. |
 | Learned product embeddings | `model.embed_batch(&rows)` returns a `DenseMatrix`. [Reuse it for predictions](embedding-reuse.md) before normalizing. Keep one model and a consistent product order. |
 | Text descriptions | `Tfidf::fit(&names, limit)?.transform(&names)?` returns a sparse product × word matrix. |
 | Searchable titles | [`text::SearchIndex`](story-search.md) builds a word × document index with BM25 or TF-IDF weights. [Save it for another process](story-search.md#save-the-index-for-later). |

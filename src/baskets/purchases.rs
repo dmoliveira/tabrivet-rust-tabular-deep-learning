@@ -39,10 +39,13 @@ fn compact_row<T: Copy + Ord>(visits: &mut [T], row: Range<usize>, mut kept: usi
     kept
 }
 
-/// An event-only index for request-ordered purchase counts. Stores the
+/// An event-only index for purchase counts and evaluation windows. Stores the
 /// number of products and the distinct `(day, shopper ID, product ID)`
 /// events, without requiring descriptions, embeddings or a feature matrix.
-/// Use [`super::PurchaseLog`] for catalog features, snapshots and labels.
+/// Use [`Self::window`] for counts and labels in shopper order, or
+/// [`super::PurchaseLog`] for catalog features and ranking snapshots.
+/// Day counts are accumulated as integers, then stored as `f32`.
+/// All counts through 2²⁴ are exact; larger counts may round.
 ///
 /// ```
 /// use tabrivet::baskets::PurchaseHistory;
@@ -301,18 +304,36 @@ impl Items {
         self.words[word] |= 1 << (item % 64);
     }
 
-    pub(super) fn iter(&self) -> impl Iterator<Item = usize> + '_ {
-        fn bits(mut mask: u64) -> impl Iterator<Item = usize> {
-            std::iter::from_fn(move || {
-                if mask == 0 {
-                    return None;
-                }
-                let next = mask.trailing_zeros() as usize;
-                mask &= mask - 1;
-                Some(next)
-            })
+    pub(super) fn until(visits: Visits<'_>, end: u32) -> Self {
+        let mut items = Self::new();
+        for (day, item) in visits {
+            if day >= end {
+                break;
+            }
+            items.insert(item as usize);
         }
-        bits(self.active).flat_map(|i| bits(self.words[i]).map(move |j| 64 * i + j))
+        items
+    }
+
+    fn bits(mut mask: u64) -> impl Iterator<Item = usize> {
+        std::iter::from_fn(move || {
+            if mask == 0 {
+                return None;
+            }
+            let next = mask.trailing_zeros() as usize;
+            mask &= mask - 1;
+            Some(next)
+        })
+    }
+
+    pub(super) fn len(&self) -> usize {
+        Self::bits(self.active)
+            .map(|i| self.words[i].count_ones() as usize)
+            .sum()
+    }
+
+    pub(super) fn iter(&self) -> impl Iterator<Item = usize> + '_ {
+        Self::bits(self.active).flat_map(|i| Self::bits(self.words[i]).map(move |j| 64 * i + j))
     }
 }
 

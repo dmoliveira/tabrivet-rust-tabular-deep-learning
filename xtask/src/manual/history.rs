@@ -26,6 +26,26 @@ fn tickets(bin: &Path) -> Result<()> {
         run.status.success() && run.stdout == b"row,shopper,item,days\n0,7,0,1.0\n0,7,1,2.0\n",
         "ticket counts or order changed"
     );
+    // No explicit input limit. All day numbers would also fit as item
+    // IDs at width eight, so a positional parser could silently swap them.
+    let all = |bytes: usize| {
+        Command::new(bin)
+            .args(["--data", "examples/tickets", "--products", "8"])
+            .args(["--counts-before", "5", "--all-shoppers", "--max-bytes"])
+            .arg(bytes.to_string())
+            .output()
+    };
+    let bytes = 2 * 8 + 3 * 8 + 3 * size_of::<usize>();
+    let exact = all(bytes)?;
+    let short = all(bytes - 1)?;
+    ensure!(
+        exact.status.success()
+            && exact.stdout == b"row,shopper,item,days\n0,7,0,1.0\n0,7,1,2.0\n1,8,0,1.0\n"
+            && !short.status.success()
+            && short.stdout.is_empty()
+            && String::from_utf8_lossy(&short.stderr).contains("byte budget"),
+        "all-shopper column mapping or combined byte limit changed"
+    );
     for limit in 0..8 {
         let mut flags = args
             .clone()
@@ -44,7 +64,7 @@ fn tickets(bin: &Path) -> Result<()> {
             "ticket input limit {limit} did not reject the next record"
         );
     }
-    println!("tickets: checked the day-5 CSV and all eight short input limits");
+    println!("tickets: checked day-5 CSVs, joint byte budget and eight short input limits");
     Ok(())
 }
 

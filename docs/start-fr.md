@@ -223,6 +223,9 @@ Ajoutez `--products 128` pour [lire uniquement les achats](retail.md#work-from-e
 Obtenez-vous le même CSV sans les noms des produits ?
 Ajoutez ensuite `--max-events 79149`. [Quel enregistrement dépasse la limite ?](purchase-csv.md#try-eight-receipts)
 
+Dans [l’exemple des huit tickets de caisse](purchase-csv.md#export-every-earlier-buyer),
+essayez `--all-shoppers`. Pourquoi le client 8 change-t-il de ligne entre les jours 2 et 5 ?
+
 [Créez une liste par requête](live-profiles.md#move-the-date).
 Remplacez `--before 304` par `--before 365`. Pourquoi le produit 116
 arrive-t-il maintenant en tête de liste pour le client 3976 ?

@@ -2,18 +2,15 @@
 //! or rebuild at every limit to check the graph and recommendation digests.
 #[path = "retail/checksum.rs"]
 mod checksum;
-mod retail;
+#[path = "retail/counts.rs"]
+mod counts;
 
 use anyhow::{Result, ensure};
 use clap::{Parser, ValueEnum};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
 use tabrivet::{
-    ProcessMemory,
-    baskets::PurchaseLog,
-    features::{Bm25Params, Tfidf},
-    matrix::CsrMatrix,
-    ranking::report_recommendations,
+    ProcessMemory, features::Bm25Params, matrix::CsrMatrix, ranking::report_recommendations,
 };
 
 const BUDGET: usize = 64 << 20;
@@ -25,6 +22,15 @@ struct Args {
     /// Directory containing catalog.csv and events.csv.
     #[arg(long, default_value = "examples/retail")]
     data: PathBuf,
+    /// Read only events.csv. Give the full width, including unsold products.
+    #[arg(long)]
+    products: Option<usize>,
+    /// Limit raw CSV records, including duplicates (default: u32::MAX).
+    #[arg(long, value_name = "ROWS")]
+    max_events: Option<u32>,
+    /// Combined logical limit for shopper IDs, purchase counts and later labels.
+    #[arg(long, default_value_t = BUDGET)]
+    window_bytes: usize,
     /// Up to 64 distinct limits, evaluated from largest to smallest.
     #[arg(long, default_value = "50,20,10,5,1", value_delimiter = ',',
         value_parser = clap::value_parser!(u32).range(1..=65_536))]
@@ -63,18 +69,17 @@ fn main() -> Result<()> {
         "provide 1–64 different link limits"
     );
     let start = Instant::now();
-    let retail::Retail { names, events } = retail::load(&args.data)?;
-    let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
-    let log = PurchaseLog::from_sparse(text, events)?;
-    let (snapshot, labels) = log.window(243..304)?;
-    let history = snapshot.history();
+    let products = match args.products {
+        Some(width) => width,
+        None => counts::names(&args.data)?.len(),
+    };
+    let window =
+        counts::load(&args.data, products, args.max_events)?.window(243..304, args.window_bytes)?;
+    let history = &window.history;
     let mut steps = Vec::new();
     let mut graph_seconds = Vec::new();
     if !args.json {
-        println!(
-            "{} products · Aug–Sep validation · up to 50 candidates",
-            names.len()
-        );
+        println!("{products} products · Aug–Sep validation · up to 50 candidates");
         println!("Links   CSR bytes ↓   Recall@50 ↑   NDCG@10 ↑   Distinct@10   Graph ms ↓");
     }
     let mut previous: Option<CsrMatrix> = None;
@@ -92,7 +97,7 @@ fn main() -> Result<()> {
         // ANCHOR_END: step
         let seconds = timer.elapsed().as_secs_f64();
         let pool = history.mul_sparse_top_k(&graph, POOL, BUDGET)?;
-        let scores = report_recommendations(&labels, pool.ranked_columns(), &[10, POOL])?;
+        let scores = report_recommendations(&window.labels, pool.ranked_columns(), &[10, POOL])?;
         if args.json {
             graph_seconds.push(seconds);
             steps.push(json!({

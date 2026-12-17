@@ -1,7 +1,8 @@
 //! Retrieve products by shared buyers. Optional RankNet model for the same catalog.
 #[path = "retail/checksum.rs"]
 mod checksum;
-mod retail;
+#[path = "retail/counts.rs"]
+mod counts;
 
 use anyhow::{Result, ensure};
 use clap::{Parser, ValueEnum};
@@ -9,7 +10,6 @@ use serde_json::json;
 use std::{path::PathBuf, time::Instant};
 use tabrivet::{
     Backend, Predictor, ProcessMemory,
-    baskets::PurchaseLog,
     features::{Bm25Params, Tfidf},
     ranking::{report_recommendations, report_shortlists},
 };
@@ -22,6 +22,9 @@ struct Args {
     /// Prepared retail directory containing catalog.csv and events.csv.
     #[arg(long, default_value = "examples/retail")]
     data: PathBuf,
+    /// Limit raw CSV records, including duplicates (default: u32::MAX).
+    #[arg(long, value_name = "ROWS")]
+    max_events: Option<u32>,
     /// Maximum outgoing neighbors per product. The shopper pool stays at 50.
     #[arg(long, default_value_t = 10)]
     neighbors: usize,
@@ -75,18 +78,32 @@ fn main() -> Result<()> {
         b: args.b.unwrap_or(defaults.b),
     };
     let start = Instant::now();
-    let retail::Retail { names, events } = retail::load(&args.data)?;
+    let names = counts::names(&args.data)?;
     ensure!(args.item < names.len(), "unknown item ID");
-    // Only the optional ranker uses text; all methods prepare the same snapshot.
-    let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
-    let log = PurchaseLog::from_sparse(text, events)?;
-    let (snapshot, labels) = log.window(243..304)?;
-    let history = snapshot.history();
+    let sales = counts::load(&args.data, names.len(), args.max_events)?;
+    // Only the optional ranker needs product vectors, ages and popularity.
+    let (log, snapshot, window);
+    let (history, labels, ranker) = if let Some(path) = &args.model {
+        let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
+        log = sales.with_sparse_items(text)?;
+        let labels;
+        (snapshot, labels) = log.window(243..304)?;
+        (snapshot.history(), labels, Some((&snapshot, path)))
+    } else {
+        window = sales.window(243..304, BUDGET)?;
+        drop(sales);
+        (&window.history, window.labels, None)
+    };
     let graph_start = Instant::now();
     let graph = match args.method {
-        Method::Dense => snapshot
-            .co_purchase_cosines()?
-            .to_sparse_neighbors(args.neighbors, BUDGET)?,
+        Method::Dense => match ranker {
+            Some((past, _)) => past
+                .co_purchase_cosines()?
+                .to_sparse_neighbors(args.neighbors, BUDGET)?,
+            None => history
+                .presence_cosines(BUDGET)?
+                .to_sparse_neighbors(args.neighbors, BUDGET)?,
+        },
         Method::Sparse => history.presence_neighbors(args.neighbors, args.min_shared, BUDGET)?,
         Method::Votes => history.peer_votes(args.neighbors, BUDGET)?,
         Method::Bm25 => history.bm25_neighbors(args.neighbors, params, BUDGET)?,
@@ -94,9 +111,9 @@ fn main() -> Result<()> {
     let graph_seconds = graph_start.elapsed().as_secs_f64();
     let candidates = history.mul_sparse_top_k(&graph, POOL, BUDGET)?;
     let validation = report_recommendations(&labels, candidates.ranked_columns(), &[10, POOL])?;
-    let ranking = if let Some(path) = &args.model {
+    let ranking = if let Some((past, path)) = ranker {
         let model = Predictor::load(path, Backend::Cpu)?;
-        let lists = snapshot.rerank(&model, Some(&candidates), 128, 10)?;
+        let lists = past.rerank(&model, Some(&candidates), 128, 10)?;
         Some(json!({
             "model_content_sha256": model.content_sha256(),
             "validation": report_shortlists(&labels, lists, &[10])?,

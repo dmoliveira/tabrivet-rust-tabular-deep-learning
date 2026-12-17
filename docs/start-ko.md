@@ -154,6 +154,9 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 상품 이름이 없어도 같은 CSV가 나오나요?
 이제 `--max-events 79149`를 추가하세요. [몇 번째 레코드에서 한도를 넘나요?](purchase-csv.md#try-eight-receipts)
 
+[영수증 8장 예제](purchase-csv.md#export-every-earlier-buyer)에서 `--all-shoppers`를 사용해 보세요.
+2일 차와 5일 차에 고객 8의 행 번호가 다른 이유는 무엇일까요?
+
 [요청마다 추천 목록을 만들어 보세요](live-profiles.md#move-the-date).
 `--before 304`를 `--before 365`로 바꾸면 왜 구매자 3976의 추천 목록에서
 상품 116이 첫 번째로 나올까요? 날짜를 372로 바꿔 보세요.

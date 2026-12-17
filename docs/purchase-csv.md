@@ -38,14 +38,58 @@ after the cutoff. The importer must still accept **all eight** records.
   for another shopper. A partial file could silently change the answers.
 * Choose **All eight**, then **Shopper 8**. The last receipt is the
   earliest purchase. Shopper 9 has no purchases and gets `0,9,,`.
+* Choose **All earlier buyers**. Move from day 2 to day 5. Which
+  shopper moves from row 0 to row 1? Compare the counts with
+  [the next three days](#export-every-earlier-buyer).
 
 Here’s the entire input. Notice that `day` is the third column and a
-note contains a comma. `--max-events` switches the example to reading
-the columns **by name**.
+note contains a comma. The example reads the columns **by name**, even
+when you omit `--max-events`.
 
 ```csv
 {{#include ../examples/tickets/events.csv}}
 ```
+
+## Export every earlier buyer
+
+```sh
+cargo run --quiet --locked --no-default-features --example history -- \
+  --data examples/tickets --products 3 --counts-before 5 --all-shoppers
+```
+
+```csv
+row,shopper,item,days
+0,7,0,1.0
+0,7,1,2.0
+1,8,0,1.0
+```
+
+**Shopper 8** was the only buyer before day 2. By day 5, shopper 7
+has joined and sorts first. Use the shopper ID to compare dates.
+`--all-shoppers` needs at least one earlier buyer. Use `--shopper 9`
+instead to request an empty row explicitly.
+
+On a 64-bit host, add `--max-bytes 64`: two IDs, three row offsets
+and three stored counts take eight bytes each. Try 63. The command
+returns an error before writing any CSV.
+
+To evaluate recommendations, use the same IDs for the next three days:
+
+```rust,ignore
+use std::path::Path;
+use tabrivet::baskets::PurchaseHistory;
+
+let history = PurchaseHistory::from_csv(Path::new("examples/tickets/events.csv"), 3, 8)?;
+let w = history.window(5..8, 112)?;
+assert_eq!(w.shoppers, [7, 8]);
+assert_eq!(w.history.row(0)?, [(0, 1.), (1, 2.)]);
+assert_eq!(w.labels.row(0)?, [(1, 1.)]);           // bag on day 6
+assert_eq!(w.labels.row(1)?, [(0, 1.), (1, 1.)]); // pot on day 5, bag on day 7
+```
+
+The labels add three more offsets and three purchases: **112 bytes**
+in all. At day 2, shopper 8 buys nothing in `[2, 5)`. Their empty
+label row still takes an offset. [Try the same split on 128 products](retail.md#export-a-purchase-window).
 
 ## Read your own file
 
@@ -83,10 +127,10 @@ and distinct purchases, excluding unused capacity.
 | `--session-bytes 36` | One [reusable caller](retail.md#borrow-one-history-row-at-a-time): 12 bytes per product. |
 | `--max-bytes 32` | Instead of a session, keep [one CSR matrix](retail.md#look-up-one-shopper). Two offsets and two pairs fit in 32 bytes on a 64-bit host. |
 
-Use `--data your/folder` with `history` and keep the filename
-`events.csv`. Always pass `--max-events` for reordered or extra columns.
-Without that flag the examples expect `day,shopper,item` in that order.
-The Rust `from_csv` method accepts any regular file path.
+Use `--data your/folder` with `history` and keep the filename `events.csv`.
+`history`, `live_shoppers`, `related` and `graph_sweep` all stream named
+columns. `--max-events` lowers the default limit of 4,294,967,295 records.
+The Rust `from_csv` method takes a file path and an explicit limit.
 
 ## Append events from another source
 

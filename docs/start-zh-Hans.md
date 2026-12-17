@@ -152,6 +152,9 @@
 不读商品名称，生成的 CSV 还一样吗？
 再加上 `--max-events 79149`。[第几条记录超出了上限？](purchase-csv.md#try-eight-receipts)
 
+在[八张小票的示例](purchase-csv.md#export-every-earlier-buyer)中试试 `--all-shoppers`。
+为什么顾客 8 在第 2 天和第 5 天的行号不同？
+
 [为每次请求生成一份推荐列表](live-profiles.md#move-the-date)。
 把 `--before 304` 改成 `--before 365`。为什么商品 116 现在排在买家 3976 的推荐列表首位？
 再试试第 372 天。`no_candidates` 和 `no_profile` 有什么区别？

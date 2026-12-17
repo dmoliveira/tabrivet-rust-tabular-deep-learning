@@ -82,6 +82,7 @@ For a single component:
 | [Ordered histories, timing and allocations](retail.md#one-request-or-every-shopper) | `cargo xtask selected-history --archive` |
 | [Build from events alone](retail.md#how-much-memory-does-the-index-keep) · bundled | `RAYON_NUM_THREADS=1 cargo run --locked --release --no-default-features --example event_history` |
 | [Include purchase CSV decoding](purchase-csv.md#what-does-one-import-allocate) · bundled | `RAYON_NUM_THREADS=1 cargo run --locked --release --no-default-features --example event_history -- --csv` |
+| [Extract IDs, counts and later labels](retail.md#how-much-does-a-window-allocate) · bundled | `RAYON_NUM_THREADS=1 cargo run --locked --release --no-default-features --example event_history -- --window` |
 | [One shopper ID to a ranked list](live-profiles.md#replay-offline) | `cargo xtask live-profiles --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |
 | Apple MPS | `cargo test --locked --features torch --test cli mps_restart -- --ignored` |

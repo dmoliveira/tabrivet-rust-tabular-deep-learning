@@ -171,8 +171,8 @@ for the entire window:
 ```
 
 The [loader](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/retail/counts.rs)
-accepts `--max-events 79150` for the bundled file. This switches to
-[one-pass CSV import](purchase-csv.md#what-does-one-import-allocate).
+uses [one-pass CSV import](purchase-csv.md#what-does-one-import-allocate).
+Use `--max-events 79150` to cap input at the size of the bundled file.
 The input limit and the caller’s byte budget apply at different steps.
 
 All four combinations of layout and precision build the same Float32
