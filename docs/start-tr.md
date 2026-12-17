@@ -244,6 +244,11 @@ uzun süre önce alışveriş yapmıştı. NDCG@10 ↑ neden düştü?
 `--within` listesinden `4` değerini çıkar ve örneği tekrar çalıştır.
 İlk üçe hangi ürün giriyor?
 
+[Kosinüs benzerliği ile BM25’i karşılaştır](buyer-bm25.md#who-gets-a-match).
+2.877 ürün, **All** ve **First-time** ayarlarını koruyup **Top 20**’yi seç.
+Her yöntem 617 alıcının ilk kez satın aldığı en az bir ürünü doğru tahmin
+etti. Kaç alıcı için iki yöntem de doğru tahminde bulundu?
+
 `cargo xtask hybrid-age --archive` komutunu çalıştır ve [yalnızca metin aramasını değiştir](hybrid-age.md#change-one-search).
 2.877 ürün için **Text** ve **Recall@50** ↑ seçeneklerini seç.
 Yalnızca metin aramasında yakın tarihli alışverişlere daha fazla ağırlık verildiğinde hatırlama oranı %30,35’ten %31,23’e yükseldi.

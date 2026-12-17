@@ -1019,6 +1019,10 @@ demand for each product. Change `--k1 1.2` and `--b 0.75` to experiment.
 The returned `bm25` object records the settings. Scores are dot products.
 `--min-shared` is for sparse cosine.
 
+Run `cargo xtask buyer-bm25 --archive` for the October–November comparison.
+[Change the list length](../docs/buyer-bm25.md#who-gets-a-match) to see which
+buyers gain or lose their first match.
+
 ### Try several link limits
 
 ```sh

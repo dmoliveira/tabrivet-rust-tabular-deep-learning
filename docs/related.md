@@ -54,7 +54,8 @@ adds evidence across shoppers, so its scores can exceed one.
 
 Try `--k1 0` to ignore repeat days when learning the links, or `--b 0`
 to remove the adjustment for total product demand. The next step uses
-the same shopper counts either way.
+the same shopper counts either way. [See who gets a first-time match](buyer-bm25.md#who-gets-a-match)
+when BM25 changes the recommendations.
 
 ## From products to shoppers
 

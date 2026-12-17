@@ -76,6 +76,7 @@
 - [Ask similar shoppers](shoppers.md)
 - [Retrieve, then rerank](candidates.md)
 - [Find products with shared buyers](related.md)
+- [Weigh shared buyers with BM25](buyer-bm25.md)
 - [Trim product links](graph-sweep.md)
 - [Balance repeats and discovery](repeats.md)
 - [Weigh recent purchases](decay.md)

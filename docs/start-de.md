@@ -253,6 +253,11 @@ Kunde 0 bekommt zuerst eine Mittagstasche vorgeschlagen. Entferne `4`
 aus der Liste hinter `--within` und starte das Beispiel erneut. Welches
 Produkt rückt unter die ersten drei?
 
+[Vergleiche Kosinusähnlichkeit und BM25](buyer-bm25.md#who-gets-a-match).
+Lass 2.877 Produkte, **All** und **First-time** eingestellt und wähle **Top 20**.
+Beide Verfahren sagen für jeweils 617 Personen den erstmaligen Kauf eines
+Produkts richtig voraus. Bei wie vielen Personen liegen beide richtig?
+
 Starte `cargo xtask hybrid-age --archive` und [ändere nur die Textsuche](hybrid-age.md#change-one-search).
 Wähle bei 2.877 Produkten **Text** und **Recall@50** ↑.
 Als jüngere Käufe nur bei der Textsuche stärker gewichtet wurden, stieg der Recall von 30,35 % auf 31,23 %.

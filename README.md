@@ -398,7 +398,9 @@ peak RAM. On the bundled 128 products, dense built the graph faster.
 Try [BM25 on shopping baskets](docs/features.md#weight-repeat-orders-with-bm25)
 with `cargo run --locked --no-default-features --example related -- --method bm25 --item 82`.
 Purchase counts and basket sizes change the green clock’s third match
-from kitchen scales to a bird ornament.
+from kitchen scales to a bird ornament. [Compare the buyers reached](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/buyer-bm25.html#who-gets-a-match).
+On 2,877 products in October–November, each graph predicted first-time
+purchases for 617 buyers in its top 20, but only 517 appeared in both groups.
 
 Try `cargo xtask graph-sweep --archive` to [fit a graph in 256 KiB](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/graph-sweep.html).
 With peer votes on 2,877 products, ten links gave **34.95% recall@50 ↑**

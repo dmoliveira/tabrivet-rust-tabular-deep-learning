@@ -1,4 +1,4 @@
-//! The two purchase-age studies have different policies. Keep metric
+//! The purchase studies have different policies. Keep metric
 //! directions, cutoffs, conversion to percent and paired ordering identical.
 use super::number;
 use anyhow::Result;
@@ -19,9 +19,14 @@ pub(super) fn quality(
         let d = &report["at_k"];
         let a = &q["exposure"][0];
         let b = &q["exposure"][1];
+        // The two purchase-age archives predate MAP.
+        let map = match at[0].get("map") {
+            None => String::new(),
+            Some(v) => format!(" {:.5} |", number(v)?),
+        };
         writeln!(
             scores,
-            "| {population} | {label} | {:.5} | {:.2}% | {} / {} | {} | {} / {} | {} |",
+            "| {population} | {label} | {:.5} |{map} {:.2}% | {} / {} | {} | {} / {} | {} |",
             number(&at[0]["ndcg"])?,
             number(&at[1]["recall"])? * 100.,
             d[0]["repeat_hits"],

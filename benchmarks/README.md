@@ -4142,6 +4142,7 @@ uses the same ten outgoing links, count queries and 50 recommendation
 slots for buyer cosine and [buyer BM25](../docs/features.md#weight-repeat-orders-with-bm25).
 The latter weights purchases by the shopper’s range of products and the
 product’s total demand. Both allow repeats.
+[Explore first-time and repeat matches at ranks 1–50](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/buyer-bm25.html#who-gets-a-match).
 
 **October–November 2011.** Use the [UCI Online Retail extracts](../examples/README.md#retrieve-candidates-from-a-larger-catalog)
 with frozen product descriptions. Fit on distinct purchase days before

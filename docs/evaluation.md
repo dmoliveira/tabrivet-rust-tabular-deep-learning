@@ -364,6 +364,12 @@ the full process, including retrieval and validation. [Inspect the
 individual runs](related.md#time-the-graph-and-measure-ram) or see
 [how to skip the graph entirely](related.md#when-you-only-need-history).
 
+[Weighting shared buyers with BM25](buyer-bm25.md) raised October–November
+NDCG@10 ↑ from **0.22279 to 0.22835** on 2,877 products. In the top ten,
+81 buyers gained a first-time match and 83 lost their last one. We kept
+cosine. [Compare graph time and peak RAM](buyer-bm25.md#time-and-ram)
+for these two rules on the same inputs.
+
 ### Combine two searches
 
 On **2,877 products**, [hybrid retrieval](hybrid.md) raised validation

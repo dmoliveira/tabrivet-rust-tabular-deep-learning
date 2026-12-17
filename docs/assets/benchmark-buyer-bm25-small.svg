@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="352" viewBox="0 0 430 352" role="img">
+<title>BM25 minus Cosine · 128 products</title>
+<desc>128 · BM25 minus Cosine. Higher is better. 95% paired shopper bootstrap intervals. NDCG@10 All: +0.019270  [+0.014007, +0.024766]. NDCG@10 Incoming: +0.013665  [+0.006230, +0.021246]. Recall@50 All: +0.038779  [+0.030251, +0.047485]. Recall@50 Incoming: +0.031622  [+0.019581, +0.044446].</desc>
+<style>
+svg { --paper:#f2f8f5; --ink:#163b3a; --dim:#678781; --rust:#b74919; }
+@media (prefers-color-scheme:dark) { svg { --paper:#122d2f; --ink:#edf7f2; --dim:#74998c; --rust:#ffac78; } }
+</style>
+<rect width="430" height="352" rx="15" fill="var(--paper)"/>
+<g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="16">
+<text x="18" y="30" font-size="19" font-weight="700">128 · BM25 − Cosine · 95% intervals</text>
+<g text-anchor="middle" font-size="14"><text x="110" y="59">−0.050</text><text x="260" y="59">0</text><text x="404" y="59">+0.050</text></g>
+<text x="18" y="90" font-weight="700">NDCG@10 ↑</text>
+<g transform="translate(0 114)">
+<text x="18" y="5">All</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--rust)" fill="none" stroke-width="3" d="M302.02 -6v12m0 -6H334.30m0 -6v12"/>
+<circle cx="317.81" cy="0" r="6" fill="var(--rust)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.019270  [+0.014007, +0.024766]</text>
+</g>
+<g transform="translate(0 166)">
+<text x="18" y="5">Incoming</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--ink)" fill="none" stroke-width="3" d="M278.69 -6v12m0 -6H323.74m0 -6v12"/>
+<circle cx="301.00" cy="0" r="6" fill="var(--ink)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.013665  [+0.006230, +0.021246]</text>
+</g>
+<text x="18" y="221" font-weight="700">Recall@50 ↑</text>
+<g transform="translate(0 245)">
+<text x="18" y="5">All</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--rust)" fill="none" stroke-width="3" d="M350.75 -6v12m0 -6H402.45m0 -6v12"/>
+<circle cx="376.34" cy="0" r="6" fill="var(--rust)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.038779  [+0.030251, +0.047485]</text>
+</g>
+<g transform="translate(0 297)">
+<text x="18" y="5">Incoming</text>
+<path stroke="var(--dim)" stroke-dasharray="3 3" d="M110 0H410"/>
+<path stroke="var(--dim)" stroke-width="1.5" d="M260 -11V11"/>
+<path stroke="var(--ink)" fill="none" stroke-width="3" d="M318.74 -6v12m0 -6H393.34m0 -6v12"/>
+<circle cx="354.87" cy="0" r="6" fill="var(--ink)" stroke="var(--paper)"/>
+<text x="260" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14">+0.031622  [+0.019581, +0.044446]</text>
+</g>
+</g>
+</svg>

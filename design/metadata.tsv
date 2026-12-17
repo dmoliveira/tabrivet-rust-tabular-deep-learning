@@ -48,6 +48,7 @@ hash-buckets	Predict repeat purchases with hash buckets · TabRivet	Follow a col
 shoppers	Can similar shoppers improve a top ten? · TabRivet	Follow two purchases across rank ten. Add a weighted neighbor vote to RankNet and measure quality, time and peak RAM on UCI Online Retail.
 candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse search on 2,877 products and in-memory RankNet scoring on 128 products. Explore recall, ranking time, peak RAM and temporary CSV size.
 related	Find products with shared buyers in Rust · TabRivet	Explore 128 products, compare shared buyers with text search and measure how a sparse co-purchase graph changes runtime and peak RAM on 2,877 products.
+buyer-bm25	Weigh shared buyers with BM25 in Rust · TabRivet	Compare cosine and buyer BM25 on two retail catalogs. Change the list length to see who gets a first-time match, then compare ranking, time and peak RAM.
 graph-sweep	Trim product links in Rust · TabRivet	Try five limits on two product graphs. Compare recall and ranking quality under a storage budget, rerank with RankNet and measure time and peak RAM.
 repeats	Repeat purchases and discovery in Rust · TabRivet	Tune a purchase-history bonus on earlier months. See who loses first-time matches, reserve slots for unseen products and compare runtime and peak RAM.
 decay	Should recent purchases count more? · TabRivet	Follow a clock and a doormat through two rankings. Compare first-time hits, recall, response time and peak RAM on 2,877 products in Rust.

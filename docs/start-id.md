@@ -246,6 +246,11 @@ Coba [delapan produk yang tersedia](features.md#recommend-only-available-product
 Saran pertama untuk pelanggan 0 adalah tas bekal. Hapus `4` dari daftar
 `--within`, lalu jalankan lagi contohnya. Produk apa yang masuk tiga besar?
 
+[Bandingkan kemiripan kosinus dengan BM25](buyer-bm25.md#who-gets-a-match).
+Pertahankan 2.877 produk, **All** dan **First-time**. Pilih **Top 20**.
+Tiap metode berhasil memprediksi produk yang baru pertama kali dibeli oleh
+617 pembeli. Untuk berapa pembeli kedua metode sama-sama tepat?
+
 Jalankan `cargo xtask hybrid-age --archive` dan [ubah hanya pencarian teks](hybrid-age.md#change-one-search).
 Untuk 2.877 produk, pilih **Text** dan **Recall@50** ↑.
 Saat pembelian terbaru diberi bobot lebih besar hanya pada pencarian teks, nilai recall naik dari 30,35% menjadi 31,23%.

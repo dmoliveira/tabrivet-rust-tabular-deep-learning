@@ -11,6 +11,7 @@ mod airfoil;
 mod atlas;
 mod buckets;
 mod bundles;
+mod buyer_bm25;
 mod call_tables;
 mod candidates;
 mod clicks;
@@ -140,13 +141,23 @@ fn generated(path: &str, content: &str, write: bool) -> Result<()> {
 }
 
 fn paired_costs(table: &mut String, cost: &Value, prefix: &str, operation: &str) -> Result<()> {
-    for (key, label, digits) in [
+    let fields = [
         ("wall_ms", "Wall ms ↓", 2),
         ("operation_ms", operation, 2),
         ("peak_bytes", "Exit peak bytes ↓", 0),
         ("peak_mib", "Exit peak MiB ↓", 3),
         ("output_bytes", "Logical output bytes ↓", 1),
-    ] {
+    ];
+    paired_rows(table, cost, prefix, &fields)
+}
+
+fn paired_rows(
+    table: &mut String,
+    cost: &Value,
+    prefix: &str,
+    fields: &[(&str, &str, usize)],
+) -> Result<()> {
+    for &(key, label, digits) in fields {
         if key == "output_bytes" && cost.get(key).is_none() {
             continue;
         }
@@ -632,6 +643,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(repeats::figures(data, write)?);
     figures.extend(decay::figures(data, write)?);
     figures.extend(hybrid_age::figures(data, write)?);
+    figures.extend(buyer_bm25::figures(data, write)?);
     figures.extend(hybrid_stock::figures(data, write)?);
     figures.extend(dense_filter::figures(data, write)?);
     figures.extend(csr_cosine::figures(data, write)?);

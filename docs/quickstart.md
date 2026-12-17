@@ -442,6 +442,10 @@ Try the [eight products in stock](features.md#recommend-only-available-products)
 Shopper 0 gets a lunch bag first. Remove `4` from `--within` and run
 the example again. Which product enters the first three?
 
+[Compare cosine with BM25](buyer-bm25.md#who-gets-a-match). Keep **2,877 products**,
+**All** and **First-time**. Select **Top 20**. Each method predicts a
+first-time purchase for 617 buyers. How many buyers do both methods reach?
+
 Run `cargo xtask hybrid-age --archive` and [change just the text search](hybrid-age.md#change-one-search).
 On 2,877 products, select **Text** and **Recall@50** ↑. Giving recent
 purchases more weight only in the text search raised recall from 30.35%

@@ -50,7 +50,10 @@ impl Study {
     }
 }
 
-pub(super) fn verified(dir: &Path) -> Result<(Study, Value)> {
+pub(super) fn verified(
+    dir: &Path,
+    visit: impl FnMut(&[Shopper], &Value, &Value) -> Result<()>,
+) -> Result<(Study, Value)> {
     let lock = Lock::read(dir)?;
     let study: Study = document(dir.join(SCORES))?;
     ensure!(
@@ -60,7 +63,7 @@ pub(super) fn verified(dir: &Path) -> Result<(Study, Value)> {
         "changed rehearsal, worker or independent reference"
     );
     study.check(&Controls::read(FINAL, OCTOBER)?)?;
-    let effects = analyze(dir, &study)?;
+    let effects = analyze(dir, &study, visit)?;
     ensure!(
         effects == read_json(&dir.join(EFFECTS))?,
         "changed buyer effects or decision"
@@ -120,13 +123,17 @@ pub(super) fn collect(dir: &Path) -> Result<()> {
     };
     save(&dir.join(SCORES), &json!(study))?;
     study.check(&refs)?;
-    let effects = analyze(dir, &study)?;
+    let effects = analyze(dir, &study, |_, _, _| Ok(()))?;
     save(&dir.join(EFFECTS), &effects)?;
     print(&effects);
     Ok(())
 }
 
-fn analyze(dir: &Path, study: &Study) -> Result<Value> {
+fn analyze(
+    dir: &Path,
+    study: &Study,
+    mut visit: impl FnMut(&[Shopper], &Value, &Value) -> Result<()>,
+) -> Result<Value> {
     let mut cases = vec![];
     for (c, width) in WIDTHS.into_iter().enumerate() {
         // Use an earlier trace to check the original IDs and gaps, which
@@ -150,6 +157,7 @@ fn analyze(dir: &Path, study: &Study) -> Result<Value> {
                 &[[1, 0], [1, 2], [1, 3], [5, 4]],
             )?;
             summary["cohort"] = json!(cohort.name());
+            visit(&rows, &case.report, &summary)?;
             cases.push(summary);
         }
     }

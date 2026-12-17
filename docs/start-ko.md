@@ -189,6 +189,11 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 고객 0에게 가장 먼저 추천하는 상품은 도시락 가방입니다. `--within` 목록에서 `4`를
 빼고 예제를 다시 실행하면 어떤 상품이 새로 상위 3개에 들까요?
 
+[코사인 유사도와 BM25를 비교해 보세요](buyer-bm25.md#who-gets-a-match).
+상품 2,877개, **All**, **First-time**을 그대로 두고 **Top 20**을 선택하세요.
+두 방법 모두 각각 617명이 처음 구매한 상품을 하나 이상 맞혔습니다.
+두 방법이 모두 맞힌 구매자는 몇 명인가요?
+
 `cargo xtask hybrid-age --archive`를 실행하고 [텍스트 검색만 변경해 보세요](hybrid-age.md#change-one-search).
 상품 2,877개를 대상으로 **Text**와 **Recall@50** ↑를 선택하세요.
 텍스트 검색에서만 최근 구매에 더 높은 가중치를 주니 재현율이 30.35%에서 31.23%로 올랐습니다.

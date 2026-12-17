@@ -510,7 +510,8 @@ Each link is a dot product, so it can exceed one. The graph keeps
 positive links to **other** items only, with smaller IDs first on ties.
 `budget` covers its CSR output. Scratch grows with purchases, shoppers
 and products, without a dense product square.
-[Try item 82](related.md#what-if-basket-size-matters) or
+[Try item 82](related.md#what-if-basket-size-matters),
+[compare first-time and repeat hits](buyer-bm25.md#who-gets-a-match) or
 [use BM25 on words instead](story-search.md).
 
 ### Split one vote among other items

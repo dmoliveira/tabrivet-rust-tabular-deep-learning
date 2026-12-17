@@ -7,7 +7,7 @@ mod quality;
 use super::{
     buyer_design::*,
     digest, document, invoke,
-    purchases::{BUDGET, DRAWS, GRAPH_CASES as CASES, INPUTS, POOL, SEED, WIDTHS, hash},
+    purchases::{BUDGET, DRAWS, GRAPH_CASES as CASES, INPUTS, POOL, Query, SEED, WIDTHS, hash},
     read_json, save, valid_hash,
 };
 use anyhow::{Context, Result, ensure};
@@ -28,6 +28,7 @@ const AUGUST: &str = "be58d998e3dc6454b02b93894e7968a35341957efdb37148ea920abeee
 const OCTOBER: &str = "a05d39d0089c076ef891e60d0cd8853369181d80308133ff333407495a706f99";
 const SCORES: &str = "native-buyer-bm25.json";
 const EFFECTS: &str = "native-buyer-bm25-effects.json";
+pub(super) type Shopper = Query<{ METHODS.len() }>;
 
 #[derive(clap::Args)]
 #[command(group(clap::ArgGroup::new("stage").args(["check_lock", "score", "time", "archive"])))]
@@ -140,18 +141,29 @@ impl Lock {
     }
 }
 
+/// Let figures inspect one verified cohort at a time without decompressing
+/// the traces again or keeping the other catalogs in memory.
+pub(super) fn reports(
+    dir: &Path,
+    visit: impl FnMut(&[Shopper], &Value, &Value) -> Result<()>,
+) -> Result<([Value; CASES.len()], Value, Value)> {
+    let (study, effects) = quality::verified(dir, visit)?;
+    let costs = serde_json::to_value(costs::verified(dir, &study)?)?;
+    Ok((study.cases.map(|case| case.report), effects, costs))
+}
+
 pub fn run(args: Args) -> Result<()> {
     if let Some(dir) = args.score {
         return quality::collect(&dir);
     }
     if let Some(dir) = args.time {
-        let (study, _) = quality::verified(&dir)?;
+        let (study, _) = quality::verified(&dir, |_, _, _| Ok(()))?;
         costs::collect(&dir, &study)?;
         costs::print(&costs::verified(&dir, &study)?);
         return Ok(());
     }
     if let Some(dir) = args.archive {
-        let (study, effects) = quality::verified(&dir)?;
+        let (study, effects) = quality::verified(&dir, |_, _, _| Ok(()))?;
         let costs = costs::verified(&dir, &study)?;
         if args.json {
             println!(

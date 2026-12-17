@@ -259,6 +259,11 @@ Essayez avec [huit produits en stock](features.md#recommend-only-available-produ
 Le premier article proposé au client 0 est un sac à déjeuner. Retirez
 `4` de `--within` et relancez l’exemple. Quel article rejoint les trois premiers ?
 
+[Comparez la similarité cosinus et BM25](buyer-bm25.md#who-gets-a-match).
+Gardez les 2 877 produits, **All** et **First-time**. Choisissez **Top 20**.
+Chaque méthode prédit correctement l’achat d’un produit pour la première fois
+chez 617 personnes. Pour combien d’entre elles les deux méthodes ont-elles raison ?
+
 Lancez `cargo xtask hybrid-age --archive` et [modifiez uniquement la recherche textuelle](hybrid-age.md#change-one-search).
 Avec 2 877 produits, sélectionnez **Text** et **Recall@50** ↑.
 En donnant plus de poids aux achats récents dans la recherche textuelle uniquement, le rappel passe de 30,35 % à 31,23 %.

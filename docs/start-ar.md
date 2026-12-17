@@ -196,6 +196,10 @@
 أول اقتراح للعميل ٠ هو حقيبة غداء. احذف <span dir="ltr">`4`</span> من قائمة
 <span dir="ltr">`--within`</span> وشغّل المثال مجددًا. أي منتج دخل ضمن أول ثلاثة اقتراحات؟
 
+[قارن بين تشابه جيب التمام و<span dir="ltr">BM25</span>](buyer-bm25.md#who-gets-a-match).
+أبقِ على ٢٬٨٧٧ منتجًا واختر <span dir="ltr">**All**</span> و<span dir="ltr">**First-time**</span> ثم <span dir="ltr">**Top 20**</span>.
+توقّعت كل طريقة بشكل صحيح شراء منتج لأول مرة لدى ٦١٧ مشتريًا. كم مشتريًا أصابت الطريقتان في توقّع مشترياته؟
+
 شغّل <span dir="ltr">`cargo xtask hybrid-age --archive`</span> و[عدّل البحث النصي فقط](hybrid-age.md#change-one-search).
 مع ٢٬٨٧٧ منتجًا، اختر <span dir="ltr">**Text**</span> و<span dir="ltr">**Recall@50** ↑</span>.
 عند إعطاء المشتريات الحديثة وزنًا أكبر في البحث النصي وحده، ارتفعت نسبة الاسترجاع من ٣٠٫٣٥٪ إلى ٣١٫٢٣٪.

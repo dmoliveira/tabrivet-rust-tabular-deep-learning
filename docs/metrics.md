@@ -101,7 +101,8 @@ For [two-stage recommendations](candidates.md), measure recall on the
 shoppers and all purchases in both denominators. An item lost during
 retrieval cannot be rescued by reranking. For a concrete example of
 **more purchases found but fewer buyers reached**, [compare the two
-retail searches](hybrid.md#what-counts-as-a-win).
+retail searches](hybrid.md#what-counts-as-a-win). Even if two methods
+reach the same number of buyers, [do they reach the same people?](buyer-bm25.md#who-gets-a-match)
 
 [Filling empty places](dense-filter.md#how-deep-is-the-gain) gives
 another trade-off. Recall can rise as precision falls. One hit in 19

@@ -3983,6 +3983,47 @@
     draw();
     root.hidden = false;
   }
+  // One hit per buyer suffices for reach. A buyer in both groups may have
+  // matched a different product, or matched it at a different rank.
+  function buyerReach(root, cases) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const catalog = choose("Catalog", [2877, 128].map(n => [n, `${number(n)} products`]));
+    const cohort = choose("Shoppers", [["all", "All"], ["incoming", "Incoming"]]);
+    const kind = choose("Purchase", [["new", "First-time"], ["repeat", "Repeat"]]);
+    const { slider, count } = rangeControl(root, "List length", "recommendations per shopper", draw,
+      { min: 1, max: 50, value: 10 }, [["First", 1], ["Top 10", 10], ["Top 20", 20], ["Top 50", 50]]);
+    const header = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), scale = element("span");
+    header.append(title, scale);
+    const totals = element("p", undefined, "tr-meaning");
+    plot.append(header, totals);
+    const both = bar(plot, "Standalone", "Both methods");
+    const left = bar(plot, "dense", "Cosine only");
+    const right = bar(plot, "network", "BM25 only");
+    const neither = bar(plot, "tie", "Neither");
+    const change = element("p", undefined, "tr-size");
+    plot.append(change);
+    function draw() {
+      const row = cases.find(c => c.products === +catalog.value && c.cohort === cohort.value);
+      const k = +slider.value, n = row.buyers;
+      const { hits, buyers: [a, b], both: common } = row[kind.value][k - 1];
+      count.textContent = k;
+      slider.setAttribute("aria-valuetext", `Up to ${k} ${k === 1 ? "recommendation" : "recommendations"}`);
+      title.textContent = `${kind.selectedOptions[0].text} hits · top ${k}`;
+      scale.textContent = `Full bar = ${number(n)} returning buyers`;
+      totals.textContent = `Cosine: ${number(hits[0])} hits for ${number(a)} buyers. ` +
+        `BM25: ${number(hits[1])} hits for ${number(b)} buyers.`;
+      for (const [show, buyers] of [[both, common], [left, a - common], [right, b - common], [neither, n - a - b + common]]) {
+        show(buyers / n, number(buyers));
+      }
+      const delta = b - a;
+      change.textContent = `Switch to BM25: ${number(b - common)} buyers gain a match and ${number(a - common)} lose their last one. ` +
+        `Net change in buyers reached: ${delta > 0 ? "+" : ""}${number(delta)}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Changes pair the same buyer under both rules. The metric chooses the
   // cutoff for discovery too, so a new hit at 14 never counts at 10.
   function purchaseAge(root, studies) {
@@ -5711,6 +5752,14 @@
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
     if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
     if (root.hasAttribute("data-repeats")) return repeats(root, JSON.parse(source));
+    if (root.hasAttribute("data-buyer-reach")) return buyerReach(root, JSON.parse(source));
+    if (root.hasAttribute("data-buyer-costs")) return pairedProcesses(root, JSON.parse(source), {
+      task: "Catalog · All shoppers", control: "Cosine", after: "BM25",
+      name: s => `${number(s.products)} products`,
+      size: s => `${number(s.shoppers)} queries · graph bytes ↓ ${s.graph_bytes.map(b => number(b)).join(" → ")}`,
+      measures: { graph_ms: ["Graph build", "ms", 4], batch_ms: ["Batch retrieval", "ms", 4],
+        wall_ms: ["Wall time", "ms", 4], peak_mib: ["Peak RAM", "MiB", 4] },
+    });
     if (root.hasAttribute("data-purchase-age")) return purchaseAge(root, JSON.parse(source));
     if (root.hasAttribute("data-diversity")) return diversity(root, JSON.parse(source));
     if (root.hasAttribute("data-peer-links")) return peerLinks(root, JSON.parse(source));

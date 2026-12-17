@@ -249,6 +249,11 @@ Prova con [otto prodotti disponibili](features.md#recommend-only-available-produ
 Il primo suggerimento per il cliente 0 è una borsa portapranzo.
 Togli `4` da `--within` e ripeti l’esempio. Quale prodotto entra nei primi tre?
 
+[Confronta la similarità del coseno con BM25](buyer-bm25.md#who-gets-a-match).
+Mantieni i 2.877 prodotti, **All** e **First-time**. Scegli **Top 20**.
+Ogni metodo prevede correttamente per 617 persone l’acquisto di un prodotto
+mai comprato prima. Per quante persone indovinano entrambi?
+
 Esegui `cargo xtask hybrid-age --archive` e [modifica solo la ricerca testuale](hybrid-age.md#change-one-search).
 Con 2.877 prodotti, seleziona **Text** e **Recall@50** ↑.
 Dando più peso agli acquisti recenti solo nella ricerca testuale, la recall è salita dal 30,35% al 31,23%.
