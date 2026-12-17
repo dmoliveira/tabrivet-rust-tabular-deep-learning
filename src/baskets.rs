@@ -5,7 +5,9 @@
 //! [`Snapshot::shortlist_csv`] exports the same features for offline use.
 //! Add [`Snapshot::shopper_votes`] to inspect purchases by similar shoppers.
 //! For counts alone, build a [`PurchaseHistory`] from events without
-//! product vectors. [`PurchaseLog::history_for`] reads the same
+//! product vectors. Use [`PurchaseHistory::from_csv`] for an event file or
+//! [`PurchaseHistoryBuilder`] to append individual events as they arrive.
+//! [`PurchaseLog::history_for`] reads the same
 //! purchase counts directly from the log. To borrow one row at a time,
 //! create a [`HistorySession`] per caller.
 //! Use [`PurchaseLog::before_with_decay`] to favor recent purchases without
@@ -36,8 +38,8 @@ mod purchases;
 mod rerank;
 mod selected;
 pub use peers::{ShopperMatch, ShopperVotes};
-pub use purchases::PurchaseHistory;
 use purchases::{Items, Visits};
+pub use purchases::{PurchaseHistory, PurchaseHistoryBuilder};
 pub use rerank::ProductScore;
 pub use selected::HistorySession;
 
@@ -54,6 +56,14 @@ enum Catalog {
 }
 
 impl Catalog {
+    fn sparse(items: CsrMatrix) -> Result<Self> {
+        ensure!(
+            items.shape().1 <= 1 << 20,
+            "sparse catalog profile exceeds 4 MiB"
+        );
+        Ok(Self::Sparse(items))
+    }
+
     fn shape(&self) -> (usize, usize) {
         match self {
             Self::Dense(x) => x.shape(),
@@ -132,6 +142,50 @@ impl Baselines<RankingReport> {
     }
 }
 
+impl PurchaseHistory {
+    /// Attach one dense row per product in product ID order. The log takes
+    /// ownership of the existing index and normalizes the vectors in place
+    /// as in [`PurchaseLog::new`]. Use only features known at prediction time.
+    pub fn with_dense_items(self, items: DenseMatrix) -> Result<PurchaseLog> {
+        self.attach(Catalog::Dense(items))
+    }
+
+    /// Attach a sparse catalog in product ID order without copying or
+    /// reindexing purchases. The matrix must have [`Self::item_count`]
+    /// rows and at most 2²⁰ columns. See [`PurchaseLog::from_sparse`].
+    ///
+    /// ```
+    /// use tabrivet::{baskets::PurchaseHistory, features::Tfidf};
+    /// let sales = PurchaseHistory::new(2, [(1, 7, 0), (5, 7, 1)])?;
+    /// let names = ["green mug", "green teapot"];
+    /// let items = Tfidf::fit(names, 100)?.transform(names)?;
+    /// let log = sales.with_sparse_items(items)?;
+    /// let (past, labels) = log.window(5..6)?;
+    /// assert_eq!(past.history().row(0)?, [(0, 1.)]);
+    /// assert_eq!(labels.row(0)?, [(1, 1.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn with_sparse_items(self, items: CsrMatrix) -> Result<PurchaseLog> {
+        self.attach(Catalog::sparse(items)?)
+    }
+
+    fn attach(self, mut items: Catalog) -> Result<PurchaseLog> {
+        ensure!(
+            items.shape().0 == self.item_count(),
+            "expected one catalog row for each of {} products",
+            self.item_count()
+        );
+        match &mut items {
+            Catalog::Dense(x) => x.normalize_rows(),
+            Catalog::Sparse(x) => x.normalize_rows(),
+        }
+        Ok(PurchaseLog {
+            items,
+            events: self,
+        })
+    }
+}
+
 impl PurchaseLog {
     /// Group events by shopper and day, collapsing same-day duplicates.
     /// Reuse the log across cutoffs without sorting earlier purchases again.
@@ -141,7 +195,7 @@ impl PurchaseLog {
         items: DenseMatrix,
         events: impl IntoIterator<Item = (u32, u64, usize)>,
     ) -> Result<Self> {
-        Self::build(Catalog::Dense(items), events)
+        PurchaseHistory::new(items.shape().0, events)?.with_dense_items(items)
     }
 
     /// As [`Self::new`], but keep product vectors in CSR, e.g. the output
@@ -152,23 +206,8 @@ impl PurchaseLog {
         items: CsrMatrix,
         events: impl IntoIterator<Item = (u32, u64, usize)>,
     ) -> Result<Self> {
-        ensure!(
-            items.shape().1 <= 1 << 20,
-            "sparse catalog profile exceeds 4 MiB"
-        );
-        Self::build(Catalog::Sparse(items), events)
-    }
-
-    fn build(
-        mut items: Catalog,
-        events: impl IntoIterator<Item = (u32, u64, usize)>,
-    ) -> Result<Self> {
-        let events = PurchaseHistory::new(items.shape().0, events)?;
-        match &mut items {
-            Catalog::Dense(x) => x.normalize_rows(),
-            Catalog::Sparse(x) => x.normalize_rows(),
-        }
-        Ok(Self { items, events })
+        let items = Catalog::sparse(items)?;
+        PurchaseHistory::new(items.shape().0, events)?.attach(items)
     }
 
     /// Borrow the event index, for instance to compute
@@ -178,7 +217,8 @@ impl PurchaseLog {
     }
 
     /// Drop the product vectors and keep the indexed events without
-    /// sorting or copying them again.
+    /// sorting or copying them again. Use [`PurchaseHistory::with_dense_items`]
+    /// or [`PurchaseHistory::with_sparse_items`] to attach new vectors.
     pub fn into_purchases(self) -> PurchaseHistory {
         self.events
     }
@@ -777,6 +817,21 @@ mod tests {
         let items = DenseMatrix::from_flat(1, vec![1., 2.])?;
         assert!(PurchaseLog::new(items.clone(), [(0, 0, 2)]).is_err());
         let wide = CsrMatrix::from_triplets(2, (1 << 20) + 1, [])?;
+        assert!(
+            PurchaseHistory::new(2, [])?
+                .with_sparse_items(wide.clone())
+                .is_err()
+        );
+        assert!(
+            PurchaseHistory::new(3, [])?
+                .with_dense_items(items.clone())
+                .is_err()
+        );
+        assert!(
+            PurchaseHistory::new(3, [])?
+                .with_sparse_items(CsrMatrix::from_triplets(2, 1, [])?)
+                .is_err()
+        );
         assert!(PurchaseLog::from_sparse(wide, []).is_err());
         let log = PurchaseLog::new(items, [(2, 0, 1), (20, 0, 0)])?;
         assert!(log.before(2).is_err());
@@ -813,8 +868,13 @@ mod tests {
             (9, 8, 1),
         ];
         let dense = PurchaseLog::new(items.to_dense(160)?, events)?;
-        let sparse = PurchaseLog::from_sparse(items, events)?;
-        for (n, log) in [dense, sparse].iter().enumerate() {
+        let sparse = PurchaseLog::from_sparse(items.clone(), events)?;
+        let mut builder = PurchaseHistoryBuilder::new(4, events.len() as u32)?;
+        for (day, id, item) in events.into_iter().rev() {
+            builder.push(day, id, item)?;
+        }
+        let streamed = builder.finish()?.with_dense_items(items.to_dense(160)?)?;
+        let check = |n: usize, log: &PurchaseLog| -> Result<()> {
             log.write_csv(
                 &dir.path().join(format!("{n}.csv")),
                 &[5..8, 8..10],
@@ -825,11 +885,19 @@ mod tests {
             assert_eq!(content.positive_cosine(0, 1)?, Some(0.));
             assert_eq!(content.positive_cosine(0, 2)?, None);
             assert_eq!(content.rerank(&[1, 3, 0], 2, 4)?, [1, 0]);
-            now.shortlist_csv(&dir.path().join(format!("pool-{n}.csv")), now.history())?;
-        }
+            now.shortlist_csv(&dir.path().join(format!("pool-{n}.csv")), now.history())
+        };
+        check(0, &dense)?;
+        check(1, &sparse)?;
+        check(2, &streamed)?;
+        let replaced = streamed.into_purchases().with_sparse_items(items)?;
+        check(3, &replaced)?;
         for prefix in ["", "pool-"] {
             let read = |i| std::fs::read(dir.path().join(format!("{prefix}{i}.csv")));
-            assert_eq!(read(0)?, read(1)?);
+            let expected = read(0)?;
+            for n in 1..4 {
+                assert_eq!(read(n)?, expected);
+            }
         }
         Ok(())
     }

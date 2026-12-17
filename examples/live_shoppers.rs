@@ -1,9 +1,10 @@
 //! Recommend active, unseen products on demand, in request order.
 #[path = "retail/active.rs"]
 mod active;
+#[path = "retail/counts.rs"]
+mod counts;
 #[path = "retail/online.rs"]
 mod online;
-mod retail;
 
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
@@ -11,7 +12,6 @@ use online::Products;
 use std::path::PathBuf;
 use tabrivet::{
     IndexPrecision,
-    baskets::PurchaseHistory,
     features::Tfidf,
     matrix::CsrMatrix,
     ranking::{InvertedCosineIndex, SparseCosineSession},
@@ -23,6 +23,9 @@ struct Args {
     /// Catalog and purchase CSVs from the same extraction.
     #[arg(long, default_value = "examples/retail")]
     data: PathBuf,
+    /// Stream named CSV columns and reject more than this many events, including duplicates.
+    #[arg(long, value_name = "ROWS")]
+    max_events: Option<u32>,
     /// Local shopper IDs. Keep duplicates and requests with no suggestions.
     #[arg(long, value_delimiter = ',', default_value = "0,3976,0")]
     shopper: Vec<u64>,
@@ -85,9 +88,9 @@ impl Catalog {
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    let retail::Retail { names, events } = retail::load(&args.data)?;
+    let names = counts::names(&args.data)?;
     // ANCHOR: events
-    let log = PurchaseHistory::new(names.len(), events)?;
+    let log = counts::load(&args.data, names.len(), args.max_events)?;
     let active = log.purchased_items(args.before.saturating_sub(7)..args.before)?;
     // ANCHOR_END: events
     let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;

@@ -1,6 +1,9 @@
 //! Keep one chronological slice per shopper. A cutoff borrows the start
 //! of each slice; a label window borrows the following span.
+mod builder;
+
 use anyhow::{Result, ensure};
+pub use builder::PurchaseHistoryBuilder;
 use std::{ops::Range, slice};
 
 type Event = (u32, u64, usize);
@@ -8,6 +11,33 @@ type Purchase = (u32, u32); // day, item
 type Shoppers = Vec<(u64, usize)>;
 const ITEM_BITS: u32 = 12;
 const ITEM_MASK: u32 = (1 << ITEM_BITS) - 1;
+const PACKED_LAST_DAY: u32 = u32::MAX >> ITEM_BITS;
+
+fn pack(day: u32, item: u32) -> u32 {
+    (day << ITEM_BITS) | item
+}
+
+fn check_width(items: usize) -> Result<()> {
+    ensure!(
+        (2..=Items::LIMIT).contains(&items),
+        "expected a shortlist of 2..4096 items"
+    );
+    Ok(())
+}
+
+// Compact one shopper at a time. The same item and day at the next
+// shopper boundary is a different purchase. `kept` never overtakes `j`.
+fn compact_row<T: Copy + Ord>(visits: &mut [T], row: Range<usize>, mut kept: usize) -> usize {
+    visits[row.clone()].sort_unstable();
+    let first = row.start;
+    for j in row {
+        if j == first || visits[j] != visits[kept - 1] {
+            visits[kept] = visits[j];
+            kept += 1;
+        }
+    }
+    kept
+}
 
 /// An event-only index for request-ordered purchase counts. Stores the
 /// number of products and the distinct `(day, shopper ID, product ID)`
@@ -67,12 +97,11 @@ impl PurchaseHistory {
     /// Index purchases for `2..=4096` products. Product IDs are zero-based
     /// and must be below `items`. Shopper IDs can be arbitrary `u64` values.
     /// Events may arrive in any order. Repeating a product on the same day
-    /// for the same shopper counts once. Empty logs are allowed.
+    /// for the same shopper counts once. Empty logs are allowed. This
+    /// collects the input triples; for a stream use [`PurchaseHistoryBuilder`]
+    /// or [`Self::from_csv`].
     pub fn new(items: usize, events: impl IntoIterator<Item = (u32, u64, usize)>) -> Result<Self> {
-        ensure!(
-            (2..=Items::LIMIT).contains(&items),
-            "expected a shortlist of 2..4096 items"
-        );
+        check_width(items)?;
         let events: Vec<_> = events.into_iter().collect();
         let mut low = u64::MAX;
         let mut high = 0;
@@ -83,9 +112,8 @@ impl PurchaseHistory {
             high = high.max(id);
             last = last.max(day);
         }
-        let (shoppers, visits) = if last <= u32::MAX >> ITEM_BITS {
-            let (rows, values) =
-                Self::index(events, low, high, |day, item| (day << ITEM_BITS) | item);
+        let (shoppers, visits) = if last <= PACKED_LAST_DAY {
+            let (rows, values) = Self::index(events, low, high, pack);
             (rows, Storage::Packed(values))
         } else {
             let (rows, values) = Self::index(events, low, high, |day, item| (day, item));
@@ -195,15 +223,7 @@ impl PurchaseHistory {
             if start == end {
                 continue;
             }
-            visits[start..end].sort_unstable();
-            // Compact in place. The same item and day at the next shopper
-            // boundary is a different purchase.
-            for j in start..end {
-                if j == start || visits[j] != visits[kept - 1] {
-                    visits[kept] = visits[j];
-                    kept += 1;
-                }
-            }
+            kept = compact_row(&mut visits, start..end, kept);
             shoppers.push((low + i as u64, kept));
             start = end;
         }

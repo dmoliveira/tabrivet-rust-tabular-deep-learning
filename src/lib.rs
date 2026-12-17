@@ -118,6 +118,8 @@
 //! - [`baskets::PurchaseHistory`] indexes event counts without a feature
 //!   matrix. [List products sold](baskets::PurchaseHistory::purchased_items)
 //!   in a date range or [borrow one shopper's counts](baskets::HistorySession::row).
+//! - [`baskets::PurchaseHistoryBuilder`] accepts individual purchases with
+//!   an input limit. [Read a CSV](baskets::PurchaseHistory::from_csv) in one pass.
 //! - [`baskets::PurchaseLog::before_with_decay`] discounts older purchase days.
 //! - [`baskets::Snapshot::into_history`] takes shopper IDs and sparse counts
 //!   out of a snapshot without copying either buffer.

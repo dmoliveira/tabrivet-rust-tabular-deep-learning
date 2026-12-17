@@ -112,7 +112,7 @@ pub(super) fn example(dir: &Path) -> Result<()> {
             // Both layouts use the same history, profile, eligible IDs
             // and top-10 slots. Only the scratch space changes.
             let base = 128 * 12 + 233 * 8 + active.len() * 8 + 10 * 40;
-            let request = |bytes: usize, inverted: bool| {
+            let request = |bytes: usize, inverted: bool, extra: &[&str]| {
                 Command::new(&bin)
                     .args([
                         "--before",
@@ -127,17 +127,18 @@ pub(super) fn example(dir: &Path) -> Result<()> {
                         &bytes.to_string(),
                     ])
                     .args(inverted.then_some("--inverted"))
+                    .args(extra)
                     .output()
             };
-            let out = request(base + 233 * size, false)?;
+            let out = request(base + 233 * size, false, &[])?;
             ensure!(
                 out.status.success(),
                 "live_shoppers: {}",
                 String::from_utf8_lossy(&out.stderr)
             );
             let bytes = base + 128 * sum;
-            let words = request(bytes, true)?;
-            let short = request(bytes - 1, true)?;
+            let words = request(bytes, true, &[])?;
+            let short = request(bytes - 1, true, &[])?;
             ensure!(
                 words.status.success()
                     && words.stdout == out.stdout
@@ -147,6 +148,19 @@ pub(super) fn example(dir: &Path) -> Result<()> {
                         .contains(&format!("caller needs {bytes} bytes")),
                 "posting list ranking or caller budget changed on day {day} ({precision})"
             );
+            if day == 304 {
+                let import = request(bytes, true, &["--max-events", "79150"])?;
+                let rejected = request(bytes, true, &["--max-events", "79149"])?;
+                ensure!(
+                    import.status.success()
+                        && import.stdout == out.stdout
+                        && import.stderr == words.stderr
+                        && !rejected.status.success()
+                        && rejected.stdout.is_empty()
+                        && String::from_utf8_lossy(&rejected.stderr).contains("purchase row 79150"),
+                    "streamed live ranking or event limit changed ({precision})"
+                );
+            }
             let top = lists(&out.stdout, 10, &history, &active, &mut names)?;
             if day == 304 && precision == "f32" {
                 let args = command()?[PREFIX.len()..].split_ascii_whitespace();

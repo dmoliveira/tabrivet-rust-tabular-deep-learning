@@ -26,15 +26,16 @@ pub(super) fn example(dir: &Path) -> Result<()> {
     // suffice even when some of the products were never purchased.
     let only = tempfile::tempdir_in(dir)?;
     fs::copy("examples/retail/events.csv", only.path().join("events.csv"))?;
-    let export = |width: &str| {
+    let export = |width: &str, extra: &[&str]| {
         Command::new(&bin)
             .args(args.clone())
             .args(["--products", width, "--data"])
             .arg(only.path())
+            .args(extra)
             .output()
     };
-    let counts = export("128")?;
-    let missing = export("127")?;
+    let counts = export("128", &[])?;
+    let missing = export("127", &[])?;
     ensure!(
         counts.status.success()
             && counts.stdout == out.stdout
@@ -44,8 +45,20 @@ pub(super) fn example(dir: &Path) -> Result<()> {
             && String::from_utf8_lossy(&missing.stderr).contains("unknown item index"),
         "event-only export or catalog bounds changed"
     );
+    let exact = export("128", &["--max-events", "79150"])?;
+    let short = export("128", &["--max-events", "79149"])?;
+    ensure!(
+        exact.status.success()
+            && exact.stdout == out.stdout
+            && exact.stderr == out.stderr
+            && !short.status.success()
+            && short.stdout.is_empty()
+            && String::from_utf8_lossy(&short.stderr).contains("purchase row 79150"),
+        "streamed export or raw input limit changed"
+    );
     let streamed = Command::new(&bin)
         .args(args.take_while(|&arg| arg != "--max-bytes"))
+        .args(["--max-events", "79150"])
         .args(["--session-bytes", "1536", "--products", "128", "--data"])
         .arg(only.path())
         .output()?;
@@ -89,7 +102,7 @@ pub(super) fn example(dir: &Path) -> Result<()> {
     );
     fs::write(dir.join("history.csv"), out.stdout)?;
     println!(
-        "history.csv: event-only owned and borrowed counts match both 24-product rows and the empty middle row"
+        "history.csv: collected and streamed counts match both 24-product rows and the empty middle row; checked exact and short event limits"
     );
     Ok(())
 }

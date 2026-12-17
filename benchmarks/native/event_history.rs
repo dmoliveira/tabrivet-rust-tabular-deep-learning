@@ -15,19 +15,28 @@ use fixture::{DIGEST, List};
 use retail::Retail;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, env, hint::black_box, path::PathBuf};
+use std::{
+    collections::BTreeSet,
+    env,
+    hint::black_box,
+    path::{Path, PathBuf},
+};
 use tabrivet::{
     baskets::{PurchaseHistory, PurchaseLog},
     features::Tfidf,
 };
 
 const PROTOCOL: &[u8] = include_bytes!("../event-history-protocol.md");
+const CSV_PROTOCOL: &[u8] = include_bytes!("../history-csv-protocol.md");
 
 #[derive(Parser)]
 struct Args {
     /// Either pinned Online Retail catalog, with its complete event file.
     #[arg(long, default_value = "examples/retail")]
     data: PathBuf,
+    /// Compare full CSV imports instead of constructors on in-memory events.
+    #[arg(long)]
+    csv: bool,
 }
 
 struct Inputs {
@@ -124,6 +133,31 @@ impl Inputs {
             "retained_bytes":released.bytes_deallocated,"answers":answers
         }))
     }
+
+    fn imports(&self, path: &Path) -> Result<Value> {
+        const LIMIT: u32 = 1_000_000;
+        let products = self.retail.names.len();
+        let file_bytes = path.metadata()?.len();
+        let collect = || {
+            let events = csv::Reader::from_path(path)?
+                .deserialize()
+                .collect::<csv::Result<Vec<_>>>()?;
+            PurchaseHistory::new(products, events)
+        };
+        let stream = || PurchaseHistory::from_csv(path, products, LIMIT);
+        controls(&self.retail.events)?;
+        let probes = [
+            self.measure("collect", collect, |h| h)?,
+            self.measure("stream", stream, |h| h)?,
+        ];
+        ensure!(probes[0]["answers"] == probes[1]["answers"]);
+        Ok(json!({
+            "protocol_sha256":hex::encode(Sha256::digest(CSV_PROTOCOL)),
+            "anchors_sha256":DIGEST,"products":products,
+            "file_bytes":file_bytes,"events":self.retail.events.len(),"max_events":LIMIT,
+            "event_bytes":self.event_bytes,"probes":probes
+        }))
+    }
 }
 
 fn main() -> Result<()> {
@@ -144,6 +178,12 @@ fn main() -> Result<()> {
         lists,
         event_bytes,
     };
+    if args.csv {
+        let report = inputs.imports(&args.data.join("events.csv"))?;
+        black_box(&inputs);
+        println!("{report}");
+        return Ok(());
+    }
     let names = &inputs.retail.names;
     let fit = || Tfidf::fit(names, 16_384)?.transform(names);
     let original = fit()?;
