@@ -1,0 +1,149 @@
+{
+  "queries": {
+    "single": [
+      0
+    ],
+    "mixed": [
+      340,
+      0,
+      151,
+      209,
+      0,
+      18446744073709551615,
+      4276,
+      3976
+    ],
+    "all": "ascending shoppers with day < cutoff"
+  },
+  "budget_bytes": 67108864,
+  "catalogs": [
+    {
+      "products": 128,
+      "folder": "examples/retail",
+      "csv_sha256": {
+        "catalog": "e7930b667a46c1edcc6b210a4565f79f9657bd9c1d76c4b6999a9f8f83fe6b40",
+        "events": "7e90e2226f7b5b04cc965e274f1192e047c581d4158f2deedced6542d9655703"
+      },
+      "cases": [
+        {
+          "cutoff": 121,
+          "query": "single",
+          "rows": 1,
+          "nonzeros": 15,
+          "empty_rows": 0,
+          "logical_csr_bytes": 136,
+          "sha256": "9517de05ccc0153989546029f51e16331682b0d6d87ee096d43009d0ae85c427"
+        },
+        {
+          "cutoff": 121,
+          "query": "mixed",
+          "rows": 8,
+          "nonzeros": 75,
+          "empty_rows": 3,
+          "logical_csr_bytes": 672,
+          "sha256": "94b4bab685fdd288288741ca2f80922c72d81f0f976da6ad207375ae0e858505"
+        },
+        {
+          "cutoff": 121,
+          "query": "all",
+          "rows": 1978,
+          "nonzeros": 19040,
+          "empty_rows": 0,
+          "logical_csr_bytes": 168152,
+          "sha256": "4c8aec565b96ebbf535fc7151c3641ba0d752eda1dbe7b22f5a975dbed953378"
+        },
+        {
+          "cutoff": 304,
+          "query": "single",
+          "rows": 1,
+          "nonzeros": 24,
+          "empty_rows": 0,
+          "logical_csr_bytes": 208,
+          "sha256": "c7ca13be45b5c7a86662a1c035ef613b220b9782c1497877d2d72f69100cf0d8"
+        },
+        {
+          "cutoff": 304,
+          "query": "mixed",
+          "rows": 8,
+          "nonzeros": 131,
+          "empty_rows": 3,
+          "logical_csr_bytes": 1120,
+          "sha256": "0160025581bfe8727d2ed60880c04843ef97e283dc15371a3000d313c9a455b2"
+        },
+        {
+          "cutoff": 304,
+          "query": "all",
+          "rows": 3351,
+          "nonzeros": 37060,
+          "empty_rows": 0,
+          "logical_csr_bytes": 323296,
+          "sha256": "94f4e3282c7a52aa73063bfe2521f27907c86dd05b23dbe118070715e523d65d"
+        }
+      ]
+    },
+    {
+      "products": 2877,
+      "folder": "data/shopping/retail-full",
+      "csv_sha256": {
+        "catalog": "3812cab97d025bea1dbd771266adb215d69fde731142128fbd909a821bbee7c8",
+        "events": "3dfbd477f43d5efba1730a7d7919666ee1da7ac261553dc34214c3b054d3649a"
+      },
+      "cases": [
+        {
+          "cutoff": 121,
+          "query": "single",
+          "rows": 1,
+          "nonzeros": 78,
+          "empty_rows": 0,
+          "logical_csr_bytes": 640,
+          "sha256": "9494b30c11bfe3dba5100ce823c9b537760f8c11035ca44d6d589f008cfa2b89"
+        },
+        {
+          "cutoff": 121,
+          "query": "mixed",
+          "rows": 8,
+          "nonzeros": 371,
+          "empty_rows": 3,
+          "logical_csr_bytes": 3040,
+          "sha256": "ed3669d75481d5ad8b8ad66e42d6c9eb6d84e7591ea29b14abde6ff25a1e7d9d"
+        },
+        {
+          "cutoff": 121,
+          "query": "all",
+          "rows": 2132,
+          "nonzeros": 77415,
+          "empty_rows": 0,
+          "logical_csr_bytes": 636384,
+          "sha256": "38cf334bc020714410587e3380edb0628608ac09b59c35e6cf7f2ca29909ae7b"
+        },
+        {
+          "cutoff": 304,
+          "query": "single",
+          "rows": 1,
+          "nonzeros": 115,
+          "empty_rows": 0,
+          "logical_csr_bytes": 936,
+          "sha256": "d67e8c132e94f3d6390c8e58967d0f885be6178603488f4991215291abafec78"
+        },
+        {
+          "cutoff": 304,
+          "query": "mixed",
+          "rows": 8,
+          "nonzeros": 525,
+          "empty_rows": 3,
+          "logical_csr_bytes": 4272,
+          "sha256": "e5d12ff9977dd9246ac661ce1869a2e25122f3b10ac3320e65804b334c13d8ea"
+        },
+        {
+          "cutoff": 304,
+          "query": "all",
+          "rows": 3602,
+          "nonzeros": 162958,
+          "empty_rows": 0,
+          "logical_csr_bytes": 1332488,
+          "sha256": "8e177b30d14c2fadc49aa064d64206cc2ef0014e769273198d3227a3514b2e59"
+        }
+      ]
+    }
+  ]
+}
