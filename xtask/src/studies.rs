@@ -50,7 +50,7 @@ pub(crate) enum Retrieval {
 }
 
 #[derive(Subcommand)]
-pub(crate) enum Validation {
+pub(crate) enum Evaluation {
     /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
@@ -197,7 +197,7 @@ impl Retrieval {
     }
 }
 
-impl Validation {
+impl Evaluation {
     pub fn run(self) -> Result<()> {
         match self {
             Self::Atlas(args) => compare::atlas::run(args),

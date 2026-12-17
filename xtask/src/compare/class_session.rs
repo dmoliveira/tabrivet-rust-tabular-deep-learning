@@ -64,7 +64,9 @@ pub struct Args {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Study {
-    probes: [Probe; 8],
+    // Deserialize the eight large records on the heap: debug Serde can
+    // copy an inline array through enough frames to overflow a 1 MiB stack.
+    probes: Vec<Probe>,
     binding: String,
 }
 
@@ -172,6 +174,7 @@ fn schedule() -> impl Iterator<Item = (&'static str, usize)> {
 
 impl Study {
     fn analyze(&self, published: bool) -> Result<Value> {
+        ensure!(self.probes.len() == JOBS.len(), "expected eight fixtures");
         let first = &self.probes[0];
         let audited = first.worker_sha256.eq_ignore_ascii_case(WORKER);
         ensure!(
@@ -258,7 +261,7 @@ impl Study {
 
 fn collect(root: &Path, worker: &Path, pinned: bool) -> Result<PathBuf> {
     let hash = digest(worker)?;
-    let mut results = Vec::new();
+    let mut probes = Vec::with_capacity(JOBS.len());
     for (i, (name, mode, _, _)) in JOBS.into_iter().enumerate() {
         let mut cmd = Command::new(worker);
         cmd.env("RAYON_NUM_THREADS", "1");
@@ -290,10 +293,9 @@ fn collect(root: &Path, worker: &Path, pinned: bool) -> Result<PathBuf> {
             "different worker"
         );
         probe.input.check(i, pinned)?;
-        results.push(probe);
+        probes.push(probe);
     }
     ensure!(hash == digest(worker)?, "worker changed during collection");
-    let probes = results.try_into().ok().context("incomplete run")?;
     let study = Study {
         binding: json_digest(&probes)?,
         probes,
@@ -307,6 +309,7 @@ fn collect(root: &Path, worker: &Path, pinned: bool) -> Result<PathBuf> {
 pub(super) fn verified(dir: &Path) -> Result<Value> {
     let study: Study = builds::read_bounded(dir, FILE, AUDITED, 256 << 10)?;
     let published = dir == Path::new(RESULTS);
+    let report = study.analyze(published)?;
     if published {
         let path = dir.join("class-session-build.json");
         ensure!(digest(&path)? == BUILD, "changed class session build");
@@ -319,7 +322,7 @@ pub(super) fn verified(dir: &Path) -> Result<Value> {
             "unmatched class session build"
         );
     }
-    study.analyze(published)
+    Ok(report)
 }
 
 pub fn run(args: Args) -> Result<()> {

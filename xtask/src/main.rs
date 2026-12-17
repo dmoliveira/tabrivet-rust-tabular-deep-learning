@@ -47,7 +47,7 @@ enum Action {
     #[command(flatten)]
     Retrieval(studies::Retrieval),
     #[command(flatten)]
-    Validation(studies::Validation),
+    Evaluation(studies::Evaluation),
     #[command(flatten)]
     Ensembles(studies::Ensembles),
     #[command(flatten)]
@@ -460,7 +460,7 @@ fn main() -> Result<()> {
             action,
             Action::Experiment(Experiment::Replay(_) | Experiment::Scan { .. })
                 | Action::Retrieval(_)
-                | Action::Validation(_)
+                | Action::Evaluation(_)
                 | Action::Ensembles(_)
                 | Action::Applications(_)
         );
@@ -480,7 +480,7 @@ fn main() -> Result<()> {
         Action::Prepare(command) => prepare(command),
         Action::Experiment(command) => experiment(command),
         Action::Retrieval(study) => study.run(),
-        Action::Validation(study) => study.run(),
+        Action::Evaluation(study) => study.run(),
         Action::Ensembles(study) => study.run(),
         Action::Applications(study) => study.run(),
         Action::Reports(command) => report(command),

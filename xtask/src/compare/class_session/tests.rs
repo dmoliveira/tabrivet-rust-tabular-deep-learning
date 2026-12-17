@@ -5,6 +5,27 @@ fn archive() -> Result<Study> {
 }
 
 #[test]
+fn replay_eight_fixtures_on_a_bounded_stack() -> Result<()> {
+    std::thread::Builder::new()
+        .stack_size(768 * 1024)
+        .spawn(|| -> Result<()> {
+            let mut study = archive()?;
+            study.analyze(true)?;
+            let last = study.probes.pop().unwrap();
+            study.binding = json_digest(&study.probes)?;
+            assert!(study.analyze(true).is_err());
+            study
+                .probes
+                .extend([last, archive()?.probes.pop().unwrap()]);
+            study.binding = json_digest(&study.probes)?;
+            assert!(study.analyze(true).is_err());
+            Ok(())
+        })?
+        .join()
+        .unwrap()
+}
+
+#[test]
 fn check_layout_even_when_the_binding_is_recomputed() -> Result<()> {
     let study = archive()?;
     let report = study.analyze(true)?;
