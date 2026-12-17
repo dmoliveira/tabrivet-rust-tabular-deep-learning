@@ -303,6 +303,16 @@ pilih **Bank · Grouped**. Apakah **Reuse** selesai lebih cepat pada
 putaran 1 dan 4? Jalankan `cargo xtask csv-speed --archive` untuk melihat
 keenam pasang hasil pengukuran.
 
+Sekarang hitung rata-rata probabilitas dari tiga model yang dilatih secara terpisah dengan Spambase.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+Buka `runs/inbox/budgets.svg`. Saat memeriksa 10% teratas dari [satu daftar](ensemble-review.md#where-did-20-places-go),
+kamu menemukan 86 pesan spam dari 87 pesan. Mengapa hanya 67 pesan yang
+diperiksa jika kamu memilih 10% teratas dari tiap-tiap kelompok di antara 81 kelompok?
+
 ## 8. Restoran mana yang dibandingkan RankNet?
 
 ```sh

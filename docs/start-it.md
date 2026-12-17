@@ -302,6 +302,16 @@ scegli **Bank · Grouped**. La versione **Reuse** è più veloce sia nella
 prima prova sia nella quarta? Esegui `cargo xtask csv-speed --archive`
 per vedere tutte e sei le coppie di misure.
 
+Ora calcola la media delle probabilità di tre modelli addestrati separatamente su Spambase.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+Apri `runs/inbox/budgets.svg`. Controllando il 10% di [un’unica lista](ensemble-review.md#where-did-20-places-go),
+trovi 86 messaggi di spam su 87. Perché, se applichi il 10% a ciascuno
+degli 81 gruppi, controlli solo 67 messaggi in tutto?
+
 ## 8. Quali ristoranti confronta RankNet?
 
 ```sh

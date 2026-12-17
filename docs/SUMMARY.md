@@ -51,6 +51,7 @@
 - [Shrink a search index](compact-index.md)
 - [Read a classifier report](classification.md)
 - [Compare scores by group](groups.md)
+- [Combine three spam scores](ensemble-review.md)
 - [Weight evaluation rows](weighted-evaluation.md)
 - [Set a spam review budget](spam.md)
 - [Follow later bank calls](bank.md)

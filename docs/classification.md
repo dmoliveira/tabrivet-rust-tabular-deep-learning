@@ -315,8 +315,10 @@ cost of misses and false alarms](decisions.md) before scoring the test set.
 | `average_precision` | Precision at each distinct score, weighted by the increase in recall | No positive rows |
 
 Both fields are `null` for multiclass models. A single tabular network
-ranks raw logits. A [shared ensemble](groups.md#two-missed-flowers)
-ranks the class-1 probability after averaging in `f64`. Text evaluation
+ranks raw logits with `evaluate`. A [shared ensemble](groups.md#two-missed-flowers)
+or [independent ensemble](ensemble-review.md) ranks the class-1 probability
+after averaging in `f64`. Even with just one `--model`, `ensemble` ranks
+decoded probabilities for these curves. Text evaluation
 ranks the exported class-1 probabilities. Ties enter the calculation together.
 
 ## How many rows can you review?

@@ -304,6 +304,16 @@ Wähle im [Vergleich der CSV-Lesezeiten](analysis.md#compare-the-same-csv-twice)
 **Bank · Grouped**. Ist **Reuse** sowohl in Runde 1 als auch in Runde 4
 schneller? Mit `cargo xtask csv-speed --archive` siehst du alle sechs Messpaare.
 
+Bilde nun den Mittelwert der Wahrscheinlichkeiten von drei getrennt auf Spambase trainierten Modellen.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+Öffne `runs/inbox/budgets.svg`. Prüfst du 10 % [einer gemeinsamen Liste](ensemble-review.md#where-did-20-places-go),
+findest du unter 87 E-Mails 86 Spam-Nachrichten. Warum prüfst du insgesamt
+nur 67 E-Mails, wenn du für jede der 81 Gruppen 10 % ansetzt?
+
 ## 8. Welche Restaurants vergleicht RankNet?
 
 ```sh

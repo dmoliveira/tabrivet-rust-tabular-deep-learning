@@ -226,8 +226,9 @@ assert_eq!(report.groups[0].scores.roc_auc, None);
 Choose `push_probabilities`, `push_probabilities_f64` or `push_logits`
 for the entire stream.
 Supply a zero-based label and follow the [class order and input rules](classification.md#score-another-classifier).
-One tabular network ranks binary logits directly. A shared ensemble
-ranks mean class-1 probabilities in `f64`. The text predictor scores
+`Predictor` ranks binary logits directly for one network. A shared or
+[independent ensemble](ensemble-review.md#where-did-20-places-go) ranks
+mean class-1 probabilities in `f64`. The text predictor scores
 exported probabilities, including rows with no recognized words.
 
 **Memory.** One scan updates both reports. The limit is 1,024 groups
@@ -292,8 +293,8 @@ and ordinary summary scores skip it.
 | Binary report | Bytes per key | Rows in 8 MiB | Temporary disk during merges, up to |
 | --- | ---: | ---: | ---: |
 | Single tabular network, text or `f32` inputs, with or without groups | 8 | 1,048,576 | 16 bytes/row |
-| Shared ensemble or `f64` probabilities, overall only | 8 | 1,048,576 | 16 bytes/row |
-| Shared ensemble or `f64` probabilities, grouped | 16 | 524,288 | 32 bytes/row |
+| Either ensemble or `f64` probabilities, overall only | 8 | 1,048,576 | 16 bytes/row |
+| Either ensemble or `f64` probabilities, grouped | 16 | 524,288 | 32 bytes/row |
 
 The first row **beyond** the limit makes TabRivet sort the buffered
 scores and write them to a temporary file. The buffer is then free

@@ -188,6 +188,8 @@ path still uses a small stack buffer when the input fits.
 model on every batch. We timed resident models here. For file-based
 prediction, CSV batches already shared their encoding. [Compare file
 reloads and resident memory](ensemble.md#keep-the-models-or-reload-them).
+For classifier CSVs, [reuse the probability buffers](ensemble-review.md#did-fewer-allocations-make-scoring-faster)
+and see why fewer heap requests did little for scoring time.
 
 <details>
 <summary>Warm time for all 24 Dense and Solo controls</summary>

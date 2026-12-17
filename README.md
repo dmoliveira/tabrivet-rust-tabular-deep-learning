@@ -17,7 +17,7 @@
 [![Public alpha](https://img.shields.io/badge/status-public%20alpha-116e65?style=flat-square)](docs/plan.md)
 [![Native CLI tests on Linux, macOS and Windows](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/workflows/ci.yml)
 [![Native Rust CPU](https://img.shields.io/badge/Rust-1.90%2B-b44c29?style=flat-square)](docs/install.md)
-[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-45%20checks-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
+[![Lean 4 proofs](https://img.shields.io/badge/Lean%204-46%20checks-315778?style=flat-square)](docs/contributing.md#what-lean-checks)
 
 **TabRivet** trains residual neural networks on numeric and categorical CSV
 columns. Predict a value, estimate uncertainty, classify rows, rank items
@@ -195,6 +195,11 @@ Set a [review budget](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-le
 or [follow the calls](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bank.html#follow-the-calls).
 `cargo xtask review --archive` replays the [paired classification benchmarks](benchmarks/README.md#messages-and-later-calls).
 
+[Combine three classifiers](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-review.html)
+with `ensemble --group-by word_freq_make --review-percent 10`. On Spambase,
+one queue found **86 spam messages in 87 reviews**. Rounding down within
+81 groups left only **67 reviews**. [Run the Rust example](examples/ensemble_review.rs).
+
 **Inspect a RankNet update** with `cargo tabrivet check examples/restaurants/ranking.yaml --preview-query 1`.
 The diner rated two venues differently, yet all eight inputs match.
 [Step through the pairs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-pairs.html#follow-one-update)
@@ -258,6 +263,11 @@ with identical probabilities. Peak RAM moved from **7.508 to 7.430 MiB**.
 One Abalone workload had **12.24% higher p99**. Try the
 [two-contact example](examples/bank_mean.rs) or replay
 `cargo xtask ensemble-inputs --archive`.
+
+For classifier CSVs, [reusing probability buffers](benchmarks/README.md#classifier-csv-buffers)
+cut heap requests ↓ from **74,516 to 549** on 24,608 Digits rows. The
+median paired peak RAM ↓ fell **160 KiB**. Scoring time ↓ changed only
+**−0.16%**. Replay `cargo xtask ensemble-csv --archive`.
 
 <details>
 <summary><strong>Run 26 recipes on 20 datasets</strong> · model files, CSVs and reports</summary>

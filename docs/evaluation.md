@@ -81,6 +81,12 @@ Marketing batches of up to 64 rows, sharing the conversion cut warm
 time **21.59%** and p99 **21.38%**. Peak RAM fell **88 KiB**. On
 Abalone Scalar, average time improved but p99 rose **12.24%**.
 
+**Three classifiers · [Reuse CSV buffers](ensemble-review.md#did-fewer-allocations-make-scoring-faster).**
+Summarizing 24,608 Digits rows took **74,516 → 549 heap requests ↓**.
+The same three networks returned identical predictions. Median paired
+peak RAM ↓ fell **160 KiB**, while scoring time ↓ changed only **−0.16%**.
+None of the 16 workloads met the speedup rule.
+
 **Three members · [Share hidden weights](shared-ensemble.md).** On
 Digits, replacing three independent fits with one shared network reduced
 deployed bytes ↓ from **398,880 to 142,680** and mistakes ↓ from **64

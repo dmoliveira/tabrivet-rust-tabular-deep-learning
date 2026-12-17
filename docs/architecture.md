@@ -21,7 +21,8 @@ CLI or Rust caller
 | Source | Responsibility |
 | --- | --- |
 | `main.rs`, `wizard.rs` | Clap arguments, interactive config creation, signal handler, JSON output |
-| `report_cli.rs` | Shared chart options, output checks and binary review defaults for tabular and text classifiers |
+| `report_cli.rs` | Shared chart options, output checks and binary review defaults for tabular, ensemble and text classifiers |
+| `ensemble_cli.rs` | Choose a summary, diagnostic report or export and serialize the typed result with its model identities and timings |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/csv.rs`, `data/epoch.rs` | [Borrow validated CSV fields](#read-a-csv-row), verify training inputs and reconstruct shuffled batches |
 | `data/categories.rs`, `data/categories/hash.rs` | Fit exact levels or [bounded hash buckets](config.md#bound-a-large-category), then share slot lookup across dense, packed and CSR inputs |
@@ -96,10 +97,12 @@ still points to its start. [Compare scans and detailed reports](analysis.md#comp
 Start at the narrowest interface you need:
 
 - **Several fits of one recipe?** [`Ensemble`](ensemble.md#use-your-own-models)
-  in `predict/ensemble.rs` reuses the first member’s prediction buffer
-  to add the others. [Raw rows](ensemble-inputs.md#when-does-sharing-help)
-  and CSV inputs are encoded once per batch. Each network still computes
-  its own hidden values. Choose
+  encodes [raw rows](ensemble-inputs.md#when-does-sharing-help) and CSV
+  inputs once per batch. Each network computes its own hidden values.
+  Batch prediction adds into the first member’s output. For classifier
+  CSV calls, `predict/ensemble/classification.rs` lends each row of
+  [mean probabilities](ensemble-review.md#score-the-mean-in-rust) to
+  the writer, summary or detailed scorer. Choose
   `load` for repeat calls or `stream` to keep one model’s weights at a time.
 - **Already have scores?** Feed logits or probabilities into
   [`ClassificationScores`](classification.md#score-another-classifier).
@@ -107,8 +110,8 @@ Start at the narrowest interface you need:
   and review budgets without requiring a training recipe.
   Use [`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
   when each row also has a group ID. In a binary report, keep the
-  class-1 probability directly: `1 - p0` can round to zero. For shared
-  models, use `push_probabilities_f64` to preserve the mean. `metrics/report/values.rs`
+  class-1 probability directly: `1 - p0` can round to zero. For either
+  ensemble, use `push_probabilities_f64` to preserve the mean. `metrics/report/values.rs`
   handles the three input types. `metrics/curves/runs.rs` handles both
   key widths with one bounded external sort. All groups
   share the [same sorted runs](groups.md#when-does-a-report-need-disk).

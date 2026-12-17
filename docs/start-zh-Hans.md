@@ -215,6 +215,14 @@
 在 [CSV 读取耗时对比](analysis.md#compare-the-same-csv-twice)中选择 **Bank · Grouped**。
 第 1 轮和第 4 轮都是 **Reuse** 更快吗？运行 `cargo xtask csv-speed --archive` 查看全部 6 组结果。
 
+现在，用 Spambase 分别训练三个模型，再对它们预测的概率取平均值。
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+打开 `runs/inbox/budgets.svg`。复核[总榜](ensemble-review.md#where-did-20-places-go)前 10% 的邮件，87 封中有 86 封是垃圾邮件。为什么分成 81 组后，每组取前 10%，加起来却只需复核 67 封？
+
 ## 8. 看看 RankNet 比较了哪些餐厅
 
 ```sh

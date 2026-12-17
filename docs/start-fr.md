@@ -310,6 +310,17 @@ choisissez **Bank · Grouped**. La version **Reuse** est-elle plus rapide
 au premier essai et au quatrième ? Lancez `cargo xtask csv-speed --archive`
 pour voir les six paires de mesures.
 
+Faites maintenant la moyenne des probabilités de trois modèles entraînés séparément sur Spambase.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+Ouvrez `runs/inbox/budgets.svg`. En vérifiant 10 % des messages
+d’[une seule liste](ensemble-review.md#where-did-20-places-go), vous trouvez
+86 courriels indésirables sur 87. Pourquoi ne vérifie-t-on que 67 messages
+au total en appliquant les 10 % à chacun des 81 groupes ?
+
 ## 8. Quels restaurants RankNet compare-t-il ?
 
 ```sh

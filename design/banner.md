@@ -208,6 +208,15 @@ different iris blooms grow from one stem. The Codex subscription image
 tool generated the 2172 × 724 illustration. The web version uses
 `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
 
+## Three couriers, one inbox
+
+In [the review exercise](../docs/assets/ensemble-review.webp), three birds
+carry letters toward one tray beside a row of empty cubbies. The Codex
+subscription image tool generated the 1920 × 640 original. The 1200 × 400
+version uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
+The [six review budgets](../docs/assets/ensemble-review.svg) come from
+the CLI and the slider uses the archived Spambase validation predictions.
+
 ## Three scores, one list
 
 The [three songbirds](../docs/assets/rank-ensemble.webp) sit on wires

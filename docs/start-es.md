@@ -295,6 +295,16 @@ En la [comparación de tiempos de lectura del CSV](analysis.md#compare-the-same-
 elige **Bank · Grouped**. ¿Termina antes **Reuse** tanto en la ronda 1
 como en la 4? Ejecuta `cargo xtask csv-speed --archive` para ver los seis pares.
 
+Ahora combina las probabilidades de tres modelos entrenados por separado con Spambase.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+Abre `runs/inbox/budgets.svg`. Al revisar el 10 % de [una sola lista](ensemble-review.md#where-did-20-places-go),
+encuentras 86 mensajes de spam entre 87. ¿Por qué al aplicar el 10 % a cada uno
+de los 81 grupos solo se revisan 67 mensajes en total?
+
 ## 8. ¿Qué restaurantes compara RankNet?
 
 ```sh

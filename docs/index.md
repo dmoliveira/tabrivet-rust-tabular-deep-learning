@@ -95,6 +95,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <img width="1200" height="400" src="assets/spam.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Spambase</span><strong>Which messages should we check first? →</strong>Read 87 messages and find 86 marked as spam. Move the budget slider to see how much reading it takes to find half of all spam.</span>
 </a>
+<a class="tr-study" href="ensemble-review.html">
+<img width="1200" height="400" src="assets/ensemble-review.webp" alt="">
+<span><span class="tr-eyebrow">Three classifiers / Spambase</span><strong>Where did 20 review places go? →</strong>Average three spam scores. Try the same 10% budget on one list and on 81 smaller lists. See who gets a place.</span>
+</a>
 <a class="tr-study" href="bank.html">
 <img width="1200" height="400" src="assets/bank.webp" alt="">
 <span><span class="tr-eyebrow">Field study / Bank Marketing</span><strong>What changed in the later calls? →</strong>Step through 16,476 calls in order. Compare the subscriptions the model expected with the number recorded in each period.</span>

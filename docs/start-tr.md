@@ -293,6 +293,16 @@ tek listede ise 107 kişiyi bulursun. %50’de hangisi daha fazlasını bulur?
 **Bank · Grouped** seçeneğini seç. **Reuse** hem 1. hem de 4. turda
 daha mı hızlı? Altı ölçüm çiftini görmek için `cargo xtask csv-speed --archive` komutunu çalıştır.
 
+Şimdi Spambase üzerinde ayrı ayrı eğitilen üç modelin tahmin ettiği olasılıkların ortalamasını al.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+`runs/inbox/budgets.svg` dosyasını aç. [Tek bir listenin](ensemble-review.md#where-did-20-places-go)
+ilk %10’unu incelersen 87 iletinin 86’sı spam çıkar. 81 grubun her birinden
+ilk %10’u seçtiğinde neden toplamda yalnızca 67 iletiyi inceliyorsun?
+
 ## 8. RankNet hangi restoranları karşılaştırıyor?
 
 ```sh

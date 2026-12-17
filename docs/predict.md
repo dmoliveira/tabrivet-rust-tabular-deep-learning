@@ -27,6 +27,10 @@ to average regression predictions or class probabilities. Repeat
 The command uses one CPU thread. In Rust, call
 [`Ensemble::predict_mixed_batch`](ensemble-inputs.md#score-two-bank-contacts)
 to share one conversion of numbers and category strings across all fits.
+With labels, `ensemble --detailed` scores the mean probabilities.
+Add `--group-by COLUMN` or call
+[`Ensemble::grouped_classification_report`](ensemble-review.md#score-the-mean-in-rust)
+to compare pooled and per-group scores in one pass.
 
 For binary or multiclass predictions, you can also [combine the network
 with a vote from labeled training rows](classification.md#ask-three-neighbors-for-a-second-opinion).

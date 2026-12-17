@@ -16,6 +16,9 @@ from one model file, [train three members together](#train-three-members-togethe
 Then [compare both designs](shared-ensemble.md) on the same sound,
 spam and digit rows.
 
+For classification, [combine three spam scores](ensemble-review.md).
+Run `ensemble --group-by` and compare one review list with 81 smaller lists.
+
 Have a list of candidates instead? [Average three ranking scores](#rank-the-mean-score)
 and export a shortlist for each diner.
 
@@ -238,6 +241,9 @@ The SDK encodes each raw batch once for all members.
 | Numbers and original category strings | `predict_mixed_batch` with [`Row`](predict.md) |
 | Dense or CSR inputs encoded with this exact profile | `predict_transformed` or `predict_sparse` |
 | A CSV with named columns | `predict_csv` or `evaluate` |
+| Labeled messages or images | [`classification_report`](ensemble-review.md#score-the-mean-in-rust) |
+| Binary review budgets | `classification_report_with_review` |
+| Overall and per-group classifier scores | `grouped_classification_report` |
 | Several list lengths on labeled queries | `ranking_report` |
 | One shortlist per group, labels optional | `recommend_csv` |
 | A saved deployment record | Check `member_sha256()` in order and inspect `profile()` |

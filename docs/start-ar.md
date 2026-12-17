@@ -233,6 +233,18 @@
 <strong dir="ltr">Reuse</strong> أولًا في الجولتين الأولى والرابعة؟
 شغّل <span dir="ltr">`cargo xtask csv-speed --archive`</span> لعرض أزواج القياسات الستة.
 
+احسب الآن متوسّط الاحتمالات التي تتنبّأ بها ثلاثة نماذج دُرِّب كلّ منها على حدة على بيانات <span dir="ltr">Spambase</span>.
+
+<div dir="ltr">
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+</div>
+
+افتح <span dir="ltr">`runs/inbox/budgets.svg`</span>. عند مراجعة أعلى ١٠٪ في [قائمة واحدة](ensemble-review.md#where-did-20-places-go)، تجد ٨٦ رسالة مزعجة من أصل ٨٧. لماذا تراجع ٦٧ رسالة فقط في المجموع إذا اخترت أعلى ١٠٪ من كلّ مجموعة من المجموعات الـ٨١؟
+
 ## ٨. ما المطاعم التي يقارن بينها <span dir="ltr">RankNet</span>؟
 
 <div dir="ltr">

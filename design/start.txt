@@ -74,6 +74,11 @@ cargo tabrivet train examples/bank/classifier.yaml --run runs/weekdays
 cargo tabrivet evaluate runs/weekdays/best.safetensors examples/bank/validation.csv --group-by day_of_week --review-percent 10,25,50 --group-chart runs/weekdays/loss.svg
 # ANCHOR_END: review
 
+# ANCHOR: inbox
+cargo tabrivet tune examples/spam/classifier.yaml --grid examples/ensemble.yaml --run runs/inbox
+cargo tabrivet ensemble examples/spam/validation.csv --model runs/inbox/trial-001/seed-42/best.safetensors --model runs/inbox/trial-001/seed-7/best.safetensors --model runs/inbox/trial-001/seed-123/best.safetensors --group-by word_freq_make --review-chart runs/inbox/budgets.svg
+# ANCHOR_END: inbox
+
 # ANCHOR: preferences
 cargo tabrivet check examples/restaurants/ranking.yaml --preview-query 1 --epoch 1
 cargo notebooks ranking

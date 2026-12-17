@@ -221,8 +221,10 @@ by group can change ROC credit. Rust compares 192 packed keys, including
 both signs of zero, adjacent probabilities and the largest finite `f32` values.
 
 `proofs/Review.lean` checks rounding a [review budget](classification.md#how-many-rows-can-you-review)
-down, which hit counts a tied score permits and why both extremes are
-attainable. Given equal representation of positives at each tied position,
+down. Across `g` nonempty lists, [rounding separately](ensemble-review.md#where-did-20-places-go)
+cannot add places and costs at most `g − 1`. It also proves which hit
+counts a tied score permits and why both extremes are attainable.
+Given equal representation of positives at each tied position,
 it bounds the expected count and checks the widened products. Rust checks
 ten fixtures through `u64::MAX` and compares all 100 percentages with
 exhaustive subsets of a tie split across temporary files.

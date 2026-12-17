@@ -217,6 +217,14 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 **Bank · Grouped** を選びます。1 回目と 4 回目の両方で **Reuse** のほうが
 速いでしょうか。`cargo xtask csv-speed --archive` で全 6 組の結果を確認できます。
 
+次は Spambase で別々に学習した 3 つのモデルの予測確率を平均します。
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+`runs/inbox/budgets.svg` を開きましょう。[全体を 1 つのリストにまとめて](ensemble-review.md#where-did-20-places-go)上位 10% を確認すると、87 通のうち 86 通が迷惑メールです。81 グループのそれぞれで上位 10% を選ぶと、確認するメールが合計 67 通に減るのはなぜでしょうか。
+
 ## 8. RankNet が比較する店の組み合わせを調べる
 
 ```sh

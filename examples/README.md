@@ -212,6 +212,17 @@ cargo xtask spam examples
 Set `SPAM_ARCHIVE` to the downloaded ZIP for offline verification.
 Omit `examples` to rebuild under `data/review/spam`.
 
+To [compare review queues](../docs/ensemble-review.md), train three
+seeds and run the [inference-only Rust example](ensemble_review.rs):
+
+```sh
+cargo tabrivet tune examples/spam/classifier.yaml --grid examples/ensemble.yaml --run runs/inbox
+cargo run --locked --no-default-features --example ensemble_review -- runs/inbox/trial-001
+```
+
+On validation, one queue gives 87 places, while rounding down the same
+10% within each `word_freq_make` group gives 67 in total.
+
 ## Bank Marketing
 
 S. Moro, P. Rita and P. Cortez, [Bank Marketing](https://doi.org/10.24432/C5K306)

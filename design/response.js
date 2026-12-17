@@ -1282,14 +1282,7 @@
   }
   // Each budget has exact bounds and a mean computed in Rust. Never use the
   // CSV row order to choose which members of a tied group get the last places.
-  function reviewView(root, { dataset, models, series }) {
-    if (location.pathname.endsWith("/print.html")) return;
-    const mail = dataset === "spam";
-    const unit = mail ? "messages" : "contacts", target = mail ? "spam messages" : "subscriptions";
-    const { choose, plot } = panel(root, draw);
-    const split = choose("Score on", [["validation", "Validation"], ["test", "Test"]]);
-    const method = choose("Inspect model", models.map((m, i) => [i, i < 3 ? `TabRivet · ${m}` : m]));
-    const controls = split.parentElement.parentElement;
+  function reviewSlider(controls, draw, half) {
     const slider = element("input"), label = element("label", "Review budget ");
     const value = element("b");
     Object.assign(slider, { type: "range", min: "1", max: "100", step: "1", value: "10" });
@@ -1299,11 +1292,63 @@
     const shortcuts = element("div", undefined, "tr-review-shortcuts");
     const move = n => { slider.value = n; draw(); };
     const presets = [1, 10, 20, 50, 100].map(n => action(`${n}%`, () => move(n)));
-    shortcuts.append(...presets, action("Find half", () => {
-      const q = series[method.value][split.value];
-      move(q.budgets.findIndex(b => b.mean >= q.positives / 2) + 1);
-    }));
+    shortcuts.append(...presets, action("Find half", () => move(half())));
     controls.append(label, shortcuts);
+    return {
+      percent: () => +slider.value,
+      describe(text) {
+        value.textContent = `${slider.value}%`;
+        slider.setAttribute("aria-valuetext", `${value.textContent} · ${text}`);
+        presets.forEach(button => button.setAttribute("aria-pressed", String(button.textContent === value.textContent)));
+      },
+    };
+  }
+  function mailQueues(root, { pooled, groups, separate }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const measure = choose("Compare", [["hits", "Spam found ↑"], ["precision", "Precision ↑"], ["recall", "Recall ↑"]]);
+    const policy = choose("Find half with", [["all", "One queue"], ["each", `${groups} queues`]]);
+    const slider = reviewSlider(measure.parentElement.parentElement, draw, () =>
+      pooled.budgets.findIndex((b, i) => (policy.value === "all" ? b : separate[i].total).mean >= pooled.positives / 2) + 1);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong");
+    heading.append(title, element("span", `${pooled.positives} spam in ${pooled.rows} messages`));
+    const scope = element("p", undefined, "tr-meaning");
+    plot.append(heading, scope);
+    const names = ["One queue", `${groups} queues`];
+    const bars = names.map((n, i) => bar(plot, i ? "dense" : "network", n));
+    const counts = element("p", undefined, "tr-meaning");
+    const detail = element("p", undefined, "tr-meaning");
+    plot.append(counts, detail);
+    function draw() {
+      const i = slider.percent() - 1, a = pooled.budgets[i], { total: b, active } = separate[i];
+      const percent = measure.value !== "hits";
+      slider.describe(`${a.reviewed} reviews pooled, ${b.reviewed} across groups`);
+      title.textContent = measure.selectedOptions[0].textContent;
+      scope.textContent = `Expected results · scale from 0 to ${percent ? "100%" : pooled.positives}`;
+      counts.textContent = [a, b].map((q, j) => {
+        const digits = q.min === q.max ? 0 : 2;
+        const fraction = q.mean / (measure.value === "precision" ? q.reviewed : pooled.positives);
+        bars[j](fraction, percent ? `${number(100 * fraction, 2)}%` : number(q.mean, digits));
+        const tie = digits ? ` (${q.min}–${q.max} with ties)` : "";
+        return `${names[j]}: ${number(q.mean, digits)} spam${tie} in ${q.reviewed} reviews.`;
+      }).join(" ");
+      detail.textContent = `Groups with a place: ${active} of ${groups}. Rounding down separately leaves ${a.reviewed - b.reviewed} fewer reviews.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  function reviewView(root, { dataset, models, series }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const mail = dataset === "spam";
+    const unit = mail ? "messages" : "contacts", target = mail ? "spam messages" : "subscriptions";
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Score on", [["validation", "Validation"], ["test", "Test"]]);
+    const method = choose("Inspect model", models.map((m, i) => [i, i < 3 ? `TabRivet · ${m}` : m]));
+    const slider = reviewSlider(split.parentElement.parentElement, draw, () => {
+      const q = series[method.value][split.value];
+      return q.budgets.findIndex(b => b.mean >= q.positives / 2) + 1;
+    });
     const heading = element("div", undefined, "tr-plot-heading");
     const count = element("strong"), total = element("span");
     heading.append(count, total);
@@ -1321,11 +1366,9 @@
     const message = element("p", undefined, "tr-meaning");
     plot.append(cards, message);
     function draw() {
-      const k = +slider.value, i = +method.value;
+      const k = slider.percent(), i = +method.value;
       const q = series[i][split.value], b = q.budgets[k - 1];
-      value.textContent = `${k}%`;
-      slider.setAttribute("aria-valuetext", `${k}% · ${number(b.reviewed)} ${unit}`);
-      presets.forEach(button => button.setAttribute("aria-pressed", String(button.textContent === value.textContent)));
+      slider.describe(`${number(b.reviewed)} ${unit}`);
       count.textContent = `Review ${number(b.reviewed)} of ${number(q.rows)}`;
       total.textContent = `${number(q.positives)} ${target} in all`;
       scope.textContent = `Expected ${target} found ↑ · scale 0 to ${number(q.positives)}`;
@@ -4947,6 +4990,7 @@
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));
+    if (root.hasAttribute("data-mail-queues")) return mailQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));
     if (root.hasAttribute("data-calls-view")) return callsView(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-row")) return sparseRow(root, JSON.parse(source));
@@ -4977,6 +5021,11 @@
     if (root.hasAttribute("data-engine-ranks")) return engineRanks(root, JSON.parse(source));
     if (root.matches("[data-engine-costs],[data-shared-costs]")) return tripleCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-index-budget")) return indexBudget(root, JSON.parse(source));
+    if (root.hasAttribute("data-ensemble-csv")) return pairedProcesses(root, JSON.parse(source), {
+      task: "CSV workload", after: "Reuse", name: s => s.name,
+      size: s => `${s.models} · ${number(s.rows)} rows · heap requests: ${number(s.requests[0])} → ${number(s.requests[1])} · allocated bytes: ${number(s.bytes[0])} → ${number(s.bytes[1])}`,
+      measures: { operation_ms: ["Operation", "ms", 3], wall_ms: ["Wall time", "ms", 3], peak_mib: ["Peak RAM", "MiB", 3] },
+    });
     if (root.hasAttribute("data-build-costs")) return pairedProcesses(root, JSON.parse(source), {
       task: "Catalog and method", after: "Inline", name: s => s.name,
       size: s => `${number(s.titles)} titles · heap requests in separate probes: ${number(s.requests[0])} → ${number(s.requests[1])}`,

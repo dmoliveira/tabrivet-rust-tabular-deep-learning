@@ -491,6 +491,16 @@ In the [CSV timing comparison](analysis.md#compare-the-same-csv-twice),
 choose **Bank · Grouped**. Does **Reuse** finish sooner in both rounds
 1 and 4? Run `cargo xtask csv-speed --archive` for all six pairs.
 
+Now average three independent fits on Spambase.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+Open `runs/inbox/budgets.svg`. At 10%, [one queue finds 86 spam
+messages in 87 reviews](ensemble-review.md#where-did-20-places-go).
+Why do the 81 groups together get only 67 places?
+
 ## Which purchases made the top ten?
 
 ```sh

@@ -218,6 +218,14 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 선택하세요. 1회차와 4회차 모두 **Reuse**가 더 빨리 끝나나요?
 `cargo xtask csv-speed --archive`를 실행하면 여섯 쌍의 측정값을 모두 볼 수 있습니다.
 
+이번에는 Spambase로 따로 학습한 모델 세 개의 예측 확률을 평균 내 보세요.
+
+```sh
+{{#include ../design/start.txt:inbox}}
+```
+
+`runs/inbox/budgets.svg`를 여세요. [전체 목록](ensemble-review.md#where-did-20-places-go)에서 상위 10%를 확인하면 87통 중 86통이 스팸입니다. 81개 그룹에서 각각 상위 10%를 고르면 확인할 이메일이 총 67통으로 줄어드는 이유는 무엇일까요?
+
 ## 8. RankNet이 비교하는 식당 쌍 확인하기
 
 ```sh

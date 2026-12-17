@@ -1,5 +1,7 @@
 //! Apply the playbook metadata to mdBook's generated pages without forking
 //! its theme. Fail a local build on missing chapters, assets or fragments.
+mod inbox;
+
 use anyhow::{Context, Result, ensure};
 use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path, process::Command};
 
@@ -303,6 +305,7 @@ pub fn guide() -> Result<()> {
                 );
                 println!("Restaurants: checked pair counts and input differences for U1010");
             }
+            "ensemble" if line.contains("runs/inbox/") => inbox::check(&report, &dir)?,
             "ensemble" if line.contains("diner-six") => {
                 let members = report["member_sha256"]
                     .as_array()
@@ -835,6 +838,7 @@ pub fn guide() -> Result<()> {
         Command::new(super::artifact("shared", &["--no-default-features"])?)
             .arg(dir.join("petals")),
     )?;
+    inbox::example(&dir)?;
     // Exercise the borrowed SDK result against the same file and expected
     // identity as the CSV example. Only the formatting rounds the outputs.
     let replay = Command::new(super::artifact("load_text", &["--no-default-features"])?)

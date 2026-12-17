@@ -39,6 +39,10 @@ change `review_percent` to `20` in step 4 and rerun just that cell.
 Open `budgets.svg` to see all six presets. For the same chart from a
 saved model, use [the review command](classification.md#how-many-rows-can-you-review).
 
+[Average three fits](ensemble-review.md) and check the last message that
+gets a place. At 10%, the mean and seed 42 each find 86 spam messages,
+but they choose only **82 of the same 87 messages**.
+
 ## What counts as a message?
 
 [UCI Spambase](https://doi.org/10.24432/C53G6X) contains **4,601 messages**
