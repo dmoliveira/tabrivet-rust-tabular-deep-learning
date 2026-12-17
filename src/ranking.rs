@@ -1,7 +1,6 @@
 //! Query-local ranking and bounded, stable top-k retrieval.
 use crate::{Embeddings, metrics::Metrics, model};
 use anyhow::{Context, Result, ensure};
-use rayon::prelude::*;
 use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
 mod batch;
@@ -13,6 +12,7 @@ mod quantized;
 mod report;
 mod sampling;
 mod scores;
+mod search;
 mod swap;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};
 pub use diversity::{Diversifier, Overlap};
@@ -327,8 +327,9 @@ enum Coordinates {
 }
 
 /// Cosine search over a reusable, in-memory catalog. Exact by default;
-/// [`Self::quantized`] opts into approximate scores. Both scan every row,
-/// precompute norms once and use bounded top-k heaps.
+/// [`Self::quantized`] opts into approximate scores. Both precompute norms
+/// once and use bounded top-k heaps. By default they scan every row.
+/// Use [`Self::search_within`] to score only eligible catalog IDs.
 /// For many queries use [`Self::search_batch`] or [`Self::search_each`].
 /// For item-to-item recommendations use [`Self::related_each`] to skip self.
 /// For a one-off search over a stream, use [`neighbors`] instead.
@@ -494,80 +495,6 @@ impl CosineIndex {
     pub fn with_threads(mut self, threads: usize) -> Result<Self> {
         self.pool = model::pool(threads)?;
         Ok(self)
-    }
-
-    fn scan<T>(
-        &self,
-        catalog: &[T],
-        query: &[T],
-        scale: f64,
-        range: std::ops::Range<usize>,
-        top: &mut TopK<usize>,
-        dot: impl Fn(&[T], &[T]) -> f64,
-    ) -> Result<()> {
-        let start = range.start;
-        let part = &catalog[range.start * self.width..range.end * self.width];
-        for (i, (v, &n)) in part
-            .chunks_exact(self.width)
-            .zip(&self.norms[range])
-            .enumerate()
-        {
-            top.add(similarity(dot(query, v), scale, n), start + i)?;
-        }
-        Ok(())
-    }
-
-    /// Return `(row index, cosine)` in descending similarity, with input order
-    /// breaking ties regardless of scheduling or thread count.
-    pub fn search(&self, query: &[f32], k: usize) -> Result<Vec<(usize, f64)>> {
-        ensure!(query.len() == self.width, "embedding width mismatch");
-        match &self.vectors {
-            Coordinates::F32(v) => self.search_one(v, query, norm(query)?, k, dot),
-            Coordinates::Int8(v) => {
-                let mut codes = Vec::new();
-                let scale = quantized::append(query, &mut codes)?;
-                self.search_one(v, &codes, scale, k, quantized::dot)
-            }
-        }
-    }
-
-    fn search_one<T: Sync>(
-        &self,
-        catalog: &[T],
-        query: &[T],
-        scale: f64,
-        k: usize,
-        dot: impl Fn(&[T], &[T]) -> f64 + Sync,
-    ) -> Result<Vec<(usize, f64)>> {
-        let mut merged = TopK::new(k)?;
-        let rows = self.norms.len();
-        let scan = |range: std::ops::Range<usize>| -> Result<Vec<Entry<usize>>> {
-            let mut top = TopK::new(k)?;
-            self.scan(catalog, query, scale, range, &mut top, &dot)?;
-            Ok(top.take())
-        };
-        let best = if let Some(pool) = &self.pool
-            && rows >= 256
-        {
-            let workers = pool
-                .current_num_threads()
-                .min(rows / 128)
-                .min((1 << 20) / k);
-            let parts = pool.install(|| {
-                (0..workers)
-                    .into_par_iter()
-                    .map(|i| scan(model::shard(rows, workers, i)))
-                    .collect::<Result<Vec<_>>>()
-            })?;
-            // Indexed iteration preserves shard order, including at the k-th tie.
-            for item in parts.into_iter().flatten() {
-                merged.add(item.score, item.value)?;
-            }
-            merged.take()
-        } else {
-            scan(0..rows)?
-        };
-        Ok(best.into_iter().map(|e| (e.value, e.score)).collect())
     }
 }
 

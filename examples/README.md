@@ -795,6 +795,20 @@ cargo run --locked --release --no-default-features --example candidates -- --dat
 ### Try a smaller set of available products
 
 ```sh
+cargo run --locked --no-default-features --example active_products
+cargo run --locked --no-default-features --example active_products -- --precision int8 --top-k 5
+```
+
+[Search dense vectors](active_products.rs) for products sold in the
+week before 1 October but never bought by shopper 0. On the bundled
+catalog, filtering the five global winners leaves no suggestions.
+[Searching the 102 eligible rows](../docs/embeddings.md#search-only-eligible-products)
+returns five. Try `--shopper 1` or `--data data/shopping/retail-full`.
+Product and shopper IDs belong to the chosen extract.
+
+For a two-source vote, specify the eligible IDs directly:
+
+```sh
 cargo run --locked --no-default-features --example hybrid_query -- --shopper 0 --within 0,4,8,12,16,20,24,28 --exclude-seen
 ```
 

@@ -197,6 +197,52 @@ For multiple catalog batches, `CosineIndex::new` accepts an iterator of
 vectors. A single `search` scans contiguous ranges in parallel on catalogs
 with at least 256 items. Equal scores keep the earlier row first.
 
+## Search only eligible products
+
+If the best five products have all been bought before, filtering a top
+five leaves an empty list. Instead, tell the index **which rows may
+compete**. It reads their vectors directly and keeps the original IDs.
+
+```sh
+cargo run --locked --no-default-features --example active_products
+cargo run --locked --no-default-features --example active_products -- --precision int8
+```
+
+The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/active_products.rs)
+uses 128 [Online Retail products](candidates.md). Of the 126 sold in the
+last week of September, shopper 0 has never bought **102**. The shopper
+profile still includes *all* past purchases. Both searches use that
+same profile and the same product descriptions.
+
+```rust,ignore
+{{#include ../examples/active_products.rs:search}}
+```
+
+**After** keeps none of the global top five. **Within** finds five,
+starting with the pink polka-dot lunch bag (ID 53). Switch to Int8:
+the cake stand (27) and Dolly Girl lunch bag (74) trade fourth and
+fifth place. The index takes **120,320 → 30,848 bytes**, excluding
+the shopper profile, ID lists and temporary storage.
+
+Pass a sorted slice of unique `usize` catalog row IDs. Empty means
+nothing is available. Even then the query must be finite, nonzero and
+the right width. Choose `k` from 1 to 65,536. Each result includes
+`min(k, eligible.len())` pairs; unlike a positive-only sparse search,
+cosine can return zero or negative scores. For a positive-only list,
+keep the prefix with `score > 0`.
+
+| Which rows change? | Rust method |
+| --- | --- |
+| Each shopper has different eligible products | `index.search_within(query, &eligible, k)` |
+| All shoppers share one assortment | `index.search_each_within(&queries, &eligible, k, emit)` |
+| Same assortment, keep all lists in memory | `index.search_batch_within(&queries, &eligible, k, max_bytes)` |
+| Only some **queries** need results, from the entire catalog | `index.search_selected_each(&queries, &query_ids, k, emit)` |
+
+The batch methods check the ID list once, then visit queries in order.
+For a memory budget, use the [calculation below](#find-neighbors-for-many-rows)
+with the eligible list length as the upper bound on hits per query.
+For two voting sources, [restrict each source before fusion](hybrid-stock.md).
+
 ## Find neighbors for many rows
 
 Try `cargo notebooks similar` to [compare standardized inputs with

@@ -120,6 +120,9 @@
 //!   from the closest labeled training examples in that same hidden layer.
 //! - [`ranking::CosineIndex::quantized`] trades precision for a smaller
 //!   catalog. Use [`IndexPrecision::Int8`] for CSV search or neighbor voting.
+//! - [`ranking::CosineIndex::search_within`] scores only the eligible rows
+//!   of either index. Share the IDs across queries with
+//!   [`ranking::CosineIndex::search_each_within`].
 //! - [`features::BinaryVocabulary`] encodes short texts as sparse rows.
 //!   [`matrix::classifier`] fits a logistic or ReLU model directly on them.
 //! - [`text::Predictor`] streams probabilities, embeddings or feature effects
