@@ -88,6 +88,12 @@ Wähle bei **Spambase** die Messgröße **Heap requests** und wechsle von
 **Dense · 1** zu **Dense · 32**. Warum braucht **Reuse** für 425
 Nachrichten nur 439 Speicheranforderungen?
 
+[Miss die Verarbeitungszeit für dieselben Nachrichten](shared-speed.md#compare-one-call-with-a-batch).
+Behalte **Scaled · full** und **Dense · 32** bei.
+Vergleiche **Rows/s** und **Calls/s**.
+Warum sind es im Schnitt weniger als 32 Zeilen pro Aufruf?
+Wie viele Nachrichten enthält der letzte Aufruf?
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml

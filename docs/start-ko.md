@@ -74,6 +74,12 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 바꿔 보세요. **Reuse**로 이메일 425통을 처리할 때 메모리 할당 요청이
 439번이면 충분한 이유는 무엇인가요?
 
+[같은 이메일을 처리하는 데 걸리는 시간을 재 보세요](shared-speed.md#compare-one-call-with-a-batch).
+**Scaled · full**과 **Dense · 32** 설정을 그대로 두세요.
+**Rows/s**와 **Calls/s**를 비교해 보세요.
+호출당 평균 행 수가 32행보다 적은 이유는 무엇인가요?
+마지막 호출에서는 이메일을 몇 통 처리하나요?
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

@@ -3,8 +3,12 @@
 //! request on both the throughput and individual-call clocks.
 mod references;
 mod report;
+#[cfg(test)]
+mod tests;
 
-use super::{DATASETS, Dataset, SEEDS, digest, requests::batches, sha256, temperature::Fits};
+use super::{
+    DATASETS, Dataset, RESULTS, SEEDS, digest, requests::batches, sha256, temperature::Fits,
+};
 use crate::compare::{
     calls::{self, BoundLedger, Guard, builds, json_digest},
     invoke, save, valid_hash,
@@ -19,6 +23,7 @@ use std::{
 };
 
 const FILE: &str = "shared-speed.json.gz";
+const AUDITED: &str = "261b60ef886d48b50e524248ce9ed436a6fa02d1c3b08b10d75df458a56ca7f4";
 const SIDES: [&str; 2] = ["before", "reuse"];
 const PROTOCOL: &str = "35263592ac7452128a93c9ffb7b953f74d5aa53c14a8ea158ad7ecbe236e695c";
 const WORKER: &str = "93569a2f12b7978da0c5cfb333391df9eeec322713f24343f56f943dc4855a05";
@@ -40,8 +45,9 @@ pub struct Args {
     /// Check all 110 processes without timing. Write to a new check/ subdirectory.
     #[arg(long)]
     verify_only: bool,
-    /// Replay a completed run with its original ledgers, fits and reference files.
-    #[arg(long, conflicts_with_all=["models","cli","previous","current","verify_only"])]
+    /// Verify the published timings or a local run directory without predicting.
+    #[arg(long, num_args=0..=1, default_missing_value=RESULTS,
+        conflicts_with_all=["models","cli","previous","current","verify_only"])]
     archive: Option<PathBuf>,
     /// Include every paired measurement, decision and input identity.
     #[arg(long, requires = "archive")]
@@ -282,9 +288,65 @@ fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Resu
     Ok(())
 }
 
+// The hosted job wrote these files separately from the archive. In
+// particular, the executable hashes were taken before starting the workers.
+fn published(dir: &Path, study: &Study, report: &Value) -> Result<()> {
+    let manifests = dir.join("shared-speed");
+    for (file, pin) in [
+        (
+            "common.sha256",
+            "8329c094687cd9d99ee3c3377ff4582cf18d909a56a14c7ab532caf998513101",
+        ),
+        (
+            "host.txt",
+            "290510b4729f91e7e33dbaa479d0b7fa39c1b6285514c402dffaa0d744fa013d",
+        ),
+        (
+            "inputs.sha256",
+            "bd56204ec9cc00d0f2f6402c942ce687d4254da194637f33240b3a78ec559f47",
+        ),
+        (
+            "sources.txt",
+            "5e90aa4c1e7d3a6470abcbf8c3f30285840a329512881fe129472a19f184713c",
+        ),
+        (
+            "workers.sha256",
+            "eebb46efc873386edcbb895317fe8fb7c006cd9f2e764dbce3c45401ae396566",
+        ),
+    ] {
+        ensure!(digest(&manifests.join(file))? == pin, "changed {file}");
+    }
+    let lock = &study.lock;
+    let workers = format!(
+        "{}  target/release/tabrivet\n{}  before/target/release/examples/shared_calls\n{}  reuse/target/release/examples/shared_calls\n",
+        lock.fits.cli_sha256, lock.workers[0], lock.workers[1]
+    );
+    ensure!(
+        fs::read_to_string(manifests.join("workers.sha256"))? == workers,
+        "wrong hosted binaries"
+    );
+    let record = lock.record(&report["fixtures"], &study.binding);
+    let verification = serde_json::to_vec_pretty(&record)?;
+    let mut bytes = serde_json::to_vec_pretty(report)?;
+    bytes.push(b'\n');
+    ensure!(
+        sha256(&verification[..])?
+            == "8867b1bfc0bb343882cfa7c309a7fc5f1734c0d0ccd47ed90c858c19e137323e"
+            && sha256(&bytes[..])?
+                == "9892e38bb0af94d82eb7ce837400cc5830e3db484b6a358232f78156e781527b",
+        "hosted verification or timing replay changed"
+    );
+    Ok(())
+}
+
 pub(in crate::compare) fn verified(dir: &Path) -> Result<Value> {
-    let study: Study = builds::read_bounded(dir, FILE, "", 256 << 20)?;
-    study.analyze(Some(dir))
+    let study: Study = builds::read_bounded(dir, FILE, AUDITED, 256 << 20)?;
+    let local = (dir != Path::new(RESULTS)).then_some(dir);
+    let report = study.analyze(local)?;
+    if local.is_none() {
+        published(dir, &study, &report)?;
+    }
+    Ok(report)
 }
 
 pub fn run(args: Args) -> Result<()> {

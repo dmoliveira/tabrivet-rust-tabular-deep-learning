@@ -782,6 +782,13 @@ and allocated bytes ↓ **1,244 → 48**. The answer still holds **48 bytes**.
 Replay [all 55 comparisons](benchmarks/README.md#shared-prediction-scratch-space)
 with `cargo xtask shared-scratch --archive`.
 
+In a separate [timing study](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-speed.html),
+the same API took **3.3943 → 3.1014 µs** per warm call. The paired
+reduction of **8.53%** missed the 10% target. Peak RAM ↓ was **17.260 →
+17.223 MiB**. Nine of 55 requests met the speed rule, all with one row.
+[Replay the six pairs and inspect three regressions](benchmarks/README.md#shared-prediction-speed)
+with `cargo xtask shared-speed --archive`.
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

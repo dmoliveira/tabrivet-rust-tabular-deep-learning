@@ -77,6 +77,12 @@
 <span dir="ltr">Dense · 1</span> إلى <span dir="ltr">Dense · 32</span>.
 لماذا يكفي **Reuse** أن يطلب تخصيص الذاكرة ٤٣٩ مرة لمعالجة ٤٢٥ رسالة؟
 
+[قِس الوقت اللازم لمعالجة الرسائل نفسها](shared-speed.md#compare-one-call-with-a-batch).
+أبقِ على <span dir="ltr">Scaled · full</span> و<span dir="ltr">Dense · 32</span>.
+قارن بين <span dir="ltr">Rows/s</span> و<span dir="ltr">Calls/s</span>.
+لماذا يقل متوسط عدد الصفوف في كل استدعاء عن ٣٢ صفًا؟
+كم رسالة في الاستدعاء الأخير؟
+
 ## ٤. استخدم YAML لاقتراح الكتب
 
 ```yaml

@@ -88,6 +88,12 @@ kaybı neden artıyor?
 **Dense · 32** ayarını deneyin. **Reuse** ile 425 iletiyi işlemek için
 neden yalnızca 439 bellek ayırma isteği yeterli?
 
+[Aynı iletilerin işlenme süresini ölçün](shared-speed.md#compare-one-call-with-a-batch).
+**Scaled · full** ve **Dense · 32** ayarlarını koruyun.
+**Rows/s** ve **Calls/s** değerlerini karşılaştırın.
+Çağrı başına ortalama satır sayısı neden 32’den az?
+Son çağrıda kaç ileti var?
+
 ## 4. YAML ile kitap önerin
 
 ```yaml

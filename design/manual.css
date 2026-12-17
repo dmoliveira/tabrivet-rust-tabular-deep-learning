@@ -517,6 +517,18 @@ body, .menu-title, .sidebar, .content {
 .tr-response.tr-paired .tr-controls label { grid-column: auto; }
 .tr-response.tr-paired .tr-plot { margin-bottom: 0; }
 .tr-response.tr-paired .tr-bar[hidden] { display: none; }
+.tr-response[data-shared-speed] .tr-controls { grid-template-columns: 1fr 1.2fr 1fr; }
+.tr-response[data-shared-speed] .tr-controls label:nth-child(4) { grid-column: span 2; }
+.tr-response[data-shared-speed] .tr-plot .tr-verdict {
+  color: var(--fg); font-variant-numeric: tabular-nums; font-size: 15px;
+  padding: 10px 14px; background: var(--bg); border-inline-start: 3px solid var(--tr-accent);
+}
+@container (max-width: 550px) {
+  .tr-response[data-shared-speed] .tr-controls label:nth-child(4) { grid-column: auto; }
+}
+@container (max-width: 355px) {
+  .tr-response.tr-paired[data-shared-speed] .tr-controls { grid-template-columns: 1fr; }
+}
 .tr-response:is([data-engine-ranks],[data-engine-costs]) { font-variant-numeric: tabular-nums; }
 .tr-response:is([data-engine-ranks],[data-engine-costs]) .tr-controls { grid-template-columns: 1fr 1.2fr 1fr; }
 .tr-response[data-engine-ranks] .tr-story-list { margin-bottom: 15px; }

@@ -2027,29 +2027,19 @@
     draw();
     root.hidden = false;
   }
-  function sharedScratch(root, rows) {
-    if (location.pathname.endsWith("/print.html")) return;
-    const { choose, plot } = panel(root, draw);
+  // Both studies checked the same requests. Offer only combinations that
+  // existed in the measured builds, preserving the batch size on changes.
+  const sharedRoutes = { dense: "Dense", csr: "CSR", rows: "Rows", row: "Direct" };
+  function sharedRequest(choose, rows) {
     const dataset = choose("Dataset", ["Spambase", "Digits", "Airfoil"].map(d => [d, d]));
     const output = choose("Prediction", []), input = choose("Input · batch", []);
-    const metric = choose("Measure", [["allocated_bytes", "Allocated bytes"], ["requests", "Heap requests"],
-      ["max_answer_bytes", "Largest answer"]]);
-    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
-    heading.append(title, element("span", "↓ Lower is better"));
-    const count = element("p", undefined, "tr-meaning");
-    plot.append(heading, count);
-    const before = bar(plot, "text", "Before"), reuse = bar(plot, "network", "Reuse");
-    const change = element("strong", undefined, "tr-size"), answer = element("p"), scale = element("p");
-    plot.append(change, answer, scale);
-    const routes = { dense: "Dense", csr: "CSR", rows: "Rows", row: "Direct" };
     const route = r => `${r.route}-${r.batch}`;
     const kind = r => `${r.scaled ? "scaled" : "raw"}-${r.k ? "top" : "full"}`;
-    const bytes = n => `${number(n)} B`;
-    function draw(event) {
-      const data = rows.filter(r => r.dataset === dataset.value);
-      const airfoil = dataset.value === "Airfoil";
-      if (!event || event.target === dataset) {
-        const last = output.value;
+    let previous, prediction, data, options;
+    return () => {
+      if (previous !== dataset.value) {
+        data = rows.filter(r => r.dataset === dataset.value);
+        const airfoil = dataset.value === "Airfoil", last = output.value;
         const top = data.find(r => r.k)?.k;
         output.replaceChildren(...(airfoil ? [new Option("Value", "raw-full")] :
           ["Scaled", "Raw"].flatMap(mode => [
@@ -2059,14 +2049,33 @@
         output.disabled = airfoil;
         if (last && !airfoil) output.value = last;
       }
-      const options = data.filter(r => kind(r) === output.value);
-      if (event?.target !== metric && event?.target !== input) {
-        // Dense has no shortlist in these builds. Keep the batch size on CSR.
+      if (previous !== dataset.value || prediction !== output.value) {
+        previous = dataset.value;
+        prediction = output.value;
+        options = data.filter(r => kind(r) === prediction);
         const last = input.value || "dense-1";
-        input.replaceChildren(...options.map(r => new Option(`${routes[r.route]} · ${r.batch}`, route(r))));
+        input.replaceChildren(...options.map(r => new Option(`${sharedRoutes[r.route]} · ${r.batch}`, route(r))));
         input.value = options.some(r => route(r) === last) ? last : last.replace("dense", "csr");
       }
-      const c = options.find(r => route(r) === input.value);
+      return options[input.selectedIndex];
+    };
+  }
+  function sharedScratch(root, rows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const selected = sharedRequest(choose, rows);
+    const metric = choose("Measure", [["allocated_bytes", "Allocated bytes"], ["requests", "Heap requests"],
+      ["max_answer_bytes", "Largest answer"]]);
+    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
+    heading.append(title, element("span", "↓ Lower is better"));
+    const count = element("p", undefined, "tr-meaning");
+    plot.append(heading, count);
+    const before = bar(plot, "text", "Before"), reuse = bar(plot, "network", "Reuse");
+    const change = element("strong", undefined, "tr-size"), answer = element("p"), scale = element("p");
+    plot.append(change, answer, scale);
+    const bytes = n => `${number(n)} B`;
+    function draw() {
+      const c = selected(), data = rows.filter(r => r.dataset === c.dataset);
       const key = metric.value, [a, b] = c[key];
       const max = Math.max(...data.flatMap(r => r[key]));
       const format = key === "requests" ? x => number(x) : bytes;
@@ -2086,6 +2095,32 @@
     }
     draw();
     root.hidden = false;
+  }
+  function sharedSpeed(root, rows) {
+    const percent = x => x == null ? "unavailable" : `${x > 0 ? "+" : ""}${number(x, 2)}%`;
+    return pairedProcesses(root, rows, {
+      pick: sharedRequest, after: "Reuse",
+      name: s => `${s.dataset} · ${sharedRoutes[s.route]} · ${s.batch === 1 ? "one row" : "up to 32 rows"}`,
+      size: s => `${number(s.rows * s.passes)} rows in ${number(s.calls)} warm calls per process`,
+      verdict: s => {
+        const peak = s.peak_mib?.paired_delta;
+        const memory = peak == null ? "unavailable" : `${peak > 0 ? "+" : ""}${number(peak, 3)} MiB`;
+        return `Speed rule: ${s.result}. Across six pairs: warm time ${percent(s.warm_change_percent)} ` +
+          `(${s.warm_ns.wins} wins), p99 ${percent(s.p99_change_percent)}, peak RAM ${memory}.`;
+      },
+      measures: {
+        warm_ns: ["Warm call", "µs", 4, false, .001],
+        rows_per_second: ["Rows/s", "rows/s", 1, true],
+        calls_per_second: ["Calls/s", "calls/s", 1, true],
+        p50_ns: ["Typical · p50", "µs", 4, false, .001],
+        p95_ns: ["p95", "µs", 4, false, .001],
+        p99_ns: ["p99", "µs", 4, false, .001],
+        peak_mib: ["Peak RAM", "MiB", 3],
+        load_us: ["Load and prep", "ms", 4, false, .001],
+        first_ns: ["First call", "µs", 4, false, .001],
+        wall_ms: ["Wall time", "ms", 3],
+      },
+    });
   }
   // A matching index in each per_shuffle vector uses the same donor rows.
   // Keep the axis fixed through all ten draws, including the mean view.
@@ -3706,7 +3741,7 @@
     });
   }
   // The Rust replay pairs each round before sorting the differences.
-  function pairedProcesses(root, studies, { task, pick, control = "Before", after, name, size, measures }) {
+  function pairedProcesses(root, studies, { task, pick, control = "Before", after, name, size, measures, verdict }) {
     if (location.pathname.endsWith("/print.html")) return;
     root.classList.add("tr-paired");
     const { choose, plot } = panel(root, draw);
@@ -3726,10 +3761,13 @@
     const before = bar(plot, "text", control), candidate = bar(plot, "hybrid", after);
     const delta = element("strong", undefined, "tr-size"), explanation = element("p");
     plot.append(delta, explanation);
+    const result = verdict && element("p", undefined, "tr-verdict");
+    if (result) plot.append(result);
     function draw() {
       const s = selected(), id = measure.value, r = round.selectedIndex;
+      if (result) result.textContent = verdict(s);
       const [label, unit, digits, higher, scale = 1] = measures[id], m = s[id];
-      title.textContent = `${label} (${unit})`;
+      title.textContent = label.toLowerCase() === unit ? label : `${label} (${unit})`;
       direction.textContent = higher ? "↑ Higher is better" : "↓ Lower is better";
       note.textContent = `${name(s)} · ${size(s)} · ` +
         (r ? `round ${r}, ${r % 2 ? control : after} ran first` : "median of six processes per version");
@@ -5964,6 +6002,7 @@
     if (root.hasAttribute("data-digit-temperature")) return digitTemperature(root, JSON.parse(source));
     if (root.hasAttribute("data-temperature-quality")) return temperatureQuality(root, JSON.parse(source));
     if (root.hasAttribute("data-shared-scratch")) return sharedScratch(root, JSON.parse(source));
+    if (root.hasAttribute("data-shared-speed")) return sharedSpeed(root, JSON.parse(source));
     if (root.hasAttribute("data-temperature-serving")) return pairedProcesses(root, JSON.parse(source), {
       task: "Dataset and batch", control: "Raw", after: "Scaled",
       name: s => `${s.dataset === "digits" ? "Digits" : "Spambase"} · batch ${s.batch_size}`,

@@ -3242,7 +3242,97 @@ in the protocol. Training on another CPU can change the last digits.
 [Timing protocol](shared-speed-protocol.md) ·
 [Common worker](../examples/shared_calls.rs) ·
 [Collector and replay](../xtask/src/compare/paired/ensemble/speed.rs) ·
-[Hosted workflow](../.github/workflows/shared-speed.yml)
+[Hosted workflow](../.github/workflows/shared-speed.yml) ·
+[Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-speed.html)
+
+**9 of 55** workloads qualified. All scored a single row: two on
+Airfoil, seven on Spambase. None of the 23 batches of up to 32
+qualified. All 55 pairs of SDK routes matched the expected class IDs
+and score bits. All process peaks were available and every paired
+increase was below 1 MiB.
+
+```sh
+cargo xtask shared-speed --archive
+cargo xtask shared-speed --archive --json > speed.json
+```
+
+**Primary: Spambase, Scaled, full answer, Dense 1.** In each process
+the 425 prepared messages ran 64 times, one per call. We keep the
+side medians and the median of the six within-round differences.
+
+| Measure | Before | Reuse | Paired Δ | Reuse better |
+| --- | ---: | ---: | ---: | ---: |
+| Warm µs/call ↓ | 3.3943 | 3.1014 | −0.2894 | 6/6 |
+| Calls/s ↑ = rows/s ↑ | 294,612.6 | 322,434.5 | +27,522.0 | 6/6 |
+| p50 µs ↓ | 3.3980 | 3.0895 | −0.3085 | 6/6 |
+| p95 µs ↓ | 3.4640 | 3.2110 | −0.2520 | 6/6 |
+| p99 µs ↓ | 3.6570 | 3.3440 | −0.3230 | 6/6 |
+| Load and prep ms ↓ | 1.0584 | 1.0672 | +0.0120 | 1/6 |
+| First call µs ↓ | 15.9665 | 14.8340 | −0.9695 | 5/6 |
+| Process wall ms ↓ | 100.6870 | 92.7354 | −8.0130 | 6/6 |
+| Exit peak MiB ↓ | 17.260 | 17.223 | −0.086 | 3/6 |
+
+The primary missed the **10%** paired warm reduction (**8.53%**).
+It met the other thresholds: ≥5 warm wins, p99 increase ≤5%
+(−8.83%) and complete paired peak increase ≤1 MiB (−88 KiB).
+The [decisions](../design/shared-speed-decisions.md) and
+[all ten measures](../design/shared-speed-costs.md) include every
+miss. Three shortlists crossed the regression limits:
+
+| Dataset · output · request | Warm Δ ↓ | p99 Δ ↓ | Peak Δ MiB ↓ |
+| --- | ---: | ---: | ---: |
+| Spambase · Scaled top 1 · Rows 32 | **+27.73%** | +2.87% | −0.125 |
+| Spambase · Raw top 1 · Rows 32 | +1.32% | **+6.20%** | +0.148 |
+| Digits · Raw top 3 · Rows 1 | −1.22% | **+5.20%** | +0.336 |
+
+The first row includes three slow Reuse rounds, 1, 3 and 4. Warm calls
+and percentiles used separate processes, so a slow outer-clock round
+need not recur on the individual clock. The build guard rejected **zero**
+attempts. We retained all **770** first pairs: 220 warm-up processes
+and 1,320 measured processes, **9,871,872 calls and 22,960,128 rows
+per clock** across the two builds. There were no zero ticks.
+
+### Hosted inputs and evidence
+
+The [first run, attempt 1](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50124048936)
+used collector `d844380a406ffdb98ddb23ea65f37a8326963ad4`,
+Ubuntu 24.04 x86-64, Xeon Platinum 8573C, Rust 1.100.1, one thread.
+The [two library revisions](results/shared-speed/sources.txt) are the
+same ones as in the allocation study. We fitted three members together
+once per dataset with seed 42 and used the same files for both builds.
+The [original recipes and CC BY 4.0 sources](shared-scratch-protocol.md#same-models-same-inputs)
+specify the training splits. On Spambase and Digits we used the
+[fixed validation partition](shared-temperature-protocol.md#four-disjoint-roles)
+to keep selection and temperature fitting separate. Only selection
+rows went into the inference loops. No test rows or quality claims.
+
+| Dataset | Train | Selection | Fit T | Best / trained epochs | T |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Airfoil | 887 | 307 | — | 147 / 172 | — |
+| Spambase | 2,871 | 425 | 450 | 17 / 22 | 1.1399123332132879 |
+| Digits | 3,054 | 364 | 405 | 18 / 24 | 0.9602210613637236 |
+
+The selected epochs matched the Apple fits. Model content hashes and
+the last digits of the temperatures differed. Compare times within
+this hosted run only. Check `fixtures.models` in the JSON for content
+and fitted matrix hashes. [File digests](results/shared-speed/inputs.sha256)
+cover the original SafeTensors bytes, which include metadata.
+
+The [self-contained timing archive](results/shared-speed.json.gz)
+includes the training histories, calibration exports, nine exact CLI
+CSVs, 110 untimed SDK probes, all attempts and exact nanosecond bins.
+Replay uses the bundled training and validation CSVs to reconstruct the
+inputs. It checks the [host](results/shared-speed/host.txt),
+[common files](results/shared-speed/common.sha256),
+[executable manifest](results/shared-speed/workers.sha256), verification
+record and byte-for-byte hosted report. No training or model files needed.
+
+| SHA-256 | Digest |
+| --- | --- |
+| Original artifact ZIP · `17150043681` | `705a7a13913950388853a1c9f1ea3cf453ad7d54c4f8f42cd276b781e7e1f4de` |
+| `shared-speed.json.gz` | `261b60ef886d48b50e524248ce9ed436a6fa02d1c3b08b10d75df458a56ca7f4` |
+| `verification.json` | `8867b1bfc0bb343882cfa7c309a7fc5f1734c0d0ccd47ed90c858c19e137323e` |
+| `speed.json` · UTF-8, LF | `9892e38bb0af94d82eb7ce837400cc5830e3db484b6a358232f78156e781527b` |
 
 ### Check both builds before timing
 

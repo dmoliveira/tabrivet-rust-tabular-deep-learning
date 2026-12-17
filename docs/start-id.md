@@ -88,6 +88,12 @@ Di **Spambase**, pilih **Heap requests** lalu ubah **Dense · 1** menjadi
 **Dense · 32**. Mengapa **Reuse** hanya memerlukan 439 permintaan
 alokasi memori untuk 425 pesan?
 
+[Ukur waktu pemrosesan pesan yang sama](shared-speed.md#compare-one-call-with-a-batch).
+Tetap gunakan **Scaled · full** dan **Dense · 32**.
+Bandingkan **Rows/s** dan **Calls/s**.
+Mengapa jumlah baris per panggilan rata-rata kurang dari 32?
+Berapa banyak pesan dalam panggilan terakhir?
+
 ## 4. Rekomendasikan buku dengan YAML
 
 ```yaml

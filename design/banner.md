@@ -360,3 +360,11 @@ reusing its working space. The Codex subscription image tool
 (`gpt-codex-images`) produced both original 2172 × 724 illustrations.
 The web copies are 1200 × 400. For the slate we used
 `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
+## Two clocks
+
+At the [sorting desk](../docs/assets/clocks.webp) one stopwatch times a
+whole stack of letters, the other a single delivery. The nuthatch returns
+from the allocation lesson. The Codex subscription image tool
+(`gpt-codex-images`) made the 2172 × 724 original. The web copy uses
+`cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.

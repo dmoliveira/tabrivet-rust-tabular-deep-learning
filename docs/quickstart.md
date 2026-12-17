@@ -109,6 +109,11 @@ both 4 and 5 gain probability. Which digit gives up the most?
 **Spambase** and choose **Heap requests**. Switch from **Dense · 1** to
 **Dense · 32**. Why does **Reuse** need only 439 requests for 425 messages?
 
+[Time the same messages](shared-speed.md#compare-one-call-with-a-batch).
+Keep **Scaled · full** and **Dense · 32**. Compare **Rows/s** and **Calls/s**.
+Why are there fewer than 32 rows per call on average? How many messages
+are in the last call?
+
 ## Recommend two books per reader
 
 The YAML recipe learns readers’ preferences from earlier visits and scores

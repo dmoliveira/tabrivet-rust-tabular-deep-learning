@@ -149,3 +149,15 @@ pub(super) fn requests(
     ensure!(work.len() == 55);
     Ok(work)
 }
+
+#[test]
+fn shortlist_uses_raw_rank_and_adjusted_values_even_when_two_round_to_zero() -> Result<()> {
+    let raw = [2., 0., 1e-100, 0.6, 0.4, 0., 0.4, 0.3, 0., 0.3];
+    let served = [2., 0., 0., 0.8, 0.2, 0., 0.6, 0.2, 0., 0.2];
+    let csv = String::from_utf8(shortlist(&raw, &served, 4, 3)?)?;
+    assert_eq!(
+        csv.lines().skip(1).collect::<Vec<_>>(),
+        ["2,0.8,3,0.2,1,0.0", "0,0.6,1,0.2,3,0.2"]
+    );
+    Ok(())
+}

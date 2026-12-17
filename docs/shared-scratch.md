@@ -123,7 +123,8 @@ We measured **one process per dataset and build** on an Apple M5 Pro.
 Peak RAM covers loading, setup, all passes and verification. It includes
 the model, even for a call that allocates zero bytes. The allocation
 counters cover only scoring and dropping answers. They tell us neither
-stack size nor how long a call takes.
+stack size nor how long a call takes. [Compare the same 55 requests
+on two clocks](shared-speed.md) to check latency and throughput.
 
 These three models fit the serial CPU path’s inline buffers: up to
 **256 encoded inputs** and **128 hidden units**. Wider layers can need

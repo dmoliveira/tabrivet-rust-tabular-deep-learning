@@ -86,6 +86,12 @@ Em **Spambase**, selecione **Heap requests** e passe de **Dense · 1**
 para **Dense · 32**. Por que **Reuse** precisa de apenas 439 pedidos
 de memória para 425 mensagens?
 
+[Meça o tempo de processamento das mesmas mensagens](shared-speed.md#compare-one-call-with-a-batch).
+Mantenha **Scaled · full** e **Dense · 32**.
+Compare **Rows/s** e **Calls/s**.
+Por que há, em média, menos de 32 linhas por chamada?
+Quantas mensagens há na última chamada?
+
 ## 4. Recomende livros com YAML
 
 ```yaml

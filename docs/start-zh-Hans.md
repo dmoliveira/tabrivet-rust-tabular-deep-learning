@@ -70,6 +70,12 @@
 选择 **Heap requests**，从 **Dense · 1** 切换到 **Dense · 32**。
 为什么使用 **Reuse** 处理 425 封邮件只需申请 439 次堆内存？
 
+[测量处理同一批邮件所需的时间](shared-speed.md#compare-one-call-with-a-batch)。
+保持 **Scaled · full** 和 **Dense · 32** 不变。
+比较 **Rows/s** 和 **Calls/s**。
+为什么每次调用平均处理的行数少于 32 行？
+最后一次调用处理了多少封邮件？
+
 ## 4. 用 YAML 配置图书推荐
 
 ```yaml

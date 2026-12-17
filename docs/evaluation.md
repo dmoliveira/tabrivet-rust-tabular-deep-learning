@@ -100,6 +100,13 @@ to 60**. Test log loss ↓ rose **8.70%**. On 24,608 validation rows,
 median peak RAM ↓ fell **10.141 → 9.805 MiB**. Prediction time fell in
 three of six rounds.
 
+**Shared predictions · [Time a call or a batch](shared-speed.md).**
+For one calibrated Spambase message in a fitted dense matrix, the
+paired warm time fell **8.53%**, short of the 10% target. Median
+p99 ↓ went from **3.657 to 3.344 µs**, peak RAM ↓ from **17.260 to
+17.223 MiB**. Nine of 55 requests met the speed rule. [Inspect the
+three regressions](shared-speed.md#inspect-the-slow-rounds).
+
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
 words-only logistic regression averaged **0.51425 log loss ↓**. Adding
