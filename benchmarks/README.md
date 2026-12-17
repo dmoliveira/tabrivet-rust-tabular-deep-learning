@@ -4931,6 +4931,50 @@ Each constructor copies the input events once from an iterator. Passing
 an owned vector can avoid that copy. The probes measure neither peak
 RSS nor elapsed time.
 
+### Read purchases in one pass
+
+[Frozen design](history-csv-protocol.md) · [Reproduce](retail-runner.md#measure-a-complete-purchase-import) ·
+[Exact bytes](../design/history-csv.md) · [Try eight receipts](../docs/purchase-csv.md)
+
+The previous comparison started with events in RAM. Here both methods
+start with the same **file path and product count** and end with a
+usable `PurchaseHistory`. **Collect** reads all the triples with the
+`csv` crate and moves the vector into `PurchaseHistory::new`. **Stream**
+uses `PurchaseHistory::from_csv` with a limit of one million records.
+It decodes named fields and keeps one link per record rather than
+repeating the full shopper ID. Each method reads the file once.
+
+| Records | Products | Method | Heap requests ↓ | Allocated MiB ↓ | Retained KiB ↓ |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 79,150 | 128 | Collect | 46 | 3.404 | 373.18 |
+| 79,150 | 128 | Stream | 45 | 3.139 | 371.32 |
+| 302,614 | 2,877 | Collect | 49 | 13.321 | 1,310.09 |
+| 302,614 | 2,877 | Stream | 48 | 7.212 | 1,248.91 |
+
+**Use Stream to reduce allocation volume.** On the 302,614-record
+file, cumulative allocated bytes fell from 13,968,272 to 7,562,850
+(**−45.86%**, passing the 25% target). The smaller file saved 277,834
+bytes (7.78%). Each import used three more initial allocations and
+four fewer reallocations. Neither triggered the request-count flag.
+
+![Allocated MiB ↓ on 2,877 products: Collect 13.321, Stream 7.212.](../docs/assets/benchmark-history-csv-allocated.svg)
+![Retained KiB ↓ on 2,877 products: Collect 1,310.09, Stream 1,248.91.](../docs/assets/benchmark-history-csv-retained.svg)
+
+On both files, Stream retained just the logical index size. The
+4,277-shopper directory saved `(8,192 − 4,277) × 16 = 62,640` bytes
+of spare capacity. The 3,977-shopper directory saved 1,904 bytes.
+The extracts already have one record per shopper, product and day.
+With duplicate inputs the visit buffer can retain spare slots after
+deduplication. Both importers need memory proportional to input size;
+the record limit is independent of the output and session budgets.
+
+The comparison covers both the reader and the index builder. It does
+not isolate either change or measure latency or peak RSS. Verification
+matched all [12 count references](selected-history-anchors.json),
+four weekly product lists and **695,030** day-304 ranked IDs and score
+bits across the two catalogs and precisions. The streamed live CSV
+matched `9573b81` byte for byte using both row and inverted search.
+
 ### Build a profile on request
 
 [Interactive example and round explorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/live-profiles.html) ·

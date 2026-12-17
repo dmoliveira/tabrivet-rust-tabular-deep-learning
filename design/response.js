@@ -2552,6 +2552,67 @@
   }
   // These are distinct shopper–product–day events from the bundled CSV.
   // The matrix holds the whole request. A session holds one row at a time.
+  // This eight-ticket fixture starts each line with three unquoted integers.
+  // Ignore its free-text note. The Rust importer handles general CSV quoting.
+  function purchaseTickets(root, source) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const events = source.trim().split(/\r?\n/).slice(1).map(line => line.split(",", 3).map(Number));
+    const { choose, plot } = panel(root, draw);
+    const shopper = choose("Shopper", [[7, "7"], [8, "8"], [9, "9 · no purchases"]]);
+    const before = choose("Before day", Array.from({ length: 9 }, (_, d) => [d, d]));
+    before.value = "5";
+    const n = events.length;
+    const { slider, count } = rangeControl(root, "Input limit", "maximum purchase records", draw,
+      { min: 0, max: n, value: n }, [["Stop at duplicate", 3], ["One short", n - 1], ["All eight", n]]);
+    plot.setAttribute("aria-live", "off");
+    const status = element("strong"), list = element("ol"), csv = element("pre"), flags = element("code");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-atomic", "true");
+    list.setAttribute("aria-label", "Receipts in file order, starting at record 1");
+    csv.setAttribute("aria-label", "Purchase counts returned by history");
+    const cards = events.map(([id, item, day], i) => {
+      const card = element("li"), note = element("b");
+      card.append(element("small", `#${i + 1} · ID ${id}`),
+        element("span", `Day ${day} · ${item ? "Bag" : "Pot"}`), note);
+      list.append(card);
+      return { card, note };
+    });
+    plot.append(status, list, csv, element("p", "Flags for the history example:"), flags);
+    function draw() {
+      const limit = +slider.value, day = +before.value, id = +shopper.value;
+      count.textContent = `${limit} of ${n} records`;
+      slider.setAttribute("aria-valuetext", count.textContent);
+      const days = [new Set(), new Set()];
+      events.forEach(([buyer, item, date], i) => {
+        let state;
+        if (i === limit) state = "Over limit";
+        else if (i > limit) state = "Unread";
+        else if (limit < n) state = "Read";
+        else if (id !== buyer) state = "Other ID";
+        else if (date >= day) state = "Too late";
+        else if (days[item].has(date)) state = "Duplicate";
+        else {
+          days[item].add(date);
+          state = "Counted";
+        }
+        const { card, note } = cards[i];
+        note.textContent = card.dataset.state = state;
+      });
+      flags.textContent = `--data examples/tickets --products 3 --max-events ${limit} --counts-before ${day} --shopper ${id}`;
+      csv.hidden = limit < n;
+      if (csv.hidden) {
+        csv.textContent = "";
+        status.textContent = `Record ${limit + 1} exceeds the input limit. No index or CSV returned.`;
+        return;
+      }
+      const rows = days.flatMap((dates, item) => dates.size ? [`0,${id},${item},${dates.size}.0`] : []);
+      csv.textContent = `row,shopper,item,days\n${rows.length ? rows.join("\n") : `0,${id},,`}`;
+      const total = dates => `${dates.size} ${dates.size === 1 ? "day" : "days"}`;
+      status.textContent = `ID ${id} before day ${day} · Pot: ${total(days[0])} · Bag: ${total(days[1])}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function historyRows(root, events) {
     if (location.pathname.endsWith("/print.html")) return;
     const ids = [0, 3976, 0], name = i => `Row ${i} · ID ${ids[i]}`;
@@ -5305,6 +5366,7 @@
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));
+    if (root.hasAttribute("data-purchase-tickets")) return purchaseTickets(root, source);
     if (root.hasAttribute("data-history-rows")) return historyRows(root, JSON.parse(source));
     if (root.hasAttribute("data-live-list")) return liveList(root, JSON.parse(source));
     if (root.hasAttribute("data-posting-lists")) return postingLists(root, JSON.parse(source));

@@ -743,6 +743,20 @@ only `events.csv`. Use `--data` for a folder containing your own
 unsold items. The [event index](../docs/retail.md#work-from-events-alone)
 accepts unsorted purchases and counts same-day duplicates once.
 
+To stream named columns in any order, set a limit on **input records**.
+Try this small [receipt file](tickets/events.csv) with an extra notes column:
+
+```sh
+cargo run --quiet --locked --no-default-features --example history -- \
+  --data examples/tickets --products 3 --max-events 8 --counts-before 5 --shopper 7
+```
+
+The bag (item 1) appears on two distinct days before day 5. Change
+`--max-events 8` to `--max-events 7`: record 8 fails even though it
+belongs to another shopper. [Trace the receipts](../docs/purchase-csv.md).
+For the bundled Retail files, `--max-events 79150` fits exactly in
+both `history` and `live_shoppers`.
+
 If you can consume each row immediately, replace `--max-bytes 416`
 with `--session-bytes 1536`. A [history session](../docs/retail.md#borrow-one-history-row-at-a-time)
 reuses one row and its counters for the same CSV output. Budget 12

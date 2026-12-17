@@ -41,6 +41,7 @@ rank-projection	Speed up a ranking query · TabRivet	See how a 16-output layer r
 rank-inputs	Skip inactive categories · TabRivet	Rank restaurant, product and website candidates in Rust. See why smaller session buffers can speed up a query even when process peak RAM rises.
 dining	Does distance help rank restaurants? · TabRivet	Try distance and cuisine on 69 restaurant pairs with identical inputs. Compare three seeds, ranking quality, training time and peak RAM on validation diners.
 retail	Recommend products from purchase histories · TabRivet	Follow one shopper, compare RankNet with repeat purchases and measure time and peak RAM for four windows on 128 or 2,877 UCI Online Retail products.
+purchase-csv	Read a purchase CSV in Rust · TabRivet	Trace eight receipts, set a row limit and build purchase counts in one pass. Compare allocated and retained bytes on two UCI Online Retail files.
 hash-buckets	Predict repeat purchases with hash buckets · TabRivet	Follow a collision between two products. Compare TabRivet and XGBoost on 37,060 shopper–product pairs by log loss, average precision, response time and peak RAM.
 shoppers	Can similar shoppers improve a top ten? · TabRivet	Follow two purchases across rank ten. Add a weighted neighbor vote to RankNet and measure quality, time and peak RAM on UCI Online Retail.
 candidates	Retrieve and rerank products in Rust · TabRivet	Compare sparse search on 2,877 products and in-memory RankNet scoring on 128 products. Explore recall, ranking time, peak RAM and temporary CSV size.

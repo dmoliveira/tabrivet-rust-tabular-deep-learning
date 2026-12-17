@@ -201,6 +201,7 @@ Por que aparece `1,3976,,` entre duas cópias das compras do cliente 0?
 
 Acrescente `--products 128` para [ler apenas as compras](retail.md#work-from-events-alone).
 O CSV é o mesmo sem os nomes dos produtos?
+Agora acrescente `--max-events 79149`. [Qual registro ultrapassa o limite?](purchase-csv.md#try-eight-receipts)
 
 [Gere uma lista por pedido de recomendação](live-profiles.md#move-the-date).
 Troque `--before 304` por `--before 365`. Por que o produto 116

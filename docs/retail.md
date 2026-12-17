@@ -148,6 +148,10 @@ new shoppers arrive. `item_ages(row)` borrows one age in days per entry
 of `history().row(row)`. Keep the future labels separate until you count
 which products sold again.
 
+The [input helper](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/retail/counts.rs)
+builds the history first. Attaching the product rows turns it into a
+full log without sorting the purchases a second time.
+
 ```rust,ignore
 {{#include ../examples/history.rs:log}}
 {{#include ../examples/history.rs:windows}}
@@ -226,6 +230,9 @@ have the same 24 products, with row numbers 0 and 2.
 Add `--products 128` to read just `events.csv`. For your own folder
 use `--data path/to/folder` and supply its actual width. Without
 `--products`, the example reads `catalog.csv` to get the width.
+Add `--max-events 79150` to [stream the input](purchase-csv.md#read-your-own-file)
+by column name. A limit of `79149` rejects the last record before
+returning any counts.
 
 ```rust,ignore
 let counts = log.history_for(304, &[0, 3976, 0], 416)?;

@@ -22,6 +22,8 @@ checks, Clippy, unit tests, properties and process-level CLI tests.
 It compares [owned and streamed purchase counts](retail.md#look-up-one-shopper)
 with the bundled events, including the duplicate shopper and empty row.
 It also tries an events-only directory and a width that excludes a sold product.
+It checks [eight receipts](purchase-csv.md#try-eight-receipts) at every
+short input limit and checks that record 79,150 fits the bundled file exactly.
 It replays [live shopper lists](live-profiles.md#move-the-date)
 at five cutoffs with Float32 and Int8. Both layouts must return the same
 CSV at their exact budgets, including empty profiles and empty candidate lists.
@@ -73,6 +75,7 @@ For a single component:
 | [Product rows and posting lists](inverted-cosine.md#replay-offline) | `cargo xtask inverted-cosine --archive` |
 | [Ordered histories, timing and allocations](retail.md#one-request-or-every-shopper) | `cargo xtask selected-history --archive` |
 | [Build from events alone](retail.md#how-much-memory-does-the-index-keep) · bundled | `RAYON_NUM_THREADS=1 cargo run --locked --release --no-default-features --example event_history` |
+| [Include purchase CSV decoding](purchase-csv.md#what-does-one-import-allocate) · bundled | `RAYON_NUM_THREADS=1 cargo run --locked --release --no-default-features --example event_history -- --csv` |
 | [One shopper ID to a ranked list](live-profiles.md#replay-offline) | `cargo xtask live-profiles --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |
 | Apple MPS | `cargo test --locked --features torch --test cli mps_restart -- --ignored` |

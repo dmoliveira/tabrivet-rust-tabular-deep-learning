@@ -1093,6 +1093,12 @@ pub fn build(verify_published: bool) -> Result<()> {
                 "{name}: missing ordered history example"
             );
         }
+        if slug == "purchase-csv" {
+            ensure!(
+                html.contains(history::ticket_command()?),
+                "{name}: missing ticket example"
+            );
+        }
         if lang.is_some() || matches!(slug, "quickstart" | "live-profiles") {
             ensure!(
                 html.contains(live::command()?),

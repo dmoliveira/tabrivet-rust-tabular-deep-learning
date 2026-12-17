@@ -201,6 +201,7 @@ Komutun sonuna `-- --within-days 8` eklersen kaç ürün sayılır?
 
 [Yalnızca alışveriş kayıtlarını okumak](retail.md#work-from-events-alone) için `--products 128` ekleyin.
 Ürün adları olmadan da aynı CSV dosyasını alıyor musunuz?
+Şimdi `--max-events 79149` ekleyin. [Hangi kayıt sınırı aşıyor?](purchase-csv.md#try-eight-receipts)
 
 [Her istek için bir liste oluşturun](live-profiles.md#move-the-date).
 `--before 304` yerine `--before 365` yazın. 3976 numaralı müşterinin

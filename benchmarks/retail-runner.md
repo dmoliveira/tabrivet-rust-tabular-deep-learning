@@ -264,6 +264,41 @@ d8d1aada98d438509dfe629d9fd41ea03d4b4d16d9f14bd1dc3a21484d0fcf45  event-history-
 6c0357bc5eac1aded36b42b13803cc14045b70fbda2be178888198a3f59319ef  event-history-2877.json
 ```
 
+### Measure a complete purchase import
+
+Both commands use the [same allocation worker](native/event_history.rs)
+with `--csv`. This time it opens `events.csv` **inside** each counter.
+Use the bundled extract first, then prepare the larger file with
+`cargo xtask retail --all-items` if needed.
+
+```sh
+RAYON_NUM_THREADS=1 cargo run --quiet --locked --release --no-default-features --example event_history -- --csv
+RAYON_NUM_THREADS=1 cargo run --quiet --locked --release --no-default-features --example event_history -- \
+  --csv --data data/shopping/retail-full
+```
+
+The worker checks the input hashes, derives the request lists and runs
+both allocator controls before measuring Collect and then Stream. Keep
+the two `build` counts separate from the two `drop` counts. In each
+case `allocated_bytes − freed_bytes` during construction must equal
+the bytes released at drop. The caller, raw reference and checks are
+outside the counters. [Protocol](history-csv-protocol.md) ·
+[Results](README.md#read-purchases-in-one-pass)
+
+Kept the first valid [889,451-byte input](results/history-csv-128.json)
+and [3,857,600-byte input](results/history-csv-2877.json) records. The
+worker source is in [`086c0ab`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/086c0ab51b36dab95dae5093738f1c69b546d86d).
+Apple M5 Pro, 64 GiB, macOS 26.4.1, Rust 1.100.1, `stats_alloc` 0.1.10.
+`cargo xtask charts` verifies the two records, answers, input sizes,
+allocation balances and decision before checking the table and SVGs.
+
+```text
+80f84112bd2492d45ffbb987c026eeeeb67b1544556a0084e955f30434e490d9  history-csv-protocol.md
+28e667fb54afca61e5a50bf7b8efcb18df30d6b8c95e87b5b4abe656ab2d071b  event_history
+56e3eafe7dfdba67558ea62bb230539169cb34be5032f27c18909c6b09b01018  history-csv-128.json
+1a32b63534f8d3cc4fbb05b379b537dc3e67f09846c330f7cd100d87224909ff  history-csv-2877.json
+```
+
 ### Include the cost of building a profile
 
 Test the live path on the bundled catalog without collecting clocks:

@@ -207,6 +207,7 @@ Perché `1,3976,,` compare tra due copie degli acquisti del cliente 0?
 
 Aggiungi `--products 128` per [leggere solo gli acquisti](retail.md#work-from-events-alone).
 Ottieni lo stesso CSV senza i nomi dei prodotti?
+Ora aggiungi `--max-events 79149`. [Quale record supera il limite?](purchase-csv.md#try-eight-receipts)
 
 [Genera una lista per ogni richiesta](live-profiles.md#move-the-date).
 Sostituisci `--before 304` con `--before 365`. Perché ora il prodotto 116

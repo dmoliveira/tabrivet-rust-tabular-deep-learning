@@ -13,8 +13,44 @@ pub(super) fn command() -> Result<&'static str> {
     super::example_command(PREFIX)
 }
 
+pub(super) fn ticket_command() -> Result<&'static str> {
+    super::example_command(&format!("{PREFIX}--data examples/tickets "))
+}
+
+// Exercise the same unsorted receipts and limits as the ticket viewer.
+fn tickets(bin: &Path) -> Result<()> {
+    let line = ticket_command()?;
+    let args = line[PREFIX.len()..].split_ascii_whitespace();
+    let run = Command::new(bin).args(args.clone()).output()?;
+    ensure!(
+        run.status.success() && run.stdout == b"row,shopper,item,days\n0,7,0,1.0\n0,7,1,2.0\n",
+        "ticket counts or order changed"
+    );
+    for limit in 0..8 {
+        let mut flags = args
+            .clone()
+            .take_while(|&arg| arg != "--max-events")
+            .collect::<Vec<_>>();
+        flags.extend(["--counts-before", "0", "--max-events"]);
+        let out = Command::new(bin)
+            .args(flags)
+            .arg(limit.to_string())
+            .output()?;
+        ensure!(
+            !out.status.success()
+                && out.stdout.is_empty()
+                && String::from_utf8_lossy(&out.stderr)
+                    .contains(&format!("purchase row {}", limit + 1)),
+            "ticket input limit {limit} did not reject the next record"
+        );
+    }
+    println!("tickets: checked the day-5 CSV and all eight short input limits");
+    Ok(())
+}
+
 pub(super) fn example(dir: &Path) -> Result<()> {
     let bin = crate::artifact("history", &["--no-default-features"])?;
+    tickets(&bin)?;
     let args = command()?[PREFIX.len()..].split_ascii_whitespace();
     let out = Command::new(&bin).args(args.clone()).output()?;
     ensure!(

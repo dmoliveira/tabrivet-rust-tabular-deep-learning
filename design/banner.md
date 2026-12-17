@@ -245,6 +245,14 @@ The Codex subscription image tool (`gpt-codex-images`) made the
 1920 × 640 original. The web copy uses
 `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
 
+## A file of receipts
+
+In the [purchase CSV illustration](../docs/assets/purchase-csv.webp),
+a wren carries receipts to a card file. The bags and teapots are the
+two products sold in the [eight-record example](../examples/tickets/events.csv).
+The original 1920 × 640 image came from the Codex subscription image tool.
+The web copy uses `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
 ## A list for one shopper
 
 The [live profile illustration](../docs/assets/live-profiles.webp) shows

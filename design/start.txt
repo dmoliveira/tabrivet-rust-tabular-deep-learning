@@ -120,6 +120,10 @@ cargo xtask shoppers --archive
 cargo run --quiet --locked --no-default-features --example history -- --counts-before 304 --shopper 0,3976,0 --max-bytes 416
 # ANCHOR_END: counts
 
+# ANCHOR: tickets
+cargo run --quiet --locked --no-default-features --example history -- --data examples/tickets --products 3 --max-events 8 --counts-before 5 --shopper 7
+# ANCHOR_END: tickets
+
 # ANCHOR: live
 cargo run --quiet --locked --no-default-features --example live_shoppers -- --before 304 --shopper 0,3976,0 --precision f32 --top-k 5 --max-bytes 5540
 # ANCHOR_END: live

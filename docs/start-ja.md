@@ -150,6 +150,7 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 
 `--products 128` を追加して[購入記録だけを読み込みます](retail.md#work-from-events-alone)。
 商品名がなくても同じ CSV が得られますか。
+次に `--max-events 79149` を追加します。[何件目で上限を超えますか。](purchase-csv.md#try-eight-receipts)
 
 [リクエストごとにおすすめの一覧を作ります](live-profiles.md#move-the-date)。
 `--before 304` を `--before 365` に変えると、購入者 3976 の一覧で

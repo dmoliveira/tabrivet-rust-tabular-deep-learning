@@ -204,6 +204,7 @@ Mengapa `1,3976,,` muncul di antara dua salinan daftar belanja pelanggan 0?
 
 Tambahkan `--products 128` untuk [membaca riwayat pembelian saja](retail.md#work-from-events-alone).
 Apakah CSV yang dihasilkan tetap sama tanpa nama produk?
+Sekarang tambahkan `--max-events 79149`. [Baris data ke berapa yang melebihi batas?](purchase-csv.md#try-eight-receipts)
 
 [Buat satu daftar untuk setiap permintaan](live-profiles.md#move-the-date).
 Ganti `--before 304` dengan `--before 365`. Mengapa produk 116 kini

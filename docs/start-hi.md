@@ -154,6 +154,7 @@ Digits के लिए [मॉडलों के आकार की तुल
 
 [सिर्फ़ खरीदारी का रिकॉर्ड पढ़ने](retail.md#work-from-events-alone) के लिए `--products 128` जोड़ें।
 क्या उत्पादों के नाम के बिना भी वही CSV मिलती है?
+अब `--max-events 79149` जोड़ें। [किस रिकॉर्ड पर तय सीमा पार होती है?](purchase-csv.md#try-eight-receipts)
 
 [हर अनुरोध के लिए एक सूची बनाएँ](live-profiles.md#move-the-date)।
 `--before 304` की जगह `--before 365` लिखें। अब ग्राहक 3976 की सूची में

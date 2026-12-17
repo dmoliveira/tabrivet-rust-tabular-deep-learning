@@ -556,6 +556,13 @@ days without a product matrix. For 2,877 products it [kept 125,136
 fewer heap bytes](benchmarks/README.md#index-purchases-without-product-vectors)
 than copying the matrix into a full log (−8.53%).
 
+To read columns by name and cap the input, add `--max-events 79150`.
+[`PurchaseHistory::from_csv`](docs/purchase-csv.md#read-your-own-file)
+reads the file in one pass. On 302,614 records the import requested
+[45.86% fewer heap bytes](benchmarks/README.md#read-purchases-in-one-pass)
+than collecting all the triples first. [Try eight receipts](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/purchase-csv.html#try-eight-receipts)
+to see how the input limit differs from the prediction date.
+
 For a stream of IDs, replace `--max-bytes 416` with `--session-bytes 1536`.
 The CSV is identical. A [reusable history session](docs/retail.md#borrow-one-history-row-at-a-time)
 made **zero heap requests** during 11,099 lookups across two catalogs.

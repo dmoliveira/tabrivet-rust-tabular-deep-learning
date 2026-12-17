@@ -112,6 +112,11 @@ for the entire window:
 {{#include ../examples/live_shoppers.rs:events}}
 ```
 
+The [loader](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/retail/counts.rs)
+accepts `--max-events 79150` for the bundled file. This switches to
+[one-pass CSV import](purchase-csv.md#what-does-one-import-allocate).
+The input limit and the caller’s byte budget apply at different steps.
+
 All four combinations of layout and precision build the same Float32
 profile. The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/live_shoppers.rs)
 keeps one original matrix for this step:

@@ -238,6 +238,8 @@ fn labeled_panel(
             let paint = match label {
                 "Fit" if subtitle.starts_with("History index ·") => "dim",
                 "Clone" if subtitle.starts_with("History index ·") => "trees",
+                "Collect" if subtitle.starts_with("Purchase CSV ·") => "trees",
+                "Stream" if subtitle.starts_with("Purchase CSV ·") => "rust",
                 "Prior" if subtitle.starts_with("News ·") => "dim",
                 "ReLU 32" if subtitle.starts_with("News ·") || subtitle.contains(" · scale 0–") => {
                     "dim"

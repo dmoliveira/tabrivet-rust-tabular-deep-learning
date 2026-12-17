@@ -156,6 +156,7 @@
 
 أضف <span dir="ltr">`--products 128`</span> [لقراءة سجلّ المشتريات فقط](retail.md#work-from-events-alone).
 هل تحصل على ملف <span dir="ltr">CSV</span> نفسه من دون أسماء المنتجات؟
+أضف الآن <span dir="ltr">`--max-events 79149`</span>. [أيّ سجلّ يتجاوز الحدّ؟](purchase-csv.md#try-eight-receipts)
 
 [أنشئ قائمة توصيات لكل طلب](live-profiles.md#move-the-date).
 غيّر <span dir="ltr">`--before 304`</span> إلى <span dir="ltr">`--before 365`</span>.

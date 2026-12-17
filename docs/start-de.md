@@ -210,6 +210,7 @@ Warum steht `1,3976,,` zwischen zwei identischen Listen der Einkäufe von Kunde 
 
 Füge `--products 128` hinzu, um [nur die Käufe einzulesen](retail.md#work-from-events-alone).
 Erhältst du ohne die Produktnamen dieselbe CSV-Datei?
+Füge nun `--max-events 79149` hinzu. [Welcher Datensatz überschreitet die Grenze?](purchase-csv.md#try-eight-receipts)
 
 [Erstelle für jede Anfrage eine Liste](live-profiles.md#move-the-date).
 Ersetze `--before 304` durch `--before 365`. Warum steht Produkt 116
