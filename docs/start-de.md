@@ -83,6 +83,11 @@ Warum steigt der Log Loss für diese Zeile, wenn das Modell sicherer wird?
 Führe `cargo notebooks prism` aus und öffne `digit.svg`. In [Zeile 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
 steigen die Wahrscheinlichkeiten für 4 und 5. Bei welcher Ziffer sinkt die Wahrscheinlichkeit am stärksten?
 
+[Vergleiche zwei Stapelgrößen](shared-scratch.md#try-two-batch-sizes).
+Wähle bei **Spambase** die Messgröße **Heap requests** und wechsle von
+**Dense · 1** zu **Dense · 32**. Warum braucht **Reuse** für 425
+Nachrichten nur 439 Speicheranforderungen?
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml

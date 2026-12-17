@@ -83,6 +83,11 @@ log loss pada baris itu naik saat model makin yakin?
 Jalankan `cargo notebooks prism` dan buka `digit.svg`. Pada [baris 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability),
 peluang angka 4 dan 5 sama-sama naik. Peluang angka mana yang paling banyak turun?
 
+[Bandingkan dua ukuran batch](shared-scratch.md#try-two-batch-sizes).
+Di **Spambase**, pilih **Heap requests** lalu ubah **Dense · 1** menjadi
+**Dense · 32**. Mengapa **Reuse** hanya memerlukan 439 permintaan
+alokasi memori untuk 425 pesan?
+
 ## 4. Rekomendasikan buku dengan YAML
 
 ```yaml

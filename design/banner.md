@@ -350,3 +350,13 @@ a goldfinch checks the mug, bowl and tea tin in score order. The chalk
 circle is the plate that never made the list. The Codex subscription
 image tool (`gpt-codex-images`) made the 2172 × 724 original. We used
 `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400` for the manual.
+
+## Three beams and a slate
+
+In [Prism](../docs/assets/prism.webp), a wren watches three beams meet
+on one handwritten digit. In [the mailroom](../docs/assets/slate.webp),
+a nuthatch can wipe a slate clean between letters, like the CPU scorer
+reusing its working space. The Codex subscription image tool
+(`gpt-codex-images`) produced both original 2172 × 724 illustrations.
+The web copies are 1200 × 400. For the slate we used
+`cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.

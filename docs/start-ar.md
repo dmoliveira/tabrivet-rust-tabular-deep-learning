@@ -72,6 +72,11 @@
 شغّل <span dir="ltr">`cargo notebooks prism`</span> وافتح <span dir="ltr">`digit.svg`</span>. في [الصفّ ٦٧٩](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
 يزداد احتمال كلّ من ٤ و٥. أيّ رقم انخفض احتماله أكثر من غيره؟
 
+[قارن بين حجمين للدفعة](shared-scratch.md#try-two-batch-sizes).
+في **Spambase**، اختر **Heap requests** وبدّل من
+<span dir="ltr">Dense · 1</span> إلى <span dir="ltr">Dense · 32</span>.
+لماذا يكفي **Reuse** أن يطلب تخصيص الذاكرة ٤٣٩ مرة لمعالجة ٤٢٥ رسالة؟
+
 ## ٤. استخدم YAML لاقتراح الكتب
 
 ```yaml

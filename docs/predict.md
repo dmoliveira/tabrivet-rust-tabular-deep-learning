@@ -22,6 +22,8 @@ first one. Use a separate output file for each member. The selector
 works with plain prediction only. `--top-k` ranks the combined probabilities.
 Use [`--temperature`](classification.md#adjust-a-shared-classifier)
 to adjust confidence after averaging. `--top-k` still ranks the original mean.
+For one message in Rust, `scaled.predict(row)?` returns the answer by
+value. [Compare its heap use with a one-row batch](shared-scratch.md#try-two-batch-sizes).
 
 Have several fits of one recipe? Use [`ensemble`](ensemble.md#use-your-own-models)
 to average regression predictions or class probabilities. Repeat

@@ -2,7 +2,7 @@
 //! cargo run --locked --no-default-features --example shared_temperature -- runs/notes
 use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
-use tabrivet::{Backend, Predictor, Row, Task, Temperature};
+use tabrivet::{Backend, Prediction, Predictor, Row, Task, Temperature};
 
 fn main() -> Result<()> {
     let run = PathBuf::from(std::env::args_os().nth(1).context("pass the run folder")?);
@@ -28,8 +28,10 @@ fn main() -> Result<()> {
     );
 
     // A serving process only needs the model and this small JSON file.
+    // ANCHOR: serve
     let saved = Temperature::load(&path)?;
     let scaled = model.temperature_scaled(&saved)?;
+    // ANCHOR_END: serve
     let test = source.join("test.csv");
     let raw = model.classification_report_with_review(&test, 64, &[10])?;
     let adjusted = scaled.classification_report_with_review(&test, 64, &[10])?;
@@ -60,11 +62,34 @@ fn main() -> Result<()> {
         notes.push([variance, skewness, kurtosis, entropy].map(Some));
     }
     let rows: Vec<_> = notes.iter().map(|x| Row::new(x, &[])).collect();
+    // ANCHOR: inputs
     let dense = model.transform_batch(&rows)?;
     let sparse = model.transform_sparse(&rows, 1024)?;
     let predictions = scaled.predict_batch(&rows)?;
+    ensure!(predictions[0] == scaled.predict(rows[0])?);
     ensure!(predictions == scaled.predict_transformed(&dense)?);
     ensure!(predictions == scaled.predict_sparse(&sparse)?);
-    println!("First note: {:?}", predictions[0]);
+    // ANCHOR_END: inputs
+
+    // ANCHOR: shortlist
+    let winners = scaled.top_classes_sparse(&sparse, 1)?;
+    ensure!(winners == scaled.top_classes_batch(&rows, 1)?);
+    ensure!(winners[0] == scaled.top_classes(rows[0], 1)?);
+    // ANCHOR_END: shortlist
+    for (full, list) in predictions.iter().zip(&winners) {
+        let Prediction::Classification {
+            prediction,
+            probabilities,
+        } = full
+        else {
+            anyhow::bail!("expected a classifier")
+        };
+        ensure!(list.len() == 1 && list[0].class == *prediction);
+        ensure!(list[0].probability.to_bits() == probabilities[*prediction].to_bits());
+    }
+    println!(
+        "First note: {:?} · top 1: {:?}",
+        predictions[0], winners[0][0]
+    );
     Ok(())
 }

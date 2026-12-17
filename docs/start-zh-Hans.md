@@ -66,6 +66,10 @@
 运行 `cargo notebooks prism` 并打开 `digit.svg`。[第 679 行](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)中，
 4 和 5 的概率都上升了。哪个数字的概率下降得最多？
 
+[比较两种批大小](shared-scratch.md#try-two-batch-sizes)。在 **Spambase** 中
+选择 **Heap requests**，从 **Dense · 1** 切换到 **Dense · 32**。
+为什么使用 **Reuse** 处理 425 封邮件只需申请 439 次堆内存？
+
 ## 4. 用 YAML 配置图书推荐
 
 ```yaml

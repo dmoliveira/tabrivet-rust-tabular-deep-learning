@@ -84,6 +84,11 @@ logarítmica de esa fila cuando el modelo gana confianza?
 Ejecuta `cargo notebooks prism` y abre `digit.svg`. En la [fila 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
 aumentan las probabilidades del 4 y del 5. ¿Qué dígito pierde más probabilidad?
 
+[Compara dos tamaños de lote](shared-scratch.md#try-two-batch-sizes).
+En **Spambase**, elige **Heap requests** y cambia de **Dense · 1** a
+**Dense · 32**. ¿Por qué **Reuse** solo necesita 439 solicitudes de
+memoria para 425 mensajes?
+
 ## 4. Recomienda libros con YAML
 
 ```yaml

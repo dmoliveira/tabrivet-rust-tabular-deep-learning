@@ -92,6 +92,8 @@ pub(crate) enum Study {
         /// New directory for models, input CSVs and models.json.
         directory: PathBuf,
     },
+    /// Compare heap use and verify exact answers for 55 shared CPU workloads.
+    SharedScratch(paired::ensemble::scratch::Args),
     /// Check heap requests, timing and RAM for two ensemble CSV builds.
     EnsembleCsv(paired::ensemble::shared::csv_costs::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
@@ -198,6 +200,7 @@ impl Study {
             Self::SharedFixtures { directory } => {
                 paired::ensemble::temperature::prepare(&directory)
             }
+            Self::SharedScratch(args) => paired::ensemble::scratch::run(args),
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),

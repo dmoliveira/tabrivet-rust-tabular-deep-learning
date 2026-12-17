@@ -2027,6 +2027,66 @@
     draw();
     root.hidden = false;
   }
+  function sharedScratch(root, rows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const dataset = choose("Dataset", ["Spambase", "Digits", "Airfoil"].map(d => [d, d]));
+    const output = choose("Prediction", []), input = choose("Input · batch", []);
+    const metric = choose("Measure", [["allocated_bytes", "Allocated bytes"], ["requests", "Heap requests"],
+      ["max_answer_bytes", "Largest answer"]]);
+    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
+    heading.append(title, element("span", "↓ Lower is better"));
+    const count = element("p", undefined, "tr-meaning");
+    plot.append(heading, count);
+    const before = bar(plot, "text", "Before"), reuse = bar(plot, "network", "Reuse");
+    const change = element("strong", undefined, "tr-size"), answer = element("p"), scale = element("p");
+    plot.append(change, answer, scale);
+    const routes = { dense: "Dense", csr: "CSR", rows: "Rows", row: "Direct" };
+    const route = r => `${r.route}-${r.batch}`;
+    const kind = r => `${r.scaled ? "scaled" : "raw"}-${r.k ? "top" : "full"}`;
+    const bytes = n => `${number(n)} B`;
+    function draw(event) {
+      const data = rows.filter(r => r.dataset === dataset.value);
+      const airfoil = dataset.value === "Airfoil";
+      if (!event || event.target === dataset) {
+        const last = output.value;
+        const top = data.find(r => r.k)?.k;
+        output.replaceChildren(...(airfoil ? [new Option("Value", "raw-full")] :
+          ["Scaled", "Raw"].flatMap(mode => [
+            new Option(`${mode} · full`, `${mode.toLowerCase()}-full`),
+            new Option(`${mode} · top ${top}`, `${mode.toLowerCase()}-top`),
+          ])));
+        output.disabled = airfoil;
+        if (last && !airfoil) output.value = last;
+      }
+      const options = data.filter(r => kind(r) === output.value);
+      if (event?.target !== metric && event?.target !== input) {
+        // Dense has no shortlist in these builds. Keep the batch size on CSR.
+        const last = input.value || "dense-1";
+        input.replaceChildren(...options.map(r => new Option(`${routes[r.route]} · ${r.batch}`, route(r))));
+        input.value = options.some(r => route(r) === last) ? last : last.replace("dense", "csr");
+      }
+      const c = options.find(r => route(r) === input.value);
+      const key = metric.value, [a, b] = c[key];
+      const max = Math.max(...data.flatMap(r => r[key]));
+      const format = key === "requests" ? x => number(x) : bytes;
+      const last = c.rows - (c.calls - 1) * c.batch;
+      title.textContent = key === "max_answer_bytes" ? "Largest answer in one call" :
+        `${metric.selectedOptions[0].text} in one pass`;
+      count.textContent = `${number(c.rows)} rows · ${number(c.calls)} calls` +
+        (last < c.batch ? ` · ${last} rows in the final call` : "");
+      before(a / max, format(a));
+      reuse(b / max, format(b));
+      change.textContent = a === b ? "Both builds used the same amount." :
+        `${metric.selectedOptions[0].text} fell by ${number(100 * (a - b) / a, 2)}% with Reuse.`;
+      const perRow = c.allocated_bytes[1] / c.rows;
+      answer.textContent = `Reuse keeps ${number(perRow)} heap bytes per row in the answer. ` +
+        `${number(c.batch)} × ${number(perRow)} = ${bytes(c.max_answer_bytes[1])} in the largest call.`;
+      scale.textContent = `Scale: 0 to ${format(max)} across all ${c.dataset} inputs and outputs.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // A matching index in each per_shuffle vector uses the same donor rows.
   // Keep the axis fixed through all ten draws, including the mean view.
   function shuffles(root, examples) {
@@ -5903,6 +5963,7 @@
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));
     if (root.hasAttribute("data-digit-temperature")) return digitTemperature(root, JSON.parse(source));
     if (root.hasAttribute("data-temperature-quality")) return temperatureQuality(root, JSON.parse(source));
+    if (root.hasAttribute("data-shared-scratch")) return sharedScratch(root, JSON.parse(source));
     if (root.hasAttribute("data-temperature-serving")) return pairedProcesses(root, JSON.parse(source), {
       task: "Dataset and batch", control: "Raw", after: "Scaled",
       name: s => `${s.dataset === "digits" ? "Digits" : "Spambase"} · batch ${s.batch_size}`,

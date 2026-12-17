@@ -83,6 +83,11 @@ kaybı neden artıyor?
 `cargo notebooks prism` komutunu çalıştırıp `digit.svg` dosyasını açın.
 [679. satırda](shared-temperature.md#can-the-first-two-guesses-both-gain-probability) hem 4’ün hem 5’in olasılığı artıyor. Hangi rakamın olasılığı en çok düşüyor?
 
+[İki farklı grup boyutunu karşılaştırın](shared-scratch.md#try-two-batch-sizes).
+**Spambase** için **Heap requests** ölçüsünü seçin ve **Dense · 1** yerine
+**Dense · 32** ayarını deneyin. **Reuse** ile 425 iletiyi işlemek için
+neden yalnızca 439 bellek ayırma isteği yeterli?
+
 ## 4. YAML ile kitap önerin
 
 ```yaml

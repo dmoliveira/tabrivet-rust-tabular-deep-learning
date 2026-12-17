@@ -67,6 +67,11 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 `cargo notebooks prism` を実行して `digit.svg` を開きます。[679 行目](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)では
 4 と 5 の確率がどちらも上がります。確率が最も下がる数字はどれですか？
 
+[2 通りのバッチサイズを比較します](shared-scratch.md#try-two-batch-sizes)。
+**Spambase** で **Heap requests** を選び、**Dense · 1** から **Dense · 32**
+に切り替えます。**Reuse** では、メール 425 通の処理に必要なメモリ確保の
+リクエストが 439 回で済むのはなぜでしょうか？
+
 ## 4. YAML で本の推薦を設定する
 
 ```yaml

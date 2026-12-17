@@ -195,6 +195,9 @@ over our **5%** limit. At batch size **32** the increase was **2.12%**.
 If you serve one message at a time, check that cost against your
 response-time budget.
 
+A later CPU build [reuses temporary memory](shared-scratch.md) across
+members. The timings below compare Raw and Scaled on the earlier build.
+
 <div class="tr-response" data-temperature-serving role="group" aria-label="Compare Raw and Scaled prediction costs by dataset, batch size and paired round" hidden>
 <template><!--
 {{#include ../design/shared-temperature-serving.json}}

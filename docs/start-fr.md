@@ -86,6 +86,11 @@ logarithmique de cette ligne augmente-t-elle quand le modèle gagne en confiance
 Lancez `cargo notebooks prism` et ouvrez `digit.svg`. À la [ligne 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability),
 les probabilités du 4 et du 5 augmentent. Pour quel chiffre la baisse est-elle la plus forte ?
 
+[Comparez deux tailles de lot](shared-scratch.md#try-two-batch-sizes).
+Dans **Spambase**, choisissez **Heap requests** et passez de **Dense · 1**
+à **Dense · 32**. Pourquoi **Reuse** ne demande-t-il que 439 allocations
+de mémoire pour 425 messages ?
+
 ## 4. Recommander des livres avec YAML
 
 ```yaml

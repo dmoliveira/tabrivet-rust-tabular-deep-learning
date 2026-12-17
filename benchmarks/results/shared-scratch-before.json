@@ -1,0 +1,15 @@
+{
+  "worker": "0bd6541e0b52e7fb8cd3f221d996885f34c7937de8441539f20887657287754c",
+  "inputs": {
+    "benchmarks/shared-scratch-protocol.md": "128ed1b1bafb9d63d8b5a7542ac9b51d92d5b9fd359ae3d072a155f8197b6249",
+    "Cargo.lock": "0b31fcada22e1ef1bb7563bb9b03eb6e7ff142bd51b037beb3ec3cbdc169fb25",
+    "Cargo.toml": "ae9b6a650adcee6376cef4bd2f5f9d6c11bba8384abf8004289c68266452f571",
+    "benchmarks/native/allocations.rs": "1bf9801e983170749fe6e23c1f67e5354809d7f2bf4313a95298546edb6da801",
+    "benchmarks/native/shared_alloc.rs": "1941bd4256a9e5a530ead08311ff724956dc014110d9a404c83e5fcccacbec7d",
+    "benchmarks/native/shared/answers.rs": "fcb6748169d316a77aa6896545ec3c317ffd7e841573db6a373c155d445d93da",
+    "benchmarks/native/shared/inputs.rs": "27f9e11db40ad2d102d12eed8d81ac8f5a7d070e5ed3cb0568f729a5aec0c71f"
+  },
+  "base": "c17c41c37f6493aaa1174f7bdadbe7bcc6843551",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.7\n",
+  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O"
+}

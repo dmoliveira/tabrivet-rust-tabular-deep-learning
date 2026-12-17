@@ -3141,7 +3141,65 @@ The [Python comparison](shared-temperature.py) measures quality only.
 ## Shared prediction scratch space
 
 [Frozen protocol and answer hashes](shared-scratch-protocol.md) ·
-[Allocation worker](native/shared_alloc.rs)
+[Six process reports](results/shared-scratch.json.gz) ·
+[Allocation worker](native/shared_alloc.rs) ·
+[Rust replay](../xtask/src/compare/paired/ensemble/scratch.rs) ·
+[Try the batches](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-scratch.html)
+
+**Use the new serial scorer.** Across 55 warmed passes per build,
+all **21,085 row results** matched bit for bit. Every pass allocated
+fewer bytes and made fewer heap requests. The largest returned answer
+shrank in eight comparisons and stayed equal in 47. These are allocation
+results; the earlier [Raw versus Scaled timings](#calibrate-the-shared-mean)
+used the previous scorer.
+
+```sh
+cargo xtask shared-scratch --archive
+cargo xtask shared-scratch --archive --json > heap.json
+```
+
+The **primary pass** used Scaled Spambase predictions from an already
+encoded dense matrix, one message per call. Across 425 calls, allocated
+bytes ↓ fell **528,700 → 20,400** (−96.14%) and requests ↓ fell
+**5,100 → 850** (−83.33%). Both exceeded the predeclared 75% reduction.
+The largest answer ↓ stayed at **48 bytes**. With up to 32 messages per
+call, the total stayed at **20,400 bytes** in Reuse, but that largest
+answer grew to **1,536 bytes**. [All input and output combinations](../design/shared-scratch.md).
+
+| Dataset · seed 42 | Rows per pass | Passes per build | Process peak MiB ↓ Before → Reuse |
+| --- | ---: | ---: | ---: |
+| [Airfoil](../examples/README.md#airfoil-self-noise) | 307 | 7 | 3.109 → 3.031 |
+| [Spambase](../examples/README.md#spambase) | 425 | 24 | 5.141 → 4.688 |
+| [Digits](../examples/README.md#handwritten-digits) | 364 | 24 | 5.297 → 4.859 |
+
+Use `primary` for the main comparison, `cases` for all 55 and `inputs`
+for the six process peaks in bytes. Pairs are **Before, Reuse**.
+Each peak covers one fresh worker through the end of scoring, including
+setup, references and checks. The 12,564 counted calls per build include
+encoding for `row` and `rows`, scoring, decoding and dropping the answer.
+The `dense` and `csr` inputs were encoded in advance. For each call we
+checked balanced allocation and free counts and bytes. We sum allocation
+sizes and positive resize growth; a resize counts as another request.
+The [layout check](../xtask/src/compare/paired/ensemble/scratch/counts.rs)
+also reconstructs each build’s counts independently of the allocator.
+
+We retained the first complete schedules on an Apple M5 Pro, macOS
+26.4.1, Rust 1.100.1, one inference thread. Both used identical worker
+sources and `Cargo.lock`. The two original build manifests record the
+checkout **before** committing the files being measured:
+
+| Build | Manifest · parent checkout | Reproducible source revision |
+| --- | --- | --- |
+| Before | [c17c41c + allocation worker](results/shared-scratch-before.json) | `a20a3341b0e980a239a504b56c36796f98f3678e` |
+| Reuse | [a20a334 + new scorer](results/shared-scratch-reuse.json) | `088d976a45b494c533dbdd736c732c8e27a1a1c6` |
+
+The Before library tree is identical to `d8a7f8f` in the protocol.
+Replay checks the published archive SHA-256
+`bd237a48a8dac3bf77e07d10a6d031b3050efcd203c80b8fa40249217e6181cc`,
+both manifests and executable identities, all input and answer pins,
+case order, counters, peaks and the decision. No models are required.
+
+### Compare two builds on your machine
 
 To compare shared CPU builds, prepare **one** set of inputs in a new
 folder. This fits one three-member network each for Airfoil, Spambase
@@ -3151,14 +3209,27 @@ both executables.
 
 ```sh
 cargo xtask shared-fixtures runs/shared-inputs
-cargo build --locked --release --no-default-features --example shared_alloc
-RAYON_NUM_THREADS=1 target/release/examples/shared_alloc runs/shared-inputs/42/airfoil
-RAYON_NUM_THREADS=1 target/release/examples/shared_alloc runs/shared-inputs/42/spam
-RAYON_NUM_THREADS=1 target/release/examples/shared_alloc runs/shared-inputs/42/digits
+git worktree add --detach ../scratch-before a20a3341b0e980a239a504b56c36796f98f3678e
+git worktree add --detach ../scratch-reuse 088d976a45b494c533dbdd736c732c8e27a1a1c6
+for side in before reuse; do
+  cargo build --manifest-path "../scratch-$side/Cargo.toml" \
+    --target-dir "runs/scratch-$side" --locked --release \
+    --no-default-features --example shared_alloc
+done
+cargo xtask shared-scratch --models runs/shared-inputs/42 \
+  --previous runs/scratch-before/release/examples/shared_alloc \
+  --current runs/scratch-reuse/release/examples/shared_alloc
+cargo xtask shared-scratch --archive runs/shared-scratch.YOUR_ID --json
 ```
 
-Each process prints its inputs, answer hashes, allocation counts,
-allocated bytes ↓, largest retained answer ↓ and process peak RSS ↓.
+Run from the current repository root and replace the last path with
+the directory printed by the collector. It sets `RAYON_NUM_THREADS=1`
+for each worker. To inspect one report directly:
+
+```sh
+RAYON_NUM_THREADS=1 runs/scratch-reuse/release/examples/shared_alloc runs/shared-inputs/42/spam
+```
+
 `row` scores one borrowed row directly; `rows` passes a slice, even
 when it holds just one row. `dense` and `csr` use fitted inputs.
 `k = 0` means full output. The worker verifies every score and counts

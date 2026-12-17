@@ -40,6 +40,7 @@
 - [Predict in Rust or CLI](predict.md)
 - [Score one row or a batch](row-projection.md)
 - [Share one input across three models](ensemble-inputs.md)
+- [What does one prediction allocate?](shared-scratch.md)
 - [Score one message at a time](messages.md)
 - [Score a review and find a neighbor](text-pair.md)
 - [Find matching headlines](story-search.md)

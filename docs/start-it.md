@@ -85,6 +85,11 @@ logaritmica di quella riga aumenta quando il modello è più sicuro?
 Esegui `cargo notebooks prism` e apri `digit.svg`. Nella [riga 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
 aumentano le probabilità del 4 e del 5. Per quale cifra la probabilità diminuisce di più?
 
+[Confronta due dimensioni del lotto](shared-scratch.md#try-two-batch-sizes).
+In **Spambase**, scegli **Heap requests** e passa da **Dense · 1**
+a **Dense · 32**. Perché a **Reuse** bastano 439 richieste di memoria
+per 425 messaggi?
+
 ## 4. Consiglia libri con YAML
 
 ```yaml

@@ -105,6 +105,10 @@ rise when the model becomes more confident?
 Run `cargo notebooks prism` and open `digit.svg`. On [row 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
 both 4 and 5 gain probability. Which digit gives up the most?
 
+[Compare two batch sizes](shared-scratch.md#try-two-batch-sizes). Keep
+**Spambase** and choose **Heap requests**. Switch from **Dense · 1** to
+**Dense · 32**. Why does **Reuse** need only 439 requests for 425 messages?
+
 ## Recommend two books per reader
 
 The YAML recipe learns readers’ preferences from earlier visits and scores

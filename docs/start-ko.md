@@ -69,6 +69,11 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 `cargo notebooks prism`을 실행하고 `digit.svg`를 여세요. [679번째 행](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)에서는
 4와 5의 확률이 모두 올라갑니다. 확률이 가장 많이 떨어지는 숫자는 무엇인가요?
 
+[두 배치 크기를 비교해 보세요](shared-scratch.md#try-two-batch-sizes).
+**Spambase**에서 **Heap requests**를 선택하고 **Dense · 1**을 **Dense · 32**로
+바꿔 보세요. **Reuse**로 이메일 425통을 처리할 때 메모리 할당 요청이
+439번이면 충분한 이유는 무엇인가요?
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

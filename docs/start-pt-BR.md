@@ -81,6 +81,11 @@ dessa linha aumenta quando o modelo fica mais confiante?
 Execute `cargo notebooks prism` e abra `digit.svg`. Na [linha 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability),
 as probabilidades do 4 e do 5 aumentam. Qual dígito perde mais probabilidade?
 
+[Compare dois tamanhos de lote](shared-scratch.md#try-two-batch-sizes).
+Em **Spambase**, selecione **Heap requests** e passe de **Dense · 1**
+para **Dense · 32**. Por que **Reuse** precisa de apenas 439 pedidos
+de memória para 425 mensagens?
+
 ## 4. Recomende livros com YAML
 
 ```yaml

@@ -775,6 +775,13 @@ The rankings stayed identical. [See why seed 42 got worse on Digits](https://dmo
 Serving individual messages cost an extra **1.214 µs** at p99, with
 peak RAM near **17 MiB**. Replay with `cargo xtask shared-temperature --archive`.
 
+The [shared CPU scorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-scratch.html)
+now reuses one row of temporary memory. For a calibrated, encoded
+Spambase message in a batch of one, heap requests ↓ fell **12 → 2**
+and allocated bytes ↓ **1,244 → 48**. The answer still holds **48 bytes**.
+Replay [all 55 comparisons](benchmarks/README.md#shared-prediction-scratch-space)
+with `cargo xtask shared-scratch --archive`.
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

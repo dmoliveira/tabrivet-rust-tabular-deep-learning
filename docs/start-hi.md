@@ -71,6 +71,10 @@ Digits के लिए [मॉडलों के आकार की तुल
 `cargo notebooks prism` चलाकर `digit.svg` खोलें। [पंक्ति 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
 में 4 और 5 दोनों की प्रायिकता बढ़ती है। किस अंक की प्रायिकता सबसे ज़्यादा घटती है?
 
+[दो अलग-अलग बैच आकारों की तुलना करें](shared-scratch.md#try-two-batch-sizes)।
+**Spambase** में **Heap requests** चुनें और **Dense · 1** से **Dense · 32**
+पर जाएँ। **Reuse** को 425 संदेशों के लिए सिर्फ़ 439 बार मेमोरी क्यों माँगनी पड़ती है?
+
 ## 4. YAML से किताबें सुझाएँ
 
 ```yaml
