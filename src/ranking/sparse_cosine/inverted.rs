@@ -1,7 +1,7 @@
 //! Store a list of original product IDs and values for each feature.
 use super::{
-    Catalog, Cell, IndexPrecision, Scan, SparseCosineIndex, SparseCosineSession, TopK, max_abs,
-    pack, pack_at, quantized, scratch, session_bytes, similarity, sparse_norm, validate_query,
+    Catalog, Cell, IndexPrecision, Scan, SparseCosineIndex, SparseCosineSession, max_abs, pack,
+    pack_at, quantized, scratch, session_bytes, sparse_norm, validate_query,
 };
 use crate::matrix::{CsrMatrix, transpose_into};
 use anyhow::{Result, ensure};
@@ -62,7 +62,8 @@ enum Columns {
 /// visits the full posting lists of the encoded query and ranks the
 /// eligible IDs. This can avoid reading many unrelated features. Prefer
 /// the row layout for very narrow candidate lists or when the per-caller
-/// sums would be too large. Both layouts include zero and negative scores.
+/// sums would be too large. Both layouts include zero and negative scores
+/// unless [`SparseCosineSession::set_positive_only`] is enabled.
 pub struct InvertedCosineIndex {
     columns: Columns,
     norms: Vec<f64>,
@@ -300,12 +301,12 @@ impl Workspace<'_> {
         }
     }
 
-    pub(super) fn select(
+    pub(super) fn visit(
         &mut self,
         query: &[Cell],
         ids: impl Iterator<Item = usize>,
-        norms: &[f64],
-        top: &mut TopK<usize>,
+        preserve_zero_sign: bool,
+        mut consider: impl FnMut(usize, f64, f64) -> Result<()>,
     ) -> Result<()> {
         match self {
             Self::F32(lists, negative, sums) => {
@@ -318,7 +319,9 @@ impl Workspace<'_> {
                         sums[id as usize] += f64::from(x) * f64::from(q);
                     }
                 }
-                if let Some(needed) = complement(query, lists.offsets.len() - 1) {
+                if preserve_zero_sign
+                    && let Some(needed) = complement(query, lists.offsets.len() - 1)
+                {
                     for (sum, &length) in sums.iter_mut().zip(*negative) {
                         if *sum == 0. && length == needed {
                             *sum = -0.;
@@ -327,7 +330,7 @@ impl Workspace<'_> {
                 }
                 let scale = sparse_norm(query);
                 for id in ids {
-                    top.add(similarity(sums[id], scale, norms[id]), id)?;
+                    consider(id, sums[id], scale)?;
                 }
             }
             Self::Int8(lists, sums) => {
@@ -339,7 +342,7 @@ impl Workspace<'_> {
                     }
                 });
                 for id in ids {
-                    top.add(similarity(f64::from(sums[id]), scale, norms[id]), id)?;
+                    consider(id, f64::from(sums[id]), scale)?;
                 }
             }
         }

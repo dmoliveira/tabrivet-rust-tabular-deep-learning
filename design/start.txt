@@ -128,6 +128,10 @@ cargo run --quiet --locked --no-default-features --example history -- --data exa
 cargo run --quiet --locked --no-default-features --example live_shoppers -- --before 304 --shopper 0,3976,0 --precision f32 --top-k 5 --max-bytes 5540
 # ANCHOR_END: live
 
+# ANCHOR: positive
+cargo run --quiet --locked --no-default-features --example live_shoppers -- --shopper 9,598,3976 --top-k 50 --positive-only
+# ANCHOR_END: positive
+
 # ANCHOR: postings
 cargo run --quiet --locked --no-default-features --example active_products -- --inverted --shopper 9 --top-k 50 --explain 0
 # ANCHOR_END: postings

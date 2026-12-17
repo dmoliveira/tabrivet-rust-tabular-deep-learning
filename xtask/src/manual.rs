@@ -1105,6 +1105,12 @@ pub fn build(verify_published: bool) -> Result<()> {
                 "{name}: missing live shopper example"
             );
         }
+        if slug == "live-profiles" {
+            ensure!(
+                html.contains(live::positive_command()?),
+                "{name}: missing positive-only example"
+            );
+        }
         if lang.is_some() || matches!(slug, "quickstart" | "inverted-cosine") {
             ensure!(
                 html.contains(postings::command()?),

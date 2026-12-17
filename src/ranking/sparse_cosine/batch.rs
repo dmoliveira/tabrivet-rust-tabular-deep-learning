@@ -49,14 +49,16 @@ impl SparseCosineSession<'_> {
 
     /// Collect [`Self::search_each`] in row order. `max_bytes` limits
     /// logical output bytes, in addition to the session's own buffers.
-    /// Each row needs a `Vec` header and `min(k, catalog_rows)` hits.
+    /// Budget a `Vec` header and `min(k, catalog_rows)` hits per row,
+    /// even if [`Self::set_positive_only`] yields shorter lists.
     pub fn search_batch(&mut self, queries: &CsrMatrix, max_bytes: usize) -> Result<Vec<Vec<Hit>>> {
         self.collect_hits(queries, 0..self.norms.len(), max_bytes)
     }
 
     /// Collect [`Self::search_each_within`] in row order. Allow one
     /// `Vec` header plus `min(k, eligible.len())` `(usize, f64)` pairs
-    /// per query. The output budget excludes the session's own buffers.
+    /// per query even in positive-only mode. The output budget excludes
+    /// the session's own buffers.
     pub fn search_batch_within(
         &mut self,
         queries: &CsrMatrix,

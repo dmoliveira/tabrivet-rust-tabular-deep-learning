@@ -37,8 +37,9 @@ enum Catalog {
 /// instead, convert once with [`Self::into_inverted`].
 ///
 /// Use this when you want [`super::CosineIndex`] scores on sparse data,
-/// including negative and zero cosines. For a positive-only f32 product
-/// over a transposed index, see [`CsrMatrix::search_session`].
+/// including negative and zero cosines by default. To stop at the last
+/// positive cosine, use [`SparseCosineSession::set_positive_only`].
+/// For unnormalized f32 products, see [`CsrMatrix::search_session`].
 ///
 /// ```
 /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
@@ -289,6 +290,7 @@ pub struct SparseCosineSession<'a> {
     norms: &'a [f64],
     top: TopK<usize>,
     hits: Vec<Hit>,
+    positive_only: bool,
 }
 
 impl<'a> SparseCosineSession<'a> {
@@ -301,6 +303,7 @@ impl<'a> SparseCosineSession<'a> {
             norms,
             top: TopK::reserved(k)?,
             hits,
+            positive_only: false,
         })
     }
 
@@ -322,6 +325,33 @@ impl<'a> SparseCosineSession<'a> {
         scratch + self.top.buffer_bytes() + self.hits.capacity() * size_of::<Hit>()
     }
 
+    /// Keep only cosines strictly above zero in subsequent searches.
+    /// Defaults to `false` (fill all available places up to `k`). Enabling
+    /// this returns the exact positive prefix, possibly empty, even for
+    /// signed inputs or Int8 codes. A shared coordinate alone is not enough:
+    /// positive and negative contributions can cancel.
+    ///
+    /// Applies to both layouts, including batch and streaming methods.
+    /// Changes no buffer or output budgets. [`Self::explain`] still works
+    /// for excluded items. Pass `false` to restore full lists.
+    ///
+    /// ```
+    /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
+    /// let rows = CsrMatrix::from_sorted_rows(2, [[(0, 1.)], [(1, 1.)], [(0, -1.)]])?;
+    /// let index = SparseCosineIndex::new(rows)?;
+    /// let mut search = index.session(3, 256)?;
+    /// let q = [(0, 1.)];
+    /// search.set_positive_only(true);
+    /// assert_eq!(search.search(&q)?, [(0, 1.)]);
+    /// assert!(search.search_within(&q, &[1, 2])?.is_empty());
+    /// search.set_positive_only(false);
+    /// assert_eq!(search.search_within(&q, &[1, 2])?, [(1, 0.), (2, -1.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn set_positive_only(&mut self, enabled: bool) {
+        self.positive_only = enabled;
+    }
+
     /// Search all items for a nonempty [`CsrMatrix::row`]. Supply sorted,
     /// unique, in-range feature IDs and finite nonzero weights. Omitted
     /// values mean positive zero. Higher cosine wins, then smaller item ID.
@@ -331,8 +361,9 @@ impl<'a> SparseCosineSession<'a> {
     }
 
     /// Rank only the given catalog rows. Use ascending, unique original
-    /// IDs as in [`super::CosineIndex::search_within`]. Returns exactly
+    /// IDs as in [`super::CosineIndex::search_within`]. By default returns
     /// `min(k, eligible.len())` hits, including zero and negative scores.
+    /// [`Self::set_positive_only`] can shorten that list.
     /// An empty list still needs a valid query. A row index reads only
     /// eligible rows. An inverted index walks full posting lists but
     /// considers only eligible IDs for selection.
@@ -356,35 +387,50 @@ impl<'a> SparseCosineSession<'a> {
         if ids.len() == 0 {
             return Ok(&[]);
         }
-        let Self {
-            scan,
-            norms,
-            top,
-            hits,
-        } = self;
-        top.clear();
-        match scan {
+        // Choose once per query so the default loop has no score filter.
+        if self.positive_only {
+            self.select::<true>(query, ids)?;
+        } else {
+            self.select::<false>(query, ids)?;
+        }
+        self.hits.clear();
+        self.top.with_sorted(|entries| {
+            self.hits.extend(entries.iter().map(|e| (e.value, e.score)));
+        });
+        Ok(&self.hits)
+    }
+
+    fn select<const POSITIVE: bool>(
+        &mut self,
+        query: &[Cell],
+        ids: impl Iterator<Item = usize>,
+    ) -> Result<()> {
+        self.top.clear();
+        let mut consider = |id: usize, product: f64, scale: f64| {
+            // Both lengths are strictly positive. Test the completed dot
+            // before division, never individual terms or partial sums.
+            if POSITIVE && product <= 0. {
+                return Ok(());
+            }
+            self.top.add(similarity(product, scale, self.norms[id]), id)
+        };
+        match &mut self.scan {
             Scan::F32(items, q) => {
                 let (scale, negatives) = expand(query, q);
                 let (offsets, cells) = items.csr_parts();
                 for id in ids {
                     let item = &cells[offsets[id]..offsets[id + 1]];
-                    top.add(similarity(dot(item, q, negatives), scale, norms[id]), id)?;
+                    consider(id, dot(item, q, negatives), scale)?;
                 }
             }
             Scan::Int8(items, q) => {
                 let scale = expand_codes(query, q);
                 for id in ids {
-                    top.add(
-                        similarity(dot_codes(items.row(id), q), scale, norms[id]),
-                        id,
-                    )?;
+                    consider(id, dot_codes(items.row(id), q), scale)?;
                 }
             }
-            Scan::Inverted(work) => work.select(query, ids, norms, top)?,
+            Scan::Inverted(work) => work.visit(query, ids, !POSITIVE, consider)?,
         }
-        hits.clear();
-        top.with_sorted(|entries| hits.extend(entries.iter().map(|e| (e.value, e.score))));
-        Ok(hits)
+        Ok(())
     }
 }

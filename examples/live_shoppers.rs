@@ -41,6 +41,9 @@ struct Args {
     /// Accumulate scores by word instead of scanning eligible product rows.
     #[arg(long)]
     inverted: bool,
+    /// Stop at the last strictly positive cosine, even if fewer than top-k remain.
+    #[arg(long)]
+    positive_only: bool,
     /// Combined logical budget for history, projection, eligible IDs and search.
     #[arg(long, default_value_t = 1 << 20)]
     max_bytes: usize,
@@ -111,6 +114,7 @@ fn main() -> Result<()> {
     let mut histories = log.history_session(history_bytes)?;
     let mut profiles = items.product_session(profile_bytes)?;
     let mut search = index.session(args.top_k, search_bytes)?;
+    search.set_positive_only(args.positive_only);
     let mut eligible = Vec::with_capacity(active.len());
     // ANCHOR_END: reserve
     let mut csv = csv::Writer::from_writer(std::io::stdout().lock());
@@ -134,7 +138,12 @@ fn main() -> Result<()> {
         active::unseen(&active, history, &mut eligible);
         let hits = search.search_within(query, &eligible)?;
         if hits.is_empty() {
-            csv.serialize((row, shopper, "no_candidates", "", "", "", ""))?;
+            let reason = if eligible.is_empty() {
+                "no_candidates"
+            } else {
+                "no_positive"
+            };
+            csv.serialize((row, shopper, reason, "", "", "", ""))?;
         }
         for (rank, &(id, cosine)) in hits.iter().enumerate() {
             csv.serialize((row, shopper, "ok", rank + 1, id, cosine, &names[id]))?;

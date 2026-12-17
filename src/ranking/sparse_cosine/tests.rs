@@ -33,6 +33,10 @@ fn same(actual: &[Hit], expected: &[Hit]) {
     assert_eq!(bits(actual), bits(expected));
 }
 
+fn positive(list: &[Hit]) -> &[Hit] {
+    &list[..list.partition_point(|&(_, score)| score > 0.)]
+}
+
 #[test]
 #[ignore = "requires the pinned Lean toolchain"]
 fn lean_disjoint_supports_preserve_the_sign_of_zero() -> Result<()> {
@@ -114,8 +118,12 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
             for (i, q) in profiles.rows().enumerate() {
                 let row = queries.row(i)?;
                 let all = dense.search(q, n)?;
-                same(session.search(row)?, &all[..n.min(k)]);
-                same(postings.search(row)?, &all[..n.min(k)]);
+                let expected = &all[..n.min(k)];
+                for s in [&mut session, &mut postings] {
+                    same(s.search(row)?, expected);
+                    s.set_positive_only(true);
+                    same(s.search(row)?, positive(expected));
+                }
                 if k == 1 {
                     // Explain any product, including those outside the top k.
                     for &(id, score) in &all {
@@ -140,8 +148,12 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
                         .filter(|h| ids.contains(&h.0))
                         .take(k)
                         .collect::<Vec<_>>();
-                    same(session.search_within(row, &ids)?, &expected);
-                    same(postings.search_within(row, &ids)?, &expected);
+                    for s in [&mut session, &mut postings] {
+                        s.set_positive_only(true);
+                        same(s.search_within(row, &ids)?, positive(&expected));
+                        s.set_positive_only(false);
+                        same(s.search_within(row, &ids)?, &expected);
+                    }
                 }
             }
             assert_eq!(session.buffer_bytes(), bytes);
@@ -272,6 +284,57 @@ fn extreme_magnitudes_cancellation_and_last_int8_column() -> Result<()> {
         packed.storage_bytes(),
         overhead + 13 * size_of::<(u16, i8)>()
     );
+    Ok(())
+}
+
+#[test]
+fn positive_prefix_tests_the_encoded_dot_after_cancellation() -> Result<()> {
+    let tiny = f32::from_bits(1);
+    let items = CsrMatrix::from_sorted_rows(
+        3,
+        [
+            vec![(0, 1.), (1, -1.)],        // cancels
+            vec![(0, -1.), (1, 2.)],        // recovers after a negative term
+            vec![(0, tiny), (2, f32::MAX)], // survives only in Float32
+            vec![(0, 1.), (1, -2.)],        // finishes negative
+            vec![(2, -1.)],                 // disjoint
+        ],
+    )?;
+    let q = [(0, 1.), (1, 1.)];
+    for rows in [
+        SparseCosineIndex::new(items.clone())?,
+        SparseCosineIndex::quantized(&items)?,
+    ] {
+        let words = inverted(&items, rows.precision())?;
+        for mut s in [rows.session(5, 512)?, words.session(5, 512)?] {
+            s.set_positive_only(true);
+            let hits = s.search(&q)?;
+            assert_eq!(hits[0].0, 1);
+            if rows.precision() == IndexPrecision::F32 {
+                assert_eq!(hits.len(), 2);
+                assert_eq!(hits[1].0, 2);
+                assert!(hits[1].1 > 0. && hits[1].1 < f64::from(tiny));
+            } else {
+                assert_eq!(hits.len(), 1);
+            }
+            assert!(s.search_within(&q, &[0, 3, 4])?.is_empty());
+            assert!(s.search_within(&[], &[]).is_err());
+            assert!(s.search_within(&q, &[1, 1]).is_err());
+            let negative = [(0, -1.), (1, -1.)];
+            assert!(s.search_within(&negative, &[4])?.is_empty());
+            let zero = if rows.precision() == IndexPrecision::F32 {
+                -0.
+            } else {
+                0.
+            };
+            same(
+                &[(4, s.explain(&negative, 4, |_| unreachable!())?)],
+                &[(4, zero)],
+            );
+            s.set_positive_only(false);
+            same(s.search_within(&negative, &[4])?, &[(4, zero)]);
+        }
+    }
     Ok(())
 }
 
@@ -507,6 +570,24 @@ fn csr_batches_match_dense_scores_at_the_exact_output_budget() -> Result<()> {
                     Ok(())
                 })?;
                 assert_eq!(seen, rows);
+                search.set_positive_only(true);
+                assert!(
+                    search
+                        .search_batch_within(&queries, ids, bytes - 1)
+                        .is_err()
+                );
+                let short = search.search_batch_within(&queries, ids, bytes)?;
+                assert_eq!(short.len(), rows);
+                let mut received = 0;
+                search.search_each_within(&queries, ids, |i, hits| {
+                    assert_eq!(i, received);
+                    same(hits, positive(&expected[i]));
+                    same(hits, &short[i]);
+                    received += 1;
+                    Ok(())
+                })?;
+                assert_eq!(received, rows);
+                search.set_positive_only(false);
                 assert_eq!(search.buffer_bytes(), workspace);
             }
         }
@@ -541,6 +622,7 @@ fn csr_stream_preflights_every_row_and_stops_on_the_first_callback_error() -> Re
             assert!(search.search_batch_within(&queries, bad, 1024).is_err());
         }
         for ids in [&[0, 2][..], &[]] {
+            search.set_positive_only(true);
             let mut seen = vec![];
             let error = search
                 .search_each_within(&queries, ids, |i, _| {
@@ -551,6 +633,8 @@ fn csr_stream_preflights_every_row_and_stops_on_the_first_callback_error() -> Re
                 .unwrap_err();
             assert_eq!(error.to_string(), "closed receiver");
             assert_eq!(seen, [0, 1]);
+            same(search.search(queries.row(2)?)?, &[(2, 1.)]);
+            search.set_positive_only(false);
             same(search.search(queries.row(2)?)?, &[(2, 1.), (0, 0.)]);
         }
     }

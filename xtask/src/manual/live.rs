@@ -16,6 +16,54 @@ pub(super) fn command() -> Result<&'static str> {
     super::example_command(PREFIX)
 }
 
+pub(super) fn positive_command() -> Result<&'static str> {
+    super::example_command(&format!("{PREFIX}--shopper 9,598,3976 "))
+}
+
+// Compare the live result with the complete, independently checked posting
+// trace. Preserve two distinct reasons for an empty row in the same request.
+fn positive_example(bin: &Path) -> Result<()> {
+    let args = positive_command()?[PREFIX.len()..].split_ascii_whitespace();
+    let trace: Value = serde_json::from_slice(&fs::read("design/posting-lists.json")?)?;
+    for precision in ["f32", "int8"] {
+        let hits: Vec<Hit> = serde_json::from_value(trace[precision].clone())?;
+        let mut expected = csv::Writer::from_writer(Vec::new());
+        expected.write_record([
+            "row",
+            "shopper",
+            "status",
+            "rank",
+            "item",
+            "cosine",
+            "description",
+        ])?;
+        let prefix = hits.partition_point(|h| h.1 > 0.);
+        ensure!(prefix == 36 && hits[prefix] == (0, 0.));
+        for (i, &(id, score)) in hits[..prefix].iter().enumerate() {
+            let name = trace["names"][id].as_str().context("missing product")?;
+            expected.serialize((0, 9, "ok", i + 1, id, score, name))?;
+        }
+        expected.serialize((1, 598, "no_positive", "", "", "", ""))?;
+        expected.serialize((2, 3976, "no_profile", "", "", "", ""))?;
+        let bytes = expected.into_inner()?;
+        for inverted in [false, true] {
+            let out = Command::new(bin)
+                .args(args.clone())
+                .args(["--precision", precision])
+                .args(inverted.then_some("--inverted"))
+                .output()?;
+            ensure!(
+                out.status.success() && out.stdout == bytes,
+                "changed {precision} positive prefix or empty results"
+            );
+        }
+    }
+    println!(
+        "positive only: checked 36 suggestions, no_positive and no_profile for both indexes and precisions"
+    );
+    Ok(())
+}
+
 type Hit = (usize, f64);
 
 fn lists(
@@ -85,6 +133,7 @@ fn lists(
 
 pub(super) fn example(dir: &Path) -> Result<()> {
     let bin = crate::artifact("live_shoppers", &["--no-default-features"])?;
+    positive_example(&bin)?;
     let mut csv = csv::Reader::from_path("examples/retail/events.csv")?;
     let events = csv
         .deserialize::<(u32, u64, usize)>()
