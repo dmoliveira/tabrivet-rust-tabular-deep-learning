@@ -3138,6 +3138,34 @@ records the binary hashes, inputs, host, warm-ups and all attempts.
 Every latency pair uses the same weights, rows, batch size and pass count.
 The [Python comparison](shared-temperature.py) measures quality only.
 
+## Shared prediction scratch space
+
+[Frozen protocol and answer hashes](shared-scratch-protocol.md) ·
+[Allocation worker](native/shared_alloc.rs)
+
+To compare shared CPU builds, prepare **one** set of inputs in a new
+folder. This fits one three-member network each for Airfoil, Spambase
+and Digits and calibrates the two classifiers. `models.json` records
+the model identities and selected epochs. Use the same files with
+both executables.
+
+```sh
+cargo xtask shared-fixtures runs/shared-inputs
+cargo build --locked --release --no-default-features --example shared_alloc
+RAYON_NUM_THREADS=1 target/release/examples/shared_alloc runs/shared-inputs/42/airfoil
+RAYON_NUM_THREADS=1 target/release/examples/shared_alloc runs/shared-inputs/42/spam
+RAYON_NUM_THREADS=1 target/release/examples/shared_alloc runs/shared-inputs/42/digits
+```
+
+Each process prints its inputs, answer hashes, allocation counts,
+allocated bytes ↓, largest retained answer ↓ and process peak RSS ↓.
+`row` scores one borrowed row directly; `rows` passes a slice, even
+when it holds just one row. `dense` and `csr` use fitted inputs.
+`k = 0` means full output. The worker verifies every score and counts
+the final short batch too. Compare `csv_sha256` before comparing costs.
+Add `--pinned` only for the exact models, temperatures and predictions
+in the protocol. Training on another CPU can change the last digits.
+
 ## Classifier CSV buffers
 
 [Frozen protocol](ensemble-csv-protocol.md) ·

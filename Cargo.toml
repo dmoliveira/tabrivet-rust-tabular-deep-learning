@@ -177,6 +177,10 @@ name = "ensemble_csv_alloc"
 path = "benchmarks/native/ensemble_csv_alloc.rs"
 
 [[example]]
+name = "shared_alloc"
+path = "benchmarks/native/shared_alloc.rs"
+
+[[example]]
 name = "bundle"
 path = "benchmarks/native/bundle.rs"
 

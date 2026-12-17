@@ -87,6 +87,11 @@ pub(crate) enum Study {
     SharedEnsemble(paired::ensemble::shared::Args),
     /// Fit one temperature after averaging shared members on Spambase and Digits.
     SharedTemperature(paired::ensemble::temperature::Args),
+    /// Fit the three seed 42 models and two temperatures for shared CPU inference studies.
+    SharedFixtures {
+        /// New directory for models, input CSVs and models.json.
+        directory: PathBuf,
+    },
     /// Check heap requests, timing and RAM for two ensemble CSV builds.
     EnsembleCsv(paired::ensemble::shared::csv_costs::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
@@ -190,6 +195,9 @@ impl Study {
             Self::Ensemble(args) => paired::ensemble::run(args),
             Self::SharedEnsemble(args) => paired::ensemble::shared::run(args),
             Self::SharedTemperature(args) => paired::ensemble::temperature::run(args),
+            Self::SharedFixtures { directory } => {
+                paired::ensemble::temperature::prepare(&directory)
+            }
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),

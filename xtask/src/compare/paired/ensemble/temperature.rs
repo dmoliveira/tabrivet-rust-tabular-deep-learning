@@ -2,12 +2,15 @@
 //! Lock all six fits before any process sees the held-out rows.
 mod directory;
 mod exports;
+mod fixtures;
 mod reference;
 mod scores;
 mod serving;
 mod split;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use fixtures::prepare;
 
 use super::{
     super::{Run, save, valid_hash},
