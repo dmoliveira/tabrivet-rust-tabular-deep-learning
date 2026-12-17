@@ -10,6 +10,8 @@ use std::{
 };
 use tabrivet::{Predictor, artifact, device::Backend, metrics::Prediction};
 
+#[path = "cli/backtest.rs"]
+mod backtest;
 #[path = "cli/cross_validation.rs"]
 mod cross_validation;
 #[path = "cli/ensemble.rs"]

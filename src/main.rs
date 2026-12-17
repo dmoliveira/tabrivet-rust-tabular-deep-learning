@@ -402,6 +402,8 @@ enum Training {
         #[arg(long, required_unless_present = "dry_run")]
         run: Option<PathBuf>,
     },
+    /// Fit and score every time window, selecting each checkpoint on an earlier window.
+    Backtest(time_cli::Backtest),
     /// Fit on whole-group complements; select epochs on the original validation CSV.
     CrossValidate {
         /// Fixed YAML or TOML training recipe. Only train is split.
@@ -856,7 +858,6 @@ fn prepare(command: Preparation) -> Result<()> {
 
 #[cfg(feature = "train")]
 fn fit(command: Training) -> Result<()> {
-    let stop = interrupt_flag()?;
     let result = match command {
         Training::Train {
             config,
@@ -867,7 +868,7 @@ fn fit(command: Training) -> Result<()> {
             &Config::load(&config)?,
             &run,
             from.as_deref(),
-            options.options(&stop),
+            options.options(interrupt_flag()?.as_ref()),
         )?)?,
         Training::Tune {
             config,
@@ -887,6 +888,7 @@ fn fit(command: Training) -> Result<()> {
             let Some(run) = run else {
                 return print_json(&grid.plan(&base)?);
             };
+            let stop = interrupt_flag()?;
             let options = tabrivet::TuningOptions {
                 resume,
                 max_fits,
@@ -898,6 +900,7 @@ fn fit(command: Training) -> Result<()> {
             };
             return print_json(&result);
         }
+        Training::Backtest(args) => return args.run(),
         Training::CrossValidate {
             config,
             group,
@@ -919,14 +922,19 @@ fn fit(command: Training) -> Result<()> {
                 equal_groups,
                 out_of_fold,
             };
-            let report = options.run_with(&recipe, &run, outputs, Some(&stop))?;
+            let report =
+                options.run_with(&recipe, &run, outputs, Some(interrupt_flag()?.as_ref()))?;
             return print_json(&report);
         }
         Training::Resume {
             run,
             epochs,
             options,
-        } => serde_json::to_value(train::resume(&run, epochs, options.options(&stop))?)?,
+        } => serde_json::to_value(train::resume(
+            &run,
+            epochs,
+            options.options(interrupt_flag()?.as_ref()),
+        )?)?,
     };
     print_json(&result)
 }

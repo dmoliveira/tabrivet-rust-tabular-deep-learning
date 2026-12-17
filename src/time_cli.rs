@@ -18,6 +18,21 @@ pub(super) struct Args {
     /// Alternatively, split a raw CSV without a training recipe.
     #[arg(long)]
     input: Option<PathBuf>,
+    #[command(flatten)]
+    windows: Windows,
+    /// Earlier rows reserved for checkpoint selection, separate from test.
+    #[arg(long)]
+    selection_rows: Option<u64>,
+    /// Zero-based evaluation window. Omit to preview all ranges.
+    #[arg(long, requires = "output")]
+    holdout: Option<usize>,
+    /// New directory for train.csv, test.csv and optional validation.csv and config.yaml.
+    #[arg(short, long, requires = "holdout")]
+    output: Option<PathBuf>,
+}
+
+#[derive(clap::Args)]
+struct Windows {
     /// Column of strictly increasing label times.
     #[arg(long)]
     time: String,
@@ -33,26 +48,16 @@ pub(super) struct Args {
     /// Evaluation rows per fold. Defaults to floor(rows / (folds + 1)).
     #[arg(long)]
     test_rows: Option<u64>,
-    /// Earlier rows reserved for checkpoint selection, separate from test.
-    #[arg(long)]
-    selection_rows: Option<u64>,
     /// Rows omitted before test and, when present, before selection.
     #[arg(long, default_value_t = 0)]
     gap: u64,
     /// Keep this many training rows at most. By default use all earlier history.
     #[arg(long)]
     max_train_rows: Option<u64>,
-    /// Zero-based evaluation window. Omit to preview all ranges.
-    #[arg(long, requires = "output")]
-    holdout: Option<usize>,
-    /// New directory for train.csv, test.csv and optional validation.csv and config.yaml.
-    #[arg(short, long, requires = "holdout")]
-    output: Option<PathBuf>,
 }
 
-impl Args {
-    pub(super) fn run(self) -> Result<()> {
-        let start = Instant::now();
+impl Windows {
+    fn settings(self, selection_rows: u64) -> (TimeAxis, TimeSplit) {
         let axis = TimeAxis {
             time: self.time,
             origin: self.origin,
@@ -61,10 +66,18 @@ impl Args {
         let options = TimeSplit {
             folds: self.folds,
             test_rows: self.test_rows,
-            selection_rows: self.selection_rows.unwrap_or(0),
+            selection_rows,
             max_train_rows: self.max_train_rows,
             gap: self.gap,
         };
+        (axis, options)
+    }
+}
+
+impl Args {
+    pub(super) fn run(self) -> Result<()> {
+        let start = Instant::now();
+        let (axis, options) = self.windows.settings(self.selection_rows.unwrap_or(0));
         let plan = if let Some(path) = self.config {
             CsvTimeFolds::from_config(&Config::load(&path)?, axis, options)?
         } else {
@@ -77,5 +90,43 @@ impl Args {
             report["output"] = json!(dir);
         }
         super::print_measured(report, start)
+    }
+}
+
+#[cfg(feature = "train")]
+#[derive(clap::Args)]
+pub(super) struct Backtest {
+    /// YAML or TOML recipe. Use data.train only.
+    config: PathBuf,
+    #[command(flatten)]
+    windows: Windows,
+    /// Positive number of earlier rows to select each checkpoint.
+    #[arg(long)]
+    selection_rows: u64,
+    /// Also score the test windows with these numeric row weights.
+    #[arg(long)]
+    weight_column: Option<String>,
+    /// Export out-of-fold.csv with just the test rows in source order.
+    #[arg(long)]
+    out_of_fold: bool,
+    /// New directory for all splits, models and report.json.
+    #[arg(long)]
+    run: PathBuf,
+}
+
+#[cfg(feature = "train")]
+impl Backtest {
+    pub(super) fn run(self) -> Result<()> {
+        let (axis, options) = self.windows.settings(self.selection_rows);
+        let plan = CsvTimeFolds::from_config(&Config::load(&self.config)?, axis, options)?;
+        // Keep normal Ctrl-C handling during the read-only clock scans.
+        // From here on a cooperative stop can clean up staged files.
+        let stop = super::interrupt_flag()?;
+        let outputs = tabrivet::BacktestOptions {
+            weight_column: self.weight_column.as_deref(),
+            out_of_fold: self.out_of_fold,
+            interrupt: Some(&stop),
+        };
+        super::print_json(&plan.backtest_with(self.run, outputs)?)
     }
 }

@@ -63,6 +63,53 @@ for selection and a five-row gap on each side of it. A model keeps
 its weights for the evaluation week, while its input readings update.
 Older readings can still contribute to [precomputed lags](energy.md#what-goes-into-one-row).
 
+## Fit and score all five weeks
+
+```sh
+cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
+```
+
+Use a new directory. Each week starts with a fresh network and
+preprocessing fitted on its training history. `fold-000/validation.csv`
+chooses the checkpoint for week one. Only then does the runner score
+`fold-000/test.csv`. The next fold moves **both** windows forward.
+The recipe’s original validation file plays no part in these decisions.
+
+Open `runs/weeks/report.json`. Which question are you asking?
+
+| Question | Field | Expanding, seed 42 |
+| --- | --- | ---: |
+| Which epoch did week one use? | `folds[0].best_epoch` | 7 |
+| How large were the errors that week? | `folds[0].metrics.rmse` ↓ | 100.34 Wh |
+| How large were the errors across all 5,040 readings? | `pooled.rmse` ↓ | 90.03 Wh |
+| What was the average of the five weekly scores? | `equal_fold.rmse` ↓ | 89.60 Wh |
+
+**Why do the last two numbers differ?** Pooled RMSE takes one square
+root after averaging all squared errors. The weekly mean takes five
+square roots first. Each week has the same number of readings, so the
+two ways of averaging **MAE** agree: 48.58 Wh.
+
+`out-of-fold.csv` contains **only** the evaluation weeks. Its first
+row is `source_row=7630, fold=0`: one-based data record 7,630, or index
+7,629 in the preview. Match records by `source_row` after checking the
+source SHA-256. Pairing the file with the first 5,040 rows of `train.csv`
+would score the wrong dates. Omit `--out-of-fold` for metrics only.
+
+<details>
+<summary>Weights, saved files and interrupted runs</summary>
+
+- `--weight-column NAME` adds `weighted.pooled` and `weighted.equal_fold`.
+  Each test window needs a positive weight. Use zero or a value from
+  `1e-6` through `1e6`. [Training weights](row-weights.md) are separate.
+- Each `fold-000/`, `fold-001/`, … holds three CSVs and a `fit/` directory
+  with the selected `best.safetensors`, logs and checkpoints. The model
+  for the last week is trained only on earlier history. There is no
+  automatic final fit or best-week selection.
+- `report.json` marks a complete run. An interrupted run can leave
+  individual fits. Choose a fresh folder to start again.
+
+</details>
+
 ## Write one week and fit a model
 
 ```sh
@@ -108,6 +155,27 @@ for (i, week) in plan.summary().windows.iter().enumerate() {
     println!("{i}: train {:?}, evaluate {:?}", week.train, week.test);
 }
 plan.write(0, "runs/rolling-week".as_ref())?;
+```
+
+With the default `train` feature, use that same plan to run all five
+weeks. `backtest` uses the defaults; `backtest_with` also accepts
+export, evaluation weight and cancellation options.
+
+```rust
+let report = plan.backtest_with("runs/rolling", tabrivet::BacktestOptions {
+    out_of_fold: true,
+    ..Default::default()
+})?;
+assert_eq!(report.pooled.rows(), 5040);
+println!("First week: {:?}", report.folds[0].result.metrics);
+```
+
+The [complete example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/backtest.rs)
+uses Expanding. It builds a label file for the test rows alone and
+checks their positions with `PredictionCsv::row_id`.
+
+```sh
+cargo run --locked --release --example backtest
 ```
 
 - **Sizes count rows.** `folds` accepts 2–1,024 and defaults to 5.

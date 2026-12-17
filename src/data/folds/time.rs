@@ -1,5 +1,7 @@
 //! Expanding or capped training history, with optional early stopping.
 mod clock;
+#[cfg(feature = "train")]
+mod snapshot;
 #[cfg(test)]
 mod tests;
 
@@ -213,6 +215,13 @@ impl CsvTimeFolds {
     /// Inspect the windows without materializing any splits.
     pub fn summary(&self) -> &TimeSummary {
         &self.summary
+    }
+
+    #[cfg(feature = "train")]
+    pub(crate) fn recipe(&self) -> Result<&Config> {
+        self.config
+            .as_ref()
+            .context("backtesting requires a plan made with CsvTimeFolds::from_config")
     }
 
     /// Write `train.csv`, `test.csv` and, if selection is enabled,

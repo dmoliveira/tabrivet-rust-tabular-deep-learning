@@ -1,6 +1,6 @@
-//! A single anonymous file of f32 logits in fold order. Each fold is a
-//! subsequence of the source, so a verified pass over the original IDs
-//! can pull the next row from the right subsequence without a sort.
+//! Publish one verified CSV. Time windows arrive in source order. For
+//! interleaved groups, spool f32 logits in fold order and use the original
+//! IDs to take the next row from the right subsequence without a sort.
 use crate::{
     Schema,
     data::{CsvFolds, Scale},
@@ -18,18 +18,49 @@ use std::{
 #[cfg(test)]
 mod tests;
 
-/// Identity of the optional source-ordered `out-of-fold.csv`. Pair it
-/// with the original `data.train` identified by [`super::FoldReport::source`].
+/// Identity of the optional source-ordered `out-of-fold.csv`. Use
+/// `source_row` to locate the original one-based record in `data.train`.
+/// Grouped runs cover the entire file; backtests cover the test suffix.
 #[derive(Debug, Serialize)]
 pub struct FoldPredictions {
     /// Output location under the run directory.
     pub path: PathBuf,
-    /// Source records, excluding the header.
+    /// Scored records, excluding the header.
     pub rows: u64,
     /// Actual CSV bytes, including the header.
     pub bytes: u64,
     /// SHA-256 of those same bytes.
     pub sha256: String,
+}
+
+pub(super) type Output<'a> = FoldWriter<&'a mut dyn Write>;
+
+pub(super) fn publish<T>(
+    run: &Path,
+    schema: &Schema,
+    rows: u64,
+    check: impl Fn() -> Result<()>,
+    write: impl FnOnce(&mut Output<'_>) -> Result<T>,
+) -> Result<(T, FoldPredictions)> {
+    let path = run.join("out-of-fold.csv");
+    let (value, bytes, sha256) = storage::atomic(&path, false, |output| {
+        let mut digest = DigestStream::new(output);
+        let mut csv = FoldWriter::new(&mut digest as &mut dyn Write, schema)?;
+        let value = write(&mut csv)?;
+        csv.finish()?;
+        check()?;
+        let (output, hash) = digest.finish();
+        Ok((value, output.metadata()?.len(), hash))
+    })?;
+    Ok((
+        value,
+        FoldPredictions {
+            path,
+            rows,
+            bytes,
+            sha256,
+        },
+    ))
 }
 
 pub(super) struct Spool {
@@ -88,10 +119,7 @@ impl Spool {
             parts.len() == summary.folds.len(),
             "missing prediction fold"
         );
-        let path = run.join("out-of-fold.csv");
-        let (bytes, sha256) = storage::atomic(&path, false, |output| {
-            let mut digest = DigestStream::new(output);
-            let mut csv = FoldWriter::new(&mut digest, schema)?;
+        let ((), predictions) = publish(run, schema, summary.input.rows, &check, |csv| {
             let mut logits = vec![0.; schema.outputs()];
             plan.source_order(&check, |row, fold| {
                 let part = &mut parts[fold];
@@ -99,17 +127,9 @@ impl Spool {
                 csv.push(row, fold, part.target, &logits)
             })?;
             ensure!(parts.iter().all(Part::done), "unconsumed fold predictions");
-            csv.finish()?;
-            check()?;
-            let (output, hash) = digest.finish();
-            Ok((output.metadata()?.len(), hash))
+            Ok(())
         })?;
-        Ok(FoldPredictions {
-            path,
-            rows: summary.input.rows,
-            bytes,
-            sha256,
-        })
+        Ok(predictions)
     }
 }
 

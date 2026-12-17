@@ -76,6 +76,10 @@ cargo tabrivet evaluate runs/grades-final/best.safetensors examples/cars/test.cs
 
 ## Keep each person together
 
+Predicting **later readings** from the same person or home? Use
+[`backtest`](time-folds.md#fit-and-score-all-five-weeks) so the model
+can learn only from the past.
+
 On [phone motion](motion.md#keep-each-person-in-one-split), consecutive
 windows can share half their sensor readings. To measure performance on
 **new people**, put every window from one person in the same fold.

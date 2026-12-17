@@ -10,7 +10,7 @@ const EXPORT: FoldOutputs = FoldOutputs {
     out_of_fold: true,
 };
 
-fn check_selection(fold: &tabrivet::FoldResult) -> Result<()> {
+pub(super) fn check_selection(fold: &tabrivet::FoldResult) -> Result<()> {
     let report = tabrivet::StoppingGrid::default().preview(fold.model.parent().unwrap())?;
     let tabrivet::StoppingOutcome::Decided { preview, metrics } = &report.previews[0].outcome
     else {
@@ -71,7 +71,7 @@ fn options() -> FoldOptions<'static> {
     }
 }
 
-fn near(a: &Metrics, b: &Metrics) -> Result<()> {
+pub(super) fn near(a: &Metrics, b: &Metrics) -> Result<()> {
     let (a, b) = (serde_json::to_value(a)?, serde_json::to_value(b)?);
     for (key, val) in a.as_object().unwrap() {
         if let Some(x) = val.as_f64() {

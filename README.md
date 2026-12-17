@@ -855,16 +855,20 @@ peaks. Run each comparison in a fresh process.
 ## Tune with evidence
 
 For forecasts, [move through five later weeks](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/time-folds.html).
-Preview the training, checkpoint selection and evaluation rows. A label
-must arrive by the first forecast that uses it.
+Preview the training, checkpoint selection and evaluation rows, then
+fit all five windows. A label must arrive by the first forecast that
+uses it.
 
 ```sh
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
+cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
 cargo xtask time-folds --archive
 ```
 
-Adding `--max-train-rows 4032` to the first command keeps four weeks
-of training history. On [5,040 readings in one home](benchmarks/README.md#five-later-weeks-of-electricity-readings),
+`runs/weeks/report.json` scores 5,040 readings. The first forecast
+is for data row **7,630**. [Rescore the export in Rust](examples/backtest.rs)
+using `source_row`. Add `--max-train-rows 4032` to the first two commands
+to keep four weeks of training. In the [three-seed replay](benchmarks/README.md#five-later-weeks-of-electricity-readings),
 native pooled RMSE ↓ rose from **89.80 to 91.57 Wh** with the cap.
 Median fit peak RSS ↓ fell from **11.83 to 11.42 MiB**.
 

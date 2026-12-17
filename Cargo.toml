@@ -199,6 +199,10 @@ name = "cross_validate"
 required-features = ["train"]
 
 [[example]]
+name = "backtest"
+required-features = ["train"]
+
+[[example]]
 name = "hash_buckets"
 required-features = ["train"]
 

@@ -255,3 +255,55 @@ fn recipe_only_fits_the_past_and_requires_disjoint_clock_columns() -> Result<()>
     assert!(CsvTimeFolds::from_config(&ranking, axis(), options()).is_err());
     Ok(())
 }
+
+#[cfg(feature = "train")]
+#[test]
+fn backtest_snapshot_matches_single_splits_across_multiline_and_buffer_boundaries() -> Result<()> {
+    use sha2::{Digest, Sha256};
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let file = root.join("history.csv");
+    let mut input = String::from(" t ,x,y,note\r\n");
+    for i in 0..30 {
+        let note = if i == 20 {
+            "x".repeat(150_000)
+        } else {
+            String::new()
+        };
+        input.push_str(&format!("{i:02}, {i} ,{i},\"{note}a,\"\"b\"\"\nc\"\r\n"));
+    }
+    fs::write(&file, input.trim_end())?;
+    let recipe = Config::new(
+        Schema::new(Task::Regression, "y", vec!["x".into()]),
+        file,
+        "unused.csv",
+    );
+    // At gap zero many boundaries coincide. At four, even the gaps
+    // are wider than a test window, with several overlapping histories.
+    for (gap, cap) in [(0, None), (4, Some(5))] {
+        let options = TimeSplit {
+            folds: 4,
+            test_rows: Some(3),
+            gap,
+            selection_rows: 3,
+            max_train_rows: cap,
+        };
+        let plan = CsvTimeFolds::from_config(&recipe, TimeAxis::new("t"), options)?;
+        let mut snapshot = plan.snapshot(root, None, || Ok(()))?;
+        for i in (0..4).rev() {
+            let expected = root.join(format!("single-{gap}-{i}"));
+            let actual = root.join(format!("backtest-{gap}-{i}"));
+            plan.write(i, &expected)?;
+            let inputs = snapshot.write(i, &actual, || Ok(()))?;
+            for (name, dataset) in ["train.csv", "validation.csv", "test.csv"]
+                .into_iter()
+                .zip(inputs)
+            {
+                let bytes = fs::read(expected.join(name))?;
+                assert_eq!(bytes, fs::read(actual.join(name))?);
+                assert_eq!(dataset.sha256, hex::encode(Sha256::digest(bytes)));
+            }
+        }
+    }
+    Ok(())
+}

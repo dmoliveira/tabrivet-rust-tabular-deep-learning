@@ -340,12 +340,17 @@ every ten-minute timestamp and the bundled splits byte for byte. Omit
 to use a local ZIP.
 
 To [compare two training histories](../docs/time-folds.md), preview
-five weekly evaluation windows inside `train.csv`. Add `--max-train-rows
-4032` to the preview for four weeks of training. The second command
-replays the saved network and tree predictions offline.
+five weekly evaluation windows inside `train.csv`, then fit one
+network per week in a new directory. Add `--max-train-rows 4032` to
+both commands to keep four weeks of training. The [Rust example](backtest.rs)
+runs the expanding history in a temporary directory and verifies every
+`source_row` when rescoring. The last command replays the saved network
+and tree predictions offline.
 
 ```sh
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5
+cargo tabrivet backtest examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5 --out-of-fold --run runs/weeks
+cargo run --release --example backtest
 cargo xtask time-folds --archive
 ```
 

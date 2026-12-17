@@ -1,18 +1,23 @@
-//! Grouped outer evaluation of one fixed training recipe.
+//! Grouped or chronological evaluation of one fixed training recipe.
 //!
-//! Only `data.train` is partitioned. `data.validation` must contain
-//! different groups and selects the checkpoint **inside** every fit.
-//! Every source row is scored by a model that never saw its group.
-//! For planning or writing a single split, use [`CsvFolds`] directly.
+//! Only `data.train` is partitioned. [`cross_validate`] selects checkpoints
+//! on a fixed `data.validation` with different groups. Each source row
+//! is scored by a model that never saw its group. In contrast,
+//! [`crate::data::CsvTimeFolds::backtest`] uses a different, earlier
+//! selection window for each fit and scores only the later test windows.
 
+mod evaluation;
 mod export;
+mod time;
+use evaluation::{Evaluation, Partition};
 pub use export::FoldPredictions;
+pub use time::{BacktestFold, BacktestOptions, BacktestReport};
 
 use crate::{
-    Backend, Config, Metrics, Predictor, ProcessMemory, WeightedReport,
+    Config, Metrics, ProcessMemory, WeightedReport,
     data::{CsvFolds, Dataset},
-    metrics::folds::{Scores, Weights, equal_fold},
-    storage, train,
+    metrics::folds::Weights,
+    storage,
 };
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -59,8 +64,8 @@ pub struct FoldOutputs {
     pub out_of_fold: bool,
 }
 
-/// One fit and its independent evaluation. `train` and `outer` include
-/// group counts even for non-ranking tasks.
+/// One fit and its independent evaluation. In grouped splits, `train`
+/// and `outer` include group counts even for non-ranking tasks.
 #[derive(Debug, Serialize)]
 pub struct FoldResult {
     /// Zero-based fold number.
@@ -69,9 +74,9 @@ pub struct FoldResult {
     pub outer: Dataset,
     pub completed_epochs: u32,
     pub best_epoch: u32,
-    /// Metrics on the fixed checkpoint-selection CSV at `best_epoch`.
+    /// Metrics on this fit's checkpoint-selection CSV at `best_epoch`.
     pub selection: Metrics,
-    /// Metrics on this fold's held-out groups only.
+    /// Metrics on this fold's held-out groups or test window only.
     pub metrics: Metrics,
     /// Same outer predictions, with explicit or inverse-size evaluation weights.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -205,7 +210,7 @@ impl FoldOptions<'_> {
     /// `out-of-fold.csv` is in the original training CSV order, even for
     /// interleaved groups. It contains `source_row` (one-based data record),
     /// `fold` (zero-based index into [`FoldReport::folds`]) and the ordinary
-    /// [`Predictor::predict_csv`] fields. It omits targets, IDs and weights.
+    /// [`crate::Predictor::predict_csv`] fields. It omits targets, IDs and weights.
     /// Pair it with the exact source via [`crate::PredictionCsv::scores`] or
     /// [`crate::RankingCsv::scores`]. Check both SHA-256 values before using
     /// scores from separate files.
@@ -244,11 +249,7 @@ impl FoldOptions<'_> {
         } = outputs;
         let start = Instant::now();
         let check = || check_interrupt(interrupt);
-        check()?;
-        ensure!(
-            config.model.shared_members == 1,
-            "cross-validation currently requires a single network per fold"
-        );
+        preflight(config, run, interrupt)?;
         if equal_groups {
             ensure!(
                 self.weight_column.is_none(),
@@ -259,11 +260,6 @@ impl FoldOptions<'_> {
                 "ranking already gives each eligible query one vote"
             );
         }
-        ensure!(
-            !run.try_exists()?,
-            "choose a new cross-validation directory: {}",
-            run.display()
-        );
         let plan = self.plan(config, check)?;
         let weights = if equal_groups {
             ensure!(
@@ -274,48 +270,47 @@ impl FoldOptions<'_> {
         } else {
             self.weight_column.map(Weights::Column)
         };
-        let (recipe, selection) = snapshot(config, run, &plan, check)?;
-        let mut fits = Fits {
-            plan: &plan,
-            selection: &selection,
-            run,
-            recipe,
-            interrupt,
-            weights,
-            export: out_of_fold
-                .then(|| export::Spool::new(run, &config.schema))
-                .transpose()?,
-        };
-        let mut scores = Scores::new(&config.schema, weights.is_some())?;
-        let mut folds = Vec::with_capacity(self.folds);
-        for fold in 0..self.folds {
-            check()?;
-            folds.push(fits.fit(fold, &mut scores)?);
-        }
-        check()?;
-        let (pooled, weighted) = scores.finish()?;
+        let (mut recipe, selection) = snapshot(config, run, &plan, check)?;
+        let mut export = out_of_fold
+            .then(|| export::Spool::new(run, &config.schema))
+            .transpose()?;
+        let mut evaluation = Evaluation::new(config, weights, interrupt)?;
         let summary = plan.summary();
-        ensure!(
-            pooled.rows() == summary.input.rows,
-            "incomplete outer coverage"
-        );
-        let equal = equal_fold(&pooled, folds.iter().map(|f| &f.metrics));
-        let weighted = weighted.zip(weights).map(|(pooled, source)| {
-            let equal_fold = equal_fold(
-                &pooled.metrics,
-                folds
-                    .iter()
-                    .map(|f| &f.weighted.as_ref().expect("same scoring options").metrics),
-            );
-            WeightedFolds {
-                column: source.column().into(),
-                inverse_group_size: equal_groups,
-                pooled,
-                equal_fold,
+        let groups = summary.input.groups.context("missing source group count")?;
+        let mut folds = Vec::with_capacity(self.folds);
+        for (fold, size) in summary.folds.iter().enumerate() {
+            check()?;
+            let dir = run.join(format!("fold-{fold:03}"));
+            let [train_hash, outer_hash] = plan.write_outer(fold, &dir, check)?;
+            recipe.data.train = dir.join("train.csv");
+            let split = Partition {
+                fold,
+                train: Dataset {
+                    rows: summary.input.rows - size.rows,
+                    groups: Some(groups - size.groups as u64),
+                    sha256: train_hash,
+                },
+                selection: &selection,
+                outer: Dataset {
+                    rows: size.rows,
+                    groups: Some(size.groups as u64),
+                    sha256: outer_hash,
+                },
+                outer_file: "outer.csv",
+            };
+            let (result, target) = evaluation.fit(&recipe, &dir, split, |_, logits| {
+                if let Some(export) = &mut export {
+                    export.append(logits)?;
+                }
+                Ok(())
+            })?;
+            if let Some(export) = &mut export {
+                export.seal(result.outer.rows, target)?;
             }
-        });
-        let out_of_fold = fits
-            .export
+            folds.push(result);
+        }
+        let (pooled, equal_fold, weighted) = evaluation.finish(summary.input.rows, folds.iter())?;
+        let out_of_fold = export
             .map(|spool| spool.publish(run, &plan, &config.schema, check))
             .transpose()?;
         let report = FoldReport {
@@ -326,17 +321,13 @@ impl FoldOptions<'_> {
             selection,
             folds,
             pooled,
-            equal_fold: equal,
+            equal_fold,
             weighted,
             out_of_fold,
             elapsed_seconds: start.elapsed().as_secs_f64(),
             memory: ProcessMemory::capture(),
         };
-        storage::atomic(&run.join("report.json"), false, |file| {
-            serde_json::to_writer_pretty(file, &report)?;
-            check()
-        })?;
-        Ok(report)
+        publish(run, report, interrupt)
     }
 
     fn plan(&self, config: &Config, check: impl Fn() -> Result<()>) -> Result<CsvFolds> {
@@ -386,6 +377,37 @@ fn check_interrupt(interrupt: Option<&AtomicBool>) -> Result<()> {
     Ok(())
 }
 
+fn preflight(config: &Config, run: &Path, interrupt: Option<&AtomicBool>) -> Result<()> {
+    check_interrupt(interrupt)?;
+    ensure!(
+        config.model.shared_members == 1,
+        "cross-validation currently requires a single network per fold"
+    );
+    ensure!(
+        !run.try_exists()?,
+        "choose a new cross-validation directory: {}",
+        run.display()
+    );
+    Ok(())
+}
+
+fn publish<T: Serialize>(run: &Path, report: T, interrupt: Option<&AtomicBool>) -> Result<T> {
+    storage::atomic(&run.join("report.json"), false, |file| {
+        serde_json::to_writer_pretty(file, &report)?;
+        check_interrupt(interrupt)
+    })?;
+    Ok(report)
+}
+
+fn parent_dir(run: &Path) -> Result<&Path> {
+    let parent = run
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    fs::create_dir_all(parent)?;
+    Ok(parent)
+}
+
 fn snapshot(
     config: &Config,
     run: &Path,
@@ -394,12 +416,7 @@ fn snapshot(
 ) -> Result<(Config, Dataset)> {
     // Validate the exact snapshot that will be used in every epoch,
     // including when the caller's validation path is replaced later.
-    let parent = run
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    fs::create_dir_all(parent)?;
-    let mut snapshot = tempfile::NamedTempFile::new_in(parent)?;
+    let mut snapshot = tempfile::NamedTempFile::new_in(parent_dir(run)?)?;
     let mut input = File::open(&config.data.validation).context("opening selection CSV")?;
     ensure!(
         input.metadata()?.is_file(),
@@ -416,86 +433,4 @@ fn snapshot(
     recipe.data.validation = run.join("selection.csv");
     snapshot.persist_noclobber(&recipe.data.validation)?;
     Ok((recipe, selection))
-}
-
-struct Fits<'a> {
-    plan: &'a CsvFolds,
-    selection: &'a Dataset,
-    recipe: Config,
-    run: &'a Path,
-    interrupt: Option<&'a AtomicBool>,
-    weights: Option<Weights<'a>>,
-    export: Option<export::Spool>,
-}
-
-impl Fits<'_> {
-    fn fit(&mut self, fold: usize, scores: &mut Scores) -> Result<FoldResult> {
-        let summary = self.plan.summary();
-        let size = summary.folds[fold];
-        let source_groups = summary.input.groups.context("missing source group count")?;
-        let check = || check_interrupt(self.interrupt);
-        let dir = self.run.join(format!("fold-{fold:03}"));
-        let [train_hash, outer_hash] = self.plan.write_outer(fold, &dir, check)?;
-        self.recipe.data.train = dir.join("train.csv");
-        let fit = train::train(
-            &self.recipe,
-            &dir.join("fit"),
-            None,
-            train::Options {
-                interrupt: self.interrupt,
-                ..Default::default()
-            },
-        )
-        .with_context(|| format!("training fold {fold}"))?;
-        ensure!(
-            fit.status != train::Status::Paused,
-            "cross-validation interrupted at fold {fold}"
-        );
-        fit.inputs.verify(&self.recipe, |_| check())?;
-        let mut train = fit.inputs.train;
-        ensure!(
-            train.rows == summary.input.rows - size.rows
-                && train.sha256 == train_hash
-                && fit.inputs.validation.rows == self.selection.rows
-                && fit.inputs.validation.sha256 == self.selection.sha256,
-            "fold {fold} training or selection inputs changed"
-        );
-        train.groups = Some(source_groups - size.groups as u64);
-        let best = fit.best.context("missing best validation epoch")?;
-        let model = fit.best_model.context("missing best model")?;
-        let predictor = Predictor::load(&model, Backend::Cpu)?;
-        let (mut outer, metrics, weighted) = scores
-            .holdout(
-                &predictor,
-                &dir.join("outer.csv"),
-                self.recipe.training.batch_size,
-                self.weights,
-                check,
-                |logits| match &mut self.export {
-                    Some(export) => export.append(logits),
-                    None => Ok(()),
-                },
-            )
-            .with_context(|| format!("scoring fold {fold}"))?;
-        ensure!(
-            outer.rows == size.rows && metrics.rows() == outer.rows && outer.sha256 == outer_hash,
-            "fold {fold} outer input changed"
-        );
-        outer.groups = Some(size.groups as u64);
-        if let Some(export) = &mut self.export {
-            export.seal(outer.rows, predictor.profile().target)?;
-        }
-        Ok(FoldResult {
-            fold,
-            train,
-            outer,
-            completed_epochs: fit.completed_epochs,
-            best_epoch: best.epoch,
-            selection: best.metrics,
-            metrics,
-            weighted,
-            model,
-            content_sha256: predictor.content_sha256().to_owned(),
-        })
-    }
 }

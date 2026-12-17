@@ -59,7 +59,8 @@ CLI or Rust caller
 | `memory.rs` | Read peak resident RAM for the process from the operating system |
 | `config/stopping.rs`, `stopping/` | Apply one stopping rule in training and [replay a grid on a saved log](stopping.md#replay-a-saved-run) |
 | `tuning.rs`, `tuning/plan.rs` | [Plan or sample settings](tuning.md#put-a-budget-on-a-search), check split identities and rank paired validation runs |
-| `cross_validation.rs`, `metrics/folds.rs` | [Fit whole-group complements](tuning.md#fit-all-folds-in-rust), keep selection IDs separate and reduce each outer prediction into fold and pooled scores |
+| `cross_validation.rs`, `cross_validation/time.rs` | [Keep whole groups together](tuning.md#fit-all-folds-in-rust) or [move the selection and test windows forward](time-folds.md#fit-and-score-all-five-weeks) |
+| `cross_validation/evaluation.rs`, `metrics/folds.rs` | Verify each selected model against the trainer’s digest and use the same predictions for fold, pooled and weighted scores and optional CSV export |
 | `artifact.rs`, `storage.rs` | Validate, digest, rotate and atomically replace local artifacts |
 | `metrics.rs`, `metrics/`, `predict.rs` | Share scoring, classifier reports, feature masking and permutation importance between the CLI and Rust callers |
 | `metrics/weighted.rs`, `metrics/weighted/`, `data/aligned.rs` | Accumulate [weighted scores](weighted-evaluation.md) across batches. Share strict CSV scans, optional ID checks and file digests with ranking |
@@ -100,6 +101,14 @@ pending label per fold, even when the gap exceeds a test window. A
 one-row selection window checks its origin before saving its label.
 Writing a fold streams the file again. Every pass checks the same SHA-256
 before the staged directory becomes visible.
+
+`backtest` makes the third pass once for all windows. It writes a
+temporary CSV from the first training row onwards, retaining only byte
+offsets at split boundaries. A quoted newline stays inside its record.
+The source digest must match before the first fit. One 128 KiB buffer
+copies overlapping ranges into each fold’s files while computing their
+digests. Test windows already arrive in source order, so the export
+needs no sorting or second prediction pass.
 
 When the next ranking query belongs in the following shuffle block,
 `Rows` defers its first record. `Decoder::replay` borrows and validates
