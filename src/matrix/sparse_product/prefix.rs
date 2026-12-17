@@ -1,6 +1,6 @@
 //! Reduce an existing sparse result without rebuilding the graph, computing
 //! another product or allocating scratch proportional to the catalog width.
-use super::{Cell, CsrMatrix, Output, highest_first, rank_row};
+use super::{Cell, CsrMatrix, Output, highest_first, rank_row, validate_k};
 use anyhow::{Result, ensure};
 
 // Consume a column-ordered stream. Once a block is full, later columns
@@ -34,6 +34,45 @@ fn select(
 }
 
 impl CsrMatrix {
+    /// Stream up to `k` stored `(column, score)` pairs per row, best first.
+    /// Higher scores win and smaller column IDs break ties. Unlike
+    /// [`Self::top_k`], this includes stored negative scores and never
+    /// builds a second matrix. Absent cells do not participate.
+    ///
+    /// `k` must be 1–65,536. One reusable buffer holds at most `2 * k`
+    /// pairs plus spare capacity. `emit` runs on this thread in input
+    /// order, including empty rows. An error stops delivery immediately.
+    /// For complete lists of IDs use [`Self::ranked_columns`].
+    ///
+    /// ```
+    /// use tabrivet::matrix::CsrMatrix;
+    /// let scores = CsrMatrix::from_triplets(2, 5, [
+    ///     (0, 1, -3.), (0, 2, -3.), (0, 4, 2.),
+    /// ])?;
+    /// scores.rank_each(2, |row, hits| {
+    ///     if row == 0 {
+    ///         assert_eq!(hits, [(4, 2.), (1, -3.)]);
+    ///     } else {
+    ///         assert!(hits.is_empty());
+    ///     }
+    ///     Ok(())
+    /// })?;
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn rank_each(
+        &self,
+        k: usize,
+        mut emit: impl FnMut(usize, &[(u32, f32)]) -> Result<()>,
+    ) -> Result<()> {
+        validate_k(k)?;
+        let mut kept = Vec::new();
+        for row in 0..self.shape().0 {
+            self.ranked_prefix(row, k, &mut kept)?;
+            emit(row, &kept)?;
+        }
+        Ok(())
+    }
+
     // Unlike top_k, a ranking report counts every stored score, even
     // negatives. Return the original row length alongside the sorted prefix.
     pub(crate) fn ranked_prefix(
@@ -204,6 +243,32 @@ mod tests {
 
     proptest! {
         #[test]
+        fn streamed_pairs_match_a_stable_full_sort(
+            rows in prop::collection::vec(
+                prop::collection::vec(prop_oneof![
+                    4 => (-4i8..=4).prop_map(f32::from),
+                    1 => any::<u32>().prop_map(f32::from_bits),
+                ], 0..180), 1..7
+            ),
+            k in 1..=45usize,
+        ) {
+            let scores = CsrMatrix::from_sorted_rows(180, rows.iter().map(|values| {
+                values.iter().copied().enumerate().filter(|(_, x)| x.is_finite())
+            })).unwrap();
+            let mut seen = 0;
+            scores.rank_each(k, |i, pairs| {
+                assert_eq!(i, seen);
+                let mut expected = scores.row(i)?.to_vec();
+                expected.sort_by(|a, b| b.1.total_cmp(&a.1));
+                expected.truncate(k);
+                assert_eq!(pairs, expected);
+                seen += 1;
+                Ok(())
+            }).unwrap();
+            prop_assert_eq!(seen, rows.len());
+        }
+
+        #[test]
         fn smaller_prefix_matches_stable_sort_of_original_scores(
             scores in prop::collection::vec(-2i8..=6, 513),
             a in 1..=60usize, b in 1..=60usize,
@@ -228,6 +293,23 @@ mod tests {
             let larger = x.top_k(m, x.summary().sparse_bytes).unwrap();
             prop_assert_eq!(larger.top_k(k, bytes).unwrap(), expected);
         }
+    }
+
+    #[test]
+    fn stream_rejects_bad_limits_and_stops_on_an_empty_row() -> Result<()> {
+        let scores = CsrMatrix::from_triplets(4, 2, [(0, 0, 2.), (2, 1, -1.)])?;
+        for k in [0, 65_537, usize::MAX] {
+            assert!(scores.rank_each(k, |_, _| panic!("invalid k")).is_err());
+        }
+        let mut visited = vec![];
+        let result = scores.rank_each(65_536, |row, hits| {
+            visited.push(row);
+            ensure!(!hits.is_empty(), "stopped at {row}");
+            Ok(())
+        });
+        assert_eq!(visited, [0, 1]);
+        assert_eq!(result.unwrap_err().to_string(), "stopped at 1");
+        Ok(())
     }
 
     #[test]

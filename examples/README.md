@@ -1073,6 +1073,10 @@ Look at the third suggestion. A score of **−1** earns a first-time hit
 and raises recall ↑ from **16.7% to 33.3%**. A plate missing from
 the scores still counts in recall’s denominator.
 
+To display scores as well as IDs, try changing `scores.rank_each(3, …)`
+to `scores.rank_each(2, …)`. The callback sees a borrowed slice in
+display order, including an empty slice for the third shopper.
+
 For a matrix like the one in [graph_sweep](graph_sweep.rs), call
 `pool.report_shortlists(&labels, &[10, 50])?` for ranking or
 `pool.report_recommendations(&labels, &[10, 50])?` to add coverage.

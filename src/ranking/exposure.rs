@@ -93,7 +93,7 @@ pub(super) fn with_observer(
         }
         observe(query, ids, grades)
     };
-    let ranking = evaluate_lists(relevance, lists, metrics, track, |_, _| {})?;
+    let ranking = evaluate_lists(relevance, lists, metrics, limit, track, |_, _| {})?;
     // A zero-based position i is visible exactly when k > i. Credit the
     // first such cutoff, then carry counts forward to every larger cutoff.
     for index in first.into_values() {

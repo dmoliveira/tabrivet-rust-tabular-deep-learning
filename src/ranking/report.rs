@@ -147,6 +147,7 @@ pub(super) fn by_query(
         relevance,
         lists,
         RankMetrics::with_cutoffs(cutoffs)?,
+        0,
         |_, _, _| Ok(()),
         visit,
     )
@@ -156,12 +157,24 @@ pub(super) fn evaluate_lists(
     relevance: &CsrMatrix,
     lists: impl Source,
     mut metrics: RankMetrics,
+    exposure_limit: usize,
     mut observe: impl FnMut(usize, &[u32], &[u8]) -> Result<()>,
     mut visit: impl FnMut(usize, RankingAtK),
 ) -> Result<RankingReport> {
     let mut ranked = Vec::new();
-    lists.prefixes(relevance.shape(), metrics.predicted.k, |row, ids, total| {
+    // Only labeled queries need the implicit NDCG/MRR prefix at ten.
+    let k = metrics.predicted.k;
+    let limits = relevance
+        .row_lengths()
+        .map(|n| if n == 0 { exposure_limit } else { k });
+    lists.prefixes(relevance.shape().1, limits, |row, ids, total| {
         let labels = relevance.row(row)?;
+        metrics.groups += 1;
+        metrics.rows += total as u64;
+        if labels.is_empty() {
+            metrics.skipped += 1;
+            return observe(row, ids, &[]);
+        }
         metrics.grades.fill(0);
         for &(_, grade) in labels {
             ensure!(
@@ -171,34 +184,25 @@ pub(super) fn evaluate_lists(
             metrics.grades[grade as usize] += 1;
         }
         ranked.clear();
-        if !labels.is_empty() {
-            ranked.extend(ids.iter().map(|id| {
-                labels
-                    .binary_search_by_key(id, |e| e.0)
-                    .map_or(0, |i| labels[i].1 as u8)
-            }));
-        }
-        // Unlabeled queries still count for reach.
+        ranked.extend(ids.iter().map(|id| {
+            labels
+                .binary_search_by_key(id, |e| e.0)
+                .map_or(0, |i| labels[i].1 as u8)
+        }));
         observe(row, ids, &ranked)?;
-        metrics.groups += 1;
-        metrics.rows += total as u64;
-        if labels.is_empty() {
-            metrics.skipped += 1;
-        } else {
-            let positives = labels.len() as u64;
-            metrics.positive_rows += positives;
-            accumulate(
-                ranked.iter().copied(),
-                &mut metrics.grades,
-                positives,
-                &mut metrics.at_k,
-                |scores| {
-                    if metrics.requested_ten || scores.k != 10 {
-                        visit(row, scores);
-                    }
-                },
-            );
-        }
+        let positives = labels.len() as u64;
+        metrics.positive_rows += positives;
+        accumulate(
+            ranked.iter().copied(),
+            &mut metrics.grades,
+            positives,
+            &mut metrics.at_k,
+            |scores| {
+                if metrics.requested_ten || scores.k != 10 {
+                    visit(row, scores);
+                }
+            },
+        );
         Ok(())
     })?;
     metrics.report()

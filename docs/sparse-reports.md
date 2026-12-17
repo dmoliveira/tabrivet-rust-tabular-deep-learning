@@ -70,6 +70,27 @@ scores.report_shortlists_by_query(&bought, &[3], |row, s| {
 assert_eq!(misses, [2]); // no call for unlabeled row 1
 ```
 
+### See the suggestions and their scores
+
+Use `rank_each` to read the best three pairs for each shopper. The
+callback borrows one row at a time. Return an error to stop early.
+
+```rust,ignore
+{{#include ../examples/sparse_reports.rs:stream}}
+```
+
+```text
+Shopper 0: [(0, 3.0), (2, 3.0), (3, -1.0)]
+Shopper 1: [(4, 2.0)]
+Shopper 2: []
+```
+
+The callback sees **every** shopper, even when the row is empty.
+Unlike `top_k`, which builds a new matrix of positive scores,
+`rank_each` includes negative scores and returns pairs in display order.
+Use `k` from 1 to 65,536. The same buffer holds up to `2 × k` pairs
+plus spare capacity, even for a row with millions of scores.
+
 ### When the display order is already known
 
 A [reranker](candidates.md#send-only-retrieved-rows-to-ranknet) might
@@ -146,6 +167,11 @@ up to `m` IDs and grades, plus spare capacity. Exposure also stores
 the best rank of each distinct product shown through the largest
 requested cutoff. The report counts **every** supplied score, even on
 long rows.
+
+For a shopper with no later purchase, `report_shortlists` reads only
+the score row’s start and end offsets. The difference tells it how many
+scores to count. Reports with exposure still select the suggestions
+that shopper would see, through the largest requested cutoff.
 
 Both measured workloads ask for 50 and have at most 50 scores per
 row. Both paths sorted each full row here. The results measure buffer

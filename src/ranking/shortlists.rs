@@ -14,8 +14,8 @@ mod tests;
 pub(super) trait Source {
     fn prefixes(
         self,
-        shape: (usize, usize),
-        limit: usize,
+        items: usize,
+        limits: impl ExactSizeIterator<Item = usize>,
         visit: impl FnMut(usize, &[u32], usize) -> Result<()>,
     ) -> Result<()>;
 }
@@ -25,13 +25,13 @@ pub(super) struct Lists<I>(pub I);
 impl<I: IntoIterator<Item: AsRef<[u32]>>> Source for Lists<I> {
     fn prefixes(
         self,
-        (queries, items): (usize, usize),
-        limit: usize,
+        items: usize,
+        limits: impl ExactSizeIterator<Item = usize>,
         mut visit: impl FnMut(usize, &[u32], usize) -> Result<()>,
     ) -> Result<()> {
         let mut lists = self.0.into_iter();
         let mut seen = HashSet::new();
-        for row in 0..queries {
+        for (row, limit) in limits.enumerate() {
             let Some(list) = lists.next() else {
                 anyhow::bail!("missing shortlist for query {row}");
             };
@@ -55,16 +55,24 @@ impl<I: IntoIterator<Item: AsRef<[u32]>>> Source for Lists<I> {
 impl Source for &CsrMatrix {
     fn prefixes(
         self,
-        shape: (usize, usize),
-        limit: usize,
+        items: usize,
+        limits: impl ExactSizeIterator<Item = usize>,
         mut visit: impl FnMut(usize, &[u32], usize) -> Result<()>,
     ) -> Result<()> {
-        ensure!(self.shape() == shape, "scores must match relevance shape");
+        ensure!(
+            self.shape() == (limits.len(), items),
+            "scores must match relevance shape"
+        );
         // CSR construction already checked bounds and uniqueness. Both
         // buffers grow only as needed, independently of the catalog width.
         let mut cells = Vec::new();
         let mut ids = Vec::new();
-        for row in 0..shape.0 {
+        for (row, limit) in limits.enumerate() {
+            if limit == 0 {
+                // Ranking without exposure only needs the offsets here.
+                visit(row, &[], self.row_range(row)?.len())?;
+                continue;
+            }
             let total = self.ranked_prefix(row, limit, &mut cells)?;
             ids.clear();
             ids.extend(cells.iter().map(|e| e.0));
@@ -87,8 +95,8 @@ impl CsrMatrix {
     /// For `m = max(10, largest cutoff)`, ranking reuses O(m) scratch:
     /// at most `2*m` score pairs, `m` IDs and `m` grades, plus spare
     /// capacity. The summary still counts every stored score and computes
-    /// NDCG and MRR at ten. For catalog coverage use
-    /// [`Self::report_recommendations`].
+    /// NDCG and MRR at ten. On unlabeled queries it reads only the score
+    /// row offsets. For catalog coverage use [`Self::report_recommendations`].
     ///
     /// ```
     /// use tabrivet::matrix::CsrMatrix;

@@ -12,6 +12,13 @@ fn main() -> Result<()> {
     let report = scores.report_discovery(&past, &bought, &cutoffs)?;
     // ANCHOR_END: scores
 
+    // ANCHOR: stream
+    scores.rank_each(3, |row, hits| {
+        println!("Shopper {row}: {hits:?}");
+        Ok(())
+    })?;
+    // ANCHOR_END: stream
+
     // ANCHOR: lists
     // If a service already chose the order, supply best-first IDs instead.
     let shown = [vec![0, 2, 3], vec![4], vec![]];

@@ -17,6 +17,7 @@
 //! [reuse both indexes](HybridIndex) for many batches. [`HybridQuery`]
 //! lets each source use different item weights. For one query at a time,
 //! keep a [`HybridSession`] per caller.
+//! Stream the best scores in each row with [`CsrMatrix::rank_each`].
 //! Evaluate a score matrix with [`CsrMatrix::report_recommendations`] or
 //! split hits into repeats and discoveries with [`CsrMatrix::report_discovery`].
 //! To learn from sparse rows directly, use [`classifier`].

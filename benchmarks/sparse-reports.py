@@ -2,7 +2,9 @@
 
 Run from the repo root after `cargo xtask retail --all-items`. Only the
 standard library is needed. `cargo xtask charts` checks the heap records.
+Use --prefixes to replay October All BM25 and check the Full and Ten anchors.
 """
+import argparse
 import csv
 import gzip
 import hashlib
@@ -15,7 +17,13 @@ from collections import defaultdict
 from pathlib import Path
 
 BASE = "benchmarks/results/native-buyer-bm25"
+EVENTS = {128: 79150, 2877: 302614}
 STUDY = (10, 50)
+PREFIXES = (1, 3, 5, 10)
+SPARSE_HASHES = {
+    128: "9578984d5a93f093029d6770afdb895e6be5e5717b0a9b5c2adb08faa70af65d",
+    2877: "25d80d91767dda74b0687fb455d0e8763700fc797090497036dcec32d5562f50",
+}
 SWEEP = range(1, 51)
 FLOAT = struct.Struct("<f")
 VISIT = struct.Struct("<6Q")
@@ -58,7 +66,7 @@ def window(folder, n, start, ref):
                     row[i] = row.get(i, 0) + 1
             elif d < start + 61 and u in counts:
                 labels[u].add(i)
-    assert total == {128: 79150, 2877: 302614}[n]
+    assert total == EVENTS[n]
     rows = []
     history, later, bound = (hashlib.sha256() for _ in range(3))
     for u in sorted(counts):
@@ -114,6 +122,10 @@ def graph(rows, n, method):
     return result
 
 
+def ordered(ids):
+    return struct.pack(f"<I{len(ids)}I", len(ids), *ids)
+
+
 def rank(rows, links, ref, archived, index):
     pool, ranked = hashlib.sha256(), hashlib.sha256()
     for r, (u, h, labels) in enumerate(rows):
@@ -124,18 +136,47 @@ def rank(rows, links, ref, archived, index):
                 scores[j] = f32(scores.get(j, 0.) + f32(count * weight))
         ids = heapq.nsmallest(50, scores, key=lambda j: (-scores[j], j))
         pool.update(csr([(j, scores[j]) for j in ids]))
-        ranked.update(struct.pack(f"<I{len(ids)}I", len(ids), *ids))
+        ranked.update(ordered(ids))
         if archived is not None:
             row = archived[r]
             assert (row["shopper"], row["history"], row["labels"]) == (u, list(h), sorted(labels))
             assert row["lists"][index]["ids"] == ids, u
-        yield ids
+        yield scores, ids
     assert archived is None or len(archived) == len(rows)
     assert ranked.hexdigest() == ref["ranked_sha256"], ranked.hexdigest()
     assert pool.hexdigest() == ref["candidates_sha256"], pool.hexdigest()
 
 
-def evaluate(rows, lists, n):
+def check_prefixes(rows, ranked, anchor):
+    full, ten, order = (hashlib.sha256() for _ in range(3))
+    labeled, unlabeled = [], []
+    for (_, _, labels), (scores, ids) in zip(rows, ranked, strict=True):
+        assert all(math.isfinite(v) and v > 0 for v in scores.values())
+        best = sorted(scores, key=lambda j: (-scores[j], j))
+        assert best[:50] == ids
+        full.update(csr(scores.items()))
+        ten.update(csr([(j, scores[j]) for j in best[:10]]))
+        order.update(ordered(best[:10]))
+        (labeled if labels else unlabeled).append(len(best))
+        # Full, Ten and the archived top 50 agree through every selected depth.
+        yield ids
+    assert full.hexdigest() == anchor["full_sha256"]
+    assert ten.hexdigest() == anchor["ten_sha256"]
+    assert order.hexdigest() == anchor["ranked_sha256"]
+    widths = labeled + unlabeled
+    assert (min(widths), max(widths)) == (anchor["min"], anchor["max"])
+
+    def counts(sizes):
+        return len(sizes), sum(sizes), sum(w > 10 for w in sizes), sum(w > 20 for w in sizes)
+
+    totals = (anchor["queries"], anchor["scores"], anchor["over_10"], anchor["over_20"])
+    active = (anchor["labeled"], anchor["labeled_scores"],
+              anchor["labeled_over_10"], anchor["labeled_over_20"])
+    assert counts(labeled) == active
+    assert counts(unlabeled) == tuple(t - a for t, a in zip(totals, active))
+
+
+def evaluate(rows, lists, n, prefixes=False):
     # Binary purchases: the ideal list has a match in every available slot,
     # up to the number of distinct purchased items, including retrieval misses.
     discount = [0.] + [1 / math.log2(k + 1) for k in SWEEP]
@@ -146,6 +187,8 @@ def evaluate(rows, lists, n):
                   exposure=dict(returned=0, lists_shorter_than_k=0)) for k in SWEEP]
     first = [51] * n
     digests = dict(study=hashlib.sha256(), sweep=hashlib.sha256())
+    if prefixes:
+        digests["prefixes"] = hashlib.sha256()
     buyers = 0
     for r, ((_, h, labels), ids) in enumerate(zip(rows, lists, strict=True)):
         buyers += bool(labels)
@@ -170,6 +213,8 @@ def evaluate(rows, lists, n):
             digests["sweep"].update(event)
             if k in STUDY:
                 digests["study"].update(event)
+            if prefixes and k in PREFIXES:
+                digests["prefixes"].update(event)
             s["repeat_hits"] += repeat
             s["new_hits"] += new
             s["groups_with_repeat_hit"] += repeat > 0
@@ -193,9 +238,10 @@ def evaluate(rows, lists, n):
     return stats, digests
 
 
-def verify(rows, stats, report, cuts):
+def verify(rows, stats, report, cuts, n):
     rec = report["recommendations"]
     ranking = rec["ranking"]
+    assert rec["catalog_size"] == n and ranking["kind"] == "ranking"
     positives = sum(len(labels) for _, _, labels in rows)
     repeats = sum(len(h.keys() & labels) for _, h, labels in rows)
     assert repeats == report["repeat_positives"]
@@ -221,6 +267,12 @@ def verify(rows, stats, report, cuts):
 def main():
     if not __debug__:
         raise SystemExit("Run without -O: checks require assertions")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prefixes", action="store_true", help="verify October BM25 prefixes")
+    prefixes = parser.parse_args().prefixes
+    if prefixes:
+        expected = json.loads(checked("benchmarks/prefix-reports-anchors.json",
+            "e4b4e14b47f7b7bbd82ba78e530aca5f181c1570ff21c5c158105a72edeb1f5c").read_bytes())
     anchors = json.loads(checked("benchmarks/selected-history-anchors.json",
         "e175ab4dea7309ce15d847271b3686a6c2f5ab268b950d240864409002102fca").read_bytes())
     lock = json.loads(checked(BASE+"-lock.json",
@@ -244,10 +296,18 @@ def main():
         august = next(x for x in lock["rehearsal"] if match(x))
         oct_case = next(c for c in study["cases"] if match(c["report"]))
         path = checked(f"{BASE}-{n}-all.json.gz", oct_case["trace_sha256"])
-        record = json.loads(Path(f"benchmarks/results/sparse-reports-{n}.json").read_bytes())
+        source = Path(f"benchmarks/results/sparse-reports-{n}.json")
+        if prefixes:
+            checked(source, SPARSE_HASHES[n])
+            prefix = next(a for a in expected if a["products"] == n)
+            assert prefix["events"] == EVENTS[n]
+            assert oct_case["report"]["days"] == [304, 365]
+        record = json.loads(source.read_bytes())
         assert record["products"] == n
         for case, ref in zip(record["cases"], (august, oct_case["report"]), strict=True):
             start = ref["days"][0]
+            if prefixes and start != 304:
+                continue
             assert case["days"] == ref["days"] == [start, start+61]
             assert case["window_sha256"] == ref["window_sha256"]
             rows = window(folder, n, start, ref)
@@ -258,6 +318,8 @@ def main():
             buyers = sum(bool(labels) for _, _, labels in rows)
             assert len(case["graphs"]) == 2
             for index, method in enumerate(("cosine", "bm25")):
+                if prefixes and method != "bm25":
+                    continue
                 data = case["graphs"][index]
                 assert data["method"] == method
                 links = graph(rows, n, method)
@@ -267,14 +329,15 @@ def main():
                 assert digest.hexdigest() == ref["graphs"][method]["sha256"] == data["graph_sha256"]
                 target = ref["methods"][method]
                 assert data["candidates_sha256"] == target["candidates_sha256"]
-                lists = rank(rows, links, target, archived, index)
-                stats, digests = evaluate(rows, lists, n)
-                verify(rows, stats, target["report"], STUDY)
+                ranked = rank(rows, links, target, archived, index)
+                lists = check_prefixes(rows, ranked, prefix) if prefixes else (ids for _, ids in ranked)
+                stats, digests = evaluate(rows, lists, n, prefixes)
+                verify(rows, stats, target["report"], STUDY, n)
                 scores += stats[-1]["exposure"]["returned"]
                 for (mode, cuts), pair in zip((("study", STUDY), ("sweep", SWEEP)),
                                                data["pairs"], strict=True):
                     assert mode == pair["mode"]
-                    verify(rows, stats, pair["report"], cuts)
+                    verify(rows, stats, pair["report"], cuts, n)
                     for name, probe in zip(("lists", "csr"), pair["probes"], strict=True):
                         assert probe["method"] == name
                         assert probe["answers"]["visits"] == buyers * len(cuts)
@@ -282,7 +345,16 @@ def main():
                     combined.update(digests[mode].digest())
                     callbacks += buyers * len(cuts)
                     cutoffs += len(cuts)
-                print(n, start, method, "verified", flush=True)
+                if prefixes:
+                    assert digests["prefixes"].hexdigest() == prefix["visits_sha256"]
+                    assert stats[9]["returned"] == 10 * buyers
+                    assert stats[9]["exposure"]["returned"] == 10 * len(rows)
+                    print(f"{n}: {prefix['scores']:,} Full, {10 * len(rows):,} Ten, "
+                          f"{buyers * len(PREFIXES):,} visits at {PREFIXES} verified", flush=True)
+                else:
+                    print(n, start, method, "verified", flush=True)
+    if prefixes:
+        return
     print(f"{scores:,} scores, {cutoffs} cutoffs, {callbacks:,} callbacks per path")
     print("Combined visitor digest:", combined.hexdigest())
 

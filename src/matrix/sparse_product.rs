@@ -199,9 +199,10 @@ impl DenseMatrix {
 impl CsrMatrix {
     /// Yield the stored column IDs of each row in descending score order.
     /// Ties prefer smaller IDs. Absent cells are never returned; stored
-    /// negatives follow positives. The matrix stays in column order. For
-    /// evaluation alone, [`Self::report_shortlists`] reuses prefix buffers
-    /// without allocating a list for each query.
+    /// negatives follow positives. The matrix stays in column order.
+    /// To borrow just the best `k` pairs per row, use [`Self::rank_each`].
+    /// For evaluation alone, [`Self::report_shortlists`] reuses prefix
+    /// buffers without allocating a list for each query.
     ///
     /// ```
     /// use tabrivet::matrix::CsrMatrix;

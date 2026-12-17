@@ -85,6 +85,36 @@ fn negative_boundary_ties_and_unrequested_ten_in_a_wide_catalog() -> Result<()> 
 }
 
 #[test]
+fn unlabeled_tail_contributes_only_lengths_and_requested_exposure() -> Result<()> {
+    let scores = CsrMatrix::from_sorted_rows(
+        10_000,
+        [
+            (0..10).map(|id| (id, -1.)).collect::<Vec<_>>(),
+            (0..10_000).map(|id| (id, id as f32 + 1.)).collect(),
+        ],
+    )?;
+    let labels = CsrMatrix::from_triplets(2, 10_000, [(0, 9, 1.)])?;
+    let ranking = scores.report_shortlists(&labels, &[1])?;
+    assert_eq!(ranking.metrics.rows(), 10_010);
+    assert_eq!(ranking.at_k[0].hits, 0);
+    assert_eq!(
+        ranking,
+        report_shortlists(&labels, scores.ranked_columns(), &[1])?
+    );
+    let discovery = scores.report_discovery(&labels, &labels, &[1])?;
+    assert_eq!(discovery.recommendations.ranking, ranking);
+    let exposure = discovery.recommendations.exposure[0];
+    assert_eq!((exposure.returned, exposure.distinct_items), (2, 2));
+    let ten = scores.report_shortlists(&labels, &[10])?;
+    assert_eq!(ranking.metrics, ten.metrics);
+    assert_eq!(ten.at_k[0].hits, 1);
+    let mut bad = vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    bad.push(10);
+    assert!(report_shortlists(&labels, [vec![], bad], &[1]).is_err());
+    Ok(())
+}
+
+#[test]
 fn reject_bad_shapes_before_visits_and_validate_beyond_the_prefix() -> Result<()> {
     let scores = CsrMatrix::from_triplets(2, 40, [(0, 1, 1.)])?;
     let empty = CsrMatrix::from_triplets(2, 40, [])?;
