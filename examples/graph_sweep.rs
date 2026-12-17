@@ -9,9 +9,7 @@ use anyhow::{Result, ensure};
 use clap::{Parser, ValueEnum};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tabrivet::{
-    ProcessMemory, features::Bm25Params, matrix::CsrMatrix, ranking::report_recommendations,
-};
+use tabrivet::{ProcessMemory, features::Bm25Params, matrix::CsrMatrix};
 
 const BUDGET: usize = 64 << 20;
 const POOL: usize = 50;
@@ -97,7 +95,7 @@ fn main() -> Result<()> {
         // ANCHOR_END: step
         let seconds = timer.elapsed().as_secs_f64();
         let pool = history.mul_sparse_top_k(&graph, POOL, BUDGET)?;
-        let scores = report_recommendations(&window.labels, pool.ranked_columns(), &[10, POOL])?;
+        let scores = pool.report_recommendations(&window.labels, &[10, POOL])?;
         if args.json {
             graph_seconds.push(seconds);
             steps.push(json!({

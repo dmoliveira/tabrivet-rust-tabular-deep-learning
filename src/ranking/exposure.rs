@@ -1,5 +1,9 @@
 //! Catalog exposure at multiple cutoffs in a single pass over ranked IDs.
-use super::{RankMetrics, RankingReport, report::evaluate_lists};
+use super::{
+    RankMetrics, RankingReport,
+    report::evaluate_lists,
+    shortlists::{Lists, Source},
+};
 use crate::matrix::CsrMatrix;
 use anyhow::Result;
 use serde::Serialize;
@@ -40,6 +44,7 @@ pub struct ExposureAtK {
 /// Retains one best position per distinct item seen up to the largest
 /// requested cutoff, in addition to the per-list ranking scratch. An item
 /// counts once at a cutoff even if every shopper was shown that item.
+/// For sparse scores use [`CsrMatrix::report_recommendations`] directly.
 ///
 /// ```
 /// use tabrivet::{matrix::CsrMatrix, ranking::report_recommendations};
@@ -57,12 +62,12 @@ pub fn report_recommendations(
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
     cutoffs: &[usize],
 ) -> Result<RecommendationReport> {
-    with_observer(relevance, lists, cutoffs, |_, _, _| Ok(()))
+    with_observer(relevance, Lists(lists), cutoffs, |_, _, _| Ok(()))
 }
 
 pub(super) fn with_observer(
     relevance: &CsrMatrix,
-    lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    lists: impl Source,
     cutoffs: &[usize],
     mut observe: impl FnMut(usize, &[u32], &[u8]) -> Result<()>,
 ) -> Result<RecommendationReport> {

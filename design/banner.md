@@ -342,3 +342,11 @@ is invented. The [ranked products](snap.json) come from shopper 2738’s
 two archived lists. The Codex subscription image tool (`gpt-codex-images`)
 made the 2172 × 724 original. The web copy uses
 `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
+## A missing plate
+
+In [the sparse report illustration](../docs/assets/sparse-reports.webp),
+a goldfinch checks the mug, bowl and tea tin in score order. The chalk
+circle is the plate that never made the list. The Codex subscription
+image tool (`gpt-codex-images`) made the 2172 × 724 original. We used
+`cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400` for the manual.

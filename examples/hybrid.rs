@@ -117,7 +117,7 @@ fn main() -> Result<()> {
     } else {
         None
     };
-    let quality = report_recommendations(&labels, pool.ranked_columns(), &[10, POOL])?;
+    let quality = pool.report_recommendations(&labels, &[10, POOL])?;
     let ranked = if let Some(path) = args.model {
         let model = Predictor::load(&path, Backend::Cpu)?;
         let lists = past.rerank(&model, Some(&pool), 128, 10)?;

@@ -195,6 +195,13 @@
 运行 `cargo notebooks snap`。在[顾客 2738 的示例](buyer-bm25.md#follow-shopper-2738)中，
 从 **Top 4** 切换到 **Top 5**。哪种方法推荐了那副游戏卡牌？
 
+试试[三位顾客和一个没上榜的盘子](sparse-reports.md#try-three-shoppers)这个例子。
+第三件推荐商品的得分是 **−1**，为什么加上它之后，召回率 ↑ 却从 **16.7%** 翻倍至 **33.3%**？
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 运行 `cargo xtask hybrid-age --archive`，[只调整文本搜索](hybrid-age.md#change-one-search)。
 在 2,877 件商品上测试时，选择 **Text** 和 **Recall@50** ↑。
 仅在文本搜索中提高近期购买记录的权重后，召回率从 30.35% 升至 31.23%。

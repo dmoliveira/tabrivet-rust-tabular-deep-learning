@@ -4010,6 +4010,45 @@
   }
   // One hit per buyer suffices for reach. A buyer in both groups may have
   // matched a different product, or matched it at a different rank.
+  function sparseReports(root, cases) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const period = choose("Products · start", [
+      ["2877-304", "2,877 · October"], ["2877-243", "2,877 · August"],
+      ["128-304", "128 · October"], ["128-243", "128 · August"],
+    ]);
+    const graph = choose("Links", [["BM25", "BM25"], ["Cosine", "Cosine"]]);
+    const lengths = choose("Lengths", [[50, "1 to 50"], [2, "10 and 50"]]);
+    const measures = {
+      allocated: ["Allocated bytes", "All bytes requested during evaluation, including temporary buffers."],
+      requests: ["Heap requests", "Allocations plus reallocations during evaluation."],
+      retained: ["Retained bytes", "Only the report remains. Each requested length adds 160 bytes on this host."],
+    };
+    const metric = choose("Measure", Object.entries(measures).map(([key, [name]]) => [key, name]));
+    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
+    heading.append(title, element("span", "↓ Lower is better"));
+    const workload = element("p", undefined, "tr-meaning");
+    plot.append(heading, workload);
+    const lists = bar(plot, "text", "Lists"), csr = bar(plot, "sparse", "Direct CSR");
+    const result = element("strong", undefined, "tr-size"), scale = element("p");
+    plot.append(result, scale);
+    function draw() {
+      const row = cases.find(s => `${s.products}-${s.start}` === period.value &&
+        s.graph === graph.value && s.lengths === Number(lengths.value));
+      const key = metric.value, [label, note] = measures[key], [a, b] = row[key];
+      const max = Math.max(...cases.flatMap(s => s[key]));
+      title.textContent = label;
+      workload.textContent = `${number(row.scores)} scores for ${number(row.queries)} shoppers. ` +
+        `${number(row.buyers)} buyers × ${row.lengths} lengths = ${number(row.buyers * row.lengths)} matching visits per method.`;
+      lists(a / max, number(a));
+      csr(b / max, number(b));
+      result.textContent = a === b ? `Both reports keep ${number(a)} bytes.` :
+        `Direct CSR uses ${number(a - b)} fewer ${key === "requests" ? "heap requests" : "bytes"} (${number(100 * (a - b) / a, 2)}% less).`;
+      scale.textContent = `${note} Scale: 0 to ${number(max)} across all 16 comparisons.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function buyerReach(root, cases) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -5815,6 +5854,7 @@
     if (root.hasAttribute("data-web")) return web(root, JSON.parse(source));
     if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
     if (root.hasAttribute("data-repeats")) return repeats(root, JSON.parse(source));
+    if (root.hasAttribute("data-sparse-reports")) return sparseReports(root, JSON.parse(source));
     if (root.hasAttribute("data-buyer-reach")) return buyerReach(root, JSON.parse(source));
     if (root.hasAttribute("data-snap")) return snap(root, JSON.parse(source));
     if (root.hasAttribute("data-buyer-costs")) return pairedProcesses(root, JSON.parse(source), {

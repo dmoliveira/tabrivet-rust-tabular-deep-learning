@@ -452,6 +452,14 @@ first-time purchase for 617 buyers. How many buyers do both methods reach?
 Run `cargo notebooks snap`. For [shopper 2738](buyer-bm25.md#follow-shopper-2738),
 switch from **Top 4** to **Top 5**. Which method finds the cards?
 
+Try [three shoppers and a missing plate](sparse-reports.md#try-three-shoppers).
+Why does recall ↑ double from **16.7% to 33.3%** when the third
+suggestion has a score of **−1**?
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 Run `cargo xtask hybrid-age --archive` and [change just the text search](hybrid-age.md#change-one-search).
 On 2,877 products, select **Text** and **Recall@50** ↑. Giving recent
 purchases more weight only in the text search raised recall from 30.35%

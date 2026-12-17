@@ -264,6 +264,14 @@ Produkts richtig voraus. Bei wie vielen Personen liegen beide richtig?
 Führe `cargo notebooks snap` aus. Wechsle bei [Kunde 2738](buyer-bm25.md#follow-shopper-2738)
 von **Top 4** zu **Top 5**. Welches Verfahren empfiehlt das Kartenspiel?
 
+Probiere das [Beispiel mit drei Kunden und dem fehlenden Teller](sparse-reports.md#try-three-shoppers)
+aus. Warum verdoppelt sich der Recall ↑ von **16,7 % auf 33,3 %**,
+obwohl der dritte Vorschlag den Wert **−1** hat?
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 Starte `cargo xtask hybrid-age --archive` und [ändere nur die Textsuche](hybrid-age.md#change-one-search).
 Wähle bei 2.877 Produkten **Text** und **Recall@50** ↑.
 Als jüngere Käufe nur bei der Textsuche stärker gewichtet wurden, stieg der Recall von 30,35 % auf 31,23 %.

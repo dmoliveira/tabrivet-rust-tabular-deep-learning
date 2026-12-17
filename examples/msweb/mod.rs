@@ -139,11 +139,7 @@ impl Reference {
         let labels = visits.labels()?;
         let mut reports = BTreeMap::new();
         let mut add = |name, hits: &CsrMatrix| -> Result<()> {
-            let report = report_recommendations(
-                &labels,
-                hits.ranked_columns(),
-                RankingReport::DEFAULT_CUTOFFS,
-            )?;
+            let report = hits.report_recommendations(&labels, RankingReport::DEFAULT_CUTOFFS)?;
             reports.insert(name, report);
             Ok(())
         };

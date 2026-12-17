@@ -14,6 +14,7 @@ Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [inverted product lists](inverted-cosine.md) with [bounded caller memory](inverted-cosine.md#reuse-32-product-sums),
 [event-only histories](retail.md#work-from-events-alone), [streamed purchase files](purchase-csv.md),
 [buyer BM25 and first-time matches](buyer-bm25.md#follow-shopper-2738),
+[direct sparse ranking reports](sparse-reports.md),
 [on-demand shopper profiles](live-profiles.md), [hidden visits](msweb.md)
 and [next-section prediction](clicks.md) with [smoothed histories](suffix.md)
 or [section weights](sections.md).

@@ -384,6 +384,12 @@ vs **106.88 ms** and **64.83 MiB** for dense scoring. Same item IDs and
 scores for 3,138 shoppers. [Three-run medians on an Apple M5 Pro](benchmarks/README.md#candidate-retrieval),
 before reranking.
 
+Already have sparse scores? [Evaluate the matrix directly](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-reports.html)
+with `pool.report_recommendations(&labels, &[10, 50])?`. On the full
+October BM25 pool, measuring discovery at 50 list lengths [cut cumulative
+allocation by 82%](benchmarks/README.md#evaluate-a-sparse-score-matrix)
+with identical reports. [Try three shoppers](examples/sparse_reports.rs).
+
 ### What if product names share no words?
 
 ```sh

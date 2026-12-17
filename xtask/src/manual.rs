@@ -937,6 +937,10 @@ pub fn guide() -> Result<()> {
     )?;
     inbox::example(&dir)?;
     history::example(&dir)?;
+    super::run(&mut Command::new(super::artifact(
+        "sparse_reports",
+        &["--no-default-features"],
+    )?))?;
     live::example(&dir)?;
     postings::example(&dir)?;
     // Exercise the borrowed SDK result against the same file and expected
@@ -1212,6 +1216,14 @@ pub fn build(verify_published: bool) -> Result<()> {
             ensure!(
                 html.contains(history::ticket_command()?),
                 "{name}: missing ticket example"
+            );
+        }
+        if lang.is_some() || matches!(slug, "quickstart" | "sparse-reports") {
+            ensure!(
+                html.contains(example_command(
+                    "cargo run --quiet --locked --no-default-features --example sparse_reports"
+                )?),
+                "{name}: missing sparse report example"
             );
         }
         if lang.is_some() || matches!(slug, "quickstart" | "live-profiles") {

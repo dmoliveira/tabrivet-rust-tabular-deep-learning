@@ -61,6 +61,7 @@
 - [Choose an alert threshold](decisions.md)
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)
+- [Evaluate sparse recommendations](sparse-reports.md)
 - [Inspect a RankNet update](rank-pairs.md)
 - [Compare top-ten weights](rank-weighting.md)
 - [Rank the mean score](rank-ensemble.md)

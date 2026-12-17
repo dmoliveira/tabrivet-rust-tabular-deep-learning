@@ -254,6 +254,14 @@ primeira vez. O BM25 também acertou para 617. Quantas estão nos dois grupos?
 Execute `cargo notebooks snap`. Para o [cliente 2738](buyer-bm25.md#follow-shopper-2738),
 passe de **Top 4** para **Top 5**. Qual método encontra o jogo de cartas?
 
+Experimente o [exemplo dos três clientes e do prato que ficou fora da lista](sparse-reports.md#try-three-shoppers).
+Por que o recall ↑ dobra de **16,7% para 33,3%** se a terceira sugestão
+tem pontuação **−1**?
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 Execute `cargo xtask hybrid-age --archive` e [altere apenas a busca por texto](hybrid-age.md#change-one-search).
 Com 2.877 produtos, selecione **Text** e **Recall@50** ↑.
 Ao dar mais peso às compras recentes apenas na busca por texto, o recall subiu de 30,35% para 31,23%.

@@ -1,8 +1,14 @@
-//! Account for building a history index once. Count its drop separately
-//! so the lookup checks between the two snapshots cannot affect retention.
+//! Count construction and drop separately so verification cannot affect
+//! retention. The four probes cover indexes, CSV, windows and reports.
 mod allocations;
+#[path = "../../examples/retail/checksum.rs"]
+mod checksum;
 #[path = "selected_history/fixture.rs"]
 mod fixture;
+#[path = "event_history/reference.rs"]
+mod reference;
+#[path = "event_history/reports.rs"]
+mod reports;
 #[path = "../../examples/retail/mod.rs"]
 mod retail;
 #[path = "selected_history/rows.rs"]
@@ -42,6 +48,9 @@ struct Args {
     /// Extract aligned counts and labels from an already built index.
     #[arg(long, conflicts_with = "csv")]
     window: bool,
+    /// Evaluate the same CSR scores via ranked lists and direct prefixes.
+    #[arg(long, conflicts_with_all = ["csv", "window"])]
+    reports: bool,
 }
 
 fn probe<T>(
@@ -194,6 +203,10 @@ fn main() -> Result<()> {
         lists,
         event_bytes,
     };
+    if args.reports {
+        println!("{}", reports::study(&inputs)?);
+        return Ok(());
+    }
     if args.window {
         println!("{}", window::study(&inputs)?);
         return Ok(());

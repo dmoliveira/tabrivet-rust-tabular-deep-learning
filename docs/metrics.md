@@ -106,6 +106,8 @@ reach the same number of buyers, [do they reach the same people?](buyer-bm25.md#
 
 Try [shopper 2738](buyer-bm25.md#follow-shopper-2738). Both methods
 miss the second card game. Does that change recall’s denominator?
+In [three small sparse rows](sparse-reports.md#try-three-shoppers),
+compare the shopper who bought nothing with the one who got no results.
 
 [Filling empty places](dense-filter.md#how-deep-is-the-gain) gives
 another trade-off. Recall can rise as precision falls. One hit in 19

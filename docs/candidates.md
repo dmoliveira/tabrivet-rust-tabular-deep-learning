@@ -100,7 +100,7 @@ let bytes = 4 << 20; // 4 MiB per sparse output
 let mut profiles = past.history().mul_sparse(&text, bytes)?;
 profiles.normalize_rows();
 let pool = profiles.mul_sparse_top_k(&text.transpose()?, 50, bytes)?;
-let search = report_shortlists(&bought, pool.ranked_columns(), &[10, 50])?;
+let search = pool.report_shortlists(&bought, &[10, 50])?;
 println!("Pool recall: {:.2}%", search.at_k[1].recall * 100.);
 
 // Score in batches of 128, then show up to ten products per shopper.

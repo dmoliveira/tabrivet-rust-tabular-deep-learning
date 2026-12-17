@@ -85,6 +85,10 @@ In `depths.csv`, compare **all** returning buyers at ten. BM25 found
 How many buyers went from zero first-time hits to at least one, or
 the other way around?
 
+If you already have the scores in Rust, [evaluate all 50 lengths in
+one call](sparse-reports.md#how-much-heap-does-a-report-use) with
+`pool.report_discovery_by_query`.
+
 {{#include ../design/lesson-costs.md:snap}}
 
 ## Try the green clock in Rust

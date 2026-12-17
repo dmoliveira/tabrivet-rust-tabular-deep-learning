@@ -70,14 +70,12 @@ to another product with a similar audience. Use three different limits:
 3. **10 display slots.** Show the first ten or let RankNet reorder the pool.
 
 ```rust,ignore
-use tabrivet::ranking::report_shortlists;
-
 let (past, bought) = log.window(243..304)?;
 let bytes = 4 << 20; // per sparse output on these two catalogs
 let history = past.history();
 let graph = history.presence_neighbors(10, 1, bytes)?;
 let pool = history.mul_sparse_top_k(&graph, 50, bytes)?;
-let report = report_shortlists(&bought, pool.ranked_columns(), &[10, 50])?;
+let report = pool.report_shortlists(&bought, &[10, 50])?;
 println!("Recall@50: {:.2}%", 100. * report.at_k[1].recall);
 ```
 

@@ -1,10 +1,12 @@
 //! One bounded heap shared by all requested list lengths. Reconstruct the ideal
 //! order from the 32 allowed grades, including positives outside the heap.
-use super::{Metrics, TopK};
+use super::{
+    Metrics, TopK,
+    shortlists::{Lists, Source},
+};
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::Serialize;
-use std::collections::HashSet;
 
 /// Ranker diagnostics from one pass, with equal weight per positive-gain
 /// group. A positive is any candidate with relevance greater than zero.
@@ -82,7 +84,8 @@ pub fn report_scores<G: AsRef<str>>(
 /// list per row with unique zero-based IDs, including an empty list for a
 /// missed query. Only queries with no positive label are skipped.
 /// To also count how much of the catalog was shown across **all** queries,
-/// use [`super::report_recommendations`].
+/// use [`super::report_recommendations`]. For a CSR score matrix, use
+/// [`CsrMatrix::report_shortlists`] to rank only the needed prefix.
 ///
 /// `metrics.rows()` counts supplied IDs. Recall, MAP and the ideal NDCG
 /// ordering use every positive label. Precision uses the actual length up to `k`;
@@ -131,6 +134,15 @@ pub fn report_shortlists_by_query(
     cutoffs: &[usize],
     visit: impl FnMut(usize, RankingAtK),
 ) -> Result<RankingReport> {
+    by_query(relevance, Lists(lists), cutoffs, visit)
+}
+
+pub(super) fn by_query(
+    relevance: &CsrMatrix,
+    lists: impl Source,
+    cutoffs: &[usize],
+    visit: impl FnMut(usize, RankingAtK),
+) -> Result<RankingReport> {
     evaluate_lists(
         relevance,
         lists,
@@ -142,19 +154,13 @@ pub fn report_shortlists_by_query(
 
 pub(super) fn evaluate_lists(
     relevance: &CsrMatrix,
-    lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    lists: impl Source,
     mut metrics: RankMetrics,
     mut observe: impl FnMut(usize, &[u32], &[u8]) -> Result<()>,
     mut visit: impl FnMut(usize, RankingAtK),
 ) -> Result<RankingReport> {
-    let (queries, items) = relevance.shape();
-    let mut lists = lists.into_iter();
-    let mut seen = HashSet::new();
     let mut ranked = Vec::new();
-    for row in 0..queries {
-        let Some(list) = lists.next() else {
-            anyhow::bail!("missing shortlist for query {row}");
-        };
+    lists.prefixes(relevance.shape(), metrics.predicted.k, |row, ids, total| {
         let labels = relevance.row(row)?;
         metrics.grades.fill(0);
         for &(_, grade) in labels {
@@ -164,24 +170,18 @@ pub(super) fn evaluate_lists(
             );
             metrics.grades[grade as usize] += 1;
         }
-        let ids = list.as_ref();
-        seen.clear();
         ranked.clear();
-        for &item in ids {
-            ensure!(
-                (item as usize) < items,
-                "unknown item {item} at query {row}"
-            );
-            ensure!(seen.insert(item), "duplicate item {item} at query {row}");
-            if !labels.is_empty() && ranked.len() < metrics.predicted.k {
-                ranked.push(relevance.get(row, item as usize)? as u8);
-            }
+        if !labels.is_empty() {
+            ranked.extend(ids.iter().map(|id| {
+                labels
+                    .binary_search_by_key(id, |e| e.0)
+                    .map_or(0, |i| labels[i].1 as u8)
+            }));
         }
-        // IDs cover the entire list, while grades cover only the evaluated
-        // prefix of a labeled query. Unlabeled queries still count for reach.
+        // Unlabeled queries still count for reach.
         observe(row, ids, &ranked)?;
         metrics.groups += 1;
-        metrics.rows += ids.len() as u64;
+        metrics.rows += total as u64;
         if labels.is_empty() {
             metrics.skipped += 1;
         } else {
@@ -199,8 +199,8 @@ pub(super) fn evaluate_lists(
                 },
             );
         }
-    }
-    ensure!(lists.next().is_none(), "more shortlists than queries");
+        Ok(())
+    })?;
     metrics.report()
 }
 

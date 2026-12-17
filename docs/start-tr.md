@@ -255,6 +255,14 @@ etti. Kaç alıcı için iki yöntem de doğru tahminde bulundu?
 `cargo notebooks snap` komutunu çalıştır. [2738 numaralı müşteri](buyer-bm25.md#follow-shopper-2738)
 için **Top 4** yerine **Top 5** seç. Hangi yöntem oyun kartlarını öneriyor?
 
+[Üç müşteri ve listede yer almayan bir tabak örneğini](sparse-reports.md#try-three-shoppers) dene.
+Üçüncü önerinin puanı **−1** olmasına rağmen bu öneri eklenince hatırlama oranı ↑
+neden **%16,7’den %33,3’e** çıkarak iki katına çıkıyor?
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 `cargo xtask hybrid-age --archive` komutunu çalıştır ve [yalnızca metin aramasını değiştir](hybrid-age.md#change-one-search).
 2.877 ürün için **Text** ve **Recall@50** ↑ seçeneklerini seç.
 Yalnızca metin aramasında yakın tarihli alışverişlere daha fazla ağırlık verildiğinde hatırlama oranı %30,35’ten %31,23’e yükseldi.

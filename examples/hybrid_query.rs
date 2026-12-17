@@ -8,7 +8,6 @@ use tabrivet::{
     baskets::PurchaseLog,
     features::Tfidf,
     matrix::{HybridIndex, HybridQuery},
-    ranking::report_discovery,
 };
 
 #[derive(Parser)]
@@ -92,7 +91,7 @@ fn main() -> Result<()> {
             Some(ids) => index.search_within(query, ids, 50, budget)?,
             None => index.search_with(query, 50, budget)?,
         };
-        let report = report_discovery(history, &labels, pool.ranked_columns(), &[10, 50])?;
+        let report = pool.report_discovery(history, &labels, &[10, 50])?;
         // ANCHOR_END: batch
         let ranking = &report.recommendations.ranking.at_k;
         println!(

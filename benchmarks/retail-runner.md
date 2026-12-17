@@ -433,6 +433,67 @@ fdf6ee5304d1a1c3ec6357bc887594b804c74439951cf0e54ab5f7c380ceab4f  purchase-windo
 946c617e17e3b49a9ccaaba62410173631b092c482d1eac190e40436f190cef9  purchase-window-2877.json
 ```
 
+### Measure sparse reports
+
+For an offline check, run `cargo xtask charts`. The [verifier](../xtask/src/compare/charts/event_history/reports.rs)
+checks the two [recorded](results/sparse-reports-128.json)
+[catalogs](results/sparse-reports-2877.json), reference digests, cutoff
+results, visitor hashes, allocator balances, qualification thresholds,
+table, viewer data and charts. To reconstruct the scores as well, prepare
+the second catalog with `cargo xtask retail --all-items` if needed.
+
+```sh
+python3 -B benchmarks/sparse-reports.py
+```
+
+The [independent reference](sparse-reports.py) uses Python 3.11+ and
+the standard library (verified here with 3.15.3). It rebuilds four
+windows from events, eight graphs and eight pools. It rounds each
+count × weight and each running sum to float32, checks the ranked IDs,
+then computes the six ranking metrics, exposure and discovery at each
+requested length. No Rust binary or measured heap counts enter this
+calculation. For each labeled row and requested cutoff, hash these
+six little-endian `u64` fields in order:
+
+```text
+zero-based row, k, repeat_hits, new_hits, groups_with_repeat_hit, groups_with_new_hit
+```
+
+The combined SHA-256 covers the 16 **binary** digests in [protocol order](sparse-reports-protocol.md).
+To collect your own counters, run the [worker](native/event_history/reports.rs)
+in separate processes, small catalog first. Keep the two outputs separate
+from the checked-in records.
+
+```sh
+cargo build --locked --release --no-default-features --example event_history
+RAYON_NUM_THREADS=1 target/release/examples/event_history --reports > reports-128.json
+RAYON_NUM_THREADS=1 target/release/examples/event_history --reports --data data/shopping/retail-full > reports-2877.json
+```
+
+We kept the first collection with no failures or discarded processes.
+The launcher checked the same executable hash before and after each
+process. Apple M5 Pro, 64 GiB, macOS 26.4.1, Rust 1.100.1, 64-bit,
+`stats_alloc` 0.1.10. Both processes passed quiet and allocating controls.
+Each window uses distinct purchase days before day 243 or 304 and binary
+labels for the next 61 days. The graph keeps ten neighbors per product.
+The scored pool holds up to 50 products per shopper. Each sparse output
+has a separate 64 MiB limit. Window and graph construction, retrieval,
+visitor storage, checks and JSON encoding are outside the measured call.
+
+Read `cases[].graphs[].pairs[]` in each JSON. **Study** uses `[10, 50]`;
+**Sweep** uses `1..=50`. The `probes` run Lists then CSR. Compare
+`answers`, then `build.allocated_bytes` and `build.allocations +
+build.reallocations`. The report stays live until the separate `drop`
+counter; its freed bytes equal `retained_bytes`. [Read the results](README.md#evaluate-a-sparse-score-matrix).
+
+```text
+857996636cf44e344753554d95bbd1e20150ba58cfd910d457dcf86143cafe7c  sparse-reports-protocol.md
+fa46934da6a06d60fe06ca536932991e2a308f3d2265fc7dc2ccbab4f0a483e7  event_history (collection)
+9578984d5a93f093029d6770afdb895e6be5e5717b0a9b5c2adb08faa70af65d  sparse-reports-128.json
+25d80d91767dda74b0687fb455d0e8763700fc797090497036dcec32d5562f50  sparse-reports-2877.json
+2ad922c5d44c2ddc0402058a403d49d8119c64a3616970442a457c8b9d52dd7a  combined visitor digest
+```
+
 ### Include the cost of building a profile
 
 Test the live path on the bundled catalog without collecting clocks:

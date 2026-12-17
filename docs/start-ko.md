@@ -200,6 +200,14 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 `cargo notebooks snap`을 실행하세요. [고객 2738](buyer-bm25.md#follow-shopper-2738)의
 목록을 **Top 4**에서 **Top 5**로 바꿔 보세요. 어느 방법이 카드 게임을 추천하나요?
 
+[고객 세 명과 추천 목록에서 빠진 접시 예제](sparse-reports.md#try-three-shoppers)를 실행해 보세요.
+세 번째 추천 상품의 점수는 **−1**인데, 이 상품을 추가하면 왜 재현율 ↑이
+**16.7%에서 33.3%**로 두 배가 될까요?
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 `cargo xtask hybrid-age --archive`를 실행하고 [텍스트 검색만 변경해 보세요](hybrid-age.md#change-one-search).
 상품 2,877개를 대상으로 **Text**와 **Recall@50** ↑를 선택하세요.
 텍스트 검색에서만 최근 구매에 더 높은 가중치를 주니 재현율이 30.35%에서 31.23%로 올랐습니다.

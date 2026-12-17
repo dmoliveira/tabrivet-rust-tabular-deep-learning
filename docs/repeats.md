@@ -191,7 +191,7 @@ time. To try many weights, **cache** the full product first:
 let scores = history.mul_sparse(&graph, BUDGET)?;
 for weight in [0., 0.1, 0.25, 0.5, 1.] {
     let pool = scores.add_scaled_top_k(history, weight, POOL, BUDGET)?;
-    let report = report_discovery(history, &labels, pool.ranked_columns(), &[50])?;
+    let report = pool.report_discovery(history, &labels, &[50])?;
     println!("{weight}: {} first-time hits", report.at_k[0].new_hits);
 }
 ```

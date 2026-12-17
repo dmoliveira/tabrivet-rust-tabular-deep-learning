@@ -265,6 +265,7 @@ fn labeled_panel(
                 "Fit" if subtitle.starts_with("History index ·") => "dim",
                 "Clone" if subtitle.starts_with("History index ·") => "trees",
                 "Collect" if subtitle.starts_with("Purchase CSV ·") => "trees",
+                "Lists" if group.bars.last().is_some_and(|b| b.0 == "CSR") => "trees",
                 "Expanding" => "trees",
                 "Exit" | "Wall" if subtitle.starts_with("Rescore ·") => "trees",
                 "Last value" => "dim",

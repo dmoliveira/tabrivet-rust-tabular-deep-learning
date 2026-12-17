@@ -5,7 +5,7 @@ mod retail;
 use anyhow::{Result, ensure};
 use clap::Parser;
 use std::path::PathBuf;
-use tabrivet::{baskets::PurchaseLog, features::Tfidf, ranking::report_discovery};
+use tabrivet::{baskets::PurchaseLog, features::Tfidf};
 
 #[derive(Parser)]
 #[command(about = "Give recent purchase days more weight on Online Retail validation")]
@@ -63,7 +63,7 @@ fn main() -> Result<()> {
     for (name, bonus) in [("Counts", history), ("Recent", &recent)] {
         // ANCHOR: search
         let pool = history.mul_sparse_add_top_k(&graph, bonus, weight, 50, budget)?;
-        let report = report_discovery(history, &labels, pool.ranked_columns(), &[10, 50])?;
+        let report = pool.report_discovery(history, &labels, &[10, 50])?;
         // ANCHOR_END: search
         let ranking = &report.recommendations.ranking.at_k;
         let hits = report.at_k[0];

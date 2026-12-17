@@ -345,6 +345,10 @@ products, recall looks perfect: one match out of one visible purchase.
 Against **all purchases**, recall is **½**. The plate never reached the
 ranker.
 
+Have sparse scores? Call `scores.report_shortlists(&bought, &[1, 2])?`
+to [evaluate them directly](sparse-reports.md). If you already have
+the displayed order, pass best-first IDs:
+
 ```rust,ignore
 use tabrivet::{matrix::CsrMatrix, ranking::report_shortlists};
 

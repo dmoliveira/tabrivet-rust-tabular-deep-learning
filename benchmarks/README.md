@@ -5531,6 +5531,53 @@ and pool hashes at five limits for cosine, votes and BM25. Both ID
 selection modes now stream CSV columns by name, including when no
 explicit input limit is supplied.
 
+### Evaluate a sparse score matrix
+
+[Protocol](sparse-reports-protocol.md) · [Worker](native/event_history/reports.rs) ·
+[Reproduce and check](retail-runner.md#measure-sparse-reports) ·
+[All 16 pairs](../design/sparse-reports.md) · [Try the three-shopper example](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-reports.html)
+
+Given a shopper × product score matrix from the [buyer study](buyer-bm25-protocol.md),
+evaluate relevance, catalog exposure and repeat vs first-time matches.
+**Lists** streams `ranked_columns()` directly into `report_discovery_by_query`.
+**CSR** calls the same report on the matrix. Both start with identical
+scores, history and labels. Neither stores all the lists. The counters
+include sorting, validation and temporary buffers. The visitor writes
+to preallocated storage outside the report’s heap budget.
+
+| BM25 · lengths 1–50 | Allocated bytes ↓ | Heap requests ↓ | Retained bytes ↓ |
+| --- | ---: | ---: | ---: |
+| 128 · August | 424,526 → 17,598 | 2,938 → 14 | 8,000 → 8,000 |
+| 128 · October | 485,898 → 17,598 | 3,369 → 14 | 8,000 → 8,000 |
+| 2,877 · August | 737,678 → 148,190 | 3,160 → 18 | 8,000 → 8,000 |
+| 2,877 · October | 826,446 → 148,190 | 3,624 → 18 | 8,000 → 8,000 |
+
+**Use the matrix methods for CSR scores.** The primary October BM25
+comparison evaluated 169,449 scores for 3,602 shoppers, including 1,706
+with labels. Allocated bytes fell **82.07%**, heap requests **99.50%**,
+passing the 50% and 95% thresholds. Across all 16 pairs, including
+cosine and the shorter `[10, 50]` report, allocated bytes fell
+**79.91–97.95%** and requests **99.43–99.58%**. Each pair retained
+identical report bytes. These counters measure neither latency nor peak RSS.
+
+![Cumulative allocation ↓ on BM25, 50 lengths. Full October: 807.08 to 144.72 KiB.](../docs/assets/benchmark-sparse-reports-allocated.svg)
+![Heap requests ↓ on BM25, 50 lengths. Full October: 3,624 to 18.](../docs/assets/benchmark-sparse-reports-requests.svg)
+
+Both comparisons used a maximum cutoff of 50 on rows with at most 50
+items. Both sorted the entire row. The direct path reuses its ID vector
+and skips checking for duplicates and invalid IDs already ruled out by
+CSR. The bounded selector for longer rows has separate correctness tests.
+Keep the list functions for actual displays, custom ties and reranking.
+
+The complete reports and **590,512** visitor records per path matched
+exactly. An [independent reconstruction](sparse-reports.py) checked
+1,074,055 stored scores in eight pools, all visitor hashes and 416
+cutoff results. These counts include overlapping catalogs and windows.
+The release examples also matched 56 earlier reports and displays across
+six commands. Seven Microsoft Web methods matched the earlier shared
+metrics and exposure at four cutoffs for 3,453 test visitors. With one
+hidden area, all 28 MAP values equaled MRR.
+
 ### Build a profile on request
 
 [Interactive example and round explorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/live-profiles.html) ·

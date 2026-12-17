@@ -1,8 +1,5 @@
 //! Match the two ID-bound sparse outputs to the frozen buyer cohorts.
-#[path = "../../../../../benchmarks/native/event_history/reference.rs"]
-mod reference;
-
-use super::{Costs, Probe, digest, document, generated, grouped, panel};
+use super::{Costs, Probe, WindowStudy, generated, grouped, panel};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -18,17 +15,6 @@ const AUGUST: [&str; 2] = [
     "a29424fbda35d44409aa5befc409d5686f956f9043f578490870e66e547df622",
 ];
 const METHODS: [&str; 2] = ["Snapshot", "Events"];
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Study {
-    protocol_sha256: String,
-    anchors_sha256: String,
-    archives_sha256: [String; 2],
-    products: usize,
-    budget_bytes: u64,
-    cases: [Case; 2],
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -89,30 +75,17 @@ pub(super) fn figures(
     plan: &Value,
     write: bool,
 ) -> Result<Vec<(&'static str, String)>> {
-    let protocol = digest(Path::new("benchmarks/purchase-window-protocol.md"))?;
     let mut table = String::from(
         "| Products · day | Output | Path | Heap requests ↓ | Allocated bytes ↓ | Retained bytes ↓ | Logical bytes |\n| --- | --- | --- | ---: | ---: | ---: | ---: |\n",
     );
     let mut costs = Costs::default();
     for (i, products) in [128, 2877].into_iter().enumerate() {
-        let path = dir.join(format!("purchase-window-{products}.json"));
-        ensure!(digest(&path)? == AUDITED[i], "changed window allocations");
-        let study: Study = document(path)?;
+        let cases = WindowStudy::<Case>::read(dir, plan, "purchase-window", i, AUDITED[i])?;
         let anchor = &plan["reference"]["catalogs"][i];
         let all = &anchor["cases"][5];
-        ensure!(
-            study.protocol_sha256 == protocol
-                && study.anchors_sha256 == plan["anchors_sha256"]
-                && study.archives_sha256 == reference::ARCHIVES
-                && study.budget_bytes == 64 << 20
-                && study.products == products
-                && anchor["products"] == products
-                && all["cutoff"] == 304
-                && all["query"] == "all"
-        );
+        ensure!(all["cutoff"] == 304 && all["query"] == "all");
         let hashes = [AUGUST[i], all["sha256"].as_str().context("All digest")?];
-        for (j, report) in reference::all(products)?.iter().enumerate() {
-            let case = &study.cases[j];
+        for (j, (case, report)) in cases.iter().enumerate() {
             ensure!(json!(case.days) == report["days"]);
             for (kind, pair) in ["Counts", "Window"].into_iter().zip(&case.pairs) {
                 pair.check(kind, report, hashes[j], (i, j, kind) == (1, 1, "Window"))?;

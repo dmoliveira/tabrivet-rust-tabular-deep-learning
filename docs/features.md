@@ -330,7 +330,9 @@ The **2,920 × 233** profiles times the **233 × 128** index produce up to
 ten products per shopper. The sparse search visits only products sharing
 a term. A tie favors the smaller product ID. `row(i)` is in **column**
 order; `ranked_columns()` gives one list of IDs per row in **score**
-order. Empty results stay empty.
+order. Empty results stay empty. For evaluation,
+`hits.report_shortlists(&labels, &[1, 3, 10])?` [scores the matrix
+directly](sparse-reports.md#choose-a-rust-report).
 
 For signed features, `mul_sparse` keeps negatives too. Convert a dense
 result with `to_sparse(max_bytes)` for all nonzeros or
@@ -661,7 +663,8 @@ and compare results on earlier windows.
   input row, one combined row and the [column lookup](#check-the-memory-budget).
   Truncate **after** summing votes. Ties favor smaller IDs.
 
-Use `pool.ranked_columns()` to [measure relevance and catalog coverage](ranking.md#how-much-of-the-catalog-appeared).
+Use `pool.report_recommendations(&labels, &[10, 50])?` to [measure
+relevance and catalog coverage](ranking.md#how-much-of-the-catalog-appeared).
 Or pass `Some(&pool)` to [RankNet](candidates.md#send-only-retrieved-rows-to-ranknet)
 to learn the final order from named features.
 

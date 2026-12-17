@@ -33,6 +33,7 @@ weighted-evaluation	Weighted model evaluation in Rust · TabRivet	Score a saved 
 confidence	Calibrate classifier probabilities in Rust · TabRivet	Adjust a temperature on a real test letter. Explore confidence bands, compare log loss and Brier score across three seeds and measure time and peak RAM.
 decisions	Choose a binary alert threshold in Rust · TabRivet	Compare class weights on rare AI4I failures. Set costs for false alarms and missed events, save the decision rule and test it on new rows.
 ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compare hit rate, precision, recall, NDCG and reciprocal rank for several shortlist lengths in one pass.
+sparse-reports	Evaluate sparse recommendations in Rust · TabRivet	Follow a missing plate through a ranking report. Compare recall, coverage and first-time hits, then explore heap use for 16 paired evaluations on Online Retail.
 rank-pairs	Which pairs does RankNet compare? · TabRivet	Inspect one diner’s ratings before fitting. Step through six epochs of preferences and compare native training time and peak RAM on five ranking workloads.
 rank-weighting	Does weighting the top ten help? · TabRivet	Reorder 84 real lists. Compare RankNet, NDCG swap weights and XGBoost by quality, query latency and peak RAM on purchases, web visits and restaurant ratings.
 rank-ensemble	Average ranking scores in Rust · TabRivet	Reorder 28 restaurant lists. Compare one RankNet model with three on purchases, visits and ratings. See NDCG, wall time, model size and peak RAM.

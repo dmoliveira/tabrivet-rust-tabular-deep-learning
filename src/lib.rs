@@ -124,6 +124,8 @@
 //!   at multiple cutoffs, including MAP and graded NDCG.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
 //! - [`ranking::report_shortlists_by_query`] returns the scores of individual buyers.
+//! - [`matrix::CsrMatrix::report_discovery`] evaluates sparse scores directly,
+//!   including first-time and repeat hits, exposure and graded ranking metrics.
 //! - [`ranking::Diversifier`] spreads similar items apart using features or embeddings.
 //! - [`baskets::PurchaseHistory`] indexes event counts without a feature
 //!   matrix. [List products sold](baskets::PurchaseHistory::purchased_items)

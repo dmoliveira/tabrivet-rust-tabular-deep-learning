@@ -1,5 +1,8 @@
 //! Split successful recommendations by the history available at prediction.
-use super::{RecommendationReport, exposure};
+use super::{
+    RecommendationReport, exposure,
+    shortlists::{Lists, Source},
+};
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::Serialize;
@@ -42,6 +45,7 @@ pub struct DiscoveryAtK {
 /// Uses one pass over best-first lists with the same validation and storage
 /// as [`super::report_recommendations`], plus counters per cutoff. Counts
 /// include all relevant items in the denominators, even for empty lists.
+/// For sparse scores use [`CsrMatrix::report_discovery`] directly.
 ///
 /// ```
 /// use tabrivet::{matrix::CsrMatrix, ranking::report_discovery};
@@ -85,6 +89,16 @@ pub fn report_discovery_by_query(
     history: &CsrMatrix,
     relevance: &CsrMatrix,
     lists: impl IntoIterator<Item = impl AsRef<[u32]>>,
+    cutoffs: &[usize],
+    visit: impl FnMut(usize, DiscoveryAtK),
+) -> Result<DiscoveryReport> {
+    by_query(history, relevance, Lists(lists), cutoffs, visit)
+}
+
+pub(super) fn by_query(
+    history: &CsrMatrix,
+    relevance: &CsrMatrix,
+    lists: impl Source,
     cutoffs: &[usize],
     mut visit: impl FnMut(usize, DiscoveryAtK),
 ) -> Result<DiscoveryReport> {

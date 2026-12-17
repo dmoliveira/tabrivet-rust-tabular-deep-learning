@@ -13,7 +13,6 @@ use tabrivet::{
     baskets::PurchaseLog,
     features::Tfidf,
     matrix::{CsrMatrix, HybridIndex},
-    ranking::report_recommendations,
 };
 
 #[derive(Parser)]
@@ -142,11 +141,7 @@ fn main() -> Result<()> {
             i + 1
         );
         if i == 2 {
-            quality = Some(report_recommendations(
-                &labels,
-                pool.ranked_columns(),
-                &[10, POOL],
-            )?);
+            quality = Some(pool.report_recommendations(&labels, &[10, POOL])?);
         }
     }
     let window_sha256 = checksum::digest(history, Some((past.shoppers(), &labels)))?;

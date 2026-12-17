@@ -11,7 +11,7 @@ use std::{path::PathBuf, time::Instant};
 use tabrivet::{
     Backend, Predictor, ProcessMemory,
     features::{Bm25Params, Tfidf},
-    ranking::{report_recommendations, report_shortlists},
+    ranking::report_shortlists,
 };
 
 const BUDGET: usize = 64 << 20;
@@ -110,7 +110,7 @@ fn main() -> Result<()> {
     };
     let graph_seconds = graph_start.elapsed().as_secs_f64();
     let candidates = history.mul_sparse_top_k(&graph, POOL, BUDGET)?;
-    let validation = report_recommendations(&labels, candidates.ranked_columns(), &[10, POOL])?;
+    let validation = candidates.report_recommendations(&labels, &[10, POOL])?;
     let ranking = if let Some((past, path)) = ranker {
         let model = Predictor::load(path, Backend::Cpu)?;
         let lists = past.rerank(&model, Some(&candidates), 128, 10)?;

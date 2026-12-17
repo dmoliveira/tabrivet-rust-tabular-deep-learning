@@ -270,6 +270,14 @@ chez 617 personnes. Pour combien d’entre elles les deux méthodes ont-elles ra
 Exécutez `cargo notebooks snap`. Pour le [client 2738](buyer-bm25.md#follow-shopper-2738),
 passez de **Top 4** à **Top 5**. Quelle méthode retrouve le jeu de cartes ?
 
+Essayez [l’exemple des trois clients et de l’assiette manquante](sparse-reports.md#try-three-shoppers).
+Pourquoi le rappel ↑ double-t-il, de **16,7 % à 33,3 %**, alors que
+la troisième suggestion obtient un score de **−1** ?
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 Lancez `cargo xtask hybrid-age --archive` et [modifiez uniquement la recherche textuelle](hybrid-age.md#change-one-search).
 Avec 2 877 produits, sélectionnez **Text** et **Recall@50** ↑.
 En donnant plus de poids aux achats récents dans la recherche textuelle uniquement, le rappel passe de 30,35 % à 31,23 %.

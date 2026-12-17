@@ -13,6 +13,7 @@ mod report;
 mod sampling;
 mod scores;
 mod search;
+mod shortlists;
 mod sparse_cosine;
 mod swap;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};

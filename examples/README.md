@@ -1061,6 +1061,24 @@ matrices exactly. The graph and each recommendation pool have separate
 `related` and `live_shoppers` checks `day`, `shopper` and `item`
 by name, with or without an explicit input limit.
 
+### Evaluate sparse recommendations
+
+```sh
+cargo run --quiet --locked --no-default-features --example sparse_reports
+```
+
+The [three-shopper example](sparse_reports.rs) needs no files. It
+computes the same report from sparse scores and best-first lists.
+Look at the third suggestion. A score of **−1** earns a first-time hit
+and raises recall ↑ from **16.7% to 33.3%**. A plate missing from
+the scores still counts in recall’s denominator.
+
+For a matrix like the one in [graph_sweep](graph_sweep.rs), call
+`pool.report_shortlists(&labels, &[10, 50])?` for ranking or
+`pool.report_recommendations(&labels, &[10, 50])?` to add coverage.
+`pool.report_discovery(&history, &labels, &[10, 50])?` also splits
+repeat and first-time hits. [Explore the results and allocation costs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-reports.html).
+
 ### Balance repeat purchases and new items
 
 ```sh

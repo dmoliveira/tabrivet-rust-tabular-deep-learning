@@ -1,9 +1,12 @@
-//! Initialization costs and complete extractions from an existing index.
+//! Initialization, extraction and evaluation costs for purchase histories.
+#[path = "../../../../benchmarks/native/event_history/reference.rs"]
+mod reference;
+mod reports;
 mod window;
 use super::{Group, document, generated, grouped, list, panel};
 use crate::compare::{calls::Events, digest};
 use anyhow::{Result, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{fmt::Write, path::Path};
 
@@ -39,6 +42,47 @@ struct Import {
     file_bytes: u64,
     event_bytes: u64,
     probes: [Probe; 2],
+}
+
+// Window extraction and report evaluation share the same four frozen
+// cohorts. Bind both records to the same catalog and buyer archives.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WindowStudy<T> {
+    protocol_sha256: String,
+    anchors_sha256: String,
+    archives_sha256: [String; 2],
+    products: usize,
+    budget_bytes: u64,
+    cases: [T; 2],
+}
+
+impl<T: DeserializeOwned> WindowStudy<T> {
+    fn read(
+        dir: &Path,
+        plan: &Value,
+        name: &str,
+        i: usize,
+        expected: &str,
+    ) -> Result<[(T, Value); 2]> {
+        let products = [128, 2877][i];
+        let path = dir.join(format!("{name}-{products}.json"));
+        ensure!(digest(&path)? == expected, "changed {name} allocations");
+        let study: Self = document(path)?;
+        let protocol = format!("benchmarks/{name}-protocol.md");
+        ensure!(
+            study.protocol_sha256 == digest(Path::new(&protocol))?
+                && study.anchors_sha256 == plan["anchors_sha256"]
+                && study.archives_sha256 == reference::ARCHIVES
+                && study.budget_bytes == 64 << 20
+                && study.products == products
+                && plan["reference"]["catalogs"][i]["products"] == products,
+            "changed {name} design or catalog"
+        );
+        let [august, october] = study.cases;
+        let [early, late] = reference::all(products)?;
+        Ok([(august, early), (october, late)])
+    }
 }
 
 #[derive(Deserialize)]
@@ -259,5 +303,6 @@ pub(super) fn figures(
         ),
     ];
     figures.extend(window::figures(dir, plan, write)?);
+    figures.extend(reports::figures(dir, plan, write)?);
     Ok(figures)
 }

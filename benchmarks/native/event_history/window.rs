@@ -1,9 +1,5 @@
 //! Extract the same owned buffers twice, with one immutable event index.
-#[path = "../../../examples/retail/checksum.rs"]
-mod checksum;
-mod reference;
-
-use super::{DIGEST, Inputs, controls, probe, rows};
+use super::{DIGEST, Inputs, checksum, controls, probe, reference, rows};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};

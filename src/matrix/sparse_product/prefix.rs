@@ -1,6 +1,6 @@
 //! Reduce an existing sparse result without rebuilding the graph, computing
 //! another product or allocating scratch proportional to the catalog width.
-use super::{Cell, CsrMatrix, Output, highest_first};
+use super::{Cell, CsrMatrix, Output, highest_first, rank_row};
 use anyhow::{Result, ensure};
 
 // Consume a column-ordered stream. Once a block is full, later columns
@@ -9,13 +9,13 @@ fn select(
     kept: &mut Vec<Cell>,
     k: usize,
     bound: usize,
+    mut floor: f32,
     cells: impl Iterator<Item = Cell>,
 ) -> Result<()> {
     kept.clear();
     if kept.capacity() < bound.min(2 * k) {
         kept.try_reserve_exact(bound.max(2 * kept.capacity()).min(2 * k))?;
     }
-    let mut floor = 0.;
     for (id, score) in cells {
         if score > floor {
             kept.push((id, score));
@@ -30,11 +30,34 @@ fn select(
         kept.select_nth_unstable_by(k, highest_first);
         kept.truncate(k);
     }
-    kept.sort_unstable_by_key(|e| e.0);
     Ok(())
 }
 
 impl CsrMatrix {
+    // Unlike top_k, a ranking report counts every stored score, even
+    // negatives. Return the original row length alongside the sorted prefix.
+    pub(crate) fn ranked_prefix(
+        &self,
+        row: usize,
+        k: usize,
+        kept: &mut Vec<Cell>,
+    ) -> Result<usize> {
+        let cells = self.row(row)?;
+        if cells.len() <= k {
+            rank_row(cells, kept);
+        } else {
+            select(
+                kept,
+                k,
+                cells.len(),
+                f32::NEG_INFINITY,
+                cells.iter().copied(),
+            )?;
+            kept.sort_unstable_by(highest_first);
+        }
+        Ok(cells.len())
+    }
+
     /// Keep each row's largest `k` **positive** entries, preferring smaller
     /// column IDs on ties. Weights stay unchanged. The result has the same
     /// shape and column order. Use [`Self::ranked_columns`] for score order.
@@ -71,7 +94,8 @@ impl CsrMatrix {
                 continue;
             }
 
-            select(&mut kept, k, source.len(), source.iter().copied())?;
+            select(&mut kept, k, source.len(), 0., source.iter().copied())?;
+            kept.sort_unstable_by_key(|e| e.0);
             output.push(&kept)?;
         }
         Ok(output.matrix)
@@ -131,8 +155,9 @@ impl CsrMatrix {
                 overflow |= !score.is_finite();
                 Some((id, score))
             });
-            select(&mut kept, k, bound, merged)?;
+            select(&mut kept, k, bound, 0., merged)?;
             ensure!(!overflow, "adjusted sum overflow in row {i}");
+            kept.sort_unstable_by_key(|e| e.0);
             output.push(&kept)?;
         }
         Ok(output.matrix)

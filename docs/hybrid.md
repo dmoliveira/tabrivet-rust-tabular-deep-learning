@@ -173,15 +173,16 @@ For one shopper at a time, step 10 creates a session and
 ## Use your own scores
 
 Align shopper rows and product columns across both sparse matrices.
-`fuse_ranks` returns scores in column order. Use `ranked_columns()` for
-best first and `row_lengths()` to compare equal budgets.
+`fuse_ranks` returns scores in column order. [Evaluate the scores
+directly](sparse-reports.md) or use `ranked_columns()` to inspect the
+IDs best first. Use `row_lengths()` to compare equal budgets.
 
 ```rust,ignore
-use tabrivet::{matrix::CsrMatrix, ranking::report_recommendations};
+use tabrivet::matrix::CsrMatrix;
 
 let sources = [(&by_text, 1.), (&by_buyers, 1.)];
 let pool = CsrMatrix::fuse_ranks(&sources, 50, 60, 64 << 20)?;
-let results = report_recommendations(&labels, pool.ranked_columns(), &[10, 50])?;
+let results = pool.report_recommendations(&labels, &[10, 50])?;
 println!("Recall@50: {:.2}%", 100. * results.ranking.at_k[1].recall);
 ```
 

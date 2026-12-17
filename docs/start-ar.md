@@ -206,6 +206,14 @@
 شغّل <span dir="ltr">`cargo notebooks snap`</span>. في [مثال العميل ٢٧٣٨](buyer-bm25.md#follow-shopper-2738)،
 انتقل من <span dir="ltr">**Top 4**</span> إلى <span dir="ltr">**Top 5**</span>. أيّ طريقة تقترح أوراق اللعب؟
 
+جرّب [مثال العملاء الثلاثة والطبق الغائب عن القائمة](sparse-reports.md#try-three-shoppers).
+لماذا تتضاعف نسبة الاسترجاع ↑ من **١٦٫٧٪** إلى **٣٣٫٣٪** عند إضافة الاقتراح الثالث
+رغم أن درجته <span dir="ltr">**−1**</span>؟
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 شغّل <span dir="ltr">`cargo xtask hybrid-age --archive`</span> و[عدّل البحث النصي فقط](hybrid-age.md#change-one-search).
 مع ٢٬٨٧٧ منتجًا، اختر <span dir="ltr">**Text**</span> و<span dir="ltr">**Recall@50** ↑</span>.
 عند إعطاء المشتريات الحديثة وزنًا أكبر في البحث النصي وحده، ارتفعت نسبة الاسترجاع من ٣٠٫٣٥٪ إلى ٣١٫٢٣٪.

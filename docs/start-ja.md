@@ -199,6 +199,14 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 `cargo notebooks snap` を実行します。[顧客 2738](buyer-bm25.md#follow-shopper-2738) の
 表示を **Top 4** から **Top 5** に切り替えます。カードゲームが出てくるのはどちらの方法でしょうか。
 
+[3 人の顧客と候補に入らなかった皿の例](sparse-reports.md#try-three-shoppers)を試してみましょう。
+3 番目の候補のスコアは **−1** です。この候補を加えると、再現率 ↑ が
+**16.7% から 33.3%** に倍増するのはなぜでしょうか。
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 `cargo xtask hybrid-age --archive` を実行し、[テキスト検索だけを変更してみましょう](hybrid-age.md#change-one-search)。
 2,877 商品を対象に、**Text** と **Recall@50** ↑ を選びます。
 テキスト検索でのみ最近の購入を重視すると、再現率は 30.35% から 31.23% に上がりました。

@@ -257,6 +257,14 @@ Tiap metode berhasil memprediksi produk yang baru pertama kali dibeli oleh
 Jalankan `cargo notebooks snap`. Untuk [pelanggan 2738](buyer-bm25.md#follow-shopper-2738),
 ubah **Top 4** menjadi **Top 5**. Metode mana yang menyarankan permainan kartu?
 
+Coba [contoh tiga pelanggan dan satu piring yang tidak muncul di daftar](sparse-reports.md#try-three-shoppers).
+Mengapa recall ↑ naik dua kali lipat dari **16,7% menjadi 33,3%**
+padahal skor saran ketiga adalah **−1**?
+
+```sh
+{{#include ../design/start.txt:sparse_reports}}
+```
+
 Jalankan `cargo xtask hybrid-age --archive` dan [ubah hanya pencarian teks](hybrid-age.md#change-one-search).
 Untuk 2.877 produk, pilih **Text** dan **Recall@50** ↑.
 Saat pembelian terbaru diberi bobot lebih besar hanya pada pencarian teks, nilai recall naik dari 30,35% menjadi 31,23%.
