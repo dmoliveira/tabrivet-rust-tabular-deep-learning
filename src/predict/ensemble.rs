@@ -487,7 +487,7 @@ pub(super) fn finish(sum: &mut Prediction, n: f64) -> Result<()> {
     Ok(())
 }
 
-fn finish_class(probabilities: &mut [f64], n: f64) -> Result<usize> {
+pub(super) fn finish_class(probabilities: &mut [f64], n: f64) -> Result<usize> {
     let mut mass = 0.;
     for p in probabilities.iter_mut() {
         *p /= n;

@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "shared/scratch.rs"]
+mod scratch;
+
 // The three logits are 6, -2, -2 for a centered input. The mean logit
 // predicts class 1; the mean probability predicts class 0.
 fn fixture(path: &Path, factors: Vec<f32>, digest: Option<&str>) -> Result<()> {

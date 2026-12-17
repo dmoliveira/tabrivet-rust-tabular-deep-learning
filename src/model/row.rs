@@ -7,7 +7,7 @@ mod shared;
 #[cfg(test)]
 mod tests;
 #[cfg(not(feature = "torch"))]
-pub(crate) use shared::Inputs;
+pub(crate) use shared::{Buffer, Features, Inputs, Shared};
 
 pub(crate) const MAX_COMPACT_INPUTS: usize = 256;
 pub(crate) const MAX_WIDTH: usize = 128;
@@ -377,6 +377,11 @@ impl RowNetwork {
         })
     }
 
+    #[cfg(not(feature = "torch"))]
+    pub(crate) fn pool_for(&self, rows: usize) -> Option<&rayon::ThreadPool> {
+        self.pool.as_deref().filter(|_| rows >= 64)
+    }
+
     fn collect(
         &self,
         rows: usize,
@@ -385,9 +390,7 @@ impl RowNetwork {
     ) -> Result<Vec<f32>> {
         let mut result = vec![0.; outputs * rows];
         #[cfg(not(feature = "torch"))]
-        if let Some(pool) = &self.pool
-            && rows >= 64
-        {
+        if let Some(pool) = self.pool_for(rows) {
             use rayon::prelude::*;
             let size = super::shard(rows, pool.current_num_threads(), 0)
                 .len()

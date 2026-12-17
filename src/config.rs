@@ -22,6 +22,7 @@ pub const MAX_PIECEWISE_BINS: usize = 1024;
 pub const MAX_PIECEWISE_COLUMNS: usize = 32;
 pub(crate) const MAX_PARAMETERS: usize = 2_000_000;
 pub(crate) const MAX_BATCH_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MAX_CLASSES: usize = 256;
 pub(crate) const MAX_GRID: usize = 256;
 
 pub(crate) fn distinct<T: PartialEq>(name: &str, axis: &[T]) -> Result<()> {
@@ -231,8 +232,8 @@ impl Schema {
         );
         match self.task {
             Task::Multiclass => ensure!(
-                matches!(self.classes, Some(3..=256)),
-                "multiclass requires classes between 3 and 256"
+                matches!(self.classes, Some(3..=MAX_CLASSES)),
+                "multiclass requires classes between 3 and {MAX_CLASSES}"
             ),
             _ => ensure!(
                 self.classes.is_none(),

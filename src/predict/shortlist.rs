@@ -1,6 +1,13 @@
 //! Fixed-size classifier shortlists. Rank raw logits or shared mean
 //! probabilities, retaining the full distribution's probabilities.
 use super::{Embeddings, Predictor, Row, data, metrics, storage};
+#[cfg(not(feature = "torch"))]
+use super::{
+    row::{Features, Inputs},
+    shared::{scale_mean, serial::Scorer},
+};
+#[cfg(not(feature = "torch"))]
+use crate::config::MAX_CLASSES;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 use serde::Serialize;
@@ -18,6 +25,47 @@ struct Shortlist {
     order: Vec<usize>,
     weights: Vec<f64>,
     result: Vec<ClassScore>,
+}
+
+fn rank<T: PartialOrd>(order: &mut [usize], scores: &[T], k: usize) {
+    for (i, slot) in order.iter_mut().enumerate() {
+        *slot = i;
+    }
+    let cmp = |&a: &usize, &b: &usize| metrics::class_order(scores, a, b);
+    if k < scores.len() {
+        order.select_nth_unstable_by(k, cmp);
+    }
+    order[..k].sort_unstable_by(cmp);
+}
+
+// Reserve only the returned k entries. Scratch for all classes belongs
+// to this request, including when a caller asks for a single class.
+#[cfg(not(feature = "torch"))]
+fn shared_top(
+    classes: usize,
+    k: usize,
+    scale: f64,
+) -> impl FnMut(&mut Scorer<'_>, Features<'_>) -> Result<Vec<ClassScore>> {
+    let mut probabilities = [0.; MAX_CLASSES];
+    let mut indices = [0; MAX_CLASSES];
+    move |scorer, input| {
+        let p = &mut probabilities[..classes];
+        let best = scorer.classes(input, p)?;
+        let order = &mut indices[..classes];
+        if k == 1 {
+            order[0] = best;
+        } else {
+            rank(order, p, k);
+        }
+        scale_mean(p, scale);
+        Ok(order[..k]
+            .iter()
+            .map(|&class| ClassScore {
+                class,
+                probability: p[class],
+            })
+            .collect())
+    }
 }
 
 impl Shortlist {
@@ -38,13 +86,8 @@ impl Shortlist {
     }
 
     fn rank<T: PartialOrd>(&mut self, scores: &[T], k: usize) {
-        self.order.clear();
-        self.order.extend(0..scores.len());
-        let cmp = |&a: &usize, &b: &usize| metrics::class_order(scores, a, b);
-        if k < scores.len() {
-            self.order.select_nth_unstable_by(k, cmp);
-        }
-        self.order[..k].sort_unstable_by(cmp);
+        self.order.resize(scores.len(), 0);
+        rank(&mut self.order, scores, k);
     }
 
     fn select(&mut self, logits: &[f32], k: usize, scale: f64) -> &[ClassScore] {
@@ -102,8 +145,10 @@ impl Predictor {
         self.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            let mut mean = self.predict_at(row, 1.)?;
-            return Ok(Shortlist::default().mean(&mut mean, k, scale).to_vec());
+            return self.shared_one(
+                row,
+                shared_top(self.profile.schema.classes.unwrap_or(2), k, scale),
+            );
         }
         let inputs = self.encode_batch(std::iter::once(row))?;
         let logits = self.net.score(&inputs, 1)?;
@@ -127,6 +172,12 @@ impl Predictor {
         self.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
+            if self.net.pool_for(rows.len()).is_none() {
+                return self.serial_rows(
+                    rows.iter().copied(),
+                    shared_top(self.profile.schema.classes.unwrap_or(2), k, scale),
+                );
+            }
             return Ok(Self::mean_lists(self.predict_mixed_batch(rows)?, k, scale));
         }
         let inputs = self.encode_batch(rows.iter().copied())?;
@@ -150,6 +201,13 @@ impl Predictor {
         self.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
+            if self.net.pool_for(inputs.shape().0).is_none() {
+                self.check_sparse(inputs)?;
+                return Scorer::new(&self.net, &self.profile).fitted(
+                    Inputs::Sparse(inputs),
+                    shared_top(self.profile.schema.classes.unwrap_or(2), k, scale),
+                );
+            }
             return Ok(Self::mean_lists(self.predict_sparse(inputs)?, k, scale));
         }
         let logits = self.run_sparse(inputs, false)?;

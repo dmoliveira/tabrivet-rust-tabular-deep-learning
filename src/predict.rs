@@ -271,8 +271,7 @@ impl Predictor {
     fn predict_at(&self, row: Row<'_>, scale: f64) -> Result<Prediction> {
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            let mut values = self.shared_rows(std::iter::once(row), scale)?;
-            return Ok(values.pop().expect("one input row"));
+            return self.shared_one(row, |scorer, input| scorer.predict(input, None, scale));
         }
         if let Some(single) = self.compact() {
             let mut encoded = [0.; row::MAX_COMPACT_INPUTS];

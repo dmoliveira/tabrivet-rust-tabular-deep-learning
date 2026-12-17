@@ -1,12 +1,35 @@
 //! Training validation and serving use the same member order and decoder.
+pub(super) mod serial;
+
 use super::{
     Network, Prediction, Predictor, Profile, Row, data, ensemble, metrics, numeric, row::Inputs,
     storage,
 };
 use anyhow::{Result, ensure};
+use serial::Scorer;
 use std::path::Path;
 
 pub(crate) fn predictions(
+    net: &Network,
+    profile: &Profile,
+    inputs: Inputs<'_>,
+    member: Option<usize>,
+) -> Result<Vec<Prediction>> {
+    let members = profile.model.shared_members;
+    let first = member.unwrap_or(0);
+    ensure!(
+        members > 1 && first < members,
+        "invalid shared member {first}"
+    );
+    if net.pool_for(inputs.rows(profile.inputs())).is_some() {
+        return batched(net, profile, inputs, member);
+    }
+    Scorer::new(net, profile).fitted(inputs, |s, row| s.predict(row, member, 1.))
+}
+
+// A pool partitions each member over the same contiguous shards. Keep
+// this path separate: parallelizing members would reorder the reduction.
+fn batched(
     net: &Network,
     profile: &Profile,
     inputs: Inputs<'_>,
@@ -86,6 +109,9 @@ impl Predictor {
         rows: impl ExactSizeIterator<Item = Row<'a>>,
         scale: f64,
     ) -> Result<Vec<Prediction>> {
+        if self.net.pool_for(rows.len()).is_none() {
+            return self.serial_rows(rows, |s, row| s.predict(row, None, scale));
+        }
         let inputs = self.encode_batch(rows)?;
         self.shared_means(Inputs::Dense(&inputs), scale)
     }
@@ -115,6 +141,11 @@ impl Predictor {
     /// ```
     pub fn predict_member_batch(&self, member: usize, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
         self.check_member(member)?;
+        if self.net.pool_for(rows.len()).is_none() {
+            return self.serial_rows(rows.iter().copied(), |s, row| {
+                s.predict(row, Some(member), 1.)
+            });
+        }
         let x = self.encode_batch(rows.iter().copied())?;
         predictions(&self.net, &self.profile, Inputs::Dense(&x), Some(member))
     }
