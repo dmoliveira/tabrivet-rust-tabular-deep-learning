@@ -10,6 +10,7 @@ mod split;
 #[cfg(test)]
 mod tests;
 
+pub(super) use fixtures::Fits;
 pub(crate) use fixtures::prepare;
 
 use super::{

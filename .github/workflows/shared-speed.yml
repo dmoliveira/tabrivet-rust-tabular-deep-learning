@@ -1,0 +1,106 @@
+name: Measure shared CPU prediction speed
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      LC_ALL: C
+      GIT_TERMINAL_PROMPT: "0"
+      GIT_EDITOR: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: a20a3341b0e980a239a504b56c36796f98f3678e
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 088d976a45b494c533dbdd736c732c8e27a1a1c6
+          path: reuse
+          persist-credentials: false
+      - name: Pin the host, both source trees and the common worker
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p runs
+          {
+            echo "revision $GITHUB_SHA"
+            echo "run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            echo "runner $ImageOS $ImageVersion"
+            uname -srm
+            rustc -vV
+            cargo --version
+            lscpu
+            grep '^MemTotal:' /proc/meminfo
+          } > runs/host.txt
+          cat runs/host.txt
+          test "$(uname -m)" = x86_64
+          test "$(git --no-pager rev-parse HEAD)" = "$GITHUB_SHA"
+          plan=benchmarks/shared-speed-protocol.md
+          grep -E '^[0-9a-f]{64}  ' "$plan" > runs/common.sha256
+          test "$(wc -l < runs/common.sha256)" -eq 6
+          sha256sum examples/shared_calls.rs >> runs/common.sha256
+          sha256sum --check --strict runs/common.sha256
+          for side in before reuse; do
+            rev=$(git --no-pager -C "$side" rev-parse HEAD)
+            tree=$(git --no-pager -C "$side" rev-parse HEAD:src)
+            grep -Fqx "| ${side^} | \`$rev\` | \`$tree\` |" "$plan"
+            echo "$side $rev $tree" >> runs/sources.txt
+            test ! -e "$side/target"
+            cp examples/shared_calls.rs "$side/examples/"
+            (
+              cd "$side"
+              sha256sum --check --strict ../runs/common.sha256
+              cargo build --locked --release --no-default-features --example shared_calls
+              sha256sum --check --strict ../runs/common.sha256
+              git --no-pager diff --exit-code HEAD -- src Cargo.toml Cargo.lock build.rs
+            )
+          done
+      - name: Fit once and record all executable digests before collecting
+        run: |
+          cargo build --locked -p xtask --bin xtask
+          cargo build --locked --release --bin tabrivet
+          sha256sum target/release/tabrivet {before,reuse}/target/release/examples/shared_calls > runs/workers.sha256
+          sha256sum target/debug/xtask benchmarks/shared-speed-protocol.md \
+            examples/{airfoil,spam,digits}/{train.csv,validation.csv} \
+            examples/airfoil/regression.yaml examples/{spam,digits}/classifier.yaml > runs/inputs.sha256
+          target/debug/xtask shared-fixtures runs/shared-speed
+          sha256sum --check --strict runs/workers.sha256
+          sha256sum runs/shared-speed/{fits.json.gz,models.json} \
+            runs/shared-speed/42/*/shared/best.safetensors \
+            runs/shared-speed/42/{spam,digits}/shared/temperature.json >> runs/inputs.sha256
+      - name: Check all answers, then collect the first clear pairs in order
+        run: |
+          target/debug/xtask shared-speed --models runs/shared-speed \
+            --cli target/release/tabrivet \
+            --previous before/target/release/examples/shared_calls \
+            --current reuse/target/release/examples/shared_calls
+      - name: Replay the archive against every ledger and the executable manifest
+        run: |
+          dir=runs/shared-speed
+          target/debug/xtask shared-speed --archive "$dir" --json > "$dir/report.json"
+          sha256sum --check --strict runs/{common,inputs,workers}.sha256
+          diff -u <(jq -er '.fixtures.cli_sha256, .workers[]' "$dir/report.json") \
+            <(cut -d' ' -f1 runs/workers.sha256)
+          jq -e '(.workloads | length) == 55 and
+            ([.workloads[].guard.accepted_pairs] | add) == 770 and
+            .measured_calls_per_clock == 9871872 and .measured_rows_per_clock == 22960128' "$dir/report.json"
+          sha256sum "$dir"/{verification.json,shared-speed.json.gz,report.json}
+      - name: Retain the fits, nine references and every attempt even on interruption
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shared-speed-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: runs/

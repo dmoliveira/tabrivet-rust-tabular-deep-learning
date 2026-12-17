@@ -4,9 +4,11 @@
 mod collect;
 mod design;
 mod quality;
+mod requests;
 pub(crate) mod scratch;
 mod service;
 pub(crate) mod shared;
+pub(crate) mod speed;
 pub(crate) mod temperature;
 pub(crate) mod weighted;
 

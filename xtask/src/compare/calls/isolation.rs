@@ -42,6 +42,8 @@ impl Guard {
                 | "hybrid_stock"
                 | "prefix_reports"
                 | "prefix_reports_alloc"
+                | "shared_alloc"
+                | "shared_calls"
                 | "dense_filter"
                 | "csr_cosine"
                 | "csr_cosine_alloc"

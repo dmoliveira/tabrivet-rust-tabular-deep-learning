@@ -4,7 +4,7 @@ mod counts;
 #[cfg(test)]
 mod tests;
 
-use super::{DATASETS, Dataset, RESULTS, digest, sha256};
+use super::{DATASETS, Dataset, RESULTS, digest, requests::batches, sha256};
 use crate::compare::{
     calls::{Events, builds, json_digest},
     invoke, valid_hash,
@@ -115,10 +115,10 @@ fn pin(dataset: Dataset, file: &str, hash: &str) -> Result<()> {
 
 impl Probe {
     fn check(&self, d: Dataset, worker: &str) -> Result<()> {
-        let (rows, k, temperature) = match d {
-            Dataset::Airfoil => (307usize, 0, None),
-            Dataset::Spam => (425, 1, Some(1.13991230314942)),
-            Dataset::Digits => (364, 3, Some(0.9602207766381418)),
+        let (rows, temperature) = match d {
+            Dataset::Airfoil => (307usize, None),
+            Dataset::Spam => (425, Some(1.13991230314942)),
+            Dataset::Digits => (364, Some(0.9602207766381418)),
         };
         let input = &self.input;
         ensure!(
@@ -127,9 +127,9 @@ impl Probe {
                 && input.dataset == d
                 && input.rows == rows
                 && valid_hash(&input.content_sha256)
-                && input.temperature.is_some() == (k > 0)
+                && input.temperature.is_some() == temperature.is_some()
                 && input.temperature.is_none_or(|v| (0.25..=4.).contains(&v))
-                && input.sidecar_sha256.is_some() == (k > 0)
+                && input.sidecar_sha256.is_some() == temperature.is_some()
                 && input.sidecar_sha256.as_deref().is_none_or(valid_hash),
             "wrong {d:?} probe or inputs"
         );
@@ -152,43 +152,30 @@ impl Probe {
             .iter()
             .position(|id| worker.eq_ignore_ascii_case(id));
         let mut cases = self.cases.iter();
-        for scaled in [false, true].into_iter().take(if k == 0 { 1 } else { 2 }) {
-            for top in [0].into_iter().chain((k != 0).then_some(k)) {
-                let mut answer = None;
-                for (route, batch) in [
-                    ("row", 1),
-                    ("rows", 1),
-                    ("dense", 1),
-                    ("csr", 1),
-                    ("rows", 32),
-                    ("dense", 32),
-                    ("csr", 32),
-                ] {
-                    if top > 0 && route == "dense" {
-                        continue;
-                    }
-                    let c = cases.next().context("missing shared case")?;
-                    ensure!(
-                        c.scaled == scaled
-                            && c.k == top
-                            && c.route == route
-                            && c.batch == batch
-                            && c.calls == rows.div_ceil(batch)
-                            && valid_hash(&c.csv_sha256)
-                            && *answer.get_or_insert(&c.csv_sha256) == &c.csv_sha256,
-                        "changed {d:?} route, batch or answer"
-                    );
-                    c.check_counts(d, rows, layout)?;
-                }
-                if self.pinned {
-                    let mode = if scaled { "scaled" } else { "raw" };
-                    let suffix = if top > 0 { "-top" } else { "" };
-                    pin(
-                        d,
-                        &format!("{mode}{suffix}.csv"),
-                        answer.context("missing digest")?,
-                    )?;
-                }
+        for (scaled, top) in d.answers() {
+            let mut answer = None;
+            for (route, batch) in batches(top) {
+                let c = cases.next().context("missing shared case")?;
+                ensure!(
+                    c.scaled == scaled
+                        && c.k == top
+                        && c.route == route
+                        && c.batch == batch
+                        && c.calls == rows.div_ceil(batch)
+                        && valid_hash(&c.csv_sha256)
+                        && *answer.get_or_insert(&c.csv_sha256) == &c.csv_sha256,
+                    "changed {d:?} route, batch or answer"
+                );
+                c.check_counts(d, rows, layout)?;
+            }
+            if self.pinned {
+                let mode = if scaled { "scaled" } else { "raw" };
+                let suffix = if top > 0 { "-top" } else { "" };
+                pin(
+                    d,
+                    &format!("{mode}{suffix}.csv"),
+                    answer.context("missing digest")?,
+                )?;
             }
         }
         ensure!(cases.next().is_none(), "extra shared case");

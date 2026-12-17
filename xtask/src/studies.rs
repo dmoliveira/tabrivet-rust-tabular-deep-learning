@@ -94,6 +94,8 @@ pub(crate) enum Study {
     },
     /// Compare heap use and verify exact answers for 55 shared CPU workloads.
     SharedScratch(paired::ensemble::scratch::Args),
+    /// Verify and time 55 shared CPU workloads in two inference-only executables.
+    SharedSpeed(paired::ensemble::speed::Args),
     /// Check heap requests, timing and RAM for two ensemble CSV builds.
     EnsembleCsv(paired::ensemble::shared::csv_costs::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
@@ -201,6 +203,7 @@ impl Study {
                 paired::ensemble::temperature::prepare(&directory)
             }
             Self::SharedScratch(args) => paired::ensemble::scratch::run(args),
+            Self::SharedSpeed(args) => paired::ensemble::speed::run(args),
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),

@@ -1,0 +1,317 @@
+//! One verification pass over both executables before any clocks start.
+//! The same lock identifies the binaries, fits, reference CSVs and every
+//! request on both the throughput and individual-call clocks.
+mod references;
+mod report;
+
+use super::{DATASETS, Dataset, SEEDS, digest, requests::batches, sha256, temperature::Fits};
+use crate::compare::{
+    calls::{self, BoundLedger, Guard, builds, json_digest},
+    invoke, save, valid_hash,
+};
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+const FILE: &str = "shared-speed.json.gz";
+const SIDES: [&str; 2] = ["before", "reuse"];
+const PROTOCOL: &str = "35263592ac7452128a93c9ffb7b953f74d5aa53c14a8ea158ad7ecbe236e695c";
+const WORKER: &str = "93569a2f12b7978da0c5cfb333391df9eeec322713f24343f56f943dc4855a05";
+
+#[derive(clap::Args)]
+pub struct Args {
+    /// Root from shared-fixtures containing models.json, fits.json.gz and 42/.
+    #[arg(long, required_unless_present = "archive")]
+    models: Option<PathBuf>,
+    /// Fixture training CLI, used only to export the nine reference files.
+    #[arg(long, required_unless_present = "archive")]
+    cli: Option<PathBuf>,
+    /// Inference-only shared_calls executable built at a20a334.
+    #[arg(long, required_unless_present = "archive")]
+    previous: Option<PathBuf>,
+    /// Same worker source built at 088d976.
+    #[arg(long, required_unless_present = "archive")]
+    current: Option<PathBuf>,
+    /// Check all 110 processes without timing. Write to a new check/ subdirectory.
+    #[arg(long)]
+    verify_only: bool,
+    /// Replay a completed run with its original ledgers, fits and reference files.
+    #[arg(long, conflicts_with_all=["models","cli","previous","current","verify_only"])]
+    archive: Option<PathBuf>,
+    /// Include every paired measurement, decision and input identity.
+    #[arg(long, requires = "archive")]
+    json: bool,
+}
+
+#[derive(Serialize)]
+struct Request {
+    dataset: Dataset,
+    rows: usize,
+    route: &'static str,
+    batch: usize,
+    scaled: bool,
+    k: u64,
+    passes: usize,
+    calls_per_pass: usize,
+    csv_sha256: String,
+    #[serde(skip)]
+    model: usize,
+}
+
+impl Request {
+    fn command(&self, base: &Path, bin: &Path) -> Command {
+        let mut cmd = Command::new(bin);
+        cmd.env("RAYON_NUM_THREADS", "1")
+            .arg(base.join(self.dataset.key()))
+            .arg(self.route)
+            .arg(self.batch.to_string())
+            .arg(self.k.to_string());
+        cmd
+    }
+
+    fn expected(&self, models: &Value, workers: &[String; 2]) -> [Value; 2] {
+        let m = &models[self.model];
+        workers.each_ref().map(|worker| {
+            json!({
+                "worker_sha256":worker, "source_sha256":WORKER,
+                "input":{"content_sha256":m["content_sha256"], "dataset":self.dataset,
+                    "input_sha256":m["inputs"]["validation"]["sha256"], "rows":self.rows,
+                    "sidecar_sha256":m["sidecar_sha256"],
+                    "temperature":m["temperature"]["parameters"]["temperature"]},
+                "fitted_sha256":m["fitted_sha256"],"csv_sha256":self.csv_sha256,
+                "route":self.route,"batch":self.batch,"scaled":self.scaled,"k":self.k,
+                "calls_per_pass":self.calls_per_pass,"passes":self.passes,
+            })
+        })
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Lock {
+    plan: Value,
+    workers: [String; 2],
+    fits: Fits,
+    references: references::Files,
+    probes: Vec<[Value; 2]>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Study {
+    lock: Lock,
+    binding: String,
+    runs: Vec<BoundLedger>,
+}
+
+fn plan() -> Result<Value> {
+    let file = include_bytes!("../../../../../benchmarks/shared-speed-protocol.md");
+    let source = include_bytes!("../../../../../examples/shared_calls.rs");
+    ensure!(
+        sha256(&file[..])? == PROTOCOL && sha256(&source[..])? == WORKER,
+        "changed protocol or common timing source"
+    );
+    Ok(json!({
+        "protocol_sha256":PROTOCOL, "source_sha256":WORKER, "sides":SIDES,
+        "revisions":["a20a3341b0e980a239a504b56c36796f98f3678e","088d976a45b494c533dbdd736c732c8e27a1a1c6"],
+        "threads":1, "reference_batch":512, "warmup":0, "pairs":6,
+        "passes":{"1":64,"32":128}
+    }))
+}
+
+fn ledger(dir: &Path, i: usize) -> PathBuf {
+    dir.join("attempts").join(format!("{i:02}.jsonl"))
+}
+
+impl Lock {
+    fn check_workers(&self) -> Result<()> {
+        let mut ids = self
+            .workers
+            .iter()
+            .chain([&self.fits.cli_sha256])
+            .map(|id| id.to_ascii_lowercase())
+            .collect::<Vec<_>>();
+        ids.sort_unstable();
+        ids.dedup();
+        ensure!(
+            ids.len() == 3 && ids.iter().all(|s| valid_hash(s)),
+            "expected distinct CLI, Before and Reuse binaries"
+        );
+        Ok(())
+    }
+
+    fn record(&self, manifest: &Value, binding: &str) -> Value {
+        json!({"plan":self.plan, "workers":self.workers, "fixtures":manifest,
+            "binding":binding, "probes":self.probes})
+    }
+
+    fn check(&self, binding: &str, local: Option<&Path>) -> Result<(Value, Vec<Request>)> {
+        ensure!(
+            self.plan == plan()? && binding == json_digest(self)?,
+            "changed verification lock"
+        );
+        self.check_workers()?;
+        let manifest = self.fits.check(local)?;
+        let models = &manifest["models"];
+        let work = references::requests(&self.fits, models, &self.references, local)?;
+        ensure!(
+            work.len() == self.probes.len(),
+            "missing or extra verification pair"
+        );
+        for (request, pair) in work.iter().zip(&self.probes) {
+            ensure!(
+                request.expected(models, &self.workers) == *pair,
+                "wrong request or answer"
+            );
+        }
+        if let Some(dir) = local {
+            ensure!(
+                fs::read(dir.join("verification.json"))?
+                    == serde_json::to_vec_pretty(&self.record(&manifest, binding))?
+                    && fs::read_dir(dir.join("attempts"))?.count() == work.len(),
+                "changed verification file or ledger count"
+            );
+        }
+        Ok((manifest, work))
+    }
+}
+
+fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Result<()> {
+    ensure!(
+        verify_only || cfg!(all(unix, target_pointer_width = "64")),
+        "timing requires 64-bit Unix with ps"
+    );
+    let base = root.join(SEEDS[0].to_string());
+    let hashes = || -> Result<_> { Ok([digest(bins[0])?, digest(bins[1])?]) };
+    let mut lock = Lock {
+        plan: plan()?,
+        workers: hashes()?,
+        fits: Fits::read(root)?,
+        references: references::Files::new(),
+        probes: vec![],
+    };
+    lock.check_workers()?;
+    ensure!(
+        digest(cli)? == lock.fits.cli_sha256,
+        "different fixture CLI"
+    );
+    let manifest = lock.fits.check(Some(root))?;
+    let models = &manifest["models"];
+    let out = if verify_only {
+        let check = root.join("check");
+        fs::create_dir(&check)?;
+        check
+    } else {
+        ensure!(!root.join(FILE).try_exists()?, "collection already exists");
+        fs::create_dir(root.join("attempts"))?;
+        root.to_owned()
+    };
+    lock.references = references::export(cli, &base, &out, models)?;
+    let work = references::requests(&lock.fits, models, &lock.references, Some(&out))?;
+    for (i, request) in work.iter().enumerate() {
+        let mut pair = [Value::Null, Value::Null];
+        for side in 0..2 {
+            pair[side] = invoke(
+                request
+                    .command(&base, bins[side])
+                    .arg(references::mode(request.scaled))
+                    .arg(request.passes.to_string())
+                    .arg("--verify"),
+            )?;
+        }
+        ensure!(
+            pair == request.expected(models, &lock.workers),
+            "verification failed at request {i}"
+        );
+        lock.probes.push(pair);
+    }
+    ensure!(
+        hashes()? == lock.workers && digest(cli)? == lock.fits.cli_sha256,
+        "changed worker"
+    );
+    let binding = json_digest(&lock)?;
+    save(
+        &out.join("verification.json"),
+        &lock.record(&manifest, &binding),
+    )?;
+    println!("Verified 9 exports and 110 SDK passes in {}", out.display());
+    if verify_only {
+        return Ok(());
+    }
+    let mut runs = Vec::with_capacity(work.len());
+    for (i, (request, outputs)) in work.iter().zip(&lock.probes).enumerate() {
+        let path = ledger(root, i);
+        let mode = references::mode(request.scaled);
+        println!(
+            "{i:02} · {} {mode} {} × {} k={} · throughput then latency",
+            request.dataset.key(),
+            request.route,
+            request.batch,
+            request.k
+        );
+        let clocks = calls::measure_by_side(
+            |side| request.command(&base, bins[side]),
+            &SIDES,
+            [mode; 2],
+            request.passes,
+            outputs.each_ref(),
+            Some(Guard::new(&path)?),
+        )?;
+        let run = BoundLedger::capture(&lock.plan, &binding, outputs, &path, &clocks)?;
+        run.attempts
+            .verify(&SIDES, request.passes * request.calls_per_pass, [None; 2])?;
+        runs.push(run);
+    }
+    ensure!(
+        hashes()? == lock.workers && digest(cli)? == lock.fits.cli_sha256,
+        "changed worker"
+    );
+    builds::save(
+        &root.join(FILE),
+        &Study {
+            lock,
+            binding,
+            runs,
+        },
+    )?;
+    Ok(())
+}
+
+pub(in crate::compare) fn verified(dir: &Path) -> Result<Value> {
+    let study: Study = builds::read_bounded(dir, FILE, "", 256 << 20)?;
+    study.analyze(Some(dir))
+}
+
+pub fn run(args: Args) -> Result<()> {
+    let dir = match args.archive {
+        Some(path) => path,
+        None => {
+            let root = args.models.context("missing fixtures")?;
+            collect(
+                &root,
+                args.cli.as_deref().context("missing CLI")?,
+                [
+                    args.previous.as_deref().context("missing Before worker")?,
+                    args.current.as_deref().context("missing Reuse worker")?,
+                ],
+                args.verify_only,
+            )?;
+            if args.verify_only {
+                return Ok(());
+            }
+            root
+        }
+    };
+    let report = verified(&dir)?;
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        report::print(&report)?;
+    }
+    Ok(())
+}

@@ -3237,6 +3237,58 @@ the final short batch too. Compare `csv_sha256` before comparing costs.
 Add `--pinned` only for the exact models, temperatures and predictions
 in the protocol. Training on another CPU can change the last digits.
 
+## Shared prediction speed
+
+[Timing protocol](shared-speed-protocol.md) ·
+[Common worker](../examples/shared_calls.rs) ·
+[Collector and replay](../xtask/src/compare/paired/ensemble/speed.rs) ·
+[Hosted workflow](../.github/workflows/shared-speed.yml)
+
+### Check both builds before timing
+
+Use the two detached worktrees and `runs/shared-inputs` from
+[the allocation example](#compare-two-builds-on-your-machine).
+The current `shared-fixtures` command also saves `fits.json.gz` with
+the epoch histories, calibration predictions and sidecars. Pass its
+**root directory**, one level above `42/`, to `shared-speed`.
+
+```sh
+for side in before reuse; do
+  cp examples/shared_calls.rs "../scratch-$side/examples/"
+  cargo build --manifest-path "../scratch-$side/Cargo.toml" \
+    --target-dir "runs/timing-$side" --locked --release \
+    --no-default-features --example shared_calls
+done
+cargo xtask shared-speed --verify-only --models runs/shared-inputs \
+  --cli target/release/tabrivet \
+  --previous runs/timing-before/release/examples/shared_calls \
+  --current runs/timing-reuse/release/examples/shared_calls
+```
+
+This writes nine reference CSVs to `runs/shared-inputs/check/references/`
+and the results of 110 verification processes to `check/verification.json`.
+Each build checks every request, including the last partial batch.
+Shortlists use the Raw order and keep full-distribution probabilities.
+Check that `workers` contains the SHA-256 of each executable in the
+order Before, Reuse.
+
+For a complete collection, run the same command without `--verify-only`
+on a quiet 64-bit Unix host. It writes the references, verification
+record, 55 attempt logs and `shared-speed.json.gz` directly under
+`runs/shared-inputs/`. Keep the entire directory. To verify it later:
+
+```sh
+cargo xtask shared-speed --archive runs/shared-inputs --json > speed.json
+```
+
+`workloads[decision.primary]` selects the Scaled Spambase Dense 1
+comparison. In each workload, `metrics.warm_ns` ↓ and
+`metrics.rows_per_second` ↑ come from the outer clock.
+`metrics.p99_ns` ↓ uses a separate process for individual call times.
+`metrics.peak_mib` ↓ covers the outer process through exit, including
+verification. It is null if any measured peak is unavailable; see
+`metrics.peak_bytes` for the individual readings.
+
 ## Classifier CSV buffers
 
 [Frozen protocol](ensemble-csv-protocol.md) ·

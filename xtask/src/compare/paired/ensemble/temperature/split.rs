@@ -108,6 +108,30 @@ impl Data {
         })
     }
 
+    /// Independent of SDK preprocessing. The pinned classifier CSVs list
+    /// every numeric feature in schema order followed by the class.
+    pub fn selection_matrix(&self) -> Result<String> {
+        let columns = self.profile["columns"]
+            .as_array()
+            .context("training scales")?;
+        let mut hash = Sha256::new();
+        for line in self.selection.lines().skip(1) {
+            let mut cells = line.split(',');
+            for scale in columns {
+                let x: f32 = cells.next().context("missing feature")?.parse()?;
+                let mean = scale["mean"].as_f64().context("mean")?;
+                let std = scale["std"].as_f64().context("std")?;
+                let z = ((f64::from(x) - mean) / std) as f32;
+                hash.update(if z == 0. { 0_f32 } else { z }.to_le_bytes());
+            }
+            ensure!(cells.count() == 1);
+            for _ in columns {
+                hash.update(0_f32.to_le_bytes());
+            }
+        }
+        Ok(hex::encode(hash.finalize()))
+    }
+
     pub fn plan(&self) -> Result<Value> {
         let [recipe, _, validation, test] = self.dataset.pinned();
         Ok(

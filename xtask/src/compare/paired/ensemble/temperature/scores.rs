@@ -99,7 +99,8 @@ struct Replay {
 fn check_row(row: &[f64], best: usize) -> Result<()> {
     let p = &row[1..];
     ensure!(
-        row[0] == best as f64
+        best < p.len()
+            && row[0] == best as f64
             && p[best] <= 1.
             && p.iter().all(|x| (0.0..=p[best]).contains(x))
             && (p.iter().sum::<f64>() - 1.).abs() <= EPS,
@@ -272,6 +273,21 @@ fn optimum(raw: &[f64], y: &[usize], k: usize, t: f64, pair: Pair) -> Result<()>
     Ok(())
 }
 
+pub(super) fn check_power(raw: &[f64], scaled: &[f64], k: usize, t: f64) -> Result<()> {
+    ensure!(raw.len() == scaled.len() && raw.len().is_multiple_of(k + 1));
+    for (p, q) in raw.chunks_exact(k + 1).zip(scaled.chunks_exact(k + 1)) {
+        check_row(q, p[0] as usize)?;
+        let sum = p[1..].iter().map(|x| x.powf(t.recip())).sum::<f64>();
+        for (&x, &z) in p[1..].iter().zip(&q[1..]) {
+            ensure!(
+                (x.powf(t.recip()) / sum - z).abs() <= EPS && (x != 0. || z == 0.),
+                "wrong power of mean probability"
+            );
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn verify(
     output: &Output,
     y: &[usize],
@@ -283,15 +299,7 @@ pub(super) fn verify(
     let scaled = predictions::predictions(output.scaled.as_bytes(), y.len(), k)?;
     let a = score(y, k, &raw, &raw)?;
     let b = score(y, k, &raw, &scaled)?;
-    for (p, q) in raw.chunks_exact(k + 1).zip(scaled.chunks_exact(k + 1)) {
-        let sum = p[1..].iter().map(|x| x.powf(t.recip())).sum::<f64>();
-        for (&x, &z) in p[1..].iter().zip(&q[1..]) {
-            ensure!(
-                (x.powf(t.recip()) / sum - z).abs() <= EPS && (x != 0. || z == 0.),
-                "wrong power of mean probability"
-            );
-        }
-    }
+    check_power(&raw, &scaled, k, t)?;
     ensure!(
         t != 1. || output.raw == output.scaled,
         "identity changed output"
