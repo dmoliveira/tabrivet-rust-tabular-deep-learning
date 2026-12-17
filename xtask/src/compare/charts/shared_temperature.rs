@@ -190,21 +190,23 @@ fn quality(report: &Value, write: bool) -> Result<Vec<(&'static str, String)>> {
 
 fn examples(examples: &[Value], write: bool) -> Result<()> {
     let mut table = String::from(
-        "| Seed | Test row | True digit | Guess | T | True digit probability | Row log loss ↓ |\n| ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n",
+        "| Seed | Test row | True digit | Guess | T | First guess probability | True digit probability | Row log loss ↓ |\n| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n",
     );
     for model in examples {
         for sample in list(&model["examples"])? {
             let y = sample["actual"].as_u64().context("digit")? as usize;
+            let winner = sample["winner"].as_u64().context("guess")? as usize;
             let a = number(&sample["raw"][y])?;
             let b = number(&sample["scaled"][y])?;
             let loss = |p: f64| -p.max(1e-15).ln();
             writeln!(
                 table,
-                "| {} | {} | {y} | {} | {:.5} | {:.6}% → {:.6}% | {:.9} → {:.9} |",
+                "| {} | {} | {y} | {winner} | {:.5} | {:.6}% → {:.6}% | {:.6}% → {:.6}% | {:.9} → {:.9} |",
                 model["seed"],
                 sample["row"],
-                sample["winner"],
                 number(&model["temperature"])?,
+                100. * number(&sample["raw"][winner])?,
+                100. * number(&sample["scaled"][winner])?,
                 100. * a,
                 100. * b,
                 loss(a),

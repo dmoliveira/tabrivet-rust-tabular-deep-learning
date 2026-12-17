@@ -1,5 +1,6 @@
 //! Replay the separate scikit-learn fit on the locked decimal probabilities.
-//! Two deterministic test illustrations use the same winning digit.
+//! Illustrate a shared guess and every mistake where both probabilities
+//! move together. Examples are selected from the locked test outputs only.
 use super::{Data, Dataset, Record, Study, digest, predictions, scores};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
@@ -38,6 +39,7 @@ fn illustrations(case: &Record, y: &[usize]) -> Result<Value> {
     let raw = predictions::predictions(output.raw.as_bytes(), y.len(), 10)?;
     let scaled = predictions::predictions(output.scaled.as_bytes(), y.len(), 10)?;
     let rows = raw.as_chunks::<11>().0;
+    let adjusted = scaled.as_chunks::<11>().0;
     let miss = rows
         .iter()
         .zip(y)
@@ -59,13 +61,22 @@ fn illustrations(case: &Record, y: &[usize]) -> Result<Value> {
             .collect::<Result<Vec<_>, _>>()?;
         ensure!(pixels.len() == 64 && pixels.iter().all(|&v| v <= 16));
         Ok(
-            json!({"row":i+1,"pixels":pixels,"actual":y[i],"winner":winner,
-            "raw":rows[i][1..],"scaled":scaled.as_chunks::<11>().0[i][1..]}),
+            json!({"row":i+1,"pixels":pixels,"actual":y[i],"winner":rows[i][0] as usize,
+            "raw":rows[i][1..],"scaled":adjusted[i][1..]}),
         )
     };
+    let mut examples = vec![example(miss)?, example(hit)?];
+    for (i, &actual) in y.iter().enumerate() {
+        let guess = rows[i][0] as usize;
+        let change = |digit: usize| adjusted[i][digit + 1] - rows[i][digit + 1];
+        let (a, b) = (change(guess), change(actual));
+        if guess != actual && ((a > 0. && b > 0.) || (a < 0. && b < 0.)) {
+            examples.push(example(i)?);
+        }
+    }
     Ok(
         json!({"seed":case.seed,"temperature":case.temperature.parameters.temperature,
-        "examples":[example(miss)?,example(hit)?]}),
+        "examples":examples}),
     )
 }
 

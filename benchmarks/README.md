@@ -3016,6 +3016,15 @@ These previously studied test sets tell us about the fixed comparison.
 The [earlier storage study](shared-ensemble.md) used different selection
 rows and stands on its own.
 
+**Can a more confident mistake cost less?** On Digits seed 42,
+the wrong guess and the true digit both gained probability on rows
+404, 679 and 1606. On seeds 7 and 123, both probabilities fell on
+five and three mistakes respectively. [These 17 examples](../design/shared-temperature-digits.md)
+include all eleven such cases, plus each seed’s first mistake and
+first correct prediction with the same guess. Row numbers start at
+one after the header. Try [row 679 on two seeds](../docs/shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
+or run [Prism](#notebook-runtimes) to inspect all ten probabilities.
+
 We kept the training and test files for UCI [Digits](../examples/README.md#handwritten-digits)
 and [Spambase](../examples/README.md#spambase) (CC BY 4.0). Split only
 validation, by SHA-256 of the input features. Digits used 3,054 training,
@@ -8635,19 +8644,20 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-snap.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-prism.csv)
 
-The 42 lessons run sequentially in fresh processes. Training uses each
+The 43 lessons run sequentially in fresh processes. Training uses each
 recipe’s thread count. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **115 fits** (112 best neural models and
-three logistic classifiers) and **118 lesson SVGs**.
-The history table in lesson 21, two search indexes in lesson 37 and
-two product graphs in lesson 42 are separate from the model count.
+On the Apple M5 Pro we counted **116 fits** (113 best neural models and
+three logistic classifiers) and **121 lesson SVGs**.
+The history table in lesson 21, two search indexes in lesson 37,
+two product graphs in lesson 42 and temperature in lesson 43 are
+separate from the model count.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
 counts and memory units. The [same renderer](../xtask/src/compare/charts/lessons.rs)
@@ -8655,7 +8665,24 @@ verifies the table, figures and time and RAM values quoted in the chapters.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 42 lessons took **108.187 s**. [Snap](../notebooks/snap.ipynb)
+- The 43 lessons took **107.790 s**. [Prism](../notebooks/prism.ipynb)
+  took **1.046 s** with **14,499,840 bytes (13.83 MiB)** peak RSS.
+  It reproduces the [Digits seed 42 recipe](#calibrate-the-shared-mean)
+  on the same 3,054 training, 364 selection, 405 calibration and 1,797
+  test rows. All 17,970 test ranks matched the hosted fit before and
+  after scaling. The largest absolute probability differences were
+  **1.865 × 10⁻⁶** and **1.953 × 10⁻⁶** or less, respectively. The
+  local T was 0.96022078, versus 0.96022106 on Ubuntu. Test log loss ↓
+  rose from 0.135040 to 0.138132. Independent checks reproduced each
+  row’s penalty and both contributions to mean loss. The five CSVs,
+  temperature JSON and three SVGs matched the standalone and Evcxr
+  0.23.0 runs byte for byte. Seven edits to `example` gave ten charts
+  including the originals. All 168 bar values and 512 ink counts
+  matched their text alternatives. The first complete suite retained
+  all 101 previous CSVs and 340 decoded tensor files. Of the 118
+  earlier charts only `candidates/elapsed.svg` and `hybrid/reuse.svg`
+  changed, both timing plots.
+- The [42 lessons through Snap](results/notebooks-snap.csv) took **108.187 s**. [Snap](../notebooks/snap.ipynb)
   took **17.933 ms** with **8,126,464 bytes (7.75 MiB)** peak RSS.
   It built the 128-product October **All** case of the [buyer study](#weight-shared-buyers-with-bm25)
   directly from 79,150 purchase records. Both graphs used **11,272 bytes**.

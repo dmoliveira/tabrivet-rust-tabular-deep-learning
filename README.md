@@ -126,8 +126,9 @@ to count affected rows once, even when several features change together.
 | [40 · Spool](notebooks/spool.ipynb) | [Follow a word to its products](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/inverted-cosine.html#follow-one-word) and see why the doormat takes place 37 with a score of zero | `cargo notebooks spool` |
 | [41 · Kettle](notebooks/kettle.ipynb) | [Check when the labels arrive](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/time-folds.html#move-the-clock), forecast a week with two training histories and see why RMSE and MAE disagree | `cargo notebooks kettle` |
 | [42 · Snap](notebooks/snap.ipynb) | [Reveal the fifth suggestion](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/buyer-bm25.html#follow-shopper-2738) and see why BM25 finds fewer first-time purchases but reaches more buyers | `cargo notebooks snap` |
+| [43 · Prism](notebooks/prism.ipynb) | Calibrate three members together and [see why a more confident mistake can cost less](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-temperature.html#can-the-first-two-guesses-both-gain-probability) | `cargo notebooks prism` |
 
-Run all 42 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 43 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.

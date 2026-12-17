@@ -18,7 +18,7 @@ Keep seed **42** and choose **Fitted**. Watch the probability of **5**,
 the true digit. Then choose **Same guess, correct**. Compare the two
 changes in **row log loss ↓**. Lower is better.
 
-<div class="tr-response" data-digit-temperature role="group" aria-label="Adjust confidence for a misread digit and a correct prediction with the same first guess" hidden>
+<div class="tr-response" data-digit-temperature role="group" aria-label="Adjust confidence for handwritten digits and compare the first guess with the true digit" hidden>
 <template><!--
 {{#include ../design/shared-temperature-digits.json}}
 --></template>
@@ -35,12 +35,34 @@ even stronger. Switch to seed **7**. Its **T = 1.28414** softens the
 first guess, reducing the penalty on its first mistake from **9.914 to
 7.921**. The guess is still wrong.
 
+### Can the first two guesses both gain probability?
+
+Choose seed **42**, test **Row 679** and **Fitted**. It’s another 5,
+this time mistaken for a 4. Switch between **1 · original** and
+**Fitted**. Which bar gets shorter?
+
+| Row 679 | Raw | Scaled |
+| --- | ---: | ---: |
+| 4 · first guess | 44.04% | 44.42% |
+| 5 · true digit | 41.12% | 41.36% |
+| Other eight together | 14.84% | 14.22% |
+
+The 4 pulls further ahead, but **both** gain probability at the expense
+of the other eight. The penalty for missing the 5 **falls** from
+**0.889 to 0.883**. This happened on just **3 of 60** mistakes.
+Now try seed **7** on the **same row**. Its first guess is 0.
+Softening gives more probability to the other eight, so both 0 and 5
+lose probability.
+
 <details>
-<summary>All six examples · original → fitted</summary>
+<summary>All 17 examples · original → fitted</summary>
 
 For each seed, take its first wrong prediction in test file order, then
-the first correct prediction of that same digit. Count rows from one,
-excluding the header. The 8 × 8 images show the 64 ink counts in the
+the first correct prediction of that same digit. The remaining rows
+include **every** mistake where the first guess and the true digit
+both gained probability (seed 42) or both lost it (seeds 7 and 123).
+Count rows from one, excluding the header. The 8 × 8 images show the
+64 ink counts in the
 [original data](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md#handwritten-digits).
 
 {{#include ../design/shared-temperature-digits.md}}
@@ -51,6 +73,20 @@ settings illustrate the same formula on this row. For every class, take
 A zero stays zero. Log loss uses a floor of `1e-15`.
 
 </details>
+
+```sh
+cargo notebooks prism
+```
+
+[Prism · lesson 43](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/prism.ipynb)
+fits the seed 42 model and saves a reusable `shared.yaml` and
+`temperature.json`. Open `digit.svg` for all ten probabilities on
+row 679. **Which digit gave up the most?** In step 6, change `example`
+to `404` or `1606` and rerun just that cell. Find the same row in
+`penalties.csv` to check its rank and log loss. You can also
+[replay the saved model from the CLI](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/README.md#prism-replay).
+
+{{#include ../design/lesson-costs.md:prism}}
 
 ## Does the gain carry over?
 

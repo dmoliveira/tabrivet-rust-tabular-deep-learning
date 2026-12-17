@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-42 with `cargo notebooks`. Each uses included data, prints settings
+43 with `cargo notebooks`. Each uses included data, prints settings
 and charts, and saves its outputs and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -52,6 +52,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [40 · Spool](spool.ipynb) | Why does a doormat [with no shared words](../docs/inverted-cosine.md#follow-one-word) make the top 50? | `spool` |
 | [41 · Kettle](kettle.ipynb) | Which readings were [available at 15:30](../docs/time-folds.md#move-the-clock) to pick a model for 16:30? | `kettle` |
 | [42 · Snap](snap.ipynb) | How can [two fewer first-time matches](../docs/buyer-bm25.md#follow-shopper-2738) reach twelve more buyers? | `snap` |
+| [43 · Prism](prism.ipynb) | How can [two competing digits](../docs/shared-temperature.md#can-the-first-two-guesses-both-gain-probability) both gain probability? | `prism` |
 
 ## Read the output
 
@@ -201,6 +202,14 @@ to check all 50 cutoffs. The lesson reads only `events.csv` and fits
 no network. `cargo notebooks snap --check` compares both lists and
 the first-time and repeat counts with the manual’s archived results.
 
+In [Prism](prism.ipynb), separate epoch selection from calibration.
+Fit three members in one network, then adjust their mean probabilities.
+Check the log loss ↓ on `loss.svg`. In `penalties.csv`, filter for
+`rank > 1` and `scaled_loss < raw_loss`. Which three mistakes got
+cheaper? Start at row 679, then change `example` in step 6 to inspect
+the other two in `digit.svg`. Compare with the [hosted predictions](../docs/shared-temperature.md#try-the-same-guess-twice)
+or [replay your own model](#prism-replay).
+
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.
 In step 6, try `batch = 8192` and check `inputs.svg`. Step 7 uses
@@ -319,6 +328,26 @@ How many extra messages would you read to find half the spam?
 In [Bank Marketing](bank.ipynb), change `parts` from `3` to `2` in step 3.
 Compare the expected and recorded counts in each half. Then [follow the
 calls](../docs/bank.md#follow-the-calls) into the next period.
+
+## Prism replay
+
+The saved `shared.yaml` uses absolute paths to the local training and
+selection files. Keep `digits/best.safetensors` and `temperature.json`
+together to [serve the calibrated model](../docs/classification.md#adjust-a-shared-classifier).
+Try this from the repository root with a new output folder:
+
+```sh
+cargo notebooks prism --check --output runs/prism
+cargo tabrivet check runs/prism/shared.yaml
+cargo tabrivet predict runs/prism/digits/best.safetensors examples/digits/test.csv \
+  --batch-size 512 --top-k 10 --temperature runs/prism/temperature.json \
+  -o runs/prism/replay.csv
+```
+
+Compare `replay.csv` with `scaled.csv`. The notebook check verifies
+both split hashes, the temperature adjustment and penalty on every
+test row, and the five seed 42 examples in the manual. It allows
+small differences in fitted probabilities across CPUs.
 
 ## Work cell by cell
 

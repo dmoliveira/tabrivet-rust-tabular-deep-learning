@@ -7,7 +7,7 @@ mod changes;
 mod digits;
 mod spectrum;
 pub use changes::changes;
-pub use digits::digit_strip;
+pub use digits::{digit_scores, digit_strip};
 pub use spectrum::spectrum;
 
 /// Print resolved values, including defaults omitted from a short recipe.

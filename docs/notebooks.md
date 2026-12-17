@@ -8,7 +8,7 @@ data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 42. Each prints settings, timings and
+Run `cargo notebooks` for all 43. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -390,7 +390,22 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks snap</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/snap.ipynb">Open snap ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/prism.webp" width="1200" height="400" loading="lazy" alt="Three beams meet in a prism and light up a handwritten eight.">
+<div class="tr-eyebrow">43 / Digits · Test · Seed 42</div>
+<h3>Can the first two guesses both gain probability?</h3>
+<p>The classifier gets more confident in a wrong guess. Why does log loss ↓ fall on three mistakes but rise overall?</p>
+<div class="tr-reading"><span>Raw <b>0.13504</b></span><span>Scaled <b>0.13813</b></span></div>
+<code>cargo notebooks prism</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/prism.ipynb">Open prism ↗</a>
+</article>
 </div>
+
+In [lesson 43](shared-temperature.md#can-the-first-two-guesses-both-gain-probability),
+start with row 679. The top two guesses are 4 and 5. Open `digit.svg`.
+Which of the other eight gives up the most probability? In step 6,
+set `example` to `6`, then `10`. Compare the two rows in `penalties.csv`
+with the contributions of all correct and wrong guesses in `parts.svg`.
 
 In [lesson 42](buyer-bm25.md#follow-shopper-2738), change `slots` from
 4 to 5 in step 3. Does shopper 2738 get a match on an item they had
@@ -576,8 +591,9 @@ Lesson 39 compares dense and sparse retrieval without fitting a network.
 Lesson 40 follows posting lists and checks all the Float32 results
 against a row scan. Lesson 41 trains two networks for the same
 evaluation week. Lesson 42 builds two product graphs from purchase
-counts without training a network. The chart count excludes the two
-summary plots.
+counts without training a network. Lesson 43 counts one shared network;
+its separate temperature fit adds no network weights. The chart count
+excludes the two summary plots.
 For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 

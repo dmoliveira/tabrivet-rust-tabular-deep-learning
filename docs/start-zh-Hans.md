@@ -63,6 +63,8 @@
 [比较两个手写数字](shared-temperature.md#try-the-same-guess-twice)。
 将随机种子设为 **42**，选择 **Fitted**。模型把第 6 行和第 10 行都识别为 **9**。
 哪一行实际写的是 **5**？为什么模型越有把握，这一行的对数损失反而越大？
+运行 `cargo notebooks prism` 并打开 `digit.svg`。[第 679 行](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)中，
+4 和 5 的概率都上升了。哪个数字的概率下降得最多？
 
 ## 4. 用 YAML 配置图书推荐
 

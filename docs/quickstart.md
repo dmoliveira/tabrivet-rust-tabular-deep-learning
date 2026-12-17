@@ -102,6 +102,8 @@ test log loss fell from **0.1328 to 0.1288** and accuracy stayed at
 With seed **42**, choose **Fitted**. The model guesses **9** for both
 rows 6 and 10. Which row actually shows a **5**? Why does its log loss
 rise when the model becomes more confident?
+Run `cargo notebooks prism` and open `digit.svg`. On [row 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
+both 4 and 5 gain probability. Which digit gives up the most?
 
 ## Recommend two books per reader
 

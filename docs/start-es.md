@@ -81,6 +81,8 @@ aciertos (rombo). [Cómo leer el gráfico de fiabilidad](classification.md#plot-
 Con la semilla **42**, elige **Fitted**. El modelo predice un **9** en las
 filas 6 y 10. ¿En cuál hay un **5**? ¿Por qué aumenta la pérdida
 logarítmica de esa fila cuando el modelo gana confianza?
+Ejecuta `cargo notebooks prism` y abre `digit.svg`. En la [fila 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
+aumentan las probabilidades del 4 y del 5. ¿Qué dígito pierde más probabilidad?
 
 ## 4. Recomienda libros con YAML
 

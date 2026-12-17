@@ -78,6 +78,8 @@ Abra `runs/probabilities/before.svg` e `after.svg` e compare, em cada faixa, a c
 Com a semente **42**, escolha **Fitted**. O modelo prevê **9** nas
 linhas 6 e 10. Qual delas mostra um **5**? Por que a perda logarítmica
 dessa linha aumenta quando o modelo fica mais confiante?
+Execute `cargo notebooks prism` e abra `digit.svg`. Na [linha 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability),
+as probabilidades do 4 e do 5 aumentam. Qual dígito perde mais probabilidade?
 
 ## 4. Recomende livros com YAML
 

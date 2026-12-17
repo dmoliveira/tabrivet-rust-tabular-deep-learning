@@ -58,9 +58,10 @@ const LESSONS: &[(&str, &str, &str, usize, usize)] = &[
     ("spool", "40 Spool", "🧵 Spool", 0, 3),
     ("kettle", "41 Kettle", "🫖 Kettle", 2, 3),
     ("snap", "42 Snap", "🃏 Snap", 0, 3),
+    ("prism", "43 Prism", "🔎 Prism", 1, 3),
 ];
 
-const ARCHIVE: &str = "notebooks-snap.csv";
+const ARCHIVE: &str = "notebooks-prism.csv";
 
 fn overview(rows: &[Lesson]) -> Result<String> {
     let largest = |value: fn(&Lesson) -> f64| {
@@ -91,7 +92,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     let path = data.join(ARCHIVE);
     ensure!(
         crate::compare::digest(&path)?
-            == "75555c427b13adc8fa1745bf970503bdaa8368a974db9da4e780878a1dd77c42",
+            == "e22fa12f5e4000e46d0e5692ac5995116aae5cf59a2f27cadfc2b4c54e1ae465",
         "notebook measurements differ from the verified suite"
     );
     let rows = csv::Reader::from_path(path)?
@@ -155,6 +156,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             ("Eligible products · 0 fits", 38..40),
             ("Weekly forecasts · 2 fits", 40..41),
             ("Buyer reach · 2 graphs, 0 fits", 41..42),
+            ("Shared calibration · 1 network fit", 42..43),
         ]
         .map(|(title, range)| Group {
             title,

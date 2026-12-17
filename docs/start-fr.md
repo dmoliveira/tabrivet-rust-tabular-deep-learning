@@ -83,6 +83,8 @@ tranche, comparez la confiance moyenne (cercle) au taux de bonnes réponses
 Avec la graine **42**, choisissez **Fitted**. Le modèle prédit un **9**
 aux lignes 6 et 10. Laquelle contient un **5** ? Pourquoi la perte
 logarithmique de cette ligne augmente-t-elle quand le modèle gagne en confiance ?
+Lancez `cargo notebooks prism` et ouvrez `digit.svg`. À la [ligne 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability),
+les probabilités du 4 et du 5 augmentent. Pour quel chiffre la baisse est-elle la plus forte ?
 
 ## 4. Recommander des livres avec YAML
 

@@ -66,6 +66,8 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 시드를 **42**로 두고 **Fitted**를 선택하세요. 모델은 6번째 행과 10번째 행을
 모두 **9**로 예측합니다. 실제로 **5**가 쓰인 행은 어느 쪽인가요?
 모델의 확신이 커질수록 그 행의 로그 손실이 커지는 이유는 무엇인가요?
+`cargo notebooks prism`을 실행하고 `digit.svg`를 여세요. [679번째 행](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)에서는
+4와 5의 확률이 모두 올라갑니다. 확률이 가장 많이 떨어지는 숫자는 무엇인가요?
 
 ## 4. YAML로 도서 추천 설정하기
 

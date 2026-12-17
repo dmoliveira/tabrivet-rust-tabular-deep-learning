@@ -34,6 +34,10 @@ mod motion;
 mod msweb;
 #[cfg(not(feature = "torch"))]
 mod petals;
+#[cfg(not(feature = "torch"))]
+mod prism;
+#[cfg(not(feature = "torch"))]
+mod prism_check;
 mod ramps;
 mod ranking;
 mod regression;
@@ -114,6 +118,8 @@ lessons!(
     spool,
     kettle,
     snap,
+    #[cfg(not(feature = "torch"))]
+    prism,
 );
 
 #[derive(Parser)]
@@ -192,11 +198,14 @@ fn notebook(source: &str) -> Result<String> {
         if cells.len() == 1 {
             ensure!(markdown, "start each lesson with a title");
             cells.push(cell(1, true, "## ⚙️ Setup\nUse the Rust kernel in `notebooks/`. The first code cell compiles dependencies. Rerun the output-folder cell before refitting.\n\n**↑ Higher is better · ↓ Lower is better · ◎ Check the target.** Timers exclude compilation. Charts are saved as SVGs. Peak RAM covers the running kernel process."));
-            // The Cargo wrapper's return type is stripped above. Only expose
-            // anyhow to Evcxr when a helper inside a cell uses it directly.
+            // The Cargo wrapper's return type is stripped above. Extra
+            // dependencies belong only in lessons that use them directly.
             let mut kernel = KERNEL.to_owned();
             if body.contains("anyhow::") {
                 kernel.push_str("\n:dep anyhow = \"1\"");
+            }
+            if body.contains("sha2::") {
+                kernel.push_str("\n:dep sha2 = \"0.11\"");
             }
             cells.push(cell(2, false, &kernel));
             cells.push(cell(3, false, SETUP));
@@ -420,6 +429,10 @@ fn main() -> Result<()> {
         }
         if args.check && name == "snap" {
             snap_check::verify(root, dir)?;
+        }
+        #[cfg(not(feature = "torch"))]
+        if args.check && name == "prism" {
+            prism_check::verify(root, dir)?;
         }
         if name == "headlines" {
             switches::export(dir, args.check.then(|| root.join("design/headlines.json")))?;

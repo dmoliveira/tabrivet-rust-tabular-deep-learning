@@ -82,6 +82,8 @@ corrette (rombo). [Come leggere il grafico di affidabilità](classification.md#p
 Con il seme **42**, scegli **Fitted**. Il modello prevede **9** per le
 righe 6 e 10. Quale delle due mostra un **5**? Perché la perdita
 logaritmica di quella riga aumenta quando il modello è più sicuro?
+Esegui `cargo notebooks prism` e apri `digit.svg`. Nella [riga 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
+aumentano le probabilità del 4 e del 5. Per quale cifra la probabilità diminuisce di più?
 
 ## 4. Consiglia libri con YAML
 

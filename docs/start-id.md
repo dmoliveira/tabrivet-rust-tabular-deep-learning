@@ -80,6 +80,8 @@ Buka `runs/probabilities/before.svg` dan `after.svg`, lalu bandingkan keyakinan 
 Gunakan seed **42** lalu pilih **Fitted**. Model membaca angka **9** pada
 baris 6 dan 10. Baris mana yang sebenarnya berisi angka **5**? Mengapa
 log loss pada baris itu naik saat model makin yakin?
+Jalankan `cargo notebooks prism` dan buka `digit.svg`. Pada [baris 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability),
+peluang angka 4 dan 5 sama-sama naik. Peluang angka mana yang paling banyak turun?
 
 ## 4. Rekomendasikan buku dengan YAML
 

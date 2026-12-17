@@ -1937,6 +1937,11 @@
     const { choose, plot } = panel(root, () => draw());
     const seed = choose("Seed", fits.map(f => [f.seed, f.seed]));
     const example = choose("Test example", [[0, "First mistake"], [1, "Same guess, correct"]]);
+    const together = element("optgroup");
+    together.label = "Both move together at fitted T";
+    example.append(together);
+    const fit = () => fits[seed.selectedIndex];
+    let current;
     const preview = element("div", undefined, "tr-digit-example");
     const grid = element("div", undefined, "tr-pixels");
     grid.setAttribute("aria-hidden", "true");
@@ -1952,9 +1957,18 @@
     const percent = p => p > 0 && p < 5e-9 ? "<0.000001%" :
       p < 1 && p >= 1 - 5e-9 ? ">99.999999%" : `${number(100 * p, 6)}%`;
     const loss = p => number(Math.max(0, -Math.log(Math.max(p, 1e-15))), 9);
-    const fit = () => fits[seed.selectedIndex];
     const draw = temperatureDial(plot, () => fit().temperature, (t, value) => {
-      const { raw, scaled, actual, winner, pixels: ink, row: index } = fit().examples[example.selectedIndex];
+      if (current !== fit()) {
+        const previous = example.selectedIndex;
+        const sameRow = current?.examples[previous]?.row;
+        current = fit();
+        const rows = current.examples.slice(2);
+        together.replaceChildren(...rows.map(({ row, actual }, i) =>
+          new Option(`Row ${row} · true ${actual}`, i + 2)));
+        example.selectedIndex = previous < 2 ? previous :
+          2 + Math.max(0, rows.findIndex(r => r.row === sameRow));
+      }
+      const { raw, scaled, actual, winner, pixels: ink, row: index } = current.examples[example.selectedIndex];
       const p = t === fit().temperature ? scaled : scaleProbabilities(raw, t);
       const correct = winner === actual;
       const other = correct ? raw.indexOf(Math.max(...raw.filter((_, i) => i !== winner))) : actual;
@@ -1968,7 +1982,8 @@
       rest(remaining, percent(remaining));
       const source = t === fit().temperature ? "Fitted on 405 other digits" :
         t === 1 ? "Original mean of three members" : "Illustration only";
-      note.textContent = `${source}. Probability of ${actual}: ${percent(raw[actual])} → ${percent(p[actual])}. ` +
+      const changes = digit => `Probability of ${digit}: ${percent(raw[digit])} → ${percent(p[digit])}. `;
+      note.textContent = `${source}. ` + (correct ? "" : changes(winner)) + changes(actual) +
         "Each bar runs from 0% to 100%.";
     });
     draw();

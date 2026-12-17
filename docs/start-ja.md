@@ -64,6 +64,8 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 シード **42** で **Fitted** を選びます。モデルは 6 行目も 10 行目も **9** と予測します。
 実際に **5** が書かれているのはどちらですか？ 予測の確信度が上がると、
 その行の対数損失が大きくなるのはなぜでしょうか？
+`cargo notebooks prism` を実行して `digit.svg` を開きます。[679 行目](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)では
+4 と 5 の確率がどちらも上がります。確率が最も下がる数字はどれですか？
 
 ## 4. YAML で本の推薦を設定する
 

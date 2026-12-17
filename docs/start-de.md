@@ -80,6 +80,8 @@ Kalibrierung auf den separaten Testdaten in `test.csv`. Je kleiner, desto besser
 Wähle bei Seed **42** die Einstellung **Fitted**. Das Modell sagt für
 die Zeilen 6 und 10 jeweils eine **9** voraus. Wo steht tatsächlich eine **5**?
 Warum steigt der Log Loss für diese Zeile, wenn das Modell sicherer wird?
+Führe `cargo notebooks prism` aus und öffne `digit.svg`. In [Zeile 679](shared-temperature.md#can-the-first-two-guesses-both-gain-probability)
+steigen die Wahrscheinlichkeiten für 4 und 5. Bei welcher Ziffer sinkt die Wahrscheinlichkeit am stärksten?
 
 ## 4. Bücher mit YAML empfehlen
 

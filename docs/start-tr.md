@@ -80,6 +80,8 @@ Başlangıç değeri **42** iken **Fitted** seçeneğini seçin. Model hem
 6. hem de 10. satırda **9** tahmininde bulunuyor. Hangi satırda
 aslında **5** yazıyor? Modelin güveni arttıkça o satırın logaritmik
 kaybı neden artıyor?
+`cargo notebooks prism` komutunu çalıştırıp `digit.svg` dosyasını açın.
+[679. satırda](shared-temperature.md#can-the-first-two-guesses-both-gain-probability) hem 4’ün hem 5’in olasılığı artıyor. Hangi rakamın olasılığı en çok düşüyor?
 
 ## 4. YAML ile kitap önerin
 
