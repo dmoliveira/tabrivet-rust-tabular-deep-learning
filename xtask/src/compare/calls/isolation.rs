@@ -44,6 +44,8 @@ impl Guard {
                 | "prefix_reports_alloc"
                 | "shared_alloc"
                 | "shared_calls"
+                | "class_alloc"
+                | "class_calls"
                 | "dense_filter"
                 | "csr_cosine"
                 | "csr_cosine_alloc"
@@ -195,9 +197,12 @@ mod tests {
 
     #[test]
     fn ignore_only_own_ancestors_and_handle_spaces_in_paths() -> Result<()> {
-        let ps = "   7  1 /bin/cargo\n 8  7 xtask\n9  7 /Other Project/target/xtask\n10 1 /Tool Chain/rustc\n11 1 code";
-        assert_eq!(tools(ps, 8)?, ["xtask", "rustc"]);
-        assert!(tools(ps, 12).is_err());
+        let ps = "   7  1 /bin/cargo\n 8  7 xtask\n9  7 /Other Project/target/xtask\n10 1 /Tool Chain/rustc\n11 1 code\n12 1 class_calls\n13 1 class_alloc";
+        assert_eq!(
+            tools(ps, 8)?,
+            ["xtask", "rustc", "class_calls", "class_alloc"]
+        );
+        assert!(tools(ps, 14).is_err());
         Ok(())
     }
 

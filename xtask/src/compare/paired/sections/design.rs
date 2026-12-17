@@ -144,6 +144,15 @@ impl Channels {
     }
 }
 
+/// Reconstruct the mixed visitor inputs without generating training weights.
+pub(in crate::compare::paired) fn validation_matrix() -> Result<String> {
+    let channels = Channels::fit(&Split::read("train.csv", TRAIN, N)?.rows);
+    let split = Split::read("validation.csv", VALID, 37_053)?;
+    Ok(serde_json::from_value(
+        channels.hashes(&split)["matrix_sha256"].take(),
+    )?)
+}
+
 pub(super) struct Design {
     recipe: String,
     pub info: Value,

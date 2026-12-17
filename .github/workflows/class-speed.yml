@@ -1,0 +1,122 @@
+name: Measure owned and borrowed class shortlists
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      LC_ALL: C
+      GIT_TERMINAL_PROMPT: "0"
+      GIT_EDITOR: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the frozen library, input files, compiler and host
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p runs
+          {
+            echo "revision $GITHUB_SHA"
+            echo "run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            echo "runner $ImageOS $ImageVersion"
+            uname -srm
+            rustc -vV
+            cargo --version
+            lscpu
+            grep '^MemTotal:' /proc/meminfo
+          } > runs/host.txt
+          cat runs/host.txt
+          test "$(uname -m)" = x86_64
+          test -z "${RUSTFLAGS:-}${CARGO_ENCODED_RUSTFLAGS:-}"
+          test "$(git --no-pager rev-parse HEAD)" = "$GITHUB_SHA"
+          tree=$(git --no-pager rev-parse HEAD:src)
+          test "$tree" = 374036a6ceee737f7c40d4f1463bec2ead43b0f6
+          echo "src $tree" > runs/sources.txt
+          plan=benchmarks/class-speed-protocol.md
+          echo "a361e44df7b0e02e13e923511d0fec1d5adb8ac43ebedc2541ce3a750b36d63b  $plan" > runs/common.sha256
+          grep -E '^[0-9a-f]{64}  ' "$plan" >> runs/common.sha256
+          test "$(wc -l < runs/common.sha256)" -eq 16
+          sha256sum build.rs examples/class_calls.rs benchmarks/native/class_session/inputs.rs >> runs/common.sha256
+          sha256sum --check --strict runs/common.sha256
+      - name: Build one timing worker and record the independent executable hashes
+        run: |
+          test ! -e target
+          cargo build --locked -p xtask --bin xtask
+          cargo build --locked --release --bin tabrivet
+          cargo build --locked --release --no-default-features --example class_calls
+          sha256sum target/release/tabrivet target/release/examples/class_calls > runs/workers.sha256
+          sha256sum target/debug/xtask > runs/inputs.sha256
+      - name: Fit nine independent networks and two calibrated shared classifiers
+        run: |
+          dir=runs/classes
+          for dataset in spam digits msnbc; do
+            recipe=classifier
+            if [ "$dataset" = msnbc ]; then
+              recipe=next
+            fi
+            target/release/tabrivet tune "examples/$dataset/$recipe.yaml" \
+              --grid examples/ensemble.yaml --run "$dir/$dataset"
+          done
+          target/debug/xtask shared-fixtures "$dir/scaled" --classifiers-only
+          sha256sum --check --strict runs/{common,inputs,workers}.sha256
+          git --no-pager diff --exit-code HEAD -- src build.rs Cargo.toml Cargo.lock xtask examples benchmarks/native
+          sha256sum "$dir"/{spam,digits,msnbc}/{search,report}.json \
+            "$dir"/{spam,digits,msnbc}/trial-001/seed-{42,7,123}/{best.safetensors,metrics.jsonl,result.json} \
+            "$dir"/scaled/{models.json,fits.json.gz} "$dir"/scaled/42/{spam,digits}/{train,validation,calibration}.csv \
+            "$dir"/scaled/42/{spam,digits}/shared/{best.safetensors,temperature.json} >> runs/inputs.sha256
+      - name: Verify 16 exports and 160 probes, then time all 80 requests sequentially
+        run: |
+          target/debug/xtask class-speed --models runs/classes \
+            --cli target/release/tabrivet --worker target/release/examples/class_calls
+      - name: Replay against the raw ledgers, references and build manifests
+        run: |
+          dir=runs/classes
+          target/debug/xtask class-speed --archive "$dir" --json > "$dir/report.json"
+          sha256sum --check --strict runs/{common,inputs,workers}.sha256
+          git --no-pager diff --exit-code HEAD -- src build.rs Cargo.toml Cargo.lock xtask examples benchmarks/native
+          diff -u <(jq -er '.fixtures.cli_sha256, .worker_sha256' "$dir/report.json") \
+            <(cut -d' ' -f1 runs/workers.sha256)
+          jq -e '(.workloads | length) == 80 and .decision.primary == 50 and
+            ([.workloads[].guard.accepted_pairs] | add) == 1120 and
+            .measured_calls_per_clock == 10442880 and .measured_rows_per_clock == 90735984' "$dir/report.json"
+          sha256sum "$dir"/{verification.json,class-speed.json.gz,report.json}
+      - name: Export individual scores after timing for an independent mean check
+        env:
+          RAYON_NUM_THREADS: "1"
+        run: |
+          mkdir runs/members
+          predict() {
+            target/release/tabrivet predict --device cpu --threads 1 --batch-size 512 "$@"
+          }
+          for dataset in spam digits msnbc; do
+            for seed in 7 123; do
+              predict "runs/classes/$dataset/trial-001/seed-$seed/best.safetensors" \
+                "examples/$dataset/validation.csv" -o "runs/members/$dataset-$seed.csv"
+            done
+          done
+          for dataset in spam digits; do
+            dir="runs/classes/scaled/42/$dataset"
+            for member in 0 1 2; do
+              predict "$dir/shared/best.safetensors" "$dir/validation.csv" --member "$member" \
+                -o "runs/members/$dataset-head-$member.csv"
+            done
+          done
+          sha256sum runs/members/*.csv > runs/members.sha256
+          test "$(wc -l < runs/members.sha256)" -eq 12
+          sha256sum --check --strict runs/{common,inputs,workers,members}.sha256
+      - name: Retain every attempt, including partial collections
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: class-speed-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: runs/

@@ -109,6 +109,7 @@ impl<P> Workload<P> {
                     Ok(Sample {
                         trial: s.trial,
                         timing: s.timing,
+                        output: None,
                     })
                 })
                 .collect()

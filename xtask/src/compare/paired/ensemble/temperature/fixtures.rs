@@ -1,4 +1,4 @@
-//! Reproduce just the three serving inputs, with no test files or timers.
+//! Reproduce the serving inputs, with no test files or timers.
 use super::{
     super::{Case, Engine, inputs, quality},
     Data, Dataset, Fit, Record, Run, SEEDS, builds, collect, design, digest, json_digest,
@@ -17,7 +17,8 @@ const FILE: &str = "fits.json.gz";
 #[serde(deny_unknown_fields)]
 pub(in crate::compare::paired::ensemble) struct Fits {
     pub cli_sha256: String,
-    airfoil: Fit,
+    #[serde(deserialize_with = "Option::deserialize")]
+    airfoil: Option<Fit>,
     classifiers: [Record; 2],
 }
 
@@ -43,11 +44,19 @@ fn airfoil(run: &Run, base: &Path) -> Result<Fit> {
 }
 
 impl Fits {
+    pub fn selection(&self, d: Dataset) -> &str {
+        &self.classifiers[usize::from(d == Dataset::Digits)].selection
+    }
+
     pub fn read(root: &Path) -> Result<Self> {
         builds::read_bounded(root, FILE, "", 2 << 20)
     }
 
-    pub fn check(&self, root: Option<&Path>) -> Result<Value> {
+    pub fn check(&self, root: Option<&Path>, classifiers_only: bool) -> Result<Value> {
+        ensure!(
+            self.airfoil.is_none() == classifiers_only,
+            "wrong fixture set"
+        );
         let (manifest, fitted) = self.verify(root)?;
         if let Some(dir) = root {
             ensure!(
@@ -65,24 +74,28 @@ impl Fits {
 
     fn verify(&self, root: Option<&Path>) -> Result<(Value, Vec<String>)> {
         let seed = SEEDS[0];
-        let base = root.map(|p| p.join(seed.to_string()));
-        let d = Dataset::Airfoil;
-        let fit = &self.airfoil;
-        ensure!(
-            valid_hash(&self.cli_sha256) && fit.case == airfoil_case() && fit.exports.is_empty(),
-            "invalid CLI or Airfoil fit"
-        );
-        let design = design::build(d, false)?;
-        let (ids, _) = inputs(&d.source(), false, d.target())?;
-        fit.check_selection(base.as_deref())?;
-        shared::check_size(fit, &design.profile, base.as_deref())?;
-        if let Some(base) = base {
-            ensure!(inputs(&base.join(d.key()), false, d.target())?.0 == ids);
-            collect::check_inputs(&base, fit, &design.profile, &ids)?;
+        ensure!(valid_hash(&self.cli_sha256), "invalid training CLI");
+        let mut fitted = Vec::new();
+        let mut models = Vec::new();
+        if let Some(fit) = &self.airfoil {
+            let base = root.map(|p| p.join(seed.to_string()));
+            let d = Dataset::Airfoil;
+            ensure!(
+                fit.case == airfoil_case() && fit.exports.is_empty(),
+                "invalid Airfoil fit"
+            );
+            let design = design::build(d, false)?;
+            let (ids, _) = inputs(&d.source(), false, d.target())?;
+            fit.check_selection(base.as_deref())?;
+            shared::check_size(fit, &design.profile, base.as_deref())?;
+            if let Some(base) = base {
+                ensure!(inputs(&base.join(d.key()), false, d.target())?.0 == ids);
+                collect::check_inputs(&base, fit, &design.profile, &ids)?;
+            }
+            fitted.push(design.splits["validation"].matrix_sha256.clone());
+            models.push(json!({"dataset":d,"epoch":fit.selected,
+                "content_sha256":fit.content_sha256, "inputs":ids}));
         }
-        let mut fitted = vec![design.splits["validation"].matrix_sha256.clone()];
-        let mut models = vec![json!({"dataset":d, "epoch":fit.selected,
-            "content_sha256":fit.content_sha256, "inputs":ids})];
         for (case, d) in self
             .classifiers
             .iter()
@@ -108,7 +121,12 @@ impl Fits {
             let (_, labels) = inputs(&d.source(), false, d.target())?;
             let y = &labels["validation"];
             let p = predictions::predictions(csv.as_bytes(), y.values.len(), 0)?;
-            quality::score(d, y, &p, Some(&self.airfoil))?;
+            quality::score(
+                d,
+                y,
+                &p,
+                Some(self.airfoil.as_ref().context("missing Airfoil fit")?),
+            )?;
         } else {
             let case = &self.classifiers[usize::from(d == Dataset::Digits)];
             ensure!(case.selection == csv, "changed selection export");
@@ -127,7 +145,7 @@ impl Fits {
     }
 }
 
-pub(crate) fn prepare(root: &Path) -> Result<()> {
+pub(crate) fn prepare(root: &Path, classifiers_only: bool) -> Result<()> {
     if let Some(parent) = root.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -140,7 +158,9 @@ pub(crate) fn prepare(root: &Path) -> Result<()> {
     let train = |d| Record::train(&run, root, &Data::new(d)?, seed);
     let fits = Fits {
         cli_sha256: cli,
-        airfoil: airfoil(&run, &base)?,
+        airfoil: (!classifiers_only)
+            .then(|| airfoil(&run, &base))
+            .transpose()?,
         classifiers: [train(Dataset::Spam)?, train(Dataset::Digits)?],
     };
     ensure!(

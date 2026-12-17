@@ -58,6 +58,35 @@ impl Summary {
         m
     }
 
+    /// One outer sample covers a whole number of file passes. Use actual
+    /// rows, not (batch cap × calls), for throughput with a short last batch.
+    pub(in crate::compare) fn batch_report(
+        &self,
+        mut item: Value,
+        rows: usize,
+        guard: Value,
+    ) -> Value {
+        let mut stats = self.request_costs("calls_per_second");
+        stats["rows_per_second"] = json!(metric(
+            self.rounds
+                .map(|r| r.map(|s| rows as f64 * 1e9 / s.elapsed_ns as f64)),
+            true
+        ));
+        let p99 = self.latency_ns[0][2];
+        stats["p99_change_percent"] = json!((p99 > 0.).then(|| 100. * self.p99_delta_ns / p99));
+        if let [None, Some(ns)] = self.setup_ns {
+            stats["session_setup_ns"] = json!({
+                "samples":self.rounds.map(|r|r[1].setup_ns), "median":ns
+            });
+        }
+        let decision = criteria(&self.rounds, 10);
+        item["guard"] = guard;
+        item["metrics"] = stats;
+        item["warm_passed"] = decision.faster.into();
+        item["qualified"] = decision.met().into();
+        item
+    }
+
     pub(in crate::compare) fn report(&self, rate: &str, reduction_percent: i128) -> Value {
         let mut report = self.measurements(rate);
         report["warm_change_percent"] = self.change_percent().into();
@@ -71,6 +100,40 @@ impl Summary {
         }
         report
     }
+}
+
+pub(in crate::compare) fn batch_decision(workloads: &[Value], primary: usize) -> Value {
+    let flagged = |name: &str| {
+        workloads
+            .iter()
+            .filter(|w| w["metrics"]["flags"][name] == true)
+            .count()
+    };
+    json!({
+        "primary":primary, "primary_passed":workloads[primary]["qualified"],
+        "qualified":workloads.iter().filter(|w|w["qualified"]==true).count(),
+        "warm_flags":flagged("warm"), "p99_flags":flagged("p99"), "peak_flags":flagged("peak"),
+        "peak_unavailable":workloads.iter().filter(|w|w["metrics"]["peak_mib"].is_null()).count(),
+    })
+}
+
+pub(in crate::compare) fn print_batch(w: &Value) -> Result<()> {
+    let stats = &w["metrics"];
+    if let Some(setup) = stats.get("session_setup_ns") {
+        println!(
+            "    session setup ns ↓ {} · buffer bytes ↓ {}",
+            setup["median"], w["buffer_bytes"]
+        );
+    }
+    print_costs(stats, "call", "calls_per_second")?;
+    let rate = &stats["rows_per_second"];
+    println!(
+        "    rows/s ↑ {:.1} → {:.1} · paired Δ {:+.1}",
+        rate["previous"].as_f64().context("rate")?,
+        rate["current"].as_f64().context("rate")?,
+        rate["paired_delta"].as_f64().context("paired rate")?
+    );
+    Ok(())
 }
 
 pub(in crate::compare) fn print_shopper_costs(m: &Value) -> Result<()> {

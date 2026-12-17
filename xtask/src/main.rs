@@ -658,6 +658,10 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("ensemble", &["--xgboost", "lib"]),
         ("shared-ensemble", &["--include-test"]),
         (
+            "class-speed",
+            &["--models", "models", "--cli", "cli", "--worker", "worker"],
+        ),
+        (
             "ensemble-csv",
             &[
                 "--models",

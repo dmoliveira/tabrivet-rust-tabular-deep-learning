@@ -1,6 +1,6 @@
 //! Load exactly one fixture. Prepare owned rows and the reference outside
-//! the allocator regions. The reference uses a full-distribution forward,
-//! stable sort and the pre-session CLI's two CSV layouts.
+//! the allocator regions. In the timing study, only the separate verification
+//! processes need the full-distribution forward and both CSV layouts.
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -52,7 +52,15 @@ pub struct Fixture<'a> {
 }
 
 impl Args {
-    pub fn with_fixture<T>(&self, run: impl FnOnce(Fixture<'_>) -> Result<T>) -> Result<T> {
+    pub fn with_fixture<T>(
+        &self,
+        full_reference: bool,
+        run: impl FnOnce(Fixture<'_>) -> Result<T>,
+    ) -> Result<T> {
+        ensure!(
+            !self.pinned || full_reference,
+            "pins require full verification"
+        );
         let (single, mean, temperature);
         let (encoder, service, mode) = match (self.models.as_slice(), &self.temperature) {
             ([path], None) => {
@@ -161,26 +169,31 @@ impl Args {
             .enumerate()
             .map(|(i, x)| Row::new(x, &levels[i * keys.len()..(i + 1) * keys.len()]))
             .collect();
-        let raw = match &service {
-            Service::Mean(m) => m.predict_mixed_batch(&rows)?,
-            _ => encoder.predict_mixed_batch(&rows)?,
-        };
-        let adjusted = match &service {
-            Service::Scaled(m) => Some(m.predict_batch(&rows)?),
-            _ => None,
-        };
-        let (expected, full, top) = reference(&raw, adjusted.as_deref().unwrap_or(&raw), k)?;
-        ensure!(expected.len() == n * k);
-        if self.pinned {
-            pin(&format!("{mode}.csv"), &full)?;
-            pin(&format!("{mode}-top.csv"), &top)?;
-        }
-        drop(raw);
-        drop(adjusted);
-        let identity = json!({
+        let mut identity = json!({
             "dataset":name,"mode":mode,"rows":n,"k":k,"input_sha256":input_hash,
-            "model_sha256":ids,"sidecar_sha256":sidecar,"full_sha256":full,"top_sha256":top,
+            "model_sha256":ids,"sidecar_sha256":sidecar,
         });
+        let mut expected = Vec::new();
+        if full_reference {
+            let raw = match &service {
+                Service::Mean(m) => m.predict_mixed_batch(&rows)?,
+                _ => encoder.predict_mixed_batch(&rows)?,
+            };
+            let adjusted = match &service {
+                Service::Scaled(m) => Some(m.predict_batch(&rows)?),
+                _ => None,
+            };
+            let (lists, full, top) =
+                reference(&raw, adjusted.as_deref().unwrap_or(&raw), k, mode == "solo")?;
+            ensure!(lists.len() == n * k);
+            if self.pinned {
+                pin(&format!("{mode}.csv"), &full)?;
+                pin(&format!("{mode}-top.csv"), &top)?;
+            }
+            identity["full_sha256"] = full.into();
+            identity["top_sha256"] = top.into();
+            expected = lists;
+        }
         run(Fixture {
             service,
             encoder,
@@ -192,28 +205,33 @@ impl Args {
     }
 }
 
+pub fn ranked_csv<W: std::io::Write>(out: W, k: usize) -> Result<csv::Writer<W>> {
+    let mut writer = csv::WriterBuilder::new()
+        .has_headers(false)
+        .from_writer(out);
+    writer.write_record(
+        (1..=k).flat_map(|r| [format!("class_rank_{r}"), format!("probability_rank_{r}")]),
+    )?;
+    Ok(writer)
+}
+
 fn reference(
     raw: &[Prediction],
     served: &[Prediction],
     k: usize,
+    solo: bool,
 ) -> Result<(Vec<ClassScore>, String, String)> {
     let Some(Prediction::Classification { probabilities, .. }) = raw.first() else {
         anyhow::bail!("expected a classifier")
     };
     let n = probabilities.len();
     ensure!(raw.len() == served.len() && k <= n);
-    let writer = || {
-        csv::WriterBuilder::new()
-            .has_headers(false)
-            .from_writer(Vec::new())
-    };
-    let mut full = writer();
-    let mut top = writer();
+    let mut full = csv::WriterBuilder::new()
+        .has_headers(false)
+        .from_writer(Vec::new());
+    let mut top = ranked_csv(Vec::new(), k)?;
     full.write_record(
         std::iter::once("prediction".to_owned()).chain((0..n).map(|j| format!("probability_{j}"))),
-    )?;
-    top.write_record(
-        (1..=k).flat_map(|r| [format!("class_rank_{r}"), format!("probability_rank_{r}")]),
     )?;
     let mut expected = Vec::with_capacity(raw.len() * k);
     for (a, b) in raw.iter().zip(served) {
@@ -239,6 +257,12 @@ fn reference(
         }
         let mut order: Vec<_> = (0..n).collect();
         order.sort_by(|&x, &y| p[y].partial_cmp(&p[x]).unwrap());
+        // Solo ranks original logits. Probabilities suffice to reconstruct
+        // that ordering only if rounding did not collapse adjacent scores.
+        ensure!(
+            !solo || order.windows(2).all(|w| p[w[0]] != p[w[1]]),
+            "ambiguous Solo order"
+        );
         ensure!(order[0] == *first && first == prediction);
         full.serialize((prediction, q))?;
         let start = expected.len();

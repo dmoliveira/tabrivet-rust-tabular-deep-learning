@@ -3536,6 +3536,73 @@ fits. Each process still compares both APIs against a complete reference
 from the same local models. Local archive replay reports allocations
 only; the published replay also reads the historical validation scores.
 
+## Class shortlist latency
+
+[Frozen timing protocol](class-speed-protocol.md) ·
+[Hosted workflow](../.github/workflows/class-speed.yml) ·
+[Rust worker](../examples/class_calls.rs) ·
+[Collector and replay](../xtask/src/compare/paired/ensemble/class_speed.rs)
+
+How long does a caller wait for the same list? **Owned** returns a
+fresh list. **Session** lends a list until the next request. Both
+callers consume every suggestion immediately. Measure warm time per
+call ↓, p99 ↓, rows/s ↑ and peak RAM through exit ↓ separately from
+the [allocation counts](#class-shortlist-sessions). The primary
+comparison is one MSNBC reader, three networks and three suggestions.
+
+### Verify the answers without timing
+
+On a 64-bit host, start with a fresh directory. Fit all eleven
+networks once. The last two share parameters across members and use a
+separate calibration file. `--classifiers-only` skips Airfoil.
+
+```sh
+cargo build --locked --release --bin tabrivet
+cargo build --locked --release --no-default-features --example class_calls
+target/release/tabrivet tune examples/spam/classifier.yaml --grid examples/ensemble.yaml --run runs/classes/spam
+target/release/tabrivet tune examples/digits/classifier.yaml --grid examples/ensemble.yaml --run runs/classes/digits
+target/release/tabrivet tune examples/msnbc/next.yaml --grid examples/ensemble.yaml --run runs/classes/msnbc
+cargo xtask shared-fixtures runs/classes/scaled --classifiers-only
+cargo xtask class-speed --models runs/classes --cli target/release/tabrivet \
+  --worker target/release/examples/class_calls --verify-only
+```
+
+Inspect `runs/classes/check/verification.json`. Its 80 pairs are
+`[Owned, Session]` in [request order](class-speed-protocol.md#80-matched-requests).
+The 16 CSVs in `check/references/` let you compare the ranked and full
+answers. For example, compare `msnbc-mean-top.csv` with
+`msnbc-mean.csv`. Each ranked probability keeps its original value.
+The other 14 sections still carry probability, so the three shown
+values can sum to less than one.
+
+### Collect and replay a local comparison
+
+Use the same models and binaries. Finish other builds first. On
+64-bit Unix with `ps`, omit `--verify-only` to repeat verification
+and start the two clocks. The collector writes directly under
+`runs/classes/`, refuses to reuse an attempt directory and keeps the
+last, possibly short, batch. Keep the whole directory for replay.
+
+```sh
+target/debug/xtask class-speed --models runs/classes --cli target/release/tabrivet \
+  --worker target/release/examples/class_calls
+target/debug/xtask class-speed --archive runs/classes --json > local-speed.json
+```
+
+Each call measures the whole request. For comparisons across batch
+sizes, use `metrics.rows_per_second`. For latency, compare the same
+batch size and input route. `session_setup_ns` is paid once and has no
+Owned equivalent. The first call includes delivery to caller storage.
+Process wall time and exit peak include loading and verification.
+Compare paired differences **within** a run. Each attempt retains
+the model, fitted input and ranked CSV hashes from each worker.
+
+After both clocks finish, the hosted workflow exports the other two
+seeds and the three members of each shared model to `members/`. These
+12 extra files let you recompute the means independently. Use the full
+Solo export for seed 42. For Scaled, average the three raw members
+before applying the temperature.
+
 ## Classifier CSV buffers
 
 [Frozen protocol](ensemble-csv-protocol.md) ·

@@ -12,6 +12,7 @@ use super::{
 };
 use crate::compare::atlas::Timing;
 use anyhow::{Context, Result, ensure};
+pub(super) use design::validation_matrix;
 use design::{Design, sha};
 use flate2::bufread::GzDecoder;
 use serde::{Deserialize, Serialize};

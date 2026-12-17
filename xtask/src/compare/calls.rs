@@ -7,7 +7,9 @@ pub(super) use isolation::Guard;
 #[cfg(test)]
 pub(super) use ledger::Ledger;
 pub(super) use ledger::{BoundLedger, json_digest};
-pub(super) use report::{print_costs, print_json, print_report_costs, print_shopper_costs};
+pub(super) use report::{
+    batch_decision, print_batch, print_costs, print_json, print_report_costs, print_shopper_costs,
+};
 
 use super::{
     report::median,
@@ -75,6 +77,10 @@ pub(in crate::compare) struct Timing {
 pub(in crate::compare) struct Sample {
     pub(in crate::compare) trial: Trial,
     pub(in crate::compare) timing: Timing,
+    // Historical schedules bound a whole ledger to a preflight pair.
+    // A recorded worker also retains its own answer identity at each launch.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    output: Option<Value>,
 }
 
 /// Launch a new process for every sample, including the two warm-ups on
@@ -99,7 +105,39 @@ pub(in crate::compare) fn measure_by_side(
     apis: [&str; 2],
     passes: usize,
     outputs: [&Value; 2],
+    guard: Option<Guard>,
+) -> Result<[Vec<Sample>; 2]> {
+    measure_clocks(command, sides, apis, passes, outputs, guard, false)
+}
+
+/// Compare two APIs in a single executable. Keep the worker's actual
+/// verification record in every raw sample, including rejected attempts.
+pub(in crate::compare) fn measure_recorded(
+    command: impl Fn() -> Command,
+    sides: &'static [&'static str; 2],
+    passes: usize,
+    outputs: [&Value; 2],
+    guard: Guard,
+) -> Result<[Vec<Sample>; 2]> {
+    measure_clocks(
+        |_| command(),
+        sides,
+        *sides,
+        passes,
+        outputs,
+        Some(guard),
+        true,
+    )
+}
+
+fn measure_clocks(
+    command: impl Fn(usize) -> Command,
+    sides: &'static [&'static str; 2],
+    apis: [&str; 2],
+    passes: usize,
+    outputs: [&Value; 2],
     mut guard: Option<Guard>,
+    retain_output: bool,
 ) -> Result<[Vec<Sample>; 2]> {
     let mut clock = |histogram: bool| -> Result<Vec<Sample>> {
         let mut samples = vec![];
@@ -114,8 +152,11 @@ pub(in crate::compare) fn measure_by_side(
             let trial = Trial::new(round, mode, &job)?;
             let mut result = job["result"].take();
             let fields = result.as_object_mut().context("missing worker result")?;
+            let output = fields
+                .remove("output")
+                .context("missing worker verification")?;
             ensure!(
-                fields.remove("output").as_ref() == Some(outputs[side]),
+                &output == outputs[side],
                 "different inputs or scores: {mode}, round {round}"
             );
             // Use the supervisor's peak through exit where available.
@@ -123,6 +164,7 @@ pub(in crate::compare) fn measure_by_side(
             Ok(Sample {
                 trial,
                 timing: serde_json::from_value(result)?,
+                output: retain_output.then_some(output),
             })
         };
         let schedule = trials::schedule(sides).collect::<Vec<_>>();
@@ -460,6 +502,7 @@ mod tests {
                 };
                 Ok(Sample {
                     trial: Trial::new(round, mode, &json!({"wall_seconds": 1.0}))?,
+                    output: None,
                     timing: Timing {
                         load_ns: 1000,
                         setup_ns: session.then_some(10),

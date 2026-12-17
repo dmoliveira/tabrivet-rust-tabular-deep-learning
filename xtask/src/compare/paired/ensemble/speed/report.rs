@@ -1,30 +1,13 @@
 //! Compute rates from the number of *actual* rows, including the short
 //! final batch. The two clocks have different jobs and never share samples.
 use super::{Request, SIDES, Study, calls, ledger};
-use crate::compare::trials::metric;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::path::Path;
 
 impl Request {
     fn report(&self, summary: &calls::Summary, guard: Value) -> Result<Value> {
-        let rows = self.rows * self.passes;
-        let mut stats = summary.request_costs("calls_per_second");
-        stats["rows_per_second"] = json!(metric(
-            summary
-                .rounds
-                .map(|r| r.map(|s| rows as f64 * 1e9 / s.elapsed_ns as f64)),
-            true
-        ));
-        let p99 = summary.latency_ns[0][2];
-        stats["p99_change_percent"] = json!((p99 > 0.).then(|| 100. * summary.p99_delta_ns / p99));
-        let criteria = calls::criteria(&summary.rounds, 10);
-        let mut item = serde_json::to_value(self)?;
-        item["guard"] = guard;
-        item["metrics"] = stats;
-        item["warm_passed"] = criteria.faster.into();
-        item["qualified"] = criteria.met().into();
-        Ok(item)
+        Ok(summary.batch_report(serde_json::to_value(self)?, self.rows * self.passes, guard))
     }
 }
 
@@ -64,18 +47,7 @@ impl Study {
             "changed protocol totals"
         );
         let primary = primary.context("missing primary comparison")?;
-        let flagged = |name: &str| {
-            workloads
-                .iter()
-                .filter(|w| w["metrics"]["flags"][name] == true)
-                .count()
-        };
-        let decision = json!({
-            "primary":primary, "primary_passed":workloads[primary]["qualified"],
-            "qualified":workloads.iter().filter(|w|w["qualified"]==true).count(),
-            "warm_flags":flagged("warm"), "p99_flags":flagged("p99"), "peak_flags":flagged("peak"),
-            "peak_unavailable":workloads.iter().filter(|w|w["metrics"]["peak_mib"].is_null()).count(),
-        });
+        let decision = calls::batch_decision(&workloads, primary);
         Ok(json!({
             "plan":self.lock.plan,"workers":self.lock.workers, "binding":self.binding,
             "fixtures":manifest, "measured_calls_per_clock":calls,"measured_rows_per_clock":rows,
@@ -101,15 +73,7 @@ pub(super) fn print(report: &Value) -> Result<()> {
             w["k"],
             w["qualified"]
         );
-        let stats = &w["metrics"];
-        calls::print_costs(stats, "call", "calls_per_second")?;
-        let rate = &stats["rows_per_second"];
-        println!(
-            "    rows/s ↑ {:.1} → {:.1} · paired Δ {:+.1}",
-            rate["previous"].as_f64().context("rate")?,
-            rate["current"].as_f64().context("rate")?,
-            rate["paired_delta"].as_f64().context("paired rate")?
-        );
+        calls::print_batch(w)?;
     }
     println!("Scaled Spambase · Dense 1 · {}", report["decision"]);
     Ok(())

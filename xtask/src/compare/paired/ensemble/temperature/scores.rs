@@ -111,7 +111,7 @@ fn check_row(row: &[f64], best: usize) -> Result<()> {
 
 // Member and selection CSVs have no sidecar. Only the scaled export may
 // preserve a higher class ID when rounding creates a tie.
-pub(super) fn check_raw(values: &[f64], k: usize) -> Result<()> {
+pub(in crate::compare::paired::ensemble) fn check_raw(values: &[f64], k: usize) -> Result<()> {
     for row in values.chunks_exact(k + 1) {
         let best = (1..k).fold(0, |i, j| if row[j + 1] > row[i + 1] { j } else { i });
         check_row(row, best)?;

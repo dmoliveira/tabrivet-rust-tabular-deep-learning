@@ -150,7 +150,7 @@ fn main() -> Result<()> {
         "set RAYON_NUM_THREADS=1"
     );
     let args = Args::parse();
-    let result = args.with_fixture(|data| run(data, &args))?;
+    let result = args.with_fixture(true, |data| run(data, &args))?;
     println!("{result}");
     Ok(())
 }

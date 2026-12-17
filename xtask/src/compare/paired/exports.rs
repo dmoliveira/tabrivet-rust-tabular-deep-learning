@@ -95,6 +95,39 @@ pub(super) fn predictions(bytes: &[u8], rows: usize, classes: usize) -> Result<V
     Ok(values)
 }
 
+/// Rank by the original keys, then read the returned probabilities from
+/// the served distribution. Calibration can introduce new ties.
+pub(super) fn shortlist(raw: &[f64], served: &[f64], classes: usize, k: usize) -> Result<Vec<u8>> {
+    ensure!(
+        raw.len() == served.len()
+            && raw.len().is_multiple_of(classes + 1)
+            && (1..=classes).contains(&k)
+    );
+    let mut writer = csv::WriterBuilder::new()
+        .has_headers(false)
+        .from_writer(vec![]);
+    writer.write_record(
+        (1..=k).flat_map(|i| [format!("class_rank_{i}"), format!("probability_rank_{i}")]),
+    )?;
+    let mut order: Vec<_> = (0..classes).collect();
+    let mut answer = Vec::with_capacity(k);
+    for (p, q) in raw
+        .chunks_exact(classes + 1)
+        .zip(served.chunks_exact(classes + 1))
+    {
+        order.sort_unstable_by(|&a, &b| {
+            p[b + 1]
+                .partial_cmp(&p[a + 1])
+                .expect("checked probabilities")
+                .then(a.cmp(&b))
+        });
+        answer.clear();
+        answer.extend(order[..k].iter().map(|&j| (j, q[j + 1])));
+        writer.serialize(&answer)?;
+    }
+    Ok(writer.into_inner().map_err(|e| e.into_error())?)
+}
+
 /// Reconstruct a three-fit mean strictly from the exported decimals, without
 /// using the SDK reducer. In a tie keep the first maximum.
 pub(super) fn mean_predictions(classes: usize, members: &[impl AsRef<[f64]>; 3]) -> Vec<f64> {

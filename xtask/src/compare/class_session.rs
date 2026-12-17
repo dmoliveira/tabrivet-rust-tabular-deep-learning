@@ -31,7 +31,7 @@ const HASHES: [&str; 2] = [
     "753d4e989d51e04b9d161ba7654ac4c5bdb4accd5fed68d08c9d3a02349c9abe",
     "128ed1b1bafb9d63d8b5a7542ac9b51d92d5b9fd359ae3d072a155f8197b6249",
 ];
-const JOBS: [(&str, &str, usize, usize); 8] = [
+pub(super) const JOBS: [(&str, &str, usize, usize); 8] = [
     ("spam", "solo", 875, 1),
     ("spam", "mean", 875, 1),
     ("digits", "solo", 769, 3),
@@ -164,7 +164,7 @@ impl Input {
     }
 }
 
-fn schedule() -> impl Iterator<Item = (&'static str, usize)> {
+pub(super) fn schedule() -> impl Iterator<Item = (&'static str, usize)> {
     std::iter::once(("row", 1)).chain(
         [1, 32, 512]
             .into_iter()
@@ -259,31 +259,61 @@ impl Study {
     }
 }
 
+pub(super) struct Files {
+    pub input: PathBuf,
+    pub models: Vec<PathBuf>,
+    pub temperature: Option<PathBuf>,
+}
+
+impl Files {
+    pub fn new(root: &Path, index: usize) -> Self {
+        let (name, mode, _, _) = JOBS[index];
+        if mode == "scaled" {
+            let dir = root.join("scaled/42").join(name);
+            return Self {
+                input: dir.join("validation.csv"),
+                models: vec![dir.join("shared/best.safetensors")],
+                temperature: Some(dir.join("shared/temperature.json")),
+            };
+        }
+        let count = if mode == "solo" { 1 } else { 3 };
+        let models = super::paired::SEEDS[..count]
+            .iter()
+            .map(|seed| {
+                root.join(name)
+                    .join(format!("trial-001/seed-{seed}/best.safetensors"))
+            })
+            .collect();
+        Self {
+            input: Path::new("examples").join(name).join("validation.csv"),
+            models,
+            temperature: None,
+        }
+    }
+
+    pub fn command(&self, worker: &Path) -> Command {
+        let mut cmd = Command::new(worker);
+        cmd.env("RAYON_NUM_THREADS", "1").arg(&self.input);
+        for model in &self.models {
+            cmd.arg("--model").arg(model);
+        }
+        if let Some(sidecar) = &self.temperature {
+            cmd.arg("--temperature").arg(sidecar);
+        }
+        cmd
+    }
+}
+
+pub(super) fn buffer_bytes(index: usize) -> usize {
+    let (dataset, mode, _, k) = JOBS[index];
+    layout::buffer_bytes(dataset, mode, k)
+}
+
 fn collect(root: &Path, worker: &Path, pinned: bool) -> Result<PathBuf> {
     let hash = digest(worker)?;
     let mut probes = Vec::with_capacity(JOBS.len());
-    for (i, (name, mode, _, _)) in JOBS.into_iter().enumerate() {
-        let mut cmd = Command::new(worker);
-        cmd.env("RAYON_NUM_THREADS", "1");
-        if mode == "scaled" {
-            let dir = root.join("scaled/42").join(name);
-            cmd.arg(dir.join("validation.csv"))
-                .arg("--model")
-                .arg(dir.join("shared/best.safetensors"))
-                .arg("--temperature")
-                .arg(dir.join("shared/temperature.json"));
-        } else {
-            cmd.arg(Path::new("examples").join(name).join("validation.csv"));
-            for seed in [42, 7, 123] {
-                cmd.arg("--model").arg(
-                    root.join(name)
-                        .join(format!("trial-001/seed-{seed}/best.safetensors")),
-                );
-                if mode == "solo" {
-                    break;
-                }
-            }
-        }
+    for i in 0..JOBS.len() {
+        let mut cmd = Files::new(root, i).command(worker);
         if pinned {
             cmd.arg("--pinned");
         }

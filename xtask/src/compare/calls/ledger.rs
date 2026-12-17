@@ -119,6 +119,17 @@ impl Ledger {
         Ok(())
     }
 
+    pub fn check_outputs(&self, sides: &[&str; 2], outputs: [&Value; 2]) -> Result<()> {
+        for sample in self.0.iter().flat_map(|a| a.samples.iter().flatten()) {
+            let side = usize::from(sample.trial.mode() == sides[1]);
+            ensure!(
+                sample.trial.mode() == sides[side] && sample.output.as_ref() == Some(outputs[side]),
+                "timed worker disagrees with verification"
+            );
+        }
+        Ok(())
+    }
+
     pub fn verify(
         &self,
         sides: &'static [&'static str; 2],

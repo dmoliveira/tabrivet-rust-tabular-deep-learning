@@ -162,7 +162,7 @@ impl Lock {
             "changed verification lock"
         );
         self.check_workers()?;
-        let manifest = self.fits.check(local)?;
+        let manifest = self.fits.check(local, false)?;
         let models = &manifest["models"];
         let work = references::requests(&self.fits, models, &self.references, local)?;
         ensure!(
@@ -206,7 +206,7 @@ fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Resu
         digest(cli)? == lock.fits.cli_sha256,
         "different fixture CLI"
     );
-    let manifest = lock.fits.check(Some(root))?;
+    let manifest = lock.fits.check(Some(root), false)?;
     let models = &manifest["models"];
     let out = if verify_only {
         let check = root.join("check");

@@ -12,6 +12,7 @@ mod tests;
 
 pub(super) use fixtures::Fits;
 pub(crate) use fixtures::prepare;
+pub(super) use scores::check_raw;
 
 use super::{
     super::{Run, save, valid_hash},

@@ -1,7 +1,10 @@
 //! Save the nine CLI files verbatim. Reconstruct each shortlist from the
 //! Raw ranking keys and the probabilities in the corresponding full file.
 use super::{DATASETS, Dataset, Fits, Request, batches};
-use crate::compare::{digest, invoke, paired::exports::predictions};
+use crate::compare::{
+    digest, invoke,
+    paired::exports::{predictions, shortlist},
+};
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, path::Path, process::Command};
@@ -54,30 +57,6 @@ pub(super) fn export(cli: &Path, base: &Path, out: &Path, models: &Value) -> Res
         }
     }
     Ok(files)
-}
-
-fn shortlist(raw: &[f64], served: &[f64], classes: usize, k: usize) -> Result<Vec<u8>> {
-    let mut writer = csv::WriterBuilder::new()
-        .has_headers(false)
-        .from_writer(vec![]);
-    writer.write_record(
-        (1..=k).flat_map(|i| [format!("class_rank_{i}"), format!("probability_rank_{i}")]),
-    )?;
-    let mut order: Vec<_> = (0..classes).collect();
-    for (p, q) in raw
-        .chunks_exact(classes + 1)
-        .zip(served.chunks_exact(classes + 1))
-    {
-        order.sort_unstable_by(|&a, &b| {
-            p[b + 1]
-                .partial_cmp(&p[a + 1])
-                .expect("checked probabilities")
-                .then(a.cmp(&b))
-        });
-        let answer: Vec<_> = order[..k].iter().map(|&j| (j, q[j + 1])).collect();
-        writer.serialize(answer)?;
-    }
-    Ok(writer.into_inner().map_err(|e| e.into_error())?)
 }
 
 pub(super) fn requests(

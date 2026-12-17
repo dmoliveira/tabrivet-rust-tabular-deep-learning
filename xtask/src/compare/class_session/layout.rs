@@ -17,8 +17,8 @@ struct Shape {
 }
 
 impl Shape {
-    fn new(x: &Input) -> Self {
-        let (channels, numeric, categorical, hidden, classes) = match x.dataset.as_str() {
+    fn new(dataset: &str, mode: &str, k: usize) -> Self {
+        let (channels, numeric, categorical, hidden, classes) = match dataset {
             "spam" => (114, 114, 0, 48, 2),
             "digits" => (128, 128, 0, 96, 10),
             "msnbc" => (103, 8, 5, 32, 17),
@@ -31,9 +31,9 @@ impl Shape {
             hidden,
             classes,
             outputs: if classes == 2 { 1 } else { classes },
-            k: x.k as u64,
-            mean: x.mode == "mean",
-            shared: x.mode == "scaled",
+            k: k as u64,
+            mean: mode == "mean",
+            shared: mode == "scaled",
         }
     }
 
@@ -117,8 +117,12 @@ impl Shape {
     }
 }
 
+pub(super) fn buffer_bytes(dataset: &str, mode: &str, k: usize) -> usize {
+    Shape::new(dataset, mode, k).setup().allocated_bytes as usize
+}
+
 pub(super) fn check(x: &Input, c: &Case) -> Result<()> {
-    let layout = Shape::new(x);
+    let layout = Shape::new(&x.dataset, &x.mode, x.k);
     let mut owned = Events::default();
     for start in (0..x.rows).step_by(c.batch) {
         layout.owned(&mut owned, &c.route, c.batch.min(x.rows - start) as u64);

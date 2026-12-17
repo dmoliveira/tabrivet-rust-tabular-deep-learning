@@ -99,6 +99,9 @@ pub(crate) enum Ensembles {
     SharedFixtures {
         /// New directory for models, input CSVs and models.json.
         directory: PathBuf,
+        /// Fit only the two calibrated classifiers, skipping Airfoil regression.
+        #[arg(long)]
+        classifiers_only: bool,
     },
     /// Compare heap use and verify exact answers for 55 shared CPU workloads.
     SharedScratch(paired::ensemble::scratch::Args),
@@ -108,6 +111,8 @@ pub(crate) enum Ensembles {
     EnsembleCsv(paired::ensemble::shared::csv_costs::Args),
     /// Compare owned and borrowed class shortlists on 80 matched CPU workloads.
     ClassSession(compare::class_session::Args),
+    /// Verify and time owned versus borrowed class shortlists on a single CPU.
+    ClassSpeed(paired::ensemble::class_speed::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
     WeightedEvaluation(paired::ensemble::weighted::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
@@ -227,13 +232,15 @@ impl Ensembles {
             Self::Ensemble(args) => paired::ensemble::run(args),
             Self::SharedEnsemble(args) => paired::ensemble::shared::run(args),
             Self::SharedTemperature(args) => paired::ensemble::temperature::run(args),
-            Self::SharedFixtures { directory } => {
-                paired::ensemble::temperature::prepare(&directory)
-            }
+            Self::SharedFixtures {
+                directory,
+                classifiers_only,
+            } => paired::ensemble::temperature::prepare(&directory, classifiers_only),
             Self::SharedScratch(args) => paired::ensemble::scratch::run(args),
             Self::SharedSpeed(args) => paired::ensemble::speed::run(args),
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
             Self::ClassSession(args) => compare::class_session::run(args),
+            Self::ClassSpeed(args) => paired::ensemble::class_speed::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),
             Self::ReportSpeed(args) => compare::group_costs::speed::run(args),

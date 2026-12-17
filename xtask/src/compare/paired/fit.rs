@@ -85,6 +85,35 @@ pub(in crate::compare) trait Plan: Copy {
         }
         settings
     }
+
+    /// Replay strict improvement and the stopping boundary, including
+    /// the final non-improving epochs after the selected checkpoint.
+    fn check_epochs(self, selected: usize, losses: &[f64]) -> Result<()> {
+        let settings = self.settings();
+        let limit = if self.engine() == Engine::TabRivet {
+            "epochs"
+        } else {
+            "max_rounds"
+        };
+        let max: usize = serde_json::from_value(settings[limit].clone())?;
+        let patience: usize = serde_json::from_value(settings["patience"].clone())?;
+        ensure!((1..=max).contains(&losses.len()), "invalid epoch count");
+        let mut best = 0;
+        for (i, &loss) in losses.iter().enumerate() {
+            ensure!(loss.is_finite() && loss >= 0. && i - best <= patience);
+            if matches!(self.objective(), Objective::Ranking) {
+                ensure!(loss <= 1., "invalid ranking loss");
+            }
+            if loss < losses[best] {
+                best = i;
+            }
+        }
+        ensure!(
+            selected == best + 1 && losses.len() == max.min(selected + patience),
+            "selection or patience mismatch"
+        );
+        Ok(())
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -105,34 +134,16 @@ impl<C: Plan, E> Fit<C, E> {
     pub(super) fn check_selection(&self, local: Option<&Path>) -> Result<()> {
         self.process.check()?;
         let native = self.case.engine() == Engine::TabRivet;
-        let settings = self.case.settings();
-        let max: usize =
-            serde_json::from_value(settings[if native { "epochs" } else { "max_rounds" }].clone())?;
-        let patience: usize = serde_json::from_value(settings["patience"].clone())?;
         ensure!(
             self.model_bytes > 0
                 && valid_hash(&self.model_sha256)
                 && self.content_sha256.is_some() == native
                 && self.content_sha256.as_deref().is_none_or(valid_hash)
-                && self.settings == settings
-                && (1..=max).contains(&self.validation_loss.len()),
+                && self.settings == self.case.settings(),
             "changed model or settings"
         );
-        let mut best = 0;
-        for (i, &loss) in self.validation_loss.iter().enumerate() {
-            ensure!(loss.is_finite() && loss >= 0. && i - best <= patience);
-            if matches!(self.case.objective(), Objective::Ranking) {
-                ensure!(loss <= 1., "invalid ranking loss");
-            }
-            if loss < self.validation_loss[best] {
-                best = i;
-            }
-        }
-        ensure!(
-            self.selected == best + 1
-                && self.validation_loss.len() == max.min(self.selected + patience),
-            "selection or patience mismatch"
-        );
+        self.case
+            .check_epochs(self.selected, &self.validation_loss)?;
         if let Some(dir) = local {
             let model = self.case.model(dir);
             ensure!(
