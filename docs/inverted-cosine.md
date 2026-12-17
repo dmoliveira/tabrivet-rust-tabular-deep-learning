@@ -52,6 +52,11 @@ Only 36 of them have a positive score. The other **84** tie at zero.
 The smallest 14 IDs fill the remaining places, starting with **0**.
 Recent sales stand in for availability in this example.
 
+Compare ranks **36** and **37**. The **Positive only** line shows
+which product stays if the shop leaves empty places instead of filling
+them with zeros. [Run the shorter list](live-profiles.md#stop-at-the-last-positive-score)
+and see what happens when no product shares a word.
+
 Now select rank **15**. Switch from Float32 to Int8. The cookie
 cutters (111) and the chocolate sign (127) exchange places. The same
 products appear on the lists, but rounding changes the weights:

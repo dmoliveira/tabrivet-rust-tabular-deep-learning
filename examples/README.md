@@ -928,6 +928,17 @@ products sold in the preceding seven days. Run `cargo xtask live-profiles --arch
 to [compare the two paths](../benchmarks/README.md#build-a-profile-on-request)
 from one shopper ID to a top-50 list.
 
+To stop at the last positive cosine, try:
+
+```sh
+cargo run --quiet --locked --no-default-features --example live_shoppers -- \
+  --shopper 9,598,3976 --top-k 50 --positive-only
+```
+
+Shopper 9 gets 36 products. Shopper 598 has candidates but no positive
+score (`no_positive`), while 3976 has `no_profile`. Remove the flag
+to fill the remaining places with zeros. [Compare list sizes and CSV bytes](../docs/live-profiles.md#how-often-does-a-list-get-shorter).
+
 ### Find products with shared buyers
 
 ```sh

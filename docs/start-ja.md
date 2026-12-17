@@ -170,6 +170,9 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 {{#include ../design/start.txt:postings}}
 ```
 
+[スコアが正の商品のみを残します](live-profiles.md#stop-at-the-last-positive-score)。
+顧客 598 の結果が `no_profile` ではなく `no_positive` になるのはなぜでしょうか。
+
 `cargo notebooks buckets` を実行し、第 31 課で[2 つの商品を比べてみましょう](hash-buckets.md#follow-two-products)。
 バケット数が 256 のとき、購入者 203 の 2 つのキーはどちらもバケット 159 に入ります。
 **Hash 1,024** に切り替えると、再購入の確率が高いのはどちらですか。XGBoost の決定木でも同じ結果になりますか。

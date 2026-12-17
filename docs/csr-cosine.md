@@ -226,10 +226,34 @@ independently and sums integer products. Both divide by the product
 of the two lengths. The [arithmetic checks](contributing.md#what-lean-checks)
 cover skipped zero codes and the sign of zero for disjoint vectors.
 
-If your application only wants positive dot products, compare
-[a sparse posting list](features.md) instead. For many dense
-queries with a shared assortment, try
+For unnormalized f32 dot products, compare [a sparse posting list](features.md).
+For many dense queries with a shared assortment, try
 [tiled search](embeddings.md#search-only-eligible-products).
+
+## Keep only positive matches
+
+The default search can fill a place with a zero or negative score.
+To leave it empty instead, use the same session and query as above:
+
+```rust,ignore
+shopper.set_positive_only(true);
+assert_eq!(shopper.search(&query)?, [(0, 1.)]);
+assert!(shopper.search_within(&query, &[1, 2])?.is_empty());
+assert_eq!(shopper.explain(&query, 2, |_| Ok(()))?, -1.);
+shopper.set_positive_only(false);
+```
+
+This keeps the exact prefix with **cosine > 0**. Both lengths are positive,
+so the search can skip division and heap insertion when the completed
+dot product is zero or negative. A negative weight can still help:
+`(−2) × (−3)` adds six. Contributions can also cancel. Int8 applies
+the rule to the dot of the rounded codes, so a tiny match may disappear.
+
+The setting applies to subsequent single, batch and streaming searches.
+An empty list is a valid answer. All input checks, the worst-case output
+budget and the session buffers still apply. `explain` works for any
+product, including one that dropped out.
+[See how often that happens](live-profiles.md#how-often-does-a-list-get-shorter).
 
 ## Compare two serving paths
 

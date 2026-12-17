@@ -221,6 +221,9 @@ pontuação zero? Experimente `--explain 22`.
 {{#include ../design/start.txt:postings}}
 ```
 
+[Mantenha só as pontuações positivas](live-profiles.md#stop-at-the-last-positive-score).
+Por que o cliente 598 recebe `no_positive` em vez de `no_profile`?
+
 Execute `cargo notebooks buckets` e [acompanhe dois produtos](hash-buckets.md#follow-two-products)
 na lição 31. Com 256 grupos, as duas chaves do cliente 203 caem no grupo
 159. Selecione **Hash 1,024**. Qual produto o cliente tem mais chance

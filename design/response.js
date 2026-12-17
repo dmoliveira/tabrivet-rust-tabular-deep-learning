@@ -2748,11 +2748,11 @@
        ["Heart", step("heart")], ["All words", lists.length]]);
     plot.setAttribute("aria-live", "off");
     const status = element("div"), heading = element("div", undefined, "tr-plot-heading");
-    const term = element("strong"), tally = element("span"), caption = element("p");
+    const term = element("strong"), tally = element("span"), caption = element("p"), prefix = element("p");
     status.setAttribute("role", "status");
     status.setAttribute("aria-atomic", "true");
     heading.append(term, tally);
-    status.append(heading, caption);
+    status.append(heading, caption, prefix);
     const products = element("ul");
     plot.append(status, products);
     const visits = bar(plot, "text", "Posting visits"), distinct = bar(plot, "reference", "Distinct IDs");
@@ -2773,6 +2773,9 @@
       tally.textContent = `${ids.length} ${ids.length === 1 ? "product" : "products"} on this list`;
       caption.textContent = `So far: ${sum} visits, ${touched.size} distinct IDs, ${shared} eligible. ` +
         `Final rank ${rank.value}: ID ${id}, cosine ${number(score, 6)}.`;
+      const kept = hits.filter(([, cosine]) => cosine > 0).length;
+      prefix.textContent = `Positive only: ${kept} of ${hits.length} results. ` +
+        (score > 0 ? `ID ${id} stays at rank ${rank.value}.` : `ID ${id} drops out at zero cosine.`);
       products.setAttribute("aria-label", n ? `Product IDs for ${word}` : "Empty list");
       products.hidden = !ids.length;
       products.replaceChildren(...ids.map(item => {

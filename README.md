@@ -586,6 +586,11 @@ projects it into word weights and searches only active, unseen products.
 To [search by word](docs/live-profiles.md#reserve-space-once) instead,
 add `--inverted` and change the day-304 budget to `--max-bytes 5632`.
 
+Want fewer suggestions when the descriptions share no words? Use
+`--positive-only` or `search.set_positive_only(true)` on a sparse
+cosine session. [Compare shoppers 9, 598 and 3976](docs/live-profiles.md#stop-at-the-last-positive-score):
+one gets 36 matches, one has no positive score and one has no profile.
+
 Across 13,906 measured requests after setup, reusing those buffers
 cut heap requests ↓ from **182,322 to zero** with identical rankings.
 On 2,877 products, Float32 used **48,988 extra bytes per caller**.

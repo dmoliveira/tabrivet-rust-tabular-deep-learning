@@ -242,6 +242,9 @@ en 37ᵉ position avec un score nul ? Essayez `--explain 22`.
 {{#include ../design/start.txt:postings}}
 ```
 
+[Gardez uniquement les scores positifs](live-profiles.md#stop-at-the-last-positive-score).
+Pourquoi le client 598 obtient-il `no_positive` plutôt que `no_profile` ?
+
 Lancez `cargo notebooks buckets` et [suivez deux produits](hash-buckets.md#follow-two-products)
 dans la leçon 31. Avec 256 groupes, les deux clés du client 203 tombent
 dans le groupe 159. Sélectionnez **Hash 1,024**. Quel produit le client

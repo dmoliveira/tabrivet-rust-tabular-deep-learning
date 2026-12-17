@@ -227,6 +227,9 @@ con un punteggio pari a zero? Prova `--explain 22`.
 {{#include ../design/start.txt:postings}}
 ```
 
+[Mantieni solo i punteggi positivi](live-profiles.md#stop-at-the-last-positive-score).
+Perché il cliente 598 riceve `no_positive` invece di `no_profile`?
+
 Esegui `cargo notebooks buckets` e [segui due prodotti](hash-buckets.md#follow-two-products)
 nella lezione 31. Con 256 gruppi, le due chiavi del cliente 203 finiscono
 nel gruppo 159. Scegli **Hash 1,024**. Quale prodotto ha più probabilità

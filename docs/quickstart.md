@@ -421,6 +421,9 @@ take place 37 with a score of zero? Try `--explain 22` instead.
 {{#include ../design/start.txt:postings}}
 ```
 
+[Keep only positive scores](live-profiles.md#stop-at-the-last-positive-score).
+Why does shopper 598 get `no_positive` instead of `no_profile`?
+
 Run `cargo notebooks buckets` and [follow two products](hash-buckets.md#follow-two-products)
 in lesson 31. With 256 buckets, both of shopper 203’s keys land in
 bucket 159. Switch to **Hash 1,024**. Which product gets the higher

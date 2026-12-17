@@ -174,6 +174,9 @@ Digits के लिए [मॉडलों के आकार की तुल
 {{#include ../design/start.txt:postings}}
 ```
 
+[सिर्फ़ धनात्मक स्कोर रखें](live-profiles.md#stop-at-the-last-positive-score)।
+ग्राहक 598 को `no_profile` की जगह `no_positive` क्यों मिलता है?
+
 `cargo notebooks buckets` चलाएँ और पाठ 31 में [दो उत्पादों की तुलना करें](hash-buckets.md#follow-two-products)।
 256 बकेट होने पर ग्राहक 203 की दोनों कुंजियाँ बकेट 159 में जाती हैं।
 **Hash 1,024** चुनें। ग्राहक के किस उत्पाद को दोबारा खरीदने की संभावना ज़्यादा है?

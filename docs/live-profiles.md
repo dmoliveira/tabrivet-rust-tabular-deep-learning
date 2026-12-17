@@ -55,6 +55,8 @@ recorded sales from that window.
   see a list of [popular products](retail.md) instead.
 * **`no_candidates`**: the shopper has a profile, but nothing qualifies.
   A different ranking model cannot fix an empty assortment.
+* **`no_positive`**: with `--positive-only`, candidates exist but none
+  has a cosine above zero. [Try shopper 598](#stop-at-the-last-positive-score).
 * **`ok`**: each result has an ID, a cosine and the original description.
   A cosine of zero is a valid result. Higher similarity comes first.
 
@@ -63,6 +65,62 @@ bag replaces the cake stand in fourth place. [See which words made
 the difference](csr-cosine.md#which-words-put-the-bag-ahead). The
 viewer takes prefixes of the Rust example’s top ten. Copy the flags
 below it into the command after `--` to get the CSV at full precision.
+
+## Stop at the last positive score
+
+Should a shop suggest a doormat just because it has the smallest ID?
+By default a top-50 request fills every available place, even when the
+remaining products tie at zero. To keep only positive matches, run:
+
+```sh
+{{#include ../design/start.txt:positive}}
+```
+
+Look at the last three lines:
+
+```csv
+0,9,ok,36,94,0.050343673319773595,SET 3 PAPER VINTAGE CHICK PAPER EGG
+1,598,no_positive,,,,
+2,3976,no_profile,,,,
+```
+
+* **9** gets 36 products. Remove `--positive-only` and the doormat
+  comes back at rank 37. [Compare ranks 36 and 37](inverted-cosine.md#follow-one-word).
+* **598** has a profile and eligible products, but none of their names
+  share a word with the profile. Try a [different source of suggestions](shoppers.md).
+* **3976** hasn’t bought anything yet. Removing the flag won’t change that.
+
+In Rust, call `search.set_positive_only(true)` on a
+[`SparseCosineSession`](csr-cosine.md#keep-only-positive-matches).
+The option works with both layouts, including Int8. The caller reserves
+the same space because every candidate might have a positive score.
+
+### How often does a list get shorter?
+
+For **all earlier shoppers** on day 304, Full → Positive at 50 places.
+“Shortened” counts lists that lost at least one result. “Now empty”
+counts the subset that lost every result. CSV bytes include the header,
+descriptions and empty requests.
+
+{{#include ../design/positive-cosine.md}}
+
+<div class="tr-figures">
+<img src="assets/benchmark-positive-cosine-divisions.svg" loading="lazy" alt="Cosine divisions ↓ on 2,877 products: 5,447,715 to 3,140,031 in Float32 and 3,140,011 in Int8.">
+<img src="assets/benchmark-positive-cosine-csv.svg" loading="lazy" alt="CSV bytes ↓ by 16.05% on 128 products and 0.32% on 2,877 products at both precisions.">
+</div>
+
+On the larger catalog, **42.36%** of eligible dots were zero. Skipping
+their division cut the output by only **0.32%**: most shoppers already
+had 50 positive results. On the small catalog, **1,574 of 3,351** lists
+got shorter. Allow a fallback if the display needs a fixed number of items.
+
+Each retained result matched the original rank, product ID and score
+bits. Both modes made zero heap requests during the search passes.
+This measures work and output size. For response time, the
+[layout timings](inverted-cosine.md#when-does-the-switch-pay-off) use
+full lists. For purchase outcomes, see the [separate recall check](dense-filter.md#what-counts-as-a-purchase).
+
+[Reproduce the prefix and CSV checks](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#check-positive-cosine-lists)
 
 ## Build the query in Rust
 

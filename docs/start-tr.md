@@ -221,6 +221,9 @@ biri geçiyor. Paspas (ID 0) sıfır puanla neden 37. sırada?
 {{#include ../design/start.txt:postings}}
 ```
 
+[Yalnızca pozitif puanları tutun](live-profiles.md#stop-at-the-last-positive-score).
+598 numaralı müşteri için neden `no_profile` yerine `no_positive` görünüyor?
+
 `cargo notebooks buckets` komutunu çalıştır ve 31. derste [iki ürünü karşılaştır](hash-buckets.md#follow-two-products).
 256 grup kullanıldığında 203 numaralı müşterinin iki anahtarı da 159.
 gruba düşer. **Hash 1,024** seçeneğine geç. Müşterinin hangi ürünü tekrar

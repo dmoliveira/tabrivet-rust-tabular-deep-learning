@@ -48,6 +48,7 @@ mod order;
 mod packing;
 mod piecewise;
 mod pools;
+mod positive_cosine;
 mod purchase_tables;
 mod quartiles;
 mod rank_ensemble;

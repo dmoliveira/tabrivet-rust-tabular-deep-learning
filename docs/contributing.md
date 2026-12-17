@@ -27,6 +27,9 @@ short input limit and checks that record 79,150 fits the bundled file exactly.
 It replays [live shopper lists](live-profiles.md#move-the-date)
 at five cutoffs with Float32 and Int8. Both layouts must return the same
 CSV at their exact budgets, including empty profiles and empty candidate lists.
+The [positive-only example](live-profiles.md#stop-at-the-last-positive-score)
+must return exactly the first 36 scores for shopper 9, then distinguish
+`no_positive` from `no_profile` for the next two requests.
 It reconstructs [shopper 9’s posting lists](inverted-cosine.md#follow-one-word)
 from the original names and events, then checks the 101 visits, all 50
 places at each precision and the first zero score at rank 37.

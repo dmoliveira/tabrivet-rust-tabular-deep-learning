@@ -171,6 +171,9 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 {{#include ../design/start.txt:postings}}
 ```
 
+[점수가 양수인 상품만 남겨 보세요](live-profiles.md#stop-at-the-last-positive-score).
+고객 598의 결과가 `no_profile`이 아니라 `no_positive`인 이유는 무엇일까요?
+
 `cargo notebooks buckets`를 실행하고 31과에서 [두 상품을 비교해 보세요](hash-buckets.md#follow-two-products).
 버킷이 256개일 때 고객 203의 키 두 개는 모두 159번 버킷에 들어갑니다.
 **Hash 1,024**로 바꾸면 어느 상품의 재구매 확률이 더 높을까요? XGBoost의 결정 트리도 같은 답을 내놓을까요?

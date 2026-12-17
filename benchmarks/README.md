@@ -4730,6 +4730,41 @@ attempts, bins and probes. To [measure again on a quiet host](retail-runner.md#m
 use `cargo xtask retail --all-items` and then
 `cargo xtask inverted-cosine --full data/shopping/retail-full`.
 
+### Stop at positive cosine
+
+[Frozen plan](positive-cosine-protocol.md) · [Reproduce](retail-runner.md#check-positive-cosine-lists)
+· [First eight records](results/positive-cosine.jsonl) · [Exact counts](../design/positive-cosine.md)
+
+Should a shop fill unused places with the lowest product IDs? We checked
+an opt-in rule that returns only the strictly positive prefix of the
+usual top 50. It applies after the eligibility check and dot product,
+before dividing by the lengths and considering an item for the heap.
+
+| Products | Shoppers | Full → Positive results | Shortened lists | Now empty | Float32 CSV bytes ↓ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 3,351 | 167,415 → 133,440 | 1,574 | 16 | 10,603,738 → 8,902,315 |
+| 2,877 | 3,602 | 180,100 → 179,262 | 34 | 1 | 12,214,238 → 12,175,378 |
+
+Int8 had the same list counts. The smaller catalog saved 1,701,423
+CSV bytes at either precision (16.05%). The larger saved just 38,860
+(0.32%). On 2,877 products, **2,307,684** eligible Float32 pairs had
+zero dots. Only **838** of them reached the original output.
+
+![Cosine divisions ↓ on the two extracts, Full to Positive.](../docs/assets/benchmark-positive-cosine-divisions.svg)
+![Live CSV size ↓ in MiB, including the status rows.](../docs/assets/benchmark-positive-cosine-csv.svg)
+
+All 16 live exports matched the archived full CSV or its independently
+filtered copy. Both layouts reproduced all **625,404** retained product
+IDs and score bits across the four inputs. Neither mode made a heap
+request in 27,812 searches per mode. Search buffer sizes were identical
+between modes within each layout. The number of normalized dots comes
+from a separate pass over all eligible pairs. These counts do not
+establish a speed, peak RAM or purchase prediction improvement.
+
+Use the option if a short list is useful. If the display needs 50
+suggestions, keep the default or provide another source. See [three
+different outcomes](../docs/live-profiles.md#stop-at-the-last-positive-score).
+
 ### Look up selected shoppers
 
 [Reproduce on Linux or macOS](retail-runner.md) ·

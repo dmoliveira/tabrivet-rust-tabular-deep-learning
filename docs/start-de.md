@@ -230,6 +230,9 @@ Probiere `--explain 22` aus.
 {{#include ../design/start.txt:postings}}
 ```
 
+[Behalte nur positive Werte](live-profiles.md#stop-at-the-last-positive-score).
+Warum erhält Kunde 598 `no_positive` statt `no_profile`?
+
 Starte `cargo notebooks buckets` und [vergleiche zwei Produkte](hash-buckets.md#follow-two-products)
 in Lektion 31. Bei 256 Gruppen landen beide Schlüssel von Kunde 203 in
 Gruppe 159. Wähle **Hash 1,024**. Welches Produkt kauft der Kunde mit

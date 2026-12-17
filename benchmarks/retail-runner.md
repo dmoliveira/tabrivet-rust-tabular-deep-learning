@@ -160,6 +160,55 @@ ea0b810e3aa3e0a6391bd27dbe73577b1662673ca37d0b7601c16822c7eb5673  inverted-cosin
 
 </details>
 
+## Check positive cosine lists
+
+[Plan](positive-cosine-protocol.md) · [Results](README.md#stop-at-positive-cosine)
+· [Worker](native/positive_cosine.rs) · [Archive](results/positive-cosine.jsonl)
+
+Prepare the full extract with `cargo xtask retail --all-items`.
+From the repository root in a POSIX shell, run the eight cases in
+archive order. Each prints one JSON object. Compare the output with
+`benchmarks/results/positive-cosine.jsonl`.
+
+```sh
+cargo build --locked --release --no-default-features --example live_shoppers --example positive_cosine
+for data in examples/retail data/shopping/retail-full; do
+  for precision in f32 int8; do
+    for layout in rows postings; do
+      RAYON_NUM_THREADS=1 target/release/examples/positive_cosine "$data" "$precision" "$layout" \
+        --live target/release/examples/live_shoppers
+    done
+  done
+done
+```
+
+The worker checks both input CSVs and the original ordered rankings.
+For every request it compares the new list to the original’s strictly
+positive prefix. It checks again after the two passes under `stats_alloc`.
+Both passes include preparing the eligible IDs from the same history.
+Separate passes count eligible positive scores at full depth and measure
+the two CSVs in fresh `live_shoppers` processes. Those exports include
+descriptions, header and status lines. They are outside the heap counters.
+
+Independent check: use `live_shoppers` from `46a5e0b` for all earlier
+shoppers at day 304 in ascending ID order, `--top-k 50`. Parse each
+record, retaining its exact bytes only for a positive cosine. When a
+list becomes empty, emit `row,shopper,no_positive,,,,` with the original
+row number and shopper ID. Compare those bytes and both ordered
+[ranking digests](native/retail_rank.rs) at each precision.
+
+First collection: [`7f16cf7`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/7f16cf7eb4ab80f1f94aa3ae3159519c6bfe619d),
+Apple M5 Pro, 64 GiB, macOS 26.4.1, Rust 1.100.1. `cargo xtask charts`
+checks the archive against the earlier overlap counts, answers, index
+and caller bytes. SHA-256:
+
+```text
+7af4d25e82f5a9b6ea7ec79868eb629dff1c9fe093643b820c111c2e5adb2be7  positive-cosine-protocol.md
+72e5f376b04d07680cc36d298548b8d6fcef2d9ec3642cd91f87e25c357f91ca  positive_cosine
+5a47f5dc0847b4c9c149e7a086c8f2e713d35eb97a325a7ea097443253cd8047  live_shoppers
+2f5fde725a4896d31f4b16f254b740c5c4da8e06b67fa84585a736b1a748ec37  positive-cosine.jsonl
+```
+
 ## Measure on a quiet machine
 
 Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run
