@@ -36,7 +36,7 @@ impl Dataset {
     }
 
     // Frozen recipe, train, validation and test in that order.
-    fn pinned(self) -> [&'static str; 4] {
+    pub(super) fn pinned(self) -> [&'static str; 4] {
         match self {
             Self::Airfoil => [
                 "644c56dfb0907880e0a4d7e9c85d5f7c301dc3b38577afc011eb7270299378cb",

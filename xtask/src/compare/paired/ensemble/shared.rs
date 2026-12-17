@@ -67,6 +67,27 @@ struct StudyCase {
     serving: Vec<serving::Workload>,
 }
 
+pub(super) fn check_size(fit: &super::Fit, profile: &Value, local: Option<&Path>) -> Result<()> {
+    let payload = 4 * scores::parameter_count(fit.case.dataset, profile, fit.case.shared)? as u64;
+    let header = fit
+        .model_bytes
+        .checked_sub(payload + 8)
+        .context("model too small")?;
+    ensure!(
+        (8..=2_097_152).contains(&header) && header.is_multiple_of(8),
+        "wrong deployed byte count"
+    );
+    if let Some(root) = local {
+        let mut size = [0u8; 8];
+        fs::File::open(fit.case.model(root))?.read_exact(&mut size)?;
+        ensure!(
+            u64::from_le_bytes(size) == header,
+            "parameter count mismatch"
+        );
+    }
+    Ok(())
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Study {
@@ -242,23 +263,7 @@ impl StudyCase {
             collect::check_fit(root, ex, f)?;
         }
         for fit in ex.fits.iter().chain([f]) {
-            let payload = 4 * scores::parameters(ex, fit.case.shared)? as u64;
-            let header = fit
-                .model_bytes
-                .checked_sub(payload + 8)
-                .context("model too small")?;
-            ensure!(
-                (8..=2_097_152).contains(&header) && header.is_multiple_of(8),
-                "wrong deployed byte count"
-            );
-            if let Some(root) = local {
-                let mut size = [0u8; 8];
-                fs::File::open(fit.case.model(root))?.read_exact(&mut size)?;
-                ensure!(
-                    u64::from_le_bytes(size) == header,
-                    "parameter count mismatch"
-                );
-            }
+            check_size(fit, &ex.design.profile, local)?;
         }
         Ok(())
     }

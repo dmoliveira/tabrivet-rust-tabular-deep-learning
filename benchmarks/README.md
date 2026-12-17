@@ -2984,6 +2984,36 @@ Digits and the independent mean passed on both Digits and Spambase.
 on the saved predictions and see [all 24 process records](results/shared-report-check.csv)
 for the 1,050,000-row temporary-file check.
 
+## Calibrate the shared mean
+
+Use the [frozen Spambase and Digits protocol](shared-temperature-protocol.md).
+Train three shared members for each of three seeds per dataset. Each fit
+uses separate training, epoch selection and calibration rows.
+
+```sh
+cargo xtask shared-temperature
+cargo xtask shared-temperature --archive runs/shared-temperature.YOUR_ID --json
+```
+
+The first command writes a new folder in `runs/`. Replay checks every
+epoch choice, each head’s predictions, the exact ordered mean, both
+shortlists and the fitted probabilities. It checks the optimum by
+bisecting the derivative independently of the native solver. To compare
+with scikit-learn on those same unadjusted scores:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --no-project --python 3.12 \
+  --with scikit-learn==1.8.0 python -B benchmarks/shared-temperature.py \
+  runs/shared-temperature.YOUR_ID/shared-temperature.json.gz
+```
+
+Use `--include-test` on a new collection to unlock held-out predictions
+after all six fits. Add `--measure` on an idle Unix host with `ps` to
+measure serving on selection inputs. The [manual workflow](../.github/workflows/shared-temperature.yml)
+records the binary hashes, inputs, host, warm-ups and all attempts.
+Every latency pair uses the same weights, rows, batch size and pass count.
+The [Python comparison](shared-temperature.py) measures quality only.
+
 ## Classifier CSV buffers
 
 [Frozen protocol](ensemble-csv-protocol.md) ·

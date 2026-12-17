@@ -166,11 +166,15 @@ impl StudyCase {
 }
 
 pub(super) fn parameters(ex: &Experiment, shared: bool) -> Result<usize> {
-    let model = &ex.design.profile["model"];
+    parameter_count(ex.dataset, &ex.design.profile, shared)
+}
+
+pub(super) fn parameter_count(d: super::Dataset, profile: &Value, shared: bool) -> Result<usize> {
+    let model = &profile["model"];
     let w: usize = serde_json::from_value(model["width"].clone())?;
     let b: usize = serde_json::from_value(model["blocks"].clone())?;
-    let x = ex.dataset.channels();
-    let outputs = match ex.dataset.classes() {
+    let x = d.channels();
+    let outputs = match d.classes() {
         0 | 2 => 1,
         n => n,
     };

@@ -168,12 +168,21 @@ pub(in crate::compare) fn read<T: DeserializeOwned>(
     name: &str,
     audited: &str,
 ) -> Result<T> {
+    read_bounded(dir, name, audited, 32 << 20)
+}
+
+pub(in crate::compare) fn read_bounded<T: DeserializeOwned>(
+    dir: &Path,
+    name: &str,
+    audited: &str,
+    limit: u64,
+) -> Result<T> {
     let file = dir.join(name);
     if dir == Path::new("benchmarks/results") {
         ensure!(digest(&file)? == audited, "changed {name}");
     }
     let mut compressed = BufReader::new(File::open(file)?);
-    let mut reader = BufReader::new(GzDecoder::new(&mut compressed)).take(32 << 20);
+    let mut reader = BufReader::new(GzDecoder::new(&mut compressed)).take(limit);
     let study = serde_json::from_reader(&mut reader)?;
     ensure!(reader.limit() > 0, "oversized {name}");
     ensure!(compressed.fill_buf()?.is_empty(), "trailing data in {name}");

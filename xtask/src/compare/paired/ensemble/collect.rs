@@ -36,8 +36,8 @@ impl Case {
         }
     }
 
-    fn profile(self, ex: &Experiment) -> Value {
-        let mut profile = ex.design.profile.clone();
+    fn profile(self, base: &Value) -> Value {
+        let mut profile = base.clone();
         if self.shared {
             profile["model"]["shared_members"] = json!(3);
         }
@@ -45,21 +45,35 @@ impl Case {
     }
 }
 
+fn training_inputs(ex: &Experiment) -> Value {
+    let mut ids = json!({});
+    for split in ["train", "validation"] {
+        let info = &ex.design.splits[split];
+        ids[split] = json!({"rows":info.rows,"sha256":info.csv_sha256});
+    }
+    ids
+}
+
 pub(super) fn native(run: &Run, root: &Path, ex: &Experiment, case: Case) -> Result<Fit> {
-    let path = case.recipe(&root.join(ex.dataset.key()));
+    native_inputs(run, root, case, &ex.design.profile, &training_inputs(ex))
+}
+
+// Calibration selects epochs on only part of the original validation file.
+// Both protocols check the independently fitted training profile and exact IDs.
+pub(super) fn native_inputs(
+    run: &Run,
+    root: &Path,
+    case: Case,
+    base: &Value,
+    inputs: &Value,
+) -> Result<Fit> {
+    let path = case.recipe(&root.join(case.dataset.key()));
     fs::write(&path, case.yaml()?)?;
     let check = invoke(run.cli.command().arg("check").arg(&path))?;
     ensure!(
-        check["profile"] == case.profile(ex),
-        "different {case:?} training profile"
+        check["profile"] == case.profile(base) && check["inputs"] == *inputs,
+        "different {case:?} training profile or inputs"
     );
-    for split in ["train", "validation"] {
-        let info = &ex.design.splits[split];
-        ensure!(
-            check["inputs"][split]["sha256"] == info.csv_sha256
-                && check["inputs"][split]["rows"] == info.rows
-        );
-    }
     Fit::native(run, root, case, &path, &check)
 }
 
@@ -199,7 +213,11 @@ pub(super) fn check_files(root: &Path, ex: &Experiment) -> Result<()> {
 }
 
 pub(super) fn check_fit(root: &Path, ex: &Experiment, f: &Fit) -> Result<()> {
-    let d = ex.dataset;
+    check_inputs(root, f, &ex.design.profile, &training_inputs(ex))
+}
+
+pub(super) fn check_inputs(root: &Path, f: &Fit, base: &Value, inputs: &Value) -> Result<()> {
+    let d = f.case.dataset;
     let dir = root.join(d.key());
     let c = f.case;
     let fit = c.folder(root);
@@ -214,22 +232,18 @@ pub(super) fn check_fit(root: &Path, ex: &Experiment, f: &Fit) -> Result<()> {
     let mut events = log.lines();
     let start: Value = serde_json::from_str(events.next().context("missing start")?)?;
     let stop: Value = serde_json::from_str(events.next_back().context("missing stop")?)?;
-    let rows = ex.design.splits["train"].rows as u64;
+    let rows = inputs["train"]["rows"].as_u64().context("training rows")?;
     let updates = rows.div_ceil(c.settings()["batch_size"].as_u64().context("batch")?);
-    let n = ex.design.splits["validation"].rows as u64;
+    let n = inputs["validation"]["rows"]
+        .as_u64()
+        .context("selection rows")?;
     let epochs = f.validation_loss.len() as u64;
-    for split in ["train", "validation"] {
-        let source = &ex.design.splits[split];
-        ensure!(
-            start["inputs"][split]["rows"] == source.rows
-                && start["inputs"][split]["sha256"] == source.csv_sha256
-        );
-    }
     ensure!(
         config["version"] == 1
             && config["training"] == f.settings
-            && config["schema"] == ex.design.profile["schema"]
-            && config["model"] == c.profile(ex)["model"]
+            && config["schema"] == base["schema"]
+            && config["model"] == c.profile(base)["model"]
+            && start["inputs"] == *inputs
             && start["event"] == "start"
             && start["seed"] == c.seed
             && start["device"] == "cpu"

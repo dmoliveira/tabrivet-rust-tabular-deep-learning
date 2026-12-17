@@ -75,7 +75,7 @@ pub(super) fn diagnostics(y: &[f32], predictions: &[f64], scores: &mut Value) ->
     Ok(review)
 }
 
-fn ranked(mut rows: Vec<(f64, usize)>) -> (Review, f64, f64) {
+pub(super) fn ranked(mut rows: Vec<(f64, usize)>) -> (Review, f64, f64) {
     rows.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
     let mut budgets = Vec::with_capacity(100);
     let (mut seen, mut hits, mut credit, mut wins) = (0, 0, 0., 0.);

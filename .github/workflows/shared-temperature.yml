@@ -1,0 +1,72 @@
+name: Measure shared classifier calibration
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_test:
+        description: Export test predictions after locking all six temperatures
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      LC_ALL: C
+      INCLUDE_TEST: ${{ inputs.include_test }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record the runner and build both locked executables
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p runs
+          {
+            echo "revision $GITHUB_SHA"
+            echo "run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            echo "runner $ImageOS $ImageVersion"
+            uname -srm
+            rustc -vV
+            cargo --version
+            lscpu
+            grep '^MemTotal:' /proc/meminfo
+          } > runs/host.txt
+          cat runs/host.txt
+          cargo build --locked -p xtask --bin xtask
+          cargo build --locked --release --bin tabrivet
+          sha256sum Cargo.lock target/debug/xtask target/release/tabrivet \
+            benchmarks/shared-temperature-protocol.md \
+            examples/{spam,digits}/{classifier.yaml,train.csv,validation.csv} > runs/inputs.sha256
+      - name: Fit all seeds, lock the calibration answers and measure paired costs
+        run: |
+          options=(--measure)
+          if [[ "$INCLUDE_TEST" == true ]]; then options+=(--include-test); fi
+          target/debug/xtask shared-temperature "${options[@]}"
+      - name: Check the saved models, scores, sidecars and every serving attempt
+        run: |
+          dir=$(realpath runs/shared-temperature.*)
+          target/debug/xtask shared-temperature --archive "$dir" --json > "$dir/report.json"
+          sha256sum --check runs/inputs.sha256
+          sha256sum target/release/tabrivet > "$dir/workers.sha256"
+          diff -u <(jq -er '.worker_sha256' "$dir/report.json") <(cut -d' ' -f1 "$dir/workers.sha256")
+          if [[ "$INCLUDE_TEST" == true ]]; then
+            sha256sum examples/{spam,digits}/test.csv >> runs/inputs.sha256
+          fi
+          jq -e --argjson test "$INCLUDE_TEST" \
+            '(.cases | length) == 6 and (.workloads | length) == 4 and
+             (.decisions | length) == (if $test then 2 else 0 end)' "$dir/report.json"
+          sha256sum "$dir"/{selected.json,shared-temperature.json.gz,report.json}
+      - name: Retain original results and any interrupted attempts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shared-temperature-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: runs/

@@ -6,6 +6,7 @@ mod design;
 mod quality;
 mod service;
 pub(crate) mod shared;
+pub(crate) mod temperature;
 pub(crate) mod weighted;
 
 use super::{

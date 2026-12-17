@@ -85,6 +85,8 @@ pub(crate) enum Study {
     Ensemble(paired::ensemble::Args),
     /// Compare one network, three independent fits and three jointly trained members.
     SharedEnsemble(paired::ensemble::shared::Args),
+    /// Fit one temperature after averaging shared members on Spambase and Digits.
+    SharedTemperature(paired::ensemble::temperature::Args),
     /// Check heap requests, timing and RAM for two ensemble CSV builds.
     EnsembleCsv(paired::ensemble::shared::csv_costs::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
@@ -187,6 +189,7 @@ impl Study {
             Self::Piecewise(args) => paired::piecewise::run(args),
             Self::Ensemble(args) => paired::ensemble::run(args),
             Self::SharedEnsemble(args) => paired::ensemble::shared::run(args),
+            Self::SharedTemperature(args) => paired::ensemble::temperature::run(args),
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),

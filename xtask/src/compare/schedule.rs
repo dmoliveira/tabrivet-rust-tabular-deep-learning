@@ -55,7 +55,7 @@ pub(super) fn audit<T>(
     guarded: bool,
     round: usize,
     commands: usize,
-    check: impl Fn(usize, &T) -> Result<()>,
+    mut check: impl FnMut(usize, &T) -> Result<()>,
 ) -> Result<Kept<'_, T>> {
     let mut waits = 0usize;
     let mut discarded_commands = 0;
@@ -75,6 +75,7 @@ pub(super) fn audit<T>(
             "incomplete command sequence or unjustified retry"
         );
         waits = waits.checked_add(attempt.waits).context("wait overflow")?;
+        ensure!(waits < Guard::SLOT_SECONDS, "retry exceeded guard timeout");
         for (j, sample) in attempt.samples.iter().flatten().enumerate() {
             check(j, sample)?;
         }

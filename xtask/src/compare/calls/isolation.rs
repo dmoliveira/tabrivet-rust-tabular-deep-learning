@@ -14,7 +14,7 @@ use std::{
 pub(in crate::compare) struct Guard(File);
 
 impl Guard {
-    pub(super) const SLOT_SECONDS: usize = 3600;
+    pub(in crate::compare) const SLOT_SECONDS: usize = 3600;
 
     /// A rejected attempt must name a process the guard can detect.
     pub(in crate::compare) fn detects(name: &str) -> bool {
