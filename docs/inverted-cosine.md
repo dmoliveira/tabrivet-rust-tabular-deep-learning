@@ -61,6 +61,30 @@ products appear on the lists, but rounding changes the weights:
 | 111 · cookie cutters | **0.162015** | 0.161219 |
 | 127 · chocolate sign | 0.161306 | **0.161241** |
 
+## Count zero scores across the shop
+
+Run [lesson 40](notebooks.md) with the same 128 products:
+
+```sh
+cargo notebooks spool
+```
+
+Step 4 writes `visits.csv`, one row per posting visit. Step 5 writes
+`scores.csv`, one row per recommendation and precision. In step 6, the
+two Float32 searches check each other for **all 3,351 shoppers**. Open
+`zeros.svg`. How many slots went to a product that shared no words
+with the shopper’s profile?
+
+{{#include ../design/posting-slots.md}}
+
+Each row includes all earlier places. The denominator counts returned
+products, so a short list contributes only the places it filled.
+At 50, **1,574 shoppers** get at least one zero. About one in five
+places on this small catalog depends on the ID tie-break among zeros.
+On the larger catalog, it’s **838 of 180,100** (0.47%).
+These counts measure overlap with past purchases. To check what people
+[bought later](dense-filter.md#how-deep-is-the-gain), we need labels.
+
 ## Borrow the lists in Rust
 
 Convert the [row index](embeddings.md#keep-sparse-product-vectors-sparse)

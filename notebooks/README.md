@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-39 with `cargo notebooks`. Each uses included data, prints settings
+40 with `cargo notebooks`. Each uses included data, prints settings
 and charts, and saves its outputs and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -49,6 +49,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [37 · Harbor](harbor.ipynb) | Which [lighthouse headline](../docs/story-search.md) comes first, and does it stay first after reopening the index? | `harbor` |
 | [38 · Petals](petals.ipynb) | Can [three members sharing one network](../docs/shared-ensemble.md) correct a mistake on flower 13? | `petals` |
 | [39 · Trolley](trolley.ipynb) | Does [searching only eligible products](../docs/dense-filter.md) leave room for a lunch bag? | `trolley` |
+| [40 · Spool](spool.ipynb) | Why does a doormat [with no shared words](../docs/inverted-cosine.md#follow-one-word) make the top 50? | `spool` |
 
 ## Read the output
 
@@ -173,6 +174,14 @@ index bytes and `lesson.json` for process peak RAM. In step 7, share
 one assortment across all 3,351 shoppers. Compare every ID and score
 from a [reusable CSR session](../docs/csr-cosine.md#stream-a-group-of-shoppers)
 with the dense batch.
+
+In [Spool](spool.ipynb), find `cakestand` in `visits.csv`. Which
+earlier word reached both products? Change `rank` to `15` and `16`
+in step 5. Compare the word contributions with each cosine in
+`scores.csv`. Step 6 checks all **167,415** Float32 recommendations
+against a row scan. `zeros.svg` counts the places awarded to products
+with no shared words. Compare `space.svg` with the [caller budgets](../docs/inverted-cosine.md#budget-the-shared-index-and-each-caller)
+for the larger catalog.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

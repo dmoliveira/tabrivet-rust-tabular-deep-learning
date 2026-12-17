@@ -1,10 +1,12 @@
 //! Rebuild shopper 9's word lists directly from the bundled names and
 //! events. Both encodings retain every coordinate in this example.
+use crate::compare::charts::grouped;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::json;
 use std::{
     collections::{BTreeMap, BTreeSet},
+    fmt::Write,
     fs,
     path::Path,
     process::Command,
@@ -28,6 +30,65 @@ struct Trace {
     hits: Vec<(usize, f64)>,
 }
 
+// Unlike the notebook, count support directly from the names. A product
+// scores above zero iff it shares a word with at least one past purchase.
+fn zero_slots(
+    dir: &Path,
+    words: &BTreeMap<String, BTreeSet<usize>>,
+    histories: &BTreeMap<u64, BTreeSet<usize>>,
+    active: &BTreeSet<usize>,
+) -> Result<()> {
+    let mut related = BTreeMap::<usize, BTreeSet<usize>>::new();
+    for ids in words.values() {
+        for &id in ids {
+            related.entry(id).or_default().extend(ids);
+        }
+    }
+    ensure!((histories.len(), active.len(), related.len()) == (3351, 126, 128));
+    let mut totals = [5, 10, 20, 37, 50].map(|k| (k, 0, 0, 0));
+    for seen in histories.values() {
+        let mut touched = BTreeSet::<usize>::new();
+        for id in seen {
+            touched.extend(related.get(id).context("purchase outside the catalog")?);
+        }
+        let mut available = 0u64;
+        let mut positive = 0;
+        for id in active.difference(seen) {
+            available += 1;
+            positive += u64::from(touched.contains(id));
+        }
+        for (k, filled, zeros, shoppers) in &mut totals {
+            let n = available.min(*k);
+            *filled += n;
+            *zeros += n.saturating_sub(positive);
+            *shoppers += u64::from(n > positive);
+        }
+    }
+    let mut table = String::from(
+        "| List limit | Places filled | Zero scores | Share of places | Shoppers with a zero |\n| ---: | ---: | ---: | ---: | ---: |\n",
+    );
+    for (k, filled, zeros, shoppers) in totals {
+        writeln!(
+            table,
+            "| {k} | {} | {} | {:.2}% | {} |",
+            grouped(filled),
+            grouped(zeros),
+            100. * zeros as f64 / filled as f64,
+            grouped(shoppers)
+        )?;
+    }
+    fs::write(dir.join("posting-slots.md"), &table)?;
+    ensure!(
+        table == fs::read_to_string("design/posting-slots.md")?,
+        "changed zero-score counts in the Spool lesson"
+    );
+    println!(
+        "posting-slots.md: checked five depths for {} shoppers",
+        histories.len()
+    );
+    Ok(())
+}
+
 pub(super) fn example(dir: &Path) -> Result<()> {
     let bin = crate::artifact("active_products", &["--no-default-features"])?;
     let args = command()?[PREFIX.len()..].split_ascii_whitespace();
@@ -49,17 +110,18 @@ pub(super) fn example(dir: &Path) -> Result<()> {
     );
 
     let mut active = BTreeSet::new();
-    let mut seen = BTreeSet::new();
+    let mut histories = BTreeMap::<u64, BTreeSet<usize>>::new();
     for event in csv::Reader::from_path("examples/retail/events.csv")?.deserialize() {
         let (day, shopper, item): (u32, u64, usize) = event?;
         if (297..304).contains(&day) {
             active.insert(item);
         }
-        if shopper == 9 && day < 304 {
-            seen.insert(item);
+        if day < 304 {
+            histories.entry(shopper).or_default().insert(item);
         }
     }
-    let eligible = active.difference(&seen).copied().collect::<Vec<_>>();
+    let seen = histories.get(&9).context("missing shopper 9")?;
+    let eligible = active.difference(seen).copied().collect::<Vec<_>>();
     let mut names = vec![];
     let mut words = BTreeMap::<String, BTreeSet<usize>>::new();
     for row in csv::Reader::from_path("examples/retail/catalog.csv")?.deserialize() {
@@ -72,6 +134,7 @@ pub(super) fn example(dir: &Path) -> Result<()> {
         }
         names.push(name);
     }
+    zero_slots(dir, &words, &histories, &active)?;
     let mut touched = BTreeSet::new();
     let mut lists = vec![];
     for (j, (word, ids)) in words.into_iter().enumerate() {

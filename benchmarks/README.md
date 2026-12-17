@@ -4658,6 +4658,7 @@ and output bindings, allocation counters and byte counts.
 [Trace a posting list](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/inverted-cosine.html#follow-one-word)
 · [Counts](../design/inverted-cosine-work.md) · [Storage](../design/inverted-cosine-storage.md)
 · [All paired costs](../design/inverted-cosine-costs.md)
+· [Zero scores by depth](../design/posting-slots.md) · [Lesson 40](../notebooks/spool.ipynb)
 
 **Use Postings for the 2,877-product Float32 workload.** The median
 paired warm time fell **24.93%** and p99 fell **16.91%**. The index
@@ -7717,9 +7718,9 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-trolley.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-spool.csv)
 
-The 39 lessons run sequentially in fresh processes. Training uses each
+The 40 lessons run sequentially in fresh processes. Training uses each
 recipe’s thread count. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
@@ -7727,7 +7728,7 @@ startup, counting the artifacts, exporting editor states and writing the timing 
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
 On the Apple M5 Pro we counted **113 fits** (110 best neural models and
-three logistic classifiers) and **109 lesson SVGs**.
+three logistic classifiers) and **112 lesson SVGs**.
 The history table in lesson 21 and two search indexes in lesson 37
 are separate from the model count.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
@@ -7736,7 +7737,20 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 39 lessons took **130.893 s**. [Trolley](../notebooks/trolley.ipynb)
+- The 40 lessons took **110.476 s**. [Spool](../notebooks/spool.ipynb)
+  took **36.439 ms** with **7,897,088 bytes (7.53 MiB)** peak RSS.
+  All 87 earlier CSVs matched byte for byte and all 334 earlier tensor
+  files matched in decoded headers and exact payloads. Only the Candidates
+  and Hybrid timing plots changed among the previous 109 charts.
+  An independent calculation from the two bundled CSVs reproduced
+  all 101 visits, 100 ranks and cosine scores, and 12 plotted counts
+  and byte budgets. The lesson checks 167,415 Float32 results against
+  a row scan. `cargo xtask guide` also counts zero scores at five depths
+  directly from the words shared by the products. Evcxr 0.23.0 ran
+  all 11 code cells and four edits to `rank`. The two CSVs and three
+  SVGs matched both standalone and suite Cargo runs byte for byte.
+  Each chart also returned all its labels and values in plain text.
+- The [39 lessons through Trolley](results/notebooks-trolley.csv) took **130.893 s**. [Trolley](../notebooks/trolley.ipynb)
   took **246.365 ms** with **15,843,328 bytes (15.11 MiB)** peak RSS.
   All 86 earlier CSVs matched byte for byte and all 334 earlier tensor
   files matched in decoded headers and exact payloads. Only the Candidates

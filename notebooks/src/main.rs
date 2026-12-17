@@ -46,6 +46,7 @@ mod shoppers;
 mod shuffle;
 mod similar;
 mod spam;
+mod spool;
 mod stops;
 mod suffix;
 mod switches;
@@ -107,6 +108,7 @@ lessons!(
     #[cfg(not(feature = "torch"))]
     petals,
     trolley,
+    spool,
 );
 
 #[derive(Parser)]
@@ -379,13 +381,23 @@ fn main() -> Result<()> {
                     }),
                 "expected two search indexes, two charts and no model fits"
             );
-        } else if name == "trolley" {
+        } else if matches!(name, "trolley" | "spool") {
+            let files: &[&str] = if name == "trolley" {
+                &["index.svg", "recall.svg", "shortlists.csv"]
+            } else {
+                &[
+                    "space.svg",
+                    "trace.svg",
+                    "zeros.svg",
+                    "visits.csv",
+                    "scores.csv",
+                ]
+            };
             ensure!(
-                (fits, charts) == (0, 2)
-                    && ["index.svg", "recall.svg", "shortlists.csv"]
-                        .iter()
-                        .all(|file| dir.join(file).is_file()),
-                "expected two search charts and the ranked products"
+                fits == 0
+                    && charts == files.iter().filter(|f| f.ends_with(".svg")).count()
+                    && files.iter().all(|file| dir.join(file).is_file()),
+                "missing search charts or CSVs: {name}"
             );
         } else {
             ensure!(fits > 0 && charts > 0, "missing model or chart: {name}");

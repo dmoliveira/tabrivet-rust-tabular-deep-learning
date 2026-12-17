@@ -15,7 +15,7 @@ struct Lesson {
 }
 
 // The short names fit next to the bars. Keep the full titles in the table.
-const LESSONS: [(&str, &str, &str, usize, usize); 39] = [
+const LESSONS: &[(&str, &str, &str, usize, usize)] = &[
     ("classification", "01 Iris", "🌸 Classification", 2, 2),
     ("regression", "02 MPG", "🚗 Regression", 1, 3),
     ("counts", "03 Counts", "🚲 Counts", 1, 2),
@@ -55,13 +55,14 @@ const LESSONS: [(&str, &str, &str, usize, usize); 39] = [
     ("harbor", "37 Harbor", "⚓ Harbor", 0, 2),
     ("petals", "38 Petals", "🌺 Petals", 4, 3),
     ("trolley", "39 Trolley", "🛒 Trolley", 0, 2),
+    ("spool", "40 Spool", "🧵 Spool", 0, 3),
 ];
 
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let path = data.join("notebooks-trolley.csv");
+    let path = data.join("notebooks-spool.csv");
     ensure!(
         crate::compare::digest(&path)?
-            == "e02534a4c623b250724136504fd07757d63e49b6e8b45c15c7d18f1709bbbfb4",
+            == "8c77f6c4a68234a506af1aab87820139c3d13246db8d05c51c101ffb73c1ca22",
         "notebook measurements differ from the verified suite"
     );
     let rows = csv::Reader::from_path(path)?
@@ -71,7 +72,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     let mut table = String::from(
         "| Lesson | Fits | Charts | Seconds ↓ | Peak RAM ↓ |\n| --- | ---: | ---: | ---: | ---: |\n",
     );
-    for (row, (name, _, label, fits, charts)) in rows.iter().zip(LESSONS) {
+    for (row, &(name, _, label, fits, charts)) in rows.iter().zip(LESSONS) {
         let seconds = row.elapsed_seconds;
         ensure!(
             row.lesson == name
@@ -113,7 +114,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             ("Grouped cross-validation · 7 fits", 35..36),
             ("Headline search · 2 indexes, 0 fits", 36..37),
             ("Shared and separate models · 4 fits", 37..38),
-            ("Eligible products · 0 fits", 38..39),
+            ("Eligible products · 0 fits", 38..40),
         ]
         .map(|(title, range)| Group {
             title,

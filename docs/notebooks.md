@@ -8,7 +8,7 @@ data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 39. Each prints settings, timings and
+Run `cargo notebooks` for all 40. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -363,7 +363,21 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks trolley</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/trolley.ipynb">Open trolley ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/inverted-cosine.webp" width="1200" height="400" loading="lazy" alt="A wren draws a teal thread through three products.">
+<div class="tr-eyebrow">40 / Online Retail · Inverted index</div>
+<h3>Why recommend a doormat with a score of zero?</h3>
+<p>Follow shopper 9’s words to the products they describe. Which word finds two cake stands and no new products?</p>
+<div class="tr-reading"><span>Visits <b>101</b></span><span>Eligible matches <b>36</b></span></div>
+<code>cargo notebooks spool</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/spool.ipynb">Open spool ↗</a>
+</article>
 </div>
+
+In [lesson 40](inverted-cosine.md#follow-one-word), inspect `visits.csv`
+after step 4. In step 5, change `rank` from `37` to `15`. Which words
+explain the Float32 result? Do they explain the Int8 result too? Look in
+`scores.csv` for the last rank at which the two lists differ.
 
 In [lesson 39](dense-filter.md#try-the-search-in-rust), change `places`
 from 5 to 4 in step 4. Does the cake stand still fit? Compare
@@ -509,17 +523,17 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-trolley.csv)
-on an Apple M5 Pro, the 39 lessons took **130.89 s** in total.
-**Trolley** took **0.25 s** and peaked at **15.11 MiB** while
-comparing the two searches and writing its charts and CSV.
-**Similar letters** had the highest peak RAM at **23.42 MiB**.
-**Tuning** took the longest: **15.77 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-spool.csv)
+on an Apple M5 Pro, the 40 lessons took **110.48 s** in total.
+**Spool** took **36.44 ms** and peaked at **7.53 MiB** while
+comparing the two searches and writing three charts and two CSVs.
+**Hash buckets** had the highest peak RAM at **21.94 MiB**.
+**Robust regression** took the longest: **14.81 s** for 24 fits.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson ↓. Trolley took 0.25 s and Tuning 15.77 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM ↓. Trolley used 15.11 MiB and Similar letters 23.42 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson ↓. Spool took 0.04 s and Robust regression 14.81 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM ↓. Spool used 7.53 MiB and Hash buckets 21.94 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -533,7 +547,9 @@ Lesson 21 also saves a separate count table. Lesson 37 builds two
 search indexes and counts zero fits. Lesson 38 reuses one of its
 three separate fits as the baseline and trains one shared network.
 Lesson 39 compares dense and sparse retrieval without fitting a network.
-The **109 charts** exclude the two summary plots. For the cost of
+Lesson 40 follows posting lists and checks all the Float32 results
+against a row scan. The **112 charts** exclude the two summary plots.
+For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

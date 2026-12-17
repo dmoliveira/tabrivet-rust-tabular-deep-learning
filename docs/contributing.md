@@ -27,6 +27,8 @@ no history and no eligible products.
 It reconstructs [shopper 9’s posting lists](inverted-cosine.md#follow-one-word)
 from the original names and events, then checks the 101 visits, all 50
 places at each precision and the first zero score at rank 37.
+It also checks [zero-score counts at five depths](inverted-cosine.md#count-zero-scores-across-the-shop)
+from the words in the original names, independently of the cosine scores.
 It checks CSV exports, the Auto MPG heatmap and paired shuffles,
 the Bike Sharing category chart, the first restaurant preference and all
 26 top-k results before and after scaling on Letters. It also checks the

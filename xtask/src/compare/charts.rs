@@ -114,7 +114,7 @@ fn list(value: &Value) -> Result<&[Value]> {
     Ok(value.as_array().context("missing study rows")?)
 }
 
-pub(super) fn grouped(n: u64) -> String {
+pub(crate) fn grouped(n: u64) -> String {
     if n < 1000 {
         n.to_string()
     } else {
