@@ -214,6 +214,8 @@ enum Reports {
     DenseFilter(compare::dense_filter::Args),
     /// Compare dense and sparse cosine serving with identical ranked results.
     CsrCosine(compare::retail::Args),
+    /// Compare sparse product rows and feature posting lists with the same cosines.
+    InvertedCosine(compare::retail::Args),
     /// Compare fresh snapshots with direct purchase counts for selected shopper IDs.
     SelectedHistory(compare::retail::Args),
     /// Build and search a shopper profile on demand, with owned or borrowed rows.
@@ -534,6 +536,7 @@ fn report(command: Reports) -> Result<()> {
         Reports::HybridStock(args) => compare::hybrid_stock::run(args),
         Reports::DenseFilter(args) => compare::dense_filter::run(args),
         Reports::CsrCosine(args) => compare::csr_cosine::run(args),
+        Reports::InvertedCosine(args) => compare::inverted_cosine::run(args),
         Reports::SelectedHistory(args) => compare::selected_history::run(args),
         Reports::LiveProfiles(args) => compare::live_profiles::run(args),
         Reports::HistorySpeed(args) => compare::history_speed::run(args),
@@ -591,7 +594,9 @@ fn json_reports_cannot_start_fresh_benchmarks() {
             &["--full", "data/shopping/retail-full", "--quality-only"],
         ),
         ("csr-cosine", &["--full", "data/shopping/retail-full"]),
+        ("inverted-cosine", &["--full", "data/shopping/retail-full"]),
         ("selected-history", &["--full", "data/shopping/retail-full"]),
+        ("live-profiles", &["--full", "data/shopping/retail-full"]),
         ("rank-map", &["--ranking", "data"]),
         ("rank-ensemble", &["--ranking", "data"]),
         ("rank-ids", &["--ranking", "data", "--previous", "bin"]),

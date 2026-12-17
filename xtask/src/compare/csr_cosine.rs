@@ -170,11 +170,7 @@ pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
         }
         rows.push(row);
     }
-    Ok(json!({
-        "plan":study.plan,"worker_sha256":study.worker_sha256,
-        "probe_sha256":study.probe_sha256,"probes":study.probes,"probe_binding":study.probe_binding,
-        "recommend_primary":rows[PRIMARY]["decision"]["meets_all"],"workloads":rows
-    }))
+    Ok(study.report(rows))
 }
 
 pub fn run(args: Args) -> Result<()> {

@@ -1,22 +1,19 @@
 //! Borrowed intermediates versus owned one-row matrices, from ID to ranked list.
 use super::{
     calls::{self, Events},
-    csr_cosine, digest, invoke, read_json,
     retail::{
-        Args, FLAGS, ISOLATION,
+        Args,
         search::{self, Job, PRIMARY, Study, design},
     },
-    selected_history::ANCHORS,
 };
 use anyhow::{Context, Result, ensure};
-use design::{BUDGET, CASES, CUTOFF, K, PRECISIONS};
+use design::{CASES, CUTOFF, K, PRECISIONS};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 const NAME: &str = "live-profiles";
 const PROTOCOL: &str = "fb0264c098999e48911db3bf00189e6f46aa1294dfaf7422e4c17d0648461e4f";
-const HOST: &str = "436049ccb2fd6ba54e0be3bb125d6938c529539ca28291b709ea2b09ba9cb117";
 const AUDITED: &str = "16f1c097f07a717b30f81ea96d40f80e80fa6ec2dec330d529350424359e1ed0";
 const MODES: [&str; 2] = ["owned", "borrowed"];
 
@@ -30,37 +27,19 @@ struct Probe {
 }
 
 fn plan() -> Result<Value> {
-    let anchors = Path::new("benchmarks/selected-history-anchors.json");
-    ensure!(
-        digest(Path::new("benchmarks/live-profiles-protocol.md"))? == PROTOCOL
-            && digest(Path::new("benchmarks/retail-collection.md"))? == HOST
-            && digest(Path::new("benchmarks/story-filter-isolation.md"))? == ISOLATION
-            && digest(Path::new("benchmarks/csr-cosine-protocol.md"))? == csr_cosine::PROTOCOL
-            && digest(anchors)? == ANCHORS,
-        "changed live profile protocol or reference"
-    );
-    let reference = read_json(anchors)?;
-    let data = &reference["catalogs"];
+    let (mut plan, data) = search::profile_plan(NAME, PROTOCOL, &MODES)?;
     let history = [0, 1].map(|i| &data[i]["cases"][5]);
     for (i, row) in history.iter().enumerate() {
         ensure!(
-            data[i]["products"] == CASES[i].items
-                && row["cutoff"] == CUTOFF
+            row["cutoff"] == CUTOFF
                 && row["query"] == "all"
                 && row["rows"] == CASES[i].shoppers
                 && row["empty_rows"] == 0,
             "unexpected history request"
         );
     }
-    Ok(json!({
-        "version":1,"protocol_sha256":PROTOCOL,"guard_sha256":ISOLATION,
-        "collection_sha256":HOST,"anchors_sha256":ANCHORS,"cosine_sha256":csr_cosine::PROTOCOL,
-        "csv_sha256":[&data[0]["csv_sha256"],&data[1]["csv_sha256"]],
-        "history":history,"cases":CASES,"cutoff":CUTOFF,"active_days":7,"exclude_seen":true,
-        "max_bytes":BUDGET,"k":K,"sides":MODES,"precisions":PRECISIONS,
-        "build":FLAGS,"threads":1,"clocks":["throughput","latency"],"warmups":1,"pairs":6,
-        "primary":[2877,"f32"]
-    }))
+    plan["history"] = json!(history);
+    Ok(plan)
 }
 
 fn job(i: usize, history: &Value) -> Job {
@@ -127,10 +106,7 @@ fn collect(full: &Path) -> Result<PathBuf> {
         &MODES,
         |i| job(i, &history),
         |i, command| {
-            let probe = |mode: &str| -> Result<Probe> {
-                Ok(serde_json::from_value(invoke(command().arg(mode))?)?)
-            };
-            let pair = [probe(MODES[0])?, probe(MODES[1])?];
+            let pair = search::paired_probes(command, &MODES)?;
             check_probes(i, &history, &pair)?;
             Ok(pair)
         },
@@ -166,11 +142,7 @@ pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
         }
         rows.push(row);
     }
-    Ok(json!({
-        "plan":study.plan,"worker_sha256":study.worker_sha256,
-        "probe_sha256":study.probe_sha256,"probes":study.probes,"probe_binding":study.probe_binding,
-        "recommend_primary":rows[PRIMARY]["decision"]["meets_all"],"workloads":rows
-    }))
+    Ok(study.report(rows))
 }
 
 pub fn run(args: Args) -> Result<()> {

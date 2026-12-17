@@ -122,13 +122,14 @@ f5367f88504e4e310d0a378cea5c47a8af1aee92f8a781607e6d37a49e13c602  live-profiles 
 
 Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run
 the preparation once. Each comparison then builds its release workers
-with the locked dependencies and `--no-default-features`. You can run
-any one of the last four commands.
+with the locked dependencies and `--no-default-features`. Choose one
+comparison after preparing the data.
 
 ```sh
 cargo xtask retail --all-items
 cargo xtask selected-history --full data/shopping/retail-full
 cargo xtask csr-cosine --full data/shopping/retail-full
+cargo xtask inverted-cosine --full data/shopping/retail-full
 cargo xtask live-profiles --full data/shopping/retail-full
 cargo xtask dense-filter --full data/shopping/retail-full
 ```
@@ -137,6 +138,7 @@ cargo xtask dense-filter --full data/shopping/retail-full
 | --- | --- | --- | ---: |
 | `selected-history` | One complete list of shopper IDs | [Snapshot or Direct](selected-history-protocol.md) | 24 warm-ups + 144 measured |
 | `csr-cosine` | One shopper, identical ranked products and cosine bits | [Dense or CSR](csr-cosine-protocol.md) | 16 warm-ups + 96 measured |
+| `inverted-cosine` | One precomputed sparse shopper profile, identical scores including zeros | [Rows or Postings](inverted-cosine-protocol.md) | 16 warm-ups + 96 measured |
 | `live-profiles` | One ID through history lookup, projection and sparse search | [Owned or Borrowed](live-profiles-protocol.md) | 16 warm-ups + 96 measured |
 | `dense-filter` | One shopper, two different selection policies | [After or Within](dense-filter-protocol.md) | 8 warm-ups + 48 measured |
 
@@ -194,12 +196,27 @@ Try `int8` in place of `f32` or use `data/shopping/retail-full` after
 extraction. The [live protocol](live-profiles-protocol.md) specifies all
 eight probes and the separate two-clock comparison.
 
+### Check which products share a word
+
+```sh
+cargo run --quiet --locked --release --no-default-features --example inverted_cosine_alloc -- examples/retail f32 rows
+cargo run --quiet --locked --release --no-default-features --example inverted_cosine_alloc -- examples/retail f32 postings
+```
+
+Compare `output.answers_sha256` for the top 50 and `overlap.sha256`
+for **all** eligible products with positive cosine. The latter check
+runs outside the allocation counters. Both calls find 161,244 overlaps
+and 33,975 zero scores in the shortlists. `overlap.work` counts nonzero
+query features and visits to the full posting lists for Postings only.
+Try `int8` on `data/shopping/retail-full` to see query features
+[disappear after rounding](inverted-cosine-protocol.md#fix-the-requests-and-the-work-counts).
+
 ## Use a fresh GitHub-hosted runner
 
 Under **Actions → Measure Retail recommendations → Run workflow**,
 choose `main` and select each outstanding study. All boxes start
-unchecked. For `live-profiles` alone, select **On-demand shopper profiles
-and ranked results**. The [manual workflow](../.github/workflows/retail.yml)
+unchecked. For `inverted-cosine` alone, select **Sparse cosine by product
+row or feature posting list**. The [manual workflow](../.github/workflows/retail.yml)
 uses one Ubuntu 24.04 runner. It rebuilds the full extract, runs the
 chosen studies one at a time and checks the digests of the inputs,
 supervisor and workers. Each timing uses one CPU caller. A hosted VM
@@ -233,8 +250,9 @@ cargo xtask selected-history --archive runs/selected-history.YOUR_ID
 cargo xtask selected-history --archive runs/selected-history.YOUR_ID --json > replay.json
 ```
 
-Substitute `csr-cosine`, `live-profiles` or `dense-filter` in both the command and the
-directory name for the other studies. Keep the files together. The
+Substitute `csr-cosine`, `inverted-cosine`, `live-profiles` or
+`dense-filter` in both the command and the directory name for the
+other studies. Keep the files together. The
 replay checks the logs against the compressed attempts and the frozen
 inputs and answers. Each side reports the **median of six processes**.
 Paired Δ is the median of six differences, candidate minus control.

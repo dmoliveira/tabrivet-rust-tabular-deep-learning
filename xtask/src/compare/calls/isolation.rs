@@ -40,6 +40,8 @@ impl Guard {
                 | "dense_filter"
                 | "csr_cosine"
                 | "csr_cosine_alloc"
+                | "inverted_cosine"
+                | "inverted_cosine_alloc"
                 | "selected_history"
                 | "selected_history_alloc"
                 | "history_session"
@@ -185,6 +187,7 @@ mod tests {
     fn detect_truncated_worker_names_in_linux_snapshots() -> Result<()> {
         for worker in [
             "csr_cosine_alloc",
+            "inverted_cosine_alloc",
             "selected_history",
             "selected_history_alloc",
             "live_profiles_alloc",

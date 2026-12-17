@@ -2,7 +2,7 @@
 #[path = "catalog.rs"]
 mod catalog;
 #[path = "../retail_rank.rs"]
-mod rank;
+pub mod rank;
 
 use anyhow::{Result, ensure};
 pub use catalog::design::{BUDGET, K};
@@ -20,6 +20,7 @@ use tabrivet::{
 pub struct Requests<'a> {
     pub case: &'static Case,
     pub precision: IndexPrecision,
+    pub shoppers: &'a [u64],
     active: &'a [usize],
     history: &'a CsrMatrix,
 }
@@ -42,13 +43,14 @@ pub fn with_inputs(
     let requests = Requests {
         case,
         precision,
+        shoppers: &shoppers,
         active: &active,
         history: &history,
     };
     let mut ids = Vec::with_capacity(active.len());
     let mut hash = Sha256::new();
     let (mut pairs, mut minimum) = (0, active.len());
-    for (i, shopper) in shoppers.into_iter().enumerate() {
+    for (i, &shopper) in requests.shoppers.iter().enumerate() {
         requests.eligible(i, &mut ids)?;
         pairs += ids.len();
         minimum = minimum.min(ids.len());

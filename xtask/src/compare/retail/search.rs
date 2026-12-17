@@ -3,19 +3,21 @@
 #[path = "../../../../benchmarks/native/csr_cosine/design.rs"]
 pub mod design;
 
-use super::{FLAGS, RESULTS, check_csv, digest};
+use super::{FLAGS, ISOLATION, RESULTS, check_csv, digest};
 use crate::{
     artifact,
     compare::{
         calls::{self, BoundLedger, Guard, builds, json_digest},
+        csr_cosine, invoke, read_json,
+        selected_history::ANCHORS,
         valid_hash,
     },
     output_dir,
 };
 use anyhow::{Result, ensure};
-use design::{CASES, PRECISIONS};
+use design::{BUDGET, CASES, CUTOFF, K, PRECISIONS};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     process::Command,
@@ -23,6 +25,45 @@ use std::{
 
 pub const PRIMARY: usize = 2; // 2,877 products, Float32
 type Sides = &'static [&'static str; 2];
+const HOST: &str = "436049ccb2fd6ba54e0be3bb125d6938c529539ca28291b709ea2b09ba9cb117";
+
+/// New studies using the same pre-April catalogs and exact day-304 answers.
+/// Return the verified source records for study-specific checks.
+pub fn profile_plan(name: &str, protocol: &str, modes: Sides) -> Result<(Value, Value)> {
+    let anchors = Path::new("benchmarks/selected-history-anchors.json");
+    ensure!(
+        digest(&Path::new("benchmarks").join(format!("{name}-protocol.md")))? == protocol
+            && digest(Path::new("benchmarks/retail-collection.md"))? == HOST
+            && digest(Path::new("benchmarks/story-filter-isolation.md"))? == ISOLATION
+            && digest(Path::new("benchmarks/csr-cosine-protocol.md"))? == csr_cosine::PROTOCOL
+            && digest(anchors)? == ANCHORS,
+        "changed {name} protocol or reference"
+    );
+    let mut reference = read_json(anchors)?;
+    let data = reference["catalogs"].take();
+    for (i, case) in CASES.iter().enumerate() {
+        ensure!(data[i]["products"] == case.items, "wrong catalog order");
+    }
+    let plan = json!({
+        "version":1,"protocol_sha256":protocol,"guard_sha256":ISOLATION,
+        "collection_sha256":HOST,"anchors_sha256":ANCHORS,"cosine_sha256":csr_cosine::PROTOCOL,
+        "csv_sha256":[&data[0]["csv_sha256"],&data[1]["csv_sha256"]],
+        "cases":CASES,"cutoff":CUTOFF,"active_days":7,"exclude_seen":true,
+        "max_bytes":BUDGET,"k":K,"sides":modes,"precisions":PRECISIONS,
+        "build":FLAGS,"threads":1,"clocks":["throughput","latency"],"warmups":1,"pairs":6,
+        "primary":[2877,"f32"]
+    });
+    Ok((plan, data))
+}
+
+pub fn paired_probes<P: DeserializeOwned>(
+    command: &dyn Fn() -> Command,
+    modes: Sides,
+) -> Result<[P; 2]> {
+    let probe =
+        |mode: &str| -> Result<P> { Ok(serde_json::from_value(invoke(command().arg(mode))?)?) };
+    Ok([probe(modes[0])?, probe(modes[1])?])
+}
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,6 +134,14 @@ impl<P: Serialize + DeserializeOwned> Study<P> {
         let local = (dir != Path::new(RESULTS)).then(|| log(dir, i));
         run.check_binding(&self.plan, &self.worker_sha256, &job.outputs, local)?;
         job.verify(i, modes, run)
+    }
+
+    pub fn report(&self, rows: Vec<Value>) -> Value {
+        json!({
+            "plan":self.plan,"worker_sha256":self.worker_sha256,
+            "probe_sha256":self.probe_sha256,"probes":self.probes,"probe_binding":self.probe_binding,
+            "recommend_primary":rows[PRIMARY]["decision"]["meets_all"],"workloads":rows
+        })
     }
 }
 

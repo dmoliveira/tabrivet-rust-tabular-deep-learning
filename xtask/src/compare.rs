@@ -18,6 +18,7 @@ pub(crate) mod group_costs;
 pub(crate) mod history_speed;
 pub(crate) mod hybrid_age;
 pub(crate) mod hybrid_stock;
+pub(crate) mod inverted_cosine;
 pub(crate) mod letter_neighbors;
 pub(crate) mod links;
 pub(crate) mod live_profiles;

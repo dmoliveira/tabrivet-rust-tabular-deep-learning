@@ -56,6 +56,14 @@ name = "csr_cosine_alloc"
 path = "benchmarks/native/csr_cosine_alloc.rs"
 
 [[example]]
+name = "inverted_cosine"
+path = "benchmarks/native/inverted_cosine.rs"
+
+[[example]]
+name = "inverted_cosine_alloc"
+path = "benchmarks/native/inverted_cosine_alloc.rs"
+
+[[example]]
 name = "history_speed"
 path = "benchmarks/native/history_speed.rs"
 

@@ -19,13 +19,17 @@ on:
         description: On-demand shopper profiles and ranked results
         type: boolean
         default: false
+      postings:
+        description: Sparse cosine by product row or feature posting list
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main' && (inputs.history || inputs.cosine || inputs.filter || inputs.live)
+    if: github.ref == 'refs/heads/main' && (inputs.history || inputs.cosine || inputs.filter || inputs.live || inputs.postings)
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -59,6 +63,7 @@ jobs:
           COSINE: ${{ inputs.cosine }}
           FILTER: ${{ inputs.filter }}
           LIVE: ${{ inputs.live }}
+          POSTINGS: ${{ inputs.postings }}
         run: |
           collect() {
             local study=$1 worker="target/release/examples/${1//-/_}"
@@ -82,6 +87,7 @@ jobs:
           if [[ "$COSINE" == true ]]; then collect csr-cosine; fi
           if [[ "$FILTER" == true ]]; then collect dense-filter; fi
           if [[ "$LIVE" == true ]]; then collect live-profiles; fi
+          if [[ "$POSTINGS" == true ]]; then collect inverted-cosine; fi
       - name: Retain raw attempts even on a failed collection
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
